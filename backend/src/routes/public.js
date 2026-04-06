@@ -12,6 +12,45 @@ const activeCampaign = require('../services/activecampaign');
 
 const WHATSAPP_CHECK_LOG_WIDTH = 76;
 
+// ==================== Avatar Image Proxy (solves WhatsApp CDN URL expiration + iOS issues) ====================
+const _avatarCache = new Map();
+const AVATAR_CACHE_MAX = 500;
+const AVATAR_CACHE_TTL = 4 * 60 * 60 * 1000; // 4h in memory
+
+function _evictOldestAvatar() {
+    if (_avatarCache.size < AVATAR_CACHE_MAX) return;
+    let oldestKey = null, oldestTime = Infinity;
+    for (const [k, v] of _avatarCache) {
+        if (v.cachedAt < oldestTime) { oldestTime = v.cachedAt; oldestKey = k; }
+    }
+    if (oldestKey) _avatarCache.delete(oldestKey);
+}
+
+async function _downloadAndCacheAvatar(phone, url) {
+    try {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 10000);
+        const r = await fetch(url, { signal: ac.signal });
+        clearTimeout(timer);
+        if (!r.ok) return false;
+        const buffer = Buffer.from(await r.arrayBuffer());
+        if (buffer.length < 100) return false;
+        const contentType = r.headers.get('content-type') || 'image/jpeg';
+        _evictOldestAvatar();
+        _avatarCache.set(phone, { buffer, contentType, cachedAt: Date.now(), expiresAt: Date.now() + AVATAR_CACHE_TTL });
+        return true;
+    } catch (e) {
+        console.log(`📸 Avatar download failed for ${phone}: ${e.message}`);
+        return false;
+    }
+}
+
+function _getAvatarBaseUrl(req) {
+    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+    const host = req.headers['x-forwarded-host'] || req.get('host');
+    return `${proto}://${host}`;
+}
+
 function _truncateUrl(str, max) {
     if (str == null || typeof str !== 'string') return str;
     return str.length <= max ? str : `${str.slice(0, max - 1)}…`;
@@ -168,6 +207,40 @@ router.get('/api/geo', apiLimiter, async (req, res) => {
     }
 });
 
+router.get('/api/avatar/:phone', async (req, res) => {
+    const phone = req.params.phone.replace(/\D/g, '');
+    if (!phone || phone.length < 8) return res.status(404).end();
+
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=7200');
+
+    const cached = _avatarCache.get(phone);
+    if (cached && Date.now() < cached.expiresAt) {
+        res.set('Content-Type', cached.contentType);
+        return res.send(cached.buffer);
+    }
+
+    try {
+        const result = await pool.query(
+            'SELECT picture_url FROM profile_picture_cache WHERE phone = $1',
+            [phone]
+        );
+        const url = result.rows[0]?.picture_url;
+        if (!url) return res.status(404).end();
+
+        const ok = await _downloadAndCacheAvatar(phone, url);
+        if (ok) {
+            const entry = _avatarCache.get(phone);
+            res.set('Content-Type', entry.contentType);
+            return res.send(entry.buffer);
+        }
+        return res.status(404).end();
+    } catch (e) {
+        console.log(`📸 Avatar proxy error for ${phone}: ${e.message}`);
+        return res.status(404).end();
+    }
+});
+
 router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
     res.header('Access-Control-Allow-Origin', '*');
     try {
@@ -207,8 +280,20 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                       }
                   };
 
-        const picture = pictureZapi || rapidResult.fallbackImage || null;
+        const pictureUrl = pictureZapi || rapidResult.fallbackImage || null;
         const name = rapidResult.name || null;
+
+        // Proxy: download image now and serve via /api/avatar/:phone
+        let picture = null;
+        if (pictureUrl) {
+            const avatarBaseUrl = _getAvatarBaseUrl(req);
+            const downloaded = await _downloadAndCacheAvatar(phone, pictureUrl);
+            if (downloaded) {
+                picture = `${avatarBaseUrl}/api/avatar/${phone}`;
+            } else {
+                picture = pictureUrl;
+            }
+        }
 
         const responsePayload = {
             registered: true, picture, name,
@@ -235,14 +320,14 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         const checkIp = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
         const rdiag = rapidResult?.diag?.rapid;
-        const pictureSource = picture ? (pictureZapi ? 'zapi' : 'rapid') : 'none';
+        const pictureSource = pictureUrl ? (pictureZapi ? 'zapi' : 'rapid') : 'none';
         const rapidAttempted = rdiag?.attempted || false;
         const rapidFoundImg = !!rapidResult?.fallbackImage;
         const rapidErr = rdiag?.error || null;
         const rapidDur = rdiag?.durationMs || null;
         pool.query(
             `INSERT INTO whatsapp_check_logs (phone, has_picture, picture_url, ip_address, picture_source, zapi_found, rapid_attempted, rapid_found, rapid_error, rapid_duration_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-            [phone, !!picture, picture || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur]
+            [phone, !!pictureUrl, pictureUrl || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur]
         ).catch(() => {});
 
         res.json(responsePayload);

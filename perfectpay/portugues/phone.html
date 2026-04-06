@@ -2411,6 +2411,7 @@
 
             // Set profile picture
             var avatarEl = document.getElementById('profileAvatar');
+            avatarEl.onerror = function() { this.src = 'imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
             if (profilePictureUrl) {
                 avatarEl.src = profilePictureUrl;
                 avatarEl.classList.remove('blurred');
@@ -2673,6 +2674,7 @@
                 var city = geo && geo.city ? geo.city + (geo.state ? ', ' + geo.state : '') : null;
                 var device = geo && geo.device ? geo.device + (geo.browser ? ' · ' + geo.browser : '') : null;
                 var bfAvatarEl = document.getElementById('bfTargetAvatar');
+                bfAvatarEl.onerror = function() { this.src = 'imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
                 if (avatar) {
                     bfAvatarEl.src = avatar;
                     if (localStorage.getItem('targetAvatarBlurred') === 'true') bfAvatarEl.classList.add('blurred');
