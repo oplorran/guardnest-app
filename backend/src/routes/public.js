@@ -14,8 +14,8 @@ const WHATSAPP_CHECK_LOG_WIDTH = 76;
 
 // ==================== Avatar Image Proxy (solves WhatsApp CDN URL expiration + iOS issues) ====================
 const _avatarCache = new Map();
-const AVATAR_CACHE_MAX = 500;
-const AVATAR_CACHE_TTL = 4 * 60 * 60 * 1000; // 4h in memory
+const AVATAR_CACHE_MAX = 3000;
+const AVATAR_CACHE_TTL = 6 * 60 * 60 * 1000; // 6h in memory
 
 function _evictOldestAvatar() {
     if (_avatarCache.size < AVATAR_CACHE_MAX) return;
