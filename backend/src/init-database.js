@@ -541,6 +541,8 @@ async function _initDatabaseCore() {
                 fetched_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             );
         `);
+        await pool.query(`ALTER TABLE profile_picture_cache ADD COLUMN IF NOT EXISTS picture_data TEXT;`);
+        await pool.query(`ALTER TABLE profile_picture_cache ADD COLUMN IF NOT EXISTS content_type VARCHAR(50) DEFAULT 'image/jpeg';`);
         
         // CAPI event logs for monitoring dashboard
         await pool.query(`

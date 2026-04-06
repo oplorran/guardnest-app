@@ -38,11 +38,36 @@ async function _downloadAndCacheAvatar(phone, url) {
         const contentType = r.headers.get('content-type') || 'image/jpeg';
         _evictOldestAvatar();
         _avatarCache.set(phone, { buffer, contentType, cachedAt: Date.now(), expiresAt: Date.now() + AVATAR_CACHE_TTL });
+        // Persist to DB (non-blocking)
+        const b64 = buffer.toString('base64');
+        pool.query(
+            `UPDATE profile_picture_cache SET picture_data = $2, content_type = $3, fetched_at = NOW() WHERE phone = $1`,
+            [phone, b64, contentType]
+        ).catch(() => {});
         return true;
     } catch (e) {
         console.log(`📸 Avatar download failed for ${phone}: ${e.message}`);
         return false;
     }
+}
+
+async function _loadAvatarFromDb(phone) {
+    try {
+        const r = await pool.query(
+            'SELECT picture_data, content_type FROM profile_picture_cache WHERE phone = $1 AND picture_data IS NOT NULL',
+            [phone]
+        );
+        if (r.rows.length > 0 && r.rows[0].picture_data) {
+            const buffer = Buffer.from(r.rows[0].picture_data, 'base64');
+            const contentType = r.rows[0].content_type || 'image/jpeg';
+            _evictOldestAvatar();
+            _avatarCache.set(phone, { buffer, contentType, cachedAt: Date.now(), expiresAt: Date.now() + AVATAR_CACHE_TTL });
+            return true;
+        }
+    } catch (e) {
+        console.log(`📸 Avatar DB load failed for ${phone}: ${e.message}`);
+    }
+    return false;
 }
 
 function _getAvatarBaseUrl(req) {
@@ -214,12 +239,22 @@ router.get('/api/avatar/:phone', async (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=7200');
 
+    // 1. In-memory cache (fastest)
     const cached = _avatarCache.get(phone);
     if (cached && Date.now() < cached.expiresAt) {
         res.set('Content-Type', cached.contentType);
         return res.send(cached.buffer);
     }
 
+    // 2. DB persisted image (survives restarts)
+    const fromDb = await _loadAvatarFromDb(phone);
+    if (fromDb) {
+        const entry = _avatarCache.get(phone);
+        res.set('Content-Type', entry.contentType);
+        return res.send(entry.buffer);
+    }
+
+    // 3. Re-download from CDN URL (last resort, may fail if expired)
     try {
         const result = await pool.query(
             'SELECT picture_url FROM profile_picture_cache WHERE phone = $1',
