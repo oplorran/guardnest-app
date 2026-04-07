@@ -240,12 +240,7 @@ function extractOsintData(data, lc) {
     return osint;
 }
 
-async function _fetchRapidJson(phoneDigits) {
-    const key = process.env.RAPIDAPI_KEY;
-    if (!key) {
-        return { ok: false, noKey: true, status: null, data: null, durationMs: 0, error: 'no_rapidapi_key', snippet: '' };
-    }
-
+async function _fetchRapidJsonOnce(phoneDigits) {
     const url = `https://${RAPID_HOST}/number/${encodeURIComponent(phoneDigits)}?${buildQueryString()}`;
     const t0 = Date.now();
     const ac = new AbortController();
@@ -254,7 +249,7 @@ async function _fetchRapidJson(phoneDigits) {
         const r = await fetch(url, {
             method: 'GET',
             headers: {
-                'x-rapidapi-key': key,
+                'x-rapidapi-key': process.env.RAPIDAPI_KEY,
                 'x-rapidapi-host': RAPID_HOST,
                 'Content-Type': 'application/json'
             },
@@ -278,6 +273,31 @@ async function _fetchRapidJson(phoneDigits) {
     } finally {
         clearTimeout(timer);
     }
+}
+
+async function _fetchRapidJson(phoneDigits) {
+    const key = process.env.RAPIDAPI_KEY;
+    if (!key) {
+        return { ok: false, noKey: true, status: null, data: null, durationMs: 0, error: 'no_rapidapi_key', snippet: '' };
+    }
+
+    // Skip invalid/too-short numbers that will always return 400
+    if (!phoneDigits || phoneDigits.length < 10) {
+        return { ok: false, noKey: false, status: null, data: null, durationMs: 0, error: 'invalid_phone', snippet: '' };
+    }
+
+    const result = await _fetchRapidJsonOnce(phoneDigits);
+
+    // Retry once on timeout or 5xx
+    if (!result.ok && (result.error === 'timeout' || (result.status && result.status >= 500))) {
+        console.log(`📇 Rapid retry for ${phoneDigits} (${result.error})...`);
+        const retry = await _fetchRapidJsonOnce(phoneDigits);
+        retry.durationMs += result.durationMs;
+        if (retry.error) retry.error = result.error + '+retry_' + retry.error;
+        return retry;
+    }
+
+    return result;
 }
 
 async function fetchWhatsappDataRapid(phoneDigits) {
