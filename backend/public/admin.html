@@ -3358,15 +3358,30 @@
                     <div class="data-panel" style="margin-bottom: 24px;">
                         <div class="panel-header" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));">
                             <div class="panel-title"><h2>📱 WhatsApp Photos</h2></div>
-                            <button class="btn-secondary" style="padding: 6px 12px;" onclick="loadWhatsAppStats()">🔄</button>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span id="waPeriodLabel" style="font-size:12px;color:var(--text-muted);"></span>
+                                <button class="btn-secondary" style="padding: 6px 12px;" onclick="loadWhatsAppStats()">🔄</button>
+                            </div>
                         </div>
                         <div style="padding: 20px;">
+                            <!-- Time filters -->
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;" id="waTimeFilters">
+                                <button class="btn-secondary wa-period-btn" data-period="1h" style="padding:5px 12px;font-size:12px;">1h</button>
+                                <button class="btn-secondary wa-period-btn" data-period="3h" style="padding:5px 12px;font-size:12px;">3h</button>
+                                <button class="btn-secondary wa-period-btn active" data-period="today" style="padding:5px 12px;font-size:12px;">Hoje</button>
+                                <button class="btn-secondary wa-period-btn" data-period="yesterday" style="padding:5px 12px;font-size:12px;">Ontem</button>
+                                <button class="btn-secondary wa-period-btn" data-period="7d" style="padding:5px 12px;font-size:12px;">7 dias</button>
+                                <button class="btn-secondary wa-period-btn" data-period="30d" style="padding:5px 12px;font-size:12px;">30 dias</button>
+                                <button class="btn-secondary wa-period-btn" data-period="max" style="padding:5px 12px;font-size:12px;">Máximo</button>
+                            </div>
+
+                            <!-- Main KPIs -->
                             <div class="stats-grid" style="margin-bottom: 20px;">
                                 <div class="stat-card">
                                     <div class="stat-icon" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">🔍</div>
                                     <div class="stat-content">
                                         <div class="stat-value" id="waStatsTotal">-</div>
-                                        <div class="stat-label">Verificações Hoje</div>
+                                        <div class="stat-label">Verificações</div>
                                     </div>
                                 </div>
                                 <div class="stat-card">
@@ -3385,8 +3400,9 @@
                                 </div>
                             </div>
 
-                            <h3 style="margin: 16px 0 8px; font-size: 14px; color: var(--text-muted);">Fonte da Foto (Hoje)</h3>
-                            <div class="stats-grid" style="margin-bottom: 20px;">
+                            <!-- Source + Performance KPIs -->
+                            <h3 style="margin: 16px 0 8px; font-size: 14px; color: var(--text-muted);">Fonte da Foto</h3>
+                            <div class="stats-grid" style="margin-bottom: 16px;">
                                 <div class="stat-card">
                                     <div class="stat-icon" style="background: linear-gradient(135deg, #22c55e, #16a34a);">📡</div>
                                     <div class="stat-content">
@@ -3410,16 +3426,44 @@
                                 </div>
                             </div>
 
+                            <!-- Additional KPIs -->
+                            <div class="stats-grid" style="margin-bottom: 20px;">
+                                <div class="stat-card">
+                                    <div class="stat-icon" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">📡</div>
+                                    <div class="stat-content">
+                                        <div class="stat-value" id="waZapiRate">-</div>
+                                        <div class="stat-label">Taxa Z-API</div>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon" style="background: linear-gradient(135deg, #a78bfa, #7c3aed);">🎯</div>
+                                    <div class="stat-content">
+                                        <div class="stat-value" id="waRapidRate">-</div>
+                                        <div class="stat-label">Taxa Rapid</div>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon" style="background: linear-gradient(135deg, #64748b, #475569);">⏱</div>
+                                    <div class="stat-content">
+                                        <div class="stat-value" id="waAvgRapidMs">-</div>
+                                        <div class="stat-label">Tempo Médio Rapid</div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div id="waRapidErrorBreakdown" style="display:none; margin-bottom: 16px;">
                                 <h3 style="margin: 0 0 8px; font-size: 14px; color: var(--text-muted);">Erros RapidAPI</h3>
                                 <div id="waRapidErrorList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
                             </div>
 
-                            <h3 style="margin: 16px 0 8px; font-size: 14px; color: var(--text-muted);">Últimas Verificações</h3>
-                            <div style="overflow-x: auto; max-height: 400px; overflow-y: auto;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;">
+                                <h3 style="margin:0; font-size: 14px; color: var(--text-muted);">Últimas Verificações</h3>
+                                <span id="waRecentCount" style="font-size:12px;color:var(--text-muted);"></span>
+                            </div>
+                            <div style="overflow-x: auto; max-height: 600px; overflow-y: auto;">
                                 <table class="data-table">
-                                    <thead style="position: sticky; top: 0;"><tr><th>Telefone</th><th>Foto</th><th>Fonte</th><th>Z-API</th><th>Rapid</th><th>Erro Rapid</th><th>Horário</th></tr></thead>
-                                    <tbody id="waStatsRecentTable"><tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Carregando...</td></tr></tbody>
+                                    <thead style="position: sticky; top: 0;"><tr><th>Telefone</th><th>Foto</th><th>Fonte</th><th>Z-API</th><th>Rapid</th><th>Erro Rapid</th><th>Tempo</th><th>Horário</th></tr></thead>
+                                    <tbody id="waStatsRecentTable"><tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">Carregando...</td></tr></tbody>
                                 </table>
                             </div>
                         </div>
@@ -11353,9 +11397,23 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         // ==================== WHATSAPP STATS ====================
+        var _waCurrentPeriod = 'today';
+
+        (function() {
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('wa-period-btn')) {
+                    document.querySelectorAll('.wa-period-btn').forEach(function(b) { b.classList.remove('active'); });
+                    e.target.classList.add('active');
+                    _waCurrentPeriod = e.target.getAttribute('data-period');
+                    loadWhatsAppStats();
+                }
+            });
+        })();
+
         async function loadWhatsAppStats() {
             try {
-                const res = await fetch(`${API_URL}/api/admin/whatsapp-stats?days=14`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                var url = API_URL + '/api/admin/whatsapp-stats?days=14&period=' + _waCurrentPeriod + '&limit=200';
+                const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + authToken } });
                 if (!res.ok) throw new Error('Erro');
                 const data = await res.json();
 
@@ -11367,6 +11425,16 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('waZapiFound').textContent = parseInt(t.zapi_found || 0).toLocaleString();
                 document.getElementById('waRapidSaved').textContent = parseInt(t.rapid_saved || 0).toLocaleString();
                 document.getElementById('waRapidErrors').textContent = parseInt(t.rapid_errors || 0).toLocaleString();
+
+                var zapiRate = t.zapi_rate ? t.zapi_rate + '%' : '0%';
+                var rapidRate = t.rapid_rate ? t.rapid_rate + '%' : '0%';
+                var avgMs = t.avg_rapid_ms ? (t.avg_rapid_ms / 1000).toFixed(1) + 's' : '—';
+                document.getElementById('waZapiRate').textContent = zapiRate;
+                document.getElementById('waRapidRate').textContent = rapidRate;
+                document.getElementById('waAvgRapidMs').textContent = avgMs;
+
+                var label = data.periodLabel || 'Hoje';
+                document.getElementById('waPeriodLabel').textContent = label;
 
                 var errList = data.rapidErrors || [];
                 var errContainer = document.getElementById('waRapidErrorBreakdown');
@@ -11382,11 +11450,14 @@ Estou aqui para esclarecer tudo! 😊`
                     errContainer.style.display = 'none';
                 }
 
+                var recent = data.recent || [];
+                document.getElementById('waRecentCount').textContent = recent.length + ' registros';
+
                 var html = '';
-                (data.recent || []).forEach(function(r) {
+                recent.forEach(function(r) {
                     var badge = r.has_picture
                         ? '<span class="status-badge" style="background:rgba(16,185,129,0.15);color:#10b981;">SIM</span>'
-                        : '<span class="status-badge" style="background:rgba(239,68,68,0.15);color:#ef4444;">NAO</span>';
+                        : '<span class="status-badge" style="background:rgba(239,68,68,0.15);color:#ef4444;">NÃO</span>';
                     var src = r.picture_source || '—';
                     var srcColor = src === 'zapi' ? '#10b981' : src === 'rapid' ? '#8b5cf6' : '#666';
                     var srcBadge = '<span style="color:' + srcColor + ';font-weight:600;font-size:12px;">' + src + '</span>';
@@ -11395,14 +11466,16 @@ Estou aqui para esclarecer tudo! 😊`
                     var rapidErr = r.rapid_error || '—';
                     if (rapidErr.length > 15) rapidErr = rapidErr.substring(0, 15) + '...';
                     var rapidErrColor = rapidErr === '—' ? '#666' : '#ef4444';
+                    var rapidTime = r.rapid_duration_ms ? (r.rapid_duration_ms / 1000).toFixed(1) + 's' : '—';
+                    var rapidTimeColor = r.rapid_duration_ms > 15000 ? '#ef4444' : r.rapid_duration_ms > 8000 ? '#f59e0b' : '#10b981';
                     var dt = new Date(r.created_at);
                     var time = dt.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-                    html += '<tr><td style="font-family:monospace;font-size:12px;">' + r.phone + '</td><td>' + badge + '</td><td>' + srcBadge + '</td><td>' + zapiBadge + '</td><td>' + rapidBadge + '</td><td style="color:' + rapidErrColor + ';font-size:11px;">' + rapidErr + '</td><td style="font-size:12px;">' + time + '</td></tr>';
+                    html += '<tr><td style="font-family:monospace;font-size:12px;">' + r.phone + '</td><td>' + badge + '</td><td>' + srcBadge + '</td><td>' + zapiBadge + '</td><td>' + rapidBadge + '</td><td style="color:' + rapidErrColor + ';font-size:11px;">' + rapidErr + '</td><td style="color:' + (r.rapid_duration_ms ? rapidTimeColor : '#666') + ';font-size:11px;">' + rapidTime + '</td><td style="font-size:12px;">' + time + '</td></tr>';
                 });
-                document.getElementById('waStatsRecentTable').innerHTML = html || '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Sem dados ainda</td></tr>';
+                document.getElementById('waStatsRecentTable').innerHTML = html || '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">Sem dados para este período</td></tr>';
             } catch (e) {
                 console.error('WhatsApp stats error:', e);
-                document.getElementById('waStatsRecentTable').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Erro ao carregar dados</td></tr>';
+                document.getElementById('waStatsRecentTable').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">Erro ao carregar dados</td></tr>';
             }
         }
 

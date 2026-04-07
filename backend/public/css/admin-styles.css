@@ -1582,6 +1582,10 @@
         .pixel-filter.active { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important; }
         .pixel-filter:not(.active):hover { background: rgba(0, 212, 170, 0.1) !important; border-color: var(--accent) !important; }
         
+        /* WhatsApp period filter buttons */
+        .wa-period-btn.active { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important; font-weight: 600 !important; }
+        .wa-period-btn:not(.active):hover { background: rgba(0, 212, 170, 0.1) !important; border-color: var(--accent) !important; }
+        
         /* Table row animations */
         .data-table tbody tr { animation: fadeInUp 0.3s ease backwards; transition: background 0.2s ease; }
         .data-table tbody tr:nth-child(1) { animation-delay: 0.05s; }

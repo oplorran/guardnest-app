@@ -2924,9 +2924,23 @@ router.get('/api/admin/capi-funnel', authenticateToken, async (req, res) => {
 
 // ==================== WHATSAPP STATS ====================
 
+function _waTimeFilter(query) {
+    const p = query.period || 'today';
+    if (p === '1h') return { clause: `created_at >= NOW() - INTERVAL '1 hour'`, label: 'Última 1h' };
+    if (p === '3h') return { clause: `created_at >= NOW() - INTERVAL '3 hours'`, label: 'Últimas 3h' };
+    if (p === 'today') return { clause: `created_at >= DATE_TRUNC('day', NOW())`, label: 'Hoje' };
+    if (p === 'yesterday') return { clause: `created_at >= DATE_TRUNC('day', NOW()) - INTERVAL '1 day' AND created_at < DATE_TRUNC('day', NOW())`, label: 'Ontem' };
+    if (p === '7d') return { clause: `created_at >= NOW() - INTERVAL '7 days'`, label: '7 dias' };
+    if (p === '30d') return { clause: `created_at >= NOW() - INTERVAL '30 days'`, label: '30 dias' };
+    if (p === 'max') return { clause: `1=1`, label: 'Máximo' };
+    return { clause: `created_at >= DATE_TRUNC('day', NOW())`, label: 'Hoje' };
+}
+
 router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
     try {
         const days = parseInt(req.query.days) || 30;
+        const tf = _waTimeFilter(req.query);
+        const wh = tf.clause;
 
         // Daily stats
         const daily = await pool.query(`
@@ -2941,8 +2955,8 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
             ORDER BY day DESC
         `, [days]);
 
-        // Today summary with source breakdown
-        const today = await pool.query(`
+        // Summary with source breakdown (filtered by period)
+        const summary = await pool.query(`
             SELECT 
                 COUNT(*) as total,
                 SUM(CASE WHEN has_picture THEN 1 ELSE 0 END) as with_picture,
@@ -2951,35 +2965,42 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
                 SUM(CASE WHEN rapid_found AND NOT COALESCE(zapi_found, false) THEN 1 ELSE 0 END) as rapid_saved,
                 SUM(CASE WHEN rapid_attempted THEN 1 ELSE 0 END) as rapid_attempted,
                 SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) as rapid_found_total,
-                SUM(CASE WHEN rapid_error IS NOT NULL AND rapid_error != '' THEN 1 ELSE 0 END) as rapid_errors
+                SUM(CASE WHEN rapid_error IS NOT NULL AND rapid_error != '' THEN 1 ELSE 0 END) as rapid_errors,
+                SUM(CASE WHEN NOT has_picture AND NOT COALESCE(zapi_found, false) AND NOT COALESCE(rapid_found, false) THEN 1 ELSE 0 END) as no_photo,
+                ROUND(100.0 * SUM(CASE WHEN zapi_found THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) as zapi_rate,
+                ROUND(100.0 * SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN rapid_attempted THEN 1 ELSE 0 END), 0), 1) as rapid_rate,
+                ROUND(AVG(CASE WHEN rapid_attempted THEN rapid_duration_ms ELSE NULL END)) as avg_rapid_ms,
+                MIN(created_at) as first_check,
+                MAX(created_at) as last_check
             FROM whatsapp_check_logs
-            WHERE created_at >= DATE_TRUNC('day', NOW())
+            WHERE ${wh}
         `);
 
-        // RapidAPI error breakdown (today)
+        // RapidAPI error breakdown
         const rapidErrors = await pool.query(`
             SELECT 
                 COALESCE(rapid_error, 'unknown') as error_type,
                 COUNT(*) as count
             FROM whatsapp_check_logs
-            WHERE created_at >= DATE_TRUNC('day', NOW())
+            WHERE ${wh}
               AND rapid_error IS NOT NULL AND rapid_error != ''
             GROUP BY rapid_error
             ORDER BY count DESC
         `);
 
-        // Source breakdown (today)
+        // Source breakdown
         const sourceBreakdown = await pool.query(`
             SELECT 
                 COALESCE(picture_source, 'none') as source,
                 COUNT(*) as count
             FROM whatsapp_check_logs
-            WHERE created_at >= DATE_TRUNC('day', NOW())
+            WHERE ${wh}
             GROUP BY picture_source
             ORDER BY count DESC
         `);
 
-        // Recent checks (last 50) with new columns
+        // Recent checks (configurable limit)
+        const limit = Math.min(parseInt(req.query.limit) || 100, 500);
         const recent = await pool.query(`
             SELECT 
                 phone,
@@ -2992,16 +3013,18 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
                 rapid_duration_ms,
                 created_at
             FROM whatsapp_check_logs
+            WHERE ${wh}
             ORDER BY created_at DESC
-            LIMIT 50
-        `);
+            LIMIT $1
+        `, [limit]);
 
         res.json({
             daily: daily.rows,
-            today: today.rows[0],
+            today: summary.rows[0],
             recent: recent.rows,
             rapidErrors: rapidErrors.rows,
-            sourceBreakdown: sourceBreakdown.rows
+            sourceBreakdown: sourceBreakdown.rows,
+            periodLabel: tf.label
         });
     } catch (error) {
         console.error('WhatsApp stats error:', error.message);
