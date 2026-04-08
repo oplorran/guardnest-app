@@ -134,7 +134,7 @@ function logWhatsAppCheckReport({
     }
     lines.push(`${pad}■ Resposta agregada (foto final + nome)`);
     lines.push(`${pad}  · foto:       ${_truncateUrl(picture || '(nenhuma)', 100)}`);
-    lines.push(`${pad}  · fallback:   ${picture && !pictureZapi && rapidResult?.fallbackImage ? 'Rapid' : pictureZapi ? 'Z-API' : picture ? 'Rapid' : '—'}`);
+    lines.push(`${pad}  · fonte:      ${picture && rapidResult?.fallbackImage ? 'Rapid (primary)' : picture && pictureZapi ? 'Z-API (fallback)' : '—'}`);
     lines.push(`${pad}  · nome:       ${name != null && String(name).trim() ? JSON.stringify(name) : '(vazio)'}`);
     lines.push(sep);
     lines.push(`${pad}■ JSON enviado ao cliente (idem res.json):`);
@@ -182,7 +182,6 @@ router.get('/api/health', (req, res) => {
 });
 
 router.get('/api/geo', apiLimiter, async (req, res) => {
-    res.header('Access-Control-Allow-Origin', '*');
     try {
         const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim()
             || req.headers['x-real-ip']
@@ -236,7 +235,7 @@ router.get('/api/avatar/:phone', async (req, res) => {
     const phone = req.params.phone.replace(/\D/g, '');
     if (!phone || phone.length < 8) return res.status(404).end();
 
-    res.set('Access-Control-Allow-Origin', '*');
+
     res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=7200');
 
     // 1. In-memory cache (fastest)
@@ -277,7 +276,6 @@ router.get('/api/avatar/:phone', async (req, res) => {
 });
 
 router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
-    res.header('Access-Control-Allow-Origin', '*');
     try {
         const phone = req.params.phone.replace(/\D/g, '');
         if (!phone || phone.length < 8) {
@@ -315,7 +313,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                       }
                   };
 
-        const pictureUrl = pictureZapi || rapidResult.fallbackImage || null;
+        const pictureUrl = rapidResult.fallbackImage || pictureZapi || null;
         const name = rapidResult.name || null;
 
         // Proxy: download image now and serve via /api/avatar/:phone
@@ -355,7 +353,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         const checkIp = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
         const rdiag = rapidResult?.diag?.rapid;
-        const pictureSource = pictureUrl ? (pictureZapi ? 'zapi' : 'rapid') : 'none';
+        const pictureSource = pictureUrl ? (rapidResult.fallbackImage ? 'rapid' : 'zapi') : 'none';
         const rapidAttempted = rdiag?.attempted || false;
         const rapidFoundImg = !!rapidResult?.fallbackImage;
         const rapidErr = rdiag?.error || null;
