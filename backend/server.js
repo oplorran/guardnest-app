@@ -54,21 +54,19 @@ app.use(helmet({
 
 app.use(compression({ threshold: 512 }));
 
-// Dynamic CORS origins from A/B test URLs
-const abTestAllowedOrigins = new Set();
-async function loadABTestOrigins() {
-    try {
-        const result = await pool.query(`SELECT url_a, url_b FROM ab_tests WHERE url_a IS NOT NULL OR url_b IS NOT NULL`);
-        for (const row of result.rows) {
-            try { if (row.url_a) abTestAllowedOrigins.add(new URL(row.url_a).origin); } catch(e) {}
-            try { if (row.url_b) abTestAllowedOrigins.add(new URL(row.url_b).origin); } catch(e) {}
-        }
-        if (abTestAllowedOrigins.size > 0) console.log(`🔒 AB Test CORS origins loaded: ${[...abTestAllowedOrigins].join(', ')}`);
-    } catch(e) { /* DB not ready yet */ }
+// Build allowed origins list
+const allowedOrigins = new Set(ALLOWED_ORIGINS);
+if (process.env.FRONTEND_URL) {
+    process.env.FRONTEND_URL.split(',').map(s => s.trim()).forEach(u => allowedOrigins.add(u));
 }
-
-// Make abTestAllowedOrigins accessible to routes via app.locals
-app.locals.abTestAllowedOrigins = abTestAllowedOrigins;
+if (process.env.RAILWAY_PUBLIC_DOMAIN) {
+    allowedOrigins.add(`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
+}
+if (process.env.RAILWAY_STATIC_URL) {
+    allowedOrigins.add(process.env.RAILWAY_STATIC_URL.startsWith('http')
+        ? process.env.RAILWAY_STATIC_URL
+        : `https://${process.env.RAILWAY_STATIC_URL}`);
+}
 
 // Auto-detect server host for CORS
 const selfOrigins = new Set();
@@ -76,10 +74,9 @@ app.use((req, res, next) => {
     const host = req.headers.host;
     if (host) {
         const httpsOrigin = `https://${host}`;
-        const httpOrigin = `http://${host}`;
         if (!selfOrigins.has(httpsOrigin)) {
             selfOrigins.add(httpsOrigin);
-            selfOrigins.add(httpOrigin);
+            selfOrigins.add(`http://${host}`);
             console.log(`🔒 Auto-detected server origin: ${httpsOrigin}`);
         }
     }
@@ -88,40 +85,40 @@ app.use((req, res, next) => {
 
 app.use(cors({
     origin: function(origin, callback) {
+        // No origin = server-to-server (webhooks, postbacks, curl) — allowed
         if (!origin) return callback(null, true);
-
+        // Self-origin (admin panel on Railway)
         if (selfOrigins.has(origin)) return callback(null, true);
-
-        const allowed = process.env.FRONTEND_URL
-            ? process.env.FRONTEND_URL.split(',').map(s => s.trim())
-            : [...ALLOWED_ORIGINS];
-
-        if (process.env.RAILWAY_PUBLIC_DOMAIN) {
-            allowed.push(`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
-        }
-        if (process.env.RAILWAY_STATIC_URL) {
-            allowed.push(process.env.RAILWAY_STATIC_URL.startsWith('http')
-                ? process.env.RAILWAY_STATIC_URL
-                : `https://${process.env.RAILWAY_STATIC_URL}`);
-        }
-
-        if (allowed.includes('*') || allowed.includes(origin)) return callback(null, true);
-        
-        try {
-            const originHost = new URL(origin).hostname;
-            if (originHost.endsWith('.zappdetect.com') || originHost.endsWith('.whatstalker.com')) {
-                return callback(null, true);
-            }
-        } catch(e) {}
-        
-        if (abTestAllowedOrigins.has(origin)) return callback(null, true);
-        
-        console.error(`CORS blocked origin: ${origin} (allowed: ${allowed.join(', ')})`);
+        // Explicitly allowed origins only
+        if (allowedOrigins.has(origin)) return callback(null, true);
+        console.warn(`🚫 CORS blocked: ${origin}`);
         callback(new Error('CORS not allowed'), false);
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     credentials: true
 }));
+
+// Domain validation middleware for public API routes
+// Blocks requests from unauthorized websites even if they bypass CORS (e.g. via proxy)
+function domainGuard(req, res, next) {
+    const origin = req.get('origin') || '';
+    const referer = req.get('referer') || '';
+    // Server-to-server calls (no origin/referer) are handled by other auth
+    if (!origin && !referer) return next();
+    const checkHost = (url) => {
+        try { return new URL(url).hostname; } catch(e) { return ''; }
+    };
+    const host = checkHost(origin) || checkHost(referer);
+    if (!host) return next();
+    if (host === 'perfect.zappdetect.com' ||
+        host === 'localhost' || host === '127.0.0.1' ||
+        (process.env.RAILWAY_PUBLIC_DOMAIN && host === process.env.RAILWAY_PUBLIC_DOMAIN)) {
+        return next();
+    }
+    console.warn(`🚫 Domain guard blocked: origin=${origin} referer=${referer}`);
+    return res.status(403).json({ error: 'Forbidden' });
+}
+app.locals.domainGuard = domainGuard;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -246,16 +243,24 @@ app.use((req, res, next) => {
 // Admin rate limiter for all admin routes
 app.use('/api/admin', adminLimiter);
 
+// Domain guard on frontend-facing API routes (protects paid API credits)
+app.use('/api/whatsapp-check', domainGuard);
+app.use('/api/avatar', domainGuard);
+app.use('/api/leads', domainGuard);
+app.use('/api/t', domainGuard);
+app.use('/api/capi', domainGuard);
+app.use('/api/zapi', domainGuard);
+
 // Public routes (health, leads, tracking, CAPI, refunds)
 app.use('/', publicRoutes);
 
 // Email tracking routes (public - no auth, called from emails)
 app.use('/', trackingRoutes);
 
-// Postback webhooks (Monetizze + PerfectPay)
+// Postback webhooks (Monetizze + PerfectPay) — no domain guard (server-to-server)
 app.use('/', postbackRoutes);
 
-// Admin routes
+// Admin routes — protected by JWT auth
 app.use('/', adminAuthRoutes);
 app.use('/', adminLeadsRoutes);
 app.use('/', adminStatsRoutes);
@@ -285,11 +290,10 @@ app.listen(PORT, async () => {
     if (process.env.FRONTEND_URL) {
         console.log(`🔗 FRONTEND_URL: ${process.env.FRONTEND_URL}`);
     }
-    console.log(`🔒 CORS allowed origins: ${ALLOWED_ORIGINS.join(', ')}`);
+    console.log(`🔒 CORS allowed origins: ${[...allowedOrigins].join(', ')}`);
     
     validateEnv();
     await initDatabase();
-    await loadABTestOrigins();
     startAutoSync();
 
     // Initialize tracking table

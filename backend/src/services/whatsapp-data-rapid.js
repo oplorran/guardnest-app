@@ -258,9 +258,11 @@ async function _fetchRapidJsonOnce(phoneDigits) {
         const durationMs = Date.now() - t0;
         if (!r.ok) {
             const snippet = await r.text().catch(() => '');
-            console.log(
-                `\n📇 Rapid HTTP ${r.status} (${phoneDigits})\n${String(snippet).slice(0, 400)}\n`
-            );
+            if (r.status === 400) {
+                console.log(`\n📇 Rapid HTTP 400 — bad phone: "${phoneDigits}" (len=${phoneDigits.length})\n${String(snippet).slice(0, 200)}\n`);
+            } else {
+                console.log(`\n📇 Rapid HTTP ${r.status} (${phoneDigits})\n${String(snippet).slice(0, 400)}\n`);
+            }
             return { ok: false, noKey: false, status: r.status, data: null, durationMs, error: `http_${r.status}`, snippet: String(snippet).slice(0, 200) };
         }
         const data = await r.json();
@@ -275,26 +277,52 @@ async function _fetchRapidJsonOnce(phoneDigits) {
     }
 }
 
+function _sanitizePhoneForRapid(phoneDigits) {
+    if (!phoneDigits) return null;
+    let p = phoneDigits.replace(/\D/g, '');
+    if (p.length < 10) return null;
+    if (p.length > 15) return null;
+    if (/^0+$/.test(p)) return null;
+    if (p.startsWith('00')) p = p.slice(2);
+    else if (p.startsWith('0') && p.length > 10) p = p.slice(1);
+    if (/^(.)\1{8,}$/.test(p)) return null;
+    if (p.length < 10) return null;
+    return p;
+}
+
 async function _fetchRapidJson(phoneDigits) {
     const key = process.env.RAPIDAPI_KEY;
     if (!key) {
         return { ok: false, noKey: true, status: null, data: null, durationMs: 0, error: 'no_rapidapi_key', snippet: '' };
     }
 
-    // Skip invalid/too-short numbers that will always return 400
-    if (!phoneDigits || phoneDigits.length < 10) {
+    const sanitized = _sanitizePhoneForRapid(phoneDigits);
+    if (!sanitized) {
         return { ok: false, noKey: false, status: null, data: null, durationMs: 0, error: 'invalid_phone', snippet: '' };
     }
 
-    const result = await _fetchRapidJsonOnce(phoneDigits);
+    const result = await _fetchRapidJsonOnce(sanitized);
 
-    // Retry once on timeout or 5xx
+    // Retry up to 2 times on timeout or 5xx with progressive delay
     if (!result.ok && (result.error === 'timeout' || (result.status && result.status >= 500))) {
-        console.log(`📇 Rapid retry for ${phoneDigits} (${result.error})...`);
-        const retry = await _fetchRapidJsonOnce(phoneDigits);
-        retry.durationMs += result.durationMs;
-        if (retry.error) retry.error = result.error + '+retry_' + retry.error;
-        return retry;
+        console.log(`📇 Rapid retry #1 for ${sanitized} (${result.error})...`);
+        await new Promise(r => setTimeout(r, 2000));
+        const retry1 = await _fetchRapidJsonOnce(sanitized);
+        retry1.durationMs += result.durationMs;
+
+        if (retry1.ok) return retry1;
+
+        if (retry1.error === 'timeout' || (retry1.status && retry1.status >= 500)) {
+            console.log(`📇 Rapid retry #2 for ${sanitized} (${retry1.error})...`);
+            await new Promise(r => setTimeout(r, 4000));
+            const retry2 = await _fetchRapidJsonOnce(sanitized);
+            retry2.durationMs += retry1.durationMs;
+            if (retry2.error) retry2.error = result.error + '+r1_' + (retry1.error || 'ok') + '+r2_' + retry2.error;
+            return retry2;
+        }
+
+        if (retry1.error) retry1.error = result.error + '+retry_' + retry1.error;
+        return retry1;
     }
 
     return result;

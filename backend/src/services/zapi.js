@@ -12,7 +12,7 @@ const deadInstances = new Map();
 const DEAD_INSTANCE_TTL = 10 * 60 * 1000;
 
 // Global rate limiter: max Z-API profile-picture calls per minute
-const ZAPI_RATE_LIMIT = 25;
+const ZAPI_RATE_LIMIT = 40;
 const ZAPI_RATE_WINDOW = 60 * 1000;
 let _zapiCallTimestamps = [];
 
