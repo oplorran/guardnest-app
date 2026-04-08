@@ -169,19 +169,41 @@ async function zapiProfilePicture(phone) {
         return null;
     }
 
-    // 4. Call Z-API with one retry on failure
+    // 4. Call Z-API with retry + Brazilian 9th digit fallback
     _recordZapiCall();
     let result = await zapiRequest(`profile-picture?phone=${phone}`);
     let url = null;
     if (result.ok && _validPicUrl(result.data?.link)) {
         url = result.data.link;
-    } else if (!_isRateLimited()) {
-        await new Promise(r => setTimeout(r, 1500));
-        _recordZapiCall();
-        result = await zapiRequest(`profile-picture?phone=${phone}`);
-        if (result.ok && _validPicUrl(result.data?.link)) {
-            url = result.data.link;
-            console.log(`📸 Z-API retry succeeded for ${phone}`);
+    }
+
+    // Retry with alternate Brazilian number format (with/without 9th digit)
+    if (!url && !_isRateLimited()) {
+        let altPhone = null;
+        if (phone.startsWith('55') && phone.length === 13) {
+            // 55 + 2-digit DDD + 9 + 8 digits → try without the 9
+            altPhone = phone.slice(0, 4) + phone.slice(5);
+        } else if (phone.startsWith('55') && phone.length === 12) {
+            // 55 + 2-digit DDD + 8 digits → try with 9 added
+            altPhone = phone.slice(0, 4) + '9' + phone.slice(4);
+        }
+        if (altPhone) {
+            await new Promise(r => setTimeout(r, 800));
+            _recordZapiCall();
+            result = await zapiRequest(`profile-picture?phone=${altPhone}`);
+            if (result.ok && _validPicUrl(result.data?.link)) {
+                url = result.data.link;
+                console.log(`📸 Z-API BR format fix: ${phone} → ${altPhone}`);
+            }
+        } else {
+            // Non-BR: simple retry
+            await new Promise(r => setTimeout(r, 1500));
+            _recordZapiCall();
+            result = await zapiRequest(`profile-picture?phone=${phone}`);
+            if (result.ok && _validPicUrl(result.data?.link)) {
+                url = result.data.link;
+                console.log(`📸 Z-API retry succeeded for ${phone}`);
+            }
         }
     }
 

@@ -7,7 +7,7 @@
 
 const util = require('util');
 const RAPID_HOST = 'whatsapp-data1.p.rapidapi.com';
-const REQUEST_TIMEOUT_MS = 25000;
+const REQUEST_TIMEOUT_MS = 15000;
 
 function buildQueryString() {
     const qs = new URLSearchParams({
@@ -286,6 +286,10 @@ function _sanitizePhoneForRapid(phoneDigits) {
     if (p.startsWith('00')) p = p.slice(2);
     else if (p.startsWith('0') && p.length > 10) p = p.slice(1);
     if (/^(.)\1{8,}$/.test(p)) return null;
+    // Brazilian: ensure 9th digit for mobile
+    if (p.startsWith('55') && p.length === 12) {
+        p = p.slice(0, 4) + '9' + p.slice(4);
+    }
     if (p.length < 10) return null;
     return p;
 }
