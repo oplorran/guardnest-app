@@ -12,6 +12,38 @@ const activeCampaign = require('../services/activecampaign');
 
 const WHATSAPP_CHECK_LOG_WIDTH = 76;
 
+// Negative cache: avoid re-checking numbers where no photo was found (saves API credits)
+const _negativeCache = new Map();
+const NEGATIVE_CACHE_MAX = 5000;
+function _pruneNegativeCache() {
+    if (_negativeCache.size <= NEGATIVE_CACHE_MAX) return;
+    const now = Date.now();
+    for (const [k, v] of _negativeCache) {
+        if (now >= v.expiresAt) _negativeCache.delete(k);
+    }
+    if (_negativeCache.size > NEGATIVE_CACHE_MAX) {
+        let oldest = null, oldestTime = Infinity;
+        for (const [k, v] of _negativeCache) {
+            if (v.checkedAt < oldestTime) { oldestTime = v.checkedAt; oldest = k; }
+        }
+        if (oldest) _negativeCache.delete(oldest);
+    }
+}
+function _emptyOsint() {
+    return { breachesCount: 0, telegramFound: false, telegramUsername: null, reverseImageMatches: 0, aboutHistory: [], location: null, countryCode: null, businessCategory: null, googleResultsCount: 0, aiReportSummary: null, carrier: null, riskLevel: null };
+}
+
+// Cross-API photo cache: save RapidAPI photos to Z-API's DB cache for future reuse
+async function _savePhotoToZapiCache(phone, url) {
+    try {
+        await pool.query(`
+            INSERT INTO profile_picture_cache (phone, picture_url, fetched_at)
+            VALUES ($1, $2, NOW())
+            ON CONFLICT (phone) DO UPDATE SET picture_url = $2, fetched_at = NOW()
+        `, [phone, url]);
+    } catch (e) { /* silent */ }
+}
+
 // ==================== Avatar Image Proxy (solves WhatsApp CDN URL expiration + iOS issues) ====================
 const _avatarCache = new Map();
 const AVATAR_CACHE_MAX = 3000;
@@ -284,6 +316,15 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         const hasRapidKey = Boolean(process.env.RAPIDAPI_KEY);
 
+        // Negative cache: skip re-checking numbers with no photo for 2h
+        const negCacheEntry = _negativeCache.get(phone);
+        if (negCacheEntry && Date.now() < negCacheEntry.expiresAt) {
+            console.log(`📱 Negative cache hit for ${phone} — skipping APIs (no photo found ${((Date.now() - negCacheEntry.checkedAt) / 60000).toFixed(0)}min ago)`);
+            return res.json({ registered: true, picture: null, name: negCacheEntry.name || null,
+                about: negCacheEntry.about || null, isBusiness: negCacheEntry.isBusiness || false,
+                face: negCacheEntry.face || null, osint: negCacheEntry.osint || _emptyOsint() });
+        }
+
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
             enrichWhatsappProfileFromRapid(phone)
@@ -291,7 +332,6 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         const pictureZapi = settled[0].status === 'fulfilled' ? settled[0].value : null;
 
-        const emptyOsint = { breachesCount: 0, telegramFound: false, telegramUsername: null, reverseImageMatches: 0, aboutHistory: [], location: null, countryCode: null, businessCategory: null, googleResultsCount: 0, aiReportSummary: null, carrier: null, riskLevel: null };
         const rapidResult =
             settled[1].status === 'fulfilled'
                 ? settled[1].value
@@ -301,7 +341,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                       about: null,
                       isBusiness: false,
                       face: null,
-                      osint: emptyOsint,
+                      osint: _emptyOsint(),
                       diag: {
                           rapid: {
                               attempted: true,
@@ -326,6 +366,17 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             } else {
                 picture = pictureUrl;
             }
+            // Save photo URL to Z-API cache so future checks skip both APIs
+            _savePhotoToZapiCache(phone, pictureUrl);
+        } else {
+            // No photo found — cache this result to avoid wasting API credits
+            _negativeCache.set(phone, {
+                checkedAt: Date.now(),
+                expiresAt: Date.now() + 2 * 60 * 60 * 1000,
+                name, about: rapidResult.about, isBusiness: rapidResult.isBusiness,
+                face: rapidResult.face, osint: rapidResult.osint
+            });
+            _pruneNegativeCache();
         }
 
         const responsePayload = {

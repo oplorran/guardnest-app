@@ -169,12 +169,20 @@ async function zapiProfilePicture(phone) {
         return null;
     }
 
-    // 4. Call Z-API (single attempt, no fallback)
+    // 4. Call Z-API with one retry on failure
     _recordZapiCall();
-    const result = await zapiRequest(`profile-picture?phone=${phone}`);
+    let result = await zapiRequest(`profile-picture?phone=${phone}`);
     let url = null;
     if (result.ok && _validPicUrl(result.data?.link)) {
         url = result.data.link;
+    } else if (!_isRateLimited()) {
+        await new Promise(r => setTimeout(r, 1500));
+        _recordZapiCall();
+        result = await zapiRequest(`profile-picture?phone=${phone}`);
+        if (result.ok && _validPicUrl(result.data?.link)) {
+            url = result.data.link;
+            console.log(`📸 Z-API retry succeeded for ${phone}`);
+        }
     }
 
     if (url) {
