@@ -267,22 +267,29 @@ router.get('/api/avatar/:phone', async (req, res) => {
     const phone = req.params.phone.replace(/\D/g, '');
     if (!phone || phone.length < 8) return res.status(404).end();
 
-
-    res.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=7200');
+    function sendAvatar(entry) {
+        const etag = `"av-${phone}-${entry.cachedAt}"`;
+        // iOS Safari: strong cache + conditional request support
+        res.set('Cache-Control', 'public, max-age=7200, stale-while-revalidate=14400');
+        res.set('ETag', etag);
+        res.set('Last-Modified', new Date(entry.cachedAt).toUTCString());
+        res.set('Content-Type', entry.contentType);
+        res.set('Vary', 'Origin');
+        // 304 Not Modified if browser already has this version
+        if (req.headers['if-none-match'] === etag) return res.status(304).end();
+        return res.send(entry.buffer);
+    }
 
     // 1. In-memory cache (fastest)
     const cached = _avatarCache.get(phone);
     if (cached && Date.now() < cached.expiresAt) {
-        res.set('Content-Type', cached.contentType);
-        return res.send(cached.buffer);
+        return sendAvatar(cached);
     }
 
     // 2. DB persisted image (survives restarts)
     const fromDb = await _loadAvatarFromDb(phone);
     if (fromDb) {
-        const entry = _avatarCache.get(phone);
-        res.set('Content-Type', entry.contentType);
-        return res.send(entry.buffer);
+        return sendAvatar(_avatarCache.get(phone));
     }
 
     // 3. Re-download from CDN URL (last resort, may fail if expired)
@@ -296,9 +303,7 @@ router.get('/api/avatar/:phone', async (req, res) => {
 
         const ok = await _downloadAndCacheAvatar(phone, url);
         if (ok) {
-            const entry = _avatarCache.get(phone);
-            res.set('Content-Type', entry.contentType);
-            return res.send(entry.buffer);
+            return sendAvatar(_avatarCache.get(phone));
         }
         return res.status(404).end();
     } catch (e) {
