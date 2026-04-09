@@ -17999,32 +17999,68 @@ Posso ajudar em algo mais? 😊`
         }
     }
 
+    let purgePolling = null;
+
     async function purgeACContacts() {
-        if (!confirm('⚠️ Isso vai DELETAR todos os contatos das listas de recuperação do ActiveCampaign.\n\nIsso libera slots do plano. Contatos que já receberam os emails serão removidos.\n\nDeseja continuar?')) {
+        if (!confirm('⚠️ Isso vai DELETAR todos os contatos de TODAS as listas do ActiveCampaign.\n\nIsso libera slots do plano. O processo roda em background e pode levar alguns minutos.\n\nDeseja continuar?')) {
             return;
         }
         try {
             const token = _acGetToken();
-            _acShowToast('Limpando...', 'Deletando contatos de recuperação do ActiveCampaign...', 'info');
+            _acShowToast('Iniciando...', 'Buscando todas as listas do ActiveCampaign...', 'info');
             const resp = await fetch(`${_acGetApiUrl()}/api/admin/dispatch/purge-ac`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ confirm: 'PURGE_AC' })
             });
             const data = await resp.json();
-            if (data.success) {
-                let details = `${data.totalDeleted} contatos deletados.\n\n`;
-                for (const [list, info] of Object.entries(data.lists || {})) {
-                    details += `${list}: ${info.deleted || 0}/${info.found || 0}\n`;
-                }
-                _acShowToast('Limpeza Concluída', `${data.totalDeleted} contatos removidos do AC!`, 'success');
-                alert(`Limpeza Concluída!\n\n${details}`);
+            if (data.success && data.listsWithContacts) {
+                let details = `Listas com contatos (${data.listsWithContacts.length}):\n`;
+                data.listsWithContacts.forEach(l => { details += `  • ${l.name}: ${l.subscribers}\n`; });
+                _acShowToast('Purge Iniciado', `Deletando contatos de ${data.listsWithContacts.length} listas...`, 'info');
+                alert(`Purge Iniciado!\n\n${data.message}\n\n${details}\n\nAcompanhe o progresso no painel.`);
+                startPurgePolling();
+            } else if (data.running) {
+                _acShowToast('Em andamento', 'Purge já está rodando. Acompanhe o progresso.', 'info');
+                startPurgePolling();
             } else {
-                _acShowToast('Erro', data.error || 'Erro na limpeza', 'error');
+                _acShowToast('Erro', data.error || 'Erro ao iniciar purge', 'error');
             }
         } catch (err) {
             _acShowToast('Erro', err.message, 'error');
         }
+    }
+
+    function startPurgePolling() {
+        if (purgePolling) clearInterval(purgePolling);
+        const btn = document.querySelector('[onclick="purgeACContacts()"]');
+        purgePolling = setInterval(async () => {
+            try {
+                const token = _acGetToken();
+                const resp = await fetch(`${_acGetApiUrl()}/api/admin/dispatch/purge-status`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await resp.json();
+                if (data.running) {
+                    const pct = data.totalFound > 0 ? Math.round((data.totalDeleted / data.totalFound) * 100) : 0;
+                    if (btn) btn.textContent = `Limpando... ${data.totalDeleted}/${data.totalFound} (${pct}%)`;
+                    if (btn) btn.style.background = 'rgba(245, 158, 11, 0.2)';
+                    if (btn) btn.style.color = '#f59e0b';
+                } else {
+                    clearInterval(purgePolling);
+                    purgePolling = null;
+                    if (btn) btn.textContent = 'Limpar Agora';
+                    if (btn) btn.style.background = 'rgba(239, 68, 68, 0.1)';
+                    if (btn) btn.style.color = '#ef4444';
+                    let details = `${data.totalDeleted} contatos deletados.\n\n`;
+                    for (const [list, info] of Object.entries(data.lists || {})) {
+                        details += `${list}: ${info.deleted || 0}/${info.found || 0}\n`;
+                    }
+                    _acShowToast('Limpeza Concluída!', `${data.totalDeleted} contatos removidos!`, 'success');
+                    alert(`✅ Limpeza Concluída!\n\n${details}`);
+                }
+            } catch (e) {}
+        }, 3000);
     }
 
     async function loadDispatchHistory_ac() {

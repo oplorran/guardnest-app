@@ -204,13 +204,31 @@ router.post('/api/admin/dispatch/cancel-funnel', authenticateToken, async (req, 
 
 // ==================== PURGE AC CONTACTS ====================
 
-// POST /api/admin/dispatch/purge-ac - Delete all recovery contacts from ActiveCampaign to free plan slots
+// Purge status (background job)
+let purgeStatus = {
+    running: false,
+    totalDeleted: 0,
+    totalFound: 0,
+    listsProcessed: 0,
+    totalLists: 0,
+    currentList: null,
+    startedAt: null,
+    lastUpdate: null,
+    lists: {}
+};
+
+// GET /api/admin/dispatch/purge-status - Check purge progress
+router.get('/api/admin/dispatch/purge-status', authenticateToken, (req, res) => {
+    res.json({ success: true, ...purgeStatus });
+});
+
+// POST /api/admin/dispatch/purge-ac - Delete all contacts from ALL AC lists (uses v1 API to find all lists)
 router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) => {
     try {
         const { confirm } = req.body;
         if (confirm !== 'PURGE_AC') {
             return res.json({
-                warning: 'This will DELETE contacts from ActiveCampaign that are in recovery lists.',
+                warning: 'This will DELETE contacts from ALL ActiveCampaign lists to free plan slots.',
                 instruction: 'Send { "confirm": "PURGE_AC" } to proceed'
             });
         }
@@ -220,70 +238,130 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
             return res.status(400).json({ error: 'ActiveCampaign not configured' });
         }
 
-        const listNames = [
-            ...Object.values(acService.LIST_MAP['checkout_abandoned'] || {}),
-            ...Object.values(acService.LIST_MAP['sale_cancelled'] || {}),
-            ...Object.values(acService.LIST_MAP['lead_captured'] || {}),
-            // Legacy ZapSpy lists
-            'ZapSpy - Checkout Abandon EN', 'ZapSpy - Checkout Abandon ES',
-            'ZapSpy - Leads EN', 'ZapSpy - Leads ES',
-            'ZapSpy - Sale Cancelled EN', 'ZapSpy - Sale Cancelled ES',
-            // Old legacy lists
-            'Solicitou-Reembolso-Pag-SpyIngles', 'Solicitou-Reembolso-Pag-SpyEspanhol',
-            'Canceladas-ZapSpy-Ingles', 'Canceladas-ZapSpy-Frances',
-            'AbandonouCarrinho-ZapSpy-Frances', 'AbandonouCarrinho-ZapSpy-Italiano',
-            'ZapSpy-EN-Abandono-Checkout', 'ZapSpy-ES-Abandono-Checkout',
-            'ZapSpy-EN-Leads-Funil', 'ZapSpy-ES-Leads-Funil', 
-            'ZapSpy-EN-Venda-Cancelada', 'ZapSpy-ES-Venda-Cancelada'
-        ].filter(Boolean);
+        if (purgeStatus.running) {
+            return res.json({ 
+                success: false, 
+                message: 'Purge already running', 
+                ...purgeStatus 
+            });
+        }
 
-        let totalDeleted = 0;
-        const listResults = {};
+        // Step 1: Get ALL lists via v1 API (returns legacy lists too)
+        const listsData = await acService.apiV1Request('list_list', {
+            ids: 'all',
+            full: '0'
+        });
 
-        for (const listName of listNames) {
-            try {
-                const listId = await acService.getOrCreateList(listName);
-                if (!listId) continue;
+        if (!listsData || listsData.result_code === 0) {
+            return res.status(500).json({ error: 'Failed to fetch lists from AC v1 API' });
+        }
 
-                let contactsInList = [];
-                let offset = 0;
-
-                // Fetch all contacts in this list (paginated)
-                while (true) {
-                    const data = await acService.apiRequest('GET', 
-                        `contacts?listid=${listId}&limit=100&offset=${offset}&status=any`
-                    );
-                    if (!data || !data.contacts || data.contacts.length === 0) break;
-                    contactsInList.push(...data.contacts);
-                    offset += 100;
-                    if (data.contacts.length < 100) break;
-                }
-
-                let deleted = 0;
-                for (const contact of contactsInList) {
-                    try {
-                        await acService.deleteContact(contact.id);
-                        deleted++;
-                        await new Promise(r => setTimeout(r, 200));
-                    } catch (delErr) {
-                        console.error(`Error deleting contact ${contact.email}:`, delErr.message);
-                    }
-                }
-
-                listResults[listName] = { found: contactsInList.length, deleted };
-                totalDeleted += deleted;
-            } catch (listErr) {
-                listResults[listName] = { error: listErr.message };
+        // v1 API returns lists as numbered keys (0, 1, 2, ...) plus metadata
+        const allLists = [];
+        for (const key of Object.keys(listsData)) {
+            if (!isNaN(key) && listsData[key] && listsData[key].id) {
+                const list = listsData[key];
+                const subscriberCount = parseInt(list.subscriber_count || list.cnt || 0);
+                allLists.push({
+                    id: list.id,
+                    name: list.name,
+                    subscribers: subscriberCount
+                });
             }
         }
 
-        console.log(`🗑️ AC Purge: Deleted ${totalDeleted} contacts from recovery lists`);
-        res.json({ success: true, totalDeleted, lists: listResults });
+        const listsWithContacts = allLists.filter(l => l.subscribers > 0);
+        const totalContacts = listsWithContacts.reduce((sum, l) => sum + l.subscribers, 0);
+
+        console.log(`🗑️ AC Purge: Found ${allLists.length} total lists, ${listsWithContacts.length} with contacts (~${totalContacts} total)`);
+
+        // Initialize purge status
+        purgeStatus = {
+            running: true,
+            totalDeleted: 0,
+            totalFound: totalContacts,
+            listsProcessed: 0,
+            totalLists: listsWithContacts.length,
+            currentList: null,
+            startedAt: new Date().toISOString(),
+            lastUpdate: new Date().toISOString(),
+            lists: {}
+        };
+
+        // Respond immediately, run purge in background
+        res.json({ 
+            success: true, 
+            message: `Purge started: ${listsWithContacts.length} lists with ~${totalContacts} contacts`,
+            allLists: allLists.map(l => ({ name: l.name, subscribers: l.subscribers })),
+            listsWithContacts: listsWithContacts.map(l => ({ name: l.name, subscribers: l.subscribers }))
+        });
+
+        // Run purge in background
+        runPurge(acService, listsWithContacts).catch(err => {
+            console.error('Purge error:', err);
+            purgeStatus.running = false;
+            purgeStatus.error = err.message;
+        });
+
     } catch (error) {
-        console.error('Error purging AC contacts:', error);
+        console.error('Error starting AC purge:', error);
         res.status(500).json({ error: error.message });
     }
 });
+
+async function runPurge(acService, lists) {
+    try {
+        for (let i = 0; i < lists.length; i++) {
+            const list = lists[i];
+            purgeStatus.currentList = list.name;
+            purgeStatus.listsProcessed = i;
+            purgeStatus.lastUpdate = new Date().toISOString();
+
+            console.log(`🗑️ Purging list "${list.name}" (${list.subscribers} contacts)...`);
+
+            let contactsInList = [];
+            let offset = 0;
+
+            // Fetch all contacts in this list using v3 API
+            while (true) {
+                const data = await acService.apiRequest('GET',
+                    `contacts?listid=${list.id}&limit=100&offset=${offset}&status=any`
+                );
+                if (!data || !data.contacts || data.contacts.length === 0) break;
+                contactsInList.push(...data.contacts);
+                offset += 100;
+                if (data.contacts.length < 100) break;
+            }
+
+            let deleted = 0;
+            for (const contact of contactsInList) {
+                try {
+                    await acService.deleteContact(contact.id);
+                    deleted++;
+                    purgeStatus.totalDeleted++;
+                } catch (delErr) {
+                    // Contact may already be deleted from a previous list
+                }
+                await new Promise(r => setTimeout(r, 150));
+            }
+
+            purgeStatus.lists[list.name] = { found: contactsInList.length, deleted };
+            purgeStatus.lastUpdate = new Date().toISOString();
+
+            console.log(`🗑️ List "${list.name}": found ${contactsInList.length}, deleted ${deleted}`);
+        }
+
+        purgeStatus.listsProcessed = lists.length;
+        purgeStatus.currentList = null;
+        console.log(`✅ AC Purge complete: deleted ${purgeStatus.totalDeleted} contacts from ${lists.length} lists`);
+    } catch (error) {
+        console.error('Purge error:', error);
+        purgeStatus.error = error.message;
+    } finally {
+        purgeStatus.running = false;
+        purgeStatus.lastUpdate = new Date().toISOString();
+    }
+}
 
 // ==================== FULL RESET ====================
 
