@@ -331,32 +331,32 @@ async function runPurge(acService, lists) {
             let totalFound = 0;
             let deleted = 0;
 
-            // Stream: fetch active contacts (status=1) → delete → repeat
+            // Use contactLists endpoint (fast - queries relationship table, not 488K contacts)
+            let offset = 0;
             while (true) {
                 const t0 = Date.now();
                 const data = await acService.apiRequest('GET',
-                    `contacts?listid=${list.id}&limit=100&offset=0&status=1`
+                    `contactLists?filters[listid]=${list.id}&filters[status]=1&limit=100&offset=${offset}`
                 );
                 const queryMs = Date.now() - t0;
                 
-                const contacts = data?.contacts || [];
-                console.log(`🗑️ Query list ${list.id} "${list.name}": ${contacts.length} contacts (${queryMs}ms)`);
+                const entries = data?.contactLists || [];
+                console.log(`🗑️ Query contactLists ${list.id} "${list.name}": ${entries.length} entries (${queryMs}ms, offset=${offset})`);
                 
-                if (contacts.length === 0) break;
-                totalFound += contacts.length;
+                if (entries.length === 0) break;
 
-                // Delete this batch
-                for (const contact of contacts) {
-                    if (deletedIds.has(contact.id)) continue;
+                for (const cl of entries) {
+                    const contactId = cl.contact;
+                    if (!contactId || deletedIds.has(contactId)) continue;
+                    totalFound++;
                     try {
-                        await acService.deleteContact(contact.id);
+                        await acService.deleteContact(contactId);
                         deleted++;
-                        deletedIds.add(contact.id);
+                        deletedIds.add(contactId);
                         purgeStatus.totalDeleted = deletedIds.size;
                     } catch (delErr) {
-                        deletedIds.add(contact.id);
+                        deletedIds.add(contactId);
                     }
-                    // Minimal delay to avoid rate limit
                     await new Promise(r => setTimeout(r, 100));
                 }
 
@@ -365,6 +365,13 @@ async function runPurge(acService, lists) {
                 if (deleted % 500 === 0 && deleted > 0) {
                     console.log(`🗑️ "${list.name}": ${deleted} deleted so far...`);
                 }
+
+                // Don't increment offset - deleted contacts shift the list
+                // But if none were new (all already deleted), move offset forward
+                const newInBatch = entries.filter(cl => !deletedIds.has(cl.contact) || entries.indexOf(cl) < entries.length).length;
+                if (entries.length < 100) break;
+                // After deleting, query again from offset 0 since entries shifted
+                offset = 0;
             }
 
             purgeStatus.lists[list.name] = { found: totalFound, deleted };
