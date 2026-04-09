@@ -270,7 +270,8 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
             }
         }
 
-        const listsWithContacts = allLists.filter(l => l.subscribers > 0);
+        // All lists may have unsubscribed contacts even if subscriber_count is 0
+        const listsWithContacts = allLists;
         const totalContacts = listsWithContacts.reduce((sum, l) => sum + l.subscribers, 0);
 
         console.log(`🗑️ AC Purge: Found ${allLists.length} total lists, ${listsWithContacts.length} with contacts (~${totalContacts} total)`);
@@ -323,31 +324,20 @@ async function runPurge(acService, lists) {
 
             let contactsInList = [];
 
-            // Use v1 API to get contacts from this list (v3 API doesn't return them)
-            let page = 1;
+            // Use v3 API contactLists to find all contacts in this list (any status)
+            let offset = 0;
             while (true) {
-                const data = await acService.apiV1Request('contact_list', {
-                    'filters[listid]': list.id,
-                    'filters[status]': '-1',
-                    page: page,
-                    sort: 'id',
-                    sort_direction: 'ASC',
-                    full: '0'
-                });
-
-                if (!data || data.result_code === 0) break;
-
-                // v1 API returns contacts as numbered keys
-                let foundInPage = 0;
-                for (const key of Object.keys(data)) {
-                    if (!isNaN(key) && data[key] && data[key].id) {
-                        contactsInList.push({ id: data[key].id, email: data[key].email || '' });
-                        foundInPage++;
+                const data = await acService.apiRequest('GET',
+                    `contactLists?filters[listid]=${list.id}&limit=100&offset=${offset}`
+                );
+                if (!data || !data.contactLists || data.contactLists.length === 0) break;
+                for (const cl of data.contactLists) {
+                    if (cl.contact) {
+                        contactsInList.push({ id: cl.contact, clId: cl.id });
                     }
                 }
-
-                if (foundInPage === 0) break;
-                page++;
+                if (data.contactLists.length < 100) break;
+                offset += 100;
                 await new Promise(r => setTimeout(r, 200));
             }
 
