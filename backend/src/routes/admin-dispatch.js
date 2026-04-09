@@ -223,7 +223,18 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
         const listNames = [
             ...Object.values(acService.LIST_MAP['checkout_abandoned'] || {}),
             ...Object.values(acService.LIST_MAP['sale_cancelled'] || {}),
-            ...Object.values(acService.LIST_MAP['lead_captured'] || {})
+            ...Object.values(acService.LIST_MAP['lead_captured'] || {}),
+            // Legacy ZapSpy lists
+            'ZapSpy - Checkout Abandon EN', 'ZapSpy - Checkout Abandon ES',
+            'ZapSpy - Leads EN', 'ZapSpy - Leads ES',
+            'ZapSpy - Sale Cancelled EN', 'ZapSpy - Sale Cancelled ES',
+            // Old legacy lists
+            'Solicitou-Reembolso-Pag-SpyIngles', 'Solicitou-Reembolso-Pag-SpyEspanhol',
+            'Canceladas-ZapSpy-Ingles', 'Canceladas-ZapSpy-Frances',
+            'AbandonouCarrinho-ZapSpy-Frances', 'AbandonouCarrinho-ZapSpy-Italiano',
+            'ZapSpy-EN-Abandono-Checkout', 'ZapSpy-ES-Abandono-Checkout',
+            'ZapSpy-EN-Leads-Funil', 'ZapSpy-ES-Leads-Funil', 
+            'ZapSpy-EN-Venda-Cancelada', 'ZapSpy-ES-Venda-Cancelada'
         ].filter(Boolean);
 
         let totalDeleted = 0;
