@@ -406,18 +406,20 @@ router.get('/api/admin/dispatch/debug-lists', authenticateToken, async (req, res
         const listName = firstListWithContacts.name;
         const subs = firstListWithContacts.subscriber_count;
 
-        // Try v1 contact_list with different params
-        const v1_filters = await acService.apiV1Request('contact_list', {
-            'filters[listid]': listId, 'filters[status]': '-1', page: 1, full: '0'
+        // Try v3 with different status values
+        const v3_default = await acService.apiRequest('GET', `contacts?listid=${listId}&limit=5`);
+        const v3_minus1 = await acService.apiRequest('GET', `contacts?listid=${listId}&limit=5&status=-1`);
+        const v3_status1 = await acService.apiRequest('GET', `contacts?listid=${listId}&limit=5&status=1`);
+        const v3_status2 = await acService.apiRequest('GET', `contacts?listid=${listId}&limit=5&status=2`);
+        
+        // Try v3 contactLists endpoint
+        const v3_contactLists = await acService.apiRequest('GET', `contactLists?filters[listid]=${listId}&limit=5`);
+        
+        // Try v1 with different param formats
+        const v1_a = await acService.apiV1Request('contact_list', {
+            'filters[listid]': listId, page: 1, full: '0'
         });
-        const v1_listid = await acService.apiV1Request('contact_list', {
-            listid: listId, page: 1, full: '0'
-        });
-
-        // Try v3 with list id
-        const v3_listid = await acService.apiRequest('GET', `contacts?listid=${listId}&limit=5&status=any`);
-
-        // Count contacts found in each response
+        
         const countV1 = (data) => {
             if (!data) return 0;
             return Object.keys(data).filter(k => !isNaN(k) && data[k] && data[k].id).length;
@@ -425,14 +427,12 @@ router.get('/api/admin/dispatch/debug-lists', authenticateToken, async (req, res
 
         res.json({
             testList: { id: listId, name: listName, subscribers: subs },
-            v1_filters_count: countV1(v1_filters),
-            v1_filters_keys: Object.keys(v1_filters || {}).slice(0, 10),
-            v1_filters_result_code: v1_filters?.result_code,
-            v1_filters_result_message: v1_filters?.result_message,
-            v1_listid_count: countV1(v1_listid),
-            v1_listid_result_code: v1_listid?.result_code,
-            v3_count: v3_listid?.contacts?.length || 0,
-            v3_meta: v3_listid?.meta || null
+            v3_default: { count: v3_default?.contacts?.length || 0, total: v3_default?.meta?.total, status: v3_default?.meta?.page_input?.status },
+            v3_minus1: { count: v3_minus1?.contacts?.length || 0, total: v3_minus1?.meta?.total, status: v3_minus1?.meta?.page_input?.status },
+            v3_status1: { count: v3_status1?.contacts?.length || 0, total: v3_status1?.meta?.total },
+            v3_status2: { count: v3_status2?.contacts?.length || 0, total: v3_status2?.meta?.total },
+            v3_contactLists: { count: v3_contactLists?.contactLists?.length || 0, sample: (v3_contactLists?.contactLists || []).slice(0, 2) },
+            v1_a: { count: countV1(v1_a), result_code: v1_a?.result_code, result_message: v1_a?.result_message }
         });
     } catch (error) {
         res.status(500).json({ error: error.message });
