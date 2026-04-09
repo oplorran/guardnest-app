@@ -331,7 +331,7 @@ async function runPurge(acService, lists) {
             let totalFound = 0;
             let deleted = 0;
 
-            // Use contactLists endpoint (fast - queries relationship table, not 488K contacts)
+            // Use contactLists endpoint (fast - queries relationship table directly)
             let offset = 0;
             while (true) {
                 const t0 = Date.now();
@@ -341,10 +341,11 @@ async function runPurge(acService, lists) {
                 const queryMs = Date.now() - t0;
                 
                 const entries = data?.contactLists || [];
-                console.log(`🗑️ Query contactLists ${list.id} "${list.name}": ${entries.length} entries (${queryMs}ms, offset=${offset})`);
+                console.log(`🗑️ contactLists "${list.name}": ${entries.length} entries (${queryMs}ms, offset=${offset})`);
                 
                 if (entries.length === 0) break;
 
+                let newDeleted = 0;
                 for (const cl of entries) {
                     const contactId = cl.contact;
                     if (!contactId || deletedIds.has(contactId)) continue;
@@ -352,6 +353,7 @@ async function runPurge(acService, lists) {
                     try {
                         await acService.deleteContact(contactId);
                         deleted++;
+                        newDeleted++;
                         deletedIds.add(contactId);
                         purgeStatus.totalDeleted = deletedIds.size;
                     } catch (delErr) {
@@ -362,16 +364,13 @@ async function runPurge(acService, lists) {
 
                 purgeStatus.lastUpdate = new Date().toISOString();
                 
-                if (deleted % 500 === 0 && deleted > 0) {
-                    console.log(`🗑️ "${list.name}": ${deleted} deleted so far...`);
+                if (deleted % 200 === 0 && deleted > 0) {
+                    console.log(`🗑️ "${list.name}": ${deleted} deleted so far (total unique: ${deletedIds.size})`);
                 }
 
-                // Don't increment offset - deleted contacts shift the list
-                // But if none were new (all already deleted), move offset forward
-                const newInBatch = entries.filter(cl => !deletedIds.has(cl.contact) || entries.indexOf(cl) < entries.length).length;
+                // Always advance offset - contactList entries persist after contact deletion
+                offset += entries.length;
                 if (entries.length < 100) break;
-                // After deleting, query again from offset 0 since entries shifted
-                offset = 0;
             }
 
             purgeStatus.lists[list.name] = { found: totalFound, deleted };
