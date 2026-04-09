@@ -320,48 +320,52 @@ async function runPurge(acService, lists) {
             purgeStatus.listsProcessed = i;
             purgeStatus.lastUpdate = new Date().toISOString();
 
-            console.log(`🗑️ Purging list "${list.name}" (id=${list.id}, ~${list.subscribers} contacts)...`);
+            console.log(`🗑️ Purging list "${list.name}" (id=${list.id})...`);
 
-            let contactsInList = [];
-
-            // Use v3 API contactLists to find all contacts in this list (any status)
-            let offset = 0;
-            while (true) {
-                const data = await acService.apiRequest('GET',
-                    `contactLists?filters[listid]=${list.id}&limit=100&offset=${offset}`
-                );
-                if (!data || !data.contactLists || data.contactLists.length === 0) break;
-                for (const cl of data.contactLists) {
-                    if (cl.contact) {
-                        contactsInList.push({ id: cl.contact, clId: cl.id });
-                    }
-                }
-                if (data.contactLists.length < 100) break;
-                offset += 100;
-                await new Promise(r => setTimeout(r, 200));
-            }
-
+            let totalFound = 0;
             let deleted = 0;
-            for (const contact of contactsInList) {
-                if (deletedIds.has(contact.id)) {
-                    deleted++;
+            let emptyRounds = 0;
+
+            // Stream: fetch batch → delete → repeat from offset 0
+            while (emptyRounds < 2) {
+                const data = await acService.apiRequest('GET',
+                    `contacts?listid=${list.id}&limit=100&offset=0`
+                );
+                
+                const contacts = data?.contacts || [];
+                if (contacts.length === 0) {
+                    emptyRounds++;
                     continue;
                 }
-                try {
-                    await acService.deleteContact(contact.id);
-                    deleted++;
-                    deletedIds.add(contact.id);
-                    purgeStatus.totalDeleted = deletedIds.size;
-                } catch (delErr) {
-                    // Contact may already be deleted
+                emptyRounds = 0;
+                totalFound += contacts.length;
+
+                // Delete this batch
+                for (const contact of contacts) {
+                    if (deletedIds.has(contact.id)) continue;
+                    try {
+                        await acService.deleteContact(contact.id);
+                        deleted++;
+                        deletedIds.add(contact.id);
+                        purgeStatus.totalDeleted = deletedIds.size;
+                    } catch (delErr) {
+                        deletedIds.add(contact.id);
+                    }
+                    // Minimal delay to avoid rate limit
+                    await new Promise(r => setTimeout(r, 100));
                 }
-                await new Promise(r => setTimeout(r, 150));
+
+                purgeStatus.lastUpdate = new Date().toISOString();
+                
+                if (deleted % 500 === 0 && deleted > 0) {
+                    console.log(`🗑️ "${list.name}": ${deleted} deleted so far...`);
+                }
             }
 
-            purgeStatus.lists[list.name] = { found: contactsInList.length, deleted };
+            purgeStatus.lists[list.name] = { found: totalFound, deleted };
             purgeStatus.lastUpdate = new Date().toISOString();
 
-            console.log(`🗑️ List "${list.name}": found ${contactsInList.length}, deleted ${deleted}`);
+            console.log(`🗑️ List "${list.name}": found ${totalFound}, deleted ${deleted}`);
         }
 
         purgeStatus.listsProcessed = lists.length;
