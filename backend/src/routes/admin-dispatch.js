@@ -311,36 +311,58 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
 
 async function runPurge(acService, lists) {
     try {
+        const deletedIds = new Set();
+
         for (let i = 0; i < lists.length; i++) {
             const list = lists[i];
             purgeStatus.currentList = list.name;
             purgeStatus.listsProcessed = i;
             purgeStatus.lastUpdate = new Date().toISOString();
 
-            console.log(`🗑️ Purging list "${list.name}" (${list.subscribers} contacts)...`);
+            console.log(`🗑️ Purging list "${list.name}" (id=${list.id}, ~${list.subscribers} contacts)...`);
 
             let contactsInList = [];
-            let offset = 0;
 
-            // Fetch all contacts in this list using v3 API
+            // Use v1 API to get contacts from this list (v3 API doesn't return them)
+            let page = 1;
             while (true) {
-                const data = await acService.apiRequest('GET',
-                    `contacts?listid=${list.id}&limit=100&offset=${offset}&status=any`
-                );
-                if (!data || !data.contacts || data.contacts.length === 0) break;
-                contactsInList.push(...data.contacts);
-                offset += 100;
-                if (data.contacts.length < 100) break;
+                const data = await acService.apiV1Request('contact_list', {
+                    listid: list.id,
+                    page: page,
+                    sort: 'id',
+                    sort_direction: 'ASC',
+                    full: '0'
+                });
+
+                if (!data || data.result_code === 0) break;
+
+                // v1 API returns contacts as numbered keys
+                let foundInPage = 0;
+                for (const key of Object.keys(data)) {
+                    if (!isNaN(key) && data[key] && data[key].id) {
+                        contactsInList.push({ id: data[key].id, email: data[key].email || '' });
+                        foundInPage++;
+                    }
+                }
+
+                if (foundInPage === 0) break;
+                page++;
+                await new Promise(r => setTimeout(r, 200));
             }
 
             let deleted = 0;
             for (const contact of contactsInList) {
+                if (deletedIds.has(contact.id)) {
+                    deleted++;
+                    continue;
+                }
                 try {
                     await acService.deleteContact(contact.id);
                     deleted++;
-                    purgeStatus.totalDeleted++;
+                    deletedIds.add(contact.id);
+                    purgeStatus.totalDeleted = deletedIds.size;
                 } catch (delErr) {
-                    // Contact may already be deleted from a previous list
+                    // Contact may already be deleted
                 }
                 await new Promise(r => setTimeout(r, 150));
             }
@@ -353,7 +375,8 @@ async function runPurge(acService, lists) {
 
         purgeStatus.listsProcessed = lists.length;
         purgeStatus.currentList = null;
-        console.log(`✅ AC Purge complete: deleted ${purgeStatus.totalDeleted} contacts from ${lists.length} lists`);
+        purgeStatus.totalDeleted = deletedIds.size;
+        console.log(`✅ AC Purge complete: deleted ${deletedIds.size} unique contacts from ${lists.length} lists`);
     } catch (error) {
         console.error('Purge error:', error);
         purgeStatus.error = error.message;
