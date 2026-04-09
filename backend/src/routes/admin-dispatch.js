@@ -270,8 +270,12 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
             }
         }
 
-        // All lists may have unsubscribed contacts even if subscriber_count is 0
-        const listsWithContacts = allLists;
+        // Exclude "comprou" lists and test lists - they have their own automations
+        const EXCLUDED_PATTERNS = ['comprou', 'pedro dev'];
+        const listsWithContacts = allLists.filter(l => {
+            const lower = l.name.toLowerCase();
+            return !EXCLUDED_PATTERNS.some(p => lower.includes(p));
+        });
         const totalContacts = listsWithContacts.reduce((sum, l) => sum + l.subscribers, 0);
 
         console.log(`🗑️ AC Purge: Found ${allLists.length} total lists, ${listsWithContacts.length} with contacts (~${totalContacts} total)`);
