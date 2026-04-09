@@ -129,6 +129,47 @@ router.post('/api/admin/dispatch/test', authenticateToken, async (req, res) => {
     }
 });
 
+// ==================== RE-DISPATCH ====================
+
+// GET /api/admin/dispatch/redispatch-counts - Count leads eligible for re-dispatch
+router.get('/api/admin/dispatch/redispatch-counts', authenticateToken, async (req, res) => {
+    try {
+        const minDays = parseInt(req.query.days) || 30;
+        const counts = await dispatchService.getRedispatchCounts(minDays);
+        res.json({ success: true, minDaysAgo: minDays, counts });
+    } catch (error) {
+        console.error('Error getting redispatch counts:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// POST /api/admin/dispatch/redispatch - Prepare leads for re-dispatch (clears old logs, then start normal dispatch)
+router.post('/api/admin/dispatch/redispatch', authenticateToken, async (req, res) => {
+    try {
+        const { category, language, minDaysAgo = 30, batchSize = 500 } = req.body;
+
+        if (!category || !language) {
+            return res.status(400).json({ error: 'category and language are required' });
+        }
+
+        const validCategories = ['checkout_abandon', 'sale_cancelled', 'funnel_abandon'];
+        if (!validCategories.includes(category)) {
+            return res.status(400).json({ error: `Invalid category. Must be one of: ${validCategories.join(', ')}` });
+        }
+
+        // Step 1: Clear old dispatch logs to make leads eligible again
+        const prepResult = await dispatchService.prepareRedispatch(category, language, minDaysAgo);
+        console.log(`🔄 Re-dispatch prepared: cleared ${prepResult.cleared} old logs for ${category}/${language}`);
+
+        // Step 2: Start normal batch dispatch (will now pick up the re-eligible leads)
+        const result = await dispatchService.startBatchDispatch(category, language, batchSize);
+        res.json({ success: true, logsCleared: prepResult.cleared, ...result });
+    } catch (error) {
+        console.error('Error in redispatch:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== CLEANUP ====================
 
 // POST /api/admin/dispatch/cleanup - Run cleanup of completed contacts

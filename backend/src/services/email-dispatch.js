@@ -302,6 +302,78 @@ async function getLeadCounts() {
   }
 }
 
+// ==================== RE-DISPATCH COUNTS ====================
+
+async function getRedispatchCounts(minDaysAgo = 30) {
+  try {
+    const interval = `${minDaysAgo} days`;
+
+    const categories = ['checkout_abandon', 'sale_cancelled', 'funnel_abandon'];
+    const languages = ['en', 'es'];
+    const result = {};
+
+    for (const cat of categories) {
+      result[cat] = {};
+      for (const lang of languages) {
+        const q = await pool.queryRetry(`
+          SELECT COUNT(DISTINCT d.email) as count
+          FROM email_dispatch_log d
+          WHERE d.category = $1 AND d.language = $2 AND d.email_num = 1
+          AND d.dispatched_at < NOW() - INTERVAL '${interval}'
+          AND NOT EXISTS (
+            SELECT 1 FROM transactions t WHERE t.email = d.email AND t.status = 'approved'
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM email_dispatch_log d2
+            WHERE d2.email = d.email AND d2.category = $1 AND d2.language = $2 AND d2.email_num = 1
+            AND d2.dispatched_at >= NOW() - INTERVAL '${interval}'
+          )
+        `, [cat, lang]);
+        result[cat][lang] = parseInt(q.rows[0]?.count || 0);
+      }
+    }
+
+    return result;
+  } catch (error) {
+    console.error('Error getting redispatch counts:', error.message);
+    throw error;
+  }
+}
+
+// ==================== PREPARE RE-DISPATCH ====================
+
+async function prepareRedispatch(category, language, minDaysAgo = 30) {
+  try {
+    const interval = `${minDaysAgo} days`;
+
+    const result = await pool.queryRetry(`
+      DELETE FROM email_dispatch_log
+      WHERE email IN (
+        SELECT DISTINCT d.email
+        FROM email_dispatch_log d
+        WHERE d.category = $1 AND d.language = $2 AND d.email_num = 1
+        AND d.dispatched_at < NOW() - INTERVAL '${interval}'
+        AND NOT EXISTS (
+          SELECT 1 FROM transactions t WHERE t.email = d.email AND t.status = 'approved'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM email_dispatch_log d2
+          WHERE d2.email = d.email AND d2.category = $1 AND d2.language = $2 AND d2.email_num = 1
+          AND d2.dispatched_at >= NOW() - INTERVAL '${interval}'
+        )
+      )
+      AND category = $1 AND language = $2
+    `, [category, language]);
+
+    const cleared = result.rowCount || 0;
+    console.log(`🔄 Re-dispatch: Cleared ${cleared} dispatch logs for ${category}/${language} (older than ${minDaysAgo} days)`);
+    return { cleared };
+  } catch (error) {
+    console.error('Error preparing redispatch:', error.message);
+    throw error;
+  }
+}
+
 // ==================== GET LEADS FOR DISPATCH ====================
 
 async function getLeadsForDispatch(category, language, limit = 500) {
@@ -1022,6 +1094,8 @@ module.exports = {
   cancelEmailFunnel,
   ensureDispatchTable,
   sendTestEmails,
+  getRedispatchCounts,
+  prepareRedispatch,
   CAMPAIGN_MAP,
   EMAIL_SCHEDULE,
 };
