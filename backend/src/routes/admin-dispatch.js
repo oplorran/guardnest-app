@@ -330,10 +330,10 @@ async function runPurge(acService, lists) {
             let deleted = 0;
             let emptyRounds = 0;
 
-            // Stream: fetch batch → delete → repeat from offset 0
+            // Stream: fetch active contacts (status=1) → delete → repeat
             while (emptyRounds < 2) {
                 const data = await acService.apiRequest('GET',
-                    `contacts?listid=${list.id}&limit=100&offset=0`
+                    `contacts?listid=${list.id}&limit=100&offset=0&status=1`
                 );
                 
                 const contacts = data?.contacts || [];
