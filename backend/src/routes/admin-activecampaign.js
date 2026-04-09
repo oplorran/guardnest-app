@@ -255,18 +255,25 @@ router.get('/api/admin/ac/tags', authenticateToken, async (req, res) => {
 
 // ==================== LISTS ====================
 
-// GET /api/admin/ac/lists - List all Whats Spy lists
+// GET /api/admin/ac/lists - List lists (?all=true for all, default Whats Spy only)
 router.get('/api/admin/ac/lists', authenticateToken, async (req, res) => {
     try {
         if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
         
-        const result = await acApiRequest('GET', 'lists?limit=100');
-        if (!result.ok) return res.status(500).json({ error: 'Failed to fetch lists' });
+        const showAll = req.query.all === 'true';
+        let allLists = [];
+        let offset = 0;
+        while (true) {
+            const result = await acApiRequest('GET', `lists?limit=100&offset=${offset}`);
+            if (!result.ok || !result.data.lists || result.data.lists.length === 0) break;
+            allLists.push(...result.data.lists);
+            if (result.data.lists.length < 100) break;
+            offset += 100;
+        }
+
+        const filtered = showAll ? allLists : allLists.filter(l => l.name && l.name.toLowerCase().includes('whats spy'));
         
-        const allLists = result.data.lists || [];
-        const WhatSpyLists = allLists.filter(l => l.name && l.name.toLowerCase().includes('whats spy'));
-        
-        const enrichedLists = WhatSpyLists.map(l => ({
+        const enrichedLists = filtered.map(l => ({
             id: l.id,
             name: l.name,
             subscribers: parseInt(l.subscriber_count || 0),
@@ -274,7 +281,7 @@ router.get('/api/admin/ac/lists', authenticateToken, async (req, res) => {
             created: l.cdate
         }));
 
-        res.json({ lists: enrichedLists });
+        res.json({ lists: enrichedLists, total: enrichedLists.length });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
