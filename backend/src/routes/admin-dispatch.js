@@ -387,6 +387,58 @@ async function runPurge(acService, lists) {
     }
 }
 
+// ==================== DEBUG: Test contact_list API ====================
+router.get('/api/admin/dispatch/debug-lists', authenticateToken, async (req, res) => {
+    try {
+        const acService = require('../services/activecampaign');
+        
+        // Get all lists via v1
+        const listsData = await acService.apiV1Request('list_list', { ids: 'all', full: '0' });
+        const firstListWithContacts = Object.keys(listsData)
+            .filter(k => !isNaN(k) && listsData[k] && parseInt(listsData[k].subscriber_count || 0) > 0)
+            .map(k => listsData[k])[0];
+        
+        if (!firstListWithContacts) {
+            return res.json({ error: 'No lists with contacts found' });
+        }
+
+        const listId = firstListWithContacts.id;
+        const listName = firstListWithContacts.name;
+        const subs = firstListWithContacts.subscriber_count;
+
+        // Try v1 contact_list with different params
+        const v1_filters = await acService.apiV1Request('contact_list', {
+            'filters[listid]': listId, 'filters[status]': '-1', page: 1, full: '0'
+        });
+        const v1_listid = await acService.apiV1Request('contact_list', {
+            listid: listId, page: 1, full: '0'
+        });
+
+        // Try v3 with list id
+        const v3_listid = await acService.apiRequest('GET', `contacts?listid=${listId}&limit=5&status=any`);
+
+        // Count contacts found in each response
+        const countV1 = (data) => {
+            if (!data) return 0;
+            return Object.keys(data).filter(k => !isNaN(k) && data[k] && data[k].id).length;
+        };
+
+        res.json({
+            testList: { id: listId, name: listName, subscribers: subs },
+            v1_filters_count: countV1(v1_filters),
+            v1_filters_keys: Object.keys(v1_filters || {}).slice(0, 10),
+            v1_filters_result_code: v1_filters?.result_code,
+            v1_filters_result_message: v1_filters?.result_message,
+            v1_listid_count: countV1(v1_listid),
+            v1_listid_result_code: v1_listid?.result_code,
+            v3_count: v3_listid?.contacts?.length || 0,
+            v3_meta: v3_listid?.meta || null
+        });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== FULL RESET ====================
 
 // POST /api/admin/dispatch/reset - Reset all dispatch data and metrics to start fresh
