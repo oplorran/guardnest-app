@@ -1242,6 +1242,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             productNameLower.includes('vision totale') || productNameLower.includes('accès instantané') ||
             productNameLower.includes('cape invisible') || productNameLower.includes('salle en direct') ||
             productNameLower.includes('multi-appareil') || productNameLower.includes('analyste de comportement') ||
+            productNameLower.includes('détecteur') || productNameLower.includes("d'infidélité") ||
+            productNameLower.includes("pas d'attente") || productNameLower.includes('vip pas') ||
             productNameLower.includes('whats spy') && productNameLower.includes('français') ||
             utmCampaign === 'fr' || utmSource === 'fr' || utmMediumLower.includes('funnel_fr') ||
             utmCampaignLower.includes('funnel_fr') || utmSourceLower.includes('funnel_fr') ||

@@ -324,7 +324,7 @@ app.listen(PORT, async () => {
         }
     }, 30 * 60 * 1000); // Every 30 minutes
 
-    // Cron: Cleanup completed contacts every 1 hour
+    // Cron: Cleanup completed contacts every 30 minutes
     setInterval(async () => {
         try {
             const result = await dispatchService.cleanupCompletedContacts();
@@ -334,9 +334,9 @@ app.listen(PORT, async () => {
         } catch (e) {
             console.error('⚠️ Cron cleanup error:', e.message);
         }
-    }, 60 * 60 * 1000); // Every 1 hour
+    }, 30 * 60 * 1000); // Every 30 minutes
 
-    console.log('📧 Email dispatch cron jobs started (scheduled: 30min, cleanup: 1h)');
+    console.log('📧 Email dispatch cron jobs started (scheduled: 30min, cleanup: 30min)');
 });
 
 // Graceful shutdown

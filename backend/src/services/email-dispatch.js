@@ -802,8 +802,8 @@ async function cleanupCompletedContacts() {
   try {
     await ensureDispatchTable();
 
-    // Find contacts who completed all 4 emails and cleanup delay has passed
-    const result = await pool.queryRetry(`
+    // Phase 1: Clean contacts who completed all 4 emails (2h after last email)
+    const completed = await pool.queryRetry(`
       SELECT DISTINCT d.email, d.category, d.language, d.ac_contact_id
       FROM email_dispatch_log d
       WHERE d.email_num = 4
@@ -813,28 +813,61 @@ async function cleanupCompletedContacts() {
       LIMIT 200
     `);
 
-    if (result.rows.length === 0) {
+    // Phase 2: Clean contacts who received at least 1 email more than 72h ago
+    // (they may not have completed all 4 due to errors/cancellation)
+    const stale = await pool.queryRetry(`
+      SELECT DISTINCT ON (d.email, d.category, d.language) 
+        d.email, d.category, d.language, d.ac_contact_id
+      FROM email_dispatch_log d
+      WHERE d.status = 'sent'
+      AND d.sent_at < NOW() - INTERVAL '72 hours'
+      AND d.cleaned_up = FALSE
+      AND NOT EXISTS (
+        SELECT 1 FROM email_dispatch_log d2
+        WHERE d2.email = d.email AND d2.category = d.category
+        AND d2.language = d.language AND d2.cleaned_up = TRUE
+      )
+      LIMIT 200
+    `);
+
+    const allContacts = [...completed.rows, ...stale.rows];
+    const seen = new Set();
+    const unique = allContacts.filter(r => {
+      const key = `${r.email}|${r.category}|${r.language}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    if (unique.length === 0) {
       return { cleaned: 0 };
     }
 
-    console.log(`📧 Cleaning up ${result.rows.length} completed contacts...`);
+    console.log(`📧 Cleaning up ${unique.length} contacts (${completed.rows.length} completed, ${stale.rows.length} stale)...`);
 
     let cleaned = 0;
 
-    for (const row of result.rows) {
+    for (const row of unique) {
       try {
+        // Delete from AC by contact_id if available
         if (row.ac_contact_id) {
-          // Try to delete the contact entirely from AC to free plan slots
-          // (it may already be deleted if the per-email deletion worked)
           try {
             await acService.deleteContact(row.ac_contact_id);
           } catch (delErr) {
-            // Contact may already be deleted - that's fine
-            console.log(`AC: Contact ${row.email} may already be deleted: ${delErr.message}`);
+            // Contact may already be deleted
+          }
+        } else {
+          // Try to find and delete by email
+          try {
+            const searchResult = await acService.apiRequest('GET', `contacts?email=${encodeURIComponent(row.email)}`);
+            if (searchResult?.contacts?.length > 0) {
+              await acService.deleteContact(searchResult.contacts[0].id);
+            }
+          } catch (searchErr) {
+            // Ignore search errors
           }
         }
 
-        // Mark all emails for this contact as cleaned
         await pool.queryRetry(`
           UPDATE email_dispatch_log
           SET cleaned_up = TRUE, cleanup_at = NOW()
@@ -846,8 +879,7 @@ async function cleanupCompletedContacts() {
         console.error(`Error cleaning up ${row.email}:`, error.message);
       }
 
-      // Rate limiting
-      await new Promise(r => setTimeout(r, 300));
+      await new Promise(r => setTimeout(r, 250));
     }
 
     console.log(`✅ Cleaned up ${cleaned} contacts`);
