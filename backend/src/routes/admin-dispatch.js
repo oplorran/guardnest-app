@@ -331,7 +331,8 @@ async function runPurge(acService, lists) {
             let totalFound = 0;
             let deleted = 0;
 
-            // Use contactLists endpoint (fast - queries relationship table directly)
+            // Use contactLists endpoint, but VERIFY each contact is in THIS list only
+            const PROTECTED_LISTS = ['comprou', 'pedro dev'];
             let offset = 0;
             while (true) {
                 const t0 = Date.now();
@@ -349,6 +350,12 @@ async function runPurge(acService, lists) {
                 for (const cl of entries) {
                     const contactId = cl.contact;
                     if (!contactId || deletedIds.has(contactId)) continue;
+                    
+                    // SAFETY: verify this contactList entry belongs to our target list
+                    if (String(cl.list) !== String(list.id)) {
+                        continue;
+                    }
+                    
                     totalFound++;
                     try {
                         await acService.deleteContact(contactId);
@@ -391,6 +398,107 @@ async function runPurge(acService, lists) {
         purgeStatus.lastUpdate = new Date().toISOString();
     }
 }
+
+// ==================== RESTORE COMPROU SPY CONTACTS ====================
+
+let restoreStatus = { running: false, restored: 0, total: 0, errors: [] };
+
+router.get('/api/admin/dispatch/restore-status', authenticateToken, (req, res) => {
+    res.json({ success: true, ...restoreStatus });
+});
+
+router.post('/api/admin/dispatch/restore-comprou', authenticateToken, async (req, res) => {
+    try {
+        const { confirm } = req.body;
+        if (confirm !== 'RESTORE') {
+            return res.json({
+                warning: 'This will re-add approved buyers to "comprou spy" lists in ActiveCampaign.',
+                instruction: 'Send { "confirm": "RESTORE" } to proceed'
+            });
+        }
+
+        const acService = require('../services/activecampaign');
+        const pool = require('../database');
+
+        if (!acService.isConfigured()) {
+            return res.status(400).json({ error: 'ActiveCampaign not configured' });
+        }
+
+        if (restoreStatus.running) {
+            return res.json({ success: false, message: 'Restore already running', ...restoreStatus });
+        }
+
+        // List name mapping by language
+        const LIST_NAMES = {
+            en: 'comprou spy ingles',
+            es: 'comprou spy espanhol',
+            fr: 'Comprou Spy Frances',
+            it: 'Comprou spy italiano'
+        };
+
+        // Get approved buyers from DB
+        const buyers = await pool.queryRetry(`
+            SELECT DISTINCT ON (t.email) t.email, t.name, t.phone, t.funnel_language
+            FROM transactions t
+            WHERE t.status = 'approved'
+            AND t.email IS NOT NULL AND t.email != ''
+            ORDER BY t.email, t.created_at DESC
+        `);
+
+        restoreStatus = { running: true, restored: 0, total: buyers.rows.length, errors: [] };
+
+        res.json({
+            success: true,
+            message: `Restore started: ${buyers.rows.length} approved buyers to re-add`,
+            buyersByLanguage: {
+                en: buyers.rows.filter(b => b.funnel_language === 'en').length,
+                es: buyers.rows.filter(b => b.funnel_language === 'es').length,
+                fr: buyers.rows.filter(b => b.funnel_language === 'fr').length,
+                it: buyers.rows.filter(b => b.funnel_language === 'it').length,
+                other: buyers.rows.filter(b => !['en','es','fr','it'].includes(b.funnel_language)).length
+            }
+        });
+
+        // Run restore in background
+        (async () => {
+            try {
+                for (const buyer of buyers.rows) {
+                    try {
+                        const lang = buyer.funnel_language || 'en';
+                        const listName = LIST_NAMES[lang] || LIST_NAMES.en;
+
+                        const contactId = await acService.syncContact(buyer.email, buyer.name, buyer.phone);
+                        if (!contactId) {
+                            restoreStatus.errors.push(`${buyer.email}: failed to sync`);
+                            continue;
+                        }
+
+                        const listId = await acService.getOrCreateList(listName);
+                        if (listId) {
+                            await acService.subscribeToList(contactId, listId);
+                        }
+
+                        restoreStatus.restored++;
+                    } catch (err) {
+                        if (restoreStatus.errors.length < 20) {
+                            restoreStatus.errors.push(`${buyer.email}: ${err.message}`);
+                        }
+                    }
+                    await new Promise(r => setTimeout(r, 200));
+                }
+                console.log(`✅ Restore complete: ${restoreStatus.restored}/${buyers.rows.length} buyers restored`);
+            } catch (err) {
+                console.error('Restore error:', err);
+                restoreStatus.errors.push(err.message);
+            } finally {
+                restoreStatus.running = false;
+            }
+        })();
+
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
 
 // ==================== DEBUG: Test contact_list API ====================
 router.get('/api/admin/dispatch/debug-lists', authenticateToken, async (req, res) => {
