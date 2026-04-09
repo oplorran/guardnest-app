@@ -318,7 +318,7 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
 
 async function runPurge(acService, lists) {
     try {
-        const deletedIds = new Set();
+        let totalUnsubscribed = 0;
 
         for (let i = 0; i < lists.length; i++) {
             const list = lists[i];
@@ -326,70 +326,67 @@ async function runPurge(acService, lists) {
             purgeStatus.listsProcessed = i;
             purgeStatus.lastUpdate = new Date().toISOString();
 
-            console.log(`🗑️ Purging list "${list.name}" (id=${list.id})...`);
+            console.log(`🗑️ Unsubscribing from list "${list.name}" (id=${list.id})...`);
 
             let totalFound = 0;
-            let deleted = 0;
+            let unsubscribed = 0;
 
-            // Use contactLists endpoint, but VERIFY each contact is in THIS list only
-            const PROTECTED_LISTS = ['comprou', 'pedro dev'];
+            // Use contactLists endpoint - get active entries for THIS list
             let offset = 0;
             while (true) {
-                const t0 = Date.now();
                 const data = await acService.apiRequest('GET',
                     `contactLists?filters[listid]=${list.id}&filters[status]=1&limit=100&offset=${offset}`
                 );
-                const queryMs = Date.now() - t0;
                 
                 const entries = data?.contactLists || [];
-                console.log(`🗑️ contactLists "${list.name}": ${entries.length} entries (${queryMs}ms, offset=${offset})`);
-                
                 if (entries.length === 0) break;
 
-                let newDeleted = 0;
                 for (const cl of entries) {
-                    const contactId = cl.contact;
-                    if (!contactId || deletedIds.has(contactId)) continue;
-                    
-                    // SAFETY: verify this contactList entry belongs to our target list
+                    // SAFETY: only process entries that belong to THIS list
                     if (String(cl.list) !== String(list.id)) {
+                        offset++;
                         continue;
                     }
-                    
+
                     totalFound++;
                     try {
-                        await acService.deleteContact(contactId);
-                        deleted++;
-                        newDeleted++;
-                        deletedIds.add(contactId);
-                        purgeStatus.totalDeleted = deletedIds.size;
-                    } catch (delErr) {
-                        deletedIds.add(contactId);
+                        // UNSUBSCRIBE (status=2) instead of deleting the contact
+                        await acService.apiRequest('POST', 'contactLists', {
+                            contactList: {
+                                list: String(list.id),
+                                contact: String(cl.contact),
+                                status: 2
+                            }
+                        });
+                        unsubscribed++;
+                        totalUnsubscribed++;
+                        purgeStatus.totalDeleted = totalUnsubscribed;
+                    } catch (err) {
+                        // ignore
                     }
-                    await new Promise(r => setTimeout(r, 100));
+                    await new Promise(r => setTimeout(r, 80));
                 }
 
                 purgeStatus.lastUpdate = new Date().toISOString();
-                
-                if (deleted % 200 === 0 && deleted > 0) {
-                    console.log(`🗑️ "${list.name}": ${deleted} deleted so far (total unique: ${deletedIds.size})`);
+
+                if (unsubscribed % 200 === 0 && unsubscribed > 0) {
+                    console.log(`🗑️ "${list.name}": ${unsubscribed} unsubscribed so far`);
                 }
 
-                // Always advance offset - contactList entries persist after contact deletion
                 offset += entries.length;
                 if (entries.length < 100) break;
             }
 
-            purgeStatus.lists[list.name] = { found: totalFound, deleted };
+            purgeStatus.lists[list.name] = { found: totalFound, unsubscribed };
             purgeStatus.lastUpdate = new Date().toISOString();
 
-            console.log(`🗑️ List "${list.name}": found ${totalFound}, deleted ${deleted}`);
+            console.log(`🗑️ List "${list.name}": found ${totalFound}, unsubscribed ${unsubscribed}`);
         }
 
         purgeStatus.listsProcessed = lists.length;
         purgeStatus.currentList = null;
-        purgeStatus.totalDeleted = deletedIds.size;
-        console.log(`✅ AC Purge complete: deleted ${deletedIds.size} unique contacts from ${lists.length} lists`);
+        purgeStatus.totalDeleted = totalUnsubscribed;
+        console.log(`✅ AC Purge complete: unsubscribed ${totalUnsubscribed} contacts from ${lists.length} lists`);
     } catch (error) {
         console.error('Purge error:', error);
         purgeStatus.error = error.message;
