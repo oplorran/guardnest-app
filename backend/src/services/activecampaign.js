@@ -418,6 +418,13 @@ async function processEvent(eventType, language, contactInfo) {
     }
 }
 
+function invalidateCache() {
+    listIdCache = {};
+    tagIdCache = {};
+    cacheLoaded = false;
+    console.log('📧 ActiveCampaign cache invalidated');
+}
+
 module.exports = {
     isConfigured,
     processEvent,
@@ -429,6 +436,7 @@ module.exports = {
     getOrCreateTag,
     getOrCreateList,
     loadCache,
+    invalidateCache,
     apiRequest,
     apiV1Request,
     TAG_MAP,

@@ -318,7 +318,7 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
 
 async function runPurge(acService, lists) {
     try {
-        let totalUnsubscribed = 0;
+        let totalCleared = 0;
 
         for (let i = 0; i < lists.length; i++) {
             const list = lists[i];
@@ -326,67 +326,53 @@ async function runPurge(acService, lists) {
             purgeStatus.listsProcessed = i;
             purgeStatus.lastUpdate = new Date().toISOString();
 
-            console.log(`🗑️ Unsubscribing from list "${list.name}" (id=${list.id})...`);
+            console.log(`🗑️ Clearing list "${list.name}" (id=${list.id}, ~${list.subscribers})...`);
 
-            let totalFound = 0;
-            let unsubscribed = 0;
+            try {
+                // Step 1: DELETE the list entirely
+                const delResult = await acService.apiRequest('DELETE', `lists/${list.id}`);
+                console.log(`🗑️ Deleted list "${list.name}" (id=${list.id})`);
 
-            // Use contactLists endpoint - get active entries for THIS list
-            let offset = 0;
-            while (true) {
-                const data = await acService.apiRequest('GET',
-                    `contactLists?filters[listid]=${list.id}&filters[status]=1&limit=100&offset=${offset}`
-                );
-                
-                const entries = data?.contactLists || [];
-                if (entries.length === 0) break;
-
-                for (const cl of entries) {
-                    // SAFETY: only process entries that belong to THIS list
-                    if (String(cl.list) !== String(list.id)) {
-                        offset++;
-                        continue;
+                // Step 2: RECREATE it with the same name
+                const createResult = await acService.apiRequest('POST', 'lists', {
+                    list: {
+                        name: list.name,
+                        stringid: list.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+                        sender_url: 'https://xaimonitor.com',
+                        sender_reminder: 'Email recovery list managed by Whats Spy system.'
                     }
+                });
 
-                    totalFound++;
-                    try {
-                        // UNSUBSCRIBE (status=2) instead of deleting the contact
-                        await acService.apiRequest('POST', 'contactLists', {
-                            contactList: {
-                                list: String(list.id),
-                                contact: String(cl.contact),
-                                status: 2
-                            }
-                        });
-                        unsubscribed++;
-                        totalUnsubscribed++;
-                        purgeStatus.totalDeleted = totalUnsubscribed;
-                    } catch (err) {
-                        // ignore
-                    }
-                    await new Promise(r => setTimeout(r, 80));
-                }
+                const newId = createResult?.list?.id;
+                console.log(`✅ Recreated list "${list.name}" (new id=${newId})`);
 
-                purgeStatus.lastUpdate = new Date().toISOString();
-
-                if (unsubscribed % 200 === 0 && unsubscribed > 0) {
-                    console.log(`🗑️ "${list.name}": ${unsubscribed} unsubscribed so far`);
-                }
-
-                offset += entries.length;
-                if (entries.length < 100) break;
+                purgeStatus.lists[list.name] = { 
+                    oldId: list.id, 
+                    newId: newId, 
+                    cleared: list.subscribers,
+                    status: 'recreated'
+                };
+                totalCleared += list.subscribers;
+                purgeStatus.totalDeleted = totalCleared;
+            } catch (err) {
+                console.error(`❌ Error clearing list "${list.name}":`, err.message);
+                purgeStatus.lists[list.name] = { error: err.message };
             }
 
-            purgeStatus.lists[list.name] = { found: totalFound, unsubscribed };
+            await new Promise(r => setTimeout(r, 500));
             purgeStatus.lastUpdate = new Date().toISOString();
-
-            console.log(`🗑️ List "${list.name}": found ${totalFound}, unsubscribed ${unsubscribed}`);
         }
 
         purgeStatus.listsProcessed = lists.length;
         purgeStatus.currentList = null;
-        purgeStatus.totalDeleted = totalUnsubscribed;
-        console.log(`✅ AC Purge complete: unsubscribed ${totalUnsubscribed} contacts from ${lists.length} lists`);
+        purgeStatus.totalDeleted = totalCleared;
+
+        // Invalidate the list ID cache so getOrCreateList picks up new IDs
+        try {
+            acService.invalidateCache();
+        } catch (e) {}
+
+        console.log(`✅ AC Purge complete: cleared ${totalCleared} contacts from ${lists.length} lists (delete + recreate)`);
     } catch (error) {
         console.error('Purge error:', error);
         purgeStatus.error = error.message;
