@@ -327,7 +327,8 @@ async function runPurge(acService, lists) {
             let page = 1;
             while (true) {
                 const data = await acService.apiV1Request('contact_list', {
-                    listid: list.id,
+                    'filters[listid]': list.id,
+                    'filters[status]': '-1',
                     page: page,
                     sort: 'id',
                     sort_direction: 'ASC',
