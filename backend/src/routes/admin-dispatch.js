@@ -271,10 +271,12 @@ router.post('/api/admin/dispatch/purge-ac', authenticateToken, async (req, res) 
         }
 
         // Exclude "comprou" lists and test lists - they have their own automations
+        // Also skip lists with 0 active subscribers (no point querying them)
         const EXCLUDED_PATTERNS = ['comprou', 'pedro dev'];
         const listsWithContacts = allLists.filter(l => {
             const lower = l.name.toLowerCase();
-            return !EXCLUDED_PATTERNS.some(p => lower.includes(p));
+            if (EXCLUDED_PATTERNS.some(p => lower.includes(p))) return false;
+            return l.subscribers > 0;
         });
         const totalContacts = listsWithContacts.reduce((sum, l) => sum + l.subscribers, 0);
 
@@ -328,20 +330,19 @@ async function runPurge(acService, lists) {
 
             let totalFound = 0;
             let deleted = 0;
-            let emptyRounds = 0;
 
             // Stream: fetch active contacts (status=1) → delete → repeat
-            while (emptyRounds < 2) {
+            while (true) {
+                const t0 = Date.now();
                 const data = await acService.apiRequest('GET',
                     `contacts?listid=${list.id}&limit=100&offset=0&status=1`
                 );
+                const queryMs = Date.now() - t0;
                 
                 const contacts = data?.contacts || [];
-                if (contacts.length === 0) {
-                    emptyRounds++;
-                    continue;
-                }
-                emptyRounds = 0;
+                console.log(`🗑️ Query list ${list.id} "${list.name}": ${contacts.length} contacts (${queryMs}ms)`);
+                
+                if (contacts.length === 0) break;
                 totalFound += contacts.length;
 
                 // Delete this batch
