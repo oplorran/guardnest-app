@@ -2270,7 +2270,7 @@
                         </button>
                         <button class="refund-subtab" onclick="switchRefundSection('monetizze')" id="subtab-monetizze" style="flex: 1; padding: 14px 16px; background: transparent; color: var(--text-secondary); border: none; cursor: pointer; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.3s;">
                             <span style="font-size: 18px;">💸</span>
-                            <span>Monetizze</span>
+                            <span>Plataformas</span>
                             <span class="subtab-badge" id="monetizzeBadge" style="background: rgba(245, 158, 11, 0.2); padding: 2px 8px; border-radius: 12px; font-size: 11px; color: #f59e0b;">0</span>
                         </button>
                         <button class="refund-subtab" onclick="switchRefundSection('chargeback')" id="subtab-chargeback" style="flex: 1; padding: 14px 16px; background: transparent; color: var(--text-secondary); border: none; cursor: pointer; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.3s;">
@@ -2478,7 +2478,7 @@
                         <!-- Monetizze Table -->
                         <div class="card">
                             <div class="card-header">
-                                <h3>💸 Reembolsos via Monetizze</h3>
+                                <h3>💸 Reembolsos via Plataformas</h3>
                                 <span class="text-muted" id="monetizzeTotalCount">0 reembolsos</span>
                             </div>
                             <div class="table-container">
@@ -2486,6 +2486,7 @@
                                     <thead>
                                         <tr>
                                             <th>Protocolo</th>
+                                            <th>Origem</th>
                                             <th>Idioma</th>
                                             <th>Cliente</th>
                                             <th>Email</th>
@@ -2495,7 +2496,7 @@
                                         </tr>
                                     </thead>
                                     <tbody id="monetizzeTable">
-                                        <tr><td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">Carregando...</td></tr>
+                                        <tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">Carregando...</td></tr>
                                     </tbody>
                                 </table>
                                 
@@ -9096,8 +9097,8 @@ Estou aqui para esclarecer tudo! 😊`
                 
                 // Separate data by source
                 const formRefunds = allRefunds.filter(r => !r.source || r.source === 'form');
-                const monetizzeRefunds = allRefunds.filter(r => r.source === 'monetizze' && r.refund_type !== 'chargeback');
-                const chargebacks = allRefunds.filter(r => r.source === 'monetizze' && r.refund_type === 'chargeback');
+                const monetizzeRefunds = allRefunds.filter(r => (r.source === 'monetizze' || r.source === 'perfectpay') && r.refund_type !== 'chargeback');
+                const chargebacks = allRefunds.filter(r => (r.source === 'monetizze' || r.source === 'perfectpay') && r.refund_type === 'chargeback');
                 
                 // Update badges
                 const pendingRecovery = formRefunds.filter(r => r.status === 'pending' || r.status === 'handling').length;
@@ -9119,8 +9120,8 @@ Estou aqui para esclarecer tudo! 😊`
         
         function renderAllRefundSections() {
             const formRefunds = allRefunds.filter(r => !r.source || r.source === 'form');
-            const monetizzeRefunds = allRefunds.filter(r => r.source === 'monetizze' && r.refund_type !== 'chargeback');
-            const chargebacks = allRefunds.filter(r => r.source === 'monetizze' && r.refund_type === 'chargeback');
+            const monetizzeRefunds = allRefunds.filter(r => (r.source === 'monetizze' || r.source === 'perfectpay') && r.refund_type !== 'chargeback');
+            const chargebacks = allRefunds.filter(r => (r.source === 'monetizze' || r.source === 'perfectpay') && r.refund_type === 'chargeback');
             
             // Split form refunds: pending (active) vs processed
             const processedStatuses = ['refunded', 'approved', 'rejected', 'convinced'];
@@ -9606,7 +9607,7 @@ Estou aqui para esclarecer tudo! 😊`
             paginationState.monetizze.filteredData = refunds;
             
             if (refunds.length === 0) {
-                table.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">Nenhum reembolso Monetizze encontrado</td></tr>';
+                table.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">Nenhum reembolso encontrado</td></tr>';
                 renderUnifiedPagination('monetizze', 'monetizzePaginationContainer');
                 return;
             }
@@ -9617,12 +9618,16 @@ Estou aqui para esclarecer tudo! 😊`
             
             let html = '';
             displayData.forEach(r => {
-                const lang = r.funnel_language === 'es' ? '🇪🇸 ES' : '🇺🇸 EN';
+                const lang = r.funnel_language === 'es' ? '🇪🇸 ES' : (r.funnel_language === 'fr' ? '🇫🇷 FR' : (r.funnel_language === 'pt' ? '🇧🇷 PT' : '🇺🇸 EN'));
                 const value = r.value ? `R$ ${parseFloat(r.value).toFixed(2)}` : '-';
                 const date = r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '-';
+                const sourceBadge = r.source === 'perfectpay' 
+                    ? '<span style="padding:2px 8px;border-radius:8px;font-size:10px;background:rgba(59,130,246,0.1);color:#3b82f6;">PerfectPay</span>'
+                    : '<span style="padding:2px 8px;border-radius:8px;font-size:10px;background:rgba(168,85,247,0.1);color:#a855f7;">Monetizze</span>';
                 
                 html += `<tr>
                     <td><code style="background:var(--bg-tertiary);padding:4px 8px;border-radius:6px;font-size:11px;">${r.protocol || '-'}</code></td>
+                    <td>${sourceBadge}</td>
                     <td><span style="padding:2px 8px;border-radius:8px;font-size:11px;background:rgba(245,158,11,0.1);color:#f59e0b;">${lang}</span></td>
                     <td style="font-weight:600;">${r.full_name || '-'}</td>
                     <td style="font-size:12px;">${r.email || '-'}</td>
@@ -9640,7 +9645,7 @@ Estou aqui para esclarecer tudo! 😊`
         
         // Function to re-render monetizze page (called by pagination)
         function renderMonetizzePage() {
-            const monetizzeRefunds = allRefunds.filter(r => r.source === 'monetizze' && r.refund_type !== 'chargeback');
+            const monetizzeRefunds = allRefunds.filter(r => (r.source === 'monetizze' || r.source === 'perfectpay') && r.refund_type !== 'chargeback');
             renderMonetizzeTable(monetizzeRefunds);
         }
         
@@ -9687,7 +9692,7 @@ Estou aqui para esclarecer tudo! 😊`
         
         // Function to re-render chargeback page (called by pagination)
         function renderChargebackPage() {
-            const chargebacks = allRefunds.filter(r => r.source === 'monetizze' && r.refund_type === 'chargeback');
+            const chargebacks = allRefunds.filter(r => (r.source === 'monetizze' || r.source === 'perfectpay') && r.refund_type === 'chargeback');
             renderChargebackTable(chargebacks);
         }
         

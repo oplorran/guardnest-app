@@ -367,7 +367,7 @@ router.get('/api/admin/refunds', authenticateToken, async (req, res) => {
         };
         
         statsResult.rows.forEach(row => {
-            const key = row.source === 'monetizze' 
+            const key = (row.source === 'monetizze' || row.source === 'perfectpay')
                 ? `monetizze_${row.refund_type || 'refund'}`
                 : 'form';
             
