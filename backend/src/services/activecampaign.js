@@ -61,6 +61,12 @@ const LIST_MAP = {
         es: 'Whats Spy - Refund ES',
         fr: 'Whats Spy - Refund FR',
         pt: 'Whats Spy - Refund PT'
+    },
+    'sale_approved': {
+        en: 'comprou spy ingles',
+        es: 'comprou spy espanhol',
+        fr: 'Comprou Spy Frances',
+        pt: 'comprou spy ingles'
     }
 };
 
@@ -398,15 +404,19 @@ async function processEvent(eventType, language, contactInfo) {
             for (const listName of recoveryLists) {
                 try {
                     const listId = await getOrCreateList(listName);
-                    if (listId) {
-                        await apiRequest('POST', 'contactLists', {
-                            contactList: {
-                                list: String(listId),
-                                contact: String(contactId),
-                                status: 2
-                            }
-                        });
-                    }
+                    if (!listId) continue;
+
+                    const check = await apiRequest('GET', `contactLists?filters[contact]=${contactId}&filters[listid]=${listId}&filters[status]=1`);
+                    const isSubscribed = check?.contactLists?.length > 0;
+                    if (!isSubscribed) continue;
+
+                    await apiRequest('POST', 'contactLists', {
+                        contactList: {
+                            list: String(listId),
+                            contact: String(contactId),
+                            status: 2
+                        }
+                    });
                 } catch (unsubErr) {
                     console.error(`AC: Error unsubscribing from ${listName}:`, unsubErr.message);
                 }
