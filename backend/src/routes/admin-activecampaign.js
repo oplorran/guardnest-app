@@ -396,6 +396,28 @@ router.get('/api/admin/ac/dashboard', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/admin/ac/contact-lists/:contactId - Get lists a contact is subscribed to
+router.get('/api/admin/ac/contact-lists/:contactId', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const { contactId } = req.params;
+        const result = await acApiRequest('GET', `contacts/${contactId}/contactLists`);
+        if (!result.ok) return res.status(500).json({ error: 'Failed to fetch contact lists' });
+
+        const lists = (result.data.contactLists || []).map(cl => ({
+            listId: cl.list,
+            listName: cl.listName || null,
+            status: cl.status,
+            statusLabel: cl.status === '1' ? 'subscribed' : cl.status === '2' ? 'unsubscribed' : cl.status,
+            subscribedAt: cl.sdate,
+            unsubscribedAt: cl.udate
+        }));
+        res.json({ contactId, lists });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== HELPERS ====================
 
 function parseAutomationType(name) {
