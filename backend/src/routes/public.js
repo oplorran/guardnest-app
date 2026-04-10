@@ -1250,6 +1250,34 @@ router.post('/api/refund', async (req, res) => {
 
         console.log(`📥 Refund request received: ${protocol} - ${email} - ${product} (lang: ${detectedLanguage || 'unknown'})`);
 
+        // ==================== ACTIVECAMPAIGN: Refund List ====================
+        (async () => {
+            try {
+                const lang = detectedLanguage || language || 'en';
+                const listName = activeCampaign.LIST_MAP['sale_refunded']?.[lang]
+                    || activeCampaign.LIST_MAP['sale_refunded']?.['en'];
+
+                if (!listName) return;
+
+                const contactId = await activeCampaign.syncContact(email, fullName, phone);
+                if (!contactId) return;
+
+                const listId = await activeCampaign.getOrCreateList(listName);
+                if (listId) {
+                    await activeCampaign.subscribeToList(contactId, listId);
+                    console.log(`📧 AC Refund: ${email} added to list "${listName}"`);
+                }
+
+                const tagName = activeCampaign.TAG_MAP['sale_refunded']?.[lang === 'fr' || lang === 'pt' ? 'en' : lang];
+                if (tagName) {
+                    const tagId = await activeCampaign.getOrCreateTag(tagName);
+                    if (tagId) await activeCampaign.addTagToContact(contactId, tagId);
+                }
+            } catch (acErr) {
+                console.error('AC Refund error (non-blocking):', acErr.message);
+            }
+        })();
+
         res.status(201).json({
             success: true,
             message: 'Refund request submitted successfully',

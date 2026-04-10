@@ -55,6 +55,12 @@ const LIST_MAP = {
     'sale_cancelled': {
         en: 'Whats Spy - Sale Cancelled EN',
         es: 'Whats Spy - Sale Cancelled ES'
+    },
+    'sale_refunded': {
+        en: 'Whats Spy - Refund EN',
+        es: 'Whats Spy - Refund ES',
+        fr: 'Whats Spy - Refund FR',
+        pt: 'Whats Spy - Refund PT'
     }
 };
 
