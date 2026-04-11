@@ -11,6 +11,16 @@
 const SCRAPER_HOST = 'whatsapp-data-scraper.p.rapidapi.com';
 const SCRAPER_TIMEOUT_MS = 8000;
 
+function _brAlternateFormat(phone) {
+    if (phone.startsWith('55') && phone.length === 13) {
+        return phone.slice(0, 4) + phone.slice(5); // remove 9th digit
+    }
+    if (phone.startsWith('55') && phone.length === 12) {
+        return phone.slice(0, 4) + '9' + phone.slice(4); // add 9th digit
+    }
+    return null;
+}
+
 // Circuit breaker independente para este provedor
 const _scraperCB = {
     failures: 0,
@@ -121,6 +131,24 @@ async function fetchProfileFromScraper(phoneDigits) {
         _sCbSuccess();
         const parsed = _parseScraperResponse(result.data);
         console.log(`📷 Scraper OK ${phone} ${result.durationMs}ms — exists=${parsed.exists} pic=${parsed.pictureUrl ? 'sim' : 'não'} name=${parsed.name || '—'}`);
+
+        // Brazilian 9th digit fallback: if no photo, try alternate format
+        if (!parsed.pictureUrl && phone.startsWith('55')) {
+            const altPhone = _brAlternateFormat(phone);
+            if (altPhone && _sCbCanRequest()) {
+                console.log(`📷 Scraper BR format retry: ${phone} → ${altPhone}`);
+                const altResult = await _scraperRequest('/profile', { number: altPhone });
+                if (altResult.ok && altResult.data) {
+                    _sCbSuccess();
+                    const altParsed = _parseScraperResponse(altResult.data);
+                    if (altParsed.pictureUrl) {
+                        console.log(`📷 Scraper BR format fix found photo: ${altPhone}`);
+                        return { ...altParsed, durationMs: result.durationMs + altResult.durationMs, error: null, attempted: true };
+                    }
+                }
+            }
+        }
+
         return { ...parsed, durationMs: result.durationMs, error: null, attempted: true };
     }
 

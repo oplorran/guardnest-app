@@ -418,11 +418,27 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             }
         }
 
-        // Run all 3 providers in parallel for maximum coverage
+        // Positive cache: check DB for a previously found photo before calling APIs
+        let positiveCacheHit = null;
+        try {
+            const cached = await pool.query(
+                `SELECT picture_url, fetched_at FROM profile_picture_cache WHERE phone = $1`,
+                [phone]
+            );
+            if (cached.rows.length > 0 && cached.rows[0].picture_url) {
+                const age = Date.now() - new Date(cached.rows[0].fetched_at).getTime();
+                if (age < 12 * 60 * 60 * 1000) { // 12h
+                    positiveCacheHit = cached.rows[0].picture_url;
+                }
+            }
+        } catch (_) { /* silent */ }
+
+        // If we have a fresh cached photo, only run Z-API (which returns cache fast) + Rapid for enrichment data
+        // Skip Scraper to save API credits for new numbers
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
             enrichWhatsappProfileFromRapid(phone),
-            hasRapidKey ? fetchProfileFromScraper(phone) : Promise.resolve(null)
+            (!positiveCacheHit && hasRapidKey) ? fetchProfileFromScraper(phone) : Promise.resolve(null)
         ]);
 
         const pictureZapi = settled[0].status === 'fulfilled' ? settled[0].value : null;
@@ -480,9 +496,15 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             }
             _savePhotoToZapiCache(phone, pictureUrl);
         } else {
-            // Smart negative cache: shorter TTL when Rapid had server errors (didn't confirm absence)
+            // Smart negative cache TTL based on API reliability
             const rapidHadServerError = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));
-            const cacheTtl = rapidHadServerError ? (30 * 60 * 1000) : NEGATIVE_CACHE_TTL_MS; // 30min if Rapid failed, 4h if confirmed no photo
+            const scraperHadError = !!(scraperResult?.error && /timeout|circuit|5\d\d/i.test(scraperResult.error));
+            let cacheTtl = NEGATIVE_CACHE_TTL_MS; // 4h default (all APIs confirmed no photo)
+            if (rapidHadServerError && scraperHadError) {
+                cacheTtl = 15 * 60 * 1000; // 15min — both APIs failed, high uncertainty
+            } else if (rapidHadServerError || scraperHadError) {
+                cacheTtl = 30 * 60 * 1000; // 30min — one API failed
+            }
             const negEntry = {
                 checkedAt: Date.now(),
                 expiresAt: Date.now() + cacheTtl,
@@ -490,8 +512,8 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                 face: rapidResult.face, osint: rapidResult.osint,
                 scraperChecked: !!(scraperResult && scraperResult.attempted)
             };
-            if (rapidHadServerError) {
-                console.log(`📱 Short negative cache (30min) for ${phone} — Rapid had server error, will re-check sooner`);
+            if (cacheTtl < NEGATIVE_CACHE_TTL_MS) {
+                console.log(`📱 Short negative cache (${cacheTtl / 60000}min) for ${phone} — API errors, will re-check sooner`);
             }
             _negativeCache.set(phone, negEntry);
             _pruneNegativeCache();
