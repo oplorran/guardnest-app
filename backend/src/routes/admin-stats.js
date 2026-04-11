@@ -4,6 +4,7 @@ const pool = require('../database');
 const { authenticateToken, getCached, setCache } = require('../middleware');
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
+const { getCircuitBreakerState } = require('../services/whatsapp-data-rapid');
 
 // Real-time active users tracking (protected)
 router.get('/api/admin/active-users', authenticateToken, async (req, res) => {
@@ -3024,7 +3025,8 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
             recent: recent.rows,
             rapidErrors: rapidErrors.rows,
             sourceBreakdown: sourceBreakdown.rows,
-            periodLabel: tf.label
+            periodLabel: tf.label,
+            circuitBreaker: getCircuitBreakerState()
         });
     } catch (error) {
         console.error('WhatsApp stats error:', error.message);

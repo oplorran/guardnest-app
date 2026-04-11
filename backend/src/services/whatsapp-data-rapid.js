@@ -7,7 +7,54 @@
 
 const util = require('util');
 const RAPID_HOST = 'whatsapp-data1.p.rapidapi.com';
-const REQUEST_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 10000;
+
+// ── Circuit Breaker ──────────────────────────────────────────────────────────
+const _circuitBreaker = {
+    failures: 0,
+    lastFailureAt: 0,
+    state: 'closed',       // closed | open | half-open
+    openUntil: 0,
+    THRESHOLD: 5,           // open after 5 consecutive 5xx/timeout
+    COOLDOWN_MS: 3 * 60 * 1000, // stay open for 3 min
+    probeInFlight: false
+};
+
+function _cbRecordSuccess() {
+    _circuitBreaker.failures = 0;
+    _circuitBreaker.state = 'closed';
+    _circuitBreaker.probeInFlight = false;
+}
+
+function _cbRecordFailure() {
+    _circuitBreaker.failures++;
+    _circuitBreaker.lastFailureAt = Date.now();
+    _circuitBreaker.probeInFlight = false;
+    if (_circuitBreaker.failures >= _circuitBreaker.THRESHOLD) {
+        _circuitBreaker.state = 'open';
+        _circuitBreaker.openUntil = Date.now() + _circuitBreaker.COOLDOWN_MS;
+        console.log(`🔴 RapidAPI Circuit Breaker OPEN — ${_circuitBreaker.failures} failures consecutivas. Pausando por ${_circuitBreaker.COOLDOWN_MS / 1000}s`);
+    }
+}
+
+function _cbCanRequest() {
+    if (_circuitBreaker.state === 'closed') return true;
+    if (_circuitBreaker.state === 'open' && Date.now() >= _circuitBreaker.openUntil) {
+        _circuitBreaker.state = 'half-open';
+        _circuitBreaker.probeInFlight = true;
+        console.log(`🟡 RapidAPI Circuit Breaker HALF-OPEN — permitindo 1 probe request`);
+        return true;
+    }
+    if (_circuitBreaker.state === 'half-open' && !_circuitBreaker.probeInFlight) {
+        _circuitBreaker.probeInFlight = true;
+        return true;
+    }
+    return false;
+}
+
+function getCircuitBreakerState() {
+    return { ..._circuitBreaker, openRemainingMs: Math.max(0, _circuitBreaker.openUntil - Date.now()) };
+}
 
 function buildQueryString() {
     const qs = new URLSearchParams({
@@ -294,6 +341,10 @@ function _sanitizePhoneForRapid(phoneDigits) {
     return p;
 }
 
+function _jitterDelay(baseMs, spreadMs) {
+    return baseMs + Math.floor(Math.random() * spreadMs);
+}
+
 async function _fetchRapidJson(phoneDigits) {
     const key = process.env.RAPIDAPI_KEY;
     if (!key) {
@@ -305,31 +356,67 @@ async function _fetchRapidJson(phoneDigits) {
         return { ok: false, noKey: false, status: null, data: null, durationMs: 0, error: 'invalid_phone', snippet: '' };
     }
 
+    if (!_cbCanRequest()) {
+        const remaining = Math.ceil((_circuitBreaker.openUntil - Date.now()) / 1000);
+        console.log(`🔴 Rapid ${sanitized}: Circuit Breaker OPEN — skip (${remaining}s restantes)`);
+        return { ok: false, noKey: false, status: null, data: null, durationMs: 0, error: 'circuit_breaker_open', snippet: '' };
+    }
+
     const result = await _fetchRapidJsonOnce(sanitized);
 
-    // Retry up to 2 times on timeout or 5xx with progressive delay
-    if (!result.ok && (result.error === 'timeout' || (result.status && result.status >= 500))) {
-        console.log(`📇 Rapid retry #1 for ${sanitized} (${result.error})...`);
-        await new Promise(r => setTimeout(r, 2000));
-        const retry1 = await _fetchRapidJsonOnce(sanitized);
-        retry1.durationMs += result.durationMs;
+    if (result.ok) {
+        _cbRecordSuccess();
+        return result;
+    }
 
-        if (retry1.ok) return retry1;
+    const isRetryable = result.error === 'timeout' || (result.status && result.status >= 500);
 
-        if (retry1.error === 'timeout' || (retry1.status && retry1.status >= 500)) {
-            console.log(`📇 Rapid retry #2 for ${sanitized} (${retry1.error})...`);
-            await new Promise(r => setTimeout(r, 4000));
-            const retry2 = await _fetchRapidJsonOnce(sanitized);
-            retry2.durationMs += retry1.durationMs;
-            if (retry2.error) retry2.error = result.error + '+r1_' + (retry1.error || 'ok') + '+r2_' + retry2.error;
-            return retry2;
-        }
+    if (!isRetryable) {
+        return result;
+    }
 
-        if (retry1.error) retry1.error = result.error + '+retry_' + retry1.error;
+    _cbRecordFailure();
+
+    if (!_cbCanRequest()) {
+        result.error = result.error + '+circuit_open';
+        return result;
+    }
+
+    const delay1 = _jitterDelay(1000, 2000);
+    console.log(`📇 Rapid retry #1 for ${sanitized} (${result.error}) — wait ${delay1}ms...`);
+    await new Promise(r => setTimeout(r, delay1));
+    const retry1 = await _fetchRapidJsonOnce(sanitized);
+    retry1.durationMs += result.durationMs;
+
+    if (retry1.ok) {
+        _cbRecordSuccess();
         return retry1;
     }
 
-    return result;
+    _cbRecordFailure();
+
+    if (retry1.error === 'timeout' || (retry1.status && retry1.status >= 500)) {
+        if (!_cbCanRequest()) {
+            retry1.error = result.error + '+r1_' + (retry1.error || 'ok') + '+circuit_open';
+            return retry1;
+        }
+
+        const delay2 = _jitterDelay(3000, 4000);
+        console.log(`📇 Rapid retry #2 for ${sanitized} (${retry1.error}) — wait ${delay2}ms...`);
+        await new Promise(r => setTimeout(r, delay2));
+        const retry2 = await _fetchRapidJsonOnce(sanitized);
+        retry2.durationMs += retry1.durationMs;
+        if (retry2.ok) {
+            _cbRecordSuccess();
+        } else {
+            _cbRecordFailure();
+            if (retry2.error) retry2.error = result.error + '+r1_' + (retry1.error || 'ok') + '+r2_' + retry2.error;
+        }
+        return retry2;
+    }
+
+    if (retry1.error) retry1.error = result.error + '+retry_' + retry1.error;
+    return retry1;
 }
 
 async function fetchWhatsappDataRapid(phoneDigits) {
@@ -468,5 +555,6 @@ module.exports = {
     fetchWhatsappDataRapid,
     extractDisplayNameFromLeakCheck,
     extractDisplayNameFromRapid,
-    pickRapidProfileImage
+    pickRapidProfileImage,
+    getCircuitBreakerState
 };

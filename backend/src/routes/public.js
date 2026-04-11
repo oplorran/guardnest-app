@@ -7,14 +7,15 @@ const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransact
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
 const { zapiProfilePicture } = require('../services/zapi');
-const { enrichWhatsappProfileFromRapid } = require('../services/whatsapp-data-rapid');
+const { enrichWhatsappProfileFromRapid, getCircuitBreakerState } = require('../services/whatsapp-data-rapid');
 const activeCampaign = require('../services/activecampaign');
 
 const WHATSAPP_CHECK_LOG_WIDTH = 76;
 
 // Negative cache: avoid re-checking numbers where no photo was found (saves API credits)
 const _negativeCache = new Map();
-const NEGATIVE_CACHE_MAX = 5000;
+const NEGATIVE_CACHE_MAX = 8000;
+const NEGATIVE_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
 function _pruneNegativeCache() {
     if (_negativeCache.size <= NEGATIVE_CACHE_MAX) return;
     const now = Date.now();
@@ -29,6 +30,73 @@ function _pruneNegativeCache() {
         if (oldest) _negativeCache.delete(oldest);
     }
 }
+
+// Load negative cache from DB on startup (survives restarts)
+async function _loadNegativeCacheFromDb() {
+    try {
+        const result = await pool.query(`
+            SELECT phone, name, about, is_business, face, osint, checked_at 
+            FROM whatsapp_negative_cache 
+            WHERE expires_at > NOW()
+            ORDER BY checked_at DESC
+            LIMIT $1
+        `, [NEGATIVE_CACHE_MAX]);
+        for (const row of result.rows) {
+            const checkedAt = new Date(row.checked_at).getTime();
+            _negativeCache.set(row.phone, {
+                checkedAt,
+                expiresAt: checkedAt + NEGATIVE_CACHE_TTL_MS,
+                name: row.name,
+                about: row.about,
+                isBusiness: row.is_business || false,
+                face: row.face,
+                osint: row.osint || _emptyOsint()
+            });
+        }
+        if (result.rows.length > 0) {
+            console.log(`📱 Negative cache: loaded ${result.rows.length} entries from DB`);
+        }
+    } catch (e) {
+        // Table may not exist yet — will be created on first write
+    }
+}
+
+async function _saveNegativeCacheToDb(phone, entry) {
+    try {
+        await pool.query(`
+            INSERT INTO whatsapp_negative_cache (phone, name, about, is_business, face, osint, checked_at, expires_at)
+            VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7/1000.0), to_timestamp($8/1000.0))
+            ON CONFLICT (phone) DO UPDATE SET
+                name = EXCLUDED.name, about = EXCLUDED.about, is_business = EXCLUDED.is_business,
+                face = EXCLUDED.face, osint = EXCLUDED.osint,
+                checked_at = EXCLUDED.checked_at, expires_at = EXCLUDED.expires_at
+        `, [phone, entry.name || null, entry.about || null, entry.isBusiness || false,
+            JSON.stringify(entry.face || null), JSON.stringify(entry.osint || _emptyOsint()),
+            entry.checkedAt, entry.expiresAt]);
+    } catch (e) { /* silent — first call may fail if table doesn't exist */ }
+}
+
+// Initialize negative cache table and load existing entries
+(async () => {
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS whatsapp_negative_cache (
+                phone VARCHAR(20) PRIMARY KEY,
+                name VARCHAR(255),
+                about TEXT,
+                is_business BOOLEAN DEFAULT false,
+                face JSONB,
+                osint JSONB,
+                checked_at TIMESTAMPTZ NOT NULL,
+                expires_at TIMESTAMPTZ NOT NULL
+            )
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_neg_cache_expires ON whatsapp_negative_cache (expires_at)`);
+        await _loadNegativeCacheFromDb();
+    } catch (e) {
+        console.log('📱 Negative cache DB init skipped:', e.message);
+    }
+})();
 function _emptyOsint() {
     return { breachesCount: 0, telegramFound: false, telegramUsername: null, reverseImageMatches: 0, aboutHistory: [], location: null, countryCode: null, businessCategory: null, googleResultsCount: 0, aiReportSummary: null, carrier: null, riskLevel: null };
 }
@@ -321,7 +389,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         const hasRapidKey = Boolean(process.env.RAPIDAPI_KEY);
 
-        // Negative cache: skip re-checking numbers with no photo for 2h
+        // Negative cache: skip re-checking numbers with no photo for 4h
         const negCacheEntry = _negativeCache.get(phone);
         if (negCacheEntry && Date.now() < negCacheEntry.expiresAt) {
             console.log(`📱 Negative cache hit for ${phone} — skipping APIs (no photo found ${((Date.now() - negCacheEntry.checkedAt) / 60000).toFixed(0)}min ago)`);
@@ -374,14 +442,16 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             // Save photo URL to Z-API cache so future checks skip both APIs
             _savePhotoToZapiCache(phone, pictureUrl);
         } else {
-            // No photo found — cache this result to avoid wasting API credits
-            _negativeCache.set(phone, {
+            // No photo found — cache this result to avoid wasting API credits (4h TTL)
+            const negEntry = {
                 checkedAt: Date.now(),
-                expiresAt: Date.now() + 2 * 60 * 60 * 1000,
+                expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS,
                 name, about: rapidResult.about, isBusiness: rapidResult.isBusiness,
                 face: rapidResult.face, osint: rapidResult.osint
-            });
+            };
+            _negativeCache.set(phone, negEntry);
             _pruneNegativeCache();
+            _saveNegativeCacheToDb(phone, negEntry).catch(() => {});
         }
 
         const responsePayload = {
