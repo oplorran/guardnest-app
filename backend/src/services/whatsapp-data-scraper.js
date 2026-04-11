@@ -240,8 +240,33 @@ function _extractName(data) {
     return null;
 }
 
+/**
+ * Diagnóstico: testa todos os endpoints do scraper e retorna respostas brutas.
+ */
+async function testScraperEndpoints(phoneDigits) {
+    const phone = phoneDigits.replace(/\D/g, '');
+    const results = {};
+
+    for (const endpoint of ['/profile', '/profilePic', '/perfil']) {
+        const r = await _scraperRequest(endpoint, { number: phone });
+        results[endpoint] = {
+            ok: r.ok,
+            status: r.status,
+            error: r.error,
+            durationMs: r.durationMs,
+            rawData: r.data,
+            parsedPic: r.data ? _extractPicUrl(r.data) : null,
+            parsedName: r.data ? _extractName(r.data) : null,
+            rawKeys: r.data && typeof r.data === 'object' ? Object.keys(r.data) : null
+        };
+    }
+
+    return results;
+}
+
 module.exports = {
     fetchProfileFromScraper,
     fetchProfilePicFromScraper,
-    getScraperCBState
+    getScraperCBState,
+    testScraperEndpoints
 };

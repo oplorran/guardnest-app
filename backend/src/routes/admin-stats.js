@@ -5,7 +5,7 @@ const { authenticateToken, getCached, setCache } = require('../middleware');
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
 const { getCircuitBreakerState } = require('../services/whatsapp-data-rapid');
-const { getScraperCBState } = require('../services/whatsapp-data-scraper');
+const { getScraperCBState, testScraperEndpoints } = require('../services/whatsapp-data-scraper');
 
 // Real-time active users tracking (protected)
 router.get('/api/admin/active-users', authenticateToken, async (req, res) => {
@@ -3040,6 +3040,17 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
         });
     } catch (error) {
         console.error('WhatsApp stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+router.get('/api/admin/scraper-test/:phone', authenticateToken, async (req, res) => {
+    try {
+        const phone = req.params.phone.replace(/\D/g, '');
+        if (!phone || phone.length < 10) return res.status(400).json({ error: 'Invalid phone' });
+        const results = await testScraperEndpoints(phone);
+        res.json({ phone, results });
+    } catch (error) {
         res.status(500).json({ error: error.message });
     }
 });
