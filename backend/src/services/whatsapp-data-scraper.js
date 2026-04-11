@@ -119,22 +119,9 @@ async function fetchProfileFromScraper(phoneDigits) {
 
     if (result.ok && result.data) {
         _sCbSuccess();
-
-        const data = result.data;
-        const pictureUrl = _extractPicUrl(data);
-        const name = _extractName(data);
-        const about = (data.about && typeof data.about === 'string' && data.about.trim()) ? data.about.trim() : null;
-
-        console.log(`📷 Scraper OK ${phone} ${result.durationMs}ms — pic=${pictureUrl ? 'sim' : 'não'} name=${name || '—'}`);
-
-        return {
-            pictureUrl,
-            name,
-            about,
-            durationMs: result.durationMs,
-            error: null,
-            attempted: true
-        };
+        const parsed = _parseScraperResponse(result.data);
+        console.log(`📷 Scraper OK ${phone} ${result.durationMs}ms — exists=${parsed.exists} pic=${parsed.pictureUrl ? 'sim' : 'não'} name=${parsed.name || '—'}`);
+        return { ...parsed, durationMs: result.durationMs, error: null, attempted: true };
     }
 
     const isRetryable = result.error === 'timeout' || (result.status && result.status >= 500);
@@ -142,7 +129,6 @@ async function fetchProfileFromScraper(phoneDigits) {
         _sCbFailure();
     }
 
-    // Single retry with jitter for retryable errors
     if (isRetryable && _sCbCanRequest()) {
         const delay = 1500 + Math.floor(Math.random() * 1500);
         console.log(`📷 Scraper retry for ${phone} (${result.error}) — wait ${delay}ms`);
@@ -153,12 +139,9 @@ async function fetchProfileFromScraper(phoneDigits) {
 
         if (retry.ok && retry.data) {
             _sCbSuccess();
-            const data = retry.data;
-            const pictureUrl = _extractPicUrl(data);
-            const name = _extractName(data);
-            const about = (data.about && typeof data.about === 'string' && data.about.trim()) ? data.about.trim() : null;
-            console.log(`📷 Scraper retry OK ${phone} ${retry.durationMs}ms — pic=${pictureUrl ? 'sim' : 'não'}`);
-            return { pictureUrl, name, about, durationMs: retry.durationMs, error: null, attempted: true };
+            const parsed = _parseScraperResponse(retry.data);
+            console.log(`📷 Scraper retry OK ${phone} ${retry.durationMs}ms — pic=${parsed.pictureUrl ? 'sim' : 'não'}`);
+            return { ...parsed, durationMs: retry.durationMs, error: null, attempted: true };
         }
 
         if (retry.error === 'timeout' || (retry.status && retry.status >= 500)) {
@@ -185,11 +168,11 @@ async function fetchProfilePicFromScraper(phoneDigits) {
 
     if (result.ok && result.data) {
         _sCbSuccess();
-        const url = _extractPicUrl(result.data);
-        if (url) {
+        const parsed = _parseScraperResponse(result.data);
+        if (parsed.pictureUrl) {
             console.log(`📷 Scraper /profilePic OK ${phone} ${result.durationMs}ms`);
         }
-        return url;
+        return parsed.pictureUrl;
     }
 
     if (result.error === 'timeout' || (result.status && result.status >= 500)) {
@@ -198,15 +181,32 @@ async function fetchProfilePicFromScraper(phoneDigits) {
     return null;
 }
 
+/**
+ * Response format: { status: 200, message: "...", data: { wuid, numberExists, picture, status, isBusiness, ... }, timestamp }
+ */
+function _parseScraperResponse(raw) {
+    const empty = { pictureUrl: null, name: null, about: null, exists: false };
+    if (!raw || typeof raw !== 'object') return empty;
+
+    const inner = raw.data || raw;
+    if (!inner || typeof inner !== 'object') return empty;
+    if (inner.numberExists === false) return empty;
+
+    const pictureUrl = _extractPicUrl(inner);
+    const name = _extractName(inner);
+    const about = _extractAbout(inner);
+    return { pictureUrl, name, about, exists: inner.numberExists !== false };
+}
+
 function _extractPicUrl(data) {
     if (!data || typeof data !== 'object') return null;
     const candidates = [
+        data.picture,
         data.profilePic,
         data.profilePicUrl,
         data.profile_pic,
         data.urlImage,
         data.imgUrl,
-        data.picture,
         data.pictureUrl,
         data.photo,
         data.avatar
@@ -216,6 +216,9 @@ function _extractPicUrl(data) {
     }
     if (data.result && typeof data.result === 'object') {
         return _extractPicUrl(data.result);
+    }
+    if (data.data && typeof data.data === 'object') {
+        return _extractPicUrl(data.data);
     }
     return null;
 }
@@ -236,6 +239,18 @@ function _extractName(data) {
     }
     if (data.result && typeof data.result === 'object') {
         return _extractName(data.result);
+    }
+    if (data.data && typeof data.data === 'object') {
+        return _extractName(data.data);
+    }
+    return null;
+}
+
+function _extractAbout(data) {
+    if (!data || typeof data !== 'object') return null;
+    if (data.about && typeof data.about === 'string' && data.about.trim()) return data.about.trim();
+    if (data.status && typeof data.status === 'object' && data.status.status && typeof data.status.status === 'string' && data.status.status.trim()) {
+        return data.status.status.trim();
     }
     return null;
 }
