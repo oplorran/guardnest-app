@@ -418,9 +418,11 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             }
         }
 
+        // Run all 3 providers in parallel for maximum coverage
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
-            enrichWhatsappProfileFromRapid(phone)
+            enrichWhatsappProfileFromRapid(phone),
+            hasRapidKey ? fetchProfileFromScraper(phone) : Promise.resolve(null)
         ]);
 
         const pictureZapi = settled[0].status === 'fulfilled' ? settled[0].value : null;
@@ -446,29 +448,24 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                       }
                   };
 
-        let pictureUrl = rapidResult.fallbackImage || pictureZapi || null;
-        let name = rapidResult.name || null;
         let scraperResult = null;
-        let pictureSource = pictureUrl ? (rapidResult.fallbackImage ? 'rapid' : 'zapi') : 'none';
+        if (settled[2].status === 'fulfilled' && settled[2].value) {
+            scraperResult = settled[2].value;
+        } else if (settled[2].status === 'rejected') {
+            scraperResult = { pictureUrl: null, name: null, about: null, attempted: true, error: String(settled[2].reason?.message || settled[2].reason), durationMs: 0 };
+        }
 
-        // ── 3rd provider fallback: WhatsApp Data Scraper ──
-        if (!pictureUrl && hasRapidKey) {
-            try {
-                scraperResult = await fetchProfileFromScraper(phone);
-                if (scraperResult.pictureUrl) {
-                    pictureUrl = scraperResult.pictureUrl;
-                    pictureSource = 'scraper';
-                    console.log(`📷 Scraper fallback found photo for ${phone}`);
-                }
-                if (!name && scraperResult.name) {
-                    name = scraperResult.name;
-                }
-                if (!rapidResult.about && scraperResult.about) {
-                    rapidResult.about = scraperResult.about;
-                }
-            } catch (scraperErr) {
-                console.log(`📷 Scraper fallback error (non-blocking): ${scraperErr.message}`);
-            }
+        // Priority: Rapid photo > Scraper photo > Z-API photo
+        let pictureUrl = rapidResult.fallbackImage || scraperResult?.pictureUrl || pictureZapi || null;
+        let name = rapidResult.name || scraperResult?.name || null;
+        let pictureSource = 'none';
+        if (pictureUrl) {
+            if (rapidResult.fallbackImage) pictureSource = 'rapid';
+            else if (scraperResult?.pictureUrl) pictureSource = 'scraper';
+            else pictureSource = 'zapi';
+        }
+        if (!rapidResult.about && scraperResult?.about) {
+            rapidResult.about = scraperResult.about;
         }
 
         // Proxy: download image now and serve via /api/avatar/:phone
@@ -483,14 +480,19 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             }
             _savePhotoToZapiCache(phone, pictureUrl);
         } else {
-            // No photo found from any provider — cache negative result (4h TTL)
+            // Smart negative cache: shorter TTL when Rapid had server errors (didn't confirm absence)
+            const rapidHadServerError = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));
+            const cacheTtl = rapidHadServerError ? (30 * 60 * 1000) : NEGATIVE_CACHE_TTL_MS; // 30min if Rapid failed, 4h if confirmed no photo
             const negEntry = {
                 checkedAt: Date.now(),
-                expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS,
+                expiresAt: Date.now() + cacheTtl,
                 name, about: rapidResult.about, isBusiness: rapidResult.isBusiness,
                 face: rapidResult.face, osint: rapidResult.osint,
                 scraperChecked: !!(scraperResult && scraperResult.attempted)
             };
+            if (rapidHadServerError) {
+                console.log(`📱 Short negative cache (30min) for ${phone} — Rapid had server error, will re-check sooner`);
+            }
             _negativeCache.set(phone, negEntry);
             _pruneNegativeCache();
             _saveNegativeCacheToDb(phone, negEntry).catch(() => {});
