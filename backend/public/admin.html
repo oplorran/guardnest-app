@@ -3475,6 +3475,13 @@
                                         <div class="stat-label">Rapid Erros</div>
                                     </div>
                                 </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon" style="background: linear-gradient(135deg, #f97316, #ea580c);">📷</div>
+                                    <div class="stat-content">
+                                        <div class="stat-value" id="waScraperFound">-</div>
+                                        <div class="stat-label">Scraper Salvou</div>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- Additional KPIs -->
@@ -3500,6 +3507,13 @@
                                         <div class="stat-label">Tempo Médio Rapid</div>
                                     </div>
                                 </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon" style="background: linear-gradient(135deg, #fb923c, #ea580c);">⏱</div>
+                                    <div class="stat-content">
+                                        <div class="stat-value" id="waAvgScraperMs">-</div>
+                                        <div class="stat-label">Tempo Médio Scraper</div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div id="waRapidErrorBreakdown" style="display:none; margin-bottom: 16px;">
@@ -3513,8 +3527,8 @@
                             </div>
                             <div style="overflow-x: auto; max-height: 600px; overflow-y: auto;">
                                 <table class="data-table">
-                                    <thead style="position: sticky; top: 0;"><tr><th>Telefone</th><th>Foto</th><th>Fonte</th><th>Z-API</th><th>Rapid</th><th>Erro Rapid</th><th>Tempo</th><th>Horário</th></tr></thead>
-                                    <tbody id="waStatsRecentTable"><tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">Carregando...</td></tr></tbody>
+                                    <thead style="position: sticky; top: 0;"><tr><th>Telefone</th><th>Foto</th><th>Fonte</th><th>Z-API</th><th>Rapid</th><th>Erro Rapid</th><th>Scraper</th><th>Tempo</th><th>Horário</th></tr></thead>
+                                    <tbody id="waStatsRecentTable"><tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">Carregando...</td></tr></tbody>
                                 </table>
                             </div>
                         </div>
@@ -11480,13 +11494,16 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('waZapiFound').textContent = parseInt(t.zapi_found || 0).toLocaleString();
                 document.getElementById('waRapidSaved').textContent = parseInt(t.rapid_saved || 0).toLocaleString();
                 document.getElementById('waRapidErrors').textContent = parseInt(t.rapid_errors || 0).toLocaleString();
+                document.getElementById('waScraperFound').textContent = parseInt(t.scraper_found || 0).toLocaleString();
 
                 var zapiRate = t.zapi_rate ? t.zapi_rate + '%' : '0%';
                 var rapidRate = t.rapid_rate ? t.rapid_rate + '%' : '0%';
                 var avgMs = t.avg_rapid_ms ? (t.avg_rapid_ms / 1000).toFixed(1) + 's' : '—';
+                var avgScraperMs = t.avg_scraper_ms ? (t.avg_scraper_ms / 1000).toFixed(1) + 's' : '—';
                 document.getElementById('waZapiRate').textContent = zapiRate;
                 document.getElementById('waRapidRate').textContent = rapidRate;
                 document.getElementById('waAvgRapidMs').textContent = avgMs;
+                document.getElementById('waAvgScraperMs').textContent = avgScraperMs;
 
                 var label = data.periodLabel || 'Hoje';
                 document.getElementById('waPeriodLabel').textContent = label;
@@ -11514,23 +11531,24 @@ Estou aqui para esclarecer tudo! 😊`
                         ? '<span class="status-badge" style="background:rgba(16,185,129,0.15);color:#10b981;">SIM</span>'
                         : '<span class="status-badge" style="background:rgba(239,68,68,0.15);color:#ef4444;">NÃO</span>';
                     var src = r.picture_source || '—';
-                    var srcColor = src === 'zapi' ? '#10b981' : src === 'rapid' ? '#8b5cf6' : '#666';
+                    var srcColor = src === 'zapi' ? '#10b981' : src === 'rapid' ? '#8b5cf6' : src === 'scraper' ? '#f97316' : '#666';
                     var srcBadge = '<span style="color:' + srcColor + ';font-weight:600;font-size:12px;">' + src + '</span>';
                     var zapiBadge = r.zapi_found ? '<span style="color:#10b981;">✓ foto</span>' : '<span style="color:#f59e0b;">sem foto</span>';
                     var rapidBadge = r.rapid_found ? '<span style="color:#8b5cf6;">✓ foto</span>' : (r.rapid_attempted ? '<span style="color:#f59e0b;">sem foto</span>' : '<span style="color:#666;">skip</span>');
                     var rapidErr = r.rapid_error || '—';
                     if (rapidErr.length > 15) rapidErr = rapidErr.substring(0, 15) + '...';
                     var rapidErrColor = rapidErr === '—' ? '#666' : '#ef4444';
+                    var scraperBadge = r.scraper_found ? '<span style="color:#f97316;">✓ foto</span>' : (r.scraper_attempted ? '<span style="color:#f59e0b;">sem foto</span>' : '<span style="color:#666;">—</span>');
                     var rapidTime = r.rapid_duration_ms ? (r.rapid_duration_ms / 1000).toFixed(1) + 's' : '—';
                     var rapidTimeColor = r.rapid_duration_ms > 15000 ? '#ef4444' : r.rapid_duration_ms > 8000 ? '#f59e0b' : '#10b981';
                     var dt = new Date(r.created_at);
                     var time = dt.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-                    html += '<tr><td style="font-family:monospace;font-size:12px;">' + r.phone + '</td><td>' + badge + '</td><td>' + srcBadge + '</td><td>' + zapiBadge + '</td><td>' + rapidBadge + '</td><td style="color:' + rapidErrColor + ';font-size:11px;">' + rapidErr + '</td><td style="color:' + (r.rapid_duration_ms ? rapidTimeColor : '#666') + ';font-size:11px;">' + rapidTime + '</td><td style="font-size:12px;">' + time + '</td></tr>';
+                    html += '<tr><td style="font-family:monospace;font-size:12px;">' + r.phone + '</td><td>' + badge + '</td><td>' + srcBadge + '</td><td>' + zapiBadge + '</td><td>' + rapidBadge + '</td><td style="color:' + rapidErrColor + ';font-size:11px;">' + rapidErr + '</td><td>' + scraperBadge + '</td><td style="color:' + (r.rapid_duration_ms ? rapidTimeColor : '#666') + ';font-size:11px;">' + rapidTime + '</td><td style="font-size:12px;">' + time + '</td></tr>';
                 });
-                document.getElementById('waStatsRecentTable').innerHTML = html || '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">Sem dados para este período</td></tr>';
+                document.getElementById('waStatsRecentTable').innerHTML = html || '<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">Sem dados para este período</td></tr>';
             } catch (e) {
                 console.error('WhatsApp stats error:', e);
-                document.getElementById('waStatsRecentTable').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">Erro ao carregar dados</td></tr>';
+                document.getElementById('waStatsRecentTable').innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">Erro ao carregar dados</td></tr>';
             }
         }
 
