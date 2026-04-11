@@ -588,6 +588,12 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS rapid_error VARCHAR(100) DEFAULT NULL`);
         await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS rapid_duration_ms INTEGER DEFAULT NULL`);
 
+        // Scraper (3rd provider) columns
+        await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS scraper_attempted BOOLEAN DEFAULT FALSE`);
+        await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS scraper_found BOOLEAN DEFAULT FALSE`);
+        await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS scraper_error VARCHAR(100) DEFAULT NULL`);
+        await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS scraper_duration_ms INTEGER DEFAULT NULL`);
+
         console.log('✅ Database ready');
         
         // ==================== CLEANUP: Remove duplicate refund_requests ====================

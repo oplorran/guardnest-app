@@ -8,6 +8,7 @@ const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conver
 const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
 const { zapiProfilePicture } = require('../services/zapi');
 const { enrichWhatsappProfileFromRapid, getCircuitBreakerState } = require('../services/whatsapp-data-rapid');
+const { fetchProfileFromScraper } = require('../services/whatsapp-data-scraper');
 const activeCampaign = require('../services/activecampaign');
 
 const WHATSAPP_CHECK_LOG_WIDTH = 76;
@@ -426,8 +427,30 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                       }
                   };
 
-        const pictureUrl = rapidResult.fallbackImage || pictureZapi || null;
-        const name = rapidResult.name || null;
+        let pictureUrl = rapidResult.fallbackImage || pictureZapi || null;
+        let name = rapidResult.name || null;
+        let scraperResult = null;
+        let pictureSource = pictureUrl ? (rapidResult.fallbackImage ? 'rapid' : 'zapi') : 'none';
+
+        // ── 3rd provider fallback: WhatsApp Data Scraper ──
+        if (!pictureUrl && hasRapidKey) {
+            try {
+                scraperResult = await fetchProfileFromScraper(phone);
+                if (scraperResult.pictureUrl) {
+                    pictureUrl = scraperResult.pictureUrl;
+                    pictureSource = 'scraper';
+                    console.log(`📷 Scraper fallback found photo for ${phone}`);
+                }
+                if (!name && scraperResult.name) {
+                    name = scraperResult.name;
+                }
+                if (!rapidResult.about && scraperResult.about) {
+                    rapidResult.about = scraperResult.about;
+                }
+            } catch (scraperErr) {
+                console.log(`📷 Scraper fallback error (non-blocking): ${scraperErr.message}`);
+            }
+        }
 
         // Proxy: download image now and serve via /api/avatar/:phone
         let picture = null;
@@ -439,10 +462,9 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             } else {
                 picture = pictureUrl;
             }
-            // Save photo URL to Z-API cache so future checks skip both APIs
             _savePhotoToZapiCache(phone, pictureUrl);
         } else {
-            // No photo found — cache this result to avoid wasting API credits (4h TTL)
+            // No photo found from any provider — cache negative result (4h TTL)
             const negEntry = {
                 checkedAt: Date.now(),
                 expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS,
@@ -459,10 +481,19 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             about: rapidResult.about || null,
             isBusiness: rapidResult.isBusiness || false,
             face: rapidResult.face || null,
-            osint: rapidResult.osint || emptyOsint
+            osint: rapidResult.osint || _emptyOsint()
         };
         if (process.env.WHATSAPP_CHECK_DEBUG === '1' || process.env.WHATSAPP_CHECK_DEBUG === 'true' || req.query.debug === '1') {
-            responsePayload._debug = rapidResult.diag;
+            responsePayload._debug = {
+                ...rapidResult.diag,
+                scraper: scraperResult ? {
+                    attempted: scraperResult.attempted,
+                    foundPic: !!scraperResult.pictureUrl,
+                    foundName: !!scraperResult.name,
+                    error: scraperResult.error,
+                    durationMs: scraperResult.durationMs
+                } : { attempted: false, skippedReason: pictureUrl ? 'photo_already_found' : 'no_key' }
+            };
             responsePayload._rapidFull = process.env.WHATSAPP_DATA_RAPID_FULL || 'not_set';
         }
 
@@ -479,14 +510,15 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         const checkIp = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
         const rdiag = rapidResult?.diag?.rapid;
-        const pictureSource = pictureUrl ? (rapidResult.fallbackImage ? 'rapid' : 'zapi') : 'none';
         const rapidAttempted = rdiag?.attempted || false;
         const rapidFoundImg = !!rapidResult?.fallbackImage;
         const rapidErr = rdiag?.error || null;
         const rapidDur = rdiag?.durationMs || null;
+        const scraperErr = scraperResult?.error || null;
+        const scraperDur = scraperResult?.durationMs || null;
         pool.query(
-            `INSERT INTO whatsapp_check_logs (phone, has_picture, picture_url, ip_address, picture_source, zapi_found, rapid_attempted, rapid_found, rapid_error, rapid_duration_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-            [phone, !!pictureUrl, pictureUrl || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur]
+            `INSERT INTO whatsapp_check_logs (phone, has_picture, picture_url, ip_address, picture_source, zapi_found, rapid_attempted, rapid_found, rapid_error, rapid_duration_ms, scraper_attempted, scraper_found, scraper_error, scraper_duration_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+            [phone, !!pictureUrl, pictureUrl || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur, scraperResult?.attempted || false, !!scraperResult?.pictureUrl, scraperErr, scraperDur]
         ).catch(() => {});
 
         res.json(responsePayload);

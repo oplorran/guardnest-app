@@ -5,6 +5,7 @@ const { authenticateToken, getCached, setCache } = require('../middleware');
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
 const { getCircuitBreakerState } = require('../services/whatsapp-data-rapid');
+const { getScraperCBState } = require('../services/whatsapp-data-scraper');
 
 // Real-time active users tracking (protected)
 router.get('/api/admin/active-users', authenticateToken, async (req, res) => {
@@ -2971,6 +2972,10 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
                 ROUND(100.0 * SUM(CASE WHEN zapi_found THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) as zapi_rate,
                 ROUND(100.0 * SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN rapid_attempted THEN 1 ELSE 0 END), 0), 1) as rapid_rate,
                 ROUND(AVG(CASE WHEN rapid_attempted THEN rapid_duration_ms ELSE NULL END)) as avg_rapid_ms,
+                SUM(CASE WHEN COALESCE(scraper_attempted, false) THEN 1 ELSE 0 END) as scraper_attempted,
+                SUM(CASE WHEN COALESCE(scraper_found, false) THEN 1 ELSE 0 END) as scraper_found,
+                SUM(CASE WHEN scraper_error IS NOT NULL AND scraper_error != '' THEN 1 ELSE 0 END) as scraper_errors,
+                ROUND(AVG(CASE WHEN COALESCE(scraper_attempted, false) THEN scraper_duration_ms ELSE NULL END)) as avg_scraper_ms,
                 MIN(created_at) as first_check,
                 MAX(created_at) as last_check
             FROM whatsapp_check_logs
@@ -3012,6 +3017,10 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
                 rapid_found,
                 rapid_error,
                 rapid_duration_ms,
+                COALESCE(scraper_attempted, false) as scraper_attempted,
+                COALESCE(scraper_found, false) as scraper_found,
+                scraper_error,
+                scraper_duration_ms,
                 created_at
             FROM whatsapp_check_logs
             WHERE ${wh}
@@ -3026,7 +3035,8 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
             rapidErrors: rapidErrors.rows,
             sourceBreakdown: sourceBreakdown.rows,
             periodLabel: tf.label,
-            circuitBreaker: getCircuitBreakerState()
+            circuitBreaker: getCircuitBreakerState(),
+            scraperCircuitBreaker: getScraperCBState()
         });
     } catch (error) {
         console.error('WhatsApp stats error:', error.message);
