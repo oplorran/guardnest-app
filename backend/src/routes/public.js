@@ -381,6 +381,19 @@ router.get('/api/avatar/:phone', async (req, res) => {
     }
 });
 
+// Admin: clear negative cache (forces re-check with all 3 providers)
+router.post('/api/admin/clear-negative-cache', authenticateToken, async (req, res) => {
+    const beforeSize = _negativeCache.size;
+    _negativeCache.clear();
+    let dbCleared = 0;
+    try {
+        const r = await pool.query('DELETE FROM whatsapp_negative_cache');
+        dbCleared = r.rowCount || 0;
+    } catch (e) { /* table may not exist */ }
+    console.log(`🗑️ Negative cache cleared: ${beforeSize} memory + ${dbCleared} DB entries`);
+    res.json({ success: true, memoryCleared: beforeSize, dbCleared });
+});
+
 router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
     try {
         const phone = req.params.phone.replace(/\D/g, '');
@@ -391,12 +404,18 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
         const hasRapidKey = Boolean(process.env.RAPIDAPI_KEY);
 
         // Negative cache: skip re-checking numbers with no photo for 4h
+        // BUT: invalidate entries that were cached before the scraper was active
         const negCacheEntry = _negativeCache.get(phone);
         if (negCacheEntry && Date.now() < negCacheEntry.expiresAt) {
-            console.log(`📱 Negative cache hit for ${phone} — skipping APIs (no photo found ${((Date.now() - negCacheEntry.checkedAt) / 60000).toFixed(0)}min ago)`);
-            return res.json({ registered: true, picture: null, name: negCacheEntry.name || null,
-                about: negCacheEntry.about || null, isBusiness: negCacheEntry.isBusiness || false,
-                face: negCacheEntry.face || null, osint: negCacheEntry.osint || _emptyOsint() });
+            if (negCacheEntry.scraperChecked) {
+                console.log(`📱 Negative cache hit for ${phone} — skipping APIs (no photo found ${((Date.now() - negCacheEntry.checkedAt) / 60000).toFixed(0)}min ago)`);
+                return res.json({ registered: true, picture: null, name: negCacheEntry.name || null,
+                    about: negCacheEntry.about || null, isBusiness: negCacheEntry.isBusiness || false,
+                    face: negCacheEntry.face || null, osint: negCacheEntry.osint || _emptyOsint() });
+            } else {
+                console.log(`📱 Negative cache BYPASS for ${phone} — entry lacks scraper check, re-verifying with 3 providers`);
+                _negativeCache.delete(phone);
+            }
         }
 
         const settled = await Promise.allSettled([
@@ -469,7 +488,8 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                 checkedAt: Date.now(),
                 expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS,
                 name, about: rapidResult.about, isBusiness: rapidResult.isBusiness,
-                face: rapidResult.face, osint: rapidResult.osint
+                face: rapidResult.face, osint: rapidResult.osint,
+                scraperChecked: !!(scraperResult && scraperResult.attempted)
             };
             _negativeCache.set(phone, negEntry);
             _pruneNegativeCache();
