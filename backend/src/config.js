@@ -38,6 +38,8 @@ const FB_API_VERSION = 'v21.0';
 
 const ALLOWED_ORIGINS = [
     'https://perfect.zappdetect.com',
+    'https://gbperfect.zappdetect.com',
+    'http://gbperfect.zappdetect.com',
     'http://localhost:3000',
     'http://localhost:5500',
     'http://127.0.0.1:3000',
