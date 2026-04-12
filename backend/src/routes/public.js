@@ -7,7 +7,7 @@ const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransact
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
 const { zapiProfilePicture } = require('../services/zapi');
-const { enrichWhatsappProfileFromRapid, getCircuitBreakerState } = require('../services/whatsapp-data-rapid');
+const { enrichWhatsappProfileFromRapid, getCircuitBreakerState, resetRapidCircuitBreaker } = require('../services/whatsapp-data-rapid');
 const { fetchProfileFromScraper } = require('../services/whatsapp-data-scraper');
 const activeCampaign = require('../services/activecampaign');
 
@@ -392,6 +392,12 @@ router.post('/api/admin/clear-negative-cache', authenticateToken, async (req, re
     } catch (e) { /* table may not exist */ }
     console.log(`🗑️ Negative cache cleared: ${beforeSize} memory + ${dbCleared} DB entries`);
     res.json({ success: true, memoryCleared: beforeSize, dbCleared });
+});
+
+// Reabre o circuit breaker do RapidAPI (whatsapp-data1) — útil após deploy ou se abriu por engano.
+router.post('/api/admin/reset-rapid-circuit', authenticateToken, async (req, res) => {
+    resetRapidCircuitBreaker();
+    res.json({ success: true, circuitBreaker: getCircuitBreakerState() });
 });
 
 router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {

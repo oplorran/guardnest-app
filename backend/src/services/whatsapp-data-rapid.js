@@ -15,7 +15,7 @@ const _circuitBreaker = {
     lastFailureAt: 0,
     state: 'closed',       // closed | open | half-open
     openUntil: 0,
-    THRESHOLD: 5,           // open after 5 consecutive 5xx/timeout
+    THRESHOLD: 5,           // open after 5 consecutive *checks* falhados (não 5 HTTPs — ver _fetchRapidJson)
     COOLDOWN_MS: 3 * 60 * 1000, // stay open for 3 min
     probeInFlight: false
 };
@@ -54,6 +54,24 @@ function _cbCanRequest() {
 
 function getCircuitBreakerState() {
     return { ..._circuitBreaker, openRemainingMs: Math.max(0, _circuitBreaker.openUntil - Date.now()) };
+}
+
+/** Reabre o circuito manualmente (ex.: após deploy ou falso positivo). */
+function resetRapidCircuitBreaker() {
+    _circuitBreaker.failures = 0;
+    _circuitBreaker.state = 'closed';
+    _circuitBreaker.openUntil = 0;
+    _circuitBreaker.probeInFlight = false;
+    console.log('🟢 RapidAPI Circuit Breaker reset manual — estado closed');
+}
+
+/** Erros que justificam retry; 429 (rate limit RapidAPI) também. */
+function _isRapidRetryable(result) {
+    if (!result || result.ok) return false;
+    if (result.error === 'timeout') return true;
+    if (result.status === 429) return true;
+    if (result.status >= 500) return true;
+    return false;
 }
 
 function buildQueryString() {
@@ -369,20 +387,19 @@ async function _fetchRapidJson(phoneDigits) {
         return result;
     }
 
-    const isRetryable = result.error === 'timeout' || (result.status && result.status >= 500);
-
-    if (!isRetryable) {
+    if (!_isRapidRetryable(result)) {
         return result;
     }
 
-    _cbRecordFailure();
-
+    // Um único _cbRecordFailure por número processado (não por cada HTTP 503 nas retries —
+    // antes contávamos até 3x por check e o CB abria após ~2 números com instabilidade.)
     if (!_cbCanRequest()) {
         result.error = result.error + '+circuit_open';
+        _cbRecordFailure();
         return result;
     }
 
-    const delay1 = _jitterDelay(1000, 2000);
+    const delay1 = _jitterDelay(result.status === 429 ? 2500 : 1000, result.status === 429 ? 3000 : 2000);
     console.log(`📇 Rapid retry #1 for ${sanitized} (${result.error}) — wait ${delay1}ms...`);
     await new Promise(r => setTimeout(r, delay1));
     const retry1 = await _fetchRapidJsonOnce(sanitized);
@@ -393,15 +410,14 @@ async function _fetchRapidJson(phoneDigits) {
         return retry1;
     }
 
-    _cbRecordFailure();
-
-    if (retry1.error === 'timeout' || (retry1.status && retry1.status >= 500)) {
+    if (_isRapidRetryable(retry1)) {
         if (!_cbCanRequest()) {
             retry1.error = result.error + '+r1_' + (retry1.error || 'ok') + '+circuit_open';
+            _cbRecordFailure();
             return retry1;
         }
 
-        const delay2 = _jitterDelay(3000, 4000);
+        const delay2 = _jitterDelay(retry1.status === 429 ? 4000 : 3000, retry1.status === 429 ? 5000 : 4000);
         console.log(`📇 Rapid retry #2 for ${sanitized} (${retry1.error}) — wait ${delay2}ms...`);
         await new Promise(r => setTimeout(r, delay2));
         const retry2 = await _fetchRapidJsonOnce(sanitized);
@@ -416,6 +432,7 @@ async function _fetchRapidJson(phoneDigits) {
     }
 
     if (retry1.error) retry1.error = result.error + '+retry_' + retry1.error;
+    _cbRecordFailure();
     return retry1;
 }
 
@@ -556,5 +573,6 @@ module.exports = {
     extractDisplayNameFromLeakCheck,
     extractDisplayNameFromRapid,
     pickRapidProfileImage,
-    getCircuitBreakerState
+    getCircuitBreakerState,
+    resetRapidCircuitBreaker
 };
