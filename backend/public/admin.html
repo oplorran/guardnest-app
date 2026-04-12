@@ -11493,7 +11493,7 @@ Estou aqui para esclarecer tudo! 😊`
 
                 document.getElementById('waZapiFound').textContent = parseInt(t.zapi_found || 0).toLocaleString();
                 document.getElementById('waRapidSaved').textContent = parseInt(t.rapid_saved || 0).toLocaleString();
-                document.getElementById('waRapidErrors').textContent = parseInt(t.rapid_errors || 0).toLocaleString();
+                document.getElementById('waRapidErrors').textContent = parseInt(t.rapid_real_errors != null ? t.rapid_real_errors : t.rapid_errors || 0).toLocaleString();
                 document.getElementById('waScraperFound').textContent = parseInt(t.scraper_found || 0).toLocaleString();
 
                 var zapiRate = t.zapi_rate ? t.zapi_rate + '%' : '0%';

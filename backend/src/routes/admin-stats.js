@@ -2968,9 +2968,16 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
                 SUM(CASE WHEN rapid_attempted THEN 1 ELSE 0 END) as rapid_attempted,
                 SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) as rapid_found_total,
                 SUM(CASE WHEN rapid_error IS NOT NULL AND rapid_error != '' THEN 1 ELSE 0 END) as rapid_errors,
+                SUM(CASE WHEN rapid_error IS NOT NULL AND rapid_error != ''
+                     AND rapid_error NOT LIKE '%http_404%'
+                     AND rapid_error NOT LIKE '%http_400%'
+                     AND rapid_error NOT LIKE '%invalid_phone%'
+                     AND rapid_error NOT LIKE '%circuit_breaker%'
+                     THEN 1 ELSE 0 END) as rapid_real_errors,
                 SUM(CASE WHEN NOT has_picture AND NOT COALESCE(zapi_found, false) AND NOT COALESCE(rapid_found, false) THEN 1 ELSE 0 END) as no_photo,
                 ROUND(100.0 * SUM(CASE WHEN zapi_found THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) as zapi_rate,
-                ROUND(100.0 * SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN rapid_attempted THEN 1 ELSE 0 END), 0), 1) as rapid_rate,
+                ROUND(100.0 * SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) / NULLIF(
+                    SUM(CASE WHEN rapid_attempted AND (rapid_error IS NULL OR rapid_error NOT LIKE '%circuit_breaker%') THEN 1 ELSE 0 END), 0), 1) as rapid_rate,
                 ROUND(AVG(CASE WHEN rapid_attempted THEN rapid_duration_ms ELSE NULL END)) as avg_rapid_ms,
                 SUM(CASE WHEN COALESCE(scraper_attempted, false) THEN 1 ELSE 0 END) as scraper_attempted,
                 SUM(CASE WHEN COALESCE(scraper_found, false) THEN 1 ELSE 0 END) as scraper_found,

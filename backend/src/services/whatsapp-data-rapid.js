@@ -352,14 +352,35 @@ function _sanitizePhoneForRapid(phoneDigits) {
     if (p.startsWith('00')) p = p.slice(2);
     else if (p.startsWith('0') && p.length > 10) p = p.slice(1);
     if (/^(.)\1{8,}$/.test(p)) return null;
+
+    // Mexico: remove old cell prefix "1" after country code (521 → 52)
+    // Since 2019 Mexican numbers are 52 + 10 digits = 12 total
+    if (p.startsWith('521') && p.length === 13) {
+        p = '52' + p.slice(3);
+    }
+    // Mexico: reject if still too long after normalization
+    if (p.startsWith('52') && p.length > 12) return null;
+
+    // Argentina: 549 = cell, normalize to 54 + 10 digits
+    // 549 + 10 digits = 13, should become 54 + 10 = 12
+    if (p.startsWith('549') && p.length === 13) {
+        p = '54' + p.slice(3);
+    }
+    if (p.startsWith('54') && p.length > 13) return null;
+
     // Brazilian: ensure 9th digit for mobile
     if (p.startsWith('55') && p.length === 12) {
         p = p.slice(0, 4) + '9' + p.slice(4);
     }
+
     if (p.length < 10) return null;
     // NANP: prefix 1 + NXX — 555 é frequentemente inválido de teste (evita 400 da API)
     if (p.length === 11 && p.startsWith('1') && p.slice(4, 7) === '555') {
         return null;
+    }
+    // NANP: 10-digit number without country code — add prefix "1"
+    if (p.length === 10 && /^[2-9]/.test(p)) {
+        p = '1' + p;
     }
     return p;
 }
