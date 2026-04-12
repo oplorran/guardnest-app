@@ -83,13 +83,22 @@ function _isScraperRetryable(result) {
     return false;
 }
 
-async function _scraperRequest(endpoint, body) {
+async function _scraperRequest(endpoint, body, externalSignal) {
     const key = getRapidApiKeyScraper();
     if (!key) return { ok: false, data: null, error: 'no_key', durationMs: 0 };
+
+    if (externalSignal?.aborted) {
+        return { ok: false, data: null, error: 'aborted_early', status: null, durationMs: 0 };
+    }
 
     const t0 = Date.now();
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), SCRAPER_TIMEOUT_MS);
+    const onExternalAbort = externalSignal
+        ? () => ac.abort()
+        : null;
+    if (onExternalAbort) externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+
     try {
         const r = await fetch(`https://${SCRAPER_HOST}${endpoint}`, {
             method: 'POST',
@@ -111,11 +120,16 @@ async function _scraperRequest(endpoint, body) {
         return { ok: true, data, error: null, status: r.status, durationMs };
     } catch (e) {
         const durationMs = Date.now() - t0;
+        if (externalSignal?.aborted) {
+            console.log(`📷 Scraper aborted (photo already found) — ${endpoint} (${JSON.stringify(body)})`);
+            return { ok: false, data: null, error: 'aborted_photo_found', status: null, durationMs };
+        }
         const err = e.name === 'AbortError' ? 'timeout' : e.message;
         console.log(`📷 Scraper error: ${err} (${JSON.stringify(body)})`);
         return { ok: false, data: null, error: err, status: null, durationMs };
     } finally {
         clearTimeout(timer);
+        if (onExternalAbort) externalSignal.removeEventListener('abort', onExternalAbort);
     }
 }
 
@@ -124,8 +138,9 @@ async function _scraperRequest(endpoint, body) {
  * @param {string} phoneDigits - Número sem formatação (ex: "5511999999999")
  * @returns {Promise<{ pictureUrl: string|null, name: string|null, about: string|null, durationMs: number, error: string|null }>}
  */
-async function fetchProfileFromScraper(phoneDigits) {
+async function fetchProfileFromScraper(phoneDigits, opts) {
     const empty = { pictureUrl: null, name: null, about: null, durationMs: 0, error: null, attempted: false };
+    const signal = opts?.signal || null;
 
     if (!getRapidApiKeyScraper()) {
         return { ...empty, error: 'no_key' };
@@ -136,24 +151,28 @@ async function fetchProfileFromScraper(phoneDigits) {
         return { ...empty, error: 'invalid_phone' };
     }
 
+    if (signal?.aborted) {
+        return { ...empty, error: 'aborted_early', attempted: false };
+    }
+
     if (!_sCbCanRequest()) {
         const remaining = Math.ceil((_scraperCB.openUntil - Date.now()) / 1000);
         console.log(`🔴 Scraper ${phone}: CB OPEN — skip (${remaining}s)`);
         return { ...empty, error: 'circuit_breaker_open' };
     }
 
-    const result = await _scraperRequest('/profile', { number: phone });
+    const result = await _scraperRequest('/profile', { number: phone }, signal);
 
     if (result.ok && result.data) {
         _sCbSuccess();
         const parsed = _parseScraperResponse(result.data);
         console.log(`📷 Scraper OK ${phone} ${result.durationMs}ms — exists=${parsed.exists} pic=${parsed.pictureUrl ? 'sim' : 'não'} name=${parsed.name || '—'}`);
 
-        if (!parsed.pictureUrl && phone.startsWith('55')) {
+        if (!parsed.pictureUrl && phone.startsWith('55') && !signal?.aborted) {
             const altPhone = _brAlternateFormat(phone);
             if (altPhone && _sCbCanRequest()) {
                 console.log(`📷 Scraper BR format retry: ${phone} → ${altPhone}`);
-                const altResult = await _scraperRequest('/profile', { number: altPhone });
+                const altResult = await _scraperRequest('/profile', { number: altPhone }, signal);
                 if (altResult.ok && altResult.data) {
                     _sCbSuccess();
                     const altParsed = _parseScraperResponse(altResult.data);
@@ -168,6 +187,10 @@ async function fetchProfileFromScraper(phoneDigits) {
         return { ...parsed, durationMs: result.durationMs, error: null, attempted: true };
     }
 
+    if (result.error === 'aborted_photo_found' || result.error === 'aborted_early') {
+        return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: result.error, attempted: false };
+    }
+
     // 4xx client errors (except 429) mean the API IS responding — treat as CB success
     if (result.status >= 400 && result.status < 500 && result.status !== 429) {
         _sCbSuccess();
@@ -176,6 +199,10 @@ async function fetchProfileFromScraper(phoneDigits) {
 
     if (!_isScraperRetryable(result)) {
         return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: result.error || 'unknown', attempted: true };
+    }
+
+    if (signal?.aborted) {
+        return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: 'aborted_photo_found', attempted: false };
     }
 
     if (!_sCbCanRequest()) {
@@ -194,17 +221,21 @@ async function fetchProfileFromScraper(phoneDigits) {
     console.log(`📷 Scraper retry for ${phone} (${result.error}) — wait ${delay}ms`);
     await new Promise((r) => setTimeout(r, delay));
 
-    const retry = await _scraperRequest('/profile', { number: phone });
+    if (signal?.aborted) {
+        return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: 'aborted_photo_found', attempted: false };
+    }
+
+    const retry = await _scraperRequest('/profile', { number: phone }, signal);
     retry.durationMs += result.durationMs;
 
     if (retry.ok && retry.data) {
         _sCbSuccess();
         const parsed = _parseScraperResponse(retry.data);
         console.log(`📷 Scraper retry OK ${phone} ${retry.durationMs}ms — pic=${parsed.pictureUrl ? 'sim' : 'não'}`);
-        if (!parsed.pictureUrl && phone.startsWith('55')) {
+        if (!parsed.pictureUrl && phone.startsWith('55') && !signal?.aborted) {
             const altPhone = _brAlternateFormat(phone);
             if (altPhone && _sCbCanRequest()) {
-                const altResult = await _scraperRequest('/profile', { number: altPhone });
+                const altResult = await _scraperRequest('/profile', { number: altPhone }, signal);
                 if (altResult.ok && altResult.data) {
                     _sCbSuccess();
                     const altParsed = _parseScraperResponse(altResult.data);

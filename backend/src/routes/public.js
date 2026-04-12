@@ -8,7 +8,7 @@ const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conver
 const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
 const { zapiProfilePicture } = require('../services/zapi');
 const { enrichWhatsappProfileFromRapid, getCircuitBreakerState, resetRapidCircuitBreaker } = require('../services/whatsapp-data-rapid');
-const { fetchProfileFromScraper, resetScraperCircuitBreaker, getScraperCBState } = require('../services/whatsapp-data-scraper');
+const { fetchProfileFromScraper, fetchProfilePicFromScraper, resetScraperCircuitBreaker, getScraperCBState } = require('../services/whatsapp-data-scraper');
 const { hasRapidKeyForWhatsAppCheck } = require('../lib/rapid-keys');
 const { negativeCacheTtlMs } = require('../lib/wa-error-classify');
 const { withWaCheckSlot, getWaCheckSlotState } = require('../services/wa-check-slot');
@@ -497,12 +497,20 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         const skipRapidForEnrichment = !!(positiveCacheHit && skipRapidIfCached);
 
-        // Com foto em cache + WHATSAPP_SKIP_RAPID_IF_CACHED: só Z-API (poupa Rapid/scraper).
-        // Caso contrário: Z-API + Rapid (+ scraper se não houver cache positivo).
+        // AbortController: cancela scraper se Rapid/Z-API já encontrou foto
+        const scraperAc = new AbortController();
+        const runScraper = !positiveCacheHit && hasRapidKey;
+
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
-            skipRapidForEnrichment ? Promise.resolve(_rapidSkippedWhenPhotoCached()) : enrichWhatsappProfileFromRapid(phone),
-            !positiveCacheHit && hasRapidKey ? fetchProfileFromScraper(phone) : Promise.resolve(null)
+            (async () => {
+                const r = skipRapidForEnrichment
+                    ? _rapidSkippedWhenPhotoCached()
+                    : await enrichWhatsappProfileFromRapid(phone);
+                if (r.fallbackImage) scraperAc.abort();
+                return r;
+            })(),
+            runScraper ? fetchProfileFromScraper(phone, { signal: scraperAc.signal }) : Promise.resolve(null)
         ]);
 
         const pictureZapi = settled[0].status === 'fulfilled' ? settled[0].value : null;
@@ -546,6 +554,20 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
         }
         if (!rapidResult.about && scraperResult?.about) {
             rapidResult.about = scraperResult.about;
+        }
+
+        // Fallback: /profilePic endpoint (lightweight) when no photo found by any provider
+        if (!pictureUrl && hasRapidKey) {
+            try {
+                const picFallback = await fetchProfilePicFromScraper(phone);
+                if (picFallback) {
+                    pictureUrl = picFallback;
+                    pictureSource = 'scraper_pic';
+                    console.log(`📷 Fallback /profilePic found photo for ${phone}`);
+                }
+            } catch (e) {
+                console.log(`📷 Fallback /profilePic error for ${phone}: ${e.message}`);
+            }
         }
 
         // Proxy: download image now and serve via /api/avatar/:phone

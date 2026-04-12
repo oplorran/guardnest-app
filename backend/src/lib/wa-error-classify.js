@@ -28,10 +28,10 @@ function negativeCacheTtlMs(rapidErr, scraperErr, rapidHadServerError, scraperHa
     }
 
     if (rapidHadServerError && scraperHadError) {
-        return 15 * 60 * 1000;
+        return 5 * 60 * 1000;
     }
     if (rapidHadServerError || scraperHadError) {
-        return 30 * 60 * 1000;
+        return 10 * 60 * 1000;
     }
 
     return NEGATIVE_CACHE_TTL_MS;
