@@ -16,8 +16,8 @@ const _circuitBreaker = {
     lastFailureAt: 0,
     state: 'closed',       // closed | open | half-open
     openUntil: 0,
-    THRESHOLD: 5,           // open after 5 consecutive *checks* falhados (não 5 HTTPs — ver _fetchRapidJson)
-    COOLDOWN_MS: 3 * 60 * 1000, // stay open for 3 min
+    THRESHOLD: 15,
+    COOLDOWN_MS: 60 * 1000,
     probeInFlight: false
 };
 
@@ -388,6 +388,12 @@ async function _fetchRapidJson(phoneDigits) {
     const result = await _fetchRapidJsonOnce(sanitized);
 
     if (result.ok) {
+        _cbRecordSuccess();
+        return result;
+    }
+
+    // 4xx client errors (400, 404, 401) mean the API IS responding — treat as CB success
+    if (result.status >= 400 && result.status < 500 && result.status !== 429) {
         _cbRecordSuccess();
         return result;
     }

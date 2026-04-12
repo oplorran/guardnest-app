@@ -27,8 +27,8 @@ const _scraperCB = {
     failures: 0,
     state: 'closed',
     openUntil: 0,
-    THRESHOLD: 5,
-    COOLDOWN_MS: 3 * 60 * 1000,
+    THRESHOLD: 15,
+    COOLDOWN_MS: 60 * 1000,
     probeInFlight: false
 };
 
@@ -168,6 +168,12 @@ async function fetchProfileFromScraper(phoneDigits) {
         return { ...parsed, durationMs: result.durationMs, error: null, attempted: true };
     }
 
+    // 4xx client errors (except 429) mean the API IS responding — treat as CB success
+    if (result.status >= 400 && result.status < 500 && result.status !== 429) {
+        _sCbSuccess();
+        return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: result.error || 'unknown', attempted: true };
+    }
+
     if (!_isScraperRetryable(result)) {
         return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: result.error || 'unknown', attempted: true };
     }
@@ -243,7 +249,9 @@ async function fetchProfilePicFromScraper(phoneDigits) {
         return parsed.pictureUrl;
     }
 
-    if (_isScraperRetryable(result)) {
+    if (result.status >= 400 && result.status < 500 && result.status !== 429) {
+        _sCbSuccess();
+    } else if (_isScraperRetryable(result)) {
         _sCbFailure();
     }
     return null;
