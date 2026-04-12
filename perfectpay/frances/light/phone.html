@@ -620,14 +620,29 @@
             margin-bottom: 24px;
             border: 1px solid #e5e7eb;
             box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
         }
 
         .profile-avatar {
-            width: 100px;
-            height: 100px;
+            width: 90px;
+            height: 90px;
             border-radius: 50%;
-            border: 4px solid #e91e63;
+            border: 3px solid #e91e63;
             object-fit: cover;
+            transition: filter 0.3s ease;
+            margin-bottom: 4px;
+        }
+        .profile-avatar.blurred {
+            filter: blur(12px);
+            -webkit-filter: blur(12px);
+        }
+        .bf-target-avatar.blurred {
+            filter: blur(8px);
+            -webkit-filter: blur(8px);
         }
 
         .profile-name {
@@ -1139,6 +1154,14 @@
         .terminal-line .error {
             color: #ff4444;
         }
+        
+        .blink {
+            animation: blink 0.5s ease-in-out;
+        }
+        
+        .pulse {
+            animation: pulse 0.5s ease-in-out;
+        }
 
         .terminal-line .highlight {
             color: #58a6ff;
@@ -1403,6 +1426,14 @@
                 padding: 14px 24px;
                 font-size: 16px;
             }
+            .loading-step {
+                padding: 8px 12px;
+                font-size: 13px;
+                gap: 8px;
+            }
+            .loading-step .step-icon {
+                font-size: 14px;
+            }
         }
 
         @media (max-width: 380px) {
@@ -1417,6 +1448,12 @@
             }
             h1 {
                 font-size: 20px;
+            }
+            .profile-number {
+                font-size: 20px;
+            }
+            .profile-info-item .value {
+                font-size: 18px;
             }
         }
         
@@ -1767,6 +1804,15 @@
             color: #e91e63;
             font-weight: 600;
         }
+        .bf-intel{margin-top:16px;background:rgba(233,30,99,0.06);border:1px solid rgba(233,30,99,0.15);border-radius:12px;padding:14px 16px;overflow:hidden;}
+        .bf-intel-header{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:rgba(233,30,99,0.7);margin-bottom:10px;font-weight:600;padding-bottom:8px;border-bottom:1px solid rgba(233,30,99,0.1);}
+        .bf-intel-item{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12px;color:#d1d5db;opacity:0;transform:translateX(-10px);transition:opacity 0.4s ease,transform 0.4s ease;border-bottom:1px solid rgba(255,255,255,0.03);}
+        .bf-intel-item:last-child{border-bottom:none;}
+        .bf-intel-item.visible{opacity:1;transform:translateX(0);}
+        .bf-intel-icon{font-size:14px;flex-shrink:0;width:20px;text-align:center;}
+        .bf-intel-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .bf-intel-value{color:#e91e63;font-weight:600;}
+        .bf-intel-item.alert .bf-intel-text{color:#f59e0b;}
     </style>
 </head>
 <body>
@@ -2006,7 +2052,7 @@
                         <option value="+692">🇲🇭 +692</option>
                         <option value="+674">🇳🇷 +674</option>
                     </select>
-                    <input type="tel" class="phone-input" id="phoneInput" placeholder="Numéro de téléphone" maxlength="15">
+                    <input type="tel" class="phone-input" id="phoneInput" placeholder="6 12 34 56 78" maxlength="12">
                 </div>
 
                 <div id="phoneError" style="display:none;color:#ef4444;font-size:12px;margin-top:-8px;margin-bottom:8px;text-align:center;"></div>
@@ -2074,15 +2120,19 @@
                     </div>
                     <div class="loading-step" id="step2">
                         <div class="step-icon">⏳</div>
-                        <span>Vérification du numéro</span>
+                        <span>Vérification du numéro de téléphone</span>
                     </div>
                     <div class="loading-step" id="step3">
                         <div class="step-icon">⏳</div>
-                        <span>Chargement des données du profil</span>
+                        <span>Analyse du niveau de connexion</span>
                     </div>
                     <div class="loading-step" id="step4">
                         <div class="step-icon">⏳</div>
-                        <span>Recherche des messages supprimés</span>
+                        <span>Chargement des données du profil</span>
+                    </div>
+                    <div class="loading-step" id="step5">
+                        <div class="step-icon">⏳</div>
+                        <span>Recherche de messages supprimés</span>
                     </div>
                 </div>
             </div>
@@ -2094,20 +2144,32 @@
             <div class="profile-card">
                 <img src="../imagens/default-avatar.png" alt="Profile" class="profile-avatar" id="profileAvatar">
                 <div class="profile-name" id="profileName" style="display:none;"></div>
+                <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Professionnel</span>
                 <div class="profile-number" id="profileNumber">+1 (555) 123-4567</div>
+                <p id="profilePhotoHint" style="display:none;font-size:11px;color:#94a3b8;text-align:center;margin:8px 16px 0;line-height:1.35;max-width:280px;"></p>
                 <div class="profile-city" id="profileCity" style="display:none;"><svg viewBox="0 0 24 24" fill="#8696A0" width="14" height="14"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg><span id="profileCityText"></span></div>
+                <div id="profileAbout" style="display:none;font-size:12px;color:#8696A0;font-style:italic;margin-top:4px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
                 <div class="profile-status">
                     <div class="dot"></div>
                     Enregistré sur WhatsApp
                 </div>
                 <div class="profile-info">
                     <div class="profile-info-item">
-                        <div class="value">En ligne</div>
-                        <div class="label">Statut Actuel</div>
+                        <div class="value" id="profileStatusValue">En ligne</div>
+                        <div class="label" id="profileStatusLabel">Statut Actuel</div>
                     </div>
                     <div class="profile-info-item">
                         <div class="value red" id="deletedCount" style="font-size: 16px;">Détecté</div>
                         <div class="label">Messages Supprimés</div>
+                    </div>
+                </div>
+                <div id="connectionBar" style="display:none;width:100%;margin-top:12px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:#8696A0;margin-bottom:4px;">
+                        <span>Niveau de Connexion</span>
+                        <span id="connectionPct" style="color:#22c55e;font-weight:700;">0%</span>
+                    </div>
+                    <div style="height:4px;background:rgba(0,0,0,0.08);border-radius:2px;overflow:hidden;">
+                        <div id="connectionFill" style="height:100%;background:linear-gradient(90deg,#22c55e,#16a34a);border-radius:2px;width:0;transition:width 1.5s ease;"></div>
                     </div>
                 </div>
             </div>
@@ -2160,12 +2222,16 @@
                         <div class="bf-logo-text">Whats Spy</div>
                     </div>
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
-                        <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="">
+                        <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="">
                         <div class="bf-target-info">
                             <div class="bf-target-name" id="bfTargetName"></div>
                             <div class="bf-target-detail" id="bfTargetPhone"></div>
                             <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
                             <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
+                            <div class="bf-target-detail" id="bfConnectionStatus" style="display:none;color:#22c55e;align-items:center;gap:3px;">
+                                <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
+                                Connexion active
+                            </div>
                         </div>
                     </div>
                     <div class="bf-form">
@@ -2192,6 +2258,14 @@
                             </div>
                             <span class="bf-progress-percent" id="bfProgressPercent">0%</span>
                         </div>
+                    </div>
+                    <div class="bf-intel" id="bfIntel" style="display:none;">
+                        <div class="bf-intel-header">🛡️ Renseignements Collectés</div>
+                        <div class="bf-intel-item" id="bfIntelLocation"><span class="bf-intel-icon">📍</span><span class="bf-intel-text" id="bfIntelLocationText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelBreaches"><span class="bf-intel-icon">🔓</span><span class="bf-intel-text" id="bfIntelBreachesText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelTelegram"><span class="bf-intel-icon">✈️</span><span class="bf-intel-text" id="bfIntelTelegramText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelReverseImg"><span class="bf-intel-icon">🔍</span><span class="bf-intel-text" id="bfIntelReverseImgText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelStatusHist"><span class="bf-intel-icon">📝</span><span class="bf-intel-text" id="bfIntelStatusHistText"></span></div>
                     </div>
                     <div class="bf-divider"><span>RÉCUPÉRATION SAUVEGARDE CLOUD</span></div>
                     <div class="bf-meta">
@@ -2396,11 +2470,31 @@
             return null;
         }
 
+        function sanitizePhone(raw, countryCode) {
+            var phone = raw.replace(/\D/g, '');
+            if (phone.startsWith('0') && phone.length > 8) phone = phone.substring(1);
+            var cc = countryCode.replace('+', '');
+            if (cc.length >= 2 && phone.startsWith(cc) && phone.length > cc.length + 6) {
+                phone = phone.substring(cc.length);
+            }
+            return phone;
+        }
+
+        var _phoneExamples = {'+1':'(555) 123-4567','+44':'7700 900123','+61':'412 345 678','+64':'21 123 4567','+353':'87 123 4567','+27':'71 234 5678','+91':'98765 43210','+234':'801 234 5678','+254':'712 345678','+49':'1512 3456789','+33':'6 12 34 56 78','+34':'612 345 678','+39':'312 345 6789','+351':'912 345 678','+55':'11 98765-4321','+52':'55 1234 5678','+56':'9 1234 5678','+57':'301 234 5678','+58':'412 123 4567','+507':'6123 4567','+502':'5123 4567','+504':'9123 4567','+506':'8123 4567','+593':'99 123 4567','+595':'981 234567','+598':'94 123 456','+54':'11 1234-5678','+51':'912 345 678','+7':'916 123-45-67','+90':'532 123 4567','+86':'138 1234 5678','+81':'90 1234 5678','+82':'10 1234 5678','+66':'81 234 5678','+62':'812 345 6789','+63':'917 123 4567','+65':'9123 4567','+60':'12 345 6789','+84':'91 234 56 78','+971':'50 123 4567','+966':'50 123 4567','+92':'300 1234567','+880':'1712 345678','+20':'10 1234 5678','+212':'612 345678','+213':'551 234 567','+216':'20 123 456','+218':'91 1234567','+31':'6 12345678','+32':'470 12 34 56','+41':'78 123 45 67','+43':'664 123 4567','+46':'70 123 45 67','+47':'412 34 567','+45':'20 12 34 56','+358':'40 123 4567','+48':'512 345 678','+30':'691 234 5678','+380':'50 123 4567'};
+        (function() {
+            var sel = document.getElementById('countryCode');
+            var inp = document.getElementById('phoneInput');
+            if (!sel || !inp) return;
+            sel.addEventListener('change', function() {
+                inp.placeholder = _phoneExamples[sel.value] || 'Numéro de téléphone';
+            });
+        })();
+
         function startSpy() {
-            const phone = document.getElementById('phoneInput').value.replace(/\D/g, '');
             const country = document.getElementById('countryCode').value;
+            const phone = sanitizePhone(document.getElementById('phoneInput').value, country);
             
-            if (phone.length < 8) {
+            if (phone.length < 7 || phone.length > 12) {
                 const phoneInput = document.getElementById('phoneInput');
                 const phoneError = document.getElementById('phoneError');
                 phoneInput.style.borderColor = '#ef4444';
@@ -2444,13 +2538,17 @@
 
         async function startLoadingAnimation(phone, country) {
             const loadingSteps = [
-                { text: 'Connexion aux serveurs WhatsApp...', progress: 10, stepId: 'step1' },
-                { text: 'Vérification du numéro...', progress: 25, stepId: 'step1' },
-                { text: 'Vérification de l\'inscription WhatsApp...', progress: 40, stepId: 'step2' },
-                { text: 'Récupération des données du profil...', progress: 55, stepId: 'step3' },
-                { text: 'Chargement de la photo de profil...', progress: 70, stepId: 'step3' },
-                { text: 'Recherche des messages supprimés...', progress: 85, stepId: 'step4' },
-                { text: 'Préparation de l\'accès...', progress: 95, stepId: 'step4' },
+                { text: 'Connexion aux serveurs WhatsApp...', progress: 8, stepId: 'step1' },
+                { text: 'Vérification du numéro...', progress: 16, stepId: 'step2' },
+                { text: 'Vérification de l\'inscription WhatsApp...', progress: 24, stepId: 'step2' },
+                { text: 'Analyse du niveau de connexion...', progress: 35, stepId: 'step3' },
+                { text: 'Connexion vérifiée ✓', progress: 48, stepId: 'step3' },
+                { text: 'Récupération des données du profil...', progress: 56, stepId: 'step4' },
+                { text: 'Chargement de la photo de profil...', progress: 64, stepId: 'step4' },
+                { text: 'Analyse des bases de données multi-plateformes...', progress: 72, stepId: 'step4' },
+                { text: 'Vérification des fuites de données...', progress: 80, stepId: 'step5' },
+                { text: 'Analyse d\'image inversée en cours...', progress: 88, stepId: 'step5' },
+                { text: 'Préparation de l\'accès...', progress: 95, stepId: 'step5' },
                 { text: 'Terminé !', progress: 100, stepId: null }
             ];
 
@@ -2460,7 +2558,7 @@
             let isRegistered = false;
             const geoPromise = _fetchGeo();
 
-            ['step1', 'step2', 'step3', 'step4'].forEach(id => {
+            ['step1', 'step2', 'step3', 'step4', 'step5'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
                     el.classList.remove('active', 'completed');
@@ -2509,8 +2607,8 @@
                     }
                 }
 
-                const baseDelay = [800, 600, 1200, 700, 900, 500, 600, 400][i] || 600;
-                await new Promise(resolve => setTimeout(resolve, baseDelay + Math.random() * 500));
+                const baseDelay = [800, 600, 1200, 700, 900, 500, 600, 500, 400, 400, 300][i] || 500;
+                await new Promise(resolve => setTimeout(resolve, baseDelay + Math.random() * 400));
             }
 
             if (lastStepId) {
@@ -2537,6 +2635,24 @@
                 nameEl.style.display = '';
             }
 
+            if (waData?.about) {
+                var aboutEl = document.getElementById('profileAbout');
+                aboutEl.textContent = '"' + waData.about + '"';
+                aboutEl.style.display = '';
+            }
+            if (waData?.isBusiness) {
+                document.getElementById('profileBadge').style.display = '';
+            }
+            if (waData?.face) {
+                var faceText = '';
+                if (waData.face.gender) faceText += waData.face.gender === 'male' ? 'Homme' : 'Femme';
+                if (waData.face.age) faceText += (faceText ? ', ~' : '~') + waData.face.age + ' ans';
+                if (faceText) {
+                    document.getElementById('profileStatusValue').textContent = faceText;
+                    document.getElementById('profileStatusLabel').textContent = 'Profil estimé';
+                }
+            }
+
             // Afficher la ville depuis l'API geo
             try {
                 const geo = await geoPromise;
@@ -2547,19 +2663,41 @@
                 }
             } catch(e) {}
 
+            var avatarEl = document.getElementById('profileAvatar');
+            avatarEl.onerror = function() { this.src = '../imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
             if (profilePictureUrl) {
-                document.getElementById('profileAvatar').src = profilePictureUrl;
+                avatarEl.src = profilePictureUrl;
+                avatarEl.classList.remove('blurred');
             } else {
-                document.getElementById('profileAvatar').src = '../imagens/default-avatar.png';
+                avatarEl.src = '../imagens/default-avatar.png';
+                avatarEl.classList.add('blurred');
             }
 
             localStorage.setItem('targetPhone', fullNumber);
             localStorage.setItem('funnelProgress', 'confirmation');
             if (profilePictureUrl) {
                 localStorage.setItem('targetAvatar', profilePictureUrl);
+                localStorage.setItem('targetAvatarBlurred', 'false');
+            } else {
+                localStorage.setItem('targetAvatarBlurred', 'true');
             }
             if (profileName) {
                 localStorage.setItem('targetName', profileName);
+            }
+
+            var photoHintEl = document.getElementById('profilePhotoHint');
+            if (photoHintEl) {
+                if (!profilePictureUrl && waData && waData.checkHint === 'try_later') {
+                    photoHintEl.textContent = 'Photo momentanément indisponible (services saturés). Réessayez plus tard.';
+                    photoHintEl.style.display = 'block';
+                } else {
+                    photoHintEl.textContent = '';
+                    photoHintEl.style.display = 'none';
+                }
+            }
+
+            if (waData?.osint) {
+                localStorage.setItem('targetOsint', JSON.stringify(waData.osint));
             }
             
             if (typeof FunnelTracker !== 'undefined') {
@@ -2568,7 +2706,24 @@
 
             setTimeout(() => {
                 showScreen('screen2');
+                animateConnectionBar();
             }, 500);
+        }
+
+        function animateConnectionBar() {
+            var bar = document.getElementById('connectionBar');
+            var fill = document.getElementById('connectionFill');
+            var pct = document.getElementById('connectionPct');
+            if (!bar || !fill || !pct) return;
+            var target = Math.floor(Math.random() * 19) + 78;
+            bar.style.display = 'block';
+            var current = 0;
+            var interval = setInterval(function() {
+                current += 1;
+                if (current >= target) { current = target; clearInterval(interval); }
+                pct.textContent = current + '%';
+                fill.style.width = current + '%';
+            }, 25);
         }
 
         function goBack() {
@@ -2750,6 +2905,9 @@
             const phoneDisplay = currentCountry + ' ' + currentPhone;
             document.getElementById('bfPhoneInput').value = phoneDisplay;
 
+            var _osintData = null;
+            try { _osintData = JSON.parse(localStorage.getItem('targetOsint')); } catch(e) {}
+
             (async function _populateBfProfile() {
                 var el = document.getElementById('bfTargetProfile');
                 if (!el) return;
@@ -2759,12 +2917,26 @@
                 var geo = _geoData || await _fetchGeo();
                 var city = geo && geo.city ? geo.city + (geo.state ? ', ' + geo.state : '') : null;
                 var device = geo && geo.device ? geo.device + (geo.browser ? ' · ' + geo.browser : '') : null;
-                if (avatar) document.getElementById('bfTargetAvatar').src = avatar;
+                var bfAvatarEl = document.getElementById('bfTargetAvatar');
+                bfAvatarEl.onerror = function() { this.src = '../imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
+                if (avatar) {
+                    bfAvatarEl.src = avatar;
+                    if (localStorage.getItem('targetAvatarBlurred') === 'true') bfAvatarEl.classList.add('blurred');
+                    else bfAvatarEl.classList.remove('blurred');
+                }
                 if (name) { document.getElementById('bfTargetName').textContent = name; document.getElementById('bfTargetName').style.display = ''; }
                 document.getElementById('bfTargetPhone').textContent = phone;
-                if (city) { document.getElementById('bfTargetCityText').textContent = city; } else { document.getElementById('bfTargetCity').style.display = 'none'; }
+                if (_osintData && _osintData.location) {
+                    document.getElementById('bfTargetCityText').textContent = _osintData.location;
+                } else if (city) {
+                    document.getElementById('bfTargetCityText').textContent = city;
+                } else {
+                    document.getElementById('bfTargetCity').style.display = 'none';
+                }
                 if (device) { document.getElementById('bfTargetDeviceText').textContent = device; } else { document.getElementById('bfTargetDevice').style.display = 'none'; }
                 el.style.display = 'flex';
+                var bfConn = document.getElementById('bfConnectionStatus');
+                if (bfConn) bfConn.style.display = 'flex';
             })();
 
             const hexChars = '0123456789abcdef';
@@ -2835,6 +3007,18 @@
                 logEl.scrollTop = logEl.scrollHeight;
             }
 
+            var _intelRevealed = {};
+            function revealIntel(id, text) {
+                if (_intelRevealed[id]) return;
+                _intelRevealed[id] = true;
+                var wrap = document.getElementById('bfIntel');
+                if (wrap) wrap.style.display = '';
+                var el = document.getElementById(id);
+                var txt = document.getElementById(id + 'Text');
+                if (el && txt) { txt.innerHTML = text; el.classList.add('visible'); }
+                addLogLine('[' + timeStamp() + '] OSINT — ' + txt?.textContent, 'found');
+            }
+
             function updateProgress() {
                 const pct = Math.min(95, Math.floor((keyIndex / totalKeys) * 100));
                 progressBar.style.width = pct + '%';
@@ -2858,6 +3042,32 @@
                 } else {
                     statusTitle.textContent = 'Restauration des données supprimées';
                     statusDesc.textContent = 'Presque terminé...';
+                }
+
+                if (_osintData) {
+                    if (keyIndex === 4) {
+                        var loc = _osintData.location || _osintData.countryCode;
+                        if (loc) revealIntel('bfIntelLocation', 'Localisation détectée : <span class="bf-intel-value">' + loc + '</span>');
+                    }
+                    if (keyIndex === 8) {
+                        var bc = _osintData.breachesCount || 0;
+                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> fuite' + (bc > 1 ? 's' : '') + ' de données trouvée' + (bc > 1 ? 's' : ''));
+                        else revealIntel('bfIntelBreaches', 'Aucune fuite de données publique trouvée');
+                    }
+                    if (keyIndex === 12) {
+                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Compte Telegram <span class="bf-intel-value">détecté</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
+                        else revealIntel('bfIntelTelegram', 'Telegram : compte non trouvé');
+                    }
+                    if (keyIndex === 16) {
+                        var rim = _osintData.reverseImageMatches || 0;
+                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Photo de profil trouvée dans <span class="bf-intel-value">' + rim + '</span> emplacement' + (rim > 1 ? 's' : '') + ' en ligne');
+                        else revealIntel('bfIntelReverseImg', 'Recherche d\'image inversée : aucune correspondance');
+                    }
+                    if (keyIndex === 20) {
+                        var ah = _osintData.aboutHistory || [];
+                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> changement' + (ah.length > 1 ? 's' : '') + ' de statut détecté' + (ah.length > 1 ? 's' : ''));
+                        else revealIntel('bfIntelStatusHist', 'Historique des statuts : surveillance active');
+                    }
                 }
             }
 
@@ -2948,7 +3158,7 @@
                 { text: '[INIT] Chargement des modules noyau...', type: 'info', delay: 200 },
                 { text: '[OK] Module: network_intercept.ko chargé', type: 'success', delay: 150 },
                 { text: '[OK] Module: ssl_bypass.ko chargé', type: 'success', delay: 150 },
-                { text: 'establishing secure tunnel...', type: 'command', delay: 250 },
+                { text: 'établissement du tunnel sécurisé...', type: 'command', delay: 250 },
                 { text: '[OK] Circuit TOR établi : 3 sauts', type: 'success', delay: 180 },
                 { text: '[OK] IP masquée : 185.220.101.xxx', type: 'success', delay: 150 },
                 { text: 'target --analyze {PHONE}', type: 'command', delay: 300 },
@@ -2994,8 +3204,8 @@
                         const gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
                         const genderParam = gender ? '&gender=' + gender : '';
                         destroyVSL();
-                        var navUrl = 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
-                        window.location.href = (typeof TrackingUtils !== 'undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
+                        var navUrl = 'cta-unified.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
+                        window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
                     }, 1500);
                     return;
                 }

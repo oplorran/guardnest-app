@@ -4,7 +4,7 @@ const pool = require('../database');
 const { authenticateToken, getCached, setCache } = require('../middleware');
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
-const { getCircuitBreakerState } = require('../services/whatsapp-data-rapid');
+const { getCircuitBreakerState, enrichWhatsappProfileFromRapid } = require('../services/whatsapp-data-rapid');
 const { getScraperCBState, testScraperEndpoints } = require('../services/whatsapp-data-scraper');
 
 // Real-time active users tracking (protected)
@@ -2994,6 +2994,20 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
             ORDER BY count DESC
         `);
 
+        const rapidErrorsByCategory = await pool.query(`
+            SELECT
+                COUNT(*) FILTER (WHERE rapid_error LIKE '%circuit_breaker%')::int AS circuit_breaker,
+                COUNT(*) FILTER (WHERE rapid_error LIKE '%timeout%')::int AS timeout,
+                COUNT(*) FILTER (WHERE rapid_error LIKE '%http_429%' OR rapid_error LIKE '%429%')::int AS http_429,
+                COUNT(*) FILTER (WHERE rapid_error LIKE '%http_503%' OR rapid_error LIKE '%503%')::int AS http_503,
+                COUNT(*) FILTER (WHERE rapid_error LIKE '%http_404%' OR rapid_error LIKE '%retry_http_404%')::int AS http_404,
+                COUNT(*) FILTER (WHERE rapid_error LIKE '%http_400%' OR rapid_error LIKE '%invalid_phone%')::int AS client_error,
+                COUNT(*)::int AS total_errors
+            FROM whatsapp_check_logs
+            WHERE ${wh}
+              AND rapid_error IS NOT NULL AND rapid_error != ''
+        `);
+
         // Source breakdown
         const sourceBreakdown = await pool.query(`
             SELECT 
@@ -3028,18 +3042,100 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
             LIMIT $1
         `, [limit]);
 
+        const srow = summary.rows[0] || {};
+        const totalChecks = parseInt(srow.total, 10) || 0;
+        const rapidAttempted = parseInt(srow.rapid_attempted, 10) || 0;
+        const rapidRate = parseFloat(srow.rapid_rate);
+        const minRate = parseFloat(process.env.WHATSAPP_RAPID_ALERT_MIN_RATE || '12');
+        const alerts = {
+            rapid_rate_low:
+                totalChecks >= 15 && rapidAttempted >= 10 && !Number.isNaN(rapidRate) && rapidRate < minRate
+        };
+
+        if (alerts.rapid_rate_low && process.env.WHATSAPP_ALERT_WEBHOOK_URL) {
+            const u = process.env.WHATSAPP_ALERT_WEBHOOK_URL;
+            fetch(u, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    source: 'zapspy-whatsapp-stats',
+                    text: `Rapid taxa baixa: ${rapidRate}% (mín. ${minRate}%) — período ${tf.label}`,
+                    rapid_rate: rapidRate,
+                    threshold: minRate,
+                    period: tf.label
+                })
+            }).catch(() => {});
+        }
+
         res.json({
             daily: daily.rows,
             today: summary.rows[0],
             recent: recent.rows,
             rapidErrors: rapidErrors.rows,
+            rapidErrorsByCategory: rapidErrorsByCategory.rows[0] || null,
             sourceBreakdown: sourceBreakdown.rows,
             periodLabel: tf.label,
             circuitBreaker: getCircuitBreakerState(),
-            scraperCircuitBreaker: getScraperCBState()
+            scraperCircuitBreaker: getScraperCBState(),
+            alerts,
+            alertThresholds: { rapid_rate_min_percent: minRate }
         });
     } catch (error) {
         console.error('WhatsApp stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * Re-testa amostra de números com rapid_error recente (admin).
+ * Body: { hours?: 1-72, limit?: 1-200, delayMs?: 50-2000 }
+ */
+router.post('/api/admin/recheck-rapid-failures', authenticateToken, async (req, res) => {
+    try {
+        const hours = Math.min(Math.max(parseInt(req.body?.hours, 10) || 24, 1), 72);
+        const limit = Math.min(Math.max(parseInt(req.body?.limit, 10) || 40, 1), 200);
+        const delayMs = Math.min(Math.max(parseInt(req.body?.delayMs, 10) || 200, 50), 2000);
+
+        const { rows: phones } = await pool.query(
+            `
+            SELECT DISTINCT phone FROM whatsapp_check_logs
+            WHERE created_at >= NOW() - ($1 || ' hours')::INTERVAL
+              AND rapid_error IS NOT NULL AND rapid_error != ''
+            ORDER BY phone
+            LIMIT $2
+        `,
+            [String(hours), limit]
+        );
+
+        const results = [];
+        for (const row of phones) {
+            const phone = String(row.phone).replace(/\D/g, '');
+            const prevQ = await pool.query(
+                `
+                SELECT rapid_error FROM whatsapp_check_logs
+                WHERE phone = $1 AND created_at >= NOW() - ($2 || ' hours')::INTERVAL
+                  AND rapid_error IS NOT NULL AND rapid_error != ''
+                ORDER BY created_at DESC LIMIT 1
+            `,
+                [row.phone, String(hours)]
+            );
+            const prevErr = prevQ.rows[0]?.rapid_error || null;
+            const rapidResult = await enrichWhatsappProfileFromRapid(phone);
+            const err = rapidResult?.diag?.rapid?.error ?? null;
+            results.push({
+                phone,
+                previousRapidError: prevErr,
+                nowRapidError: err,
+                fallbackImage: !!rapidResult?.fallbackImage,
+                name: !!rapidResult?.name,
+                durationMs: rapidResult?.diag?.rapid?.durationMs
+            });
+            await new Promise((r) => setTimeout(r, delayMs));
+        }
+
+        res.json({ ok: true, hours, limit: phones.length, delayMs, results });
+    } catch (error) {
+        console.error('recheck-rapid-failures:', error.message);
         res.status(500).json({ error: error.message });
     }
 });

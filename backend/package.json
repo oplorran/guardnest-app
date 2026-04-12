@@ -12,7 +12,8 @@
     "lint:fix": "eslint src/ server.js --fix",
     "format": "prettier --write \"src/**/*.js\" server.js",
     "format:check": "prettier --check \"src/**/*.js\" server.js",
-    "setup:ac": "node src/scripts/setup-activecampaign.js"
+    "setup:ac": "node src/scripts/setup-activecampaign.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

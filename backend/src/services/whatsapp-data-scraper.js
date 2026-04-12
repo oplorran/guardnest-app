@@ -1,12 +1,14 @@
 /**
  * WhatsApp Data Scraper (RapidAPI) — terceiro provedor de foto de perfil.
  * Host: whatsapp-data-scraper.p.rapidapi.com
- * Usa a mesma RAPIDAPI_KEY do whatsapp-data1.
+ * Chave: RAPIDAPI_KEY_SCRAPER ou RAPIDAPI_KEY (fallback).
  *
  * Endpoints utilizados:
  *   POST /profilePic   { number: "5511999999999" }  → imagem de perfil
  *   POST /profile       { number: "5511999999999" }  → dados do perfil (nome, about, foto)
  */
+
+const { getRapidApiKeyScraper } = require('../lib/rapid-keys');
 
 const SCRAPER_HOST = 'whatsapp-data-scraper.p.rapidapi.com';
 const SCRAPER_TIMEOUT_MS = 8000;
@@ -21,12 +23,11 @@ function _brAlternateFormat(phone) {
     return null;
 }
 
-// Circuit breaker independente para este provedor
 const _scraperCB = {
     failures: 0,
     state: 'closed',
     openUntil: 0,
-    THRESHOLD: 4,
+    THRESHOLD: 5,
     COOLDOWN_MS: 3 * 60 * 1000,
     probeInFlight: false
 };
@@ -43,7 +44,7 @@ function _sCbFailure() {
     if (_scraperCB.failures >= _scraperCB.THRESHOLD) {
         _scraperCB.state = 'open';
         _scraperCB.openUntil = Date.now() + _scraperCB.COOLDOWN_MS;
-        console.log(`🔴 Scraper Circuit Breaker OPEN — ${_scraperCB.failures} falhas. Pausando ${_scraperCB.COOLDOWN_MS / 1000}s`);
+        console.log(`🔴 Scraper Circuit Breaker OPEN — ${_scraperCB.failures} falhas consecutivas (checks). Pausando ${_scraperCB.COOLDOWN_MS / 1000}s`);
     }
 }
 
@@ -66,8 +67,24 @@ function getScraperCBState() {
     return { ..._scraperCB, openRemainingMs: Math.max(0, _scraperCB.openUntil - Date.now()) };
 }
 
+function resetScraperCircuitBreaker() {
+    _scraperCB.failures = 0;
+    _scraperCB.state = 'closed';
+    _scraperCB.openUntil = 0;
+    _scraperCB.probeInFlight = false;
+    console.log('🟢 Scraper Circuit Breaker reset manual — estado closed');
+}
+
+function _isScraperRetryable(result) {
+    if (!result || result.ok) return false;
+    if (result.error === 'timeout') return true;
+    if (result.status === 429) return true;
+    if (result.status >= 500) return true;
+    return false;
+}
+
 async function _scraperRequest(endpoint, body) {
-    const key = process.env.RAPIDAPI_KEY;
+    const key = getRapidApiKeyScraper();
     if (!key) return { ok: false, data: null, error: 'no_key', durationMs: 0 };
 
     const t0 = Date.now();
@@ -110,7 +127,7 @@ async function _scraperRequest(endpoint, body) {
 async function fetchProfileFromScraper(phoneDigits) {
     const empty = { pictureUrl: null, name: null, about: null, durationMs: 0, error: null, attempted: false };
 
-    if (!process.env.RAPIDAPI_KEY) {
+    if (!getRapidApiKeyScraper()) {
         return { ...empty, error: 'no_key' };
     }
 
@@ -132,7 +149,6 @@ async function fetchProfileFromScraper(phoneDigits) {
         const parsed = _parseScraperResponse(result.data);
         console.log(`📷 Scraper OK ${phone} ${result.durationMs}ms — exists=${parsed.exists} pic=${parsed.pictureUrl ? 'sim' : 'não'} name=${parsed.name || '—'}`);
 
-        // Brazilian 9th digit fallback: if no photo, try alternate format
         if (!parsed.pictureUrl && phone.startsWith('55')) {
             const altPhone = _brAlternateFormat(phone);
             if (altPhone && _sCbCanRequest()) {
@@ -152,41 +168,65 @@ async function fetchProfileFromScraper(phoneDigits) {
         return { ...parsed, durationMs: result.durationMs, error: null, attempted: true };
     }
 
-    const isRetryable = result.error === 'timeout' || (result.status && result.status >= 500);
-    if (isRetryable) {
+    if (!_isScraperRetryable(result)) {
+        return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: result.error || 'unknown', attempted: true };
+    }
+
+    if (!_sCbCanRequest()) {
         _sCbFailure();
+        return {
+            pictureUrl: null,
+            name: null,
+            about: null,
+            durationMs: result.durationMs,
+            error: (result.error || 'unknown') + '+circuit_open',
+            attempted: true
+        };
     }
 
-    if (isRetryable && _sCbCanRequest()) {
-        const delay = 1500 + Math.floor(Math.random() * 1500);
-        console.log(`📷 Scraper retry for ${phone} (${result.error}) — wait ${delay}ms`);
-        await new Promise(r => setTimeout(r, delay));
+    const delay = 1500 + Math.floor(Math.random() * 1500) + (result.status === 429 ? 2000 : 0);
+    console.log(`📷 Scraper retry for ${phone} (${result.error}) — wait ${delay}ms`);
+    await new Promise((r) => setTimeout(r, delay));
 
-        const retry = await _scraperRequest('/profile', { number: phone });
-        retry.durationMs += result.durationMs;
+    const retry = await _scraperRequest('/profile', { number: phone });
+    retry.durationMs += result.durationMs;
 
-        if (retry.ok && retry.data) {
-            _sCbSuccess();
-            const parsed = _parseScraperResponse(retry.data);
-            console.log(`📷 Scraper retry OK ${phone} ${retry.durationMs}ms — pic=${parsed.pictureUrl ? 'sim' : 'não'}`);
-            return { ...parsed, durationMs: retry.durationMs, error: null, attempted: true };
+    if (retry.ok && retry.data) {
+        _sCbSuccess();
+        const parsed = _parseScraperResponse(retry.data);
+        console.log(`📷 Scraper retry OK ${phone} ${retry.durationMs}ms — pic=${parsed.pictureUrl ? 'sim' : 'não'}`);
+        if (!parsed.pictureUrl && phone.startsWith('55')) {
+            const altPhone = _brAlternateFormat(phone);
+            if (altPhone && _sCbCanRequest()) {
+                const altResult = await _scraperRequest('/profile', { number: altPhone });
+                if (altResult.ok && altResult.data) {
+                    _sCbSuccess();
+                    const altParsed = _parseScraperResponse(altResult.data);
+                    if (altParsed.pictureUrl) {
+                        return { ...altParsed, durationMs: retry.durationMs + altResult.durationMs, error: null, attempted: true };
+                    }
+                }
+            }
         }
-
-        if (retry.error === 'timeout' || (retry.status && retry.status >= 500)) {
-            _sCbFailure();
-        }
-
-        return { pictureUrl: null, name: null, about: null, durationMs: retry.durationMs, error: retry.error || 'unknown', attempted: true };
+        return { ...parsed, durationMs: retry.durationMs, error: null, attempted: true };
     }
 
-    return { pictureUrl: null, name: null, about: null, durationMs: result.durationMs, error: result.error || 'unknown', attempted: true };
+    _sCbFailure();
+    return {
+        pictureUrl: null,
+        name: null,
+        about: null,
+        durationMs: retry.durationMs,
+        error: retry.error || result.error || 'unknown',
+        attempted: true
+    };
 }
 
 /**
  * Fallback: tenta apenas o endpoint /profilePic (mais leve) se /profile falhou.
  */
 async function fetchProfilePicFromScraper(phoneDigits) {
-    if (!process.env.RAPIDAPI_KEY) return null;
+    if (!getRapidApiKeyScraper()) return null;
     if (!_sCbCanRequest()) return null;
 
     let phone = phoneDigits.replace(/\D/g, '');
@@ -203,15 +243,12 @@ async function fetchProfilePicFromScraper(phoneDigits) {
         return parsed.pictureUrl;
     }
 
-    if (result.error === 'timeout' || (result.status && result.status >= 500)) {
+    if (_isScraperRetryable(result)) {
         _sCbFailure();
     }
     return null;
 }
 
-/**
- * Response format: { status: 200, message: "...", data: { wuid, numberExists, picture, status, isBusiness, ... }, timestamp }
- */
 function _parseScraperResponse(raw) {
     const empty = { pictureUrl: null, name: null, about: null, exists: false };
     if (!raw || typeof raw !== 'object') return empty;
@@ -283,9 +320,6 @@ function _extractAbout(data) {
     return null;
 }
 
-/**
- * Diagnóstico: testa todos os endpoints do scraper e retorna respostas brutas.
- */
 async function testScraperEndpoints(phoneDigits) {
     const phone = phoneDigits.replace(/\D/g, '');
     const results = {};
@@ -311,5 +345,7 @@ module.exports = {
     fetchProfileFromScraper,
     fetchProfilePicFromScraper,
     getScraperCBState,
-    testScraperEndpoints
+    resetScraperCircuitBreaker,
+    testScraperEndpoints,
+    isScraperRetryable: _isScraperRetryable
 };

@@ -6,6 +6,7 @@
  */
 
 const util = require('util');
+const { getRapidApiKeyData1 } = require('../lib/rapid-keys');
 const RAPID_HOST = 'whatsapp-data1.p.rapidapi.com';
 const REQUEST_TIMEOUT_MS = 10000;
 
@@ -314,7 +315,7 @@ async function _fetchRapidJsonOnce(phoneDigits) {
         const r = await fetch(url, {
             method: 'GET',
             headers: {
-                'x-rapidapi-key': process.env.RAPIDAPI_KEY,
+                'x-rapidapi-key': getRapidApiKeyData1(),
                 'x-rapidapi-host': RAPID_HOST,
                 'Content-Type': 'application/json'
             },
@@ -356,6 +357,10 @@ function _sanitizePhoneForRapid(phoneDigits) {
         p = p.slice(0, 4) + '9' + p.slice(4);
     }
     if (p.length < 10) return null;
+    // NANP: prefix 1 + NXX — 555 é frequentemente inválido de teste (evita 400 da API)
+    if (p.length === 11 && p.startsWith('1') && p.slice(4, 7) === '555') {
+        return null;
+    }
     return p;
 }
 
@@ -364,7 +369,7 @@ function _jitterDelay(baseMs, spreadMs) {
 }
 
 async function _fetchRapidJson(phoneDigits) {
-    const key = process.env.RAPIDAPI_KEY;
+    const key = getRapidApiKeyData1();
     if (!key) {
         return { ok: false, noKey: true, status: null, data: null, durationMs: 0, error: 'no_rapidapi_key', snippet: '' };
     }
@@ -574,5 +579,6 @@ module.exports = {
     extractDisplayNameFromRapid,
     pickRapidProfileImage,
     getCircuitBreakerState,
-    resetRapidCircuitBreaker
+    resetRapidCircuitBreaker,
+    isRapidRetryable: _isRapidRetryable
 };

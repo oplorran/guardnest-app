@@ -31,7 +31,10 @@ function validateEnv() {
         { name: 'ZAPI_TOKEN', desc: 'Z-API token (using fallback)' },
         { name: 'FRONTEND_URL', desc: 'Allowed CORS origins (using defaults)' },
         { name: 'AC_API_URL', desc: 'ActiveCampaign API URL (recovery automations disabled without it)' },
-        { name: 'AC_API_KEY', desc: 'ActiveCampaign API Key (recovery automations disabled without it)' }
+        { name: 'AC_API_KEY', desc: 'ActiveCampaign API Key (recovery automations disabled without it)' },
+        { name: 'RAPIDAPI_KEY_WHATSAPP_DATA', desc: 'RapidAPI key só para whatsapp-data1 (optional, uses RAPIDAPI_KEY)' },
+        { name: 'RAPIDAPI_KEY_SCRAPER', desc: 'RapidAPI key só para whatsapp-data-scraper (optional, uses RAPIDAPI_KEY)' },
+        { name: 'WHATSAPP_ALERT_WEBHOOK_URL', desc: 'Webhook para alerta de taxa Rapid baixa (optional)' }
     ];
 
     for (const { name, desc } of optional) {

@@ -8,7 +8,10 @@ const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conver
 const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
 const { zapiProfilePicture } = require('../services/zapi');
 const { enrichWhatsappProfileFromRapid, getCircuitBreakerState, resetRapidCircuitBreaker } = require('../services/whatsapp-data-rapid');
-const { fetchProfileFromScraper } = require('../services/whatsapp-data-scraper');
+const { fetchProfileFromScraper, resetScraperCircuitBreaker, getScraperCBState } = require('../services/whatsapp-data-scraper');
+const { hasRapidKeyForWhatsAppCheck } = require('../lib/rapid-keys');
+const { negativeCacheTtlMs } = require('../lib/wa-error-classify');
+const { withWaCheckSlot, getWaCheckSlotState } = require('../services/wa-check-slot');
 const activeCampaign = require('../services/activecampaign');
 
 const WHATSAPP_CHECK_LOG_WIDTH = 76;
@@ -100,6 +103,29 @@ async function _saveNegativeCacheToDb(phone, entry) {
 })();
 function _emptyOsint() {
     return { breachesCount: 0, telegramFound: false, telegramUsername: null, reverseImageMatches: 0, aboutHistory: [], location: null, countryCode: null, businessCategory: null, googleResultsCount: 0, aiReportSummary: null, carrier: null, riskLevel: null };
+}
+
+/** Quando WHATSAPP_SKIP_RAPID_IF_CACHED=1 e já há foto em cache — poupa créditos Rapid. */
+function _rapidSkippedWhenPhotoCached() {
+    return {
+        name: null,
+        fallbackImage: null,
+        about: null,
+        isBusiness: false,
+        face: null,
+        osint: _emptyOsint(),
+        diag: {
+            rapid: {
+                attempted: false,
+                skippedReason: 'cached_photo_skip',
+                error: null,
+                durationMs: 0,
+                leakResultCount: 0,
+                nameExtracted: false,
+                rapidFullMode: false
+            }
+        }
+    };
 }
 
 // Cross-API photo cache: save RapidAPI photos to Z-API's DB cache for future reuse
@@ -275,11 +301,33 @@ function logWhatsAppCheckReport({
 
 // Health check
 router.get('/health', (req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    res.json({
+        status: 'ok',
+        timestamp: new Date().toISOString(),
+        service: 'whatspy-backend',
+        version: process.env.npm_package_version || '1.0.0',
+        commit:
+            process.env.RAILWAY_GIT_COMMIT_SHA ||
+            process.env.RAILWAY_GIT_COMMIT ||
+            process.env.VERCEL_GIT_COMMIT_SHA ||
+            null,
+        waCheckSlot: getWaCheckSlotState()
+    });
 });
 
 router.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    res.json({
+        status: 'ok',
+        timestamp: new Date().toISOString(),
+        service: 'whatspy-backend',
+        version: process.env.npm_package_version || '1.0.0',
+        commit:
+            process.env.RAILWAY_GIT_COMMIT_SHA ||
+            process.env.RAILWAY_GIT_COMMIT ||
+            process.env.VERCEL_GIT_COMMIT_SHA ||
+            null,
+        waCheckSlot: getWaCheckSlotState()
+    });
 });
 
 router.get('/api/geo', apiLimiter, async (req, res) => {
@@ -400,14 +448,22 @@ router.post('/api/admin/reset-rapid-circuit', authenticateToken, async (req, res
     res.json({ success: true, circuitBreaker: getCircuitBreakerState() });
 });
 
+router.post('/api/admin/reset-scraper-circuit', authenticateToken, async (req, res) => {
+    resetScraperCircuitBreaker();
+    res.json({ success: true, scraperCircuitBreaker: getScraperCBState() });
+});
+
 router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
+    await withWaCheckSlot(async () => {
     try {
         const phone = req.params.phone.replace(/\D/g, '');
         if (!phone || phone.length < 8) {
             return res.json({ registered: true, picture: null, name: null });
         }
 
-        const hasRapidKey = Boolean(process.env.RAPIDAPI_KEY);
+        const hasRapidKey = hasRapidKeyForWhatsAppCheck();
+        const skipRapidIfCached =
+            process.env.WHATSAPP_SKIP_RAPID_IF_CACHED === '1' || process.env.WHATSAPP_SKIP_RAPID_IF_CACHED === 'true';
 
         // Negative cache: skip re-checking numbers with no photo for 4h
         // BUT: invalidate entries that were cached before the scraper was active
@@ -439,12 +495,14 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             }
         } catch (_) { /* silent */ }
 
-        // If we have a fresh cached photo, only run Z-API (which returns cache fast) + Rapid for enrichment data
-        // Skip Scraper to save API credits for new numbers
+        const skipRapidForEnrichment = !!(positiveCacheHit && skipRapidIfCached);
+
+        // Com foto em cache + WHATSAPP_SKIP_RAPID_IF_CACHED: só Z-API (poupa Rapid/scraper).
+        // Caso contrário: Z-API + Rapid (+ scraper se não houver cache positivo).
         const settled = await Promise.allSettled([
             zapiProfilePicture(phone),
-            enrichWhatsappProfileFromRapid(phone),
-            (!positiveCacheHit && hasRapidKey) ? fetchProfileFromScraper(phone) : Promise.resolve(null)
+            skipRapidForEnrichment ? Promise.resolve(_rapidSkippedWhenPhotoCached()) : enrichWhatsappProfileFromRapid(phone),
+            !positiveCacheHit && hasRapidKey ? fetchProfileFromScraper(phone) : Promise.resolve(null)
         ]);
 
         const pictureZapi = settled[0].status === 'fulfilled' ? settled[0].value : null;
@@ -502,15 +560,14 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             }
             _savePhotoToZapiCache(phone, pictureUrl);
         } else {
-            // Smart negative cache TTL based on API reliability
             const rapidHadServerError = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));
             const scraperHadError = !!(scraperResult?.error && /timeout|circuit|5\d\d/i.test(scraperResult.error));
-            let cacheTtl = NEGATIVE_CACHE_TTL_MS; // 4h default (all APIs confirmed no photo)
-            if (rapidHadServerError && scraperHadError) {
-                cacheTtl = 15 * 60 * 1000; // 15min — both APIs failed, high uncertainty
-            } else if (rapidHadServerError || scraperHadError) {
-                cacheTtl = 30 * 60 * 1000; // 30min — one API failed
-            }
+            const cacheTtl = negativeCacheTtlMs(
+                rapidResult?.diag?.rapid?.error,
+                scraperResult?.error,
+                rapidHadServerError,
+                scraperHadError
+            );
             const negEntry = {
                 checkedAt: Date.now(),
                 expiresAt: Date.now() + cacheTtl,
@@ -533,6 +590,19 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             face: rapidResult.face || null,
             osint: rapidResult.osint || _emptyOsint()
         };
+        if (!picture) {
+            const re = rapidResult?.diag?.rapid?.error || '';
+            const se = scraperResult?.error || '';
+            const serverFlake = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(re)) ||
+                !!(scraperResult?.error && /timeout|circuit|5\d\d/i.test(se));
+            if (serverFlake) {
+                responsePayload.checkHint = 'try_later';
+            } else if (/http_404|retry_http_404/.test(`${re} ${se}`)) {
+                responsePayload.checkHint = 'not_found';
+            } else {
+                responsePayload.checkHint = 'unavailable';
+            }
+        }
         if (process.env.WHATSAPP_CHECK_DEBUG === '1' || process.env.WHATSAPP_CHECK_DEBUG === 'true' || req.query.debug === '1') {
             responsePayload._debug = {
                 ...rapidResult.diag,
@@ -576,6 +646,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
         console.log(`📱 WhatsApp check error:`, e.message);
         res.json({ registered: true, picture: null, name: null });
     }
+    });
 });
 
 router.get('/api/capi/status', authenticateToken, async (req, res) => {
