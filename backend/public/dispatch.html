@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email Dispatch Monitor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0f; color: #e0e0e0; padding: 20px; }
+  h1 { color: #fff; margin-bottom: 20px; font-size: 1.5rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .card { background: #1a1a2e; border-radius: 12px; padding: 20px; border: 1px solid #2a2a3e; }
+  .card h3 { color: #8b8bff; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .big-num { font-size: 2.5rem; font-weight: 700; color: #fff; }
+  .big-num.green { color: #4ade80; }
+  .big-num.blue { color: #60a5fa; }
+  .big-num.red { color: #f87171; }
+  .big-num.yellow { color: #fbbf24; }
+  .sub { color: #888; font-size: 0.85rem; margin-top: 4px; }
+  .progress-bar { width: 100%; height: 8px; background: #2a2a3e; border-radius: 4px; margin-top: 12px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #60a5fa); border-radius: 4px; transition: width 0.5s; }
+  .phase { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+  .phase.waiting { background: #fbbf2420; color: #fbbf24; }
+  .phase.clearing { background: #60a5fa20; color: #60a5fa; }
+  .phase.dispatching { background: #4ade8020; color: #4ade80; }
+  .phase.complete { background: #4ade8040; color: #4ade80; }
+  .phase.error { background: #f8717120; color: #f87171; }
+  .phase.idle { background: #88888820; color: #888; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #2a2a3e; font-size: 0.9rem; }
+  th { color: #8b8bff; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+  .btn { padding: 10px 24px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; }
+  .btn-primary { background: #4ade80; color: #000; }
+  .btn-primary:hover { background: #22c55e; }
+  .btn-primary:disabled { background: #333; color: #666; cursor: not-allowed; }
+  .btn-danger { background: #f87171; color: #fff; }
+  .actions { display: flex; gap: 12px; margin-bottom: 24px; align-items: center; }
+  .pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .log { background: #111; border-radius: 8px; padding: 16px; font-family: 'SF Mono', monospace; font-size: 0.8rem; max-height: 300px; overflow-y: auto; margin-top: 12px; line-height: 1.6; }
+  .log .ok { color: #4ade80; }
+  .log .err { color: #f87171; }
+  .log .info { color: #60a5fa; }
+  .log .warn { color: #fbbf24; }
+  .auto-refresh { color: #666; font-size: 0.8rem; }
+  #loginBox { max-width: 400px; margin: 100px auto; }
+  #loginBox input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #2a2a3e; background: #1a1a2e; color: #fff; margin-bottom: 12px; font-size: 1rem; }
+</style>
+</head>
+<body>
+
+<div id="loginBox" style="display:none">
+  <div class="card">
+    <h3>Login</h3>
+    <input type="email" id="loginEmail" placeholder="Email" value="admin@zapspy.ai">
+    <input type="password" id="loginPass" placeholder="Senha">
+    <button class="btn btn-primary" onclick="doLogin()" style="width:100%">Entrar</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <h1>📧 Email Dispatch Monitor</h1>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="btnRedispatch" onclick="startRedispatch()">Redispatch TODOS os Leads</button>
+    <button class="btn btn-primary" id="btnCleanup" onclick="runCleanup()">Rodar Cleanup</button>
+    <span class="auto-refresh" id="refreshInfo">Atualizando a cada 3s...</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Status</h3>
+      <span class="phase" id="phaseLabel">-</span>
+      <div class="sub" id="phaseDetail" style="margin-top:8px">-</div>
+    </div>
+    <div class="card">
+      <h3>Progresso Atual</h3>
+      <div class="big-num blue" id="currentProgress">-</div>
+      <div class="sub" id="currentDetail">-</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <h3>Total Enviados</h3>
+      <div class="big-num green" id="totalSent">0</div>
+      <div class="sub" id="totalSentDetail">-</div>
+    </div>
+    <div class="card">
+      <h3>Erros</h3>
+      <div class="big-num red" id="totalFailed">0</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card" style="grid-column: 1 / -1">
+      <h3>Leads na Fila (não receberam ainda)</h3>
+      <table>
+        <thead><tr><th>Categoria</th><th>EN</th><th>ES</th><th>Total</th></tr></thead>
+        <tbody id="countsTable"><tr><td colspan="4">Carregando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card" style="grid-column: 1 / -1">
+      <h3>Batches Completados</h3>
+      <table>
+        <thead><tr><th>Categoria</th><th>Idioma</th><th>Enviados</th><th>Falhas</th><th>Status</th></tr></thead>
+        <tbody id="batchesTable"><tr><td colspan="5">Nenhum batch completado</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Histórico de Dispatch</h3>
+    <table>
+      <thead><tr><th>Batch</th><th>Categoria</th><th>Idioma</th><th>Enviados</th><th>Pendentes</th><th>Erros</th><th>Limpos</th></tr></thead>
+      <tbody id="historyTable"><tr><td colspan="7">Carregando...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem('dispatch_token');
+let refreshTimer;
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPass').value;
+  const r = await fetch('/api/admin/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: pass })
+  });
+  const data = await r.json();
+  if (data.token) {
+    token = data.token;
+    localStorage.setItem('dispatch_token', token);
+    init();
+  } else {
+    alert('Login falhou: ' + (data.error || 'erro'));
+  }
+}
+
+function headers() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: headers(), ...opts });
+  if (r.status === 401 || r.status === 403) {
+    localStorage.removeItem('dispatch_token');
+    token = null;
+    showLogin();
+    throw new Error('Unauthorized');
+  }
+  return r.json();
+}
+
+function showLogin() {
+  document.getElementById('loginBox').style.display = 'block';
+  document.getElementById('app').style.display = 'none';
+}
+
+async function init() {
+  document.getElementById('loginBox').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  refresh();
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(refresh, 3000);
+}
+
+async function refresh() {
+  try {
+    const [progress, counts, status, history] = await Promise.all([
+      api('/api/admin/dispatch/redispatch-progress'),
+      api('/api/admin/dispatch/counts'),
+      api('/api/admin/dispatch/status'),
+      api('/api/admin/dispatch/history?limit=10')
+    ]);
+
+    updateProgress(progress, status);
+    updateCounts(counts);
+    updateHistory(history);
+  } catch (e) {
+    if (e.message !== 'Unauthorized') console.error('Refresh error:', e);
+  }
+}
+
+function updateProgress(p, s) {
+  const phaseEl = document.getElementById('phaseLabel');
+  const phaseDetail = document.getElementById('phaseDetail');
+  const currentProgress = document.getElementById('currentProgress');
+  const currentDetail = document.getElementById('currentDetail');
+  const progressFill = document.getElementById('progressFill');
+  const totalSent = document.getElementById('totalSent');
+  const totalSentDetail = document.getElementById('totalSentDetail');
+  const totalFailed = document.getElementById('totalFailed');
+  const btnRedispatch = document.getElementById('btnRedispatch');
+
+  if (p.running) {
+    btnRedispatch.disabled = true;
+    const phaseMap = {
+      waiting_current: ['waiting', 'Aguardando dispatch atual...'],
+      clearing: ['clearing', `Limpando logs: ${p.currentCategory}/${p.currentLanguage}`],
+      dispatching: ['dispatching', `Enviando: ${p.currentCategory}/${p.currentLanguage}`],
+    };
+    const [cls, label] = phaseMap[p.phase] || ['dispatching', p.phase];
+    phaseEl.className = 'phase ' + cls + ' pulse';
+    phaseEl.textContent = label;
+    phaseDetail.textContent = `Iniciado: ${new Date(p.startedAt).toLocaleString('pt-BR')}`;
+
+    totalSent.textContent = p.totalLeadsSent.toLocaleString();
+    totalSentDetail.textContent = `${p.totalLeadsCleared.toLocaleString()} logs limpos`;
+    totalFailed.textContent = p.totalFailed.toLocaleString();
+
+    // Current dispatch info
+    const cd = p.currentDispatch;
+    if (cd && cd.running) {
+      const pct = cd.total > 0 ? Math.round(cd.processed / cd.total * 100) : 0;
+      currentProgress.textContent = `${cd.processed.toLocaleString()} / ${cd.total.toLocaleString()}`;
+      currentDetail.textContent = `${cd.category} / ${cd.language} — ${pct}%`;
+      progressFill.style.width = pct + '%';
+    } else {
+      currentProgress.textContent = '-';
+      currentDetail.textContent = 'Preparando próximo batch...';
+      progressFill.style.width = '0%';
+    }
+
+    // Update batches table
+    updateBatches(p.completedBatches || []);
+  } else if (s.status && s.status.running) {
+    btnRedispatch.disabled = true;
+    phaseEl.className = 'phase dispatching pulse';
+    phaseEl.textContent = `Dispatch: ${s.status.category}/${s.status.language}`;
+    phaseDetail.textContent = `Batch: ${s.status.batchId || '-'}`;
+
+    const pct = s.status.total > 0 ? Math.round(s.status.processed / s.status.total * 100) : 0;
+    currentProgress.textContent = `${s.status.processed.toLocaleString()} / ${s.status.total.toLocaleString()}`;
+    currentDetail.textContent = `${pct}% — ${s.status.success} ok, ${s.status.failed} falhas`;
+    progressFill.style.width = pct + '%';
+
+    totalSent.textContent = s.status.success.toLocaleString();
+    totalFailed.textContent = s.status.failed.toLocaleString();
+  } else {
+    btnRedispatch.disabled = false;
+    if (p.phase === 'complete') {
+      phaseEl.className = 'phase complete';
+      phaseEl.textContent = 'Completo!';
+      phaseDetail.textContent = `Finalizado: ${p.lastUpdate ? new Date(p.lastUpdate).toLocaleString('pt-BR') : '-'}`;
+      totalSent.textContent = p.totalLeadsSent.toLocaleString();
+      totalFailed.textContent = p.totalFailed.toLocaleString();
+      updateBatches(p.completedBatches || []);
+    } else {
+      phaseEl.className = 'phase idle';
+      phaseEl.textContent = 'Inativo';
+      phaseDetail.textContent = 'Nenhum dispatch rodando';
+      currentProgress.textContent = '-';
+      currentDetail.textContent = '-';
+      progressFill.style.width = '0%';
+    }
+  }
+}
+
+function updateBatches(batches) {
+  const tbody = document.getElementById('batchesTable');
+  if (!batches || batches.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:#666">Nenhum batch completado</td></tr>';
+    return;
+  }
+  tbody.innerHTML = batches.map(b => `
+    <tr>
+      <td>${b.category || '-'}</td>
+      <td>${(b.language || '-').toUpperCase()}</td>
+      <td style="color:#4ade80">${(b.sent || b.count || 0).toLocaleString()}</td>
+      <td style="color:#f87171">${(b.failed || 0).toLocaleString()}</td>
+      <td>${b.status || (b.sent > 0 ? 'ok' : '-')}</td>
+    </tr>
+  `).join('');
+}
+
+function updateCounts(data) {
+  if (!data.counts) return;
+  const c = data.counts;
+  const cats = ['checkout_abandon', 'sale_cancelled', 'funnel_abandon'];
+  const labels = { checkout_abandon: 'Checkout Abandon', sale_cancelled: 'Sale Cancelled', funnel_abandon: 'Funnel Abandon' };
+  let html = '';
+  let grandTotal = 0;
+  for (const cat of cats) {
+    const en = c[cat]?.en || 0;
+    const es = c[cat]?.es || 0;
+    const total = en + es;
+    grandTotal += total;
+    html += `<tr><td>${labels[cat]}</td><td>${en.toLocaleString()}</td><td>${es.toLocaleString()}</td><td><strong>${total.toLocaleString()}</strong></td></tr>`;
+  }
+  html += `<tr style="border-top:2px solid #4ade80"><td><strong>TOTAL</strong></td><td></td><td></td><td><strong style="color:#4ade80">${grandTotal.toLocaleString()}</strong></td></tr>`;
+  document.getElementById('countsTable').innerHTML = html;
+}
+
+function updateHistory(data) {
+  if (!data.history || data.history.length === 0) return;
+  document.getElementById('historyTable').innerHTML = data.history.map(h => `
+    <tr>
+      <td style="font-size:0.75rem;color:#888">${(h.batch_id || '').split('_').slice(0, 2).join('_')}</td>
+      <td>${h.category}</td>
+      <td>${(h.language || '').toUpperCase()}</td>
+      <td style="color:#4ade80">${parseInt(h.emails_sent).toLocaleString()}</td>
+      <td style="color:#fbbf24">${parseInt(h.emails_pending).toLocaleString()}</td>
+      <td style="color:#f87171">${parseInt(h.emails_failed).toLocaleString()}</td>
+      <td>${parseInt(h.cleaned).toLocaleString()}</td>
+    </tr>
+  `).join('');
+}
+
+async function startRedispatch() {
+  if (!confirm('Isso vai re-enviar emails para TODOS os leads que não compraram (EN + ES), incluindo os que já receberam antes. Continuar?')) return;
+  try {
+    const data = await api('/api/admin/dispatch/redispatch-all', {
+      method: 'POST',
+      body: JSON.stringify({ minDaysAgo: 1 })
+    });
+    alert(data.message || 'Redispatch iniciado!');
+  } catch (e) {
+    alert('Erro: ' + e.message);
+  }
+}
+
+async function runCleanup() {
+  try {
+    const data = await api('/api/admin/dispatch/cleanup', { method: 'POST' });
+    alert(`Cleanup: ${data.cleaned || 0} contatos removidos das listas`);
+  } catch (e) {
+    alert('Erro: ' + e.message);
+  }
+}
+
+// Init
+if (token) { init(); } else { showLogin(); }
+</script>
+</body>
+</html>

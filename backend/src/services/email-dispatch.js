@@ -1111,6 +1111,142 @@ async function autoDispatchAll() {
   return { results };
 }
 
+// ==================== REDISPATCH ALL ====================
+
+let redispatchProgress = {
+  running: false,
+  phase: null,
+  currentCategory: null,
+  currentLanguage: null,
+  totalLeadsCleared: 0,
+  totalLeadsSent: 0,
+  totalFailed: 0,
+  completedBatches: [],
+  startedAt: null,
+  lastUpdate: null,
+  error: null
+};
+
+function getRedispatchProgress() {
+  return {
+    ...redispatchProgress,
+    currentDispatch: dispatchStatus.running ? { ...dispatchStatus } : null
+  };
+}
+
+async function redispatchAllLeads(minDaysAgo = 1) {
+  if (redispatchProgress.running) {
+    return { success: false, message: 'Redispatch already running' };
+  }
+
+  redispatchProgress = {
+    running: true,
+    phase: 'waiting_current',
+    currentCategory: null,
+    currentLanguage: null,
+    totalLeadsCleared: 0,
+    totalLeadsSent: 0,
+    totalFailed: 0,
+    completedBatches: [],
+    startedAt: new Date().toISOString(),
+    lastUpdate: new Date().toISOString(),
+    error: null
+  };
+
+  // Run in background
+  _runFullRedispatch(minDaysAgo).catch(err => {
+    console.error('Full redispatch error:', err);
+    redispatchProgress.error = err.message;
+    redispatchProgress.running = false;
+  });
+
+  return { success: true, message: 'Full redispatch started in background' };
+}
+
+async function _runFullRedispatch(minDaysAgo) {
+  try {
+    // Wait for any running dispatch to finish
+    if (dispatchStatus.running) {
+      console.log('📧 Redispatch: waiting for current dispatch to finish...');
+      redispatchProgress.phase = 'waiting_current';
+      while (dispatchStatus.running) {
+        redispatchProgress.lastUpdate = new Date().toISOString();
+        await new Promise(r => setTimeout(r, 5000));
+      }
+      console.log('📧 Redispatch: current dispatch finished, starting redispatch...');
+    }
+
+    const categories = ['checkout_abandon', 'sale_cancelled', 'funnel_abandon'];
+    const languages = ['en', 'es'];
+
+    for (const category of categories) {
+      for (const language of languages) {
+        const key = `${category}_${language}_1`;
+        if (!CAMPAIGN_MAP[key]) continue;
+
+        redispatchProgress.phase = 'clearing';
+        redispatchProgress.currentCategory = category;
+        redispatchProgress.currentLanguage = language;
+        redispatchProgress.lastUpdate = new Date().toISOString();
+
+        // Clear old dispatch logs
+        console.log(`📧 Redispatch: clearing logs for ${category}/${language} (older than ${minDaysAgo} days)...`);
+        const prepResult = await prepareRedispatch(category, language, minDaysAgo);
+        redispatchProgress.totalLeadsCleared += prepResult.cleared;
+        console.log(`📧 Redispatch: cleared ${prepResult.cleared} old logs for ${category}/${language}`);
+
+        // Check how many leads are now eligible
+        const counts = await getLeadCounts();
+        const count = counts[category]?.[language] || 0;
+
+        if (count === 0) {
+          console.log(`📧 Redispatch: no leads for ${category}/${language}, skipping`);
+          redispatchProgress.completedBatches.push({ category, language, count: 0, status: 'empty' });
+          continue;
+        }
+
+        // Start dispatch
+        redispatchProgress.phase = 'dispatching';
+        redispatchProgress.lastUpdate = new Date().toISOString();
+        console.log(`📧 Redispatch: starting ${category}/${language} (${count} leads)...`);
+
+        const r = await startBatchDispatch(category, language, 500);
+        if (r.success) {
+          while (dispatchStatus.running) {
+            redispatchProgress.lastUpdate = new Date().toISOString();
+            await new Promise(r => setTimeout(r, 5000));
+          }
+
+          redispatchProgress.totalLeadsSent += dispatchStatus.success;
+          redispatchProgress.totalFailed += dispatchStatus.failed;
+          redispatchProgress.completedBatches.push({
+            category, language,
+            sent: dispatchStatus.success,
+            failed: dispatchStatus.failed,
+            total: dispatchStatus.processed
+          });
+
+          console.log(`📧 Redispatch: ${category}/${language} complete — ${dispatchStatus.success} sent, ${dispatchStatus.failed} failed`);
+        } else {
+          redispatchProgress.completedBatches.push({ category, language, status: 'error', message: r.message });
+        }
+
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+
+    redispatchProgress.phase = 'complete';
+    console.log(`✅ Full redispatch complete: ${redispatchProgress.totalLeadsSent} sent, ${redispatchProgress.totalFailed} failed, ${redispatchProgress.totalLeadsCleared} logs cleared`);
+  } catch (error) {
+    console.error('Full redispatch error:', error);
+    redispatchProgress.error = error.message;
+    redispatchProgress.phase = 'error';
+  } finally {
+    redispatchProgress.running = false;
+    redispatchProgress.lastUpdate = new Date().toISOString();
+  }
+}
+
 module.exports = {
   getLeadCounts,
   getLeadsForDispatch,
@@ -1126,6 +1262,8 @@ module.exports = {
   getRedispatchCounts,
   prepareRedispatch,
   autoDispatchAll,
+  redispatchAllLeads,
+  getRedispatchProgress,
   CAMPAIGN_MAP,
   EMAIL_SCHEDULE,
 };

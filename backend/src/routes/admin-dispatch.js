@@ -191,6 +191,30 @@ router.post('/api/admin/dispatch/auto', authenticateToken, async (req, res) => {
     }
 });
 
+// ==================== REDISPATCH ALL ====================
+
+// POST /api/admin/dispatch/redispatch-all - Redispatch ALL leads (clears old logs, re-sends to everyone)
+router.post('/api/admin/dispatch/redispatch-all', authenticateToken, async (req, res) => {
+    try {
+        const { minDaysAgo = 1 } = req.body;
+        const result = await dispatchService.redispatchAllLeads(minDaysAgo);
+        res.json(result);
+    } catch (error) {
+        console.error('Error starting full redispatch:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// GET /api/admin/dispatch/redispatch-progress - Monitor redispatch progress
+router.get('/api/admin/dispatch/redispatch-progress', authenticateToken, async (req, res) => {
+    try {
+        const progress = dispatchService.getRedispatchProgress();
+        res.json({ success: true, ...progress });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== CLEANUP ====================
 
 // POST /api/admin/dispatch/cleanup - Run cleanup of completed contacts
