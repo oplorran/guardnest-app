@@ -3244,7 +3244,7 @@
                         const gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
                         const genderParam = gender ? '&gender=' + gender : '';
                         destroyVSL();
-                        var navUrl = 'cta-unified.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
+                        var navUrl = 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
                         window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
                     }, 1500);
                     return;

@@ -447,11 +447,11 @@
         }
 
         .avatar.blurred {
-            filter: blur(8px);
+            filter: blur(14px);
         }
 
         .avatar.semi-blurred {
-            filter: blur(4px);
+            filter: blur(8px);
         }
 
         .avatar-badge {
@@ -503,7 +503,7 @@
         }
 
         .group-avatar.blurred {
-            filter: blur(4px);
+            filter: blur(8px);
         }
 
         /* Conversation Content */
@@ -532,11 +532,11 @@
         }
 
         .conversation-name.blurred {
-            filter: blur(4px);
+            filter: blur(8px);
         }
 
         .conversation-name.semi-blurred {
-            filter: blur(2px);
+            filter: blur(5px);
         }
 
 
@@ -563,11 +563,11 @@
         }
 
         .conversation-text.blurred {
-            filter: blur(5px);
+            filter: blur(10px);
         }
 
         .conversation-text.semi-blurred {
-            filter: blur(2px);
+            filter: blur(5px);
         }
 
         /* Tags */
@@ -2432,7 +2432,8 @@
 
         function goToCTAPage() {
             var g = (typeof targetGender !== 'undefined') ? targetGender : 'male';
-            var url = 'cta-unified.html?gender=' + g;
+            var p = new URLSearchParams(window.location.search).get('phone') || localStorage.getItem('targetPhone') || '';
+            var url = 'cta-unified.html?gender=' + g + (p ? '&phone=' + encodeURIComponent(p) : '');
             if (typeof TrackingUtils !== 'undefined') url = TrackingUtils.appendUTMs(url);
             window.location.href = url;
         }
