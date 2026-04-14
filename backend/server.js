@@ -337,7 +337,29 @@ app.listen(PORT, async () => {
         }
     }, 30 * 60 * 1000); // Every 30 minutes
 
-    console.log('📧 Email dispatch cron jobs started (scheduled: 30min, cleanup: 30min)');
+    // Cron: Auto-dispatch new leads once a day (every 12 hours)
+    setInterval(async () => {
+        try {
+            console.log('📧 Cron: Starting auto-dispatch for all categories...');
+            const result = await dispatchService.autoDispatchAll();
+            console.log('📧 Cron: Auto-dispatch result:', JSON.stringify(result));
+        } catch (e) {
+            console.error('⚠️ Cron auto-dispatch error:', e.message);
+        }
+    }, 12 * 60 * 60 * 1000); // Every 12 hours
+
+    // Run initial auto-dispatch 5 minutes after startup
+    setTimeout(async () => {
+        try {
+            console.log('📧 Startup: Running initial auto-dispatch...');
+            const result = await dispatchService.autoDispatchAll();
+            console.log('📧 Startup: Auto-dispatch result:', JSON.stringify(result));
+        } catch (e) {
+            console.error('⚠️ Startup auto-dispatch error:', e.message);
+        }
+    }, 5 * 60 * 1000);
+
+    console.log('📧 Email dispatch cron jobs started (scheduled: 30min, cleanup: 30min, auto-dispatch: 12h)');
 });
 
 // Graceful shutdown

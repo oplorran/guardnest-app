@@ -39,9 +39,9 @@ router.post('/api/admin/dispatch/start', authenticateToken, async (req, res) => 
             return res.status(400).json({ error: `Invalid category. Must be one of: ${validCategories.join(', ')}` });
         }
 
-        const validLanguages = ['en', 'es'];
+        const validLanguages = ['en', 'es', 'pt', 'fr'];
         if (!validLanguages.includes(language)) {
-            return res.status(400).json({ error: 'Invalid language. Must be en or es' });
+            return res.status(400).json({ error: 'Invalid language. Must be en, es, pt or fr' });
         }
 
         const size = Math.min(Math.max(parseInt(batchSize) || 500, 10), 2000);
@@ -115,9 +115,9 @@ router.post('/api/admin/dispatch/test', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: `Invalid category. Must be one of: ${validCategories.join(', ')}` });
         }
 
-        const validLanguages = ['en', 'es'];
+        const validLanguages = ['en', 'es', 'pt', 'fr'];
         if (!validLanguages.includes(language)) {
-            return res.status(400).json({ error: 'Invalid language. Must be en or es' });
+            return res.status(400).json({ error: 'Invalid language. Must be en, es, pt or fr' });
         }
 
         const nums = emailNumbers || [1, 2, 3, 4];
@@ -166,6 +166,27 @@ router.post('/api/admin/dispatch/redispatch', authenticateToken, async (req, res
         res.json({ success: true, logsCleared: prepResult.cleared, ...result });
     } catch (error) {
         console.error('Error in redispatch:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ==================== AUTO-DISPATCH ALL ====================
+
+// POST /api/admin/dispatch/auto - Run auto-dispatch for all categories/languages
+router.post('/api/admin/dispatch/auto', authenticateToken, async (req, res) => {
+    try {
+        const status = dispatchService.getDispatchStatus();
+        if (status.running) {
+            return res.json({ success: false, message: 'A dispatch is already running', status });
+        }
+
+        res.json({ success: true, message: 'Auto-dispatch started in background' });
+
+        dispatchService.autoDispatchAll().catch(err => {
+            console.error('Auto-dispatch error:', err.message);
+        });
+    } catch (error) {
+        console.error('Error starting auto-dispatch:', error);
         res.status(500).json({ error: error.message });
     }
 });

@@ -282,18 +282,56 @@ async function getLeadCounts() {
       )
     `);
 
+    // PT and FR counts (same queries, different language filter)
+    const ptFrCounts = {};
+    for (const lang of ['pt', 'fr']) {
+      const checkoutLang = await pool.queryRetry(`
+        SELECT COUNT(DISTINCT l.email) as count FROM leads l
+        INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
+        WHERE fe.event = 'checkout_clicked' AND l.email IS NOT NULL AND l.email != ''
+        AND l.funnel_language = $1
+        AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
+        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = $1 AND d.email_num = 1)
+      `, [lang]);
+      const cancelledLang = await pool.queryRetry(`
+        SELECT COUNT(DISTINCT t.email) as count FROM transactions t
+        WHERE t.status IN ('refunded', 'cancelled', 'chargeback') AND t.email IS NOT NULL AND t.email != ''
+        AND t.funnel_language = $1
+        AND NOT EXISTS (SELECT 1 FROM transactions t2 WHERE t2.email = t.email AND t2.status = 'approved')
+        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = $1 AND d.email_num = 1)
+      `, [lang]);
+      const funnelLang = await pool.queryRetry(`
+        SELECT COUNT(DISTINCT l.email) as count FROM leads l
+        WHERE l.email IS NOT NULL AND l.email != '' AND l.funnel_language = $1
+        AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
+        AND NOT EXISTS (SELECT 1 FROM funnel_events fe WHERE fe.ip_address = l.ip_address AND fe.event = 'checkout_clicked')
+        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = $1 AND d.email_num = 1)
+      `, [lang]);
+      ptFrCounts[lang] = {
+        checkout: parseInt(checkoutLang.rows[0]?.count || 0),
+        cancelled: parseInt(cancelledLang.rows[0]?.count || 0),
+        funnel: parseInt(funnelLang.rows[0]?.count || 0),
+      };
+    }
+
     return {
       checkout_abandon: {
         en: parseInt(checkoutEN.rows[0]?.count || 0),
-        es: parseInt(checkoutES.rows[0]?.count || 0)
+        es: parseInt(checkoutES.rows[0]?.count || 0),
+        pt: ptFrCounts.pt.checkout,
+        fr: ptFrCounts.fr.checkout
       },
       sale_cancelled: {
         en: parseInt(cancelledEN.rows[0]?.count || 0),
-        es: parseInt(cancelledES.rows[0]?.count || 0)
+        es: parseInt(cancelledES.rows[0]?.count || 0),
+        pt: ptFrCounts.pt.cancelled,
+        fr: ptFrCounts.fr.cancelled
       },
       funnel_abandon: {
         en: parseInt(funnelEN.rows[0]?.count || 0),
-        es: parseInt(funnelES.rows[0]?.count || 0)
+        es: parseInt(funnelES.rows[0]?.count || 0),
+        pt: ptFrCounts.pt.funnel,
+        fr: ptFrCounts.fr.funnel
       }
     };
   } catch (error) {
@@ -541,23 +579,8 @@ async function runDispatch(category, language, batchSize, batchId) {
           // 2. Send Email 1 immediately via campaign_send
           await sendCampaignEmail(lead.email, category, language, 1);
 
-          // 2.5. Unsubscribe from list after sending
-          if (listId) {
-            try {
-              await acService.apiRequest('POST', 'contactLists', {
-                contactList: { list: String(listId), contact: String(contactId), status: 2 }
-              });
-            } catch (unsubErr) {
-              console.error(`AC: Error removing ${lead.email} from list after send:`, unsubErr.message);
-            }
-          }
-
-          // 2.6. Delete contact from AC to free plan slots
-          try {
-            await acService.deleteContact(contactId);
-          } catch (delErr) {
-            console.error(`AC: Error deleting ${lead.email} after send:`, delErr.message);
-          }
+          // 2.5. Full cleanup: unsubscribe from ALL lists + delete contact
+          await acService.fullCleanupByEmail(lead.email);
 
           // 2.7. Create tracking record for Email 1
           try {
@@ -723,25 +746,8 @@ async function processScheduledEmails() {
         // Send the email via campaign_send
         await sendCampaignEmail(row.email, row.category, row.language, row.email_num);
 
-        // Unsubscribe from list after sending
-        if (listId && contactId) {
-          try {
-            await acService.apiRequest('POST', 'contactLists', {
-              contactList: { list: String(listId), contact: String(contactId), status: 2 }
-            });
-          } catch (unsubErr) {
-            console.error(`AC: Error removing ${row.email} from list after scheduled send:`, unsubErr.message);
-          }
-        }
-
-        // Delete contact from AC to free plan slots
-        if (contactId) {
-          try {
-            await acService.deleteContact(contactId);
-          } catch (delErr) {
-            console.error(`AC: Error deleting ${row.email} after scheduled send:`, delErr.message);
-          }
-        }
+        // Full cleanup: unsubscribe from ALL lists + delete contact
+        await acService.fullCleanupByEmail(row.email);
 
         // Create tracking record
         try {
@@ -847,15 +853,7 @@ async function cancelEmailFunnel(email, reason = 'sale_approved') {
 
 async function unsubscribeAndCleanup(row, email) {
   try {
-    if (row.ac_contact_id) {
-      // Delete contact entirely from AC to free plan slots
-      try {
-        await acService.deleteContact(row.ac_contact_id);
-        console.log(`🗑️ Deleted ${email} from AC (cleanup)`);
-      } catch (delErr) {
-        console.log(`AC: Contact ${email} may already be deleted: ${delErr.message}`);
-      }
-    }
+    await acService.fullCleanupByEmail(email);
 
     await pool.queryRetry(`
       UPDATE email_dispatch_log
@@ -921,24 +919,7 @@ async function cleanupCompletedContacts() {
 
     for (const row of unique) {
       try {
-        // Delete from AC by contact_id if available
-        if (row.ac_contact_id) {
-          try {
-            await acService.deleteContact(row.ac_contact_id);
-          } catch (delErr) {
-            // Contact may already be deleted
-          }
-        } else {
-          // Try to find and delete by email
-          try {
-            const searchResult = await acService.apiRequest('GET', `contacts?email=${encodeURIComponent(row.email)}`);
-            if (searchResult?.contacts?.length > 0) {
-              await acService.deleteContact(searchResult.contacts[0].id);
-            }
-          } catch (searchErr) {
-            // Ignore search errors
-          }
-        }
+        await acService.fullCleanupByEmail(row.email);
 
         await pool.queryRetry(`
           UPDATE email_dispatch_log
@@ -1082,6 +1063,54 @@ async function sendTestEmails(testEmail, category, language, emailNumbers = [1, 
   };
 }
 
+// ==================== AUTO-DISPATCH ====================
+
+const AUTO_DISPATCH_CATEGORIES = ['checkout_abandon', 'sale_cancelled', 'funnel_abandon'];
+const AUTO_DISPATCH_LANGUAGES = ['en', 'es'];
+
+async function autoDispatchAll() {
+  if (dispatchStatus.running) {
+    console.log('📧 Auto-dispatch: skipped — a dispatch is already running');
+    return { skipped: true, reason: 'already_running' };
+  }
+
+  const results = [];
+
+  for (const category of AUTO_DISPATCH_CATEGORIES) {
+    for (const language of AUTO_DISPATCH_LANGUAGES) {
+      const key = `${category}_${language}_1`;
+      if (!CAMPAIGN_MAP[key]) continue;
+
+      try {
+        const counts = await getLeadCounts();
+        const count = counts[category]?.[language] || 0;
+        if (count === 0) {
+          results.push({ category, language, count: 0, status: 'empty' });
+          continue;
+        }
+
+        console.log(`📧 Auto-dispatch: starting ${category}/${language} (${count} leads)`);
+        const r = await startBatchDispatch(category, language, 500);
+        results.push({ category, language, count, status: r.success ? 'started' : 'error', batchId: r.batchId });
+
+        if (r.success) {
+          // Wait for this batch to finish before starting the next
+          while (dispatchStatus.running) {
+            await new Promise(r => setTimeout(r, 5000));
+          }
+          console.log(`📧 Auto-dispatch: ${category}/${language} complete`);
+        }
+      } catch (err) {
+        console.error(`📧 Auto-dispatch error ${category}/${language}:`, err.message);
+        results.push({ category, language, status: 'error', error: err.message });
+      }
+    }
+  }
+
+  console.log(`📧 Auto-dispatch complete: ${results.filter(r => r.status === 'started').length} batches dispatched`);
+  return { results };
+}
+
 module.exports = {
   getLeadCounts,
   getLeadsForDispatch,
@@ -1096,6 +1125,7 @@ module.exports = {
   sendTestEmails,
   getRedispatchCounts,
   prepareRedispatch,
+  autoDispatchAll,
   CAMPAIGN_MAP,
   EMAIL_SCHEDULE,
 };

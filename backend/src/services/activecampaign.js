@@ -46,15 +46,21 @@ const TAG_MAP = {
 const LIST_MAP = {
     'lead_captured': {
         en: 'Whats Spy - Leads EN',
-        es: 'Whats Spy - Leads ES'
+        es: 'Whats Spy - Leads ES',
+        pt: 'Whats Spy - Leads PT',
+        fr: 'Whats Spy - Leads FR'
     },
     'checkout_abandoned': {
         en: 'Whats Spy - Checkout Abandon EN',
-        es: 'Whats Spy - Checkout Abandon ES'
+        es: 'Whats Spy - Checkout Abandon ES',
+        pt: 'Whats Spy - Checkout Abandon PT',
+        fr: 'Whats Spy - Checkout Abandon FR'
     },
     'sale_cancelled': {
         en: 'Whats Spy - Sale Cancelled EN',
-        es: 'Whats Spy - Sale Cancelled ES'
+        es: 'Whats Spy - Sale Cancelled ES',
+        pt: 'Whats Spy - Sale Cancelled PT',
+        fr: 'Whats Spy - Sale Cancelled FR'
     },
     'sale_refunded': {
         en: 'Whats Spy - Refund EN',
@@ -300,13 +306,71 @@ async function removeTagFromContact(contactId, tagName) {
 }
 
 /**
+ * Find a contact by email. Returns { id, ... } or null.
+ */
+async function findContactByEmail(email) {
+    if (!email) return null;
+    const data = await apiRequest('GET', `contacts?email=${encodeURIComponent(email)}`);
+    if (data?.contacts?.length > 0) return data.contacts[0];
+    return null;
+}
+
+/**
+ * Unsubscribe a contact from ALL lists they're currently on.
+ * This is the reliable way to ensure contacts leave lists after the funnel.
+ */
+async function unsubscribeFromAllLists(contactId) {
+    if (!contactId) return 0;
+
+    const data = await apiRequest('GET', `contacts/${contactId}/contactLists`);
+    if (!data?.contactLists) return 0;
+
+    let removed = 0;
+    for (const cl of data.contactLists) {
+        if (String(cl.status) === '1') {
+            const r = await apiRequest('POST', 'contactLists', {
+                contactList: { list: String(cl.list), contact: String(contactId), status: 2 }
+            });
+            if (r) removed++;
+        }
+    }
+    if (removed > 0) console.log(`📧 AC: Unsubscribed contact ${contactId} from ${removed} lists`);
+    return removed;
+}
+
+/**
+ * Full cleanup: find contact by email → unsubscribe from all lists → delete.
+ * Returns true if the contact was successfully removed.
+ */
+async function fullCleanupByEmail(email) {
+    if (!email) return false;
+
+    const contact = await findContactByEmail(email);
+    if (!contact) return true; // already gone
+
+    await unsubscribeFromAllLists(contact.id);
+
+    const deleted = await deleteContact(contact.id);
+    if (!deleted) {
+        console.log(`⚠️ AC: Delete failed for ${email} (id ${contact.id}), retrying...`);
+        await new Promise(r => setTimeout(r, 500));
+        return await deleteContact(contact.id);
+    }
+    return true;
+}
+
+/**
  * Delete a contact from ActiveCampaign entirely
  * This frees up the contact slot in the plan
  */
 async function deleteContact(contactId) {
     if (!contactId) return false;
     try {
-        await apiRequest('DELETE', `contacts/${contactId}`);
+        const result = await apiRequest('DELETE', `contacts/${contactId}`);
+        if (result === null) {
+            console.log(`⚠️ AC: Delete contact ${contactId} may have failed (null response)`);
+            return false;
+        }
         console.log(`🗑️ AC: Deleted contact ${contactId} from account`);
         return true;
     } catch (error) {
@@ -449,6 +513,9 @@ module.exports = {
     removeTagFromContact,
     subscribeToList,
     deleteContact,
+    findContactByEmail,
+    unsubscribeFromAllLists,
+    fullCleanupByEmail,
     getOrCreateTag,
     getOrCreateList,
     loadCache,
