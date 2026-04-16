@@ -127,7 +127,7 @@ async function getCountryCached(ip) {
 }
 
 // ── Funnel paths that should be cloaked ──
-const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en', '/es', '/pt', '/fr'];
+const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en', '/es', '/pt', '/fr', '/mtz-en', '/mtz-es'];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking)
 const SKIP_PREFIXES = ['/api/', '/admin', '/t/'];

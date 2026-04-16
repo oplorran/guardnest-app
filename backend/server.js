@@ -238,6 +238,8 @@ app.use('/en', express.static(path.join(funnelPath, 'ingles'), staticOpts));
 app.use('/es', express.static(path.join(funnelPath, 'espanhol'), staticOpts));
 app.use('/pt', express.static(path.join(funnelPath, 'portugues'), staticOpts));
 app.use('/fr', express.static(path.join(funnelPath, 'frances'), staticOpts));
+app.use('/mtz-en', express.static(path.join(funnelPath, 'mtz-en'), staticOpts));
+app.use('/mtz-es', express.static(path.join(funnelPath, 'mtz-es'), staticOpts));
 
 // Domain-based routing
 app.use((req, res, next) => {
