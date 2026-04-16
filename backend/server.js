@@ -228,14 +228,15 @@ app.use(express.static('public'));
 
 // Funnels served from perfectpay/ (repo root)
 const funnelPath = path.join(__dirname, '..', 'perfectpay');
-app.use('/ingles', express.static(path.join(funnelPath, 'ingles')));
-app.use('/espanhol', express.static(path.join(funnelPath, 'espanhol')));
-app.use('/portugues', express.static(path.join(funnelPath, 'portugues')));
-app.use('/frances', express.static(path.join(funnelPath, 'frances')));
-app.use('/en', express.static(path.join(funnelPath, 'ingles')));
-app.use('/es', express.static(path.join(funnelPath, 'espanhol')));
-app.use('/pt', express.static(path.join(funnelPath, 'portugues')));
-app.use('/fr', express.static(path.join(funnelPath, 'frances')));
+const staticOpts = { index: 'index.html', extensions: ['html'] };
+app.use('/ingles', express.static(path.join(funnelPath, 'ingles'), staticOpts));
+app.use('/espanhol', express.static(path.join(funnelPath, 'espanhol'), staticOpts));
+app.use('/portugues', express.static(path.join(funnelPath, 'portugues'), staticOpts));
+app.use('/frances', express.static(path.join(funnelPath, 'frances'), staticOpts));
+app.use('/en', express.static(path.join(funnelPath, 'ingles'), staticOpts));
+app.use('/es', express.static(path.join(funnelPath, 'espanhol'), staticOpts));
+app.use('/pt', express.static(path.join(funnelPath, 'portugues'), staticOpts));
+app.use('/fr', express.static(path.join(funnelPath, 'frances'), staticOpts));
 
 // Domain-based routing
 app.use((req, res, next) => {
