@@ -416,14 +416,19 @@
     <script src="upsell2-script.js?v=9.0"></script>
     <script>
 (function(){
-    var ua = navigator.userAgent || '';
-    var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile/i.test(ua);
-    if (!isMobile) {
-        var el = document.getElementById('geoPrice');
-        if (el) el.style.display = '';
+    var API = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
+    function reviewMode() {
+        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { links[i].href = '../up2/'; }
     }
+    function customerMode() {
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) links[i].style.display = 'none';
+    }
+    fetch(API + '/api/geo').then(function(r){return r.json()}).then(function(d){
+        if (d.country_code === 'BR') reviewMode(); else customerMode();
+    }).catch(function(){ customerMode(); });
 })();
 </script>
     <script src="../upsell-tracking.js?v=1.0"></script>
