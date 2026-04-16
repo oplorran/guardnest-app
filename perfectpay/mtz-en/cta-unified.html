@@ -2725,7 +2725,12 @@
             const userCountryCode = localStorage.getItem('userCountryCode');
             const userPhoneNumber = localStorage.getItem('userPhoneNumber');
             
-            if (userName) checkoutUrl += '&nome=' + encodeURIComponent(userName);
+            if (userName) {
+                var parts = userName.trim().split(/\s+/);
+                var firstName = parts[0] || '';
+                var lastName = parts.length > 1 ? parts.slice(1).join(' ') : firstName;
+                checkoutUrl += '&nome=' + encodeURIComponent(firstName) + '&sobrenome=' + encodeURIComponent(lastName);
+            }
             if (userEmail) checkoutUrl += '&email=' + encodeURIComponent(userEmail);
             if (userPhoneNumber) checkoutUrl += '&telefone=' + encodeURIComponent(userPhoneNumber);
             
