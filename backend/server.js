@@ -38,6 +38,8 @@ const trackingRoutes = require('./src/routes/tracking');
 const adminTrackingRoutes = require('./src/routes/admin-tracking');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
 const zapiProxy = require('./src/routes/zapi-proxy');
+const { createCloakingMiddleware } = require('./src/middleware/cloaking');
+const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -207,6 +209,18 @@ app.get('/go/:slug', async (req, res) => {
     }
 });
 
+// ==================== CLOAKING ====================
+
+const cloakingMiddleware = createCloakingMiddleware();
+setCloakingMiddleware(cloakingMiddleware);
+app.use(cloakingMiddleware);
+
+if (cloakingMiddleware.isEnabled()) {
+    console.log('🛡️ Cloaking middleware ACTIVE');
+} else {
+    console.log('🛡️ Cloaking middleware loaded but DISABLED');
+}
+
 // ==================== STATIC FILE SERVING ====================
 
 // Admin panel served from backend/public/
@@ -272,6 +286,7 @@ app.use('/', adminDebugRoutes);
 app.use('/', adminACRoutes);
 app.use('/', adminDispatchRoutes);
 app.use('/', adminTrackingRoutes);
+app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/', fixPlaceholdersRoutes);
 app.use('/api/zapi', zapiProxy);
 
