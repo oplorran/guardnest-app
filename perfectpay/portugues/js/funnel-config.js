@@ -14,13 +14,16 @@
     }
     var h = location.hostname || '';
     var local = h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
-    if (!local) {
-        window.ZAPSPY_API_URL = PROD;
+    if (local) {
+        window.ZAPSPY_API_URL = (location.port === '3000' || location.port === '')
+            ? location.origin
+            : location.protocol + '//' + h + ':3000';
         return;
     }
-    if (location.port === '3000' || location.port === '') {
+    var railwayHosts = ['go.zappdetect.com', 'zapspy-funnel-production.up.railway.app'];
+    if (railwayHosts.indexOf(h) !== -1) {
         window.ZAPSPY_API_URL = location.origin;
-    } else {
-        window.ZAPSPY_API_URL = location.protocol + '//' + h + ':3000';
+        return;
     }
+    window.ZAPSPY_API_URL = PROD;
 })();

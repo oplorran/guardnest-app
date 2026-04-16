@@ -2215,10 +2215,7 @@
             <div class="bf-container">
                 <div class="bf-flash" id="bfFlash"></div>
                 <div class="bf-card">
-                    <div class="bf-logo">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                        <div class="bf-logo-text">Whats Spy</div>
-                    </div>
+                    <div id="vslContainer" style="width:100%;margin-bottom:16px;border-radius:12px;overflow:hidden;"></div>
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
                         <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="">
                         <div class="bf-target-info">
@@ -2387,9 +2384,22 @@
         let currentPhone = '';
         let currentCountry = '+52';
 
-        // Mostrar pantalla
+        function loadVSL() {
+            if (window._vslLoaded) return;
+            window._vslLoaded = true;
+            var vc = document.getElementById('vslContainer');
+            if (!vc) return;
+            var player = document.createElement('vturb-smartplayer');
+            player.id = 'vid-69d4f79f0651771d3da7013e';
+            player.style.cssText = 'display:block;margin:0 auto;width:100%;';
+            vc.appendChild(player);
+            var s = document.createElement('script');
+            s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/69d4f79f0651771d3da7013e/v4/player.js';
+            s.async = true;
+            document.head.appendChild(s);
+        }
+
         function destroyVSL() {
-            return; // VSL removed
             if (!window._vslLoaded) return;
             var vc = document.getElementById('vslContainer');
             if (vc) {
@@ -2397,12 +2407,14 @@
                     if (el.pause) el.pause();
                     if (el.src) el.src = '';
                 });
-                vc.style.display = 'none';
+                vc.innerHTML = '';
             }
+            window._vslLoaded = false;
         }
 
         function showScreen(screenId) {
-            if (screenId !== 'screen3') { destroyVSL(); }
+            if (screenId === 'screen3') { loadVSL(); }
+            else { destroyVSL(); }
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
         }
@@ -2996,6 +3008,22 @@
             let keyIndex = 0;
             let attemptCount = 0;
             let currentSpeed = 340;
+
+            const VSL_DURATION_MS = 442000;
+            const _bfStartTime = Date.now();
+            const _scanMsgs = [
+                'Escaneando sectores encriptados...', 'Analizando cabeceras crypt15...', 'Leyendo manifiesto de respaldo...',
+                'Verificando fragmento de clave...', 'Probando función de derivación...', 'Verificando integridad del respaldo...',
+                'Conectando al nodo en la nube...', 'Decodificando índice msgstore...', 'Extrayendo referencias de medios...',
+                'Escaneando registros eliminados...', 'Analizando árbol de conversaciones...', 'Cruzando referencias de contactos...',
+                'Analizando marcas de tiempo...', 'Recuperando miniaturas de medios...', 'Mapeando red de contactos...',
+                'Procesando metadatos de notas de voz...', 'Escaneando datos de ubicación...', 'Reconstruyendo entradas eliminadas...',
+                'Verificando integridad de datos...', 'Descargando bloque encriptado...', 'Descifrando carga de mensajes...',
+                'Indexando archivos recuperados...', 'Escaneando registros de sincronización...', 'Extrayendo historial de llamadas...',
+                'Procesando actualizaciones de estado...', 'Analizando membresías de grupo...', 'Decodificando mensajes reenviados...',
+                'Escaneando conversaciones archivadas...', 'Extrayendo documentos compartidos...', 'Procesando confirmaciones de lectura...'
+            ];
+
             const keyInput = document.getElementById('bfKeyInput');
             const indicator = document.getElementById('bfIndicator');
             const errorMsg = document.getElementById('bfErrorMsg');
@@ -3055,7 +3083,7 @@
                 var el = document.getElementById(id);
                 var txt = document.getElementById(id + 'Text');
                 if (el && txt) { txt.innerHTML = text; el.classList.add('visible'); }
-                addLogLine('[' + timeStamp() + '] OSINT — ' + txt?.textContent, 'found');
+                addLogLine('[' + timeStamp() + '] OSINT — ' + (txt?.textContent || ''), 'found');
             }
 
             function updateProgress() {
@@ -3110,8 +3138,34 @@
                 }
             }
 
+            function _scanPause(durationMs) {
+                return new Promise(function(resolve) {
+                    var elapsed = 0;
+                    function tick() {
+                        if (elapsed >= durationMs) { resolve(); return; }
+                        var wait = 3500 + Math.floor(Math.random() * 4000);
+                        var remaining = durationMs - elapsed;
+                        if (wait > remaining) wait = remaining;
+                        setTimeout(function() {
+                            elapsed += wait;
+                            if (elapsed < durationMs) {
+                                var msg = _scanMsgs[Math.floor(Math.random() * _scanMsgs.length)];
+                                addLogLine('[' + timeStamp() + '] ' + msg);
+                            }
+                            tick();
+                        }, wait);
+                    }
+                    tick();
+                });
+            }
+
             async function testNextKey() {
                 if (keyIndex >= totalKeys) {
+                    var elapsedTotal = Date.now() - _bfStartTime;
+                    var remaining = VSL_DURATION_MS - elapsedTotal;
+                    if (remaining > 2000) {
+                        await _scanPause(remaining - 1000);
+                    }
                     onBruteForceSuccess();
                     return;
                 }
@@ -3124,11 +3178,15 @@
                 await new Promise(r => setTimeout(r, 40));
                 showError();
 
-                const pause = Math.max(150, 400 - keyIndex * 10);
-                await new Promise(r => setTimeout(r, pause));
+                var elapsedSoFar = Date.now() - _bfStartTime;
+                var timeLeft = VSL_DURATION_MS - elapsedSoFar;
+                var keysLeft = totalKeys - keyIndex;
+                var basePause = Math.max(4000, (timeLeft / keysLeft) - 800);
+                var scanTime = basePause + Math.floor((Math.random() - 0.5) * basePause * 0.3);
+                await _scanPause(scanTime);
 
                 keyIndex++;
-                setTimeout(testNextKey, Math.max(80, 250 - keyIndex * 8));
+                setTimeout(testNextKey, 100);
             }
 
             function onBruteForceSuccess() {

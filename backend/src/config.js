@@ -40,6 +40,7 @@ const ALLOWED_ORIGINS = [
     'https://perfect.zappdetect.com',
     'https://gbperfect.zappdetect.com',
     'http://gbperfect.zappdetect.com',
+    'https://go.zappdetect.com',
     'http://localhost:3000',
     'http://localhost:5500',
     'http://127.0.0.1:3000',

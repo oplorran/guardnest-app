@@ -114,6 +114,7 @@ function domainGuard(req, res, next) {
     if (!host) return next();
     if (host === 'perfect.zappdetect.com' ||
         host === 'gbperfect.zappdetect.com' ||
+        host === 'go.zappdetect.com' ||
         host === 'localhost' || host === '127.0.0.1' ||
         (process.env.RAILWAY_PUBLIC_DOMAIN && host === process.env.RAILWAY_PUBLIC_DOMAIN)) {
         return next();
