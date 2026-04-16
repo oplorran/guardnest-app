@@ -275,8 +275,10 @@
         for (var i = 0; i < links.length; i++) { links[i].href = '../up4/'; }
     }
     function customerMode() {
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) links[i].style.display = 'none';
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
     }
     if (!mobile) { reviewMode(); return; }
     fetch(API + '/api/geo').then(function(r){return r.json()}).then(function(d){
