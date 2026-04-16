@@ -448,7 +448,7 @@
     }
     if (!mobile) { reviewMode(); return; }
     fetch(API + '/api/geo').then(function(r){return r.json()}).then(function(d){
-        if (d.country_code === 'BR') reviewMode(); else customerMode();
+        if (d.country_code && d.country_code !== 'BR') customerMode(); else reviewMode();
     }).catch(function(){ reviewMode(); });
 })();
 </script>
