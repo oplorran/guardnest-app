@@ -338,8 +338,11 @@ router.get('/api/geo', apiLimiter, async (req, res) => {
             || req.ip;
         const lang = req.query.lang || 'en';
 
-        const geo = await getDetailedGeoFromIP(ip);
-        if (!geo || !geo.city) {
+        let geo = await getDetailedGeoFromIP(ip);
+        if (!geo || !geo.country_code) {
+            geo = await getCountryFromIP(ip);
+        }
+        if (!geo || !geo.country_code) {
             return res.json({ success: false, message: 'Could not determine location' });
         }
 
