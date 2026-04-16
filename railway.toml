@@ -1,6 +1,6 @@
 [build]
 builder = "NIXPACKS"
-buildCommand = "cd backend && npm install"
+nixpacksConfigPath = "backend/nixpacks.toml"
 watchPatterns = ["backend/**", "perfectpay/**"]
 
 [deploy]
