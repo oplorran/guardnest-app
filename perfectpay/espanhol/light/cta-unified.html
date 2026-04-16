@@ -81,7 +81,7 @@
     <script src="../js/fc.js" defer></script>
     <script>
         // Valor del producto por defecto
-        window.productValue = 37;
+        window.productValue = 27;
         window.checkoutCode = 'PPU38CQ82HJ';
         
         document.addEventListener('DOMContentLoaded', async function() {
@@ -2783,7 +2783,7 @@
             if (checkoutLocked) return;
             checkoutLocked = true;
             // Obtener valor actual del producto
-            const currentValue = window.productValue || 37;
+            const currentValue = window.productValue || 27;
             const currentCheckoutCode = window.checkoutCode || 'PPU38CQ82HJ';
             
             if (typeof FacebookCAPI !== 'undefined') {
@@ -2829,10 +2829,6 @@
             checkoutUrl += '&zs_funnel=funnel_es';
             checkoutUrl += '&zs_campaign=' + encodeURIComponent(utmCampaign);
             
-            // Pass affiliate ref for commission tracking
-            const ppRef = localStorage.getItem('pp_ref');
-            if (ppRef) checkoutUrl += '&ref=' + encodeURIComponent(ppRef);
-
             // IMPORTANT: Pass visitor_id for upsell tracking continuity
             const visitorId = typeof TrackingUtils !== 'undefined' ? TrackingUtils.getVisitorId() : localStorage.getItem('funnelVisitorId');
             if (visitorId) {

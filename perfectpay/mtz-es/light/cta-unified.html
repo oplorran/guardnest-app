@@ -81,7 +81,7 @@
     <script src="../js/fc.js" defer></script>
     <script>
         // Valor del producto por defecto
-        window.productValue = 37;
+        window.productValue = 27;
         window.checkoutCode = 'KHV461096';
         
         document.addEventListener('DOMContentLoaded', async function() {
@@ -2783,7 +2783,7 @@
             if (checkoutLocked) return;
             checkoutLocked = true;
             // Obtener valor actual del producto
-            const currentValue = window.productValue || 37;
+            const currentValue = window.productValue || 27;
             const currentCheckoutCode = window.checkoutCode || 'KHV461096';
             
             if (typeof FacebookCAPI !== 'undefined') {

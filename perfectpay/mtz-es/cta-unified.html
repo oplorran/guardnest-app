@@ -81,7 +81,7 @@
     <script src="js/fc.js" defer></script>
     <script>
         // Valor del producto por defecto
-        window.productValue = 37;
+        window.productValue = 27;
         window.checkoutCode = 'KHV461096';
         
         document.addEventListener('DOMContentLoaded', async function() {
@@ -2348,7 +2348,7 @@
         function handlePurchase() {
             if (!addToCartFired) {
                 addToCartFired = true;
-                var val = window.productValue || 37;
+                var val = window.productValue || 27;
                 if (typeof FacebookCAPI !== 'undefined') {
                     FacebookCAPI.trackAddToCart(val, 'Whats Spy VIP Access');
                 } else if (typeof fbq !== 'undefined') {
@@ -2433,7 +2433,7 @@
             if (checkoutLocked) return;
             checkoutLocked = true;
             // Obtener valor actual del producto
-            const currentValue = window.productValue || 37;
+            const currentValue = window.productValue || 27;
             const currentCheckoutCode = window.checkoutCode || 'KHV461096';
             
             if (typeof FacebookCAPI !== 'undefined') {
