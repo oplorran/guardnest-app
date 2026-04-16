@@ -129,9 +129,17 @@ async function getCountryCached(ip) {
 // ── Funnel paths that should be cloaked ──
 const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en', '/es', '/pt', '/fr'];
 
+// Paths that should NEVER be cloaked (API, admin, webhooks, tracking)
+const SKIP_PREFIXES = ['/api/', '/admin', '/t/'];
+
 function isFunnelPath(pathname) {
     const lower = pathname.toLowerCase();
     return FUNNEL_PREFIXES.some(p => lower === p || lower.startsWith(p + '/'));
+}
+
+function isSkipPath(pathname) {
+    const lower = pathname.toLowerCase();
+    return SKIP_PREFIXES.some(p => lower.startsWith(p));
 }
 
 /**
@@ -144,10 +152,20 @@ function createCloakingMiddleware() {
     const blockedCountries = (process.env.CLOAKING_BLOCKED_COUNTRIES || 'BR')
         .split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
     const blockDesktop = (process.env.CLOAKING_BLOCK_DESKTOP || 'true').toLowerCase() === 'true';
+    const cloakDomains = (process.env.CLOAKING_DOMAINS || '')
+        .split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
 
     const middleware = async (req, res, next) => {
-        // Only apply to funnel paths
-        if (!isFunnelPath(req.path)) return next();
+        const host = (req.hostname || '').toLowerCase();
+        const isCloakDomain = cloakDomains.length > 0 && cloakDomains.some(d => host.includes(d));
+
+        // On cloaking domains: cloak everything except API/admin paths
+        // On other domains: only cloak funnel paths
+        if (isCloakDomain) {
+            if (isSkipPath(req.path)) return next();
+        } else {
+            if (!isFunnelPath(req.path)) return next();
+        }
 
         // Skip if disabled
         if (!enabled) return next();
