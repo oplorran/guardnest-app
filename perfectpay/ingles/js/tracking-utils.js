@@ -49,10 +49,21 @@ const TrackingUtils = {
             localStorage.setItem('gclid', gclid);
             console.log('[TrackingUtils] Captured gclid:', gclid);
         }
+
+        // Capture affiliate ref (PerfectPay affiliate tracking)
+        const ref = urlParams.get('ref');
+        if (ref) {
+            localStorage.setItem('pp_ref', ref);
+            console.log('[TrackingUtils] Captured affiliate ref:', ref);
+        }
     },
     
     getGclid: function() {
         return localStorage.getItem('gclid') || null;
+    },
+
+    getRef: function() {
+        return localStorage.getItem('pp_ref') || null;
     },
     
     /**
@@ -107,6 +118,8 @@ const TrackingUtils = {
             });
             var fbclid = localStorage.getItem('fbclid_raw');
             if (fbclid && !params.has('fbclid')) params.set('fbclid', fbclid);
+            var ppRef = localStorage.getItem('pp_ref');
+            if (ppRef && !params.has('ref')) params.set('ref', ppRef);
             var qs = params.toString();
             return qs ? base + '?' + qs : base;
         } catch(e) {

@@ -2222,8 +2222,8 @@
         <div class="pricing-section" id="pricing">
             <div class="discount-badge">81% OFF - LIMITED TIME</div>
             <div class="price-original">$197</div>
-            <div class="price-current">$37</div>
-            <div class="price-savings">You save $160 today!</div>
+            <div class="price-current">$47</div>
+            <div class="price-savings">You save $150 today!</div>
             <div style="font-size:13px;color:#8e8e93;margin-top:2px;">One-time payment • <strong style="color:#e91e63;">Lifetime access</strong></div>
             <div class="price-info">One-time payment • Instant access • 30-day guarantee</div>
             <button class="cta-button" onclick="handlePurchase()" aria-label="Unlock full access to Whats Spy">
@@ -2877,6 +2877,10 @@
             checkoutUrl += '&zs_source=Whats Spy';
             checkoutUrl += '&zs_funnel=' + encodeURIComponent(utmCampaign);
             
+            // Pass affiliate ref for commission tracking
+            const ppRef = localStorage.getItem('pp_ref');
+            if (ppRef) checkoutUrl += '&ref=' + encodeURIComponent(ppRef);
+
             // IMPORTANT: Pass visitor_id for upsell tracking continuity
             const visitorId = typeof TrackingUtils !== 'undefined' ? TrackingUtils.getVisitorId() : localStorage.getItem('funnelVisitorId');
             if (visitorId) {
@@ -3500,7 +3504,7 @@
     <!-- Floating CTA for Mobile -->
     <div id="floatingCta" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:1000; padding:10px 16px 12px; background:linear-gradient(to top, rgba(0,0,0,0.97), rgba(0,0,0,0.9)); backdrop-filter:blur(12px); border-top:1px solid rgba(233,30,99,0.3);">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; padding:0 4px;">
-            <span style="font-size:13px; color:#e5e5ea; font-weight:600;"><span style="text-decoration:line-through;color:#8e8e93;font-weight:400;">$197</span> → <span style="color:#e91e63;">$37</span></span>
+            <span style="font-size:13px; color:#e5e5ea; font-weight:600;"><span style="text-decoration:line-through;color:#8e8e93;font-weight:400;">$197</span> → <span style="color:#e91e63;">$47</span></span>
             <span style="font-size:11px; color:#8e8e93;">one-time payment • 30-day guarantee</span>
         </div>
         <button onclick="handlePurchase()" style="width:100%; padding:14px; background:linear-gradient(135deg,#e91e63,#c2185b); color:#fff; font-size:16px; font-weight:700; border:none; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 20px rgba(233,30,99,0.5); animation:floatPulse 2s infinite;">
