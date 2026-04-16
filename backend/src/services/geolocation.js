@@ -79,7 +79,7 @@ async function getDetailedGeoFromIP(ip) {
                 method: 'GET',
                 hostname: 'ip-geo-geolocation36.p.rapidapi.com',
                 port: null,
-                path: `/lookup/${cleanIP}`,
+                path: `/lookup?ip=${cleanIP}`,
                 headers: {
                     'x-rapidapi-key': rapidApiKey,
                     'x-rapidapi-host': 'ip-geo-geolocation36.p.rapidapi.com',
