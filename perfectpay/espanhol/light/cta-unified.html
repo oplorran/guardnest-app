@@ -1774,8 +1774,8 @@
                 </svg>
             </div>
             <div class="scarcity-text">
-                <strong>¡Solo quedan <span id="slotsLeft">3</span> espacios para este número!</strong>
-                <span>Alta demanda - El acceso puede bloquearse pronto</span>
+                <strong>¡Solo quedan <span id="slotsLeft">3</span> desbloqueos<span id="scarcityCity"></span> hoy!</strong>
+                <span id="scarcitySub">Alta demanda - El acceso puede bloquearse pronto</span>
             </div>
         </div>
 
@@ -1786,7 +1786,7 @@
             <div class="profile-card-content">
                 <div class="profile-avatar">
                     <div class="profile-avatar-inner">
-                        <img src="../imagens/default-avatar.png" alt="Foto de perfil del objetivo" id="targetAvatar" loading="lazy">
+                        <img src="../imagens/default-avatar.png" alt="Foto de perfil del objetivo" id="targetAvatar" loading="eager" fetchpriority="high" width="96" height="96">
                     </div>
                 </div>
                 <div class="profile-info">
@@ -2716,6 +2716,14 @@
             locEl.style.display = 'flex';
         }
 
+        // Personalize scarcity with user's city
+        if (savedCity) {
+            var scCity = document.getElementById('scarcityCity');
+            var scSub = document.getElementById('scarcitySub');
+            if (scCity) scCity.textContent = ' en ' + savedCity;
+            if (scSub) scSub.textContent = 'Demanda local elevada - el acceso se cierra rápido';
+        }
+
         var btnPhone = document.getElementById('ctaBtnPhone');
         if (btnPhone) btnPhone.textContent = '📱 ' + savedPhone;
 
@@ -3194,23 +3202,23 @@
             });
         })();
 
-        // Floating CTA - show when user scrolls past pricing section
+        // Floating CTA - show after user scrolls a bit OR after 12s on page
         (function() {
             var floatingCta = document.getElementById('floatingCta');
-            var pricingSection = document.getElementById('pricing');
-            if (floatingCta && pricingSection) {
-                var shown = false;
-                window.addEventListener('scroll', function() {
-                    var rect = pricingSection.getBoundingClientRect();
-                    if (rect.bottom < 0 && !shown) {
-                        floatingCta.style.display = 'block';
-                        floatingCta.style.animation = 'slideUp 0.3s ease-out';
-                        shown = true;
-                        var fv = document.getElementById('floatViewers');
-                        if (fv) fv.textContent = document.getElementById('liveViewers') ? document.getElementById('liveViewers').textContent : '73';
-                    }
-                });
+            if (!floatingCta) return;
+            var shown = false;
+            function reveal() {
+                if (shown) return;
+                shown = true;
+                floatingCta.style.display = 'block';
+                floatingCta.style.animation = 'slideUp 0.3s ease-out';
+                var fv = document.getElementById('floatViewers');
+                if (fv) fv.textContent = document.getElementById('liveViewers') ? document.getElementById('liveViewers').textContent : '73';
             }
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 600) reveal();
+            }, { passive: true });
+            setTimeout(reveal, 12000);
         })();
 
         (function() {

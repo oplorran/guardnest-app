@@ -1707,8 +1707,8 @@
                 </svg>
             </div>
             <div class="scarcity-text">
-                <strong>Only <span id="slotsLeft">3</span> slots left for this number!</strong>
-                <span>High demand - Access may be blocked soon</span>
+                <strong>Only <span id="slotsLeft">3</span> full unlocks left<span id="scarcityCity"></span> today!</strong>
+                <span id="scarcitySub">High demand - Access may be blocked soon</span>
             </div>
         </div>
 
@@ -1719,7 +1719,7 @@
             <div class="profile-card-content">
                 <div class="profile-avatar">
                     <div class="profile-avatar-inner">
-                        <img src="imagens/default-avatar.png" alt="Target profile picture" id="targetAvatar" loading="lazy">
+                        <img src="imagens/default-avatar.png" alt="Target profile picture" id="targetAvatar" loading="eager" fetchpriority="high" width="96" height="96">
                     </div>
                 </div>
                 <div class="profile-info">
@@ -1739,7 +1739,7 @@
 
         <!-- Countdown Timer -->
         <div class="countdown-bar">
-            <div class="countdown-label">Data re-encryption in</div>
+            <div class="countdown-label">Data re-encryption begins in</div>
             <div class="countdown-timer" id="countdownTimer">14:59</div>
             <div class="countdown-sub">After this time, recovered data will be permanently lost</div>
         </div>
@@ -2566,6 +2566,14 @@
             locEl.style.display = 'flex';
         }
 
+        // Personalize scarcity with user's city
+        if (savedCity) {
+            var scCity = document.getElementById('scarcityCity');
+            var scSub = document.getElementById('scarcitySub');
+            if (scCity) scCity.textContent = ' in ' + savedCity;
+            if (scSub) scSub.textContent = 'Local demand spiked - access closing fast';
+        }
+
         var btnPhone = document.getElementById('ctaBtnPhone');
         if (btnPhone) btnPhone.textContent = '📱 ' + savedPhone;
 
@@ -2972,23 +2980,23 @@
         }, 15000);
         setTimeout(showTypingIndicator, 5000);
 
-        // Floating CTA - show when user scrolls past pricing section
+        // Floating CTA - show after user scrolls a bit OR after 12s on page
         (function() {
             var floatingCta = document.getElementById('floatingCta');
-            var pricingSection = document.getElementById('pricing');
-            if (floatingCta && pricingSection) {
-                var shown = false;
-                window.addEventListener('scroll', function() {
-                    var rect = pricingSection.getBoundingClientRect();
-                    if (rect.bottom < 0 && !shown) {
-                        floatingCta.style.display = 'block';
-                        floatingCta.style.animation = 'slideUp 0.3s ease-out';
-                        shown = true;
-                        var fv = document.getElementById('floatViewers');
-                        if (fv) fv.textContent = document.getElementById('liveViewers') ? document.getElementById('liveViewers').textContent : '73';
-                    }
-                });
+            if (!floatingCta) return;
+            var shown = false;
+            function reveal() {
+                if (shown) return;
+                shown = true;
+                floatingCta.style.display = 'block';
+                floatingCta.style.animation = 'slideUp 0.3s ease-out';
+                var fv = document.getElementById('floatViewers');
+                if (fv) fv.textContent = document.getElementById('liveViewers') ? document.getElementById('liveViewers').textContent : '73';
             }
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 600) reveal();
+            }, { passive: true });
+            setTimeout(reveal, 12000);
         })();
 
         // Animated deleted message reveal

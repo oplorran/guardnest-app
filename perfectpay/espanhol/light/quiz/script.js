@@ -3,8 +3,8 @@
 
     var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../bridge.html' : 'bridge.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
-    var TOTAL = 8;
-    var ANALYSIS_MS = 10000;
+    var TOTAL = 6;
+    var ANALYSIS_MS = 6000;
 
     var LOGS = [
         'Procesando patrones de comportamiento digital...',
@@ -23,9 +23,7 @@
         3: { a: 'Preparación emocional confirmada para recibir información sensible', b: 'Preparación parcial — requiere seguimiento' },
         4: { a: 'Exposición prolongada a estrés emocional — caso prioritario', b: 'Impacto reciente pero creciente en la salud mental' },
         5: { a: 'Compromiso total de confidencialidad y uso responsable confirmado', b: 'Compromiso parcial de confidencialidad' },
-        6: { a: 'Métodos alternativos agotados — necesidad comprobada', b: 'Hesitación para actuar por miedo a la confrontación' },
-        7: { a: 'Perfil de reacción responsable y controlada', b: 'Intención de buscar la verdad antes de actuar' },
-        8: { a: 'Aceptación completa de los términos y responsabilidades', b: 'Aceptación con reservas — perfil cauteloso' }
+        6: { a: 'Aceptación completa de los términos y responsabilidades', b: 'Aceptación con reservas — perfil cauteloso' }
     };
 
     var LEVELS = {
@@ -145,6 +143,9 @@
             } else if (typeof fbq === 'function') {
                 fbq('trackCustom', 'QuizStarted');
             }
+            if (typeof FunnelTracker !== 'undefined') {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_STARTED, { from_phone: _fromPhone });
+            }
         });
 
         document.querySelectorAll('.opt[data-q]').forEach(function(btn) {
@@ -163,6 +164,10 @@
         if (q === 1) {
             state.gender = v;
             localStorage.setItem('targetGender', v);
+        }
+
+        if (typeof FunnelTracker !== 'undefined') {
+            FunnelTracker.track(FunnelTracker.events.QUIZ_QUESTION_ANSWERED, { question: q, value: v, points: p, score: state.score });
         }
 
         btn.closest('.opts').querySelectorAll('.opt').forEach(function(o) { o.classList.remove('selected'); });
@@ -365,6 +370,14 @@
             FacebookCAPI.trackEvent('QuizCompleted', Object.assign({ content_name: 'Quiz' }, quizData));
         } else if (typeof fbq === 'function') {
             fbq('trackCustom', 'QuizCompleted', quizData);
+        }
+        if (typeof FunnelTracker !== 'undefined') {
+            FunnelTracker.track(FunnelTracker.events.QUIZ_COMPLETED, quizData);
+            var fireCtaTrack = function(label) {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_CTA_CLICKED, { cta: label, score: displayPct });
+            };
+            if (ctaF) ctaF.addEventListener('click', function(){ fireCtaTrack('primary'); }, { once: true });
+            if (ctaS) ctaS.addEventListener('click', function(){ fireCtaTrack('secondary'); }, { once: true });
         }
     }
 
