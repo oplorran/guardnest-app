@@ -29,6 +29,9 @@
     
     <!-- Shared CSS -->
     <link rel="stylesheet" href="../css/global.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap">
     
     <!-- Shared Audio & Vibration Systems -->
     <script src="../js/audio-vibration.js"></script>
@@ -95,7 +98,6 @@
     </script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap');
         
         * {
             margin: 0;
@@ -1918,7 +1920,7 @@
             <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
                 <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Datos recuperados de este número:</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;color:#3b4a54;">
-                    <span>🗑️ <strong id="modalDeleted">--</strong> msgs eliminados</span>
+                    <span>🗑️ <strong id="modalDeleted">--</strong> mensajes eliminados</span>
                     <span>📸 <strong id="modalMedia">--</strong> medios ocultos</span>
                     <span>👤 <strong id="modalContacts">--</strong> contactos secretos</span>
                     <span>🌙 <strong id="modalNight">--</strong> chats nocturnos</span>
@@ -2406,7 +2408,15 @@
             document.addEventListener('visibilitychange', function() {
                 if (document.hidden && !exitShown) {
                     exitShown = true;
-                    document.getElementById('modalOverlay').style.display = 'flex';
+                    var overlay = document.getElementById('modalOverlay');
+                    var text = document.getElementById('modalText');
+                    var title = document.querySelector('.modal-title');
+                    if (overlay && text && title) {
+                        title.textContent = '¡Espera! ¡No te vayas!';
+                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>eliminados permanentemente</strong>.';
+                        overlay.classList.add('show');
+                        if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                    }
                 }
             });
         }

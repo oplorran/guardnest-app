@@ -71,15 +71,15 @@
     <link rel="stylesheet" href="../css/global.css">
     
     <!-- Sistemas de Audio y Vibración Compartidos -->
-    <script src="../js/audio-vibration.js"></script>
+    <script src="../js/audio-vibration.js" defer></script>
     
     <!-- Seguimiento Mejorado -->
-    <script src="../js/tracking-utils.js"></script>
-    <script src="../js/funnel-config.js"></script>
-    <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
-    <script src="../js/tracking.js"></script>
-    <script src="../js/funnel-tracking.js"></script>
+    <script src="../js/tracking-utils.js" defer></script>
+    <script src="../js/funnel-config.js" defer></script>
+    <script src="../js/tracking.js" defer></script>
+    <script src="../js/funnel-tracking.js" defer></script>
     <script src="../js/google-ads-loader.js" async></script>
+    <script>document.addEventListener('DOMContentLoaded',function(){if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();});</script>
     
     <script>
         if (window.location.search.includes('reset=1')) {

@@ -20,7 +20,7 @@
     var i18n = {
         pt: { expires: 'Acesso expira em', slots: 'vagas restantes', lost: 'Acesso expirado' },
         en: { expires: 'Access expires in', slots: 'slots remaining', lost: 'Access expired' },
-        es: { expires: 'Acceso expira en', slots: 'vacantes restantes', lost: 'Acceso expirado' },
+        es: { expires: 'Acceso expira en', slots: 'plazas restantes', lost: 'Acceso expirado' },
         fr: { expires: 'Accès expire dans', slots: 'places restantes', lost: 'Accès expiré' }
     };
     var t = i18n[lang] || i18n.en;
