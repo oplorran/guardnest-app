@@ -2582,15 +2582,8 @@
         function showResponsibilityPopup() {
             var popup = document.getElementById('responsibilityPopup');
             if (!popup) { proceedToCheckout(); return; }
-
-            var cb = document.getElementById('rpCheckbox');
-            var btn = document.getElementById('rpAcceptBtn');
-            if (cb) { cb.checked = false; }
-            if (btn) { btn.disabled = true; btn.classList.remove('rp-active'); }
-
             popup.style.display = 'flex';
             document.body.style.overflow = 'hidden';
-
             var nameEl = document.getElementById('rpUserName');
             var uName = localStorage.getItem('userName') || '';
             if (uName && nameEl) {
@@ -2598,10 +2591,9 @@
                 firstName = firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
                 nameEl.textContent = firstName;
             }
-
-            var slotsEl = document.getElementById('rpSlots');
-            var slots = parseInt(localStorage.getItem('accessSlots')) || 3;
-            if (slotsEl) slotsEl.textContent = slots;
+            var deletedCount = localStorage.getItem('deletedMsgs') || '247';
+            var deletedEl = document.getElementById('rpDeletedCount');
+            if (deletedEl) deletedEl.textContent = deletedCount;
         }
 
         function closeResponsibilityPopup() {
@@ -2610,32 +2602,13 @@
             document.body.style.overflow = '';
         }
 
-        function toggleRpAccept() {
-            var cb = document.getElementById('rpCheckbox');
-            var btn = document.getElementById('rpAcceptBtn');
-            if (cb && btn) {
-                btn.disabled = !cb.checked;
-                btn.classList.toggle('rp-active', cb.checked);
-            }
-        }
-
-        function acceptResponsibility() {
-            var cb = document.getElementById('rpCheckbox');
-            if (!cb || !cb.checked) return;
+        function confirmAndProceed() {
             var modal = document.querySelector('.rp-modal');
             if (modal) {
-                var lang = (document.documentElement.lang || '').substring(0, 2).toLowerCase();
-                var msgs = {
-                    en: ['Redirecting to secure checkout...', 'Please wait, do not close this page.'],
-                    es: ['Redirigiendo al checkout seguro...', 'Por favor espera, no cierres esta página.'],
-                    fr: ['Redirection vers le paiement sécurisé...', 'Veuillez patienter, ne fermez pas cette page.'],
-                    pt: ['Redirecionando para o checkout seguro...', 'Por favor aguarde, não feche esta página.']
-                };
-                var m = msgs[lang] || msgs.en;
                 modal.innerHTML = '<div style="text-align:center;padding:48px 24px;">' +
                     '<div style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.1);border-top-color:#e91e63;border-radius:50%;animation:rp-spin .8s linear infinite;margin:0 auto;"></div>' +
-                    '<h3 style="color:#fff;margin:24px 0 8px;font-size:18px;">' + m[0] + '</h3>' +
-                    '<p style="color:rgba(255,255,255,0.5);font-size:13px;">' + m[1] + '</p>' +
+                    '<h3 style="color:#fff;margin:24px 0 8px;font-size:18px;">Redirecting to secure checkout...</h3>' +
+                    '<p style="color:rgba(255,255,255,0.5);font-size:13px;">Please wait, do not close this page.</p>' +
                     '</div>';
                 if (!document.getElementById('rpSpinStyle')) {
                     var s = document.createElement('style');
@@ -2974,25 +2947,22 @@
     </script>
 
     <!-- Responsibility Popup -->
+    <!-- Confirmation Popup -->
     <div id="responsibilityPopup" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
         <div class="rp-modal">
             <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Close">✕</button>
-            <div class="rp-icon">⚠️</div>
-            <h2 class="rp-title"><span id="rpUserName">User</span>, read this before proceeding.</h2>
-            <p class="rp-text">You are about to unlock <strong>classified-level technology</strong> capable of recovering deleted messages, tracking real-time location, and exposing hidden conversations — all <strong>100% undetectable</strong>.</p>
-            <div class="rp-warning">This tool is <strong>extremely powerful</strong>. Misuse will result in <strong>immediate and permanent</strong> access revocation.</div>
-            <p class="rp-text rp-fee">The one-time fee covers military-grade encrypted servers and secure data routing. Due to high demand, access is strictly limited.</p>
-            <div class="rp-blacklist-warning">
-                <strong>⛔ Important:</strong> By proceeding, you are reserving one of the remaining slots. If you <strong>do not complete payment</strong>, your slot will be <strong>permanently revoked</strong> and your access will be blocked. This cannot be undone.
+            <div class="rp-icon">🔓</div>
+            <h2 class="rp-title"><span id="rpUserName">User</span>, your report is ready.</h2>
+            <p class="rp-text">We recovered <strong><span id="rpDeletedCount">247</span> deleted messages</strong>, hidden photos, and suspicious conversations from this number.</p>
+            <div class="rp-warning">⏳ This data is <strong>temporarily decrypted</strong> and will be permanently lost if you don't unlock access now.</div>
+            <div class="rp-guarantee">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" width="18" height="18" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>30-day money-back guarantee</strong> — if you're not satisfied, full refund, no questions asked.</span>
             </div>
-            <label class="rp-checkbox-label" for="rpCheckbox">
-                <input type="checkbox" id="rpCheckbox" onchange="toggleRpAccept()">
-                <span class="rp-checkmark"></span>
-                <span>I understand and accept <strong>full responsibility</strong> for how I use this tool.</span>
-            </label>
-            <button class="rp-accept-btn" id="rpAcceptBtn" disabled onclick="acceptResponsibility()">
-                I Accept — Unlock Access Now →
+            <button class="rp-accept-btn rp-active" onclick="confirmAndProceed()">
+                Unlock Full Access Now →
             </button>
+            <p style="text-align:center;font-size:11px;color:#667781;margin-top:10px;">One-time payment • Instant access • 100% secure</p>
         </div>
     </div>
     <style>
@@ -3125,61 +3095,20 @@
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(0.8); }
         }
-        .rp-blacklist-warning {
-            background: rgba(255, 59, 48, 0.08);
-            border: 1px solid rgba(255, 59, 48, 0.2);
-            border-radius: 10px;
-            padding: 12px 14px;
-            font-size: 11px;
-            color: #b0b0b5;
-            line-height: 1.6;
-            margin-bottom: 12px;
-        }
-        .rp-blacklist-warning strong {
-            color: #FF3B30;
-        }
-        .rp-checkbox-label {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            cursor: pointer;
-            padding: 14px 16px;
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 12px;
-            margin: 16px 0;
-            transition: border-color 0.2s;
-        }
-        .rp-checkbox-label:hover { border-color: rgba(233,30,99,0.3); }
-        .rp-checkbox-label input[type="checkbox"] { display: none; }
-        .rp-checkmark {
-            width: 20px;
-            height: 20px;
-            min-width: 20px;
-            border: 2px solid rgba(255,255,255,0.2);
-            border-radius: 6px;
+        .rp-guarantee {
             display: flex;
             align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            margin-top: 1px;
-        }
-        .rp-checkbox-label input:checked ~ .rp-checkmark {
-            background: #e91e63;
-            border-color: #e91e63;
-        }
-        .rp-checkbox-label input:checked ~ .rp-checkmark::after {
-            content: '✓';
-            color: #fff;
-            font-size: 12px;
-            font-weight: 700;
-        }
-        .rp-checkbox-label span:last-child {
+            gap: 10px;
+            background: rgba(34,197,94,0.08);
+            border: 1px solid rgba(34,197,94,0.2);
+            border-radius: 10px;
+            padding: 12px 14px;
             font-size: 13px;
             color: #b0b0b5;
             line-height: 1.5;
+            margin: 12px 0 16px;
         }
-        .rp-checkbox-label span:last-child strong { color: #e5e5ea; }
+        .rp-guarantee strong { color: #22c55e; }
         .rp-accept-btn {
             width: 100%;
             padding: 16px;
