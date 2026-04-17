@@ -898,6 +898,47 @@
         [data-cta-social] { margin: 22px 8px 18px !important; }
         .pricing-section { padding-top: 32px !important; }
         .tiers-title { margin-top: 4px !important; }
+        
+        /* === Per-tier CTA button (added by fix_tier_buttons.py) === */
+        .tier-cta {
+            display: block;
+            width: 100%;
+            margin-top: 18px;
+            padding: 14px 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+            background: rgba(255,255,255,0.06);
+            color: #e5e5ea;
+            border: 1px solid rgba(255,255,255,0.10);
+        }
+        .tier-cta:hover { transform: translateY(-1px); background: rgba(255,255,255,0.10); }
+        .tier-card.recommended .tier-cta {
+            background: linear-gradient(135deg,#22c55e,#16a34a);
+            color: #fff;
+            border: none;
+            box-shadow: 0 8px 24px rgba(34,197,94,0.35);
+        }
+        .tier-card.recommended .tier-cta:hover {
+            box-shadow: 0 12px 30px rgba(34,197,94,0.45);
+        }
+        .tier-card[data-tier="forensic"] .tier-cta {
+            background: linear-gradient(135deg,#a855f7,#7e22ce);
+            color: #fff;
+            border: none;
+            box-shadow: 0 8px 24px rgba(168,85,247,0.30);
+        }
+        .tier-card[data-tier="forensic"] .tier-cta:hover {
+            box-shadow: 0 12px 30px rgba(168,85,247,0.40);
+        }
+        /* Hide the old global checkout button (kept removed below for safety) */
+        .tier-cta-main, .tier-cta-sub { display: none !important; }
+        /* === END per-tier CTA === */
+
         .tier-grid { margin-top: 24px !important; }
         /* === END spacing === */
 
@@ -2105,9 +2146,11 @@
             <div class="tier-grid" data-tier-grid>
                 <div class="tier-card" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0">
                     <h3 class="tier-name">Básico</h3>
-                    <div class="tier-price"><span class="tier-currency">$</span>47</div>
+                    <div class="tier-price"><span class="tier-currency">$</span>47
+                </div>
                     <div class="tier-tag">30 días de acceso</div>
                     <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(30 días)</span></span></li><li><span class="ico ico-ok">✅</span><span>Fotos y multimedia</span></li><li><span class="ico ico-no">❌</span><span>Notas de voz</span></li><li><span class="ico ico-no">❌</span><span>Alertas en tiempo real</span></li><li><span class="ico ico-no">❌</span><span>Historial GPS</span></li><li><span class="ico ico-no">❌</span><span>Informe PDF de Evidencia</span></li><li><span class="ico ico-neutral">—</span><span><strong>1 número</strong></span></li><li><span class="ico ico-neutral">—</span><span>Garantía de 30 días</span></li></ul>
+                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Elegir Básico — $47 →</button>
                 </div>
 
                 <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
@@ -2116,6 +2159,7 @@
                     <div class="tier-price"><span class="tier-currency">$</span>97</div>
                     <div class="tier-tag">Acceso de por vida</div>
                     <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(<strong>De por vida</strong>)</span></span></li><li><span class="ico ico-ok">✅</span><span>Fotos y multimedia</span></li><li><span class="ico ico-ok">✅</span><span>Notas de voz</span></li><li><span class="ico ico-ok">✅</span><span>Alertas en tiempo real</span></li><li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(30 días)</span></span></li><li><span class="ico ico-ok">✅</span><span><strong>Informe PDF de Evidencia</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>3 números</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>Garantía de 60 días</strong></span></li></ul>
+                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Elegir Completo — $97 →</button>
                 </div>
 
                 <div class="tier-card" data-tier="forensic" onclick="selectTier('forensic')" role="button" tabindex="0">
@@ -2124,13 +2168,9 @@
                     <div class="tier-price"><span class="tier-currency">$</span>147</div>
                     <div class="tier-tag">Ilimitado + Prioridad</div>
                     <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span><strong>Todo de Completo</strong></span></li><li><span class="ico ico-ok">✅</span><span><strong>Números ilimitados</strong></span></li><li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(De por vida)</span></span></li><li><span class="ico ico-ok">✅</span><span>Soporte prioritario + llamada 1:1</span></li><li><span class="ico ico-ok">✅</span><span>Lista de referencia de abogados</span></li><li><span class="ico ico-ok">✅</span><span><strong>Garantía de 60 días</strong></span></li></ul>
+                    <button class="tier-cta" onclick="purchaseTier('forensic', event)">Elegir Forense — $147 →</button>
                 </div>
             </div>
-
-            <button class="tier-cta-main" onclick="handlePurchase()" aria-label="Continue to checkout">
-                🔓 Continuar al Pago Seguro → <span id="tierCtaPrice" style="opacity:0.85;font-weight:600;">$97</span>
-            </button>
-            <p class="tier-cta-sub">Pago seguro • Acceso instantáneo en hasta 2 minutos</p>
 
             <div class="payment-methods" style="display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap;">
                 <span class="payment-method">💳 Visa</span>
@@ -2525,6 +2565,18 @@
             }
         }
         // === END selectTier ===
+            // === purchaseTier (added by fix_tier_buttons.py) ===
+            window.purchaseTier = function(tier, ev) {
+                if (ev) { ev.stopPropagation(); }
+                if (typeof selectTier === 'function') selectTier(tier);
+                if (typeof handlePurchase === 'function') {
+                    setTimeout(function(){ handlePurchase(); }, 50);
+                } else if (typeof window.openCheckout === 'function') {
+                    setTimeout(function(){ window.openCheckout(); }, 50);
+                }
+            };
+            // === END purchaseTier ===
+
 
         function handlePurchase() {
             if (!addToCartFired) {
