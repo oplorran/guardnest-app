@@ -241,6 +241,7 @@ app.use('/pt', express.static(path.join(funnelPath, 'portugues'), staticOpts));
 app.use('/fr', express.static(path.join(funnelPath, 'frances'), staticOpts));
 app.use('/mtz-en', express.static(path.join(funnelPath, 'mtz-en'), staticOpts));
 app.use('/mtz-es', express.static(path.join(funnelPath, 'mtz-es'), staticOpts));
+app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
 
 // Domain-based routing
 app.use((req, res, next) => {
