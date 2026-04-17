@@ -637,12 +637,12 @@
             margin-bottom: 4px;
         }
         .profile-avatar.blurred {
-            filter: blur(12px);
-            -webkit-filter: blur(12px);
+            filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
+            -webkit-filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
         }
         .bf-target-avatar.blurred {
-            filter: blur(8px);
-            -webkit-filter: blur(8px);
+            filter: blur(4px) brightness(0.85) saturate(1.2) contrast(1.1);
+            -webkit-filter: blur(4px) brightness(0.85) saturate(1.2) contrast(1.1);
         }
 
         .profile-name {
@@ -772,7 +772,7 @@
             z-index: 1;
         }
 
-        .bf-target-profile{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,0.03);border:1px solid rgba(0,0,0,0.08);border-radius:12px;padding:12px;margin-bottom:16px;}
+        .bf-target-profile{display:flex;flex-direction:column;background:rgba(0,0,0,0.03);border:1px solid rgba(0,0,0,0.08);border-radius:12px;padding:12px;margin-bottom:16px;}
         .bf-target-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #e91e63;flex-shrink:0;}
         .bf-target-info{flex:1;min-width:0;}
         .bf-target-name{font-size:14px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px;}
@@ -2221,16 +2221,18 @@
                 <div class="bf-card">
                     
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
-                        <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="">
-                        <div class="bf-target-info">
-                            <div class="bf-target-name" id="bfTargetName"></div>
-                            <div class="bf-target-detail" id="bfTargetPhone"></div>
-                            <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
-                            <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
-                            <div class="bf-target-detail" id="bfConnectionStatus" style="display:none;color:#22c55e;align-items:center;gap:3px;">
-                                <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
-                                Conexión activa
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="">
+                            <div class="bf-target-info">
+                                <div class="bf-target-name" id="bfTargetName"></div>
+                                <div class="bf-target-detail" id="bfTargetPhone"></div>
+                                <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
+                                <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
                             </div>
+                        </div>
+                        <div id="bfConnectionStatus" style="display:none;color:#22c55e;font-size:11px;text-align:center;margin-top:10px;align-items:center;justify-content:center;gap:4px;">
+                            <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
+                            Conexión activa
                         </div>
                     </div>
                     <div class="bf-form">
@@ -2913,6 +2915,9 @@
                     bfAvatarEl.src = avatar;
                     if (localStorage.getItem('targetAvatarBlurred') === 'true') bfAvatarEl.classList.add('blurred');
                     else bfAvatarEl.classList.remove('blurred');
+                } else {
+                    bfAvatarEl.src = '../imagens/default-avatar.png';
+                    bfAvatarEl.classList.add('blurred');
                 }
                 if (name) { document.getElementById('bfTargetName').textContent = name; document.getElementById('bfTargetName').style.display = ''; }
                 document.getElementById('bfTargetPhone').textContent = phone;

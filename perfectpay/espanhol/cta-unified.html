@@ -305,6 +305,11 @@
             border-radius: 50%;
         }
 
+        .profile-avatar-inner img.blurred {
+            filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
+            -webkit-filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
+        }
+
         .profile-info {
             flex: 1;
         }
@@ -1488,11 +1493,11 @@
                         <svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12" style="width:12px;height:12px;flex-shrink:0;"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg>
                         <span id="profileLocationText"></span>
                     </div>
-                    <div style="display:flex;align-items:center;gap:4px;margin-top:2px;font-size:11px;color:#22c55e;">
-                        <span style="display:inline-block;width:6px;height:6px;background:#22c55e;border-radius:50%;animation:ctaPulse 1.5s infinite;"></span>
-                        Conexión activa
-                    </div>
                 </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:10px;font-size:11px;color:#22c55e;">
+                <span style="display:inline-block;width:6px;height:6px;background:#22c55e;border-radius:50%;animation:ctaPulse 1.5s infinite;"></span>
+                Conexión activa
             </div>
         </div>
 
@@ -2346,13 +2351,17 @@
         // Load target avatar from localStorage
         var targetAvatar = localStorage.getItem('targetAvatar');
         var avatarImg = document.getElementById('targetAvatar');
+        var avatarBlurred = localStorage.getItem('targetAvatarBlurred') === 'true';
         if (targetAvatar && targetAvatar !== 'null' && targetAvatar.startsWith('http')) {
             avatarImg.src = targetAvatar;
+            if (avatarBlurred) avatarImg.classList.add('blurred');
         } else {
             avatarImg.src = 'imagens/default-avatar.png';
+            avatarImg.classList.add('blurred');
         }
         avatarImg.onerror = function() {
             this.src = 'imagens/default-avatar.png';
+            this.classList.add('blurred');
         };
 
         // Random stats

@@ -640,12 +640,12 @@
             margin-bottom: 4px;
         }
         .profile-avatar.blurred {
-            filter: blur(12px);
-            -webkit-filter: blur(12px);
+            filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
+            -webkit-filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
         }
         .bf-target-avatar.blurred {
-            filter: blur(8px);
-            -webkit-filter: blur(8px);
+            filter: blur(4px) brightness(0.85) saturate(1.2) contrast(1.1);
+            -webkit-filter: blur(4px) brightness(0.85) saturate(1.2) contrast(1.1);
         }
 
         .profile-name {
@@ -765,7 +765,7 @@
             z-index: 1;
         }
 
-        .bf-target-profile{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:20px;}
+        .bf-target-profile{display:flex;flex-direction:column;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:20px;}
         .bf-target-avatar{width:50px;height:50px;border-radius:50%;object-fit:cover;border:2px solid #e91e63;flex-shrink:0;}
         .bf-target-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
         .bf-target-name{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2215,17 +2215,20 @@
                 <div class="bf-flash" id="bfFlash"></div>
                 <div class="bf-card">
                     
+                    <div id="vslContainer" style="width:100%;margin-bottom:16px;border-radius:12px;overflow:hidden;"></div>
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
-                        <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="">
-                        <div class="bf-target-info">
-                            <div class="bf-target-name" id="bfTargetName"></div>
-                            <div class="bf-target-detail" id="bfTargetPhone"></div>
-                            <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
-                            <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
-                            <div class="bf-target-detail" id="bfConnectionStatus" style="display:none;color:#22c55e;align-items:center;gap:3px;">
-                                <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
-                                Connection active
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="">
+                            <div class="bf-target-info">
+                                <div class="bf-target-name" id="bfTargetName"></div>
+                                <div class="bf-target-detail" id="bfTargetPhone"></div>
+                                <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
+                                <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
                             </div>
+                        </div>
+                        <div id="bfConnectionStatus" style="display:none;color:#22c55e;font-size:11px;text-align:center;margin-top:10px;align-items:center;justify-content:center;gap:4px;">
+                            <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
+                            Connection active
                         </div>
                     </div>
                     <div class="bf-form">
@@ -2383,7 +2386,36 @@
         let currentPhone = '';
         let currentCountry = '+1';
 
+        function loadVSL() {
+            if (window._vslLoaded) return;
+            window._vslLoaded = true;
+            var vc = document.getElementById('vslContainer');
+            if (!vc) return;
+            var player = document.createElement('vturb-smartplayer');
+            player.id = 'vid-69d4f6d649922114cb89b55b';
+            player.style.cssText = 'display:block;margin:0 auto;width:100%;';
+            vc.appendChild(player);
+            var s = document.createElement('script');
+            s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/69d4f6d649922114cb89b55b/v4/player.js';
+            s.async = true;
+            document.head.appendChild(s);
+        }
+
+        function destroyVSL() {
+            if (!window._vslLoaded) return;
+            var vc = document.getElementById('vslContainer');
+            if (vc) {
+                vc.querySelectorAll('video, audio, iframe').forEach(function(el) {
+                    if (el.pause) el.pause();
+                    if (el.src) el.src = '';
+                });
+                vc.style.display = 'none';
+            }
+        }
+
         function showScreen(screenId) {
+            if (screenId === 'screen3') { loadVSL(); }
+            else { destroyVSL(); }
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
         }
@@ -2934,6 +2966,9 @@
                     bfAvatarEl.src = avatar;
                     if (localStorage.getItem('targetAvatarBlurred') === 'true') bfAvatarEl.classList.add('blurred');
                     else bfAvatarEl.classList.remove('blurred');
+                } else {
+                    bfAvatarEl.src = 'imagens/default-avatar.png';
+                    bfAvatarEl.classList.add('blurred');
                 }
                 if (name) { document.getElementById('bfTargetName').textContent = name; document.getElementById('bfTargetName').style.display = ''; }
                 document.getElementById('bfTargetPhone').textContent = phone;
@@ -2969,7 +3004,7 @@
             let attemptCount = 0;
             let currentSpeed = 340;
 
-            const VSL_DURATION_MS = 30000;
+            const VSL_DURATION_MS = 398000;
             const _bfStartTime = Date.now();
             const _scanMsgs = [
                 'Scanning encrypted sectors...', 'Analyzing crypt15 headers...', 'Reading backup manifest...',
@@ -3262,6 +3297,7 @@
                 if (commandIndex >= fastCommands.length) {
                     // Redirect to conversations after final animation
                     setTimeout(() => {
+                        destroyVSL();
                         const urlParams = new URLSearchParams(window.location.search);
                         const gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
                         const genderParam = gender ? '&gender=' + gender : '';

@@ -171,6 +171,10 @@
             0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
             30% { transform: translateY(-4px); opacity: 1; }
         }
+        @keyframes ctaPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
 
         .live-counter-bar span {
             color: #dc2626;
@@ -321,6 +325,11 @@
             height: 100%;
             object-fit: cover;
             border-radius: 50%;
+        }
+
+        .profile-avatar-inner img.blurred {
+            filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
+            -webkit-filter: blur(5px) brightness(0.85) saturate(1.2) contrast(1.1);
         }
 
         .profile-info {
@@ -1851,6 +1860,10 @@
                     </div>
                 </div>
             </div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:10px;font-size:11px;color:#22c55e;">
+                <span style="display:inline-block;width:6px;height:6px;background:#22c55e;border-radius:50%;animation:ctaPulse 1.5s infinite;"></span>
+                Connection active
+            </div>
         </div>
 
         <!-- Success Badge -->
@@ -2710,13 +2723,17 @@
         // Load target avatar from localStorage
         var targetAvatar = localStorage.getItem('targetAvatar');
         var avatarImg = document.getElementById('targetAvatar');
+        var avatarBlurred = localStorage.getItem('targetAvatarBlurred') === 'true';
         if (targetAvatar && targetAvatar !== 'null' && targetAvatar.startsWith('http')) {
             avatarImg.src = targetAvatar;
+            if (avatarBlurred) avatarImg.classList.add('blurred');
         } else {
             avatarImg.src = '../imagens/default-avatar.png';
+            avatarImg.classList.add('blurred');
         }
         avatarImg.onerror = function() {
             this.src = '../imagens/default-avatar.png';
+            this.classList.add('blurred');
         };
 
         // Random stats
