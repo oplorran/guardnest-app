@@ -271,9 +271,6 @@ const FacebookCAPI = {
 
         this.waitForFbp(3000).then(function(fbp) {
             console.log('📊 Tracking v2.0 ready');
-            console.log('   Visitor ID:', self.getVisitorId());
-            console.log('   FBP:', fbp || 'not set (pixel may be blocked)');
-            console.log('   FBC:', self.getFbc() || 'not set');
 
             if (pageName) {
                 if (window._fbPageViewFired) {

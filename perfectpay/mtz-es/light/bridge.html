@@ -63,7 +63,7 @@
     <noscript><img height="1" width="1" style="display:none"
     src="https://www.facebook.com/tr?id=534495082571779&ev=PageView&noscript=1"
     /></noscript>
-    <script src="../js/tracking-utils.js" defer></script>
+    <script src="../js/tracking-utils.js"></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script>
         if (!localStorage.getItem('funnelVisitorId')) {
@@ -113,7 +113,7 @@
     <script src="../js/fc.js" defer></script>
     <script>
     if (typeof FacebookCAPI !== 'undefined') {
-        FacebookCAPI.init();
+        FacebookCAPI.init('Bridge Page');
         FacebookCAPI.trackViewContent('Home Page', 'Funnel - Entry', 47);
     }
     </script>

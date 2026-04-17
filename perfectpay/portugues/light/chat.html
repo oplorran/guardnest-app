@@ -654,13 +654,27 @@
 
         function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
         
-        function goToCTA() { 
-            const urlParams = new URLSearchParams(window.location.search);
-            const gender = urlParams.get('gender') || '';
-            const phone = urlParams.get('phone') || '';
-            
-            var _navUrl = 'cta-unified.html?gender=' + (gender || 'male');
-            window.location.href = (typeof TrackingUtils !== 'undefined') ? TrackingUtils.appendUTMs(_navUrl) : _navUrl;
+        function goToCTA() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var gender = urlParams.get('gender') || (localStorage.getItem('targetGender') || '');
+            var phone = urlParams.get('phone') || localStorage.getItem('targetPhone') || '';
+
+            var ctaUrl = 'cta-unified.html?gender=' + (gender || 'male') + (phone ? '&phone=' + encodeURIComponent(phone) : '');
+            var finalUrl = (typeof TrackingUtils !== 'undefined') ? TrackingUtils.appendUTMs(ctaUrl) : ctaUrl;
+
+            // High-intent moment: track Chat -> CTA unlock click before redirect.
+            try {
+                var eventId = 'unlock_' + Date.now() + '_' + Math.random().toString(36).slice(2,9);
+                if (typeof fbq !== 'undefined') {
+                    fbq('track', 'InitiateCheckout', { value: 47, currency: 'USD', content_name: 'Chat Unlock CTA' }, { eventID: eventId });
+                }
+                if (typeof FacebookCAPI !== 'undefined' && FacebookCAPI.sendToServer) {
+                    var ud = (typeof FacebookCAPI.getUserData === 'function') ? FacebookCAPI.getUserData() : {};
+                    FacebookCAPI.sendToServer('InitiateCheckout', eventId, ud, { content_name: 'Chat Unlock CTA', value: 47, currency: 'USD' });
+                }
+            } catch(e) {}
+
+            setTimeout(function(){ window.location.href = finalUrl; }, 120);
         }
         
         function goBack() { 

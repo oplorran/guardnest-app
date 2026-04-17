@@ -711,7 +711,15 @@
         '"En minutos encontré <strong>23 contactos ocultos</strong> y mensajes nocturnos." — Raquel T.'
     ];
     var mt = document.querySelector('.micro-testimonial');
-    if (mt) mt.innerHTML = testimonials[Math.floor(Math.random() * testimonials.length)];
+    if (mt) {
+        // Stable pick per session so reloads don't show conflicting numbers across the page.
+        var __idx = parseInt(sessionStorage.getItem('lp_t_idx'), 10);
+        if (isNaN(__idx) || __idx < 0 || __idx >= testimonials.length) {
+            __idx = Math.floor(Math.random() * testimonials.length);
+            try { sessionStorage.setItem('lp_t_idx', String(__idx)); } catch(e) {}
+        }
+        mt.innerHTML = testimonials[__idx];
+    }
 })();
     </script>
 </body>

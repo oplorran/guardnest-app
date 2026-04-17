@@ -37,10 +37,10 @@
     <script src="../js/audio-vibration.js" defer></script>
     
     <!-- Enhanced Tracking -->
-    <script src="../js/tracking-utils.js" defer></script>
+    <script src="../js/tracking-utils.js"></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script src="../js/tracking.js" defer></script>
-    <script src="../js/funnel-tracking.js" defer></script>
+    <script src="../js/funnel-tracking.js"></script>
     
     <!-- Meta Pixel Code -->
     <script>
@@ -2445,7 +2445,7 @@
 
 
         function goToCTAPage() {
-            var g = (typeof targetGender !== 'undefined') ? targetGender : 'male';
+            var g = (typeof targetGender !== 'undefined' && targetGender) ? targetGender : (new URLSearchParams(window.location.search).get('gender') || localStorage.getItem('targetGender') || 'male');
             var p = new URLSearchParams(window.location.search).get('phone') || localStorage.getItem('targetPhone') || '';
             var url = 'cta-unified.html?gender=' + g + (p ? '&phone=' + encodeURIComponent(p) : '');
             if (typeof TrackingUtils !== 'undefined') url = TrackingUtils.appendUTMs(url);

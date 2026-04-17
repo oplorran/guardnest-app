@@ -74,10 +74,10 @@
     <!-- End Meta Pixel Code -->
 
     <!-- Enhanced Tracking -->
-    <script src="../js/tracking-utils.js" defer></script>
+    <script src="../js/tracking-utils.js"></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script src="../js/tracking.js" defer></script>
-    <script src="../js/funnel-tracking.js" defer></script>
+    <script src="../js/funnel-tracking.js"></script>
     <script src="../js/fc.js" defer></script>
     <script>
         // Valor del producto por defecto
@@ -3250,12 +3250,13 @@
             if (!overlay) return;
             let shown = false;
             var DURATION = 15 * 60 * 1000;
-            var expiresAt = localStorage.getItem('accessExpiresAt');
-            if (!expiresAt || isNaN(parseInt(expiresAt))) {
-                expiresAt = Date.now() + DURATION;
-                localStorage.setItem('accessExpiresAt', String(expiresAt));
+            var stored = parseInt(localStorage.getItem('accessExpiresAt'), 10);
+            // Reset if missing or already expired so returning users see a fresh window.
+            if (!stored || isNaN(stored) || stored <= Date.now()) {
+                stored = Date.now() + DURATION;
+                localStorage.setItem('accessExpiresAt', String(stored));
             }
-            expiresAt = parseInt(expiresAt);
+            var expiresAt = stored;
 
             function showExit() {
                 if (shown) return;
