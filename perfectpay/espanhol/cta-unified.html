@@ -893,6 +893,14 @@
         /* Pricing Section */
         
         /* === 3-TIER PRICING (added by apply_3tier_cta.py) === */
+
+        /* === Spacing fix: separate social-proof bar from pricing-section === */
+        [data-cta-social] { margin: 22px 8px 18px !important; }
+        .pricing-section { padding-top: 32px !important; }
+        .tiers-title { margin-top: 4px !important; }
+        .tier-grid { margin-top: 24px !important; }
+        /* === END spacing === */
+
         .tier-grid {
             display: grid;
             grid-template-columns: 1fr;
@@ -1026,18 +1034,7 @@
             overflow: hidden;
         }
 
-        .pricing-section::before {
-            content: 'MEJOR VALOR';
-            position: absolute;
-            top: 12px;
-            right: -30px;
-            background: #FF3B30;
-            color: white;
-            font-size: 10px;
-            font-weight: 700;
-            padding: 4px 40px;
-            transform: rotate(45deg);
-        }
+        .pricing-section::before { content: ''; display: none; }
 
         .discount-badge {
             display: inline-block;
@@ -2144,7 +2141,7 @@
         </div>
 
 
-        <div class="cta-social" data-cta-social style="text-align:center;font-size:13px;color:#fbbf24;margin:16px 8px -4px;padding:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;letter-spacing:0.2px;">★★★★★ <strong>4.9</strong> · <strong>2,847</strong> compradores verificados</div>
+        <div class="cta-social" data-cta-social style="text-align:center;font-size:13px;color:#fbbf24;margin: 16px 8px 24px;padding:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;letter-spacing:0.2px;">★★★★★ <strong>4.9</strong> · <strong>2,847</strong> compradores verificados</div>
 
         <!-- Pricing -->
         <div class="pricing-section" id="pricing">
@@ -2157,16 +2154,14 @@
                     <div class="tier-price"><span class="tier-currency">$</span>47</div>
                     <div class="tier-tag">30 días de acceso</div>
                     <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(30 días)</span></span></li><li><span class="ico ico-ok">✅</span><span>Fotos y multimedia</span></li><li><span class="ico ico-no">❌</span><span>Notas de voz</span></li><li><span class="ico ico-no">❌</span><span>Alertas en tiempo real</span></li><li><span class="ico ico-no">❌</span><span>Historial GPS</span></li><li><span class="ico ico-no">❌</span><span>Informe PDF de Evidencia</span></li><li><span class="ico ico-neutral">—</span><span><strong>1 número</strong></span></li><li><span class="ico ico-neutral">—</span><span>Garantía de 30 días</span></li></ul>
-                    <button class="tier-btn" onclick="event.stopPropagation();selectTier('basic')">Elegir Básico</button>
                 </div>
 
                 <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
-                    <div class="tier-badge">★ MÁS ELEGIDO — 73%</div>
+                    <div class="tier-badge">★ MÁS ELEGIDO • 73%</div>
                     <h3 class="tier-name">Completo</h3>
                     <div class="tier-price"><span class="tier-currency">$</span>97</div>
                     <div class="tier-tag">Acceso de por vida</div>
                     <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(<strong>De por vida</strong>)</span></span></li><li><span class="ico ico-ok">✅</span><span>Fotos y multimedia</span></li><li><span class="ico ico-ok">✅</span><span>Notas de voz</span></li><li><span class="ico ico-ok">✅</span><span>Alertas en tiempo real</span></li><li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(30 días)</span></span></li><li><span class="ico ico-ok">✅</span><span><strong>Informe PDF de Evidencia</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>3 números</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>Garantía de 60 días</strong></span></li></ul>
-                    <button class="tier-btn" onclick="event.stopPropagation();selectTier('complete')">Elegir Completo</button>
                 </div>
 
                 <div class="tier-card" data-tier="forensic" onclick="selectTier('forensic')" role="button" tabindex="0">
@@ -2175,7 +2170,6 @@
                     <div class="tier-price"><span class="tier-currency">$</span>147</div>
                     <div class="tier-tag">Ilimitado + Prioridad</div>
                     <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span><strong>Todo de Completo</strong></span></li><li><span class="ico ico-ok">✅</span><span><strong>Números ilimitados</strong></span></li><li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(De por vida)</span></span></li><li><span class="ico ico-ok">✅</span><span>Soporte prioritario + llamada 1:1</span></li><li><span class="ico ico-ok">✅</span><span>Lista de referencia de abogados</span></li><li><span class="ico ico-ok">✅</span><span><strong>Garantía de 60 días</strong></span></li></ul>
-                    <button class="tier-btn" onclick="event.stopPropagation();selectTier('forensic')">Elegir Forense</button>
                 </div>
             </div>
 
