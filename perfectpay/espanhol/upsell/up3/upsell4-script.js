@@ -9,7 +9,7 @@
     // ============================================
     // COUNTDOWN TIMER WITH AUTO-RESTART
     // ============================================
-    const STORAGE_KEY = 'upsell2_timer_end_es';
+    const STORAGE_KEY = 'upsell3_timer_end_es';
     const TIMER_DURATION = 12 * 60 + 47; // 12:47
     let totalSeconds;
     

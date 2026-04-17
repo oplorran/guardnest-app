@@ -3,7 +3,7 @@
     // ============================================
     // COUNTDOWN TIMER
     // ============================================
-    var STORAGE_KEY = 'upsell7_timer_end';
+    var STORAGE_KEY = 'upsell7_timer_end_es';
     var TIMER_DURATION = 10 * 60;
     var totalSeconds;
     

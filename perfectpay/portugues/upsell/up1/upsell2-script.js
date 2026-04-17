@@ -8,7 +8,7 @@
     // ============================================
     // COUNTDOWN TIMER WITH AUTO-RESTART
     // ============================================
-    const STORAGE_KEY = 'upsell_timer_end';
+    const STORAGE_KEY = 'upsell1_timer_end';
     const TIMER_DURATION = 15 * 60; // 15 minutes
     let totalSeconds;
     let timer;

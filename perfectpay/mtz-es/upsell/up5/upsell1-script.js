@@ -1,6 +1,6 @@
 (function(){
 
-    var STORAGE_KEY = 'upsell5_timer_end';
+    var STORAGE_KEY = 'upsell5_timer_end_es';
     var TIMER_DURATION = 10 * 60;
     var totalSeconds;
     
