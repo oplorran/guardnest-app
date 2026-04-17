@@ -1,0 +1,12 @@
+{
+  "name": "funnel-healthcheck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily Puppeteer health check for the public funnel.",
+  "scripts": {
+    "check": "node funnel-healthcheck.js"
+  },
+  "dependencies": {
+    "puppeteer": "^23.0.0"
+  }
+}

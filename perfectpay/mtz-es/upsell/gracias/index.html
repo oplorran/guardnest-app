@@ -54,7 +54,7 @@
     <!-- End Meta Pixel Code -->
     
     <!-- Facebook CAPI Client -->
-    <script src="../../js/fc.js"></script>
+    <script src="../../js/fc.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
@@ -66,6 +66,8 @@
     </script>
     
     <link rel="stylesheet" href="thankyou-styles.css">
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div class="container">
@@ -181,7 +183,7 @@
             }
         })();
     </script>
-    <script src="../../js/tracking-utils.js"></script>
+    <script src="../../js/tracking-utils.js" defer></script>
     <script src="../../js/google-ads-loader.js"></script>
     <script>
     // Fire Google Ads Purchase conversion on thank-you page

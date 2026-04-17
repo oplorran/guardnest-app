@@ -1,0 +1,51 @@
+name: Funnel health check
+
+on:
+  schedule:
+    # Every day at 06:00 UTC (~03:00 BRT)
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Base URL to test'
+        required: false
+        default: 'https://perfect.zappdetect.com'
+      langs:
+        description: 'Comma-separated language folders'
+        required: false
+        default: 'ingles,espanhol,portugues,frances'
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: scripts/healthcheck/package.json
+
+      - name: Install dependencies
+        working-directory: scripts/healthcheck
+        run: npm install --no-audit --no-fund
+
+      - name: Run health check
+        working-directory: scripts/healthcheck
+        env:
+          BASE_URL: ${{ github.event.inputs.base_url || 'https://perfect.zappdetect.com' }}
+          LANGS: ${{ github.event.inputs.langs || 'ingles,espanhol,portugues,frances' }}
+          TEST_REF: HEALTHCHECK${{ github.run_number }}
+          HEADLESS: 'true'
+        run: npm run check
+
+      - name: Notify on failure (Slack)
+        if: failure() && env.SLACK_WEBHOOK != ''
+        env:
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+        run: |
+          curl -X POST -H 'Content-type: application/json' \
+            --data '{"text":":rotating_light: Funnel health check FAILED on '"${{ github.event.inputs.base_url || 'https://perfect.zappdetect.com' }}"' (run #${{ github.run_number }}) — see https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"}' \
+            "$SLACK_WEBHOOK"

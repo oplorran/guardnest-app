@@ -31,13 +31,13 @@
     <link rel="stylesheet" href="css/global.css">
     
     <!-- Shared Audio & Vibration Systems -->
-    <script src="js/audio-vibration.js"></script>
+    <script src="js/audio-vibration.js" defer></script>
     
     <!-- Enhanced Tracking -->
-    <script src="js/tracking-utils.js"></script>
+    <script src="js/tracking-utils.js" defer></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
-    <script src="js/tracking.js"></script>
-    <script src="js/funnel-tracking.js"></script>
+    <script src="js/tracking.js" defer></script>
+    <script src="js/funnel-tracking.js" defer></script>
     
     <!-- Meta Pixel Code -->
     <script>
@@ -84,7 +84,7 @@
     <!-- End Meta Pixel Code -->
     
     <!-- Facebook CAPI Client -->
-    <script src="js/fc.js"></script>
+    <script src="js/fc.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
@@ -1675,6 +1675,8 @@
         }
 
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <!-- Status Bar -->
@@ -1800,7 +1802,7 @@
             <span class="nav-badge">99+</span>
         </div>
         <div class="nav-item" id="navYou">
-            <img id="navAvatar" class="nav-avatar" src="" alt="" style="display:none;">
+            <img id="navAvatar" class="nav-avatar" src="" alt="" style="display:none;" loading="lazy" decoding="async">
             <svg id="navAvatarFallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <circle cx="12" cy="8" r="4"/>
                 <path d="M20 21a8 8 0 1 0-16 0"/>
@@ -2052,7 +2054,7 @@
             div.className = 'widget-frequent';
             div.onclick = () => openConversation({name: 'Frequent Contact', blur: 'full', tags: ['evidence']});
             div.innerHTML = `
-                <div class="wf-avatar"><img src="${avatarSrc}" alt=""></div>
+                <div class="wf-avatar"><img src="${avatarSrc}" alt="" loading="lazy" decoding="async"></div>
                 <div class="wf-info">
                     <div class="wf-label">⚠️ Contato Mais Frequente</div>
                     <div class="wf-name">${fakePhone(47)}</div>
@@ -2161,7 +2163,7 @@
                             </svg>
                         </div>`;
                 } else {
-                    avatarHtml = `<img src="${generateAvatarSvg(conv.name, idx, conv)}" alt="" class="${avatarClass}">`;
+                    avatarHtml = `<img src="${generateAvatarSvg(conv.name, idx, conv)}" alt="" class="${avatarClass}" loading="lazy" decoding="async">`;
                 }
 
                 let checkmarks = '';
@@ -2414,7 +2416,7 @@
                 liveConv.style.cssText = 'animation: pulse 0.5s ease; border-left: 3px solid #ff3b30; background: rgba(255,59,48,0.1);';
                 liveConv.innerHTML = `
                     <div class="avatar-wrapper">
-                        <img src="${generateAvatarSvg('Secret', 91)}" class="avatar blurred">
+                        <img src="${generateAvatarSvg('Secret', 91)}" class="avatar blurred" loading="lazy" decoding="async">
                         <div class="avatar-badge deleted"><svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div>
                     </div>
                     <div class="conversation-content">
@@ -2590,6 +2592,6 @@
             }, 15000);
         })();
     </script>
-    <script src="js/urgency-bar.js"></script>
+    <script src="js/urgency-bar.js" defer></script>
 </body>
 </html>

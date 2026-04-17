@@ -67,7 +67,7 @@
     /></noscript>
 
     <link rel="stylesheet" href="../css/global.css">
-    <script src="../js/tracking.js"></script>
+    <script src="../js/tracking.js" defer></script>
     <script src="../js/fc.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -359,6 +359,8 @@
             .bottom-trust { margin-top: 30px; }
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div class="login-bg">
@@ -632,6 +634,6 @@
             }
         })();
     </script>
-    <script src="../js/urgency-bar.js"></script>
+    <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>

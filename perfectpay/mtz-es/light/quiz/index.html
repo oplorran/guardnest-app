@@ -60,10 +60,12 @@
     <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=534495082571779&ev=PageView&noscript=1"/></noscript>
     <!-- End Meta Pixel Code -->
 
-    <script src="../../js/tracking-utils.js"></script>
+    <script src="../../js/tracking-utils.js" defer></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
-    <script src="../../js/tracking.js"></script>
+    <script src="../../js/tracking.js" defer></script>
     <script src="../../js/fc.js" defer></script>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
 
@@ -406,6 +408,6 @@
         }
     });
     </script>
-    <script src="../../js/urgency-bar.js"></script>
+    <script src="../../js/urgency-bar.js" defer></script>
 </body>
 </html>

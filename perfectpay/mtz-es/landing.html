@@ -70,7 +70,7 @@
     <link rel="stylesheet" href="css/global.css">
     
     <!-- Seguimiento Mejorado -->
-    <script src="js/tracking.js"></script>
+    <script src="js/tracking.js" defer></script>
     
     <!-- Cliente Facebook CAPI -->
     <script src="js/fc.js" defer></script>
@@ -510,6 +510,8 @@
             }
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div class="container">
@@ -661,6 +663,6 @@
         `;
         document.head.appendChild(style);
     </script>
-    <script src="js/urgency-bar.js"></script>
+    <script src="js/urgency-bar.js" defer></script>
 </body>
 </html>

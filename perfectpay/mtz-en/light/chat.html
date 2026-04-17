@@ -58,12 +58,12 @@
     <!-- End Meta Pixel Code -->
     
     <!-- Enhanced Tracking -->
-    <script src="../js/tracking-utils.js"></script>
-    <script src="../js/tracking.js"></script>
-    <script src="../js/funnel-tracking.js"></script>
+    <script src="../js/tracking-utils.js" defer></script>
+    <script src="../js/tracking.js" defer></script>
+    <script src="../js/funnel-tracking.js" defer></script>
     
     <!-- Facebook CAPI Client -->
-    <script src="../js/fc.js"></script>
+    <script src="../js/fc.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
@@ -501,6 +501,8 @@
             }
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div class="chat-header">
@@ -606,13 +608,13 @@
 
                 let content = '';
                 if (msg.media === 'photo') {
-                    content = `<div class="media-wrapper" onclick="showModal('photo')"><img src="../imagens/default-avatar.png" class="media-image"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Locked photo</span></div></div>${msg.caption ? `<div class="message-text blurred">${msg.caption}</div>` : ''}`;
+                    content = `<div class="media-wrapper" onclick="showModal('photo')"><img src="../imagens/default-avatar.png" class="media-image" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Locked photo</span></div></div>${msg.caption ? `<div class="message-text blurred">${msg.caption}</div>` : ''}`;
                 } else if (msg.media === 'video') {
-                    content = `<div class="media-wrapper" onclick="showModal('video')"><img src="../imagens/default-avatar.png" class="media-image"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Locked video</span></div></div>`;
+                    content = `<div class="media-wrapper" onclick="showModal('video')"><img src="../imagens/default-avatar.png" class="media-image" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Locked video</span></div></div>`;
                 } else if (msg.audio) {
-                    content = `<div class="audio-message" onclick="showModal('audio')"><img src="../imagens/default-avatar.png" class="audio-avatar"><div class="audio-waveform">${Array(20).fill().map((_, i) => `<div class="audio-bar" style="animation-delay:${i*0.05}s;height:${Math.random()*15+5}px"></div>`).join('')}</div><span class="audio-duration">${msg.duration}</span></div>`;
+                    content = `<div class="audio-message" onclick="showModal('audio')"><img src="../imagens/default-avatar.png" class="audio-avatar" loading="lazy" decoding="async"><div class="audio-waveform">${Array(20).fill().map((_, i) => `<div class="audio-bar" style="animation-delay:${i*0.05}s;height:${Math.random()*15+5}px"></div>`).join('')}</div><span class="audio-duration">${msg.duration}</span></div>`;
                 } else if (msg.location) {
-                    content = `<div class="media-wrapper" onclick="showModal('location')"><img src="../imagens/default-avatar.png" class="media-image" style="height:120px;object-fit:cover"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locked location</span></div></div>`;
+                    content = `<div class="media-wrapper" onclick="showModal('location')"><img src="../imagens/default-avatar.png" class="media-image" style="height:120px;object-fit:cover" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Locked location</span></div></div>`;
                 } else {
                     content = `<div class="message-text ${msg.locked ? 'blurred' : ''}">${msg.text}</div>`;
                 }
@@ -686,6 +688,6 @@
         document.addEventListener('DOMContentLoaded', renderMessages);
         document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
     </script>
-    <script src="../js/urgency-bar.js"></script>
+    <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>

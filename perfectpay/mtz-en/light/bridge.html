@@ -63,7 +63,7 @@
     <noscript><img height="1" width="1" style="display:none"
     src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"
     /></noscript>
-    <script src="../js/tracking-utils.js"></script>
+    <script src="../js/tracking-utils.js" defer></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script>
         if (!localStorage.getItem('funnelVisitorId')) {
@@ -99,6 +99,8 @@
             z-index: 1;
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div style="text-align:center;">
@@ -107,7 +109,7 @@
     </div>
     <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
     <script src="../js/google-ads-loader.js" async></script>
-    <script src="../js/fc.js"></script>
+    <script src="../js/fc.js" defer></script>
     <script>
     if (typeof FacebookCAPI !== 'undefined') {
         FacebookCAPI.init();
@@ -127,6 +129,6 @@
         }
     })();
     </script>
-    <script src="../js/urgency-bar.js"></script>
+    <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>

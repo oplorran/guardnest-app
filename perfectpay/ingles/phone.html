@@ -154,7 +154,7 @@
     </script>
 
     <!-- Facebook CAPI Client -->
-    <script src="js/fc.js"></script>
+    <script src="js/fc.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', async function() {
             if (typeof FacebookCAPI !== 'undefined') {
@@ -1812,6 +1812,8 @@
             font-weight: 600;
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div class="container">
@@ -2140,7 +2142,7 @@
         <div class="screen" id="screen2">
 
             <div class="profile-card">
-                <img src="imagens/default-avatar.png" alt="Profile" class="profile-avatar" id="profileAvatar">
+                <img src="imagens/default-avatar.png" alt="Profile" class="profile-avatar" id="profileAvatar" loading="lazy" decoding="async">
                 <div class="profile-name" id="profileName" style="display:none;"></div>
                 <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Business</span>
                 <div class="profile-number" id="profileNumber">+1 (555) 123-4567</div>
@@ -2219,7 +2221,7 @@
                     <div id="vslContainer" style="width:100%;margin-bottom:16px;border-radius:12px;overflow:hidden;"></div>
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
                         <div style="display:flex;align-items:center;gap:14px;">
-                            <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="">
+                            <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
                             <div class="bf-target-info">
                                 <div class="bf-target-name" id="bfTargetName"></div>
                                 <div class="bf-target-detail" id="bfTargetPhone"></div>
@@ -3465,6 +3467,6 @@
         });
     });
     </script>
-    <script src="js/urgency-bar.js"></script>
+    <script src="js/urgency-bar.js" defer></script>
 </body>
 </html>

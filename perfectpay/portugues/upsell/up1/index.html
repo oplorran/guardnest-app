@@ -52,7 +52,7 @@
     <!-- End Meta Pixel Code -->
     
     <!-- Facebook CAPI Client -->
-    <script src="../../js/fc.js"></script>
+    <script src="../../js/fc.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
@@ -350,6 +350,8 @@
             100% { opacity: 1; transform: translateY(0); }
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <!-- ========== LOADING OVERLAY ========== -->

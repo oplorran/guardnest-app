@@ -65,9 +65,9 @@
     /></noscript>
 
     <link rel="stylesheet" href="../css/global.css">
-    <script src="../js/tracking.js"></script>
+    <script src="../js/tracking.js" defer></script>
     <script src="../js/fc.js" defer></script>
-    <script src="../js/tracking-utils.js"></script>
+    <script src="../js/tracking-utils.js" defer></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script src="../js/funnel-tracking.js" defer></script>
 
@@ -590,6 +590,8 @@
             .feature-card-icon { width: 36px; height: 36px; font-size: 18px; margin-bottom: 6px; }
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div class="app-container">
@@ -652,55 +654,55 @@
         <div class="features-grid">
             <div class="feature-card locked fade-card" style="animation-delay:0.5s" onclick="showLocked('Telegram Spy', '📨')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(0,136,204,0.12);"><img src="../imagens/icon-telegram.png" alt="Telegram"></div>
+                <div class="feature-card-icon" style="background: rgba(0,136,204,0.12);"><img src="../imagens/icon-telegram.png" alt="Telegram" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Telegram</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.55s" onclick="showLocked('TikTok Spy', '🎵')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(254,44,85,0.12);"><img src="../imagens/icon-tiktok.png" alt="TikTok"></div>
+                <div class="feature-card-icon" style="background: rgba(254,44,85,0.12);"><img src="../imagens/icon-tiktok.png" alt="TikTok" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">TikTok</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.6s" onclick="showLocked('Twitter / X', '🐦')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(29,155,240,0.12);"><img src="../imagens/icon-twitter.png" alt="Twitter"></div>
+                <div class="feature-card-icon" style="background: rgba(29,155,240,0.12);"><img src="../imagens/icon-twitter.png" alt="Twitter" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Twitter / X</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.65s" onclick="showLocked('Snapchat Spy', '👻')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(255,252,0,0.1);"><img src="../imagens/icon-snapchat.png" alt="Snapchat"></div>
+                <div class="feature-card-icon" style="background: rgba(255,252,0,0.1);"><img src="../imagens/icon-snapchat.png" alt="Snapchat" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Snapchat</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.7s" onclick="showLocked('Messenger Spy', '💬')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(0,132,255,0.12);"><img src="../imagens/icon-messenger.png" alt="Messenger"></div>
+                <div class="feature-card-icon" style="background: rgba(0,132,255,0.12);"><img src="../imagens/icon-messenger.png" alt="Messenger" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Messenger</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.75s" onclick="showLocked('iMessage Spy', '🍎')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(52,199,89,0.12);"><img src="../imagens/icon-imessage.png" alt="iMessage"></div>
+                <div class="feature-card-icon" style="background: rgba(52,199,89,0.12);"><img src="../imagens/icon-imessage.png" alt="iMessage" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">iMessage</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.8s" onclick="showLocked('Remote Camera', '📷')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(255,59,48,0.12);"><img src="../imagens/icon-camera.png" alt="Camera"></div>
+                <div class="feature-card-icon" style="background: rgba(255,59,48,0.12);"><img src="../imagens/icon-camera.png" alt="Camera" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Camera</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.85s" onclick="showLocked('Remote Microphone', '🎙️')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(255,149,0,0.12);"><img src="../imagens/icon-microphone.png" alt="Microphone"></div>
+                <div class="feature-card-icon" style="background: rgba(255,149,0,0.12);"><img src="../imagens/icon-microphone.png" alt="Microphone" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Microphone</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.9s" onclick="showLocked('GPS Tracker', '📍')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="../imagens/icon-gps.png" alt="GPS"></div>
+                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="../imagens/icon-gps.png" alt="GPS" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">GPS Tracker</div>
             </div>
         </div>
@@ -822,6 +824,6 @@
         }
     });
     </script>
-    <script src="../js/urgency-bar.js"></script>
+    <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>

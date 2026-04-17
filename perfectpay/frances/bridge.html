@@ -67,7 +67,7 @@
     /></noscript>
     <!-- End Meta Pixel Code -->
     
-    <script src="js/tracking-utils.js"></script>
+    <script src="js/tracking-utils.js" defer></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script>
         // Visitor ID na primeira página (melhora external_id no CAPI)
@@ -92,6 +92,8 @@
             margin: 0;
         }
     </style>
+    <script src="js/sentry-init.js" defer></script>
+
 </head>
 <body>
     <div style="text-align:center;">
@@ -100,7 +102,7 @@
     </div>
     <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
     <script src="js/google-ads-loader.js" async></script>
-    <script src="js/fc.js"></script>
+    <script src="js/fc.js" defer></script>
     <script>
     if (typeof FacebookCAPI !== 'undefined') {
         FacebookCAPI.init();
@@ -120,6 +122,6 @@
         }
     })();
     </script>
-    <script src="js/urgency-bar.js"></script>
+    <script src="js/urgency-bar.js" defer></script>
 </body>
 </html>

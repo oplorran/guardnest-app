@@ -4,6 +4,9 @@
  * Must be registered AFTER all routes in server.js.
  */
 
+let Sentry = null;
+try { Sentry = require('@sentry/node'); } catch(e) { /* sentry optional */ }
+
 function errorHandler(err, req, res, next) {
     // CORS error
     if (err.message === 'CORS not allowed') {
@@ -20,6 +23,18 @@ function errorHandler(err, req, res, next) {
         ip: req.headers['x-forwarded-for']?.split(',')[0] || req.ip,
         timestamp: new Date().toISOString()
     };
+
+    // Send to Sentry if configured
+    if (Sentry && process.env.SENTRY_DSN) {
+        try {
+            Sentry.withScope(scope => {
+                scope.setTag('method', errorInfo.method);
+                scope.setTag('path', errorInfo.path);
+                scope.setExtra('ip', errorInfo.ip);
+                Sentry.captureException(err);
+            });
+        } catch(e) { /* never let sentry break the response */ }
+    }
 
     console.error(`❌ Unhandled error [${errorInfo.method} ${errorInfo.path}]:`, err.message);
     if (process.env.NODE_ENV !== 'production') {
