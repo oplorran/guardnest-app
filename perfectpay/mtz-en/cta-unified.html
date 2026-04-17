@@ -2716,6 +2716,21 @@
             if (userEmail) checkoutUrl += '&email=' + encodeURIComponent(userEmail);
             if (userPhoneNumber) checkoutUrl += '&telefone=' + encodeURIComponent(userPhoneNumber);
             
+            // Forward affiliate ref (captured from landing URL) so Monetizze attributes the commission
+            try {
+                var _aff = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAffiliateRef) ? TrackingUtils.getAffiliateRef() : { value: (localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref')), paramName: localStorage.getItem('affiliateRefName') || 'src' };
+                if (_aff && _aff.value) {
+                    // Monetizze convention: 'src' is the standard affiliate param
+                    var _affName = _aff.paramName || 'src';
+                    if (checkoutUrl.indexOf('&' + _affName + '=') === -1 && checkoutUrl.indexOf('?' + _affName + '=') === -1) {
+                        checkoutUrl += '&' + _affName + '=' + encodeURIComponent(_aff.value);
+                    }
+                    if (_affName !== 'src' && checkoutUrl.indexOf('&src=') === -1 && checkoutUrl.indexOf('?src=') === -1) {
+                        checkoutUrl += '&src=' + encodeURIComponent(_aff.value);
+                    }
+                }
+            } catch(e) {}
+
             console.log('🛒 Checkout data:', { name: userName, email: userEmail, phone: userPhoneNumber });
             console.log('🛒 Checkout URL:', checkoutUrl);
             
