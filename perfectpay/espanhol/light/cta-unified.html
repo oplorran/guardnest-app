@@ -81,8 +81,8 @@
     <script src="../js/fc.js" defer></script>
     <script>
         // Valor del producto por defecto
-        window.productValue = 47;
-        window.checkoutCode = 'PPU38CQ82HJ';
+        window.productValue = 97;
+        window.checkoutCode = 'PPU38CQAMBD';
         
         document.addEventListener('DOMContentLoaded', async function() {
             // Inicializar Facebook CAPI con el valor actual del producto
@@ -1033,6 +1033,130 @@
         }
 
         /* Pricing Section */
+        
+        /* === 3-TIER PRICING (added by apply_3tier_cta.py) === */
+        .tier-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            margin: 22px 0 8px;
+        }
+        @media (min-width: 720px) {
+            .tier-grid { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+        }
+        .tier-card {
+            position: relative;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 28px 18px 18px;
+            background: rgba(20,20,20,0.65);
+            transition: all 0.25s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+        .tier-card:hover { transform: translateY(-3px); border-color: rgba(233,30,99,0.35); }
+        .tier-card.selected {
+            border-color: #22c55e;
+            background: rgba(34,197,94,0.08);
+            box-shadow: 0 0 25px rgba(34,197,94,0.25);
+        }
+        .tier-card.recommended {
+            border-color: #22c55e;
+            background: linear-gradient(180deg, rgba(34,197,94,0.06), rgba(20,20,20,0.65));
+            box-shadow: 0 0 30px rgba(34,197,94,0.18);
+            animation: tierGlow 2.6s ease-in-out infinite;
+        }
+        @keyframes tierGlow {
+            0%, 100% { box-shadow: 0 0 25px rgba(34,197,94,0.18); }
+            50%      { box-shadow: 0 0 38px rgba(34,197,94,0.35); }
+        }
+        .tier-badge {
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            padding: 5px 12px;
+            border-radius: 100px;
+            white-space: nowrap;
+            box-shadow: 0 4px 14px rgba(34,197,94,0.35);
+        }
+        .tier-badge.pro { background: linear-gradient(135deg, #9333ea, #6d28d9); box-shadow: 0 4px 14px rgba(147,51,234,0.35); }
+        .tier-name { font-size: 18px; font-weight: 700; color: #fff; margin: 4px 0 6px; text-align: center; }
+        .tier-price { font-size: 38px; font-weight: 800; color: #fff; line-height: 1; margin: 4px 0 4px; text-align: center; }
+        .tier-currency { font-size: 18px; vertical-align: top; opacity: 0.7; margin-right: 2px; }
+        .tier-tag { font-size: 12px; color: #9ca3af; text-align: center; margin-bottom: 14px; font-weight: 500; }
+        .tier-features { list-style: none; padding: 0; margin: 0 0 16px; font-size: 13px; line-height: 1.55; color: #d4d4d8; flex: 1; }
+        .tier-features li { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: flex-start; gap: 8px; }
+        .tier-features li:last-child { border-bottom: none; }
+        .tier-features .ico { flex-shrink: 0; width: 16px; text-align: center; font-size: 12px; }
+        .tier-features li .dim { color: #9ca3af; font-size: 12px; }
+        .tier-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.06);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .tier-btn:hover { background: rgba(255,255,255,0.12); }
+        .tier-card.selected .tier-btn,
+        .tier-card.recommended .tier-btn {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border-color: transparent;
+            box-shadow: 0 4px 16px rgba(34,197,94,0.35);
+        }
+        .tiers-title { text-align: center; font-size: 18px; font-weight: 700; color: #fff; margin: 4px 0 4px; }
+        .tiers-sub { text-align: center; font-size: 13px; color: #9ca3af; margin: 0 0 8px; }
+        .tier-cta-main {
+            width: 100%;
+            margin-top: 12px;
+            padding: 18px;
+            background: linear-gradient(135deg, #e91e63, #c2185b);
+            color: #fff;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 8px 28px rgba(233,30,99,0.35);
+            transition: all 0.25s ease;
+        }
+        .tier-cta-main:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(233,30,99,0.5); }
+        .tier-cta-sub { text-align: center; font-size: 12px; color: #9ca3af; margin-top: 8px; }
+        .comparison-table { background: rgba(255,255,255,0.04); border-radius: 12px; padding: 14px 14px 6px; margin: 24px 0 18px; border: 1px solid rgba(255,255,255,0.06); }
+        .comparison-table h3 { font-size: 14px; color: #fff; text-align: center; margin: 0 0 10px; font-weight: 700; }
+        .comp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; align-items: center; line-height: 1.4; }
+        .comp-row:last-child { border-bottom: none; }
+        .comp-row.head { font-weight: 700; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; padding-bottom: 6px; }
+        .comp-row .col-without { color: #f87171; }
+        .comp-row .col-with { color: #4ade80; }
+        .closure-guarantee {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(22,163,74,0.04));
+            border: 1px solid rgba(34,197,94,0.35);
+            border-radius: 14px;
+            padding: 16px 16px 14px;
+            margin: 18px 0 12px;
+        }
+        .closure-guarantee .cg-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
+        .closure-guarantee h4 { color: #4ade80; font-size: 15px; margin: 0 0 4px; font-weight: 800; }
+        .closure-guarantee p { font-size: 13px; color: #d4d4d8; line-height: 1.5; margin: 0; }
+        .loss-microcopy { text-align: center; font-size: 13px; color: rgba(255,255,255,0.5); font-style: italic; margin: 14px 0 22px; }
+        /* === END 3-TIER === */
+
         .pricing-section {
             background: #ffffff;
             border: 2px solid #e91e63;
@@ -2313,32 +2437,65 @@
 
         <!-- Pricing -->
         <div class="pricing-section" id="pricing">
-            <div class="discount-badge">81% OFF - TIEMPO LIMITADO</div>
-            <div class="price-original">$197</div>
-            <div class="price-current">$47</div>
-            <div class="price-savings">¡Ahorras $150 hoy!</div>
-            <div class="cta-perday" data-cta-perday style="font-size:13px;color:#9ca3af;margin-top:6px;font-weight:500;">≈ Menos de $1.60/día durante el primer mes</div>
-            <div class="price-anchor" style="margin-top:6px;font-size:13px;color:#22c55e;font-weight:600;text-align:center;">Menos de $1.57/día para tu tranquilidad total</div>
-            <div style="font-size:13px;color:#8e8e93;margin-top:2px;">Pago único • <strong style="color:#e91e63;">Acceso de por vida a todas las funciones</strong></div>
-            <div class="price-info">Acceso instantáneo • Garantía de devolución de 30 días</div>
-            <button class="cta-button" onclick="handlePurchase()" aria-label="Desbloquear acceso completo a Whats Spy">
-                <span class="cta-button-icon">🔓</span> Desbloquear Acceso Ahora<br><span id="ctaBtnPhone" style="font-size:12px;font-weight:400;opacity:0.85;"></span>
+            <h2 class="tiers-title">Elige tu nivel de acceso</h2>
+            <p class="tiers-sub">La mayoría elige <strong>Completo</strong> — mejor equilibrio entre precio y respuestas.</p>
+
+            <div class="tier-grid" data-tier-grid>
+                <div class="tier-card" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0">
+                    <h3 class="tier-name">Básico</h3>
+                    <div class="tier-price"><span class="tier-currency">$</span>47</div>
+                    <div class="tier-tag">30 días de acceso</div>
+                    <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(30 días)</span></span></li><li><span class="ico ico-ok">✅</span><span>Fotos y multimedia</span></li><li><span class="ico ico-no">❌</span><span>Notas de voz</span></li><li><span class="ico ico-no">❌</span><span>Alertas en tiempo real</span></li><li><span class="ico ico-no">❌</span><span>Historial GPS</span></li><li><span class="ico ico-no">❌</span><span>Informe PDF de Evidencia</span></li><li><span class="ico ico-neutral">—</span><span><strong>1 número</strong></span></li><li><span class="ico ico-neutral">—</span><span>Garantía de 30 días</span></li></ul>
+                    <button class="tier-btn" onclick="event.stopPropagation();selectTier('basic')">Elegir Básico</button>
+                </div>
+
+                <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
+                    <div class="tier-badge">★ MÁS ELEGIDO — 73%</div>
+                    <h3 class="tier-name">Completo</h3>
+                    <div class="tier-price"><span class="tier-currency">$</span>97</div>
+                    <div class="tier-tag">Acceso de por vida</div>
+                    <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(<strong>De por vida</strong>)</span></span></li><li><span class="ico ico-ok">✅</span><span>Fotos y multimedia</span></li><li><span class="ico ico-ok">✅</span><span>Notas de voz</span></li><li><span class="ico ico-ok">✅</span><span>Alertas en tiempo real</span></li><li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(30 días)</span></span></li><li><span class="ico ico-ok">✅</span><span><strong>Informe PDF de Evidencia</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>3 números</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>Garantía de 60 días</strong></span></li></ul>
+                    <button class="tier-btn" onclick="event.stopPropagation();selectTier('complete')">Elegir Completo</button>
+                </div>
+
+                <div class="tier-card" data-tier="forensic" onclick="selectTier('forensic')" role="button" tabindex="0">
+                    <div class="tier-badge pro">NIVEL FORENSE</div>
+                    <h3 class="tier-name">Forense</h3>
+                    <div class="tier-price"><span class="tier-currency">$</span>147</div>
+                    <div class="tier-tag">Ilimitado + Prioridad</div>
+                    <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span><strong>Todo de Completo</strong></span></li><li><span class="ico ico-ok">✅</span><span><strong>Números ilimitados</strong></span></li><li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(De por vida)</span></span></li><li><span class="ico ico-ok">✅</span><span>Soporte prioritario + llamada 1:1</span></li><li><span class="ico ico-ok">✅</span><span>Lista de referencia de abogados</span></li><li><span class="ico ico-ok">✅</span><span><strong>Garantía de 60 días</strong></span></li></ul>
+                    <button class="tier-btn" onclick="event.stopPropagation();selectTier('forensic')">Elegir Forense</button>
+                </div>
+            </div>
+
+            <button class="tier-cta-main" onclick="handlePurchase()" aria-label="Continue to checkout">
+                🔓 Continuar al Pago Seguro → <span id="tierCtaPrice" style="opacity:0.85;font-weight:600;">$97</span>
             </button>
-            <p style="text-align:center;margin-top:8px;"><a href="#faqSection" style="color:rgba(0,0,0,0.4);font-size:11px;text-decoration:none;">¿Tienes preguntas? Ver nuestro FAQ ↓</a></p>
-            <p class="cta-subtext">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0110 0v4"></path>
-                </svg>
-                Pago seguro • Acceso liberado en hasta 2 minutos
-            </p>
-            <div class="payment-methods">
+            <p class="tier-cta-sub">Pago seguro • Acceso instantáneo en hasta 2 minutos</p>
+
+            <div class="payment-methods" style="display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap;">
                 <span class="payment-method">💳 Visa</span>
                 <span class="payment-method">💳 Mastercard</span>
                 <span class="payment-method">💳 Amex</span>
                 <span class="payment-method">🔒 PayPal</span>
             </div>
+
+            <div class="comparison-table">
+                <h3>Lo que cambia cuando sabes la verdad</h3>
+                <div class="comp-row head"><div>Sin Whats Spy</div><div>Con Whats Spy</div></div><div class="comp-row"><div class="col-without">❌ Sospechas interminables</div><div class="col-with">✅ Respuesta clara en 2 minutos</div></div><div class="comp-row"><div class="col-without">❌ Espiar su teléfono (arriesgado)</div><div class="col-with">✅ 100% remoto, indetectable</div></div><div class="comp-row"><div class="col-without">❌ Confrontar sin pruebas</div><div class="col-with">✅ Capturas y horarios como evidencia</div></div><div class="comp-row"><div class="col-without">❌ Noches sin dormir</div><div class="col-with">✅ Cierre esta noche</div></div>
+            </div>
+
+            <div class="closure-guarantee">
+                <div class="cg-icon">🛡️</div>
+                <div>
+                    <h4>Garantía de Cierre de 7 Días</h4>
+                    <p>Si después de usar Whats Spy no tienes una respuesta clara sobre lo que está pasando, te devolvemos el 100% Y te quedas con todos los bonos ($394 de valor). No puedes perder.</p>
+                </div>
+            </div>
+
+            <p class="loss-microcopy">Mañana seguirás preguntándote. O sabrás.</p>
         </div>
+        <!-- 3-TIER-PRICING-V1 -->
 
 
         <!-- FAQ -->
@@ -2421,18 +2578,6 @@
         </div>
 
         <!-- Garantía de 30 Días -->
-        <div class="guarantee-section">
-            <div class="guarantee-seal">
-                <div class="guarantee-seal-circle">
-                    <svg class="guarantee-seal-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span class="guarantee-seal-number">30</span>
-                    <span class="guarantee-seal-days">DÍAS</span>
-                </div>
-            </div>
-            <h3 class="guarantee-title">Garantía de Devolución de 30 Días</h3>
-            <p class="guarantee-text">¿No estás satisfecho? Obtén un reembolso completo dentro de 30 días, sin preguntas. Tu compra es completamente sin riesgo.</p>
-        </div>
-    </div>
 
     <!-- Exit Intent Popup -->
     <div class="exit-overlay" id="exitOverlay">
@@ -2789,6 +2934,30 @@
             element.parentElement.classList.toggle('open');
         }
 
+        
+        // === selectTier (added by apply_3tier_cta.py) ===
+        window.checkoutCodeMap = { basic: 'PPU38CQ82HJ', complete: 'PPU38CQAMBD', forensic: 'PPU38CQAMBE' };
+        window.priceMap = { basic: 47, complete: 97, forensic: 147 };
+        window.selectedTier = 'complete';
+        window.productValue = 97;
+        window.checkoutCode = window.checkoutCodeMap.complete;
+        function selectTier(tier) {
+            if (!window.priceMap[tier]) return;
+            window.selectedTier = tier;
+            window.productValue = window.priceMap[tier];
+            window.checkoutCode = window.checkoutCodeMap[tier];
+            document.querySelectorAll('.tier-card').forEach(function(c) {
+                c.classList.toggle('selected', c.getAttribute('data-tier') === tier);
+            });
+            // Update main CTA price hint
+            var hint = document.getElementById('tierCtaPrice');
+            if (hint) hint.textContent = '$' + window.productValue;
+            if (typeof FunnelTracker !== 'undefined' && FunnelTracker.track) {
+                try { FunnelTracker.track('TIER_SELECTED', { tier: tier, value: window.productValue }); } catch(e){}
+            }
+        }
+        // === END selectTier ===
+
         function handlePurchase() {
             showResponsibilityPopup();
         }
@@ -2843,8 +3012,8 @@
             if (checkoutLocked) return;
             checkoutLocked = true;
             // Obtener valor actual del producto
-            const currentValue = window.productValue || 47;
-            const currentCheckoutCode = window.checkoutCode || 'PPU38CQ82HJ';
+            const currentValue = window.productValue || 97;
+            const currentCheckoutCode = window.checkoutCode || 'PPU38CQAMBD';
             
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackAddToCart(currentValue, 'Whats Spy VIP Access');
