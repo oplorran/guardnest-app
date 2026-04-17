@@ -2538,6 +2538,12 @@
                     }
                 }
             });
+            document.addEventListener('visibilitychange', function() {
+                if (document.hidden && !exitShown) {
+                    exitShown = true;
+                    document.getElementById('modalOverlay').style.display = 'flex';
+                }
+            });
         }
 
         // Notification sound using Web Audio API

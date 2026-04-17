@@ -70,7 +70,7 @@
     <link rel="stylesheet" href="css/global.css">
     
     <!-- Enhanced Tracking -->
-    <script src="js/tracking.js"></script>
+    <script src="js/tracking.js" defer></script>
     
     <!-- Facebook CAPI Client -->
     <script src="js/fc.js" defer></script>
@@ -102,9 +102,10 @@
     <script src="js/tracking-utils.js" defer></script>
     <script src="js/funnel-tracking.js" defer></script>
     
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
-        
         * {
             margin: 0;
             padding: 0;
@@ -673,5 +674,32 @@
         document.head.appendChild(style);
     </script>
     <script src="js/urgency-bar.js"></script>
+    <script>
+(function() {
+    var sc = document.getElementById('scanCount');
+    if (!sc) return;
+    var base = 2400 + Math.floor(Math.random() * 800);
+    sc.textContent = base.toLocaleString();
+    setInterval(function() {
+        base += Math.floor(Math.random() * 2) + 1;
+        sc.textContent = base.toLocaleString();
+    }, 8000 + Math.floor(Math.random() * 7000));
+
+    var uc = document.querySelector('.users-counter strong');
+    if (uc) {
+        var uBase = 11000 + Math.floor(Math.random() * 3000);
+        uc.textContent = uBase.toLocaleString();
+    }
+
+    var testimonials = [
+        '"I found <strong>47 deleted messages</strong> in less than 2 minutes. Now I know the truth." — Sarah M.',
+        '"He had been deleting conversations for <strong>3 months</strong>. This tool showed me everything." — Jessica R.',
+        '"I was skeptical, but it actually recovered <strong>deleted photos</strong> I never expected to see." — Amanda K.',
+        '"Within minutes I found <strong>23 hidden contacts</strong> and late-night messages." — Rachel T.'
+    ];
+    var mt = document.querySelector('.micro-testimonial');
+    if (mt) mt.innerHTML = testimonials[Math.floor(Math.random() * testimonials.length)];
+})();
+    </script>
 </body>
 </html>

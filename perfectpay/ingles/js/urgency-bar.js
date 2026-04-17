@@ -12,7 +12,7 @@
     expiresAt = parseInt(expiresAt);
 
     var remaining = expiresAt - Date.now();
-    if (remaining <= 0) return;
+    var isExpired = remaining <= 0;
 
     var slots = parseInt(localStorage.getItem(SLOTS_KEY)) || 3;
 
@@ -77,8 +77,17 @@
         if (mins < 5) timerEl.classList.add('ub-urgent');
         else timerEl.classList.remove('ub-urgent');
 
-        if (rem > 0) setTimeout(tick, 1000);
-        else timerEl.textContent = t.lost;
+        if (rem > 0) {
+            setTimeout(tick, 1000);
+        } else {
+            timerEl.textContent = t.lost;
+            var dot = bar.querySelector('.ub-dot');
+            if (dot) { dot.style.background = '#ef4444'; }
+            var label = bar.querySelector('.ub-label');
+            if (label) { label.style.color = '#ef4444'; label.textContent = t.lost; }
+            bar.style.background = 'linear-gradient(135deg,#1a0a0a 0%,#2a1010 100%)';
+            bar.style.borderBottom = '1px solid rgba(239,68,68,0.4)';
+        }
     }
     tick();
 })();

@@ -1959,6 +1959,7 @@
             <button class="cta-button" onclick="handlePurchase()" aria-label="Desbloquear acceso completo a Whats Spy">
                 <span class="cta-button-icon">🔓</span> Desbloquear Acceso Ahora<br><span id="ctaBtnPhone" style="font-size:12px;font-weight:400;opacity:0.85;"></span>
             </button>
+            <p style="text-align:center;margin-top:8px;"><a href="#faqSection" style="color:rgba(255,255,255,0.4);font-size:11px;text-decoration:none;">¿Tienes preguntas? Ver nuestro FAQ ↓</a></p>
             <p class="cta-subtext">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -2044,7 +2045,7 @@
         </div>
 
         <!-- FAQ -->
-        <div class="faq-section">
+        <div class="faq-section" id="faqSection">
             <h2 class="section-title">Preguntas Frecuentes</h2>
             
             <div class="faq-item">
@@ -2366,15 +2367,18 @@
 
         // Random stats
         // Live viewers counter
-        function updateLiveViewers() {
-            const el = document.getElementById('liveViewers');
+        (function() {
+            var el = document.getElementById('liveViewers');
             if (!el) return;
-            const current = parseInt(el.textContent);
-            const change = Math.floor(Math.random() * 5) - 2;
-            const newValue = Math.max(49, Math.min(124, current + change));
-            el.textContent = newValue;
-        }
-        setInterval(updateLiveViewers, 3000);
+            var count = 55 + Math.floor(Math.random() * 25);
+            el.textContent = count;
+            setInterval(function() {
+                count += Math.floor(Math.random() * 6) - 2;
+                if (count < 45) count = 45 + Math.floor(Math.random() * 5);
+                if (count > 95) count = 95 - Math.floor(Math.random() * 5);
+                el.textContent = count;
+            }, 3000 + Math.floor(Math.random() * 2000));
+        })();
 
         // Slots countdown
         let slots = 3;
@@ -2624,12 +2628,26 @@
                 localStorage.setItem('accessExpiresAt', String(expiresAt));
             }
             expiresAt = parseInt(expiresAt);
+            var expiredShown = false;
             setInterval(function() {
                 var rem = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
                 var m = Math.floor(rem / 60);
                 var s = rem % 60;
                 timerEl.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
                 if (rem < 300) timerEl.style.animation = 'pulse-dot 1s infinite';
+                if (rem === 0 && !expiredShown) {
+                    expiredShown = true;
+                    var ov = document.createElement('div');
+                    ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;';
+                    ov.innerHTML = '<div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid rgba(239,68,68,0.3);border-radius:20px;padding:32px 24px;max-width:380px;width:100%;text-align:center;">' +
+                        '<div style="font-size:48px;margin-bottom:12px;">⚠️</div>' +
+                        '<h2 style="color:#ef4444;font-size:20px;font-weight:800;margin:0 0 8px;">Tiempo Expirado</h2>' +
+                        '<p style="color:rgba(255,255,255,0.7);font-size:13px;line-height:1.5;margin:0 0 16px;">Los datos recuperados se están re-encriptando. Tienes <strong style="color:#fff;">60 segundos</strong> para asegurar tu acceso antes de que toda la evidencia se pierda permanentemente.</p>' +
+                        '<a href="javascript:void(0)" onclick="var b=document.querySelector(\'.btn-mega\')||document.querySelector(\'.cta-button\');if(b)b.click();this.parentElement.parentElement.remove();" style="display:block;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-size:16px;font-weight:700;padding:14px 24px;border-radius:12px;text-decoration:none;margin-bottom:10px;">Desbloquear Acceso Completo Ahora</a>' +
+                        '<p style="color:rgba(255,255,255,0.4);font-size:11px;margin:0;">🔒 Garantía de 30 días</p>' +
+                        '</div>';
+                    document.body.appendChild(ov);
+                }
             }, 1000);
         })();
 
