@@ -1047,6 +1047,14 @@
         .comp-row.head { font-weight: 700; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; padding-bottom: 6px; }
         .comp-row .col-without { color: #f87171; }
         .comp-row .col-with { color: #4ade80; }
+        
+        /* === Double Guarantee layout (added by apply_dual_guarantee_and_visceral.py) === */
+        .closure-guarantee.dual { align-items: flex-start; }
+        .dg-row { margin: 8px 0; padding: 10px 12px; background: rgba(34,197,94,0.05); border-left: 3px solid #22c55e; border-radius: 6px; font-size: 13px; line-height: 1.5; color: #d1fae5; }
+        .dg-row strong { display: block; color: #4ade80; font-size: 13px; margin-bottom: 4px; }
+        .dg-foot { margin: 10px 0 0; font-size: 11px; color: #9ca3af; font-style: italic; }
+        /* === END Double Guarantee === */
+
         .closure-guarantee {
             display: flex;
             gap: 14px;
@@ -2393,14 +2401,16 @@
 
             <div class="comparison-table">
                 <h3>Ce qui change quand vous savez la vérité</h3>
-                <div class="comp-row head"><div>Sans Whats Spy</div><div>Avec Whats Spy</div></div><div class="comp-row"><div class="col-without">❌ Soupçons sans fin</div><div class="col-with">✅ Réponse claire en 2 minutes</div></div><div class="comp-row"><div class="col-without">❌ Espionner son téléphone (risqué)</div><div class="col-with">✅ 100% à distance, indétectable</div></div><div class="comp-row"><div class="col-without">❌ Confronter sans preuve</div><div class="col-with">✅ Captures et horodatages comme preuve</div></div><div class="comp-row"><div class="col-without">❌ Nuits sans sommeil</div><div class="col-with">✅ Sérénité ce soir</div></div>
+                <div class="comp-row head"><div>Sans Whats Spy</div><div>Avec Whats Spy</div></div><div class="comp-row"><div class="col-without">❌ Nuits sans sommeil les yeux ouverts</div><div class="col-with">✅ Réponse claire en 2 minutes</div></div><div class="comp-row"><div class="col-without">❌ Fouiller son téléphone (il vous voit)</div><div class="col-with">✅ 100% à distance — il ne le sait jamais</div></div><div class="comp-row"><div class="col-without">❌ Se disputer sans preuve, paraître parano</div><div class="col-with">✅ Captures + horodatages comme preuves</div></div><div class="comp-row"><div class="col-without">❌ Continuer à douter demain</div><div class="col-with">✅ Mettre fin ce soir — pour de bon</div></div>
             </div>
 
-            <div class="closure-guarantee">
+            <div class="closure-guarantee dual">
                 <div class="cg-icon">🛡️</div>
                 <div>
-                    <h4>Garantie de Réponse de 7 Jours</h4>
-                    <p>Si après avoir utilisé Whats Spy vous n'avez pas de réponse claire sur ce qui se passe, nous remboursons 100% ET vous gardez tous les bonus (394$ de valeur). Vous ne pouvez pas perdre.</p>
+                    <h4>Double Garantie</h4>
+                    <div class="dg-row"><strong>1. Garantie de Résultat — 7 jours</strong>Si après 7 jours vous n'avez pas de réponse claire sur ce qui se passe, nous remboursons 100% ET vous gardez tous les bonus (valeur de 394 $).</div>
+                    <div class="dg-row"><strong>2. Garantie de Satisfaction — 30/60 jours</strong>Même après 7 jours, changez d'avis pour n'importe quelle raison et nous remboursons 100%.</div>
+                    <p class="dg-foot">* 30 jours pour Basique, 60 jours pour Complet et Forensique.</p>
                 </div>
             </div>
 
