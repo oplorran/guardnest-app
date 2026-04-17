@@ -1820,7 +1820,7 @@
         <!-- Screen 1: Landing -->
         <div class="screen active" id="screen1">
             <div class="phone-section">
-                <h3>Enter the phone number to spy</h3>
+                <h3>Enter the number to analyze</h3>
                 
                 <div class="phone-input-wrapper">
                     <select class="country-select" id="countryCode">
@@ -2062,7 +2062,7 @@
                         <circle cx="11" cy="11" r="8"/>
                         <path d="M21 21l-4.35-4.35"/>
                     </svg>
-                    Start Spying
+                    Start Scan
                 </button>
             </div>
 
@@ -2178,7 +2178,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px; margin-right: 8px;">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
-                Start Monitoring
+                Start Analysis
             </button>
             <button class="back-btn" onclick="goBack()">Change Number</button>
         </div>
@@ -2306,7 +2306,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/>
                             </svg>
-                            <span>SMS INTERCEPTED</span>
+                            <span>BACKUP RECOVERED</span>
                         </div>
                         <div class="sms-code" id="smsCode">██-███</div>
                     </div>
@@ -2318,7 +2318,7 @@
                                 <line x1="10" y1="11" x2="10" y2="17"/>
                                 <line x1="14" y1="11" x2="14" y2="17"/>
                             </svg>
-                            <span>DELETED DATA FOUND!</span>
+                            <span>HIDDEN DATA DETECTED</span>
                         </div>
                         <div class="backup-stats">
                             <div class="backup-stat">
@@ -3208,12 +3208,14 @@
                 { text: 'restore --include-deleted --all', type: 'command', delay: 250 },
                 { text: '[OK] Restoring msgstore.db.crypt15: ' + (400 + Math.floor(Math.random() * 500)).toFixed(1) + ' MB', type: 'success', delay: 180 },
                 { text: 'recover --deleted --deep', type: 'command', delay: 300 },
-                { text: '[ALERT] ' + deletedMsgs + ' DELETED MESSAGES FOUND!', type: 'error', delay: 200 },
-                { text: '[ALERT] ' + deletedMedia + ' DELETED MEDIA FOUND!', type: 'error', delay: 180 },
-                { text: 'analyze --suspicious', type: 'command', delay: 250 },
+                { text: '[ALERT] ' + deletedMsgs + ' deleted messages recovered from backup', type: 'error', delay: 200 },
+                { text: '[ALERT] ' + deletedMedia + ' hidden media files detected', type: 'error', delay: 180 },
+                { text: 'analyze --suspicious --timeline', type: 'command', delay: 250 },
                 { text: '[WARN] Suspicious activity detected!', type: 'warning', delay: 180 },
-                { text: '[ALERT] Late night conversations: 23 found', type: 'error', delay: 150 },
-                { text: '[ALERT] Hidden contacts: 3 found', type: 'error', delay: 150 },
+                { text: '[ALERT] Activity detected between 1:00 AM - 4:00 AM', type: 'error', delay: 150 },
+                { text: '[ALERT] ' + lateNightCount + ' late night conversations found', type: 'error', delay: 150 },
+                { text: '[ALERT] ' + hiddenContacts + ' contacts saved under suspicious names', type: 'error', delay: 150 },
+                { text: '[ALERT] Deleted media: ' + deletedMedia + ' photos/videos erased', type: 'error', delay: 130 },
                 { text: 'export --dashboard', type: 'command', delay: 200 },
                 { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' messages ready', type: 'success', delay: 120 },
                 { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' media files ready', type: 'success', delay: 120 },
@@ -3307,7 +3309,7 @@
                     animateCounter('deletedCountFinal', deletedMsgs);
                     animateCounter('mediaCount', 150 + Math.floor(Math.random() * 120));
                     animateCounter('contactCount', 90 + Math.floor(Math.random() * 60));
-                    animateCounter('suspiciousGridCount', 8 + Math.floor(Math.random() * 8));
+                    animateCounter('suspiciousGridCount', suspiciousCount);
                     animateCounter('locationCount', 4 + Math.floor(Math.random() * 6));
                 }
 

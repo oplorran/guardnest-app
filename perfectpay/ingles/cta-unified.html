@@ -1752,6 +1752,35 @@
             <div class="osint-grid" id="osintGrid"></div>
         </div>
 
+        <!-- Main Title -->
+        <h1 style="text-align:center;font-size:22px;font-weight:800;color:#fff;margin:0 0 16px 0;line-height:1.3;letter-spacing:-0.3px;">Your Full Report Is Ready</h1>
+
+        <!-- Dynamic Stats from Scan -->
+        <div id="scanSummary" style="display:flex;justify-content:center;gap:16px;margin:0 0 16px 0;flex-wrap:wrap;">
+            <div style="background:rgba(233,30,99,0.1);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:8px 14px;text-align:center;">
+                <div style="font-size:20px;font-weight:800;color:#e91e63;" id="ctaDeletedMsgs">--</div>
+                <div style="font-size:10px;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;">Deleted msgs</div>
+            </div>
+            <div style="background:rgba(255,152,0,0.1);border:1px solid rgba(255,152,0,0.2);border-radius:10px;padding:8px 14px;text-align:center;">
+                <div style="font-size:20px;font-weight:800;color:#ff9800;" id="ctaSuspicious">--</div>
+                <div style="font-size:10px;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;">Suspicious</div>
+            </div>
+            <div style="background:rgba(244,67,54,0.1);border:1px solid rgba(244,67,54,0.2);border-radius:10px;padding:8px 14px;text-align:center;">
+                <div style="font-size:20px;font-weight:800;color:#f44336;" id="ctaLateNight">--</div>
+                <div style="font-size:10px;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;">Late night</div>
+            </div>
+        </div>
+        <script>
+        (function() {
+            var dm = localStorage.getItem('deletedMsgs');
+            var sc = localStorage.getItem('suspiciousCount');
+            var ln = localStorage.getItem('lateNightCount');
+            if (dm) document.getElementById('ctaDeletedMsgs').textContent = dm;
+            if (sc) document.getElementById('ctaSuspicious').textContent = sc;
+            if (ln) document.getElementById('ctaLateNight').textContent = ln;
+        })();
+        </script>
+
         <!-- Success Badge -->
         <div class="success-badge">
             <div class="badge-title">Scan Complete — Red Flags Found</div>
@@ -1775,17 +1804,36 @@
             <div class="suspicion-details">
                 <div class="suspicion-item">
                     <span class="suspicion-item-label">🕐 Messages erased between 12–5 AM</span>
-                    <span class="suspicion-item-value high">34%</span>
+                    <span class="suspicion-item-value high" id="riskLateNight">34%</span>
                 </div>
                 <div class="suspicion-item">
                     <span class="suspicion-item-label">👻 Chats with unsaved numbers</span>
-                    <span class="suspicion-item-value high">28%</span>
+                    <span class="suspicion-item-value high" id="riskHidden">28%</span>
                 </div>
                 <div class="suspicion-item">
                     <span class="suspicion-item-label">🗑️ Media opened once, then erased</span>
-                    <span class="suspicion-item-value high">25%</span>
+                    <span class="suspicion-item-value high" id="riskMedia">25%</span>
                 </div>
             </div>
+            <script>
+            (function() {
+                var ln = parseInt(localStorage.getItem('lateNightCount')) || 0;
+                var hc = parseInt(localStorage.getItem('hiddenContacts')) || 0;
+                var dm = parseInt(localStorage.getItem('deletedMedia')) || 0;
+                var total = ln + hc + dm;
+                if (total > 0) {
+                    var p1 = Math.round((ln / total) * 87);
+                    var p2 = Math.round((hc / total) * 87);
+                    var p3 = 87 - p1 - p2;
+                    var e1 = document.getElementById('riskLateNight');
+                    var e2 = document.getElementById('riskHidden');
+                    var e3 = document.getElementById('riskMedia');
+                    if (e1) e1.textContent = Math.max(p1, 8) + '%';
+                    if (e2) e2.textContent = Math.max(p2, 8) + '%';
+                    if (e3) e3.textContent = Math.max(p3, 8) + '%';
+                }
+            })();
+            </script>
         </div>
 
         <!-- Frequent Contact (dynamically set based on gender) -->
@@ -1796,7 +1844,7 @@
             <div class="frequent-contact-info">
                 <div class="frequent-contact-label">⚠️ FLAGGED — HIGHEST ACTIVITY</div>
                 <div class="frequent-contact-name" id="frequentContactName"><span class="hidden">J***</span><span class="hidden">S***</span></div>
-                <div class="frequent-contact-stats"><span id="ctaTotalMsgs">1,062</span> messages this month • <strong><span id="ctaDeletedMsgs">317</span> DELETED</strong></div>
+                <div class="frequent-contact-stats"><span id="ctaTotalMsgs">1,062</span> messages this month • <strong><span id="ctaDeletedMsgsInline">317</span> DELETED</strong></div>
             </div>
             <div class="frequent-contact-badge">
                 <span>🔒</span>
@@ -2051,8 +2099,8 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Instagram Spy</h4>
-                    <p>Access DMs, stories viewed & secret followers</p>
+                    <h4>Instagram Activity Monitor</h4>
+                    <p>Track profile interactions, story views & new followers</p>
                 </div>
             </div>
             <div class="bonus-item">
@@ -2062,8 +2110,8 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>TikTok Spy</h4>
-                    <p>See private videos, likes & message history</p>
+                    <h4>TikTok Activity Monitor</h4>
+                    <p>Track liked videos, interactions & browsing patterns</p>
                 </div>
             </div>
             <div class="bonus-item">
@@ -2073,8 +2121,8 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Snapchat Spy</h4>
-                    <p>Recover deleted snaps & secret conversations</p>
+                    <h4>Snapchat Activity Monitor</h4>
+                    <p>View snap activity, saved conversations & contacts</p>
                 </div>
             </div>
             <div class="bonus-item">
@@ -2087,8 +2135,8 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Real-Time GPS Tracker</h4>
-                    <p>Live location updates every 5 minutes</p>
+                    <h4>Location History Analysis</h4>
+                    <p>View frequently visited locations & movement patterns</p>
                 </div>
             </div>
             <div class="bonus-item">
@@ -2123,8 +2171,8 @@
             <div class="price-original">$197</div>
             <div class="price-current">$27</div>
             <div class="price-savings">You save $170 today!</div>
-            <div style="font-size:13px;color:#8e8e93;margin-top:2px;">One-time payment • <strong style="color:#e91e63;">Lifetime access</strong></div>
-            <div class="price-info">One-time payment • Instant access • 30-day guarantee</div>
+            <div style="font-size:13px;color:#8e8e93;margin-top:2px;">One-time payment • <strong style="color:#e91e63;">Lifetime access to all features</strong></div>
+            <div class="price-info">Instant access • 30-day money-back guarantee</div>
             <button class="cta-button" onclick="handlePurchase()" aria-label="Unlock full access to Whats Spy">
                 <span class="cta-button-icon">🔓</span> Unlock Full Access Now<br><span id="ctaBtnPhone" style="font-size:12px;font-weight:400;opacity:0.85;"></span>
             </button>
@@ -2583,11 +2631,6 @@
             var popup = document.getElementById('responsibilityPopup');
             if (!popup) { proceedToCheckout(); return; }
 
-            var cb = document.getElementById('rpCheckbox');
-            var btn = document.getElementById('rpAcceptBtn');
-            if (cb) { cb.checked = false; }
-            if (btn) { btn.disabled = true; btn.classList.remove('rp-active'); }
-
             popup.style.display = 'flex';
             document.body.style.overflow = 'hidden';
 
@@ -2599,9 +2642,9 @@
                 nameEl.textContent = firstName;
             }
 
-            var slotsEl = document.getElementById('rpSlots');
-            var slots = parseInt(localStorage.getItem('accessSlots')) || 3;
-            if (slotsEl) slotsEl.textContent = slots;
+            var deletedCount = localStorage.getItem('deletedMsgs') || '247';
+            var deletedEl = document.getElementById('rpDeletedCount');
+            if (deletedEl) deletedEl.textContent = deletedCount;
         }
 
         function closeResponsibilityPopup() {
@@ -2610,18 +2653,7 @@
             document.body.style.overflow = '';
         }
 
-        function toggleRpAccept() {
-            var cb = document.getElementById('rpCheckbox');
-            var btn = document.getElementById('rpAcceptBtn');
-            if (cb && btn) {
-                btn.disabled = !cb.checked;
-                btn.classList.toggle('rp-active', cb.checked);
-            }
-        }
-
-        function acceptResponsibility() {
-            var cb = document.getElementById('rpCheckbox');
-            if (!cb || !cb.checked) return;
+        function confirmAndProceed() {
             var modal = document.querySelector('.rp-modal');
             if (modal) {
                 var lang = (document.documentElement.lang || '').substring(0, 2).toLowerCase();
@@ -2825,18 +2857,23 @@
             cl.innerHTML = html;
         })();
 
-        // Countdown timer
+        // Countdown timer synced with accessExpiresAt
         (function() {
-            var totalSecs = 14 * 60 + 59;
             var timerEl = document.getElementById('countdownTimer');
             if (!timerEl) return;
+            var DURATION = 15 * 60 * 1000;
+            var expiresAt = localStorage.getItem('accessExpiresAt');
+            if (!expiresAt || isNaN(parseInt(expiresAt))) {
+                expiresAt = Date.now() + DURATION;
+                localStorage.setItem('accessExpiresAt', String(expiresAt));
+            }
+            expiresAt = parseInt(expiresAt);
             setInterval(function() {
-                if (totalSecs <= 0) return;
-                totalSecs--;
-                var m = Math.floor(totalSecs / 60);
-                var s = totalSecs % 60;
+                var rem = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+                var m = Math.floor(rem / 60);
+                var s = rem % 60;
                 timerEl.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-                if (totalSecs < 300) timerEl.style.animation = 'pulse-dot 1s infinite';
+                if (rem < 300) timerEl.style.animation = 'pulse-dot 1s infinite';
             }, 1000);
         })();
 
@@ -2927,9 +2964,6 @@
                         shown = true;
                         var fv = document.getElementById('floatViewers');
                         if (fv) fv.textContent = document.getElementById('liveViewers') ? document.getElementById('liveViewers').textContent : '73';
-                    } else if (rect.bottom >= 0 && shown) {
-                        floatingCta.style.display = 'none';
-                        shown = false;
                     }
                 });
             }
@@ -2956,7 +2990,7 @@
                 if (el) el.textContent = storedTotal.toLocaleString();
             }
             if (storedDeleted && !isNaN(storedDeleted)) {
-                var el = document.getElementById('ctaDeletedMsgs');
+                var el = document.getElementById('ctaDeletedMsgsInline');
                 if (el) el.textContent = storedDeleted.toLocaleString();
             }
         })();
@@ -2964,26 +2998,22 @@
 
     </script>
 
-    <!-- Responsibility Popup -->
+    <!-- Confirmation Popup -->
     <div id="responsibilityPopup" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
         <div class="rp-modal">
             <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Close">✕</button>
-            <div class="rp-icon">⚠️</div>
-            <h2 class="rp-title"><span id="rpUserName">User</span>, read this before proceeding.</h2>
-            <p class="rp-text">You are about to unlock <strong>classified-level technology</strong> capable of recovering deleted messages, tracking real-time location, and exposing hidden conversations — all <strong>100% undetectable</strong>.</p>
-            <div class="rp-warning">This tool is <strong>extremely powerful</strong>. Misuse will result in <strong>immediate and permanent</strong> access revocation.</div>
-            <p class="rp-text rp-fee">The one-time fee covers military-grade encrypted servers and secure data routing. Due to high demand, access is strictly limited.</p>
-            <div class="rp-blacklist-warning">
-                <strong>⛔ Important:</strong> By proceeding, you are reserving one of the remaining slots. If you <strong>do not complete payment</strong>, your slot will be <strong>permanently revoked</strong> and your access will be blocked. This cannot be undone.
+            <div class="rp-icon">🔓</div>
+            <h2 class="rp-title"><span id="rpUserName">User</span>, your report is ready.</h2>
+            <p class="rp-text">We recovered <strong><span id="rpDeletedCount">247</span> deleted messages</strong>, hidden photos, and suspicious conversations from this number.</p>
+            <div class="rp-warning">⏳ This data is <strong>temporarily decrypted</strong> and will be permanently lost if you don't unlock access now.</div>
+            <div class="rp-guarantee">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" width="18" height="18" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>30-day money-back guarantee</strong> — if you're not satisfied, full refund, no questions asked.</span>
             </div>
-            <label class="rp-checkbox-label" for="rpCheckbox">
-                <input type="checkbox" id="rpCheckbox" onchange="toggleRpAccept()">
-                <span class="rp-checkmark"></span>
-                <span>I understand and accept <strong>full responsibility</strong> for how I use this tool.</span>
-            </label>
-            <button class="rp-accept-btn" id="rpAcceptBtn" disabled onclick="acceptResponsibility()">
-                I Accept — Unlock Access Now →
+            <button class="rp-accept-btn rp-active" onclick="confirmAndProceed()">
+                Unlock Full Access Now →
             </button>
+            <p style="text-align:center;font-size:11px;color:#667781;margin-top:10px;">One-time payment • Instant access • 100% secure</p>
         </div>
     </div>
     <style>
@@ -3116,33 +3146,20 @@
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(0.8); }
         }
-        .rp-blacklist-warning {
-            background: rgba(255, 59, 48, 0.08);
-            border: 1px solid rgba(255, 59, 48, 0.2);
+        .rp-guarantee {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(34,197,94,0.08);
+            border: 1px solid rgba(34,197,94,0.2);
             border-radius: 10px;
             padding: 12px 14px;
-            font-size: 11px;
+            font-size: 13px;
             color: #b0b0b5;
-            line-height: 1.6;
-            margin-bottom: 12px;
+            line-height: 1.5;
+            margin: 12px 0 16px;
         }
-        .rp-blacklist-warning strong {
-            color: #FF3B30;
-        }
-        .rp-checkbox-label {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            cursor: pointer;
-            padding: 14px 16px;
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 12px;
-            margin: 16px 0;
-            transition: border-color 0.2s;
-        }
-        .rp-checkbox-label:hover { border-color: rgba(233,30,99,0.3); }
-        .rp-checkbox-label input[type="checkbox"] { display: none; }
+        .rp-guarantee strong { color: #22c55e; }
         .rp-checkmark {
             width: 20px;
             height: 20px;
@@ -3216,5 +3233,37 @@
         }
     </style>
     <script src="js/urgency-bar.js"></script>
+
+    <!-- Exit Intent -->
+    <div id="exitOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+        <div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:20px;padding:28px 24px;max-width:380px;width:100%;text-align:center;position:relative;border:1px solid rgba(233,30,99,0.3);">
+            <div onclick="document.getElementById('exitOverlay').style.display='none'" style="position:absolute;top:12px;right:16px;color:#8e8e93;font-size:22px;cursor:pointer;line-height:1;">&times;</div>
+            <div style="font-size:36px;margin-bottom:12px;">⚠️</div>
+            <h3 style="color:#fff;font-size:18px;font-weight:800;margin:0 0 8px 0;">Wait — Your Report Will Be Lost</h3>
+            <p style="color:#8e8e93;font-size:13px;line-height:1.5;margin:0 0 16px 0;">The data we recovered will be permanently re-encrypted.<br>You have a <strong style="color:#e91e63;">30-day money-back guarantee</strong> — zero risk.</p>
+            <button onclick="document.getElementById('exitOverlay').style.display='none';document.getElementById('pricing').scrollIntoView({behavior:'smooth'})" style="width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#e91e63,#c2185b);color:#fff;font-size:15px;font-weight:700;cursor:pointer;">Unlock Full Access Now</button>
+            <p style="color:#667781;font-size:11px;margin-top:10px;">One-time payment • Instant access</p>
+        </div>
+    </div>
+    <script>
+    (function() {
+        var exitShown = false;
+        document.addEventListener('mouseleave', function(e) {
+            if (e.clientY < 10 && !exitShown) {
+                exitShown = true;
+                document.getElementById('exitOverlay').style.display = 'flex';
+            }
+        });
+        var lastScroll = 0;
+        window.addEventListener('scroll', function() {
+            var st = window.pageYOffset || document.documentElement.scrollTop;
+            if (st < lastScroll && st < 100 && !exitShown && lastScroll > 300) {
+                exitShown = true;
+                document.getElementById('exitOverlay').style.display = 'flex';
+            }
+            lastScroll = st;
+        });
+    })();
+    </script>
 </body>
 </html>

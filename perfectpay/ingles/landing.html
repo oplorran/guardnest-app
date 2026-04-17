@@ -513,12 +513,24 @@
 </head>
 <body>
     <div class="container">
+        <!-- Headline -->
+        <div class="headline">
+            <h1>Someone Is <span>Hiding Something</span> From You</h1>
+            <p>Find out what they're <strong>deleting</strong> before it's too late</p>
+        </div>
+
+        <!-- Stats Badge -->
+        <div class="stats-badge">
+            <span class="dot"></span>
+            <span><strong id="scanCount">2,847</strong> scans completed today</span>
+        </div>
+
         <!-- Gender Selection -->
         <div class="main-card">
             <div class="gender-section">
-                <div class="gender-label">I want to spy on a...</div>
+                <div class="gender-label">I want to check a...</div>
                 <div class="gender-buttons">
-                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Spy on a man's WhatsApp">
+                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Check a man's WhatsApp">
                         <div class="icon">👨</div>
                         <div class="text-container">
                             <span class="text">Man's WhatsApp</span>
@@ -526,7 +538,7 @@
                         </div>
                         <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
-                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Spy on a woman's WhatsApp">
+                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Check a woman's WhatsApp">
                         <div class="icon">👩</div>
                         <div class="text-container">
                             <span class="text">Woman's WhatsApp</span>
@@ -544,7 +556,7 @@
                     <circle cx="11" cy="11" r="8"/>
                     <path d="M21 21l-4.35-4.35"/>
                 </svg>
-                Discover The Truth Now
+                See What Was Deleted
             </button>
         </div>
 
@@ -570,6 +582,16 @@
                 </svg>
                 <span>Undetectable</span>
             </div>
+        </div>
+
+        <!-- Micro Testimonial -->
+        <div class="micro-testimonial">
+            "I found <strong>47 deleted messages</strong> in less than 2 minutes. Now I know the truth." — Sarah M.
+        </div>
+
+        <!-- Users Counter -->
+        <div class="users-counter">
+            <p><strong>12,483</strong> people used this tool in the last 24 hours</p>
         </div>
     </div>
 

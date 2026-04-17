@@ -1795,6 +1795,38 @@
             </div>
         </div>
 
+        <!-- Report Headline -->
+        <h1 style="text-align:center;font-size:clamp(22px,6vw,28px);font-weight:800;color:#1a1a1a;margin-bottom:16px;line-height:1.3;">Tu Informe Completo Está Listo</h1>
+
+        <!-- Dynamic Stats Banner -->
+        <div style="display:flex;justify-content:center;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+            <div style="text-align:center;padding:10px 16px;background:rgba(239,68,68,0.06);border-radius:12px;min-width:90px;">
+                <div style="font-size:20px;font-weight:800;color:#ef4444;" id="statDeleted">0</div>
+                <div style="font-size:11px;color:#6c757d;">Msgs eliminados</div>
+            </div>
+            <div style="text-align:center;padding:10px 16px;background:rgba(239,68,68,0.06);border-radius:12px;min-width:90px;">
+                <div style="font-size:20px;font-weight:800;color:#ef4444;" id="statSuspicious">0</div>
+                <div style="font-size:11px;color:#6c757d;">Sospechosos</div>
+            </div>
+            <div style="text-align:center;padding:10px 16px;background:rgba(239,68,68,0.06);border-radius:12px;min-width:90px;">
+                <div style="font-size:20px;font-weight:800;color:#ef4444;" id="statNight">0</div>
+                <div style="font-size:11px;color:#6c757d;">Noche</div>
+            </div>
+        </div>
+        <script>
+        (function(){
+            var dm = localStorage.getItem('deletedMsgs') || '47';
+            var sc = localStorage.getItem('suspiciousCount') || '12';
+            var ln = localStorage.getItem('lateNightCount') || '28';
+            var el1 = document.getElementById('statDeleted');
+            var el2 = document.getElementById('statSuspicious');
+            var el3 = document.getElementById('statNight');
+            if(el1) el1.textContent = dm;
+            if(el2) el2.textContent = sc;
+            if(el3) el3.textContent = ln;
+        })();
+        </script>
+
         <!-- Success Badge -->
         <div class="success-badge">
             <div class="badge-title">Análisis Completo — Alertas Detectadas</div>
@@ -1818,17 +1850,36 @@
             <div class="suspicion-details">
                 <div class="suspicion-item">
                     <span class="suspicion-item-label">🕐 Mensajes borrados entre 00–05 AM</span>
-                    <span class="suspicion-item-value high">34%</span>
+                    <span class="suspicion-item-value high" id="riskLateNight">34%</span>
                 </div>
                 <div class="suspicion-item">
                     <span class="suspicion-item-label">👻 Chats con números no guardados</span>
-                    <span class="suspicion-item-value high">28%</span>
+                    <span class="suspicion-item-value high" id="riskHidden">28%</span>
                 </div>
                 <div class="suspicion-item">
                     <span class="suspicion-item-label">🗑️ Multimedia abierta una vez y borrada</span>
-                    <span class="suspicion-item-value high">25%</span>
+                    <span class="suspicion-item-value high" id="riskMedia">25%</span>
                 </div>
             </div>
+            <script>
+            (function() {
+                var ln = parseInt(localStorage.getItem('lateNightCount')) || 0;
+                var hc = parseInt(localStorage.getItem('hiddenContacts')) || 0;
+                var dm = parseInt(localStorage.getItem('deletedMedia')) || 0;
+                var total = ln + hc + dm;
+                if (total > 0) {
+                    var p1 = Math.round((ln / total) * 87);
+                    var p2 = Math.round((hc / total) * 87);
+                    var p3 = 87 - p1 - p2;
+                    var e1 = document.getElementById('riskLateNight');
+                    var e2 = document.getElementById('riskHidden');
+                    var e3 = document.getElementById('riskMedia');
+                    if (e1) e1.textContent = Math.max(p1, 8) + '%';
+                    if (e2) e2.textContent = Math.max(p2, 8) + '%';
+                    if (e3) e3.textContent = Math.max(p3, 8) + '%';
+                }
+            })();
+            </script>
         </div>
 
         <!-- Frequent Contact (dynamically set based on gender) -->
@@ -1839,7 +1890,7 @@
             <div class="frequent-contact-info">
                 <div class="frequent-contact-label">⚠️ CONTACTO SEÑALADO — MAYOR ACTIVIDAD</div>
                 <div class="frequent-contact-name" id="frequentContactName"><span class="hidden">J***</span><span class="hidden">S***</span></div>
-                <div class="frequent-contact-stats"><span id="ctaTotalMsgs">1.062</span> mensajes este mes • <strong><span id="ctaDeletedMsgs">317</span> ELIMINADOS</strong></div>
+                <div class="frequent-contact-stats"><span id="ctaTotalMsgs">1.062</span> mensajes este mes • <strong><span id="ctaDeletedMsgsInline">317</span> ELIMINADOS</strong></div>
             </div>
             <div class="frequent-contact-badge">
                 <span>🔒</span>
@@ -2111,7 +2162,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Instagram Spy</h4>
+                    <h4>Monitor de Actividad de Instagram</h4>
                     <p>Accede a DMs, stories vistos y seguidores secretos</p>
                 </div>
             </div>
@@ -2122,7 +2173,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>TikTok Spy</h4>
+                    <h4>Monitor de Actividad de TikTok</h4>
                     <p>Ve videos privados, likes e historial de mensajes</p>
                 </div>
             </div>
@@ -2133,7 +2184,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Snapchat Spy</h4>
+                    <h4>Monitor de Actividad de Snapchat</h4>
                     <p>Recupera snaps eliminados y conversaciones secretas</p>
                 </div>
             </div>
@@ -2147,7 +2198,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Rastreador GPS en Tiempo Real</h4>
+                    <h4>Análisis de Historial de Ubicación</h4>
                     <p>Actualizaciones de ubicación en vivo cada 5 minutos</p>
                 </div>
             </div>
@@ -2183,8 +2234,8 @@
             <div class="price-original">$197</div>
             <div class="price-current">$27</div>
             <div class="price-savings">¡Ahorras $170 hoy!</div>
-            <div style="font-size:13px;color:#8e8e93;margin-top:2px;">Pago único • <strong style="color:#e91e63;">Acceso de por vida</strong></div>
-            <div class="price-info">Pago único • Acceso instantáneo • Garantía de 30 días</div>
+            <div style="font-size:13px;color:#8e8e93;margin-top:2px;">Pago único • <strong style="color:#e91e63;">Acceso de por vida a todas las funciones</strong></div>
+            <div class="price-info">Acceso instantáneo • Garantía de devolución de 30 días</div>
             <button class="cta-button" onclick="handlePurchase()" aria-label="Desbloquear acceso completo a Whats Spy">
                 <span class="cta-button-icon">🔓</span> Desbloquear Acceso Ahora<br><span id="ctaBtnPhone" style="font-size:12px;font-weight:400;opacity:0.85;"></span>
             </button>
@@ -2713,11 +2764,6 @@
             var popup = document.getElementById('responsibilityPopup');
             if (!popup) { proceedToCheckout(); return; }
 
-            var cb = document.getElementById('rpCheckbox');
-            var btn = document.getElementById('rpAcceptBtn');
-            if (cb) { cb.checked = false; }
-            if (btn) { btn.disabled = true; btn.classList.remove('rp-active'); }
-
             popup.style.display = 'flex';
             document.body.style.overflow = 'hidden';
 
@@ -2729,9 +2775,9 @@
                 nameEl.textContent = firstName;
             }
 
-            var slotsEl = document.getElementById('rpSlots');
-            var slots = parseInt(localStorage.getItem('accessSlots')) || 3;
-            if (slotsEl) slotsEl.textContent = slots;
+            var deletedCount = localStorage.getItem('deletedMsgs') || '247';
+            var deletedEl = document.getElementById('rpDeletedCount');
+            if (deletedEl) deletedEl.textContent = deletedCount;
         }
 
         function closeResponsibilityPopup() {
@@ -2740,32 +2786,13 @@
             document.body.style.overflow = '';
         }
 
-        function toggleRpAccept() {
-            var cb = document.getElementById('rpCheckbox');
-            var btn = document.getElementById('rpAcceptBtn');
-            if (cb && btn) {
-                btn.disabled = !cb.checked;
-                btn.classList.toggle('rp-active', cb.checked);
-            }
-        }
-
-        function acceptResponsibility() {
-            var cb = document.getElementById('rpCheckbox');
-            if (!cb || !cb.checked) return;
+        function confirmAndProceed() {
             var modal = document.querySelector('.rp-modal');
             if (modal) {
-                var lang = (document.documentElement.lang || '').substring(0, 2).toLowerCase();
-                var msgs = {
-                    en: ['Redirecting to secure checkout...', 'Please wait, do not close this page.'],
-                    es: ['Redirigiendo al checkout seguro...', 'Por favor espera, no cierres esta página.'],
-                    fr: ['Redirection vers le paiement sécurisé...', 'Veuillez patienter, ne fermez pas cette page.'],
-                    pt: ['Redirecionando para o checkout seguro...', 'Por favor aguarde, não feche esta página.']
-                };
-                var m = msgs[lang] || msgs.en;
                 modal.innerHTML = '<div style="text-align:center;padding:48px 24px;">' +
                     '<div style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.1);border-top-color:#e91e63;border-radius:50%;animation:rp-spin .8s linear infinite;margin:0 auto;"></div>' +
-                    '<h3 style="color:#fff;margin:24px 0 8px;font-size:18px;">' + m[0] + '</h3>' +
-                    '<p style="color:rgba(255,255,255,0.5);font-size:13px;">' + m[1] + '</p>' +
+                    '<h3 style="color:#fff;margin:24px 0 8px;font-size:18px;">Redirigiendo al checkout seguro...</h3>' +
+                    '<p style="color:rgba(255,255,255,0.5);font-size:13px;">Por favor espera, no cierres esta página.</p>' +
                     '</div>';
                 if (!document.getElementById('rpSpinStyle')) {
                     var s = document.createElement('style');
@@ -2945,12 +2972,18 @@
         function scheduleNextProof() { setTimeout(function() { showSocialProof(); scheduleNextProof(); }, 30000 + Math.random() * 20000); }
         scheduleNextProof();
 
-        // === EXIT INTENT POPUP ===
+        // === EXIT INTENT POPUP (synced with accessExpiresAt) ===
         (function() {
             const overlay = document.getElementById('exitOverlay');
             if (!overlay) return;
             let shown = false;
-            let timerSec = 299;
+            var DURATION = 15 * 60 * 1000;
+            var expiresAt = localStorage.getItem('accessExpiresAt');
+            if (!expiresAt || isNaN(parseInt(expiresAt))) {
+                expiresAt = Date.now() + DURATION;
+                localStorage.setItem('accessExpiresAt', String(expiresAt));
+            }
+            expiresAt = parseInt(expiresAt);
 
             function showExit() {
                 if (shown) return;
@@ -2958,11 +2991,11 @@
                 overlay.classList.add('show');
                 const timerEl = document.getElementById('exitTimer');
                 const iv = setInterval(() => {
-                    timerSec--;
-                    if (timerSec <= 0) { clearInterval(iv); timerSec = 0; }
-                    const m = Math.floor(timerSec / 60);
-                    const s = timerSec % 60;
+                    var rem = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+                    var m = Math.floor(rem / 60);
+                    var s = rem % 60;
                     timerEl.textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+                    if (rem <= 0) clearInterval(iv);
                 }, 1000);
             }
 
@@ -3158,9 +3191,6 @@
                         shown = true;
                         var fv = document.getElementById('floatViewers');
                         if (fv) fv.textContent = document.getElementById('liveViewers') ? document.getElementById('liveViewers').textContent : '73';
-                    } else if (rect.bottom >= 0 && shown) {
-                        floatingCta.style.display = 'none';
-                        shown = false;
                     }
                 });
             }
@@ -3185,36 +3215,28 @@
                 if (el) el.textContent = storedTotal.toLocaleString();
             }
             if (storedDeleted && !isNaN(storedDeleted)) {
-                var el = document.getElementById('ctaDeletedMsgs');
+                var el = document.getElementById('ctaDeletedMsgsInline');
                 if (el) el.textContent = storedDeleted.toLocaleString();
             }
         })();
 
     </script>
-    <!-- Responsibility Popup -->
+    <!-- Confirmation Popup -->
     <div id="responsibilityPopup" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
         <div class="rp-modal">
-            <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Cerrar">✕</button>
-            <div class="rp-icon">⚠️</div>
-            <h2 class="rp-title"><span id="rpUserName">Usuario</span>, lee esto antes de continuar.</h2>
-            <p class="rp-text">Estás a punto de acceder a una <strong>herramienta beta restringida</strong> capaz de recuperar mensajes eliminados, rastrear ubicación en tiempo real y exponer conversaciones ocultas — todo <strong>sin ser detectado</strong>.</p>
-            <div class="rp-warning">El uso indebido resultará en la <strong>revocación inmediata y permanente</strong> del acceso.</div>
-            <p class="rp-text rp-fee">La tarifa única cubre la infraestructura de servidores encriptados y el enrutamiento seguro de datos. WhatsSpy opera con capacidad limitada durante esta fase beta.</p>
-            <div class="rp-slots">
-                <span class="rp-slots-dot"></span>
-                Solo quedan <strong id="rpSlots">3</strong> plazas de acceso beta
+            <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Close">✕</button>
+            <div class="rp-icon">🔓</div>
+            <h2 class="rp-title"><span id="rpUserName">Usuario</span>, tu informe está listo.</h2>
+            <p class="rp-text">Recuperamos <strong><span id="rpDeletedCount">247</span> mensajes eliminados</strong>, fotos ocultas y conversaciones sospechosas de este número.</p>
+            <div class="rp-warning">⏳ Estos datos están <strong>temporalmente desencriptados</strong> y se perderán permanentemente si no desbloqueas el acceso ahora.</div>
+            <div class="rp-guarantee">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" width="18" height="18" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Garantía de devolución de 30 días</strong> — si no estás satisfecho, reembolso completo, sin preguntas.</span>
             </div>
-            <div class="rp-blacklist-warning">
-                <strong>⛔ Importante:</strong> Al aceptar y continuar al checkout, estás reservando una de las vacantes restantes. Si <strong>no completas el pago</strong>, tu acceso será <strong>bloqueado permanentemente</strong> en todos nuestros sistemas y tus datos serán añadidos a nuestra <strong>lista negra restringida</strong>. Esto no se puede deshacer.
-            </div>
-            <label class="rp-checkbox-label" for="rpCheckbox">
-                <input type="checkbox" id="rpCheckbox" onchange="toggleRpAccept()">
-                <span class="rp-checkmark"></span>
-                <span>Entiendo los riesgos y acepto <strong>total responsabilidad</strong> por el uso de esta herramienta.</span>
-            </label>
-            <button class="rp-accept-btn" id="rpAcceptBtn" disabled onclick="acceptResponsibility()">
-                Acepto — Proceder al Pago →
+            <button class="rp-accept-btn rp-active" onclick="confirmAndProceed()">
+                Desbloquear Acceso Completo →
             </button>
+            <p style="text-align:center;font-size:11px;color:#667781;margin-top:10px;">Pago único • Acceso instantáneo • 100% seguro</p>
         </div>
     </div>
     <style>
@@ -3313,61 +3335,20 @@
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(0.8); }
         }
-        .rp-blacklist-warning {
-            background: rgba(255, 59, 48, 0.08);
-            border: 1px solid rgba(255, 59, 48, 0.2);
-            border-radius: 10px;
-            padding: 12px 14px;
-            font-size: 11px;
-            color: #666;
-            line-height: 1.6;
-            margin-bottom: 12px;
-        }
-        .rp-blacklist-warning strong {
-            color: #FF3B30;
-        }
-        .rp-checkbox-label {
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            cursor: pointer;
-            padding: 14px 16px;
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 12px;
-            margin: 16px 0;
-            transition: border-color 0.2s;
-        }
-        .rp-checkbox-label:hover { border-color: rgba(233,30,99,0.3); }
-        .rp-checkbox-label input[type="checkbox"] { display: none; }
-        .rp-checkmark {
-            width: 20px;
-            height: 20px;
-            min-width: 20px;
-            border: 2px solid rgba(255,255,255,0.2);
-            border-radius: 6px;
+        .rp-guarantee {
             display: flex;
             align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            margin-top: 1px;
-        }
-        .rp-checkbox-label input:checked ~ .rp-checkmark {
-            background: #e91e63;
-            border-color: #e91e63;
-        }
-        .rp-checkbox-label input:checked ~ .rp-checkmark::after {
-            content: '✓';
-            color: #fff;
-            font-size: 12px;
-            font-weight: 700;
-        }
-        .rp-checkbox-label span:last-child {
+            gap: 10px;
+            background: rgba(34,197,94,0.08);
+            border: 1px solid rgba(34,197,94,0.2);
+            border-radius: 10px;
+            padding: 12px 14px;
             font-size: 13px;
             color: #b0b0b5;
             line-height: 1.5;
+            margin: 12px 0 16px;
         }
-        .rp-checkbox-label span:last-child strong { color: #e5e5ea; }
+        .rp-guarantee strong { color: #22c55e; }
         .rp-accept-btn {
             width: 100%;
             padding: 16px;

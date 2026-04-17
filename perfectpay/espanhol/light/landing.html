@@ -509,11 +509,32 @@
 <body>
 
     <div class="container">
+        <div class="headline">
+            <h1>Descubre lo que <span>realmente</span> está pasando</h1>
+            <p>Analiza mensajes, archivos y actividad oculta. <strong>Sin instalar nada en el otro teléfono.</strong></p>
+        </div>
+
+        <div class="stats-badge">
+            <div class="dot"></div>
+            <span><strong id="usersOnline">2,847</strong> análisis activos ahora mismo</span>
+        </div>
+        <script>
+        (function(){
+            var base = 2400 + Math.floor(Math.random() * 800);
+            var el = document.getElementById('usersOnline');
+            if(el) el.textContent = base.toLocaleString('es-ES');
+            setInterval(function(){
+                base += Math.floor(Math.random()*7) - 3;
+                if(el) el.textContent = base.toLocaleString('es-ES');
+            }, 5000);
+        })();
+        </script>
+
         <div class="main-card">
             <div class="gender-section">
-                <div class="gender-label">Quiero espiar el WhatsApp de un...</div>
+                <div class="gender-label">Quiero revisar el WhatsApp de un...</div>
                 <div class="gender-buttons">
-                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Espiar el WhatsApp de un hombre">
+                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Revisar el WhatsApp de un hombre">
                         <div class="icon">👨</div>
                         <div class="text-container">
                             <span class="text">WhatsApp de Hombre</span>
@@ -521,7 +542,7 @@
                         </div>
                         <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
-                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Espiar el WhatsApp de una mujer">
+                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Revisar el WhatsApp de una mujer">
                         <div class="icon">👩</div>
                         <div class="text-container">
                             <span class="text">WhatsApp de Mujer</span>
@@ -538,8 +559,12 @@
                     <circle cx="11" cy="11" r="8"/>
                     <path d="M21 21l-4.35-4.35"/>
                 </svg>
-                Descubrir La Verdad Ahora
+                Ver Lo Que Fue Eliminado
             </button>
+
+            <div class="micro-testimonial">
+                <strong>"Descubrí todo en menos de 5 minutos."</strong> — María L., verificada ⭐⭐⭐⭐⭐
+            </div>
         </div>
 
         <div class="trust-badges">

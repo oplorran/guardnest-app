@@ -1818,7 +1818,7 @@
         <!-- Pantalla 1: Inicio -->
         <div class="screen active" id="screen1">
             <div class="phone-section">
-                <h3>Ingresa el número de teléfono a espiar</h3>
+                <h3>Ingresa el número a analizar</h3>
                 
                 <div class="phone-input-wrapper">
                     <select class="country-select" id="countryCode">
@@ -2060,7 +2060,7 @@
                         <circle cx="11" cy="11" r="8"/>
                         <path d="M21 21l-4.35-4.35"/>
                     </svg>
-                    Comenzar a Espiar
+                    Iniciar Análisis
                 </button>
             </div>
 
@@ -2176,7 +2176,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px; margin-right: 8px;">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
-                Iniciar Monitoreo
+                Iniciar Análisis
             </button>
             <button class="back-btn" onclick="goBack()">Cambiar Número</button>
         </div>
@@ -2305,7 +2305,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/>
                             </svg>
-                            <span>SMS INTERCEPTADO</span>
+                            <span>RESPALDO RECUPERADO</span>
                         </div>
                         <div class="sms-code" id="smsCode">██-███</div>
                     </div>
@@ -2317,7 +2317,7 @@
                                 <line x1="10" y1="11" x2="10" y2="17"/>
                                 <line x1="14" y1="11" x2="14" y2="17"/>
                             </svg>
-                            <span>¡DATOS ELIMINADOS ENCONTRADOS!</span>
+                            <span>¡DATOS OCULTOS DETECTADOS!</span>
                         </div>
                         <div class="backup-stats">
                             <div class="backup-stat">
@@ -3252,12 +3252,13 @@
                 { text: '[ALERTA] ¡' + deletedMedia + ' ARCHIVOS MULTIMEDIA ELIMINADOS!', type: 'error', delay: 180 },
                 { text: 'analizar --sospechoso', type: 'command', delay: 250 },
                 { text: '[ADVERTENCIA] ¡Actividad sospechosa detectada!', type: 'warning', delay: 180 },
-                { text: '[ALERTA] Conversaciones nocturnas: 23 encontradas', type: 'error', delay: 150 },
-                { text: '[ALERTA] Contactos ocultos: 3 encontrados', type: 'error', delay: 150 },
+                { text: '[ALERTA] Conversaciones nocturnas: ' + lateNightCount + ' encontradas', type: 'error', delay: 150 },
+                { text: '[ALERTA] Contactos ocultos: ' + hiddenContacts + ' encontrados', type: 'error', delay: 150 },
+                { text: '[ALERTA] Actividad detectada entre 1:00 AM - 4:00 AM', type: 'error', delay: 150 },
                 { text: 'exportar --panel', type: 'command', delay: 200 },
                 { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' mensajes listos', type: 'success', delay: 120 },
                 { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' archivos multimedia listos', type: 'success', delay: 120 },
-                { text: '[OK] ' + (8 + Math.floor(Math.random() * 8)) + ' conversaciones sospechosas marcadas', type: 'success', delay: 120 },
+                { text: '[OK] ' + suspiciousCount + ' conversaciones sospechosas marcadas', type: 'success', delay: 120 },
                 { text: '', type: 'spacer', delay: 150 },
                 { text: '═══════════════════════════════════════', type: 'success', delay: 100 },
                 { text: '   ACCESO CONCEDIDO - CARGANDO DATOS...', type: 'success', delay: 200 },
@@ -3356,7 +3357,7 @@
                     animateCounter('deletedCountFinal', deletedMsgs);
                     animateCounter('mediaCount', 150 + Math.floor(Math.random() * 120));
                     animateCounter('contactCount', 90 + Math.floor(Math.random() * 60));
-                    animateCounter('suspiciousCountData', 8 + Math.floor(Math.random() * 8));
+                    animateCounter('suspiciousCountData', suspiciousCount);
                     animateCounter('locationCount', 4 + Math.floor(Math.random() * 6));
                 }
 

@@ -1820,7 +1820,7 @@
                 <circle cx="11" cy="11" r="8"/>
                 <path d="M21 21l-4.35-4.35"/>
             </svg>
-            <span>Pregunta a Meta AI o Buscar</span>
+            <span>Buscar</span>
         </div>
     </div>
 
@@ -1997,35 +1997,35 @@
         const allConversations = [
             { name: '❤️ Mi Am**', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Tú: ¡Te qui**o!', time: '09:19', pinned: true, blur: 'full', tags: [] },
             { name: 'Mejor Am***', avatar: '../imagens/spy-female-2.jpg', message: '✓✓ Tú: ¡Te llamo lue**!', time: '10:45', pinned: true, blur: 'full', tags: [] },
-            { name: fakePhone(47), avatar: '../imagens/spy-male-3.jpg', message: 'Borra esto después de leer, no quiero qu***...', time: '01:22', unread: 12, blur: 'semi', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: fakePhone(83), avatar: '../imagens/spy-female-4.jpg', message: "Te esp*** aquí...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
+            { name: fakePhone(47), avatar: '../imagens/spy-male-3.jpg', message: 'Borra esto después de leer, no quiero qu***...', time: '01:22', unread: 12, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
+            { name: fakePhone(83), avatar: '../imagens/spy-female-4.jpg', message: "Te esp*** aquí...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
             { name: 'Car***', avatar: '../imagens/spy-female-6.jpg', message: '✓✓ Tú: ¡Gracias am**o!', time: '08:30', blur: 'full', tags: [] },
-            { name: 'Pab** (Trabajo)', avatar: '../imagens/spy-male-2.jpg', message: '📷 Foto', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
+            { name: 'Pab** (Trabajo)', avatar: '../imagens/spy-male-2.jpg', message: '📷 Foto', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'flagged'], deleted: true },
             { name: 'Luc**', avatar: '../imagens/spy-male-4.jpg', message: '✓✓ Tú: ¡Nos vem** luego!', time: '10:15', blur: 'full', tags: [] },
             { name: 'Planes Finde 🎉', avatar: null, message: '✓✓ Tú: ¡Buenos dí**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
-            { name: 'J', avatar: '../imagens/spy-female-3.jpg', message: 'Te extraño mucho, ¿cuándo podemos v***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
+            { name: 'J', avatar: '../imagens/spy-female-3.jpg', message: 'Te extraño mucho, ¿cuándo podemos v***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['recovered', 'evidence', 'latenight'], deleted: true },
             { name: 'Mig**', avatar: '../imagens/spy-female-5.jpg', message: '¿Partido esta noc**?', time: '15:45', blur: 'full', unread: 2, tags: [] },
             { name: 'Equipo Trabajo', avatar: null, message: '~ Miguel: ¿Reunión mañ***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
-            { name: 'Contacto Bloqueado', avatar: '../imagens/spy-male-5.jpg', message: 'Todavía pien** en nosot***...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
-            { name: 'Contacto Eliminado', avatar: '../imagens/spy-female-6.jpg', message: 'Nunca dejé de ama***...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
+            { name: 'Contacto Bloqueado', avatar: '../imagens/spy-male-5.jpg', message: 'Todavía pien** en nosot***...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['hidden', 'flagged', 'latenight'], deleted: true },
+            { name: 'Contacto Eliminado', avatar: '../imagens/spy-female-6.jpg', message: 'Nunca dejé de ama***...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['recovered', 'suspicious', 'evidence'], deleted: true },
             { name: 'Dieg* (Jefe)', avatar: '../imagens/spy-male-2.jpg', message: 'Informe para mañ***', time: '17:00', blur: 'full', tags: [] },
             { name: 'Andr**', avatar: '../imagens/spy-female-1.jpg', message: '✓✓ Tú: ¡Lo haré!', time: '16:30', blur: 'full', tags: [] },
-            { name: fakePhone(62), avatar: '../imagens/spy-male-4.jpg', message: '📍 Ubicación compart***', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['deleted'], deleted: true },
+            { name: fakePhone(62), avatar: '../imagens/spy-male-4.jpg', message: '📍 Ubicación compart***', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
             { name: 'Carm**', avatar: '../imagens/spy-male-6.jpg', message: '¿Almuerzo?', time: '12:00', blur: 'full', tags: [] },
             { name: 'Amigos', avatar: null, message: '~ Sara: ¡Este sáb*** en mi ca**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
-            { name: 'Amor', avatar: '../imagens/spy-female-5.jpg', message: '¿Mismo lugar que la última v**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
+            { name: 'Amor', avatar: '../imagens/spy-female-5.jpg', message: '¿Mismo lugar que la última v**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['recovered', 'flagged'], deleted: true },
             { name: 'Chris** (Nuevo)', avatar: '../imagens/spy-male-1.jpg', message: '¿Ejercicio y luego cen***?', time: '22:00', unread: 4, blur: 'full', tags: ['suspicious'] },
             { name: 'Clínica', avatar: '../imagens/spy-female-2.jpg', message: 'Cita confirmada para...', time: 'Ayer', blur: 'full', tags: [] },
             { name: 'Gimnasio', avatar: '../imagens/spy-male-3.jpg', message: '✓✓ Tú: ¡Nos vemos a las 6!', time: 'Lunes', blur: 'full', tags: [] },
             { name: 'Tay*** (Trabajo)', avatar: '../imagens/spy-female-4.jpg', message: '¿Sesión privada esta noc**?', time: '21:30', unread: 3, blur: 'full', tags: ['suspicious'] },
-            { name: '🔒 Grupo Secreto', avatar: null, message: '~ Desconocido: Nos vemos en el lug***...', time: '01:00', unread: 34, blur: 'full', lateNight: true, isGroup: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: 'Ex - No Contest***', avatar: '../imagens/spy-female-3.jpg', message: 'Sé que leíste mi mensa***...', time: '03:40', unread: 19, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
-            { name: 'Viaje Uber', avatar: '../imagens/spy-female-3.jpg', message: 'Viaje al Hotel *** a las 11:4** PM', time: '23:50', blur: 'full', tags: ['suspicious', 'evidence'], deleted: true },
-            { name: 'Número Privado', avatar: '../imagens/spy-female-6.jpg', message: '🎤 Audio (5:23)', time: '02:00', unread: 1, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: '(Bloqueado)', avatar: '../imagens/spy-female-2.jpg', message: '¿Por qué me bloqu***?', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
+            { name: '🔒 Grupo Secreto', avatar: null, message: '~ Desconocido: Nos vemos en el lug***...', time: '01:00', unread: 34, blur: 'full', lateNight: true, isGroup: true, tags: ['hidden', 'latenight'], deleted: true },
+            { name: 'Ex - No Contest***', avatar: '../imagens/spy-female-3.jpg', message: 'Sé que leíste mi mensa***...', time: '03:40', unread: 19, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Viaje Uber', avatar: '../imagens/spy-female-3.jpg', message: 'Viaje al Hotel *** a las 11:4** PM', time: '23:50', blur: 'full', tags: ['flagged', 'evidence'], deleted: true },
+            { name: 'Número Privado', avatar: '../imagens/spy-female-6.jpg', message: '🎤 Audio (5:23)', time: '02:00', unread: 1, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'latenight'], deleted: true },
+            { name: '(Bloqueado)', avatar: '../imagens/spy-female-2.jpg', message: '¿Por qué me bloqu***?', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['recovered', 'suspicious'], deleted: true },
             { name: 'Banco', avatar: '../imagens/spy-male-6.jpg', message: 'Estado de cuenta disponib***', time: 'Hace 1 mes', blur: 'full', tags: [] },
             { name: 'Farmacia', avatar: '../imagens/spy-female-5.jpg', message: '¡Receta list**!', time: 'Hace 1 mes', blur: 'full', tags: [] },
-            { name: fakePhone(91), avatar: '../imagens/spy-male-1.jpg', message: '🎤 Audio (1:22)', time: '03:15', unread: 1, blur: 'full', lateNight: true, tags: ['deleted'], deleted: true },
+            { name: fakePhone(91), avatar: '../imagens/spy-male-1.jpg', message: '🎤 Audio (1:22)', time: '03:15', unread: 1, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
             { name: 'Contacto Nuevo', avatar: '../imagens/spy-male-5.jpg', message: '¿Almuerzo en mi ofici**?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] }
         ];
 
@@ -2137,7 +2137,7 @@
             div.innerHTML = `
                 <div class="wa-header">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff3b30"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-                    AUDIO INTERCEPTADO - ELIMINADO
+                    AUDIO RECUPERADO - OCULTO
                 </div>
                 <div class="wa-player">
                     <div class="wa-play-btn" id="audioPlayBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div>
@@ -2205,12 +2205,16 @@
                 let nameClass = 'conversation-name' + (conv.blur === 'full' ? ' blurred' : conv.blur === 'semi' ? ' semi-blurred' : '');
                 let textClass = 'conversation-text' + (conv.blur === 'full' ? ' blurred' : conv.blur === 'semi' ? ' semi-blurred' : '');
 
-                let badgeType = (conv.tags && conv.tags.includes('evidence')) || conv.deleted ? 'deleted' : (conv.tags && conv.tags.includes('suspicious')) ? 'suspicious' : conv.blur !== 'none' ? 'lock' : '';
+                let badgeType = (conv.tags && (conv.tags.includes('evidence') || conv.tags.includes('recovered') || conv.tags.includes('flagged'))) || conv.deleted ? 'deleted' : (conv.tags && (conv.tags.includes('suspicious') || conv.tags.includes('hidden') || conv.tags.includes('latenight'))) ? 'suspicious' : conv.blur !== 'none' ? 'lock' : '';
 
                 let tagsHtml = (conv.tags && conv.tags.length > 0) ? '<div class="conversation-tags">' + conv.tags.map(tag => 
                     tag === 'deleted' ? '<span class="tag deleted">ELIMINADO</span>' : 
                     tag === 'suspicious' ? '<span class="tag suspicious">SOSPECHOSO</span>' : 
-                    tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCIA</span>' : ''
+                    tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCIA</span>' :
+                    tag === 'recovered' ? '<span class="tag deleted">RECUPERADO</span>' :
+                    tag === 'hidden' ? '<span class="tag suspicious">OCULTO</span>' :
+                    tag === 'flagged' ? '<span class="tag evidence">MARCADO</span>' :
+                    tag === 'latenight' ? '<span class="tag suspicious">NOCTURNO</span>' : ''
                 ).join('') + '</div>' : '';
 
                 let avatarHtml;
@@ -2313,24 +2317,24 @@
         }
 
 
-        var timerStorageKey = 'convTimerEnd';
-        var timeLeft = 599;
+        var timerStorageKey = 'accessExpiresAt';
+        var timeLeft = 900;
         (function initTimer() {
             var saved = localStorage.getItem(timerStorageKey);
             if (saved) {
                 var remaining = Math.floor((parseInt(saved) - Date.now()) / 1000);
-                if (remaining > 0 && remaining <= 599) {
+                if (remaining > 0 && remaining <= 900) {
                     timeLeft = remaining;
                 } else {
-                    localStorage.setItem(timerStorageKey, Date.now() + 599000);
+                    localStorage.setItem(timerStorageKey, Date.now() + 900000);
                 }
             } else {
-                localStorage.setItem(timerStorageKey, Date.now() + 599000);
+                localStorage.setItem(timerStorageKey, Date.now() + 900000);
             }
         })();
         function updateTimerBar() {
             var bar = document.getElementById('timerProgressBar');
-            if (bar) bar.style.width = Math.max(0, (timeLeft / 599) * 100) + '%';
+            if (bar) bar.style.width = Math.max(0, (timeLeft / 900) * 100) + '%';
         }
         function updateTimer() {
             var el = document.getElementById('timerDisplay');
@@ -2455,15 +2459,15 @@
                     </div>
                     <div class="conversation-content">
                         <div class="conversation-header">
-                            <span class="conversation-name blurred">🔴 EN VIVO: Sec*****</span>
+                            <span class="conversation-name blurred">🔴 NUEVA: Sec*****</span>
                             <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">ahora</span>
                         </div>
                         <div class="conversation-preview">
                             <span class="conversation-text" style="color:#e91e63;font-style:italic;">escribiendo...</span>
                         </div>
                         <div class="conversation-tags">
-                            <span class="tag evidence">🔴 EN VIVO</span>
-                            <span class="tag deleted">INTERCEPTADO</span>
+                            <span class="tag evidence">🔴 NUEVA ACTIVIDAD</span>
+                            <span class="tag deleted">RECUPERADO</span>
                         </div>
                     </div>
                 `;

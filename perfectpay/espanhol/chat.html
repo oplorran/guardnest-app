@@ -502,7 +502,7 @@
             </div>
             <div class="unlock-banner-text">
                 <strong id="lockedCount">23 mensajes bloqueados</strong>
-                <span>Incluyendo <span id="evidenceCount">5</span> evidencias</span>
+                <span>Incluyendo <span id="evidenceCount">5</span> elementos marcados</span>
             </div>
         </div>
         <button class="unlock-banner-btn" onclick="goToCTA()" aria-label="Desbloquear mensajes ocultos">Desbloquear</button>
@@ -525,7 +525,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <h3 class="modal-title">Contenido Bloqueado</h3>
-            <p class="modal-text" id="modalText">Este mensaje fue marcado como <strong>EVIDENCIA</strong>.</p>
+            <p class="modal-text" id="modalText">Este mensaje fue <strong>MARCADO</strong> como contenido de alto riesgo.</p>
             <button class="modal-btn" onclick="goToCTA()" aria-label="Desbloquear este contenido ahora">Desbloquear Ahora</button>
             <button class="modal-close" onclick="closeModal()" aria-label="Cerrar modal">Quizás después</button>
         </div>
@@ -593,7 +593,7 @@
                 }
 
                 let tags = '';
-                if (msg.evidence) tags += '<div class="evidence-tag">🔴 EVIDENCIA ENCONTRADA</div>';
+                if (msg.evidence) tags += '<div class="evidence-tag">🔴 MARCADO — ALTO RIESGO</div>';
                 if (msg.deleted) tags += '<div class="deleted-tag">🗑️ MENSAJE ELIMINADO</div>';
 
                 container.innerHTML += `
@@ -615,9 +615,9 @@
 
         function showModal(type) {
             const texts = {
-                photo: 'Esta <strong>FOTO</strong> fue marcada como evidencia. Puede contener contenido comprometedor.',
-                video: 'Este <strong>VIDEO</strong> fue marcado como evidencia. Puede contener contenido íntimo.',
-                audio: 'Este <strong>AUDIO</strong> fue marcado como evidencia. Puede contener confesiones importantes.',
+                photo: 'Esta <strong>FOTO</strong> fue marcada como alto riesgo. Puede contener contenido comprometedor.',
+                video: 'Este <strong>VIDEO</strong> fue marcado como alto riesgo. Puede contener contenido íntimo.',
+                audio: 'Este <strong>AUDIO</strong> fue marcado como alto riesgo. Puede contener confesiones importantes.',
                 location: 'Esta <strong>UBICACIÓN</strong> fue compartida. Puede revelar encuentros secretos.'
             };
             document.getElementById('modalText').innerHTML = texts[type] || 'Este mensaje está bloqueado.';
