@@ -2686,7 +2686,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="exit-title">Wait! Your data will be lost</div>
             <div class="exit-subtitle">The monitoring session for this number will expire and all captured data will be permanently deleted.</div>
             <div class="exit-timer" id="exitTimer">04:59</div>
-            <button class="exit-cta" onclick="handlePurchase()">🔓 Unlock Access Before It Expires</button>
+            <button class="exit-cta" onclick="document.getElementById('exitOverlay').style.display='none';document.body.style.overflow='';proceedToCheckout();">🔓 Unlock Access Before It Expires</button>
             <button class="exit-dismiss" id="exitDismiss">No thanks, I'll lose the data</button>
         </div>
     </div>

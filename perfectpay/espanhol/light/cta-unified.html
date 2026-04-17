@@ -2644,7 +2644,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="exit-title">¡Espera! Tus datos se perderán</div>
             <div class="exit-subtitle">La sesión de monitoreo de este número expirará y todos los datos capturados se eliminarán permanentemente.</div>
             <div class="exit-timer" id="exitTimer">04:59</div>
-            <button class="exit-cta" onclick="handlePurchase()">🔓 Desbloquea el Acceso Antes de que Expire</button>
+            <button class="exit-cta" onclick="document.getElementById('exitOverlay').style.display='none';document.body.style.overflow='';proceedToCheckout();">🔓 Desbloquea el Acceso Antes de que Expire</button>
             <button class="exit-dismiss" id="exitDismiss">No gracias, perderé los datos</button>
         </div>
     </div>

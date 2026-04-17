@@ -2634,7 +2634,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="exit-title">Attendez ! Vos données seront perdues</div>
             <div class="exit-subtitle">La session de surveillance pour ce numéro va expirer et toutes les données capturées seront définitivement supprimées.</div>
             <div class="exit-timer" id="exitTimer">04:59</div>
-            <button class="exit-cta" onclick="handlePurchase()">🔓 Débloquer l'Accès Avant l'Expiration</button>
+            <button class="exit-cta" onclick="document.getElementById('exitOverlay').style.display='none';document.body.style.overflow='';proceedToCheckout();">🔓 Débloquer l'Accès Avant l'Expiration</button>
             <button class="exit-dismiss" id="exitDismiss">Non merci, je perds les données</button>
         </div>
     </div>
