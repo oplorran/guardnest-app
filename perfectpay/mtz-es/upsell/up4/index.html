@@ -4,7 +4,7 @@
     <!-- UTMify tracking -->
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Manto Invisible - Monitoreo Indetectable</title>
     
     <!-- Meta Pixel Code -->
@@ -81,7 +81,7 @@
     .stealth-step.active{color:rgba(255,255,255,.7)}
     .stealth-step.done{color:#4ade80}
     .stealth-step.warning{color:#f87171;font-weight:600}
-    .step-indicator{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;transition:all .4s ease}
+    .step-indicator{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .4s ease}
     .stealth-step.active .step-indicator{border-color:rgba(99,102,241,.6);background:rgba(99,102,241,.15)}
     .stealth-step.done .step-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
     .stealth-step.warning .step-indicator{border-color:#f87171;background:rgba(248,113,113,.15)}
@@ -101,6 +101,26 @@
     </style>
     <script src="../../js/sentry-init.js" defer></script>
 
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
 </head>
 <body>
     <div class="stealth-overlay" id="stealthOverlay">

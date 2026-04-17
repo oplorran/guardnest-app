@@ -20,7 +20,7 @@
     <!-- UTMify tracking -->
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Whats Spy - Desbloquear Acceso Completo</title>
     <meta name="description" content="Whats Spy - La herramienta de recuperación de datos de WhatsApp más avanzada. Desbloquea acceso completo ahora.">
     <link rel="shortcut icon" href="../imagens/icon-site.png">
@@ -563,7 +563,7 @@
         }
 
         .dp-badge {
-            font-size: 9px;
+            font-size: 11px;
             font-weight: 700;
             padding: 2px 6px;
             border-radius: 4px;
@@ -728,7 +728,7 @@
             flex-shrink: 0;
         }
         .conv-badge {
-            font-size: 9px;
+            font-size: 11px;
             font-weight: 700;
             color: #fff;
             background: #ef4444;
@@ -897,7 +897,7 @@
         }
 
         .frequent-contact-label {
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
             color: #ea580c;
             text-transform: uppercase;
@@ -934,7 +934,7 @@
         .frequent-contact-badge {
             background: #dc2626;
             color: white;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
             padding: 6px 10px;
             border-radius: 8px;
@@ -1534,7 +1534,7 @@
             color: #fbbf24;
         }
         .testimonials-count-pill {
-            font-size: 10px;
+            font-size: 11px;
             color: #94a3b8;
         }
 
@@ -1601,7 +1601,7 @@
             display: inline-flex;
             align-items: center;
             gap: 3px;
-            font-size: 10px;
+            font-size: 11px;
             color: #16a34a;
             font-weight: 500;
         }
@@ -1613,7 +1613,7 @@
 
         .testimonial-stars {
             color: #fbbf24;
-            font-size: 10px;
+            font-size: 11px;
             letter-spacing: 0.5px;
         }
 
@@ -1635,14 +1635,14 @@
             justify-content: space-between;
         }
         .testimonial-time {
-            font-size: 10px;
+            font-size: 11px;
             color: #94a3b8;
         }
         .testimonial-helpful {
             display: flex;
             align-items: center;
             gap: 4px;
-            font-size: 10px;
+            font-size: 11px;
             color: #94a3b8;
         }
         .testimonial-helpful svg { width: 11px; height: 11px; }
@@ -1828,7 +1828,7 @@
         .social-proof-body { flex: 1; }
         .social-proof-text { font-size: 12px; color: #1a1a1a; line-height: 1.3; }
         .social-proof-text strong { color: #16a34a; }
-        .social-proof-time { font-size: 10px; color: #9ca3af; margin-top: 1px; }
+        .social-proof-time { font-size: 11px; color: #9ca3af; margin-top: 1px; }
 
         /* === EXIT INTENT POPUP === */
         .exit-overlay {
@@ -1923,6 +1923,26 @@
     </style>
     <script src="js/sentry-init.js" defer></script>
 
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
 </head>
 <body>
 
@@ -2202,7 +2222,7 @@
                         '</div>'+
                         '<div style="text-align:right;flex-shrink:0;">'+
                             '<div style="font-size:14px;font-weight:700;color:#ff3b30;">'+loc.visits+'</div>'+
-                            '<div style="font-size:10px;color:#8e8e93;">'+lb.visits+'</div>'+
+                            '<div style="font-size:11px;color:#8e8e93;">'+lb.visits+'</div>'+
                         '</div>';
                     wrapper.appendChild(div);
                     if (blurred) {
@@ -2238,7 +2258,7 @@
                     wrapper.style.cssText = 'position:relative;overflow:hidden;border-radius:10px;';
                     var div = document.createElement('div');
                     div.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;background:'+cardBg+';border:1px solid '+cardBorder+';border-radius:10px;filter:blur(5px);-webkit-filter:blur(5px);user-select:none;pointer-events:none;';
-                    div.innerHTML = '<div style="width:36px;height:36px;border-radius:8px;background:rgba(239,68,68,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">'+(icons[loc.type]||'📍')+'</div><div style="flex:1;min-width:0;"><div style="font-size:13px;color:'+txtColor+';font-weight:600;">'+loc.name+'</div><div style="font-size:11px;color:#8e8e93;">'+loc.lastSeen+'</div></div><div style="text-align:right;flex-shrink:0;"><div style="font-size:14px;font-weight:700;color:#ff3b30;">'+loc.visits+'</div><div style="font-size:10px;color:#8e8e93;">'+lb.visits+'</div></div>';
+                    div.innerHTML = '<div style="width:36px;height:36px;border-radius:8px;background:rgba(239,68,68,0.12);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">'+(icons[loc.type]||'📍')+'</div><div style="flex:1;min-width:0;"><div style="font-size:13px;color:'+txtColor+';font-weight:600;">'+loc.name+'</div><div style="font-size:11px;color:#8e8e93;">'+loc.lastSeen+'</div></div><div style="text-align:right;flex-shrink:0;"><div style="font-size:14px;font-weight:700;color:#ff3b30;">'+loc.visits+'</div><div style="font-size:11px;color:#8e8e93;">'+lb.visits+'</div></div>';
                     wrapper.appendChild(div);
                     var overlay = document.createElement('div');
                     overlay.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer;';
@@ -2296,7 +2316,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Instagram Spy<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$97 valor</span></h4>
+                    <h4>Instagram Spy<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$97 valor</span></h4>
                     <p>Accede a DMs, stories vistos y seguidores secretos</p>
                 </div>
             </div>
@@ -2307,7 +2327,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>TikTok Spy<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$87 valor</span></h4>
+                    <h4>TikTok Spy<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$87 valor</span></h4>
                     <p>Ve videos privados, likes e historial de mensajes</p>
                 </div>
             </div>
@@ -2318,7 +2338,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Snapchat Spy<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$67 valor</span></h4>
+                    <h4>Snapchat Spy<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$67 valor</span></h4>
                     <p>Recupera snaps eliminados y conversaciones secretas</p>
                 </div>
             </div>
@@ -2332,7 +2352,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Rastreador GPS en Tiempo Real<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$67 valor</span></h4>
+                    <h4>Rastreador GPS en Tiempo Real<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$67 valor</span></h4>
                     <p>Actualizaciones de ubicación en vivo cada 5 minutos</p>
                 </div>
             </div>
@@ -2344,7 +2364,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Alertas Instantáneas<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$47 valor</span></h4>
+                    <h4>Alertas Instantáneas<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$47 valor</span></h4>
                     <p>Recibe notificaciones de nuevos contactos y actividad sospechosa</p>
                 </div>
             </div>
@@ -2356,7 +2376,7 @@
                     </svg>
                 </div>
                 <div class="bonus-info">
-                    <h4>Monitor 24/7 en Línea<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$29 valor</span></h4>
+                    <h4>Monitor 24/7 en Línea<span class="bonus-value" data-bonus-value style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;letter-spacing:0.3px;">$29 valor</span></h4>
                     <p>Rastrea cuándo están en línea, incluso en modo oculto</p>
                 </div>
             </div>
