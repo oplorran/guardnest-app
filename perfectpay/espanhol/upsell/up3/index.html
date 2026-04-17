@@ -275,7 +275,7 @@
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
-        if (buy) { setTimeout(function(){ buy.click(); }, 8000); }
+
     }
     var hasParams = window.location.search.length > 1;
     var hasFlag = localStorage.getItem('_cm') === '1';
