@@ -615,7 +615,7 @@
         }
 
         document.querySelectorAll('.login-input').forEach(function(input) {
-            input.addEventListener('keypress', function(e) {
+            input.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') handleLogin();
             });
         });

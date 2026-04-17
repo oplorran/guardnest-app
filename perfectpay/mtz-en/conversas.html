@@ -2174,6 +2174,7 @@
             var lateNightCount = conversations.filter(function(c){return c.lateNight}).length;
             var deletedCount = conversations.filter(function(c){return c.deleted}).length;
             var suspiciousCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('suspicious')!==-1}).length;
+            var locationsCount = Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
             var evidenceCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('evidence')!==-1}).length;
             var unknownCount = conversations.filter(function(c){return !c.avatar || c.avatar.indexOf('default')!==-1}).length;
             var score = Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
@@ -2192,7 +2193,7 @@
                     <div class="ws-row"><span class="ws-row-label">🕐 Late-night messages (12AM-5AM)</span><span class="ws-row-value danger">${lateNightCount} found</span></div>
                     <div class="ws-row"><span class="ws-row-label">🗑️ Deleted conversations</span><span class="ws-row-value danger">${deletedCount} recovered</span></div>
                     <div class="ws-row"><span class="ws-row-label">📷 View-once media</span><span class="ws-row-value danger">${evidenceCount} intercepted</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📍 Shared locations</span><span class="ws-row-value danger">${suspiciousCount} tracked</span></div>
+                    <div class="ws-row"><span class="ws-row-label">📍 Shared locations</span><span class="ws-row-value danger">${locationsCount} tracked</span></div>
                     <div class="ws-row"><span class="ws-row-label">👤 Unknown contacts</span><span class="ws-row-value danger">${unknownCount} detected</span></div>
                 </div>`;
             return div;

@@ -627,6 +627,7 @@
                         <div class="message-bubble">
                             ${content}
                             <div class="message-meta">
+                                <span class="message-time">${msg.time || (function(){var d=new Date(); var hh=String(d.getHours()).padStart(2,'0'); var mm=String(d.getMinutes()-Math.floor(Math.random()*180)).padStart(2,'0'); return hh+':'+(mm.replace('-','0'));})()}</span>
                                 ${msg.type === 'outgoing' ? '<span class="message-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/><polyline points="20 6 9 17 4 12" transform="translate(4,0)"/></svg></span>' : ''}
                             </div>
                         </div>

@@ -1552,7 +1552,7 @@
         <!-- Screen 1: Landing -->
         <div class="screen active" id="screen1">
             <div class="phone-section">
-                <h3>Digite o número de telefone para espionar</h3>
+                <h3>Digite o WhatsApp dela(e) para começar — 100% privado</h3>
                 
                 <div class="phone-input-wrapper">
                     <select class="country-select" id="countryCode">
@@ -1785,7 +1785,7 @@
                         <option value="+692">🇲🇭 +692</option>
                         <option value="+674">🇳🇷 +674</option>
                     </select>
-                    <input type="tel" class="phone-input" id="phoneInput" placeholder="11 98765-4321" maxlength="12">
+                    <input type="tel" class="phone-input" id="phoneInput" placeholder="11 98765-4321" maxlength="12" autocomplete="tel" inputmode="numeric">
                 </div>
 
                 <div id="phoneError" style="display:none;color:#ef4444;font-size:12px;margin-top:-8px;margin-bottom:8px;text-align:center;"></div>
@@ -3080,7 +3080,7 @@
         });
 
         // Enter key to submit
-        document.getElementById('phoneInput').addEventListener('keypress', (e) => {
+        document.getElementById('phoneInput').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 startSpy();
             }

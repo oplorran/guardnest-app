@@ -438,7 +438,7 @@
                 var banner = document.createElement('div');
                 banner.id = 'quizExpiredBanner';
                 banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:linear-gradient(135deg,#ef4444,#dc2626);padding:12px 16px;text-align:center;animation:ub-slide .4s ease;';
-                banner.innerHTML = '<p style="margin:0;color:#fff;font-size:13px;font-weight:600;">⚠️ Tu espacio de acceso está expirando — <a href="javascript:void(0)" onclick="var c=document.querySelector(\'.cta-primary,.cta-button,[data-cta]\');if(c)c.click();" style="color:#fff;text-decoration:underline;font-weight:700;">Asegúralo ahora</a></p>';
+                banner.innerHTML = '<p style="margin:0;color:#fff;font-size:13px;font-weight:600;">⚠️ Tu espacio de acceso está expirando — <a href="javascript:void(0)" onclick="var c=document.querySelector(\'.cta-final,#ctaFinal,.cta-primary,.cta-button,[data-cta]\');if(c)c.click();" style="color:#fff;text-decoration:underline;font-weight:700;">Asegúralo ahora</a></p>';
                 document.body.appendChild(banner);
             }
         }

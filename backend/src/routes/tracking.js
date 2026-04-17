@@ -16,6 +16,36 @@ const express = require('express');
 const router = express.Router();
 const trackingService = require('../services/email-tracking');
 
+// Safe redirect URL builder for email-click endpoints.
+// - Decodes the URL (in case it was double-encoded)
+// - Prepends https:// if the protocol is missing
+// - Falls back to the safe default if empty/invalid
+// - Logs a warning on fallback to help debug bad email links
+const SAFE_FALLBACK_URL = 'https://zappdetect.com';
+function buildSafeRedirect(rawUrl, context) {
+  if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    console.warn(`⚠️ tracking redirect: empty/invalid url, falling back to ${SAFE_FALLBACK_URL} (context: ${context || 'n/a'})`);
+    return SAFE_FALLBACK_URL;
+  }
+  let candidate = rawUrl.trim();
+  // Try to URL-decode; tolerate URLs that aren't encoded.
+  try { candidate = decodeURIComponent(candidate); } catch (e) { /* keep as-is */ }
+  if (!/^https?:\/\//i.test(candidate)) {
+    candidate = 'https://' + candidate.replace(/^\/+/, '');
+  }
+  // Validate the URL parses cleanly; otherwise fall back.
+  try {
+    // eslint-disable-next-line no-new
+    new URL(candidate);
+  } catch (e) {
+    console.warn(`⚠️ tracking redirect: unparseable url "${rawUrl}", falling back to ${SAFE_FALLBACK_URL} (context: ${context || 'n/a'})`);
+    return SAFE_FALLBACK_URL;
+  }
+  return candidate;
+}
+
+
+
 // ==================== EMAIL-BASED OPEN TRACKING ====================
 // Used in AC templates: <img src="https://domain/t/open?e=%EMAIL%&c=sale_cancelled&l=en&n=1" width="1" height="1" />
 
@@ -65,15 +95,10 @@ router.get('/t/click', async (req, res) => {
       ).catch(() => {});
     }
 
-    // Redirect to the original URL
-    if (url) {
-      res.redirect(302, url);
-    } else {
-      res.redirect(302, 'https://Whats Spy');
-    }
+    // Redirect to the original URL (sanitized + safe fallback)
+    res.redirect(302, buildSafeRedirect(url, `email-click email=${email||'?'} category=${category||'?'}`));
   } catch (error) {
-    const fallbackUrl = req.query.url || 'https://Whats Spy';
-    res.redirect(302, fallbackUrl);
+    res.redirect(302, buildSafeRedirect(req.query.url, 'email-click error handler'));
   }
 });
 
@@ -116,14 +141,10 @@ router.get('/t/c/:trackId', async (req, res) => {
 
     trackingService.recordClick(trackId, url, ipAddress, userAgent).catch(() => {});
 
-    if (url) {
-      res.redirect(302, url);
-    } else {
-      res.redirect(302, 'https://Whats Spy');
-    }
+    // Redirect to the original URL (sanitized + safe fallback)
+    res.redirect(302, buildSafeRedirect(url, `email-click-legacy trackId=${trackId||'?'}`));
   } catch (error) {
-    const fallbackUrl = req.query.url || 'https://Whats Spy';
-    res.redirect(302, fallbackUrl);
+    res.redirect(302, buildSafeRedirect(req.query.url, 'email-click-legacy error handler'));
   }
 });
 

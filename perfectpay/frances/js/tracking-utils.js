@@ -49,6 +49,29 @@ const TrackingUtils = {
             localStorage.setItem('gclid', gclid);
             console.log('[TrackingUtils] Captured gclid:', gclid);
         }
+
+        // Capture affiliate ref (PerfectPay/Centerpag/Monetizze affiliate code)
+        // Names commonly used: ref, src, aff, afiliado, afil
+        var affNames = ['ref','src','aff','afiliado','afil'];
+        for (var ai = 0; ai < affNames.length; ai++) {
+            var av = urlParams.get(affNames[ai]);
+            if (av) {
+                localStorage.setItem('affiliateRef', av);
+                localStorage.setItem('pp_ref', av);
+                localStorage.setItem('affiliateRefName', affNames[ai]);
+                var affExp = new Date(new Date().getTime() + 30*24*60*60*1000).toISOString();
+                localStorage.setItem('affiliateRef_exp', affExp);
+                console.log('[TrackingUtils] Captured affiliate ref:', affNames[ai] + '=' + av);
+                break;
+            }
+        }
+    },
+
+    getAffiliateRef: function() {
+        return {
+            value: localStorage.getItem('affiliateRef') || null,
+            paramName: localStorage.getItem('affiliateRefName') || 'ref'
+        };
     },
     
     getGclid: function() {
@@ -107,6 +130,12 @@ const TrackingUtils = {
             });
             var fbclid = localStorage.getItem('fbclid_raw');
             if (fbclid && !params.has('fbclid')) params.set('fbclid', fbclid);
+            // Carry affiliate ref between funnel pages
+            var affRef = localStorage.getItem('affiliateRef');
+            var affName = localStorage.getItem('affiliateRefName') || 'ref';
+            if (affRef && !params.has(affName) && !params.has('ref') && !params.has('src')) {
+                params.set(affName, affRef);
+            }
             var qs = params.toString();
             return qs ? base + '?' + qs : base;
         } catch(e) {

@@ -635,7 +635,7 @@
 
         // Soporte de teclado para botones de género
         document.querySelectorAll('.gender-btn').forEach(btn => {
-            btn.addEventListener('keypress', (e) => {
+            btn.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     btn.click();

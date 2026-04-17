@@ -1757,7 +1757,7 @@
         </div>
 
         <!-- Main Title -->
-        <h1 style="text-align:center;font-size:22px;font-weight:800;color:#fff;margin:0 0 16px 0;line-height:1.3;letter-spacing:-0.3px;">Your Full Report Is Ready</h1>
+        <h1 style="text-align:center;font-size:22px;font-weight:800;color:#fff;margin:0 0 16px 0;line-height:1.3;letter-spacing:-0.3px;">Don't Wait Until It's Too Late — Get The Truth Tonight</h1>
 
         <!-- Dynamic Stats from Scan -->
         <div id="scanSummary" style="display:flex;justify-content:center;gap:16px;margin:0 0 16px 0;flex-wrap:wrap;">
@@ -2169,33 +2169,6 @@
             </div>
         </div>
 
-        <!-- Pricing -->
-        <div class="pricing-section" id="pricing">
-            <div class="discount-badge">81% OFF - LIMITED TIME</div>
-            <div class="price-original">$197</div>
-            <div class="price-current">$47</div>
-            <div class="price-savings">You save $150 today!</div>
-            <div style="font-size:13px;color:#8e8e93;margin-top:2px;">One-time payment • <strong style="color:#e91e63;">Lifetime access to all features</strong></div>
-            <div class="price-info">Instant access • 30-day money-back guarantee</div>
-            <button class="cta-button" onclick="handlePurchase()" aria-label="Unlock full access to Whats Spy">
-                <span class="cta-button-icon">🔓</span> Unlock Full Access Now<br><span id="ctaBtnPhone" style="font-size:12px;font-weight:400;opacity:0.85;"></span>
-            </button>
-            <p style="text-align:center;margin-top:8px;"><a href="#faqSection" style="color:rgba(255,255,255,0.4);font-size:11px;text-decoration:none;">Have questions? See our FAQ ↓</a></p>
-            <p class="cta-subtext">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0110 0v4"></path>
-                </svg>
-                Secure payment • Access released in up to 2 minutes
-            </p>
-            <div class="payment-methods">
-                <span class="payment-method">💳 Visa</span>
-                <span class="payment-method">💳 Mastercard</span>
-                <span class="payment-method">💳 Amex</span>
-                <span class="payment-method">🔒 PayPal</span>
-            </div>
-        </div>
-
         <!-- Testimonials -->
         <div class="testimonials-section">
             <div class="testimonials-header-card">
@@ -2264,6 +2237,36 @@
             </div>
             </div>
         </div>
+
+
+        <!-- Pricing -->
+        <div class="pricing-section" id="pricing">
+            <div class="discount-badge">81% OFF - LIMITED TIME</div>
+            <div class="price-original">$197</div>
+            <div class="price-current">$47</div>
+            <div class="price-savings">You save $150 today!</div>
+            <div class="price-anchor" style="margin-top:6px;font-size:13px;color:#22c55e;font-weight:600;text-align:center;">Less than $1.57/day for full peace of mind</div>
+            <div style="font-size:13px;color:#8e8e93;margin-top:2px;">One-time payment • <strong style="color:#e91e63;">Lifetime access to all features</strong></div>
+            <div class="price-info">Instant access • 30-day money-back guarantee</div>
+            <button class="cta-button" onclick="handlePurchase()" aria-label="Unlock full access to Whats Spy">
+                <span class="cta-button-icon">🔓</span> Unlock Full Access Now<br><span id="ctaBtnPhone" style="font-size:12px;font-weight:400;opacity:0.85;"></span>
+            </button>
+            <p style="text-align:center;margin-top:8px;"><a href="#faqSection" style="color:rgba(255,255,255,0.4);font-size:11px;text-decoration:none;">Have questions? See our FAQ ↓</a></p>
+            <p class="cta-subtext">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0110 0v4"></path>
+                </svg>
+                Secure payment • Access released in up to 2 minutes
+            </p>
+            <div class="payment-methods">
+                <span class="payment-method">💳 Visa</span>
+                <span class="payment-method">💳 Mastercard</span>
+                <span class="payment-method">💳 Amex</span>
+                <span class="payment-method">🔒 PayPal</span>
+            </div>
+        </div>
+
 
         <!-- FAQ -->
         <div class="faq-section" id="faqSection">
@@ -2775,7 +2778,21 @@
             if (userName) checkoutUrl += '&name=' + encodeURIComponent(userName);
             if (userEmail) checkoutUrl += '&email=' + encodeURIComponent(userEmail);
             if (userPhoneNumber) checkoutUrl += '&phone=' + encodeURIComponent(userPhoneNumber);
-            
+
+            // Forward affiliate ref (captured from landing URL) so commission is attributed
+            try {
+                var _aff = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAffiliateRef) ? TrackingUtils.getAffiliateRef() : { value: (localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref')), paramName: localStorage.getItem('affiliateRefName') || 'ref' };
+                if (_aff && _aff.value) {
+                    var _affName = _aff.paramName || 'ref';
+                    if (checkoutUrl.indexOf('&' + _affName + '=') === -1 && checkoutUrl.indexOf('?' + _affName + '=') === -1) {
+                        checkoutUrl += '&' + _affName + '=' + encodeURIComponent(_aff.value);
+                    }
+                    if (_affName !== 'src' && checkoutUrl.indexOf('&src=') === -1 && checkoutUrl.indexOf('?src=') === -1) {
+                        checkoutUrl += '&src=' + encodeURIComponent(_aff.value);
+                    }
+                }
+            } catch(e) {}
+
             // Delay to ensure tracking events complete before navigation
             setTimeout(function() { window.location.href = checkoutUrl; }, 1200);
         }

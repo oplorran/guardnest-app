@@ -2161,6 +2161,7 @@
             var lateNightCount = conversations.filter(function(c){return c.lateNight}).length;
             var deletedCount = conversations.filter(function(c){return c.deleted}).length;
             var suspiciousCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('suspicious')!==-1}).length;
+            var locationsCount = Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
             var evidenceCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('evidence')!==-1}).length;
             var unknownCount = conversations.filter(function(c){return !c.avatar || c.avatar.indexOf('default')!==-1}).length;
             var score = Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));

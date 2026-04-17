@@ -60,7 +60,7 @@ const FunnelTracker = {
             targetPhone,
             targetGender,
             funnelLanguage: 'en',
-            funnelSource: 'main',
+            funnelSource: 'mtz',
             fbc: fbIds.fbc,
             fbp: fbIds.fbp,
             metadata: {

@@ -253,7 +253,7 @@
                     <p class="cta-text">Your account currently monitors one device. But most people have multiple phones. Add the Multi-Device License for complete coverage — no blind spots, no secrets hidden away.</p>
                     <div id="geoPrice" style="display:none; text-align:center; margin:20px 0 8px;">
                         <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Limited Offer</span><br>
-                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$41</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$47</span><br>
                         <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">ONE-TIME PAYMENT &nbsp;·&nbsp; LIFETIME ACCESS</span>
                     </div>
                     
@@ -276,23 +276,23 @@
     <script src="../upsell-tracking.js?v=2.0"></script>
     <script>
 (function(){
-    var API = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
-    var mobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile/i.test(navigator.userAgent||'');
     function reviewMode() {
         var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { links[i].href = '../up7/'; }
     }
     function customerMode() {
+        try { localStorage.setItem('_cm', '1'); } catch(e){}
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
     }
-    if (!mobile) { reviewMode(); return; }
-    fetch(API + '/api/geo').then(function(r){return r.json()}).then(function(d){
-        if (d.country_code && d.country_code !== 'BR') customerMode(); else reviewMode();
-    }).catch(function(){ reviewMode(); });
+    var sp = new URLSearchParams(window.location.search || '');
+    var hasMtzParams = sp.has('codigo') || sp.has('mzdid') || sp.has('codigoVenda') || sp.has('email') || sp.has('venda') || sp.has('produto');
+    var refMtz = (document.referrer || '').toLowerCase().indexOf('monetizze') !== -1;
+    var hasFlag = false; try { hasFlag = localStorage.getItem('_cm') === '1'; } catch(e){}
+    if (hasMtzParams || refMtz || hasFlag) { customerMode(); } else { reviewMode(); }
 })();
 </script>
     <script>

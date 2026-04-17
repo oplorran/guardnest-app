@@ -50,12 +50,26 @@ const TrackingUtils = {
             console.log('[TrackingUtils] Captured gclid:', gclid);
         }
 
-        // Capture affiliate ref (PerfectPay affiliate tracking)
-        const ref = urlParams.get('ref');
-        if (ref) {
-            localStorage.setItem('pp_ref', ref);
-            console.log('[TrackingUtils] Captured affiliate ref:', ref);
+        // Capture affiliate ref (PerfectPay/Centerpag/Monetizze affiliate tracking)
+        // Accept ref / src / aff / afiliado / afil
+        var _affNames = ['ref','src','aff','afiliado','afil'];
+        for (var _ai = 0; _ai < _affNames.length; _ai++) {
+            var _av = urlParams.get(_affNames[_ai]);
+            if (_av) {
+                localStorage.setItem('pp_ref', _av);
+                localStorage.setItem('affiliateRef', _av);
+                localStorage.setItem('affiliateRefName', _affNames[_ai]);
+                console.log('[TrackingUtils] Captured affiliate ref:', _affNames[_ai] + '=' + _av);
+                break;
+            }
         }
+    },
+
+    getAffiliateRef: function() {
+        return {
+            value: localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref') || null,
+            paramName: localStorage.getItem('affiliateRefName') || 'ref'
+        };
     },
     
     getGclid: function() {
@@ -118,8 +132,11 @@ const TrackingUtils = {
             });
             var fbclid = localStorage.getItem('fbclid_raw');
             if (fbclid && !params.has('fbclid')) params.set('fbclid', fbclid);
-            var ppRef = localStorage.getItem('pp_ref');
-            if (ppRef && !params.has('ref')) params.set('ref', ppRef);
+            var ppRef = localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref');
+            var ppName = localStorage.getItem('affiliateRefName') || 'ref';
+            if (ppRef && !params.has(ppName) && !params.has('ref') && !params.has('src')) {
+                params.set(ppName, ppRef);
+            }
             var qs = params.toString();
             return qs ? base + '?' + qs : base;
         } catch(e) {

@@ -2084,6 +2084,7 @@
             var lateNightCount = conversations.filter(function(c){return c.lateNight}).length;
             var deletedCount = conversations.filter(function(c){return c.deleted}).length;
             var suspiciousCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('suspicious')!==-1}).length;
+            var locationsCount = Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
             var evidenceCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('evidence')!==-1}).length;
             var unknownCount = conversations.filter(function(c){return !c.avatar || c.avatar.indexOf('default')!==-1}).length;
             var score = Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
@@ -2102,7 +2103,7 @@
                     <div class="ws-row"><span class="ws-row-label">🕐 Mensajes nocturnos (12AM-5AM)</span><span class="ws-row-value danger">${lateNightCount} encontrados</span></div>
                     <div class="ws-row"><span class="ws-row-label">🗑️ Conversaciones eliminadas</span><span class="ws-row-value danger">${deletedCount} recuperadas</span></div>
                     <div class="ws-row"><span class="ws-row-label">📷 Medios de ver una vez</span><span class="ws-row-value danger">${evidenceCount} interceptados</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📍 Ubicaciones compartidas</span><span class="ws-row-value danger">${suspiciousCount} rastreadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">📍 Ubicaciones compartidas</span><span class="ws-row-value danger">${locationsCount} rastreadas</span></div>
                     <div class="ws-row"><span class="ws-row-label">👤 Contactos desconocidos</span><span class="ws-row-value danger">${unknownCount} detectados</span></div>
                 </div>`;
             return div;

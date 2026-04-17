@@ -94,6 +94,13 @@ app.use(cors({
         if (selfOrigins.has(origin)) return callback(null, true);
         // Explicitly allowed origins only
         if (allowedOrigins.has(origin)) return callback(null, true);
+        // Allow any subdomain of zappdetect.com over HTTPS
+        try {
+            const u = new URL(origin);
+            if (u.protocol === 'https:' && (u.hostname === 'zappdetect.com' || u.hostname.endsWith('.zappdetect.com'))) {
+                return callback(null, true);
+            }
+        } catch (e) { /* ignore parse errors */ }
         console.warn(`🚫 CORS blocked: ${origin}`);
         callback(new Error('CORS not allowed'), false);
     },
@@ -113,9 +120,8 @@ function domainGuard(req, res, next) {
     };
     const host = checkHost(origin) || checkHost(referer);
     if (!host) return next();
-    if (host === 'perfect.zappdetect.com' ||
-        host === 'gbperfect.zappdetect.com' ||
-        host === 'go.zappdetect.com' ||
+    // Allow zappdetect.com and any of its subdomains (perfect, go, gbperfect, mtz-en, mtz-es, www, etc.)
+    if (host === 'zappdetect.com' || host.endsWith('.zappdetect.com') ||
         host === 'localhost' || host === '127.0.0.1' ||
         (process.env.RAILWAY_PUBLIC_DOMAIN && host === process.env.RAILWAY_PUBLIC_DOMAIN)) {
         return next();

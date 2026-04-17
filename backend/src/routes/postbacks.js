@@ -795,12 +795,16 @@ router.all('/api/postback/monetizze', async (req, res) => {
         };
         
         // Check if this is a new or returning customer
+        // BUGFIX: exclude the CURRENT transaction (already inserted into transactions above) so the
+        // first-ever purchase is correctly classified as 'new_customer_to_business'. Without the
+        // transaction_id != $2 filter, the current transaction is counted and every buyer is marked
+        // as 'existing_customer_to_business'.
         let customerSegmentation = 'new_customer_to_business';
         if (emailForCAPI) {
             try {
                 const prevPurchases = await pool.query(
-                    `SELECT COUNT(*) as count FROM transactions WHERE LOWER(email) = LOWER($1) AND status = 'approved'`,
-                    [emailForCAPI]
+                    `SELECT COUNT(*) as count FROM transactions WHERE LOWER(email) = LOWER($1) AND status = 'approved' AND transaction_id != $2`,
+                    [emailForCAPI, transactionId]
                 );
                 if (parseInt(prevPurchases.rows[0]?.count || 0) > 0) {
                     customerSegmentation = 'existing_customer_to_business';
