@@ -378,7 +378,7 @@ Estou aqui para esclarecer tudo! 😊`
             else if (tabName === 'cloaking') {
                 loadCloakingStats();
                 if (window.__cloakingInterval) clearInterval(window.__cloakingInterval);
-                window.__cloakingInterval = setInterval(loadCloakingStats, 10000);
+                window.__cloakingInterval = setInterval(loadCloakingStats, 30000);
             } else {
                 if (window.__cloakingInterval) {
                     clearInterval(window.__cloakingInterval);
@@ -441,29 +441,99 @@ Estou aqui para esclarecer tudo! 😊`
             const container = document.getElementById('cloakingContainer');
             if (!container) return;
             try {
-                const r = await fetch(`${API_URL}/api/admin/cloaking`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (!r.ok) {
-                    if (r.status === 401 || r.status === 403) {
+                const days = window.__cloakingHistoryDays || 30;
+                const [statsR, histR] = await Promise.all([
+                    fetch(`${API_URL}/api/admin/cloaking`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_URL}/api/admin/cloaking/history?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+                if (!statsR.ok) {
+                    if (statsR.status === 401 || statsR.status === 403) {
                         container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores podem ver as estatísticas de cloaking.</p></div>';
                         return;
                     }
-                    throw new Error('HTTP ' + r.status);
+                    throw new Error('HTTP ' + statsR.status);
                 }
-                const data = await r.json();
+                const data = await statsR.json();
                 if (data.error) {
                     container.innerHTML = `<div class="config-box"><h3>⚠️ Cloaking não inicializado</h3><p>${escapeHtml(data.error)}</p><p style="color:var(--text-muted);font-size:12px;margin-top:8px;">Verifique se as variáveis de ambiente <code>CLOAKING_ENABLED</code> e <code>CLOAKING_WHITE_URL</code> estão configuradas no Railway.</p></div>`;
                     return;
                 }
-                renderCloakingStats(data);
+                let history = null;
+                if (histR.ok) {
+                    try { history = await histR.json(); } catch {}
+                }
+                renderCloakingStats(data, history);
             } catch (e) {
                 console.error('loadCloakingStats error:', e);
                 container.innerHTML = `<div class="config-box" style="border-color:var(--danger);"><h3>❌ Erro</h3><p>${escapeHtml(e.message)}</p></div>`;
             }
         }
 
-        function renderCloakingStats(data) {
+        function setCloakingHistoryRange(days) {
+            window.__cloakingHistoryDays = days;
+            loadCloakingStats();
+        }
+
+        function renderCloakingHistoryChart(history) {
+            const canvas = document.getElementById('cloakingHistoryChart');
+            if (!canvas || !window.Chart || !history || !history.history) return;
+            const labels = history.history.map(r => {
+                const d = new Date(r.date + 'T00:00:00');
+                return d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+            });
+            const allowedData = history.history.map(r => r.allowed || 0);
+            const blockedData = history.history.map(r => r.blocked || 0);
+            try { window.__cloakingChart && window.__cloakingChart.destroy(); } catch {}
+            window.__cloakingChart = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: '✅ Offer page (allowed)',
+                            data: allowedData,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16,185,129,0.15)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            pointHoverRadius: 5,
+                            borderWidth: 2
+                        },
+                        {
+                            label: '🚫 Safe page (blocked)',
+                            data: blockedData,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245,158,11,0.12)',
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 2,
+                            pointHoverRadius: 5,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 12 } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(15,23,42,0.95)',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 11 }, precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderCloakingStats(data, history) {
             const container = document.getElementById('cloakingContainer');
             if (!container) return;
             const total = (data.allowed || 0) + (data.blocked || 0);
@@ -472,6 +542,8 @@ Estou aqui para esclarecer tudo! 😊`
             const reasons = data.byReason || { country: 0, desktop: 0, bot: 0 };
             const startedAt = data.startedAt ? new Date(data.startedAt) : null;
             const startedStr = startedAt ? startedAt.toLocaleString('pt-BR') : '-';
+            const currentDays = window.__cloakingHistoryDays || 30;
+            const histTotals = history && history.totals ? history.totals : null;
 
             container.innerHTML = `
                 <!-- Status banner -->
@@ -520,6 +592,34 @@ Estou aqui para esclarecer tudo! 😊`
                         </div>
                         <div class="stat-value" style="color:#06b6d4;">${allowRate.toFixed(1)}%</div>
                         <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">visitantes que passam o filtro</div>
+                    </div>
+                </div>
+
+                <!-- Historic chart -->
+                <div class="chart-card" style="margin-bottom:20px;">
+                    <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                        <span class="chart-title">📈 Histórico (últimos ${currentDays} dias)</span>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-secondary" style="padding:4px 10px; font-size:11px; ${currentDays===7?'background:rgba(99,102,241,0.2);border-color:rgba(99,102,241,0.4);color:#818cf8':''}" onclick="setCloakingHistoryRange(7)">7d</button>
+                            <button class="btn-secondary" style="padding:4px 10px; font-size:11px; ${currentDays===30?'background:rgba(99,102,241,0.2);border-color:rgba(99,102,241,0.4);color:#818cf8':''}" onclick="setCloakingHistoryRange(30)">30d</button>
+                            <button class="btn-secondary" style="padding:4px 10px; font-size:11px; ${currentDays===90?'background:rgba(99,102,241,0.2);border-color:rgba(99,102,241,0.4);color:#818cf8':''}" onclick="setCloakingHistoryRange(90)">90d</button>
+                        </div>
+                    </div>
+                    <div style="padding:18px 22px;">
+                        ${histTotals ? `
+                            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px; font-size:12px;">
+                                <div><span style="color:var(--text-muted);">Período total:</span> <strong style="color:#6366f1;">${formatNumber(histTotals.allowed + histTotals.blocked)}</strong> visitas</div>
+                                <div><span style="color:#10b981;">●</span> Offer: <strong>${formatNumber(histTotals.allowed)}</strong></div>
+                                <div><span style="color:#f59e0b;">●</span> Safe: <strong>${formatNumber(histTotals.blocked)}</strong></div>
+                                <div><span style="color:var(--text-muted);">Aprovação média:</span> <strong>${(histTotals.allowed + histTotals.blocked) > 0 ? ((histTotals.allowed / (histTotals.allowed + histTotals.blocked)) * 100).toFixed(1) : '0.0'}%</strong></div>
+                            </div>
+                        ` : `<div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Histórico ainda sendo carregado…</div>`}
+                        <div style="position:relative; height:280px;">
+                            <canvas id="cloakingHistoryChart"></canvas>
+                        </div>
+                        <div style="margin-top:10px; font-size:11px; color:var(--text-muted);">
+                            ℹ️ Stats persistem no banco e são agregadas a cada 30s. Sobrevivem a deploys/restarts.
+                        </div>
                     </div>
                 </div>
 
@@ -585,6 +685,11 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                 </div>
             `;
+
+            // Render historic chart (after canvas is in DOM)
+            if (history) {
+                requestAnimationFrame(() => renderCloakingHistoryChart(history));
+            }
         }
 
         function renderCloakingTable(rows, kind) {

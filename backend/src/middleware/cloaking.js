@@ -3,14 +3,20 @@
  * Filters visitors by country, device type, and known bots.
  * Brazil + Desktop + Bots → redirect to white page
  * Other countries + Mobile → serve real funnel
+ *
+ * Persistence:
+ *  - In-memory counters (fast)
+ *  - Periodic flush to cloaking_daily_stats table (every FLUSH_INTERVAL_MS)
+ *  - Survives restarts; provides historic chart in admin panel
  */
 const { getCountryFromIP } = require('../services/geolocation');
+const pool = require('../database');
 
 // ── Cache for geo results per IP (avoid repeated lookups) ──
 const geoResultCache = new Map();
 const GEO_RESULT_TTL = 5 * 60 * 1000; // 5 min
 
-// ── Stats tracking ──
+// ── Stats tracking (in-memory, current session) ──
 const stats = {
     blocked: 0,
     allowed: 0,
@@ -19,6 +25,63 @@ const stats = {
     recentAllowed: [],  // last 50
     startedAt: new Date().toISOString()
 };
+
+// ── Pending deltas to flush to DB (resets on each flush) ──
+const pendingDelta = {
+    allowed: 0,
+    blocked: 0,
+    bot: 0,
+    desktop: 0,
+    country: 0
+};
+const FLUSH_INTERVAL_MS = 30 * 1000; // 30s
+
+async function flushPendingToDb() {
+    const d = { ...pendingDelta };
+    if (d.allowed === 0 && d.blocked === 0) return; // nothing to do
+    // reset the buffer immediately so concurrent requests start a new accumulator
+    pendingDelta.allowed = 0;
+    pendingDelta.blocked = 0;
+    pendingDelta.bot = 0;
+    pendingDelta.desktop = 0;
+    pendingDelta.country = 0;
+    try {
+        await pool.query(`
+            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, updated_at)
+            VALUES (CURRENT_DATE, $1, $2, $3, $4, $5, NOW())
+            ON CONFLICT (date) DO UPDATE SET
+                allowed = cloaking_daily_stats.allowed + EXCLUDED.allowed,
+                blocked = cloaking_daily_stats.blocked + EXCLUDED.blocked,
+                bot_count = cloaking_daily_stats.bot_count + EXCLUDED.bot_count,
+                desktop_count = cloaking_daily_stats.desktop_count + EXCLUDED.desktop_count,
+                country_count = cloaking_daily_stats.country_count + EXCLUDED.country_count,
+                updated_at = NOW()
+        `, [d.allowed, d.blocked, d.bot, d.desktop, d.country]);
+    } catch (err) {
+        // Re-add deltas to buffer so we don't lose them
+        pendingDelta.allowed += d.allowed;
+        pendingDelta.blocked += d.blocked;
+        pendingDelta.bot += d.bot;
+        pendingDelta.desktop += d.desktop;
+        pendingDelta.country += d.country;
+        console.error('⚠️ Cloaking flush failed (will retry next interval):', err.message);
+    }
+}
+
+// Start periodic flush (only once)
+let flushTimer = null;
+function startFlushTimer() {
+    if (flushTimer) return;
+    flushTimer = setInterval(flushPendingToDb, FLUSH_INTERVAL_MS);
+    flushTimer.unref?.();
+    // Also flush on shutdown signals
+    const flushOnExit = async () => {
+        try { await flushPendingToDb(); } catch {}
+    };
+    process.once('SIGTERM', flushOnExit);
+    process.once('SIGINT', flushOnExit);
+    process.once('beforeExit', flushOnExit);
+}
 
 function pushRecent(arr, entry) {
     arr.unshift(entry);
@@ -201,6 +264,10 @@ function createCloakingMiddleware() {
         if (blockReason) {
             stats.blocked++;
             stats.byReason[blockReason] = (stats.byReason[blockReason] || 0) + 1;
+            pendingDelta.blocked++;
+            if (blockReason === 'bot') pendingDelta.bot++;
+            else if (blockReason === 'desktop') pendingDelta.desktop++;
+            else if (blockReason === 'country') pendingDelta.country++;
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -214,6 +281,7 @@ function createCloakingMiddleware() {
 
         // Allowed through
         stats.allowed++;
+        pendingDelta.allowed++;
         pushRecent(stats.recentAllowed, {
             ts: new Date().toISOString(),
             ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -223,6 +291,9 @@ function createCloakingMiddleware() {
 
         next();
     };
+
+    // Start periodic flush so historic chart gets data
+    startFlushTimer();
 
     // Expose toggle + stats for admin routes
     middleware.toggle = (state) => { enabled = state; };
@@ -242,6 +313,7 @@ function createCloakingMiddleware() {
         stats.recentAllowed = [];
         stats.startedAt = new Date().toISOString();
     };
+    middleware.flushNow = flushPendingToDb;
 
     return middleware;
 }

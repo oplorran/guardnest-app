@@ -225,6 +225,20 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_status ON transactions(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_created ON transactions(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_funnel_source ON transactions(funnel_source);`);
+
+        // Cloaking persistence: daily aggregated counters for historic chart
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS cloaking_daily_stats (
+                date DATE PRIMARY KEY,
+                allowed BIGINT NOT NULL DEFAULT 0,
+                blocked BIGINT NOT NULL DEFAULT 0,
+                bot_count BIGINT NOT NULL DEFAULT 0,
+                desktop_count BIGINT NOT NULL DEFAULT 0,
+                country_count BIGINT NOT NULL DEFAULT 0,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_cloaking_daily_date ON cloaking_daily_stats(date DESC);`);
         
         // Auto-migrate: fix funnel_language values that were set as 'en-aff' or 'es-aff'
         await pool.query(`UPDATE transactions SET funnel_language = 'en', funnel_source = 'affiliate' WHERE funnel_language = 'en-aff'`);
