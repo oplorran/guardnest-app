@@ -441,11 +441,7 @@ Estou aqui para esclarecer tudo! 😊`
             const container = document.getElementById('cloakingContainer');
             if (!container) return;
             try {
-                const days = window.__cloakingHistoryDays || 30;
-                const [statsR, histR] = await Promise.all([
-                    fetch(`${API_URL}/api/admin/cloaking`, { headers: { 'Authorization': `Bearer ${token}` } }),
-                    fetch(`${API_URL}/api/admin/cloaking/history?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } })
-                ]);
+                const statsR = await fetch(`${API_URL}/api/admin/cloaking`, { headers: { 'Authorization': `Bearer ${token}` } });
                 if (!statsR.ok) {
                     if (statsR.status === 401 || statsR.status === 403) {
                         container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores podem ver as estatísticas de cloaking.</p></div>';
@@ -458,14 +454,30 @@ Estou aqui para esclarecer tudo! 😊`
                     container.innerHTML = `<div class="config-box"><h3>⚠️ Cloaking não inicializado</h3><p>${escapeHtml(data.error)}</p><p style="color:var(--text-muted);font-size:12px;margin-top:8px;">Verifique se as variáveis de ambiente <code>CLOAKING_ENABLED</code> e <code>CLOAKING_WHITE_URL</code> estão configuradas no Railway.</p></div>`;
                     return;
                 }
-                let history = null;
-                if (histR.ok) {
-                    try { history = await histR.json(); } catch {}
-                }
-                renderCloakingStats(data, history);
+                // Render immediately with cached/no history; fetch history in background
+                renderCloakingStats(data, window.__cloakingHistoryCache || null);
+                loadCloakingHistory();
             } catch (e) {
                 console.error('loadCloakingStats error:', e);
                 container.innerHTML = `<div class="config-box" style="border-color:var(--danger);"><h3>❌ Erro</h3><p>${escapeHtml(e.message)}</p></div>`;
+            }
+        }
+
+        async function loadCloakingHistory() {
+            try {
+                const days = window.__cloakingHistoryDays || 30;
+                const r = await fetch(`${API_URL}/api/admin/cloaking/history?days=${days}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!r.ok) {
+                    console.warn('cloaking history endpoint returned', r.status);
+                    return;
+                }
+                const history = await r.json();
+                window.__cloakingHistoryCache = history;
+                renderCloakingHistoryChart(history);
+            } catch (e) {
+                console.warn('loadCloakingHistory failed:', e.message);
             }
         }
 
