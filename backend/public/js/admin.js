@@ -26,7 +26,8 @@
             'countries': { title: 'Países', subtitle: 'Análise de performance por país' },
             'reports': { title: 'Exportar Dados', subtitle: 'Baixe relatórios em Excel, PDF ou CSV' },
             'settings': { title: 'Configurações', subtitle: 'Configure integrações' },
-            'users': { title: 'Usuários', subtitle: 'Gerencie membros da equipe' }
+            'users': { title: 'Usuários', subtitle: 'Gerencie membros da equipe' },
+            'cloaking': { title: 'Cloaking', subtitle: 'Monitore quantos visitantes vêem a offer page vs a safe page' }
         };
         
         const templates = {
@@ -374,6 +375,16 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('syncEndDate').value = today;
             }
             else if (tabName === 'users') loadUsers();
+            else if (tabName === 'cloaking') {
+                loadCloakingStats();
+                if (window.__cloakingInterval) clearInterval(window.__cloakingInterval);
+                window.__cloakingInterval = setInterval(loadCloakingStats, 10000);
+            } else {
+                if (window.__cloakingInterval) {
+                    clearInterval(window.__cloakingInterval);
+                    window.__cloakingInterval = null;
+                }
+            }
         }
         
         function logout() {
@@ -424,6 +435,257 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
         
+        // ==================== CLOAKING MONITOR ====================
+
+        async function loadCloakingStats() {
+            const container = document.getElementById('cloakingContainer');
+            if (!container) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!r.ok) {
+                    if (r.status === 401 || r.status === 403) {
+                        container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores podem ver as estatísticas de cloaking.</p></div>';
+                        return;
+                    }
+                    throw new Error('HTTP ' + r.status);
+                }
+                const data = await r.json();
+                if (data.error) {
+                    container.innerHTML = `<div class="config-box"><h3>⚠️ Cloaking não inicializado</h3><p>${escapeHtml(data.error)}</p><p style="color:var(--text-muted);font-size:12px;margin-top:8px;">Verifique se as variáveis de ambiente <code>CLOAKING_ENABLED</code> e <code>CLOAKING_WHITE_URL</code> estão configuradas no Railway.</p></div>`;
+                    return;
+                }
+                renderCloakingStats(data);
+            } catch (e) {
+                console.error('loadCloakingStats error:', e);
+                container.innerHTML = `<div class="config-box" style="border-color:var(--danger);"><h3>❌ Erro</h3><p>${escapeHtml(e.message)}</p></div>`;
+            }
+        }
+
+        function renderCloakingStats(data) {
+            const container = document.getElementById('cloakingContainer');
+            if (!container) return;
+            const total = (data.allowed || 0) + (data.blocked || 0);
+            const blockRate = total > 0 ? ((data.blocked / total) * 100) : 0;
+            const allowRate = total > 0 ? ((data.allowed / total) * 100) : 0;
+            const reasons = data.byReason || { country: 0, desktop: 0, bot: 0 };
+            const startedAt = data.startedAt ? new Date(data.startedAt) : null;
+            const startedStr = startedAt ? startedAt.toLocaleString('pt-BR') : '-';
+
+            container.innerHTML = `
+                <!-- Status banner -->
+                <div class="config-box" style="margin-bottom:18px; border-left:4px solid ${data.enabled ? '#10b981' : '#f59e0b'};">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                        <div>
+                            <h3 style="margin:0 0 4px 0;">🛡️ Cloaking ${data.enabled ? '<span style="color:#10b981;">ATIVO</span>' : '<span style="color:#f59e0b;">DESATIVADO</span>'}</h3>
+                            <div style="font-size:12px; color:var(--text-muted);">Stats desde <strong>${startedStr}</strong></div>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn-secondary" onclick="toggleCloaking(${!data.enabled})" style="${data.enabled ? 'background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#f59e0b' : 'background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#10b981'};">
+                                ${data.enabled ? '⏸️ Desativar' : '▶️ Ativar'}
+                            </button>
+                            <button class="btn-secondary" onclick="resetCloakingStats()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#ef4444;">🗑️ Reset stats</button>
+                            <button class="btn-secondary btn-icon" onclick="loadCloakingStats()" title="Atualizar">🔄</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Big counters -->
+                <div class="stats-grid stats-grid-4" style="margin-bottom:20px;">
+                    <div class="stat-card" style="border-left:4px solid #6366f1;">
+                        <div class="stat-header">
+                            <span class="stat-label">Total de visitas</span>
+                        </div>
+                        <div class="stat-value" style="color:#6366f1;">${formatNumber(total)}</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">checks rodados pelo cloaker</div>
+                    </div>
+                    <div class="stat-card" style="border-left:4px solid #10b981;">
+                        <div class="stat-header">
+                            <span class="stat-label">✅ Viram a OFFER PAGE</span>
+                        </div>
+                        <div class="stat-value" style="color:#10b981;">${formatNumber(data.allowed || 0)}</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${allowRate.toFixed(1)}% do total — visitantes "limpos"</div>
+                    </div>
+                    <div class="stat-card" style="border-left:4px solid #f59e0b;">
+                        <div class="stat-header">
+                            <span class="stat-label">🚫 Viram a SAFE PAGE</span>
+                        </div>
+                        <div class="stat-value" style="color:#f59e0b;">${formatNumber(data.blocked || 0)}</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${blockRate.toFixed(1)}% redirecionados (BR/desktop/bots)</div>
+                    </div>
+                    <div class="stat-card" style="border-left:4px solid #06b6d4;">
+                        <div class="stat-header">
+                            <span class="stat-label">Taxa de aprovação</span>
+                        </div>
+                        <div class="stat-value" style="color:#06b6d4;">${allowRate.toFixed(1)}%</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">visitantes que passam o filtro</div>
+                    </div>
+                </div>
+
+                <!-- Block reasons breakdown -->
+                <div class="chart-card" style="margin-bottom:20px;">
+                    <div class="chart-header">
+                        <span class="chart-title">📊 Motivos de bloqueio</span>
+                    </div>
+                    <div style="padding:18px 22px;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
+                            <div style="padding:14px 16px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🤖 Bots</div>
+                                <div style="font-size:28px; font-weight:700; color:#ef4444; margin-top:4px;">${formatNumber(reasons.bot || 0)}</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.bot || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🖥️ Desktop</div>
+                                <div style="font-size:28px; font-weight:700; color:#f59e0b; margin-top:4px;">${formatNumber(reasons.desktop || 0)}</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.desktop || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🌎 País bloqueado</div>
+                                <div style="font-size:28px; font-weight:700; color:#22c55e; margin-top:4px;">${formatNumber(reasons.country || 0)}</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.country || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Configuration info -->
+                <div class="chart-card" style="margin-bottom:20px;">
+                    <div class="chart-header">
+                        <span class="chart-title">⚙️ Configuração atual</span>
+                    </div>
+                    <div style="padding:14px 22px;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; font-size:13px;">
+                            <div><strong style="color:var(--text-muted);">White URL:</strong><br><code style="font-size:11px; color:#06b6d4; word-break:break-all;">${escapeHtml(data.whiteURL || '(não configurado)')}</code></div>
+                            <div><strong style="color:var(--text-muted);">Países bloqueados:</strong><br><code style="font-size:12px; color:#f59e0b;">${(data.blockedCountries || []).join(', ') || '-'}</code></div>
+                            <div><strong style="color:var(--text-muted);">Bloquear desktop:</strong><br><code style="font-size:12px; color:${data.blockDesktop ? '#10b981' : '#94a3b8'};">${data.blockDesktop ? 'SIM' : 'NÃO'}</code></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent activity tables -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:18px;">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <span class="chart-title">🚫 Últimos bloqueados (white page)</span>
+                            <span style="font-size:11px; color:var(--text-muted);">últimos ${(data.recentBlocked || []).length}</span>
+                        </div>
+                        <div style="max-height:380px; overflow-y:auto;">
+                            ${renderCloakingTable(data.recentBlocked || [], 'blocked')}
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <span class="chart-title">✅ Últimos permitidos (offer page)</span>
+                            <span style="font-size:11px; color:var(--text-muted);">últimos ${(data.recentAllowed || []).length}</span>
+                        </div>
+                        <div style="max-height:380px; overflow-y:auto;">
+                            ${renderCloakingTable(data.recentAllowed || [], 'allowed')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCloakingTable(rows, kind) {
+            if (!rows.length) {
+                return '<div style="padding:40px 22px; text-align:center; color:var(--text-muted); font-size:13px;">Nenhum registro ainda. Aguarde tráfego ou clique em 🔄.</div>';
+            }
+            const reasonBadge = (r) => {
+                const map = {
+                    bot: '<span style="background:rgba(239,68,68,0.15); color:#ef4444; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">BOT</span>',
+                    desktop: '<span style="background:rgba(245,158,11,0.15); color:#f59e0b; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">DESKTOP</span>',
+                    country: '<span style="background:rgba(34,197,94,0.15); color:#22c55e; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">PAÍS</span>'
+                };
+                return map[r] || `<span style="color:var(--text-muted);font-size:10px;">${escapeHtml(r || '-')}</span>`;
+            };
+            const fmtTime = (ts) => {
+                if (!ts) return '-';
+                const d = new Date(ts);
+                return d.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ' ' + d.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' });
+            };
+            return `
+                <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border); color:var(--text-muted); font-size:10px; text-transform:uppercase; letter-spacing:0.5px;">
+                            <th style="text-align:left; padding:8px 12px;">Hora</th>
+                            ${kind === 'blocked' ? '<th style="text-align:left; padding:8px 12px;">Motivo</th>' : ''}
+                            <th style="text-align:left; padding:8px 12px;">IP</th>
+                            <th style="text-align:left; padding:8px 12px;">Path</th>
+                            <th style="text-align:left; padding:8px 12px;">User-Agent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map(row => `
+                            <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                                <td style="padding:6px 12px; color:var(--text-muted); font-family:monospace; font-size:11px; white-space:nowrap;">${fmtTime(row.ts)}</td>
+                                ${kind === 'blocked' ? `<td style="padding:6px 12px;">${reasonBadge(row.reason)}</td>` : ''}
+                                <td style="padding:6px 12px; font-family:monospace; font-size:11px;">${escapeHtml(row.ip || '-')}</td>
+                                <td style="padding:6px 12px; font-family:monospace; font-size:10px; color:#06b6d4; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(row.path || '')}">${escapeHtml(row.path || '-')}</td>
+                                <td style="padding:6px 12px; font-size:10px; color:var(--text-muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(row.ua || '')}">${escapeHtml(row.ua || '-')}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        async function toggleCloaking(enable) {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/toggle`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ enabled: !!enable })
+                });
+                const data = await r.json();
+                if (data.success) {
+                    showToast('Cloaking', enable ? 'Cloaking ATIVADO ✅' : 'Cloaking DESATIVADO ⚠️', 'success');
+                    loadCloakingStats();
+                } else {
+                    showToast('Erro', data.error || 'Falha ao alterar status', 'error');
+                }
+            } catch (e) {
+                showToast('Erro', e.message, 'error');
+            }
+        }
+
+        async function resetCloakingStats() {
+            if (!confirm('Resetar todas as estatísticas de cloaking? Os contadores voltam a zero (a configuração permanece).')) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/reset`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await r.json();
+                if (data.success) {
+                    showToast('Cloaking', 'Estatísticas resetadas 🗑️', 'success');
+                    loadCloakingStats();
+                } else {
+                    showToast('Erro', data.error || 'Falha ao resetar', 'error');
+                }
+            } catch (e) {
+                showToast('Erro', e.message, 'error');
+            }
+        }
+
+        // Helper used in cloaking rendering (fallback if not already defined)
+        if (typeof window.escapeHtml !== 'function') {
+            window.escapeHtml = function(str) {
+                if (str === null || str === undefined) return '';
+                return String(str).replace(/[&<>"']/g, function(m) {
+                    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m];
+                });
+            };
+        }
+        if (typeof window.formatNumber !== 'function') {
+            window.formatNumber = function(n) {
+                return new Intl.NumberFormat('pt-BR').format(n || 0);
+            };
+        }
+
         // ==================== USER MANAGEMENT ====================
         
         async function loadUsers() {
