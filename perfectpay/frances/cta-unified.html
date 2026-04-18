@@ -944,11 +944,21 @@
         .tier-grid {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 14px;
-            margin: 22px 0 8px;
+            gap: 16px;
+            margin: 22px auto 8px;
+            max-width: 480px;
         }
-        @media (min-width: 720px) {
-            .tier-grid { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+        @media (min-width: 1024px) {
+            .tier-grid {
+                grid-template-columns: repeat(3, 1fr);
+                align-items: stretch;
+                max-width: 1100px;
+                gap: 28px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .tier-card { padding: 32px 22px 22px; }
+            .tier-card .tier-cta { margin-top: 14px; }
         }
         .tier-card {
             position: relative;
@@ -1054,6 +1064,85 @@
         .dg-row strong { display: block; color: #4ade80; font-size: 13px; margin-bottom: 4px; }
         .dg-foot { margin: 10px 0 0; font-size: 11px; color: #9ca3af; font-style: italic; }
         /* === END Double Guarantee === */
+
+        
+        /* === MODERN TIER CARDS V2 (auto-injected) === */
+        .tier-trust-bar {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            background: linear-gradient(135deg, rgba(34,197,94,0.08), rgba(34,197,94,0.02));
+            border: 1px solid rgba(34,197,94,0.25);
+            border-radius: 100px; padding: 8px 18px; margin: 6px auto 14px;
+            font-size: 12px; color: #047857; font-weight: 600; max-width: max-content;
+        }
+        .tier-trust-bar .ttb-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: ttbPulse 1.6s ease-in-out infinite; }
+        @keyframes ttbPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .tier-trust-bar strong { color: #064e3b; font-weight: 800; }
+
+        .tier-card { padding: 30px 18px 18px; }
+        .tier-icon-wrap {
+            position: relative; display: flex; align-items: center; justify-content: center;
+            width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 14px;
+            background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04), 0 6px 14px rgba(15,23,42,0.06);
+            font-size: 28px;
+        }
+        .tier-card.recommended .tier-icon-wrap {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 8px 22px rgba(16,185,129,0.35), inset 0 0 0 1px rgba(255,255,255,0.2);
+        }
+        .tier-card[data-tier="forensic"] .tier-icon-wrap {
+            background: linear-gradient(135deg, #9333ea, #6d28d9);
+            box-shadow: 0 8px 22px rgba(147,51,234,0.35), inset 0 0 0 1px rgba(255,255,255,0.2);
+        }
+        .tier-tagline { text-align: center; font-size: 12px; color: #6b7280; font-style: italic; margin: 0 0 10px; min-height: 16px; }
+
+        .tier-anchor-wrap { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-top: 4px; }
+        .tier-anchor { font-size: 16px; color: #9ca3af; text-decoration: line-through; font-weight: 600; }
+        .tier-save {
+            display: inline-block; background: #fef3c7; color: #92400e; padding: 2px 8px;
+            border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.4px;
+            text-transform: uppercase; margin: 6px auto 0; vertical-align: middle;
+        }
+        .tier-card.recommended .tier-save { background: #dcfce7; color: #166534; }
+        .tier-card[data-tier="forensic"] .tier-save { background: #f3e8ff; color: #6b21a8; }
+
+        .tier-features li.bonus { background: linear-gradient(90deg, rgba(251,191,36,0.10), transparent); border-left: 2px solid #f59e0b; padding-left: 8px; margin: 4px -8px; border-radius: 0 6px 6px 0; }
+        .tier-features li.bonus .ico { color: #d97706; }
+
+        .tier-stamp {
+            position: absolute; top: 14px; right: 14px;
+            font-size: 9px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;
+            padding: 3px 8px; border-radius: 6px; opacity: 0.85;
+        }
+        .tier-stamp.starter { background: #f3f4f6; color: #6b7280; }
+        .tier-stamp.popular { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+        .tier-stamp.pro { background: linear-gradient(135deg, #9333ea, #6d28d9); color: #fff; }
+
+        .tier-card.recommended { transform: scale(1.02); z-index: 2; }
+        @media (min-width: 720px) {
+            .tier-card.recommended { transform: scale(1.04); }
+        }
+        .tier-card { transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; display: flex; flex-direction: column; }
+        .tier-card:hover { transform: translateY(-4px); }
+        .tier-card.recommended:hover { transform: scale(1.04) translateY(-4px); }
+
+        .tier-spots { text-align: center; font-size: 11px; color: #b45309; margin: 8px 0 0; font-weight: 600; }
+        .tier-spots .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; margin-right: 4px; vertical-align: middle; animation: ttbPulse 1.6s ease-in-out infinite; }
+
+        .tier-cta { font-size: 14px; padding: 13px; margin-top: 6px; }
+        .tier-card.recommended .tier-cta {
+            background: linear-gradient(135deg, #10b981, #059669) !important;
+            color: #fff !important; border-color: transparent !important;
+            box-shadow: 0 8px 24px rgba(16,185,129,0.4) !important;
+            font-size: 15px; padding: 15px;
+        }
+        .tier-card[data-tier="forensic"] .tier-cta {
+            background: linear-gradient(135deg, #9333ea, #6d28d9) !important;
+            color: #fff !important; border-color: transparent !important;
+            box-shadow: 0 6px 20px rgba(147,51,234,0.35) !important;
+        }
+        .tier-features { flex: 1; }
+        /* === END MODERN TIER CARDS V2 === */
 
         .closure-guarantee {
             display: flex;
@@ -2106,7 +2195,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var lb = {fr:{visits:'visites',last:['Vu aujourd\'hui','Vu hier','Vu il y a 2 jours','Vu il y a 3 jours','Vu il y a 5 jours','Vu il y a 1 semaine']},en:{visits:'visits',last:['Last seen today','Last seen yesterday','Last seen 2 days ago','Last seen 3 days ago','Last seen 5 days ago','Last seen 1 week ago']},es:{visits:'visitas',last:['Visto hoy','Visto ayer','Visto hace 2 días','Visto hace 3 días','Visto hace 5 días','Visto hace 1 semana']},pt:{visits:'visitas',last:['Visto hoje','Visto ontem','Visto há 2 dias','Visto há 3 dias','Visto há 5 dias','Visto há 1 semana']}}[lang] || {visits:'visites',last:['Vu aujourd\'hui','Vu hier','Vu il y a 2 jours']};
             function detectDevice(){
                 var ua = navigator.userAgent;
-                var d = 'Unknown Device', b = 'Unknown';
+                var d = 'Appareil inconnu', b = 'Inconnu';
                 if (/iPhone/.test(ua)) d = (ua.match(/iPhone[^;)]*/)||['iPhone'])[0];
                 else if (/iPad/.test(ua)) d = 'iPad';
                 else if (/Android/.test(ua)){ var m = ua.match(/;\s*([^;)]+)\s*Build/); d = m ? m[1].trim() : 'Android'; }
@@ -2378,37 +2467,92 @@ img,video,iframe{max-width:100%;height:auto;}
 
         <div class="cta-social" data-cta-social style="text-align:center;font-size:13px;color:#fbbf24;margin: 16px 8px 24px;padding:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;letter-spacing:0.2px;">★★★★★ <strong>4,9</strong> · <strong>2 847</strong> acheteurs vérifiés</div>
 
-        <!-- Pricing -->
+                <!-- Pricing -->
         <div class="pricing-section" id="pricing">
             <h2 class="tiers-title">Choisissez votre niveau d'accès</h2>
-            <p class="tiers-sub">La plupart choisissent <strong>Complet</strong> — meilleur équilibre prix/réponses.</p>
+            <p class="tiers-sub">3 plans, 1 résultat : <strong>la vérité</strong>. Choisissez ce qui vous convient.</p>
+
+            <div class="tier-trust-bar">
+                <span class="ttb-dot"></span>
+                <span><strong>73 %</strong> des utilisateurs ont choisi <strong>Complet</strong> cette semaine — le meilleur équilibre entre prix et réponses</span>
+            </div>
 
             <div class="tier-grid" data-tier-grid>
                 <div class="tier-card" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0">
-                    <h3 class="tier-name">Standard</h3>
-                    <div class="tier-price"><span class="tier-currency">$</span>47
-                </div>
-                    <div class="tier-tag">30 jours d'accès</div>
-                    <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Messages supprimés <span class="dim">(30 jours)</span></span></li><li><span class="ico ico-ok">✅</span><span>Photos et médias</span></li><li><span class="ico ico-no">❌</span><span>Messages vocaux</span></li><li><span class="ico ico-no">❌</span><span>Alertes en temps réel</span></li><li><span class="ico ico-no">❌</span><span>Historique GPS</span></li><li><span class="ico ico-no">❌</span><span>Rapport PDF de Preuve</span></li><li><span class="ico ico-neutral">—</span><span><strong>1 numéro</strong></span></li><li><span class="ico ico-neutral">—</span><span>Garantie 30 jours</span></li></ul>
-                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Choisir Basique — $47 →</button>
+                    <span class="tier-stamp starter">Découverte</span>
+                    <div class="tier-icon-wrap">🔍</div>
+                    <h3 class="tier-name">Basique</h3>
+                    <p class="tier-tagline">Pour votre tranquillité.</p>
+                    <div class="tier-anchor-wrap">
+                        <span class="tier-anchor">$97</span>
+                        <div class="tier-price"><span class="tier-currency">$</span>47</div>
+                    </div>
+                    <div style="text-align:center;"><span class="tier-save">-50 %</span></div>
+                    <div class="tier-tag">Accès 30 jours · 1 numéro</div>
+                    <ul class="tier-features">
+                        <li><span class="ico ico-ok">✅</span><span>Messages supprimés <span class="dim">(30 derniers jours)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Photos et historique médias</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Support par email <span class="dim">(24-48 h)</span></span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Notes vocales</span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Alertes en temps réel</span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Historique GPS</span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Rapport PDF d'évidence</span></li>
+                        <li><span class="ico ico-neutral">🛡️</span><span>Garantie 7 jours</span></li>
+                    </ul>
+                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Obtenir Basique — $47 →</button>
                 </div>
 
                 <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
-                    <div class="tier-badge">★ LE PLUS CHOISI • 73%</div>
+                    <div class="tier-badge">★ LE PLUS CHOISI • 73 %</div>
+                    <span class="tier-stamp popular">Le meilleur</span>
+                    <div class="tier-icon-wrap">⚡</div>
                     <h3 class="tier-name">Complet</h3>
-                    <div class="tier-price"><span class="tier-currency">$</span>97</div>
-                    <div class="tier-tag">Accès à vie</div>
-                    <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span>Messages supprimés <span class="dim">(<strong>À vie</strong>)</span></span></li><li><span class="ico ico-ok">✅</span><span>Photos et médias</span></li><li><span class="ico ico-ok">✅</span><span>Messages vocaux</span></li><li><span class="ico ico-ok">✅</span><span>Alertes en temps réel</span></li><li><span class="ico ico-ok">✅</span><span>Historique GPS <span class="dim">(30 jours)</span></span></li><li><span class="ico ico-ok">✅</span><span><strong>Rapport PDF de Preuve</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>3 numéros</strong></span></li><li><span class="ico ico-neutral">—</span><span><strong>Garantie 60 jours</strong></span></li></ul>
-                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Choisir Complet — $97 →</button>
+                    <p class="tier-tagline">Pour de vraies réponses — à vie.</p>
+                    <div class="tier-anchor-wrap">
+                        <span class="tier-anchor">$197</span>
+                        <div class="tier-price"><span class="tier-currency">$</span>97</div>
+                    </div>
+                    <div style="text-align:center;"><span class="tier-save">-$100 · -50 %</span></div>
+                    <div class="tier-tag">À vie · 3 numéros</div>
+                    <ul class="tier-features">
+                        <li><span class="ico ico-ok">✅</span><span>Tout de Basique, <strong>plus :</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Messages supprimés <span class="dim">(<strong>À vie</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Récupération des notes vocales</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Alertes push en temps réel</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Historique GPS <span class="dim">(30 jours)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span><strong>Rapport PDF d'évidence</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Support chat prioritaire <span class="dim">(&lt;4 h)</span></span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS :</strong> Kit Vérité (modèles et scripts)</span></li>
+                        <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantie 60 jours</strong></span></li>
+                    </ul>
+                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Obtenir Complet — $97 →</button>
                 </div>
 
                 <div class="tier-card" data-tier="forensic" onclick="selectTier('forensic')" role="button" tabindex="0">
                     <div class="tier-badge pro">NIVEAU FORENSIQUE</div>
+                    <span class="tier-stamp pro">Pro · Limité</span>
+                    <div class="tier-icon-wrap">⚖️</div>
                     <h3 class="tier-name">Forensique</h3>
-                    <div class="tier-price"><span class="tier-currency">$</span>147</div>
-                    <div class="tier-tag">Illimité + Prioritaire</div>
-                    <ul class="tier-features"><li><span class="ico ico-ok">✅</span><span><strong>Tout dans Complet</strong></span></li><li><span class="ico ico-ok">✅</span><span><strong>Numéros illimités</strong></span></li><li><span class="ico ico-ok">✅</span><span>Historique GPS <span class="dim">(À vie)</span></span></li><li><span class="ico ico-ok">✅</span><span>Support prioritaire + appel 1:1</span></li><li><span class="ico ico-ok">✅</span><span>Liste de références d'avocats</span></li><li><span class="ico ico-ok">✅</span><span><strong>Garantie 60 jours</strong></span></li></ul>
-                    <button class="tier-cta" onclick="purchaseTier('forensic', event)">Choisir Forensique — $147 →</button>
+                    <p class="tier-tagline">Quand vous avez besoin de preuves.</p>
+                    <div class="tier-anchor-wrap">
+                        <span class="tier-anchor">$297</span>
+                        <div class="tier-price"><span class="tier-currency">$</span>147</div>
+                    </div>
+                    <div style="text-align:center;"><span class="tier-save">-$150 · -50 %</span></div>
+                    <div class="tier-tag">Illimité · File VIP</div>
+                    <ul class="tier-features">
+                        <li><span class="ico ico-ok">✅</span><span>Tout de Complet, <strong>plus :</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span><strong>Numéros illimités</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Historique GPS <span class="dim">(<strong>À vie</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Rapports PDF certifiés</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Appel 1:1 avec analyste de cas</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Accès réseau d'avocats</span></li>
+                        <li class="bonus"><span class="ico">🔐</span><span><strong>BONUS :</strong> Coffre-fort chiffré de preuves</span></li>
+                        <li class="bonus"><span class="ico">🏆</span><span><strong>BONUS :</strong> Mises à jour VIP à vie</span></li>
+                        <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantie 90 jours</strong></span></li>
+                    </ul>
+                    <p class="tier-spots"><span class="dot"></span>Plus que 47 places Forensiques cette semaine</p>
+                    <button class="tier-cta" onclick="purchaseTier('forensic', event)">Obtenir Forensique — $147 →</button>
                 </div>
             </div>
 
@@ -3018,18 +3162,18 @@ img,video,iframe{max-width:100%;height:auto;}
             for (var h = 0; h < heights.length; h++) audioBars += '<span style="height:' + heights[h] + 'px"></span>';
 
             var convsFemale = [
-                { img: 'mulher1.jpg', name: 'Jes***', msg: 'Delete this after rea***...', tags: ['deleted','suspicious'], unread: 12 },
-                { img: 'mulher3.jpg', name: 'Ash***', msg: 'I still thin* abo** us...', tags: ['deleted','evidence'], unread: 18 },
-                { img: 'mulher5.jpg', name: 'Blocked Contact', msg: 'I miss y** so much...', tags: ['deleted','evidence'], unread: 6 },
-                { img: 'mulher7.jpg', name: 'Sam***', msg: 'audio', tags: ['deleted','suspicious'], unread: 3 },
-                { img: 'mulher9.jpg', name: 'Deleted Contact', msg: 'Nobody has to kn***...', tags: ['deleted','suspicious','evidence'], unread: 11 }
+                { img: 'mulher1.jpg', name: 'L. D.', badge: 'SUSPECT', msg: 'Supprime ça après l***...', tags: ['deleted','suspicious'], unread: 12 },
+                { img: 'mulher3.jpg', name: 'C. M.', badge: 'HAUTE FRÉQ', msg: 'Je pense encore à no***...', tags: ['deleted','evidence'], unread: 18 },
+                { img: 'mulher5.jpg', name: 'Contact Bloqué', badge: '', msg: 'Tu me manq*** tellement...', tags: ['deleted','evidence'], unread: 6 },
+                { img: 'mulher7.jpg', name: 'S. R.', badge: 'SUSPECT', msg: 'audio', tags: ['deleted','suspicious'], unread: 3 },
+                { img: 'mulher9.jpg', name: 'Contact Supprimé', badge: 'HAUTE FRÉQ', msg: 'Personne ne doit sav***...', tags: ['deleted','suspicious','evidence'], unread: 11 }
             ];
             var convsMale = [
-                { img: 'homem1.jpg', name: 'Mic***', msg: 'Delete this after rea***...', tags: ['deleted','suspicious'], unread: 12 },
-                { img: 'homem3.jpg', name: 'Kev** (Work)', msg: 'I still thin* abo** us...', tags: ['deleted','evidence'], unread: 18 },
-                { img: 'homem5.jpg', name: 'Blocked Contact', msg: 'I miss y** so much...', tags: ['deleted','evidence'], unread: 6 },
-                { img: 'homem2.jpg', name: 'Dan***', msg: 'audio', tags: ['deleted','suspicious'], unread: 3 },
-                { img: 'homem4.jpg', name: 'Deleted Contact', msg: 'Nobody has to kn***...', tags: ['deleted','suspicious','evidence'], unread: 11 }
+                { img: 'homem1.jpg', name: 'M. J.', badge: 'SUSPECT', msg: 'Supprime ça après l***...', tags: ['deleted','suspicious'], unread: 12 },
+                { img: 'homem3.jpg', name: 'A. P.', badge: 'HAUTE FRÉQ', msg: 'Je pense encore à no***...', tags: ['deleted','evidence'], unread: 18 },
+                { img: 'homem5.jpg', name: 'Contact Bloqué', badge: '', msg: 'Tu me manq*** tellement...', tags: ['deleted','evidence'], unread: 6 },
+                { img: 'homem2.jpg', name: 'D. R.', badge: 'SUSPECT', msg: 'audio', tags: ['deleted','suspicious'], unread: 3 },
+                { img: 'homem4.jpg', name: 'Contact Supprimé', badge: 'HAUTE FRÉQ', msg: 'Personne ne doit sav***...', tags: ['deleted','suspicious','evidence'], unread: 11 }
             ];
 
             if (lang === 'es') {
