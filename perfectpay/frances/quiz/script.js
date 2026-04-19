@@ -70,12 +70,14 @@
         if (!el) return;
         var name = '';
         try { name = localStorage.getItem('userName') || ''; } catch(e) {}
-        if (name) {
-            var first = name.trim().split(' ')[0];
+        var first = (name || '').trim().split(' ')[0];
+        if (first) {
             first = first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
             el.innerHTML = '<span>' + first + '</span>, nous devons vérifier votre accès.';
-            el.style.display = '';
+        } else {
+            el.innerHTML = 'Salut, nous devons vérifier votre accès.';
         }
+        el.style.display = '';
     }
 
     function typewriteHook() {

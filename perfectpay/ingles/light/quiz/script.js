@@ -68,12 +68,14 @@
         if (!el) return;
         var name = '';
         try { name = localStorage.getItem('userName') || ''; } catch(e) {}
-        if (name) {
-            var first = name.trim().split(' ')[0];
+        var first = (name || '').trim().split(' ')[0];
+        if (first) {
             first = first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
             el.innerHTML = '<span>' + first + '</span>, we need to verify your access.';
-            el.style.display = '';
+        } else {
+            el.innerHTML = 'Hey, we need to verify your access.';
         }
+        el.style.display = '';
     }
 
     function typewriteHook() {
