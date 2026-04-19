@@ -195,6 +195,16 @@ const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en'
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking)
 const SKIP_PREFIXES = ['/api/', '/admin', '/t/'];
 
+// Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
+// Used for email-recovery bridge pages: leads receive a link in their inbox
+// and may open it from any device (desktop, mobile) and any country, so the
+// cloaking rules (block desktop / block BR) would lock real customers out.
+// Recovery URLs are not exposed to ad reviewers (they only live in emails),
+// so whitelisting them here does not weaken cloaking for paid traffic.
+const SKIP_SUFFIX_PATTERNS = [
+    /\/recovery(\/|$)/i
+];
+
 function isFunnelPath(pathname) {
     const lower = pathname.toLowerCase();
     return FUNNEL_PREFIXES.some(p => lower === p || lower.startsWith(p + '/'));
@@ -202,7 +212,9 @@ function isFunnelPath(pathname) {
 
 function isSkipPath(pathname) {
     const lower = pathname.toLowerCase();
-    return SKIP_PREFIXES.some(p => lower.startsWith(p));
+    if (SKIP_PREFIXES.some(p => lower.startsWith(p))) return true;
+    if (SKIP_SUFFIX_PATTERNS.some(re => re.test(lower))) return true;
+    return false;
 }
 
 /**
