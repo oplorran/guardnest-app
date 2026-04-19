@@ -1800,9 +1800,10 @@ html,body{max-width:100vw;overflow-x:hidden;}
 }
 img,video,iframe{max-width:100%;height:auto;}
 </style>
-<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
-<link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
-<link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419201500">
+<link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419201500">
+<link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419201500">
+    <script src="../../shared/js/conv-time.js"></script>
 </head>
 <body class="theme-dark">
     <!-- Status Bar -->
@@ -2262,6 +2263,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
                 const item = document.createElement('div');
                 item.className = `conversation-item fade-in ${conv.deleted ? 'deleted-conv' : ''}`;
+                if (conv.lateNight) item.dataset.lateNight = 'true';
                 item.style.animationDelay = Math.min(idx * 0.03, 1.5) + 's';
                 item.onclick = () => openConversation(conv);
 
@@ -2310,7 +2312,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <div class="conversation-content">
                         <div class="conversation-header">
                             <span class="${nameClass}">${conv.name}</span>
-                            <span style="font-size:11px;color:#8e8e93;margin-left:auto;flex-shrink:0;">${conv.time || ''}</span>
+                            <span style="font-size:11px;color:#8e8e93;margin-left:auto;flex-shrink:0;">${(window.ZSConvTime && ZSConvTime.format(conv, idx)) || (conv.time || '')}</span>
                         </div>
                         <div class="conversation-preview">
                             ${checkmarks}
@@ -2500,21 +2502,28 @@ img,video,iframe{max-width:100%;height:auto;}
         }
 
         function showTypingIndicator() {
-            const convItems = document.querySelectorAll('.conversation-item');
-            if (convItems.length > 0) {
-                const randomIndex = Math.floor(Math.random() * Math.min(10, convItems.length));
-                const item = convItems[randomIndex];
-                const textEl = item.querySelector('.conversation-text');
-                if (textEl) {
-                    const originalText = textEl.textContent;
-                    textEl.innerHTML = '<span style="color: #e91e63; font-style: italic;">digitando...</span>';
-                    textEl.style.filter = 'none';
-                    setTimeout(() => {
-                        textEl.textContent = originalText;
-                        textEl.style.filter = '';
-                    }, 2000 + Math.random() * 2000);
-                }
+            // Pick a NON-late-night conversation in the top 12 so the
+            // "now typing" indicator never collides with a 03:40 AM time.
+            var allItems = document.querySelectorAll('.conversation-item');
+            if (!allItems.length) return;
+            var pool = Array.prototype.slice.call(allItems, 0, 12)
+                .filter(function (it) { return it.dataset.lateNight !== 'true'; });
+            if (!pool.length) pool = Array.prototype.slice.call(allItems, 0, 10);
+            var item = pool[Math.floor(Math.random() * pool.length)];
+            var textEl = item.querySelector('.conversation-text');
+            var timeEl = item.querySelector('.conversation-header > span:last-child');
+            if (!textEl) return;
+            var originalText = textEl.textContent;
+            var dur = 2200 + Math.random() * 2000;
+            textEl.innerHTML = '<span style="color: #e91e63; font-style: italic;">digitando...</span>';
+            textEl.style.filter = 'none';
+            if (window.ZSConvTime && typeof ZSConvTime.markActive === 'function') {
+                ZSConvTime.markActive(timeEl, dur);
             }
+            setTimeout(function () {
+                textEl.textContent = originalText;
+                textEl.style.filter = '';
+            }, dur);
         }
 
 
