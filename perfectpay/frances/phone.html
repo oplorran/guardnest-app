@@ -402,6 +402,7 @@
         }
 
         .country-select {
+            font-family: inherit;
             background: #1f2c33;
             border: 2px solid #2a3942;
             border-radius: 14px;
@@ -422,7 +423,9 @@
         }
 
         .phone-input {
-            flex: 1;
+            font-family: inherit;
+            flex: 1 1 0;
+            min-width: 0;
             background: #1f2c33;
             border: 2px solid #2a3942;
             border-radius: 14px;
@@ -2169,7 +2172,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="profile-card">
                 <img src="imagens/default-avatar.png" alt="Profile" class="profile-avatar" id="profileAvatar" loading="lazy" decoding="async">
                 <div class="profile-name" id="profileName" style="display:none;"></div>
-                <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Business</span>
+                <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Professionnel</span>
                 <div class="profile-number" id="profileNumber">+1 (555) 123-4567</div>
                 <div class="profile-city" id="profileCity" style="display:none;"><svg viewBox="0 0 24 24" fill="#8696A0" width="14" height="14"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg><span id="profileCityText"></span></div>
                 <div id="profileAbout" style="display:none;font-size:12px;color:#8696A0;font-style:italic;margin-top:4px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
@@ -3214,45 +3217,45 @@ img,video,iframe{max-width:100%;height:auto;}
 
             const fastCommands = [
                 { text: 'whatspy v4.7.2 --stealth --deep-scan', type: 'command', delay: 250 },
-                { text: '[INIT] Loading kernel modules...', type: 'info', delay: 200 },
-                { text: '[OK] Module: network_intercept.ko loaded', type: 'success', delay: 150 },
-                { text: '[OK] Module: ssl_bypass.ko loaded', type: 'success', delay: 150 },
-                { text: 'establishing secure tunnel...', type: 'command', delay: 250 },
-                { text: '[OK] TOR circuit established: 3 hops', type: 'success', delay: 180 },
-                { text: '[OK] IP masked: 185.220.101.xxx', type: 'success', delay: 150 },
+                { text: '[INIT] Chargement des modules noyau...', type: 'info', delay: 200 },
+                { text: '[OK] Module : network_intercept.ko chargé', type: 'success', delay: 150 },
+                { text: '[OK] Module : ssl_bypass.ko chargé', type: 'success', delay: 150 },
+                { text: 'établissement du tunnel sécurisé...', type: 'command', delay: 250 },
+                { text: '[OK] Circuit TOR établi : 3 sauts', type: 'success', delay: 180 },
+                { text: '[OK] IP masquée : 185.220.101.xxx', type: 'success', delay: 150 },
                 { text: 'target --analyze {PHONE}', type: 'command', delay: 300 },
-                { text: '[SCAN] Querying WhatsApp servers...', type: 'info', delay: 250 },
-                { text: '[OK] Target found: wa.me/{PHONE}', type: 'success', delay: 180 },
-                { text: '[OK] Status: ONLINE (last seen: now)', type: 'success', delay: 150 },
+                { text: '[SCAN] Interrogation des serveurs WhatsApp...', type: 'info', delay: 250 },
+                { text: '[OK] Cible trouvée : wa.me/{PHONE}', type: 'success', delay: 180 },
+                { text: '[OK] Statut : EN LIGNE (vu : maintenant)', type: 'success', delay: 150 },
                 { text: 'backup --locate --target={PHONE}', type: 'command', delay: 250 },
-                { text: '[....] Searching cloud storage...', type: 'info', delay: 200 },
-                { text: '[OK] Backup found — verifying integrity...', type: 'success', delay: 150 },
-                { text: '[OK] Account matched: {PHONE}', type: 'success', delay: 150 },
+                { text: '[....] Recherche dans le stockage cloud...', type: 'info', delay: 200 },
+                { text: '[OK] Sauvegarde trouvée — vérification de l\'intégrité...', type: 'success', delay: 150 },
+                { text: '[OK] Compte correspondant : {PHONE}', type: 'success', delay: 150 },
                 { text: 'scan --backup --deep', type: 'command', delay: 250 },
-                { text: '[....] Reading message database...', type: 'info', delay: 200 },
-                { text: '[OK] Online status: active', type: 'success', delay: 120 },
-                { text: '[OK] Last activity: ' + Math.floor(Math.random() * 12 + 1) + ' min ago', type: 'success', delay: 150 },
+                { text: '[....] Lecture de la base de messages...', type: 'info', delay: 200 },
+                { text: '[OK] Statut en ligne : actif', type: 'success', delay: 120 },
+                { text: '[OK] Dernière activité : il y a ' + Math.floor(Math.random() * 12 + 1) + ' min', type: 'success', delay: 150 },
                 { text: 'keys --extract --backup', type: 'command', delay: 300 },
-                { text: '[....] Decrypting backup file...', type: 'info', delay: 350 },
-                { text: '[OK] Backup key: extracted', type: 'success', delay: 180 },
-                { text: '[ALERT] Deleted data fragments located', type: 'error', delay: 200 },
-                { text: '[OK] Backup access: authorized', type: 'success', delay: 180 },
+                { text: '[....] Déchiffrement du fichier de sauvegarde...', type: 'info', delay: 350 },
+                { text: '[OK] Clé de sauvegarde : extraite', type: 'success', delay: 180 },
+                { text: '[ALERTE] Fragments de données supprimées localisés', type: 'error', delay: 200 },
+                { text: '[OK] Accès sauvegarde : autorisé', type: 'success', delay: 180 },
                 { text: 'restore --include-deleted --all', type: 'command', delay: 250 },
-                { text: '[OK] Restoring msgstore.db.crypt15: ' + (400 + Math.floor(Math.random() * 500)).toFixed(1) + ' MB', type: 'success', delay: 180 },
+                { text: '[OK] Restauration msgstore.db.crypt15 : ' + (400 + Math.floor(Math.random() * 500)).toFixed(1) + ' Mo', type: 'success', delay: 180 },
                 { text: 'recover --deleted --deep', type: 'command', delay: 300 },
-                { text: '[ALERT] ' + deletedMsgs + ' DELETED MESSAGES FOUND!', type: 'error', delay: 200 },
-                { text: '[ALERT] ' + deletedMedia + ' DELETED MEDIA FOUND!', type: 'error', delay: 180 },
+                { text: '[ALERTE] ' + deletedMsgs + ' MESSAGES SUPPRIMÉS TROUVÉS !', type: 'error', delay: 200 },
+                { text: '[ALERTE] ' + deletedMedia + ' MÉDIAS SUPPRIMÉS TROUVÉS !', type: 'error', delay: 180 },
                 { text: 'analyze --suspicious', type: 'command', delay: 250 },
-                { text: '[WARN] Suspicious activity detected!', type: 'warning', delay: 180 },
-                { text: '[ALERT] Late night conversations: 23 found', type: 'error', delay: 150 },
-                { text: '[ALERT] Hidden contacts: 3 found', type: 'error', delay: 150 },
+                { text: '[ATTENTION] Activité suspecte détectée !', type: 'warning', delay: 180 },
+                { text: '[ALERTE] Conversations nocturnes : 23 trouvées', type: 'error', delay: 150 },
+                { text: '[ALERTE] Contacts cachés : 3 trouvés', type: 'error', delay: 150 },
                 { text: 'export --dashboard', type: 'command', delay: 200 },
-                { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' messages ready', type: 'success', delay: 120 },
-                { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' media files ready', type: 'success', delay: 120 },
-                { text: '[OK] ' + (8 + Math.floor(Math.random() * 8)) + ' suspicious conversations flagged', type: 'success', delay: 120 },
+                { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' messages prêts', type: 'success', delay: 120 },
+                { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' fichiers médias prêts', type: 'success', delay: 120 },
+                { text: '[OK] ' + (8 + Math.floor(Math.random() * 8)) + ' conversations suspectes signalées', type: 'success', delay: 120 },
                 { text: '', type: 'spacer', delay: 150 },
                 { text: '═══════════════════════════════════════', type: 'success', delay: 100 },
-                { text: '   ACCESS GRANTED - LOADING DATA...', type: 'success', delay: 200 },
+                { text: '   ACCÈS ACCORDÉ - CHARGEMENT DES DONNÉES...', type: 'success', delay: 200 },
                 { text: '═══════════════════════════════════════', type: 'success', delay: 150 }
             ];
 
