@@ -67,6 +67,26 @@
     <span class="auto-refresh" id="refreshInfo">Atualizando a cada 3s...</span>
   </div>
 
+  <div class="card" style="border:1px solid #4ade80; margin-bottom:24px;">
+    <h3 style="color:#4ade80;">Blast Recovery (one-shot, novidade dos 3 planos)</h3>
+    <div id="blastAssetsInfo" style="font-size:0.85rem; color:#888; margin-bottom:12px;">Carregando assets...</div>
+    <div class="actions" style="margin-bottom:12px;">
+      <button class="btn btn-primary" onclick="createBlastAssets()">1. Criar/Atualizar Assets no AC</button>
+      <button class="btn btn-primary" onclick="previewBlast('en')">Preview EN</button>
+      <button class="btn btn-primary" onclick="previewBlast('es')">Preview ES</button>
+    </div>
+    <div class="actions" style="margin-bottom:12px;">
+      <button class="btn btn-primary" onclick="testBlast('en')">2. Teste EN para admin@zapspy.ai</button>
+      <button class="btn btn-primary" onclick="testBlast('es')">2. Teste ES para admin@zapspy.ai</button>
+    </div>
+    <div class="actions">
+      <button class="btn btn-danger" onclick="startBlast('en')">3. DISPARAR EN para todos n\u00e3o-compradores</button>
+      <button class="btn btn-danger" onclick="startBlast('es')">3. DISPARAR ES para todos n\u00e3o-compradores</button>
+      <button class="btn btn-danger" onclick="stopBlast()">PARAR</button>
+    </div>
+    <div id="blastStatusBox" style="margin-top:14px; padding:12px; background:#0f1a14; border-radius:8px; font-family:'SF Mono',monospace; font-size:0.85rem; line-height:1.6;">Sem blast ativo.</div>
+  </div>
+
   <div class="grid">
     <div class="card">
       <h3>Status</h3>
@@ -168,19 +188,98 @@ async function init() {
 
 async function refresh() {
   try {
-    const [progress, counts, status, history] = await Promise.all([
+    const [progress, counts, status, history, blast, blastAssets, audEn, audEs] = await Promise.all([
       api('/api/admin/dispatch/redispatch-progress'),
       api('/api/admin/dispatch/counts'),
       api('/api/admin/dispatch/status'),
-      api('/api/admin/dispatch/history?limit=10')
+      api('/api/admin/dispatch/history?limit=10'),
+      api('/api/admin/dispatch/blast/status').catch(() => null),
+      api('/api/admin/dispatch/blast/assets').catch(() => null),
+      api('/api/admin/dispatch/blast/audience-count?language=en').catch(() => null),
+      api('/api/admin/dispatch/blast/audience-count?language=es').catch(() => null)
     ]);
 
     updateProgress(progress, status);
     updateCounts(counts);
     updateHistory(history);
+    updateBlast(blast, blastAssets, audEn, audEs);
   } catch (e) {
     if (e.message !== 'Unauthorized') console.error('Refresh error:', e);
   }
+}
+
+function updateBlast(blast, assets, audEn, audEs) {
+  const info = document.getElementById('blastAssetsInfo');
+  const box = document.getElementById('blastStatusBox');
+  if (assets && assets.assets) {
+    const en = assets.assets.en || {};
+    const es = assets.assets.es || {};
+    const audEnCount = audEn?.audience ?? '?';
+    const audEsCount = audEs?.audience ?? '?';
+    info.innerHTML =
+      `EN \u2192 list=${en.listId || '-'} msg=${en.messageId || '-'} camp=${en.campaignId || '-'} | <b>audi\u00eancia: ${typeof audEnCount === 'number' ? audEnCount.toLocaleString() : audEnCount}</b><br>` +
+      `ES \u2192 list=${es.listId || '-'} msg=${es.messageId || '-'} camp=${es.campaignId || '-'} | <b>audi\u00eancia: ${typeof audEsCount === 'number' ? audEsCount.toLocaleString() : audEsCount}</b>`;
+  }
+  if (blast && blast.status) {
+    const s = blast.status;
+    const pct = s.total > 0 ? Math.round(s.processed / s.total * 100) : 0;
+    const eta = s.eta_seconds ? `${Math.floor(s.eta_seconds/60)}m ${s.eta_seconds%60}s` : '-';
+    const lines = [
+      `<b style="color:${s.running ? '#4ade80' : '#888'}">${s.running ? 'RODANDO' : (s.finishedAt ? 'CONCLU\u00cdDO' : 'OCIOSO')}</b> ${s.language ? '(' + s.language.toUpperCase() + ')' : ''}  batch: ${s.batchId || '-'}`,
+      `progresso: <b style="color:#60a5fa">${(s.processed||0).toLocaleString()}</b> / ${(s.total||0).toLocaleString()} (${pct}%)`,
+      `<span style="color:#4ade80">enviados: ${(s.success||0).toLocaleString()}</span>  <span style="color:#f87171">erros: ${(s.failed||0).toLocaleString()}</span>`,
+      `taxa: ${s.rate_per_min || 0}/min  ETA: ${eta}  iniciado: ${s.startedAt ? new Date(s.startedAt).toLocaleTimeString() : '-'}`,
+      s.errors && s.errors.length ? `<span style="color:#f87171">\u00faltimos erros: ${s.errors.slice(-3).join(' | ')}</span>` : ''
+    ];
+    box.innerHTML = lines.filter(Boolean).join('<br>');
+  }
+}
+
+async function createBlastAssets() {
+  if (!confirm('Cria a lista, mensagem e campanha no AC para EN e ES. Pode rodar de novo sem problema (idempotente).')) return;
+  try {
+    const r = await api('/api/admin/dispatch/blast/create-assets', { method: 'POST', body: JSON.stringify({ languages: ['en', 'es'] }) });
+    alert('Assets criados:\n' + JSON.stringify(r.results, null, 2));
+    refresh();
+  } catch (e) { alert('Erro: ' + e.message); }
+}
+
+function previewBlast(lang) {
+  const url = '/api/admin/dispatch/blast/preview/' + lang + '?token=' + encodeURIComponent(token);
+  // GET endpoints can't easily take Authorization headers in a new tab; open authenticated via fetch + blob
+  fetch('/api/admin/dispatch/blast/preview/' + lang, { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(r => r.text())
+    .then(html => {
+      const w = window.open('', '_blank');
+      w.document.open(); w.document.write(html); w.document.close();
+    });
+}
+
+async function testBlast(lang) {
+  const email = prompt('Email para teste:', 'admin@zapspy.ai');
+  if (!email) return;
+  try {
+    const r = await api('/api/admin/dispatch/blast/test', { method: 'POST', body: JSON.stringify({ email, language: lang }) });
+    alert('Teste enviado:\n' + JSON.stringify(r, null, 2));
+  } catch (e) { alert('Erro: ' + e.message); }
+}
+
+async function startBlast(lang) {
+  if (!confirm(`ATEN\u00c7\u00c3O: vai disparar o blast pra TODOS os n\u00e3o-compradores em ${lang.toUpperCase()}.\n\nIsso pode mandar dezenas de milhares de emails. Continuar?`)) return;
+  if (!confirm(`Confirma\u00e7\u00e3o final: blast ${lang.toUpperCase()}?`)) return;
+  try {
+    const r = await api('/api/admin/dispatch/blast/start', { method: 'POST', body: JSON.stringify({ language: lang }) });
+    alert('Blast iniciado:\n' + JSON.stringify(r, null, 2));
+    refresh();
+  } catch (e) { alert('Erro: ' + e.message); }
+}
+
+async function stopBlast() {
+  if (!confirm('Solicitar parada do blast?')) return;
+  try {
+    const r = await api('/api/admin/dispatch/blast/stop', { method: 'POST' });
+    alert(r.message);
+  } catch (e) { alert('Erro: ' + e.message); }
 }
 
 function updateProgress(p, s) {
