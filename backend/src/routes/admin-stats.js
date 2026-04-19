@@ -3158,4 +3158,105 @@ router.get('/api/admin/scraper-test/:phone', authenticateToken, async (req, res)
     }
 });
 
+// ==================== EMAIL RECOVERY STATS ====================
+// Tracks sales attributed to the /recovery/ bridge page (email recovery flow).
+// Source of truth: utm_source pattern 'email_recovery%' (email_recovery_es, email_recovery_en).
+// Stored in transactions.raw_data.metadata.utm_source by the PerfectPay webhook.
+router.get('/api/admin/recovery-stats', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.max(1, Math.min(90, parseInt(req.query.days, 10) || 30));
+        const language = (req.query.language || 'all').toLowerCase();
+
+        const params = [days];
+        let langFilter = '';
+        if (['es', 'en', 'pt', 'fr'].includes(language)) {
+            langFilter = ` AND funnel_language = $${params.length + 1}`;
+            params.push(language);
+        }
+
+        const recoveryFilter = `(
+            (raw_data->'metadata'->>'utm_source') ILIKE 'email_recovery%'
+            OR (raw_data->>'utm_source') ILIKE 'email_recovery%'
+            OR raw_data::text ILIKE '%email_recovery%'
+        )`;
+
+        const aggSql = `
+            SELECT
+                COUNT(*)::int AS total_transactions,
+                COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+                COUNT(*) FILTER (WHERE status IN ('cancelled','refunded','chargeback'))::int AS lost,
+                COUNT(*) FILTER (WHERE status IN ('pending_payment','abandoned_checkout'))::int AS pending,
+                COUNT(DISTINCT email) FILTER (WHERE status = 'approved')::int AS unique_buyers,
+                COALESCE(SUM(CASE WHEN status = 'approved' AND value ~ '^[0-9.]+$' THEN CAST(value AS DECIMAL) END), 0)::float AS revenue_usd,
+                MIN(created_at) AS first_sale_at,
+                MAX(created_at) AS last_sale_at
+            FROM transactions
+            WHERE created_at >= NOW() - ($1 || ' days')::interval
+              AND ${recoveryFilter}
+              ${langFilter}
+        `;
+
+        const byLangSql = `
+            SELECT
+                COALESCE(funnel_language, 'unknown') AS language,
+                COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+                COALESCE(SUM(CASE WHEN status = 'approved' AND value ~ '^[0-9.]+$' THEN CAST(value AS DECIMAL) END), 0)::float AS revenue_usd
+            FROM transactions
+            WHERE created_at >= NOW() - ($1 || ' days')::interval
+              AND ${recoveryFilter}
+              ${langFilter}
+            GROUP BY funnel_language
+            ORDER BY revenue_usd DESC
+        `;
+
+        const byTierSql = `
+            SELECT
+                COALESCE(NULLIF((raw_data->'metadata'->>'utm_content'), ''), 'unknown') AS tier,
+                COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+                COALESCE(SUM(CASE WHEN status = 'approved' AND value ~ '^[0-9.]+$' THEN CAST(value AS DECIMAL) END), 0)::float AS revenue_usd
+            FROM transactions
+            WHERE created_at >= NOW() - ($1 || ' days')::interval
+              AND ${recoveryFilter}
+              ${langFilter}
+            GROUP BY tier
+            ORDER BY approved DESC
+        `;
+
+        const byDaySql = `
+            SELECT
+                DATE(created_at) AS day,
+                COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
+                COALESCE(SUM(CASE WHEN status = 'approved' AND value ~ '^[0-9.]+$' THEN CAST(value AS DECIMAL) END), 0)::float AS revenue_usd
+            FROM transactions
+            WHERE created_at >= NOW() - ($1 || ' days')::interval
+              AND ${recoveryFilter}
+              ${langFilter}
+            GROUP BY day
+            ORDER BY day DESC
+        `;
+
+        const [agg, byLang, byTier, byDay] = await Promise.all([
+            pool.query(aggSql, params),
+            pool.query(byLangSql, params),
+            pool.query(byTierSql, params),
+            pool.query(byDaySql, params)
+        ]);
+
+        res.json({
+            ok: true,
+            window_days: days,
+            language,
+            summary: agg.rows[0] || {},
+            by_language: byLang.rows,
+            by_tier: byTier.rows,
+            by_day: byDay.rows
+        });
+    } catch (error) {
+        console.error('recovery-stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 module.exports = router;
