@@ -508,8 +508,12 @@ a.cta:active, a.button:active {
     }
 }
 
-/* 14.5 Anchor links — animated underline */
-a:not(.btn):not(.cta):not(.tier-cta):not(.back-link):not([role="button"]) {
+/* 14.5 Anchor links — animated underline.
+   Restricted to plain text links: any element that looks like a styled
+   CTA / button is excluded so we don't accidentally wipe out its
+   `background:` shorthand (which sets background-image on the element).
+   IMPORTANT: keep all :not() chained without whitespace between them. */
+a:not(.btn):not(.cta):not(.tier-cta):not(.back-link):not([role="button"]):not([class*="cta-"]):not([class*="-cta"]):not([class*="btn-"]):not(.start-btn):not(.begin-btn):not(.reveal-btn):not(.verify-btn):not(.access-btn):not(.spy-btn):not(.quiz-cta):not(.opt) {
     background-image: linear-gradient(var(--brand-primary), var(--brand-primary));
     background-size: 0% 1.5px;
     background-repeat: no-repeat;
@@ -517,7 +521,7 @@ a:not(.btn):not(.cta):not(.tier-cta):not(.back-link):not([role="button"]) {
     transition: background-size var(--dur-base) var(--ease-out);
     text-decoration: none;
 }
-a:not(.btn):not(.cta):not(.tier-cta):not(.back-link):not([role="button"]):hover {
+a:not(.btn):not(.cta):not(.tier-cta):not(.back-link):not([role="button"]):not([class*="cta-"]):not([class*="-cta"]):not([class*="btn-"]):not(.start-btn):not(.begin-btn):not(.reveal-btn):not(.verify-btn):not(.access-btn):not(.spy-btn):not(.quiz-cta):not(.opt):hover {
     background-size: 100% 1.5px;
 }
 
