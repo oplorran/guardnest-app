@@ -350,78 +350,265 @@ details.faq summary {
 }
 
 /* =============================================================
-   9. CHAT/CONVERSAS — wallpaper background + visible bubbles
+   12. CTA TEXT — always white on green primary
+   Fixes inconsistency where some primary CTAs render with
+   dark text (e.g. quiz "Begin Access Verification") because
+   the legacy stylesheet sets a literal `color:#000` on .btn /
+   .cta. Force white text + icon on every primary action.
    ============================================================= */
-body.theme-light .messages-container,
-body.theme-light .chat-bg,
-body.theme-light .conversation-list,
-body.theme-light .chat-area,
-body.theme-light .messages-area,
-body.theme-light .chat-body {
-    background-color: #E5DDD5 !important;
-    background-image:
-        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><circle cx='20' cy='20' r='1.2' fill='%23000' opacity='0.07'/></svg>") !important;
+
+.btn-primary, .button-primary, .cta-primary, .primary-cta,
+button.cta:not(.cta-secondary), a.cta:not(.cta-secondary),
+.tier-cta, .pricing-cta, .start-btn, .begin-btn,
+.quiz-cta, .reveal-btn, .verify-btn, .access-btn,
+.btn-main, .main-btn, .btn-cta, .cta-btn,
+.btn-main *, .btn-main-text, .btn-main-arrow,
+[class*="cta-"]:not([class*="cta-secondary"]):not([class*="cta-ghost"]) {
+    color: #FFFFFF !important;
 }
-body.theme-dark .messages-container,
-body.theme-dark .chat-bg,
-body.theme-dark .conversation-list,
-body.theme-dark .chat-area,
-body.theme-dark .messages-area,
-body.theme-dark .chat-body {
-    background-color: #0B141A !important;
-    background-image:
-        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><circle cx='20' cy='20' r='1.2' fill='%23fff' opacity='0.04'/></svg>") !important;
+.btn-primary svg, .button-primary svg, .cta-primary svg,
+.primary-cta svg, .tier-cta svg, .pricing-cta svg,
+.btn-main svg, .btn-cta svg,
+button.cta:not(.cta-secondary) svg, a.cta:not(.cta-secondary) svg {
+    stroke: #FFFFFF !important;
+    color: #FFFFFF !important;
 }
-/* Bubbles win over inline :root overrides */
-body.theme-light .message.incoming .message-bubble {
-    background: #FFFFFF !important;
-    box-shadow: 0 1px 1px rgba(11,20,26,0.12) !important;
-}
-body.theme-light .message.outgoing .message-bubble {
-    background: #D9FDD3 !important;
-    box-shadow: 0 1px 1px rgba(11,20,26,0.10) !important;
-}
-body.theme-dark .message.incoming .message-bubble {
-    background: #1F2C33 !important;
-    box-shadow: 0 1px 1px rgba(0,0,0,0.30) !important;
-    color: #E9EDEF !important;
-}
-body.theme-dark .message.outgoing .message-bubble {
-    background: #005C4B !important;
-    box-shadow: 0 1px 1px rgba(0,0,0,0.30) !important;
-    color: #E9EDEF !important;
+/* Covers the very common ad-hoc pattern: large green button with
+   inline `style="background: var(--whatsapp-green)"` */
+button[style*="green"], a[style*="green"],
+button[style*="--whatsapp"], a[style*="--whatsapp"],
+button[style*="#00A884"], a[style*="#00A884"],
+button[style*="#008069"], a[style*="#008069"] {
+    color: #FFFFFF !important;
 }
 
-/* Conversation list items (conversas.html) */
-body.theme-light .conversation-list .conversation-item,
-body.theme-dark .conversation-list .conversation-item {
+/* Inline pills/badges sitting on green should also stay readable */
+.badge-active, .badge-success, .pill-success,
+.status-active, [class*="badge"][class*="success"] {
+    color: #FFFFFF !important;
+}
+
+/* =============================================================
+   13. LEGAL PAGES (privacy / terms / refund) — premium card
+   The legacy templates were just floating text on a near-black
+   background. Wrap the .container in a soft surface card so it
+   feels part of the same design language as the rest of the funnel.
+   ============================================================= */
+
+body:has(h1:is(:first-of-type)) > .container:has(h2 + p) {
+    /* no-op selector for safety; real rules below */
+}
+
+/* Apply to the legal templates which always have body > .container > h1 + .last-updated */
+body.theme-dark .container:has(> h1) ,
+body.theme-light .container:has(> h1) {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    padding: clamp(28px, 5vw, 48px) !important;
+    margin: clamp(24px, 5vw, 56px) auto !important;
+    max-width: 820px;
+}
+/* Headline & section titles */
+.container > h1 {
+    font-family: var(--font-display) !important;
+    font-size: clamp(28px, 5vw, 38px) !important;
+    color: var(--text-1) !important;
+    letter-spacing: var(--tracking-tight) !important;
+    margin-bottom: 8px !important;
+}
+.container > .last-updated {
+    color: var(--text-2) !important;
+    font-size: 13px !important;
+    margin-bottom: 32px !important;
+}
+.container > h2 {
+    color: var(--brand-primary) !important;
+    font-size: clamp(18px, 3.4vw, 22px) !important;
+    margin-top: 32px !important;
+    margin-bottom: 14px !important;
+    letter-spacing: -0.01em;
+}
+.container > p, .container li {
+    color: var(--text-2) !important;
+    line-height: 1.7 !important;
+}
+.container ul { margin-left: 22px !important; margin-bottom: 18px !important; }
+.container li { margin-bottom: 10px !important; }
+.container .footer {
+    margin-top: 48px !important;
+    padding-top: 24px !important;
+    border-top: 1px solid var(--border) !important;
+    color: var(--text-3, var(--text-2)) !important;
+}
+.container .back-link {
+    color: var(--brand-primary) !important;
+    font-weight: 600;
+    transition: gap var(--dur-base) var(--ease-out),
+                color var(--dur-base) var(--ease-out);
+}
+.container .back-link:hover {
+    color: var(--brand-primary-strong) !important;
+    gap: 12px !important;
+}
+
+/* =============================================================
+   14. MICRO-INTERACTIONS — premium "feel" without JS
+   ============================================================= */
+
+/* 14.1 Press feedback on all primary actions */
+button, .btn, [role="button"], a.cta, a.button {
+    transition: transform var(--dur-fast, 120ms) var(--ease-out),
+                box-shadow var(--dur-base) var(--ease-out),
+                background var(--dur-base) var(--ease-out),
+                filter var(--dur-base) var(--ease-out);
+}
+button:active, .btn:active, [role="button"]:active,
+a.cta:active, a.button:active {
+    transform: translateY(1px) scale(0.985);
+    filter: brightness(0.96);
+}
+
+/* 14.2 Soft "pulse" on the dominant CTA — once, on load */
+@keyframes zs-cta-pulse-once {
+    0%   { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.35); }
+    70%  { box-shadow: 0 0 0 18px rgba(0, 168, 132, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0); }
+}
+.btn-primary, .primary-cta, .cta-primary,
+.tier.featured .tier-cta, .reveal-btn, .quiz-cta, .verify-btn {
+    animation: zs-cta-pulse-once 2.4s var(--ease-out, ease-out) 0.6s 2;
+}
+
+/* 14.3 Continuous subtle breathing for the SINGLE main hero CTA only */
+@keyframes zs-cta-breathe {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-2px); }
+}
+.hero-cta, .main-cta, [data-main-cta="true"] {
+    animation: zs-cta-breathe 2.8s var(--ease-out, ease-in-out) infinite;
+}
+
+/* 14.4 Card hover lift — across the board */
+.card, .feature-card, .bonus-card, .testimonial-card,
+.tier, .tier-card, .pricing-card,
+.faq-item, details.faq {
+    transition: transform var(--dur-base) var(--ease-out),
+                box-shadow var(--dur-base) var(--ease-out),
+                border-color var(--dur-base) var(--ease-out);
+    will-change: transform;
+}
+@media (hover: hover) {
+    .card:hover, .feature-card:hover, .bonus-card:hover,
+    .testimonial-card:hover,
+    .tier:hover, .tier-card:hover, .pricing-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-lg) !important;
+    }
+}
+
+/* 14.5 Anchor links — animated underline */
+a:not(.btn):not(.cta):not(.tier-cta):not(.back-link):not([role="button"]) {
+    background-image: linear-gradient(var(--brand-primary), var(--brand-primary));
+    background-size: 0% 1.5px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size var(--dur-base) var(--ease-out);
+    text-decoration: none;
+}
+a:not(.btn):not(.cta):not(.tier-cta):not(.back-link):not([role="button"]):hover {
+    background-size: 100% 1.5px;
+}
+
+/* 14.6 Inputs — smooth focus ring, no harsh blue outline */
+input:focus, select:focus, textarea:focus {
+    outline: none !important;
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 0 0 4px rgba(0, 168, 132, 0.18) !important;
+    transition: box-shadow var(--dur-base) var(--ease-out),
+                border-color var(--dur-base) var(--ease-out) !important;
+}
+
+/* 14.7 First-paint section reveal (CSS-only, no JS).
+   Sections that haven't been "seen" yet still render — we just
+   add a soft slide-up on initial load to make the page feel alive. */
+@keyframes zs-section-rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+section, .section,
+.features-section, .bonus-section,
+.guarantee-section, .testimonials-section,
+.faq-section, .pricing-section,
+.tiers, .tier-cards, .comparison-table,
+.hero, .hero-section {
+    animation: zs-section-rise 0.55s var(--ease-out, ease-out) both;
+}
+section:nth-of-type(2)  { animation-delay: 0.06s; }
+section:nth-of-type(3)  { animation-delay: 0.12s; }
+section:nth-of-type(4)  { animation-delay: 0.18s; }
+section:nth-of-type(5)  { animation-delay: 0.24s; }
+section:nth-of-type(n+6){ animation-delay: 0.30s; }
+
+/* 14.8 Skeleton shimmer for loading states */
+.skeleton, [data-loading="true"] {
+    background: linear-gradient(90deg,
+        var(--surface) 25%,
+        rgba(255, 255, 255, 0.06) 37%,
+        var(--surface) 63%);
+    background-size: 400% 100%;
+    animation: zs-shimmer 1.4s infinite;
+    border-radius: 8px;
+    color: transparent !important;
+}
+@keyframes zs-shimmer {
+    0%   { background-position: 100% 50%; }
+    100% { background-position: 0%   50%; }
+}
+
+/* 14.9 Trust pills — perfect alignment + subtle hover */
+.trust-pills, .trust-row, .badges, .badge-row {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 10px !important;
+    justify-content: center;
+    margin: 16px 0 !important;
+}
+.trust-pill, .trust-badge, .pill, .badge:not(.badge-active) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px !important;
+    border-radius: 999px !important;
     background: var(--surface) !important;
-    border-bottom: 1px solid var(--border) !important;
+    border: 1px solid var(--border) !important;
+    font-size: 12.5px !important;
+    color: var(--text-2) !important;
+    font-weight: 500;
+    transition: border-color var(--dur-base) var(--ease-out),
+                color var(--dur-base) var(--ease-out);
+}
+.trust-pill:hover, .trust-badge:hover, .pill:hover {
+    border-color: var(--brand-primary-ring) !important;
+    color: var(--text-1) !important;
+}
+
+/* 14.10 Selection color — branded */
+::selection {
+    background: var(--brand-primary-soft);
+    color: var(--brand-primary-strong);
 }
 
 /* =============================================================
-   10. URGENCY / TOP STRIP — calmer "slots remaining"
+   15. ACCESSIBILITY — respect users who don't want motion
    ============================================================= */
-.urgency-strip .slots-text,
-.urgency-bar .slots-text,
-.access-expires-bar .slots-text,
-.urgency-strip .slots,
-.urgency-bar .slots,
-.access-expires-bar .slots {
-    color: #FFC857 !important;
-    opacity: 0.9 !important;
-}
-
-/* =============================================================
-   11. UNLOCK BANNER (chat.html) — make it brand green CTA
-   ============================================================= */
-.unlock-banner {
-    background: linear-gradient(135deg,
-        rgba(0, 168, 132, 0.97),
-        rgba(0, 128, 105, 0.97)) !important;
-    box-shadow: 0 6px 25px rgba(0, 168, 132, 0.35) !important;
-}
-.unlock-banner-btn {
-    color: var(--brand-primary-strong, #008069) !important;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15) !important;
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .hero-cta, .main-cta, [data-main-cta="true"] { animation: none !important; }
 }
