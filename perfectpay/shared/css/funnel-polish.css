@@ -1,0 +1,427 @@
+/* ===================================================================
+   ZapSpy Design System — POLISH & RHYTHM
+   Higher-priority overrides applied AFTER funnel-bridge.css.
+   Focus: spacing, breathing room, redesign of the comparison block,
+   refinement of repeating patterns across cta-unified / dashboard.
+
+   Load order:
+     <link href="/shared/css/zapspy.css">
+     <link href="/shared/css/funnel-bridge.css">
+     <link href="/shared/css/funnel-polish.css">  ← this file
+   =================================================================== */
+
+/* =============================================================
+   1. VERTICAL RHYTHM — bigger breathing room
+   ============================================================= */
+
+/* More room around the major price-tier cards stack on the sales page */
+.tier-cards,
+.tiers,
+.pricing-grid {
+    display: grid;
+    gap: 28px !important;          /* was tight on dark */
+    margin: 32px 0 40px !important;
+}
+
+/* Each tier card itself gets a touch more padding */
+.tier,
+.tier-card,
+.pricing-card {
+    padding: 28px 22px !important;
+    border-radius: 22px !important;
+}
+
+/* Section blocks (hero, features, pricing, FAQ, etc.) */
+section,
+.section,
+.features-section,
+.bonus-section,
+.faq-section,
+.guarantee-section,
+.testimonials-section {
+    padding-top: clamp(36px, 6vw, 64px) !important;
+    padding-bottom: clamp(36px, 6vw, 64px) !important;
+}
+
+/* Default "card" containers — give them generous insides */
+.card,
+.feature-card,
+.bonus-card,
+.testimonial-card,
+.guarantee-card {
+    padding: 24px !important;
+    border-radius: 20px !important;
+}
+
+/* Headlines — more space below to separate from body */
+h1, .headline, .hero-title { margin-bottom: 20px !important; }
+h2, .section-title       { margin-bottom: 16px !important; margin-top: 0 !important; }
+h3, .card-title          { margin-bottom: 12px !important; }
+
+/* Body containers */
+.container,
+.wrapper,
+main {
+    padding-left: clamp(16px, 4vw, 28px) !important;
+    padding-right: clamp(16px, 4vw, 28px) !important;
+}
+
+/* =============================================================
+   2. COMPARISON TABLE — full redesign
+   "What changes after you have the truth" → modern split cards
+   ============================================================= */
+
+.comparison-table {
+    background: linear-gradient(180deg,
+        rgba(0, 168, 132, 0.04),
+        var(--surface)) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 24px !important;
+    padding: 32px !important;
+    margin: 40px 0 !important;
+    box-shadow: var(--shadow-md) !important;
+}
+/* Tighter cells so 2-3 word phrases don't word-break inside the
+   narrow mobile-first parent container (max ~440px usable). */
+.comparison-table .col-without,
+.comparison-table .col-with {
+    padding: 14px 12px !important;
+    font-size: 12.5px !important;
+    line-height: 1.35 !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: none !important;
+}
+.comparison-table .comp-row { gap: 10px !important; }
+
+.comparison-table h3 {
+    font-family: var(--font-display) !important;
+    font-size: clamp(20px, 4vw, 26px) !important;
+    color: var(--text-1) !important;
+    text-align: center !important;
+    margin-bottom: 28px !important;
+    letter-spacing: var(--tracking-tight) !important;
+    line-height: 1.2 !important;
+}
+
+/* Header row — pill-style column titles */
+.comp-row.head {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 20px !important;
+    padding: 0 0 16px !important;
+    border-bottom: none !important;
+}
+.comp-row.head > div {
+    text-align: center !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.08em !important;
+    padding: 10px 16px !important;
+    border-radius: 999px !important;
+}
+.comp-row.head > div:first-child {
+    background: rgba(220, 53, 69, 0.10) !important;
+    color: var(--color-danger) !important;
+    border: 1px solid rgba(220, 53, 69, 0.25) !important;
+}
+.comp-row.head > div:last-child {
+    background: var(--brand-primary-soft) !important;
+    color: var(--brand-primary) !important;
+    border: 1px solid var(--brand-primary-ring) !important;
+}
+
+/* Body rows */
+.comparison-table .comp-row:not(.head) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 20px !important;
+    padding: 16px 0 !important;
+    border-bottom: 1px dashed var(--border) !important;
+    align-items: stretch !important;
+    font-size: clamp(14px, 2.6vw, 16px) !important;
+    line-height: 1.5 !important;
+}
+.comparison-table .comp-row:not(.head):last-child {
+    border-bottom: none !important;
+}
+
+/* Each cell becomes a soft, bordered box */
+.comp-row .col-without,
+.comp-row .col-with {
+    padding: 14px 16px !important;
+    border-radius: 14px !important;
+    transition: transform var(--dur-base) var(--ease-out),
+                background var(--dur-base) var(--ease-out);
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    text-align: left !important;
+}
+.comp-row .col-without {
+    background: rgba(220, 53, 69, 0.06) !important;
+    color: #c25e6a !important;
+}
+.comp-row .col-with {
+    background: rgba(0, 168, 132, 0.07) !important;
+    color: var(--text-1) !important;
+    font-weight: 500 !important;
+}
+.comp-row:not(.head):hover .col-with {
+    background: var(--brand-primary-soft) !important;
+    transform: translateX(2px);
+}
+
+/* Dark theme refinements */
+.theme-dark .comparison-table {
+    background: linear-gradient(180deg,
+        rgba(0, 168, 132, 0.05),
+        var(--surface)) !important;
+}
+.theme-dark .comp-row .col-without {
+    background: rgba(220, 53, 69, 0.10) !important;
+    color: #ff8b94 !important;
+}
+.theme-dark .comp-row .col-with {
+    color: var(--text-1) !important;
+}
+
+/* Mobile fallback — stack rows when too narrow */
+@media (max-width: 540px) {
+    .comparison-table { padding: 22px 16px !important; }
+    .comp-row.head > div { font-size: 10px !important; padding: 8px 10px !important; }
+    .comparison-table .comp-row:not(.head) { gap: 10px !important; padding: 12px 0 !important; }
+    .comp-row .col-without, .comp-row .col-with { padding: 12px !important; font-size: 13px !important; }
+}
+
+/* =============================================================
+   3. PRICING TIER POLISH
+   ============================================================= */
+
+/* "Most chosen" / featured tier — emphatic glow + lift */
+.tier.featured,
+.tier-card.featured,
+.tier.most-chosen,
+.tier-most-popular,
+.tier-card[data-featured="true"] {
+    position: relative;
+    transform: scale(1.02);
+    box-shadow:
+        0 0 0 1px var(--brand-primary),
+        0 20px 50px rgba(0, 168, 132, 0.18),
+        var(--shadow-lg) !important;
+}
+@media (max-width: 768px) {
+    .tier.featured, .tier-card.featured { transform: none; }
+}
+
+/* Save / discount pills more refined */
+.save-badge, .discount-badge, .price-save {
+    background: var(--brand-primary-soft) !important;
+    color: var(--brand-primary-strong) !important;
+    border: 1px solid var(--brand-primary-ring) !important;
+    border-radius: 999px !important;
+    padding: 6px 12px !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+    letter-spacing: 0.04em !important;
+}
+.theme-dark .save-badge,
+.theme-dark .discount-badge,
+.theme-dark .price-save {
+    color: var(--brand-primary) !important;
+}
+
+/* CTA inside tier — bigger, hero-style */
+.tier .cta,
+.tier-card .cta,
+.tier-cta,
+.tier-button,
+.pricing-cta {
+    margin-top: 20px !important;
+    width: 100% !important;
+    min-height: 56px !important;
+    border-radius: 16px !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em !important;
+}
+
+/* =============================================================
+   4. URGENCY / TOP BAR — subtle premium feel
+   ============================================================= */
+
+.zs-urgency-bar,
+.urgency-bar,
+.top-urgency,
+.sticky-bar {
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+/* Live viewers / activity pill */
+.live-viewers,
+.viewers-bar,
+.activity-bar {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: 10px 16px !important;
+    font-size: 13px !important;
+    color: var(--text-2) !important;
+    text-align: center;
+}
+.theme-dark .live-viewers,
+.theme-dark .viewers-bar,
+.theme-dark .activity-bar {
+    background: var(--surface) !important;
+}
+
+/* =============================================================
+   5. FAQ ACCORDION — readability
+   ============================================================= */
+
+.faq-item,
+.faq details,
+details.faq {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 16px !important;
+    padding: 18px 22px !important;
+    margin-bottom: 12px !important;
+    transition: border-color var(--dur-base) var(--ease-out);
+}
+.faq-item:hover, details.faq:hover, .faq details:hover {
+    border-color: var(--brand-primary-ring) !important;
+}
+.faq-item summary,
+.faq summary,
+details.faq summary {
+    font-weight: 600 !important;
+    font-size: 16px !important;
+    color: var(--text-1) !important;
+    cursor: pointer;
+    list-style: none;
+}
+.faq-item summary::-webkit-details-marker,
+.faq summary::-webkit-details-marker { display: none; }
+
+/* =============================================================
+   6. TESTIMONIALS
+   ============================================================= */
+
+.testimonial,
+.testimonial-card,
+.review-card {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 18px !important;
+    padding: 24px !important;
+    box-shadow: var(--shadow-sm) !important;
+    line-height: 1.6 !important;
+}
+
+/* =============================================================
+   7. GUARANTEE / TRUST BLOCK
+   ============================================================= */
+
+.guarantee,
+.guarantee-card,
+.trust-block,
+.money-back {
+    background: linear-gradient(180deg, var(--brand-primary-soft), var(--surface)) !important;
+    border: 1.5px solid var(--brand-primary-ring) !important;
+    border-radius: 22px !important;
+    padding: 28px !important;
+    text-align: center;
+}
+
+/* =============================================================
+   8. EMPTY-CTA SECTION — final call
+   ============================================================= */
+.final-cta,
+.last-cta,
+.bottom-cta {
+    margin-top: 48px !important;
+    padding: 36px 24px !important;
+    background: var(--surface) !important;
+    border-radius: 24px !important;
+    text-align: center;
+}
+
+/* =============================================================
+   9. CHAT/CONVERSAS — wallpaper background + visible bubbles
+   ============================================================= */
+body.theme-light .messages-container,
+body.theme-light .chat-bg,
+body.theme-light .conversation-list,
+body.theme-light .chat-area,
+body.theme-light .messages-area,
+body.theme-light .chat-body {
+    background-color: #E5DDD5 !important;
+    background-image:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><circle cx='20' cy='20' r='1.2' fill='%23000' opacity='0.07'/></svg>") !important;
+}
+body.theme-dark .messages-container,
+body.theme-dark .chat-bg,
+body.theme-dark .conversation-list,
+body.theme-dark .chat-area,
+body.theme-dark .messages-area,
+body.theme-dark .chat-body {
+    background-color: #0B141A !important;
+    background-image:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><circle cx='20' cy='20' r='1.2' fill='%23fff' opacity='0.04'/></svg>") !important;
+}
+/* Bubbles win over inline :root overrides */
+body.theme-light .message.incoming .message-bubble {
+    background: #FFFFFF !important;
+    box-shadow: 0 1px 1px rgba(11,20,26,0.12) !important;
+}
+body.theme-light .message.outgoing .message-bubble {
+    background: #D9FDD3 !important;
+    box-shadow: 0 1px 1px rgba(11,20,26,0.10) !important;
+}
+body.theme-dark .message.incoming .message-bubble {
+    background: #1F2C33 !important;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.30) !important;
+    color: #E9EDEF !important;
+}
+body.theme-dark .message.outgoing .message-bubble {
+    background: #005C4B !important;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.30) !important;
+    color: #E9EDEF !important;
+}
+
+/* Conversation list items (conversas.html) */
+body.theme-light .conversation-list .conversation-item,
+body.theme-dark .conversation-list .conversation-item {
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border) !important;
+}
+
+/* =============================================================
+   10. URGENCY / TOP STRIP — calmer "slots remaining"
+   ============================================================= */
+.urgency-strip .slots-text,
+.urgency-bar .slots-text,
+.access-expires-bar .slots-text,
+.urgency-strip .slots,
+.urgency-bar .slots,
+.access-expires-bar .slots {
+    color: #FFC857 !important;
+    opacity: 0.9 !important;
+}
+
+/* =============================================================
+   11. UNLOCK BANNER (chat.html) — make it brand green CTA
+   ============================================================= */
+.unlock-banner {
+    background: linear-gradient(135deg,
+        rgba(0, 168, 132, 0.97),
+        rgba(0, 128, 105, 0.97)) !important;
+    box-shadow: 0 6px 25px rgba(0, 168, 132, 0.35) !important;
+}
+.unlock-banner-btn {
+    color: var(--brand-primary-strong, #008069) !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15) !important;
+}

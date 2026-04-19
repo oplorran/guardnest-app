@@ -8,3 +8,5 @@
 @import url('./typography.css');
 @import url('./components.css');
 @import url('./animations.css');
+/* polish is loaded via the bridge step below so it can override
+   page-level inline <style> blocks. See README in this folder. */
