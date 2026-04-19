@@ -548,10 +548,20 @@ Estou aqui para esclarecer tudo! 😊`
         function renderCloakingStats(data, history) {
             const container = document.getElementById('cloakingContainer');
             if (!container) return;
-            const total = (data.allowed || 0) + (data.blocked || 0);
-            const blockRate = total > 0 ? ((data.blocked / total) * 100) : 0;
-            const allowRate = total > 0 ? ((data.allowed / total) * 100) : 0;
-            const reasons = data.byReason || { country: 0, desktop: 0, bot: 0 };
+            // Big cards now use TODAY's totals from the DB (cloaking_daily_stats),
+            // so they don't reset to 0 every time the server restarts/redeploys.
+            // The in-memory session counters are still shown as a small subtitle
+            // under each card so we know how much came in since the last restart.
+            const today = data.today || { allowed: data.allowed || 0, blocked: data.blocked || 0, byReason: data.byReason || {} };
+            const allowedToday = today.allowed || 0;
+            const blockedToday = today.blocked || 0;
+            const total = allowedToday + blockedToday;
+            const blockRate = total > 0 ? ((blockedToday / total) * 100) : 0;
+            const allowRate = total > 0 ? ((allowedToday / total) * 100) : 0;
+            const reasons = today.byReason || { country: 0, desktop: 0, bot: 0 };
+            // session counters (in-memory, reset on restart)
+            const sessAllowed = data.allowed || 0;
+            const sessBlocked = data.blocked || 0;
             const startedAt = data.startedAt ? new Date(data.startedAt) : null;
             const startedStr = startedAt ? startedAt.toLocaleString('pt-BR') : '-';
             const currentDays = window.__cloakingHistoryDays || 30;
@@ -563,7 +573,7 @@ Estou aqui para esclarecer tudo! 😊`
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                         <div>
                             <h3 style="margin:0 0 4px 0;">🛡️ Cloaking ${data.enabled ? '<span style="color:#10b981;">ATIVO</span>' : '<span style="color:#f59e0b;">DESATIVADO</span>'}</h3>
-                            <div style="font-size:12px; color:var(--text-muted);">Stats desde <strong>${startedStr}</strong></div>
+                            <div style="font-size:12px; color:var(--text-muted);">Cards mostram o total de <strong>HOJE</strong> (persistido). Sessão em memória desde <strong>${startedStr}</strong>.</div>
                         </div>
                         <div style="display:flex; gap:8px;">
                             <button class="btn-secondary" onclick="toggleCloaking(${!data.enabled})" style="${data.enabled ? 'background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#f59e0b' : 'background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#10b981'};">
@@ -575,32 +585,32 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                 </div>
 
-                <!-- Big counters -->
+                <!-- Big counters (HOJE - persistido no banco, sobrevive a deploys) -->
                 <div class="stats-grid stats-grid-4" style="margin-bottom:20px;">
                     <div class="stat-card" style="border-left:4px solid #6366f1;">
                         <div class="stat-header">
-                            <span class="stat-label">Total de visitas</span>
+                            <span class="stat-label">Total de visitas (hoje)</span>
                         </div>
                         <div class="stat-value" style="color:#6366f1;">${formatNumber(total)}</div>
-                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">checks rodados pelo cloaker</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">checks rodados hoje &middot; sessão atual: ${formatNumber(sessAllowed + sessBlocked)}</div>
                     </div>
                     <div class="stat-card" style="border-left:4px solid #10b981;">
                         <div class="stat-header">
-                            <span class="stat-label">✅ Viram a OFFER PAGE</span>
+                            <span class="stat-label">✅ Viram a OFFER PAGE (hoje)</span>
                         </div>
-                        <div class="stat-value" style="color:#10b981;">${formatNumber(data.allowed || 0)}</div>
-                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${allowRate.toFixed(1)}% do total — visitantes "limpos"</div>
+                        <div class="stat-value" style="color:#10b981;">${formatNumber(allowedToday)}</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${allowRate.toFixed(1)}% do total &middot; sessão: ${formatNumber(sessAllowed)}</div>
                     </div>
                     <div class="stat-card" style="border-left:4px solid #f59e0b;">
                         <div class="stat-header">
-                            <span class="stat-label">🚫 Viram a SAFE PAGE</span>
+                            <span class="stat-label">🚫 Viram a SAFE PAGE (hoje)</span>
                         </div>
-                        <div class="stat-value" style="color:#f59e0b;">${formatNumber(data.blocked || 0)}</div>
-                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${blockRate.toFixed(1)}% redirecionados (BR/desktop/bots)</div>
+                        <div class="stat-value" style="color:#f59e0b;">${formatNumber(blockedToday)}</div>
+                        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">${blockRate.toFixed(1)}% redirecionados &middot; sessão: ${formatNumber(sessBlocked)}</div>
                     </div>
                     <div class="stat-card" style="border-left:4px solid #06b6d4;">
                         <div class="stat-header">
-                            <span class="stat-label">Taxa de aprovação</span>
+                            <span class="stat-label">Taxa de aprovação (hoje)</span>
                         </div>
                         <div class="stat-value" style="color:#06b6d4;">${allowRate.toFixed(1)}%</div>
                         <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">visitantes que passam o filtro</div>
@@ -645,17 +655,17 @@ Estou aqui para esclarecer tudo! 😊`
                             <div style="padding:14px 16px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:10px;">
                                 <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🤖 Bots</div>
                                 <div style="font-size:28px; font-weight:700; color:#ef4444; margin-top:4px;">${formatNumber(reasons.bot || 0)}</div>
-                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.bot || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${blockedToday > 0 ? (((reasons.bot || 0) / blockedToday) * 100).toFixed(1) : 0}% dos bloqueios</div>
                             </div>
                             <div style="padding:14px 16px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:10px;">
                                 <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🖥️ Desktop</div>
                                 <div style="font-size:28px; font-weight:700; color:#f59e0b; margin-top:4px;">${formatNumber(reasons.desktop || 0)}</div>
-                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.desktop || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${blockedToday > 0 ? (((reasons.desktop || 0) / blockedToday) * 100).toFixed(1) : 0}% dos bloqueios</div>
                             </div>
                             <div style="padding:14px 16px; background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.2); border-radius:10px;">
                                 <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🌎 País bloqueado</div>
                                 <div style="font-size:28px; font-weight:700; color:#22c55e; margin-top:4px;">${formatNumber(reasons.country || 0)}</div>
-                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.country || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${blockedToday > 0 ? (((reasons.country || 0) / blockedToday) * 100).toFixed(1) : 0}% dos bloqueios</div>
                             </div>
                         </div>
                     </div>

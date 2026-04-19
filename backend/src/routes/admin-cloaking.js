@@ -13,11 +13,46 @@ function setCloakingMiddleware(mw) {
 }
 
 // GET /api/admin/cloaking — view status & stats
-router.get('/', authenticateToken, requireAdmin, (req, res) => {
+//
+// Returns BOTH:
+//   - in-memory session counters (allowed/blocked/byReason/recent*) — these
+//     reset on every server restart and are useful as a "live tail"
+//   - today: persisted totals from cloaking_daily_stats for CURRENT_DATE,
+//     after a forced flush so the in-memory pending delta is included.
+//     The admin UI uses "today" for the big top cards so they don't reset
+//     to 0 every time we redeploy.
+router.get('/', authenticateToken, requireAdmin, async (req, res) => {
     if (!cloakingMiddleware) {
         return res.json({ error: 'Cloaking middleware not initialized' });
     }
-    res.json(cloakingMiddleware.getStats());
+    const base = cloakingMiddleware.getStats();
+    let today = null;
+    try {
+        if (typeof cloakingMiddleware.flushNow === 'function') {
+            try { await cloakingMiddleware.flushNow(); } catch {}
+        }
+        const r = await pool.query(`
+            SELECT
+                COALESCE(allowed, 0)::int        AS allowed,
+                COALESCE(blocked, 0)::int        AS blocked,
+                COALESCE(bot_count, 0)::int      AS bot_count,
+                COALESCE(desktop_count, 0)::int  AS desktop_count,
+                COALESCE(country_count, 0)::int  AS country_count,
+                updated_at
+            FROM cloaking_daily_stats
+            WHERE date = CURRENT_DATE
+        `);
+        const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, updated_at: null };
+        today = {
+            allowed: row.allowed,
+            blocked: row.blocked,
+            byReason: { bot: row.bot_count, desktop: row.desktop_count, country: row.country_count },
+            updated_at: row.updated_at,
+        };
+    } catch (err) {
+        console.error('cloaking/today error:', err.message);
+    }
+    res.json({ ...base, today });
 });
 
 // POST /api/admin/cloaking/toggle — enable/disable
