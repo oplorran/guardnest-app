@@ -36,21 +36,14 @@ const BLAST_ASSETS = {
   es: { listId: null, messageId: null, campaignId: null },
 };
 
-// In-memory progress for the blast (separate from the regular dispatchStatus).
-let blastStatus = {
-  running: false,
-  language: null,
-  total: 0,
-  processed: 0,
-  success: 0,
-  failed: 0,
-  startedAt: null,
-  finishedAt: null,
-  lastUpdate: null,
-  errors: [],
-  batchId: null,
-  rate_per_min: 0,
-};
+// In-memory progress per language so EN and ES can run in parallel.
+function emptyStatus() {
+  return {
+    running: false, language: null, total: 0, processed: 0, success: 0, failed: 0,
+    startedAt: null, finishedAt: null, lastUpdate: null, errors: [], batchId: null, rate_per_min: 0,
+  };
+}
+const blastStatus = { en: emptyStatus(), es: emptyStatus() };
 
 // ==================== AC API helpers ====================
 
@@ -466,19 +459,23 @@ router.get('/api/admin/dispatch/blast/audience-count', authenticateToken, async 
 
 // ==================== STEP 4: BLAST RUNNER ====================
 
-router.get('/api/admin/dispatch/blast/status', authenticateToken, (_req, res) => {
-  const elapsedMs = blastStatus.startedAt ? (Date.now() - new Date(blastStatus.startedAt).getTime()) : 0;
-  const ratePerMin = elapsedMs > 0 ? Math.round((blastStatus.processed / elapsedMs) * 60000) : 0;
-  const remaining = Math.max(0, (blastStatus.total || 0) - (blastStatus.processed || 0));
+function decorateStatus(s) {
+  const elapsedMs = s.startedAt ? (Date.now() - new Date(s.startedAt).getTime()) : 0;
+  const ratePerMin = elapsedMs > 0 ? Math.round((s.processed / elapsedMs) * 60000) : 0;
+  const remaining = Math.max(0, (s.total || 0) - (s.processed || 0));
   const etaSec = ratePerMin > 0 ? Math.round((remaining / ratePerMin) * 60) : null;
-  res.json({ success: true, status: { ...blastStatus, rate_per_min: ratePerMin, eta_seconds: etaSec, remaining } });
+  return { ...s, rate_per_min: ratePerMin, eta_seconds: etaSec, remaining };
+}
+
+router.get('/api/admin/dispatch/blast/status', authenticateToken, (_req, res) => {
+  res.json({ success: true, status: { en: decorateStatus(blastStatus.en), es: decorateStatus(blastStatus.es) } });
 });
 
 router.post('/api/admin/dispatch/blast/start', authenticateToken, async (req, res) => {
   try {
     const { language, dryRun = false, limit = null } = req.body || {};
     if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
-    if (blastStatus.running) return res.status(409).json({ error: 'Blast already running', status: blastStatus });
+    if (blastStatus[language].running) return res.status(409).json({ error: `Blast for ${language} already running`, status: blastStatus[language] });
 
     await loadAssetsFromDb();
     const a = BLAST_ASSETS[language];
@@ -488,29 +485,23 @@ router.post('/api/admin/dispatch/blast/start', authenticateToken, async (req, re
     if (audience.length === 0) return res.json({ success: true, message: 'No leads to send', audience: 0 });
 
     const batchId = `blast_${Date.now()}_${language}`;
-    blastStatus = {
+    blastStatus[language] = {
+      ...emptyStatus(),
       running: true,
       language,
       total: audience.length,
-      processed: 0,
-      success: 0,
-      failed: 0,
       startedAt: new Date().toISOString(),
-      finishedAt: null,
       lastUpdate: new Date().toISOString(),
-      errors: [],
       batchId,
-      rate_per_min: 0,
     };
 
     res.json({ success: true, started: true, language, audience: audience.length, batchId, dryRun });
 
-    // Run async after response
     runBlast(language, audience, a, batchId, dryRun).catch(err => {
       console.error('runBlast error:', err);
-      blastStatus.errors.push(err.message);
-      blastStatus.running = false;
-      blastStatus.finishedAt = new Date().toISOString();
+      blastStatus[language].errors.push(err.message);
+      blastStatus[language].running = false;
+      blastStatus[language].finishedAt = new Date().toISOString();
     });
   } catch (error) {
     console.error('blast/start error:', error);
@@ -518,26 +509,32 @@ router.post('/api/admin/dispatch/blast/start', authenticateToken, async (req, re
   }
 });
 
-router.post('/api/admin/dispatch/blast/stop', authenticateToken, (_req, res) => {
-  if (!blastStatus.running) return res.json({ success: true, message: 'Not running' });
-  blastStatus.running = false;
-  blastStatus.finishedAt = new Date().toISOString();
-  blastStatus.errors.push('manual_stop');
-  res.json({ success: true, message: 'Stop requested - in-flight sends will finish' });
+router.post('/api/admin/dispatch/blast/stop', authenticateToken, (req, res) => {
+  const lang = req.body?.language;
+  const langs = lang ? [lang] : ['en', 'es'];
+  const out = {};
+  for (const l of langs) {
+    if (!blastStatus[l]?.running) { out[l] = 'not running'; continue; }
+    blastStatus[l].running = false;
+    blastStatus[l].finishedAt = new Date().toISOString();
+    blastStatus[l].errors.push('manual_stop');
+    out[l] = 'stop requested';
+  }
+  res.json({ success: true, result: out });
 });
 
 async function runBlast(language, audience, assets, batchId, dryRun) {
   console.log(`[blast] start lang=${language} audience=${audience.length} dryRun=${dryRun}`);
-  const CONCURRENCY = 4; // 4 parallel * 250ms = 16/sec; AC will throttle if too high
+  const status = blastStatus[language];
+  const CONCURRENCY = 4; // 4 parallel * 250ms = 16/sec per language
   let i = 0;
 
   async function worker() {
-    while (blastStatus.running && i < audience.length) {
+    while (status.running && i < audience.length) {
       const idx = i++;
       const lead = audience[idx];
       try {
         if (dryRun) {
-          // pretend
           await new Promise(r => setTimeout(r, 50));
         } else {
           const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
@@ -551,11 +548,9 @@ async function runBlast(language, audience, assets, batchId, dryRun) {
             action: 'send',
           });
           if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-          // schedule cleanup separately so we don't slow the per-lead loop
           acService.fullCleanupByEmail(lead.email).catch(() => {});
         }
 
-        // Log success
         await pool.queryRetry(`
           INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)
           VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'sent', $3, NOW(), NOW())
@@ -563,20 +558,19 @@ async function runBlast(language, audience, assets, batchId, dryRun) {
           SET status='sent', batch_id=$3, sent_at=NOW()
         `, [lead.email, language, batchId]).catch(() => {});
 
-        blastStatus.success++;
+        status.success++;
       } catch (err) {
-        blastStatus.failed++;
-        if (blastStatus.errors.length < 50) blastStatus.errors.push(`${lead.email}: ${err.message}`);
+        status.failed++;
+        if (status.errors.length < 50) status.errors.push(`${lead.email}: ${err.message}`);
         await pool.queryRetry(`
           INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
           VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'error', $3, NOW())
           ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='error', batch_id=$3
         `, [lead.email, language, batchId]).catch(() => {});
       } finally {
-        blastStatus.processed++;
-        blastStatus.lastUpdate = new Date().toISOString();
+        status.processed++;
+        status.lastUpdate = new Date().toISOString();
       }
-      // Per-worker delay
       await new Promise(r => setTimeout(r, 250));
     }
   }
@@ -584,9 +578,9 @@ async function runBlast(language, audience, assets, batchId, dryRun) {
   const workers = Array.from({ length: CONCURRENCY }, () => worker());
   await Promise.all(workers);
 
-  blastStatus.running = false;
-  blastStatus.finishedAt = new Date().toISOString();
-  console.log(`[blast] done lang=${language} sent=${blastStatus.success} failed=${blastStatus.failed}`);
+  status.running = false;
+  status.finishedAt = new Date().toISOString();
+  console.log(`[blast] done lang=${language} sent=${status.success} failed=${status.failed}`);
 }
 
 module.exports = router;

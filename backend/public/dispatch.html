@@ -221,17 +221,24 @@ function updateBlast(blast, assets, audEn, audEs) {
       `ES \u2192 list=${es.listId || '-'} msg=${es.messageId || '-'} camp=${es.campaignId || '-'} | <b>audi\u00eancia: ${typeof audEsCount === 'number' ? audEsCount.toLocaleString() : audEsCount}</b>`;
   }
   if (blast && blast.status) {
-    const s = blast.status;
-    const pct = s.total > 0 ? Math.round(s.processed / s.total * 100) : 0;
-    const eta = s.eta_seconds ? `${Math.floor(s.eta_seconds/60)}m ${s.eta_seconds%60}s` : '-';
-    const lines = [
-      `<b style="color:${s.running ? '#4ade80' : '#888'}">${s.running ? 'RODANDO' : (s.finishedAt ? 'CONCLU\u00cdDO' : 'OCIOSO')}</b> ${s.language ? '(' + s.language.toUpperCase() + ')' : ''}  batch: ${s.batchId || '-'}`,
-      `progresso: <b style="color:#60a5fa">${(s.processed||0).toLocaleString()}</b> / ${(s.total||0).toLocaleString()} (${pct}%)`,
-      `<span style="color:#4ade80">enviados: ${(s.success||0).toLocaleString()}</span>  <span style="color:#f87171">erros: ${(s.failed||0).toLocaleString()}</span>`,
-      `taxa: ${s.rate_per_min || 0}/min  ETA: ${eta}  iniciado: ${s.startedAt ? new Date(s.startedAt).toLocaleTimeString() : '-'}`,
-      s.errors && s.errors.length ? `<span style="color:#f87171">\u00faltimos erros: ${s.errors.slice(-3).join(' | ')}</span>` : ''
-    ];
-    box.innerHTML = lines.filter(Boolean).join('<br>');
+    const renderOne = (lang, s) => {
+      if (!s) return '';
+      const pct = s.total > 0 ? Math.round(s.processed / s.total * 100) : 0;
+      const eta = s.eta_seconds ? `${Math.floor(s.eta_seconds/60)}m ${s.eta_seconds%60}s` : '-';
+      const state = s.running ? 'RODANDO' : (s.finishedAt ? 'CONCLU\u00cdDO' : 'OCIOSO');
+      const color = s.running ? '#4ade80' : (s.finishedAt ? '#60a5fa' : '#888');
+      return [
+        `<div style="border:1px solid #2a3a2e; padding:10px; border-radius:6px; margin-bottom:8px;">`,
+        `<b style="color:${color}">[${lang.toUpperCase()}] ${state}</b>  batch: ${s.batchId || '-'}<br>`,
+        `progresso: <b style="color:#60a5fa">${(s.processed||0).toLocaleString()}</b> / ${(s.total||0).toLocaleString()} (${pct}%)<br>`,
+        `<span style="color:#4ade80">enviados: ${(s.success||0).toLocaleString()}</span>  <span style="color:#f87171">erros: ${(s.failed||0).toLocaleString()}</span>  taxa: ${s.rate_per_min || 0}/min  ETA: ${eta}<br>`,
+        s.startedAt ? `iniciado: ${new Date(s.startedAt).toLocaleTimeString()}` : '',
+        s.finishedAt ? ` \u2014 finalizado: ${new Date(s.finishedAt).toLocaleTimeString()}` : '',
+        s.errors && s.errors.length ? `<br><span style="color:#f87171">\u00faltimos: ${s.errors.slice(-2).join(' | ')}</span>` : '',
+        `</div>`
+      ].join('');
+    };
+    box.innerHTML = renderOne('en', blast.status.en) + renderOne('es', blast.status.es);
   }
 }
 
