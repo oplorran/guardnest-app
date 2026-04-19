@@ -1323,6 +1323,118 @@ router.get('/api/admin/stats/traffic-sources', authenticateToken, async (req, re
     }
 });
 
+// Paid traffic breakdown for TODAY (Sao Paulo timezone)
+// Used by the cloaking dashboard to confirm Google Ads vs Meta Ads vs Direct
+// are getting through the cloaker after a campaign goes live.
+router.get('/api/admin/stats/paid-traffic-today', authenticateToken, async (req, res) => {
+    try {
+        const cacheKey = 'paid-traffic-today';
+        const cached = getCached(cacheKey, 60 * 1000); // 1-min cache, fresh enough for ops
+        if (cached) return res.json(cached);
+
+        // Leads captured today, classified by origin signal.
+        // - gclid present => came from Google Ads (only Google injects gclid on click)
+        // - fbc / utm_source LIKE %fb%/facebook/instagram => Meta Ads
+        // - fallback to referrer hostname for everything else
+        const leadsByOrigin = await pool.query(`
+            WITH classified AS (
+                SELECT
+                    id,
+                    funnel_language,
+                    CASE
+                        WHEN gclid IS NOT NULL AND gclid <> '' THEN 'google_ads'
+                        WHEN LOWER(COALESCE(utm_source,'')) LIKE '%google%' THEN 'google_ads'
+                        WHEN fbc IS NOT NULL AND fbc <> '' THEN 'meta_ads'
+                        WHEN LOWER(COALESCE(utm_source,'')) LIKE '%fb%'
+                          OR LOWER(COALESCE(utm_source,'')) LIKE '%facebook%'
+                          OR LOWER(COALESCE(utm_source,'')) LIKE '%instagram%'
+                          OR LOWER(COALESCE(utm_source,'')) LIKE '%ig%' THEN 'meta_ads'
+                        WHEN LOWER(COALESCE(utm_source,'')) LIKE '%tiktok%' THEN 'tiktok_ads'
+                        WHEN COALESCE(referrer,'') ILIKE '%google.%' THEN 'google_organic'
+                        WHEN COALESCE(referrer,'') ILIKE '%facebook.%'
+                          OR COALESCE(referrer,'') ILIKE '%instagram.%' THEN 'meta_organic'
+                        WHEN COALESCE(referrer,'') = '' THEN 'direct'
+                        ELSE 'other'
+                    END AS origin
+                FROM leads
+                WHERE (created_at AT TIME ZONE 'America/Sao_Paulo')::date
+                      = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date
+            )
+            SELECT origin,
+                   COALESCE(funnel_language, 'unknown') AS lang,
+                   COUNT(*)::int AS count
+            FROM classified
+            GROUP BY origin, funnel_language
+            ORDER BY count DESC
+        `);
+
+        // Same classification but for funnel_events (page views/interactions today),
+        // which captures EVERYONE the cloaker let through (even if they didn't submit a form).
+        // We classify via metadata.utm_source / metadata.gclid / metadata.fbc.
+        const sessionsByOrigin = await pool.query(`
+            WITH visits AS (
+                SELECT
+                    visitor_id,
+                    COALESCE(metadata->>'funnelLanguage', 'en') AS lang,
+                    CASE
+                        WHEN metadata->>'gclid' IS NOT NULL AND metadata->>'gclid' <> '' THEN 'google_ads'
+                        WHEN LOWER(COALESCE(metadata->>'utm_source','')) LIKE '%google%' THEN 'google_ads'
+                        WHEN metadata->>'fbc' IS NOT NULL AND metadata->>'fbc' <> '' THEN 'meta_ads'
+                        WHEN fbc IS NOT NULL AND fbc <> '' THEN 'meta_ads'
+                        WHEN LOWER(COALESCE(metadata->>'utm_source','')) LIKE '%fb%'
+                          OR LOWER(COALESCE(metadata->>'utm_source','')) LIKE '%facebook%'
+                          OR LOWER(COALESCE(metadata->>'utm_source','')) LIKE '%instagram%'
+                          OR LOWER(COALESCE(metadata->>'utm_source','')) LIKE '%ig%' THEN 'meta_ads'
+                        WHEN LOWER(COALESCE(metadata->>'utm_source','')) LIKE '%tiktok%' THEN 'tiktok_ads'
+                        ELSE 'other'
+                    END AS origin
+                FROM funnel_events
+                WHERE created_at >= (NOW() AT TIME ZONE 'America/Sao_Paulo')::date AT TIME ZONE 'America/Sao_Paulo'
+            )
+            SELECT origin, lang, COUNT(DISTINCT visitor_id)::int AS visitors
+            FROM visits
+            GROUP BY origin, lang
+            ORDER BY visitors DESC
+        `);
+
+        // Reduce both result sets into a tidy structure indexed by origin
+        const emptyOrigin = () => ({ total: 0, by_lang: { en: 0, es: 0, pt: 0, fr: 0, other: 0 } });
+        const origins = {};
+        const ensure = (o) => {
+            if (!origins[o]) origins[o] = { leads: emptyOrigin(), visitors: emptyOrigin() };
+            return origins[o];
+        };
+        const langKey = (l) => (['en','es','pt','fr'].includes(l) ? l : 'other');
+
+        for (const r of leadsByOrigin.rows) {
+            const o = ensure(r.origin);
+            o.leads.total += r.count;
+            o.leads.by_lang[langKey(r.lang)] += r.count;
+        }
+        for (const r of sessionsByOrigin.rows) {
+            const o = ensure(r.origin);
+            o.visitors.total += r.visitors;
+            o.visitors.by_lang[langKey(r.lang)] += r.visitors;
+        }
+
+        const totals = {
+            leads: Object.values(origins).reduce((s, o) => s + o.leads.total, 0),
+            visitors: Object.values(origins).reduce((s, o) => s + o.visitors.total, 0)
+        };
+
+        const response = {
+            today: new Date().toISOString().slice(0, 10),
+            origins,
+            totals
+        };
+        setCache(cacheKey, response);
+        res.json(response);
+    } catch (error) {
+        console.error('Error fetching paid traffic today:', error);
+        res.status(500).json({ error: 'Failed to fetch paid traffic today', detail: error.message });
+    }
+});
+
 // Get weekly performance data
 router.get('/api/admin/stats/weekly-performance', authenticateToken, async (req, res) => {
     try {

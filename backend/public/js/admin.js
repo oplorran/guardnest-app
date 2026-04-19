@@ -545,6 +545,73 @@ Estou aqui para esclarecer tudo! 😊`
             });
         }
 
+        // Loaded async after the cloaking dashboard renders.
+        // Shows whether Google Ads / Meta Ads / Direct traffic is making it past the cloaker today.
+        async function loadPaidTrafficTodayCard() {
+            const slot = document.getElementById('paidTrafficTodaySlot');
+            if (!slot) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/stats/paid-traffic-today`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!r.ok) {
+                    slot.innerHTML = `<div style="padding:16px 22px; color:var(--text-muted); font-size:12px;">Não foi possível carregar tráfego por origem (HTTP ${r.status}).</div>`;
+                    return;
+                }
+                const data = await r.json();
+                const o = data.origins || {};
+                const cell = (origin, label, color, emoji) => {
+                    const row = o[origin] || { leads: { total: 0, by_lang: {} }, visitors: { total: 0, by_lang: {} } };
+                    const leadsTotal = row.leads.total || 0;
+                    const visTotal = row.visitors.total || 0;
+                    const enL = (row.leads.by_lang || {}).en || 0;
+                    const esL = (row.leads.by_lang || {}).es || 0;
+                    const enV = (row.visitors.by_lang || {}).en || 0;
+                    const esV = (row.visitors.by_lang || {}).es || 0;
+                    return `
+                        <div style="padding:14px 16px; background:rgba(${color},0.06); border:1px solid rgba(${color},0.22); border-radius:10px;">
+                            <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">${emoji} ${label}</div>
+                            <div style="display:flex; align-items:baseline; gap:10px; margin-top:4px;">
+                                <div style="font-size:26px; font-weight:700; color:rgb(${color});">${formatNumber(visTotal)}</div>
+                                <div style="font-size:12px; color:var(--text-muted);">visitantes únicos</div>
+                            </div>
+                            <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">EN: <strong style="color:var(--text-primary);">${formatNumber(enV)}</strong> · ES: <strong style="color:var(--text-primary);">${formatNumber(esV)}</strong></div>
+                            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(255,255,255,0.06); font-size:12px;">
+                                <span style="color:var(--text-muted);">Viraram lead:</span>
+                                <strong style="color:rgb(${color});">${formatNumber(leadsTotal)}</strong>
+                                <span style="color:var(--text-muted);">(EN ${formatNumber(enL)} · ES ${formatNumber(esL)})</span>
+                            </div>
+                        </div>
+                    `;
+                };
+                slot.innerHTML = `
+                    <div class="chart-card" style="margin-bottom:20px;">
+                        <div class="chart-header" style="display:flex; justify-content:space-between; align-items:center;">
+                            <span class="chart-title">🎯 Tráfego pago por origem (HOJE)</span>
+                            <span style="font-size:11px; color:var(--text-muted);">Quem passou pelo cloaker e chegou na offer page · atualiza a cada 30s</span>
+                        </div>
+                        <div style="padding:16px 22px;">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+                                ${cell('google_ads', 'Google Ads', '52,160,235', '🔵')}
+                                ${cell('meta_ads', 'Meta Ads (FB+IG)', '24,119,242', '🟦')}
+                                ${cell('tiktok_ads', 'TikTok Ads', '236,72,153', '🟣')}
+                                ${cell('google_organic', 'Google Orgânico', '34,197,94', '🟢')}
+                                ${cell('meta_organic', 'Meta Orgânico', '139,92,246', '🟪')}
+                                ${cell('direct', 'Tráfego Direto', '148,163,184', '⚪')}
+                                ${cell('other', 'Outros', '245,158,11', '🟠')}
+                            </div>
+                            <div style="margin-top:12px; font-size:11px; color:var(--text-muted);">
+                                ℹ️ <strong>Visitantes únicos</strong> = sessões que carregaram a offer page (cloaker liberou). <strong>Leads</strong> = quem preencheu o form. Origem detectada via gclid (Google), fbc/utm_source (Meta) e referrer.
+                                Compare estes números com os cliques no Google Ads / Meta Ads — se cliques ≫ visitantes aqui, parte do tráfego está sendo redirecionada pra safe page.
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                slot.innerHTML = `<div style="padding:16px 22px; color:#ef4444; font-size:12px;">Erro carregando tráfego por origem: ${escapeHtml(err.message)}</div>`;
+            }
+        }
+
         function renderCloakingStats(data, history) {
             const container = document.getElementById('cloakingContainer');
             if (!container) return;
@@ -616,6 +683,9 @@ Estou aqui para esclarecer tudo! 😊`
                         <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">visitantes que passam o filtro</div>
                     </div>
                 </div>
+
+                <!-- Paid traffic by source today (filled async) -->
+                <div id="paidTrafficTodaySlot"></div>
 
                 <!-- Historic chart -->
                 <div class="chart-card" style="margin-bottom:20px;">
@@ -712,6 +782,9 @@ Estou aqui para esclarecer tudo! 😊`
             if (history) {
                 requestAnimationFrame(() => renderCloakingHistoryChart(history));
             }
+
+            // Fill paid-traffic card asynchronously so it doesn't block the main render
+            loadPaidTrafficTodayCard();
         }
 
         function renderCloakingTable(rows, kind) {
