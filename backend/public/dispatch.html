@@ -211,6 +211,47 @@ async function refresh() {
 function updateBlast(blast, assets, audEn, audEs) {
   const info = document.getElementById('blastAssetsInfo');
   const box = document.getElementById('blastStatusBox');
+  // Mirror blast totals into the 4 big cards on top so the user sees a
+  // single source of truth (the redispatch dashboard ignores blast otherwise)
+  if (blast && blast.status) {
+    const en = blast.status.en || {};
+    const es = blast.status.es || {};
+    const totalProcessed = (en.processed||0) + (es.processed||0);
+    const totalAudience = (en.total||0) + (es.total||0);
+    const totalSuccess = (en.success||0) + (es.success||0);
+    const totalFailed = (en.failed||0) + (es.failed||0);
+    const anyRunning = en.running || es.running;
+    const anyFinished = en.finishedAt || es.finishedAt;
+    if (totalAudience > 0) {
+      const phaseEl = document.getElementById('phaseLabel');
+      const phaseDetail = document.getElementById('phaseDetail');
+      const cur = document.getElementById('currentProgress');
+      const curDetail = document.getElementById('currentDetail');
+      const fill = document.getElementById('progressFill');
+      const sentEl = document.getElementById('totalSent');
+      const sentDetailEl = document.getElementById('totalSentDetail');
+      const failedEl = document.getElementById('totalFailed');
+      if (anyRunning) {
+        phaseEl.className = 'phase dispatching pulse';
+        phaseEl.textContent = `BLAST: ${en.running ? 'EN' : ''}${en.running && es.running ? ' + ' : ''}${es.running ? 'ES' : ''}`;
+      } else if (anyFinished) {
+        phaseEl.className = 'phase complete';
+        phaseEl.textContent = 'BLAST CONCLU\u00cdDO';
+      }
+      const startedAt = en.startedAt || es.startedAt;
+      phaseDetail.textContent = startedAt ? `Iniciado: ${new Date(startedAt).toLocaleString('pt-BR')}` : '-';
+      const pct = totalAudience > 0 ? Math.round(totalProcessed / totalAudience * 100) : 0;
+      cur.textContent = `${totalProcessed.toLocaleString()} / ${totalAudience.toLocaleString()}`;
+      curDetail.textContent = `${pct}% \u2014 EN ${(en.processed||0).toLocaleString()}/${(en.total||0).toLocaleString()}, ES ${(es.processed||0).toLocaleString()}/${(es.total||0).toLocaleString()}`;
+      fill.style.width = pct + '%';
+      sentEl.textContent = totalSuccess.toLocaleString();
+      const ratePerMin = (en.rate_per_min||0) + (es.rate_per_min||0);
+      const remaining = (en.remaining||0) + (es.remaining||0);
+      const etaSec = ratePerMin > 0 ? Math.round(remaining / ratePerMin * 60) : null;
+      sentDetailEl.textContent = `${ratePerMin}/min` + (etaSec ? ` \u2014 ETA ${Math.floor(etaSec/60)}m` : '');
+      failedEl.textContent = totalFailed.toLocaleString();
+    }
+  }
   if (assets && assets.assets) {
     const en = assets.assets.en || {};
     const es = assets.assets.es || {};
