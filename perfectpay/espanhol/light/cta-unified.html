@@ -2793,7 +2793,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <span style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;">Última Oportunidad</span>
             </div>
             <div class="exit-timer" id="exitTimer">04:59</div>
-            <button class="exit-cta" onclick="document.getElementById('exitOverlay').classList.remove('show');document.body.style.overflow='';if(typeof selectTier==='function'){selectTier('basic');}proceedToCheckout();">🔓 Llévate el Básico — $47</button>
+            <button class="exit-cta" onclick="document.getElementById('exitOverlay').classList.remove('show');document.body.style.overflow='';try{window.checkoutLocked=false;}catch(e){}if(typeof selectTier==='function'){selectTier('basic');}proceedToCheckout();">🔓 Llévate el Básico — $47</button>
             <button class="exit-dismiss" id="exitDismiss">No gracias, perderé los datos</button>
         </div>
     </div>
@@ -3226,9 +3226,11 @@ img,video,iframe{max-width:100%;height:auto;}
         
         // Proceed to checkout with all tracking
         var checkoutLocked = false;
+        window.addEventListener("pageshow", function(e) { if (e.persisted) { checkoutLocked = false; } });
         function proceedToCheckout() {
             if (checkoutLocked) return;
             checkoutLocked = true;
+            setTimeout(function() { checkoutLocked = false; }, 6000);
             // Obtener valor actual del producto
             const currentValue = window.productValue || 97;
             const currentCheckoutCode = window.checkoutCode || 'PPU38CQAMBD';
