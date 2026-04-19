@@ -1731,6 +1731,19 @@ router.get('/api/admin/debug/gclid-audit', authenticateToken, requireAdmin, asyn
             LIMIT 20
         `);
 
+        // ALL recent leads from today (any source) so we can see what fields are arriving
+        const anyToday = await pool.query(`
+            SELECT id, email, funnel_language, funnel_source, gclid, utm_source, utm_medium, utm_campaign,
+                   COALESCE(LEFT(referrer, 80), '') AS referrer,
+                   COALESCE(LEFT(user_agent, 60), '') AS user_agent,
+                   created_at
+            FROM leads
+            WHERE (created_at AT TIME ZONE 'America/Sao_Paulo')::date
+                  = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date
+            ORDER BY created_at DESC
+            LIMIT 25
+        `);
+
         // Group recent gclid VALUES so we can see the distinct shapes coming in
         const distinctGclids = await pool.query(`
             SELECT
@@ -1786,7 +1799,9 @@ router.get('/api/admin/debug/gclid-audit', authenticateToken, requireAdmin, asyn
                 ...r,
                 gclid_is_literal: r.gclid && (r.gclid.includes('{') || r.gclid.includes('}')),
                 gclid_preview: r.gclid ? (r.gclid.length > 40 ? r.gclid.slice(0, 40) + '...' : r.gclid) : null
-            }))
+            })),
+            any_lead_today_sample: anyToday.rows,
+            any_lead_today_sample: anyToday.rows
         });
     } catch (err) {
         console.error('gclid-audit error:', err);
