@@ -167,7 +167,7 @@
             localStorage.setItem('targetGender', v);
         }
 
-        btn.closest('.opts').querySelectorAll('.opt').forEach(function(o) { o.classList.remove('selected'); });
+        (btn.closest('.opts') ? btn.closest('.opts').querySelectorAll('.opt') : document.querySelectorAll('.opt[data-q="' + q + '"]')).forEach(function(o) { o.classList.remove('selected'); });
         btn.classList.add('selected');
         if (navigator.vibrate) navigator.vibrate(25);
 

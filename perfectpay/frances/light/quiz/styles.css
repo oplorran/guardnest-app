@@ -18,10 +18,10 @@
     --white-08: rgba(0,0,0,0.07);
     --white-04: rgba(0,0,0,0.03);
 
-    --green: #e91e63;
-    --green-dim: #c2185b;
-    --green-10: rgba(233,30,99,0.08);
-    --green-20: rgba(233,30,99,0.15);
+    --green: var(--brand-primary, #00A884);
+    --green-dim: var(--brand-primary-strong, #008069);
+    --green-10: rgba(0, 168, 132, 0.10);
+    --green-20: rgba(0, 168, 132, 0.20);
 
     --red: #dc2626;
     --red-bg: rgba(220,38,38,0.06);
