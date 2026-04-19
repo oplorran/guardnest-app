@@ -3574,6 +3574,43 @@ img,video,iframe{max-width:100%;height:auto;}
             to { transform: translateY(0); opacity: 1; }
         }
     </style>
+    <!-- Exit Intent -->
+    <div id="exitOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+        <div style="background:linear-gradient(135deg,#0a0a0a,#0f1f0f);border-radius:20px;padding:28px 24px;max-width:380px;width:100%;text-align:center;position:relative;border:1px solid rgba(0,255,65,0.35);box-shadow:0 0 32px rgba(0,255,65,0.15);">
+            <div onclick="document.getElementById('exitOverlay').style.display='none'" style="position:absolute;top:12px;right:16px;color:#8e8e93;font-size:22px;cursor:pointer;line-height:1;">&times;</div>
+            <div style="font-size:36px;margin-bottom:12px;">&#9888;&#65039;</div>
+            <h3 style="color:#00ff41;font-size:18px;font-weight:800;margin:0 0 8px 0;font-family:'Courier New',monospace;letter-spacing:0.5px;">SYSTEM_EXIT &mdash; Don&apos;t Lose The Trace</h3>
+            <p style="color:#9ca3af;font-size:13px;line-height:1.5;margin:0 0 14px 0;">Before disconnecting, take the <strong style="color:#00ff41;">Basic Report</strong> &mdash; same data, instant access. <strong style="color:#22c55e;">30-day money-back guarantee.</strong></p>
+            <div style="display:inline-flex;align-items:baseline;gap:10px;margin:0 0 14px 0;">
+                <span style="font-size:14px;color:#9ca3af;text-decoration:line-through;">$97</span>
+                <span style="font-size:28px;font-weight:900;color:#00ff41;font-family:'Courier New',monospace;">$47</span>
+                <span style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#0a0a0a;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;">Last Chance</span>
+            </div>
+            <button onclick="document.getElementById('exitOverlay').style.display='none';document.body.style.overflow='';if(typeof selectTier==='function'){selectTier('basic');}if(typeof proceedToCheckout==='function'){proceedToCheckout();}else{document.getElementById('pricing').scrollIntoView({behavior:'smooth'});}" style="width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#00ff41,#00cc33);color:#0a0a0a;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,255,65,0.35);font-family:'Courier New',monospace;letter-spacing:0.5px;">&#128274; UNLOCK_BASIC &mdash; $47</button>
+            <p style="color:#667781;font-size:11px;margin-top:10px;">One-time payment &bull; Instant access</p>
+        </div>
+    </div>
+    <script>
+    (function() {
+        var exitShown = false;
+        document.addEventListener('mouseleave', function(e) {
+            if (e.clientY < 10 && !exitShown) {
+                exitShown = true;
+                document.getElementById('exitOverlay').style.display = 'flex';
+            }
+        });
+        var lastScroll = 0;
+        window.addEventListener('scroll', function() {
+            var st = window.pageYOffset || document.documentElement.scrollTop;
+            if (st < lastScroll && st < 100 && !exitShown && lastScroll > 300) {
+                exitShown = true;
+                document.getElementById('exitOverlay').style.display = 'flex';
+            }
+            lastScroll = st;
+        });
+    })();
+    </script>
+
     <script src="js/pronoun-personalize.js" defer></script>
     <script src="js/live-activity.js" defer></script>
     <script src="js/urgency-bar.js" defer></script>
