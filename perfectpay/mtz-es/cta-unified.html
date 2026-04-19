@@ -1735,7 +1735,7 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="/shared/css/funnel-bridge.css?v=20260419153439">
 <link rel="stylesheet" href="/shared/css/funnel-polish.css?v=20260419153439">
 </head>
-<body class="theme-light">
+<body class="theme-light" data-no-urgency-bar="true">
     <!-- Live Counter Bar -->
     <div class="live-counter-bar">
         <div class="live-dot"></div>
@@ -3117,7 +3117,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <div class="rp-modal">
             <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Close">✕</button>
             <div class="rp-icon">🔓</div>
-            <h2 class="rp-title"><span id="rpUserName">Usuario</span>, tu informe está listo.</h2>
+            <h2 class="rp-title"><span id="rpUserName">Hola</span>, tu informe está listo.</h2>
             <p class="rp-text">Recuperamos <strong><span id="rpDeletedCount">247</span> mensajes eliminados</strong>, fotos ocultas y conversaciones sospechosas de este número.</p>
             <div class="rp-warning">⏳ Estos datos están <strong>temporalmente desencriptados</strong> y se perderán permanentemente si no desbloqueas el acceso ahora.</div>
             <div class="rp-guarantee">
@@ -3283,6 +3283,8 @@ img,video,iframe{max-width:100%;height:auto;}
             to { transform: translateY(0); opacity: 1; }
         }
     </style>
+    <script src="js/pronoun-personalize.js" defer></script>
+    <script src="js/live-activity.js" defer></script>
     <script src="js/urgency-bar.js" defer></script>
 </body>
 </html>

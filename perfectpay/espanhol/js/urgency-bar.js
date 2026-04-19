@@ -3,16 +3,13 @@
     var SLOTS_KEY = 'accessSlots';
     var DURATION = 15 * 60 * 1000;
 
-    var expiresAt = localStorage.getItem(COUNTDOWN_KEY);
-    if (!expiresAt || isNaN(parseInt(expiresAt))) {
-        expiresAt = Date.now() + DURATION;
-        localStorage.setItem(COUNTDOWN_KEY, String(expiresAt));
+    var stored = parseInt(localStorage.getItem(COUNTDOWN_KEY), 10);
+    if (!stored || isNaN(stored) || stored <= Date.now()) {
+        stored = Date.now() + DURATION;
+        localStorage.setItem(COUNTDOWN_KEY, String(stored));
         localStorage.setItem(SLOTS_KEY, String(Math.floor(Math.random() * 3) + 2));
     }
-    expiresAt = parseInt(expiresAt);
-
-    var remaining = expiresAt - Date.now();
-    var isExpired = remaining <= 0;
+    var expiresAt = stored;
 
     var slots = parseInt(localStorage.getItem(SLOTS_KEY)) || 3;
 
@@ -80,7 +77,7 @@
         if (rem > 0) {
             setTimeout(tick, 1000);
         } else {
-            timerEl.textContent = t.lost;
+            timerEl.textContent = '00:00';
             var dot = bar.querySelector('.ub-dot');
             if (dot) { dot.style.background = '#ef4444'; }
             var label = bar.querySelector('.ub-label');

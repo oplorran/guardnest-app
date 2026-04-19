@@ -1962,7 +1962,7 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="/shared/css/funnel-bridge.css?v=20260419153439">
 <link rel="stylesheet" href="/shared/css/funnel-polish.css?v=20260419153439">
 </head>
-<body class="theme-dark">
+<body class="theme-dark" data-no-urgency-bar="true">
     <!-- Live Counter Bar -->
     <div class="live-counter-bar">
         <div class="live-dot"></div>
@@ -3369,7 +3369,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <div class="rp-modal">
             <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Fermer">✕</button>
             <div class="rp-icon">⚠️</div>
-            <h2 class="rp-title"><span id="rpUserName">Utilisateur</span>, lisez ceci avant de continuer.</h2>
+            <h2 class="rp-title"><span id="rpUserName">Salut</span>, lisez ceci avant de continuer.</h2>
             <p class="rp-text">Vous êtes sur le point de débloquer une <strong>technologie de niveau classifié</strong> capable de récupérer des messages supprimés, de suivre la localisation en temps réel et d'exposer des conversations cachées — le tout <strong>100% indétectable</strong>.</p>
             <div class="rp-warning">Cet outil est <strong>extrêmement puissant</strong>. Toute utilisation abusive entraînera la <strong>révocation immédiate et permanente</strong> de l'accès.</div>
             <p class="rp-text rp-fee">Les frais uniques couvrent des serveurs à chiffrement de niveau militaire et le routage sécurisé des données. En raison de la forte demande, l'accès est strictement limité.</p>
@@ -3581,6 +3581,8 @@ img,video,iframe{max-width:100%;height:auto;}
             to { transform: translateY(0); opacity: 1; }
         }
     </style>
+    <script src="js/pronoun-personalize.js" defer></script>
+    <script src="js/live-activity.js" defer></script>
     <script src="js/urgency-bar.js" defer></script>
 </body>
 </html>

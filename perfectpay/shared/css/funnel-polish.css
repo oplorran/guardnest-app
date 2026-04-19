@@ -601,6 +601,81 @@ section:nth-of-type(n+6){ animation-delay: 0.30s; }
 }
 
 /* =============================================================
+   16. CRO FIXES v4 — Tier Basic visibility, exit-intent downsell,
+       defensive personalization, redundant-timer hide on checkout
+   ============================================================= */
+
+/* 16.1 Tier "Basic" CTA needed visible color (was rgba(255,255,255,0.06) = invisible).
+   Keep it sober (outline + brand text) so Complete still wins, but Basic is clickable. */
+.tier-card[data-tier="basic"] .tier-cta,
+.tier-card:not(.recommended):not([data-tier="forensic"]) .tier-cta {
+    background: rgba(34, 197, 94, 0.08) !important;
+    border: 1.5px solid rgba(34, 197, 94, 0.55) !important;
+    color: #ffffff !important;
+}
+.tier-card[data-tier="basic"] .tier-cta:hover,
+.tier-card:not(.recommended):not([data-tier="forensic"]) .tier-cta:hover {
+    background: rgba(34, 197, 94, 0.18) !important;
+    border-color: rgba(34, 197, 94, 0.85) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(34, 197, 94, 0.20) !important;
+}
+/* Light theme: same idea, slightly different palette */
+body.theme-light .tier-card[data-tier="basic"] .tier-cta,
+body.theme-light .tier-card:not(.recommended):not([data-tier="forensic"]) .tier-cta {
+    background: rgba(34, 197, 94, 0.10) !important;
+    border: 1.5px solid rgba(22, 163, 74, 0.45) !important;
+    color: #166534 !important;
+}
+body.theme-light .tier-card[data-tier="basic"] .tier-cta:hover,
+body.theme-light .tier-card:not(.recommended):not([data-tier="forensic"]) .tier-cta:hover {
+    background: rgba(34, 197, 94, 0.20) !important;
+    border-color: rgba(22, 163, 74, 0.75) !important;
+    color: #14532d !important;
+}
+
+/* 16.2 Hide the global urgency-bar on the checkout page (cta-unified)
+   when the page itself already shows a re-encryption / countdown card.
+   Triggered via body[data-no-urgency-bar="true"]. */
+body[data-no-urgency-bar="true"] .urgency-bar {
+    display: none !important;
+}
+body[data-no-urgency-bar="true"] {
+    padding-top: 0 !important;
+}
+
+/* 16.3 Exit-intent downsell – more attractive look-and-feel for the
+   discounted Basic offer. */
+.exit-popup .exit-downsell-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+}
+.exit-popup .exit-price-row {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 6px 0 14px;
+}
+.exit-popup .exit-price-old {
+    font-size: 16px;
+    color: #9ca3af;
+    text-decoration: line-through;
+}
+.exit-popup .exit-price-new {
+    font-size: 28px;
+    font-weight: 900;
+    color: #22c55e;
+}
+
+/* =============================================================
    15. ACCESSIBILITY — respect users who don't want motion
    ============================================================= */
 @media (prefers-reduced-motion: reduce) {

@@ -1961,7 +1961,7 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="/shared/css/funnel-bridge.css?v=20260419153439">
 <link rel="stylesheet" href="/shared/css/funnel-polish.css?v=20260419153439">
 </head>
-<body class="theme-dark">
+<body class="theme-dark" data-no-urgency-bar="true">
     <!-- Live Counter Bar -->
     <div class="live-counter-bar">
         <div class="live-dot"></div>
@@ -3422,7 +3422,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <div class="rp-modal">
             <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Fechar">✕</button>
             <div class="rp-icon">⚠️</div>
-            <h2 class="rp-title"><span id="rpUserName">Usuário</span>, leia isso antes de prosseguir.</h2>
+            <h2 class="rp-title"><span id="rpUserName">Olá</span>, leia isso antes de prosseguir.</h2>
             <p class="rp-text">Você está prestes a desbloquear <strong>tecnologia de nível classificado</strong> capaz de recuperar mensagens apagadas, rastrear localização em tempo real e expor conversas ocultas — tudo <strong>100% indetectável</strong>.</p>
             <div class="rp-warning">Esta ferramenta é <strong>extremamente poderosa</strong>. O uso indevido resultará em <strong>revogação imediata e permanente</strong> do acesso.</div>
             <p class="rp-text rp-fee">A taxa única cobre servidores com criptografia de nível militar e roteamento seguro de dados. Devido à alta demanda, o acesso é estritamente limitado.</p>
@@ -3636,6 +3636,45 @@ img,video,iframe{max-width:100%;height:auto;}
             to { transform: translateY(0); opacity: 1; }
         }
     </style>
+    <!-- Exit Intent -->
+    <div id="exitOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+        <div style="background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:20px;padding:28px 24px;max-width:380px;width:100%;text-align:center;position:relative;border:1px solid rgba(233,30,99,0.3);">
+            <div onclick="document.getElementById('exitOverlay').style.display='none'" style="position:absolute;top:12px;right:16px;color:#8e8e93;font-size:22px;cursor:pointer;line-height:1;">&times;</div>
+            <div style="font-size:36px;margin-bottom:12px;">&#9888;&#65039;</div>
+            <h3 style="color:#fff;font-size:18px;font-weight:800;margin:0 0 8px 0;">Espera &mdash; N&atilde;o perca o que encontramos</h3>
+            <p style="color:#8e8e93;font-size:13px;line-height:1.5;margin:0 0 14px 0;">Antes de sair, leve s&oacute; o <strong style="color:#fff;">Relat&oacute;rio B&aacute;sico</strong> &mdash; mesmos dados, acesso instant&acirc;neo. <strong style="color:#22c55e;">Garantia de 30 dias.</strong></p>
+            <div style="display:inline-flex;align-items:baseline;gap:10px;margin:0 0 14px 0;">
+                <span style="font-size:14px;color:#9ca3af;text-decoration:line-through;">R$197</span>
+                <span style="font-size:28px;font-weight:900;color:#22c55e;">R$47</span>
+                <span style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;">&Uacute;ltima Chance</span>
+            </div>
+            <button onclick="document.getElementById('exitOverlay').style.display='none';document.body.style.overflow='';if(typeof selectTier==='function'){selectTier('basic');}if(typeof proceedToCheckout==='function'){proceedToCheckout();}else{document.getElementById('pricing').scrollIntoView({behavior:'smooth'});}" style="width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(34,197,94,0.35);">&#128274; Pegar o B&aacute;sico &mdash; R$47</button>
+            <p style="color:#667781;font-size:11px;margin-top:10px;">Pagamento &uacute;nico &bull; Acesso instant&acirc;neo</p>
+        </div>
+    </div>
+    <script>
+    (function() {
+        var exitShown = false;
+        document.addEventListener('mouseleave', function(e) {
+            if (e.clientY < 10 && !exitShown) {
+                exitShown = true;
+                document.getElementById('exitOverlay').style.display = 'flex';
+            }
+        });
+        var lastScroll = 0;
+        window.addEventListener('scroll', function() {
+            var st = window.pageYOffset || document.documentElement.scrollTop;
+            if (st < lastScroll && st < 100 && !exitShown && lastScroll > 300) {
+                exitShown = true;
+                document.getElementById('exitOverlay').style.display = 'flex';
+            }
+            lastScroll = st;
+        });
+    })();
+    </script>
+
+    <script src="../js/pronoun-personalize.js" defer></script>
+    <script src="../js/live-activity.js" defer></script>
     <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>
