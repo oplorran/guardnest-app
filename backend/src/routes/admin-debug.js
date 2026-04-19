@@ -1679,4 +1679,119 @@ router.get('/api/admin/analytics/monthly-breakdown', authenticateToken, async (r
     }
 });
 
+// Audit endpoint: inspect gclid quality across leads + transactions.
+// Used to verify whether Google Ads campaigns are sending real gclids
+// or polluted literals (e.g. "{gclid}" because the suffix template wasn't
+// expanded by Google's auto-tagging).
+router.get('/api/admin/debug/gclid-audit', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const days = Math.min(parseInt(req.query.days) || 30, 90);
+        const today = await pool.query(`
+            SELECT
+                COUNT(*) FILTER (WHERE gclid IS NOT NULL AND gclid <> '') AS with_gclid,
+                COUNT(*) FILTER (WHERE gclid LIKE '%{%' OR gclid LIKE '%}%') AS literal_macro,
+                COUNT(*) FILTER (WHERE gclid IS NOT NULL AND gclid <> '' AND gclid NOT LIKE '%{%' AND gclid NOT LIKE '%}%') AS valid_looking,
+                COUNT(*) FILTER (WHERE LOWER(COALESCE(utm_source,'')) LIKE '%google%') AS utm_google,
+                COUNT(*) FILTER (WHERE COALESCE(referrer,'') ILIKE '%youtube%' OR COALESCE(referrer,'') ILIKE '%googlesyndication%' OR COALESCE(referrer,'') ILIKE '%google.com%') AS google_referrer,
+                COUNT(*) AS total_today
+            FROM leads
+            WHERE (created_at AT TIME ZONE 'America/Sao_Paulo')::date
+                  = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date
+        `);
+
+        const window = await pool.query(`
+            SELECT
+                COUNT(*) FILTER (WHERE gclid IS NOT NULL AND gclid <> '') AS with_gclid,
+                COUNT(*) FILTER (WHERE gclid LIKE '%{%' OR gclid LIKE '%}%') AS literal_macro,
+                COUNT(*) FILTER (WHERE gclid IS NOT NULL AND gclid <> '' AND gclid NOT LIKE '%{%' AND gclid NOT LIKE '%}%') AS valid_looking,
+                COUNT(*) AS total
+            FROM leads
+            WHERE created_at >= NOW() - make_interval(days => $1)
+        `, [days]);
+
+        const txWindow = await pool.query(`
+            SELECT
+                COUNT(*) FILTER (WHERE gclid IS NOT NULL AND gclid <> '') AS with_gclid,
+                COUNT(*) FILTER (WHERE gclid LIKE '%{%' OR gclid LIKE '%}%') AS literal_macro,
+                COUNT(*) FILTER (WHERE gclid IS NOT NULL AND gclid <> '' AND gclid NOT LIKE '%{%' AND gclid NOT LIKE '%}%') AS valid_looking,
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE status = 'approved') AS approved
+            FROM transactions
+            WHERE created_at >= NOW() - make_interval(days => $1)
+        `, [days]);
+
+        // Sample of recent leads classified as Google Ads, with raw fields
+        const samples = await pool.query(`
+            SELECT id, email, funnel_language, gclid, utm_source, utm_medium, utm_campaign, utm_content, utm_term, referrer, created_at
+            FROM leads
+            WHERE (created_at AT TIME ZONE 'America/Sao_Paulo')::date
+                  = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date
+              AND (gclid IS NOT NULL OR LOWER(COALESCE(utm_source,'')) LIKE '%google%')
+            ORDER BY created_at DESC
+            LIMIT 20
+        `);
+
+        // Group recent gclid VALUES so we can see the distinct shapes coming in
+        const distinctGclids = await pool.query(`
+            SELECT
+                CASE
+                    WHEN gclid IS NULL OR gclid = '' THEN '(empty)'
+                    WHEN gclid LIKE '%{gclid}%' THEN '(literal {gclid})'
+                    WHEN gclid LIKE '%{%' THEN '(literal macro)'
+                    WHEN LENGTH(gclid) < 20 THEN '(too-short suspicious)'
+                    ELSE '(valid-looking)'
+                END AS gclid_kind,
+                COUNT(*) AS count,
+                MIN(LEFT(gclid, 30)) AS sample
+            FROM leads
+            WHERE created_at >= NOW() - make_interval(days => $1)
+              AND (LOWER(COALESCE(utm_source,'')) LIKE '%google%' OR gclid IS NOT NULL)
+            GROUP BY gclid_kind
+            ORDER BY count DESC
+        `, [days]);
+
+        // Approved transactions of last N days that came from Google Ads:
+        // did we successfully attribute them in gads_purchase_logs?
+        const attribAudit = await pool.query(`
+            SELECT
+                COUNT(DISTINCT t.transaction_id) AS google_approved_tx,
+                COUNT(DISTINCT t.transaction_id) FILTER (
+                    WHERE COALESCE(t.gclid, l.gclid) IS NOT NULL
+                      AND COALESCE(t.gclid, l.gclid) <> ''
+                      AND COALESCE(t.gclid, l.gclid) NOT LIKE '%{%'
+                ) AS with_valid_gclid,
+                COUNT(DISTINCT t.transaction_id) FILTER (
+                    WHERE COALESCE(t.gclid, l.gclid) LIKE '%{%'
+                ) AS with_literal_gclid,
+                COUNT(DISTINCT g.transaction_id) AS sent_to_google
+            FROM transactions t
+            LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
+            LEFT JOIN gads_purchase_logs g ON g.transaction_id = t.transaction_id AND g.success = true
+            WHERE t.status = 'approved'
+              AND t.created_at >= NOW() - make_interval(days => $1)
+              AND (
+                LOWER(COALESCE(l.utm_source, '')) LIKE '%google%'
+                OR COALESCE(t.gclid, l.gclid) IS NOT NULL
+              )
+        `, [days]);
+
+        res.json({
+            today: today.rows[0],
+            window_days: days,
+            leads_window: window.rows[0],
+            transactions_window: txWindow.rows[0],
+            attribution_window: attribAudit.rows[0],
+            distinct_gclid_kinds: distinctGclids.rows,
+            samples_today: samples.rows.map(r => ({
+                ...r,
+                gclid_is_literal: r.gclid && (r.gclid.includes('{') || r.gclid.includes('}')),
+                gclid_preview: r.gclid ? (r.gclid.length > 40 ? r.gclid.slice(0, 40) + '...' : r.gclid) : null
+            }))
+        });
+    } catch (err) {
+        console.error('gclid-audit error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 module.exports = router;
