@@ -535,6 +535,183 @@ router.post('/api/admin/tracking/update-links', authenticateToken, async (req, r
   }
 });
 
+// ==================== SWAP CHECKOUT LINKS -> RECOVERY BRIDGE PAGE ====================
+//
+// Replaces every PerfectPay/centerpag checkout link inside the AC recovery emails
+// with a link to the new /recovery/ bridge page (3 tiers + funnel recap).
+// Re-applies click tracking so we keep CTR metrics. Idempotent: running it twice
+// will not re-wrap or duplicate links.
+//
+// Use ?dry_run=true to simulate without saving.
+// Use ?categories=checkout_abandon,sale_cancelled,funnel_abandon to limit scope.
+
+const RECOVERY_PAGE_BASE = {
+  en: 'https://go.zappdetect.com/ingles/recovery/',
+  es: 'https://go.zappdetect.com/espanhol/recovery/',
+};
+
+// Domains that indicate a PerfectPay / Monetizze checkout link we want to replace.
+const CHECKOUT_HOST_PATTERNS = [
+  /(?:^|\/\/)(?:[a-z0-9-]+\.)*centerpag\.com/i,
+  /(?:^|\/\/)(?:[a-z0-9-]+\.)*perfectpay\.com\.br/i,
+  /(?:^|\/\/)(?:[a-z0-9-]+\.)*monetizze\.com\.br/i,
+];
+
+function isCheckoutUrl(url) {
+  if (!url) return false;
+  return CHECKOUT_HOST_PATTERNS.some(re => re.test(url));
+}
+
+function buildRecoveryUrl(language, category, emailNum) {
+  const base = RECOVERY_PAGE_BASE[language];
+  if (!base) return null;
+  const params = new URLSearchParams({
+    email: '%EMAIL%',
+    utm_source: `email_recovery_${language}`,
+    utm_medium: 'email',
+    utm_campaign: `ac_${category}`,
+    utm_content: `email_${emailNum}`,
+    src: 'ac_recovery',
+  });
+  // We must not URL-encode %EMAIL% because AC will inject the contact email into
+  // it after we save the message; URLSearchParams encodes the % sign, so we
+  // restore it manually.
+  return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+}
+
+function buildTrackedRecoveryUrl(language, category, emailNum) {
+  const recoveryUrl = buildRecoveryUrl(language, category, emailNum);
+  if (!recoveryUrl) return null;
+  return `${TRACKING_BASE}/t/click?e=%EMAIL%&c=${category}&l=${language}&n=${emailNum}&url=${encodeURIComponent(recoveryUrl)}`;
+}
+
+// Replace every <a href="..."> whose href points (directly or through our own
+// /t/click wrapper) at a PerfectPay/centerpag/monetizze checkout link.
+function swapCheckoutLinksInHtml(html, language, category, emailNum) {
+  const newHref = buildTrackedRecoveryUrl(language, category, emailNum);
+  if (!newHref) return { html, modified: false, replacements: 0, samples: [] };
+
+  let replacements = 0;
+  const samples = [];
+  const linkRegex = /<a\s+([^>]*?)href="([^"]+)"([^>]*?)>/gi;
+
+  const updated = html.replace(linkRegex, (match, before, href, after) => {
+    let targetUrl = href;
+    let isWrapped = false;
+
+    // If this is one of our own /t/click wrappers, peek at the inner ?url=
+    if (href.includes('/t/click?')) {
+      isWrapped = true;
+      try {
+        const u = new URL(href);
+        const inner = u.searchParams.get('url');
+        if (inner) targetUrl = inner;
+      } catch (_) {
+        // ignore parse errors and fall through
+      }
+    }
+
+    if (!isCheckoutUrl(targetUrl)) return match;
+
+    if (samples.length < 5) {
+      samples.push({ from: href.length > 200 ? href.slice(0, 200) + '…' : href, wrapped: isWrapped });
+    }
+    replacements++;
+    return `<a ${before}href="${newHref}"${after}>`;
+  });
+
+  return { html: updated, modified: replacements > 0, replacements, samples, newHref };
+}
+
+// POST /api/admin/tracking/swap-to-recovery — Swap all PerfectPay checkout
+// links inside the AC recovery emails for the new /recovery/ bridge page.
+router.post('/api/admin/tracking/swap-to-recovery', authenticateToken, async (req, res) => {
+  const dryRun = req.query.dry_run === 'true';
+  const categoriesFilter = (req.query.categories || '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const results = [];
+
+  try {
+    const targets = categoriesFilter.length > 0
+      ? CAMPAIGNS_TO_TRACK.filter(c => categoriesFilter.includes(c.category))
+      : CAMPAIGNS_TO_TRACK;
+
+    for (const campaign of targets) {
+      const { key, messageId, category, language, emailNum } = campaign;
+      try {
+        const msgData = await acApiV1Get('message_view', { id: messageId });
+        const currentHtml = msgData.html || msgData.htmlcontent || msgData.text || '';
+
+        if (!currentHtml || currentHtml.length < 50) {
+          results.push({ key, messageId, status: 'skipped', reason: 'No HTML content' });
+          continue;
+        }
+
+        const { html: updatedHtml, modified, replacements, samples, newHref } =
+          swapCheckoutLinksInHtml(currentHtml, language, category, emailNum);
+
+        if (!modified) {
+          results.push({ key, messageId, status: 'skipped', reason: 'No checkout links found (already swapped or none present)' });
+          continue;
+        }
+
+        if (dryRun) {
+          results.push({ key, messageId, status: 'dry-run', replacements, samples, newHref });
+          continue;
+        }
+
+        const editParams = {
+          id: messageId,
+          html: updatedHtml,
+          htmlconstructor: 'editor',
+          format: msgData.format || 'mime',
+          charset: msgData.charset || 'utf-8',
+          encoding: msgData.encoding || 'quoted-printable',
+          subject: msgData.subject || '',
+          fromemail: msgData.fromemail || 'noreply@xaimonitor.com',
+          fromname: msgData.fromname || 'Whats Spy',
+          reply2: msgData.reply2 || 'support@Whats Spy',
+          priority: msgData.priority || '3',
+          textcopy: msgData.textcopy || '',
+        };
+        if (msgData.listslist) {
+          const listIds = String(msgData.listslist).split(',');
+          listIds.forEach((lid) => { editParams[`p[${lid.trim()}]`] = lid.trim(); });
+        }
+
+        const editResult = await acApiV1Post('message_edit', editParams);
+
+        if (editResult.result_code === 0) {
+          results.push({ key, messageId, status: 'error', reason: editResult.result_message || 'message_edit failed', replacements });
+        } else {
+          results.push({ key, messageId, status: 'updated', replacements, samples, newHref });
+        }
+
+      } catch (error) {
+        results.push({ key, messageId, status: 'error', reason: error.message });
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+
+    const summary = {
+      total: results.length,
+      updated: results.filter(r => r.status === 'updated').length,
+      skipped: results.filter(r => r.status === 'skipped').length,
+      errors: results.filter(r => r.status === 'error').length,
+      dryRun: results.filter(r => r.status === 'dry-run').length,
+      totalReplacements: results.reduce((acc, r) => acc + (r.replacements || 0), 0),
+    };
+
+    res.json({ success: true, dryRun, summary, results });
+  } catch (error) {
+    console.error('Error swapping checkout links to recovery:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // ==================== UPDATE SENDER EMAIL ====================
 router.post('/api/admin/tracking/update-sender', authenticateToken, async (req, res) => {
   try {
