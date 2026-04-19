@@ -116,8 +116,8 @@
             top: 0; left: 0; right: 0; bottom: 0;
             opacity: 0.08;
             background-image:
-                linear-gradient(rgba(233, 30, 99, 0.3) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(233, 30, 99, 0.3) 1px, transparent 1px);
+                linear-gradient(rgba(0, 168, 132, 0.3) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 168, 132, 0.3) 1px, transparent 1px);
             background-size: 40px 40px;
         }
 
@@ -129,7 +129,7 @@
 
         .circuit-line {
             position: absolute;
-            background: linear-gradient(90deg, transparent, rgba(233, 30, 99, 0.15), transparent);
+            background: linear-gradient(90deg, transparent, rgba(0, 168, 132, 0.15), transparent);
             height: 1px;
             animation: circuitFlow 8s linear infinite;
         }
@@ -162,7 +162,7 @@
             height: 100px;
             margin-bottom: 20px;
             animation: floatShield 3s ease-in-out infinite;
-            filter: drop-shadow(0 10px 30px rgba(233, 30, 99, 0.3));
+            filter: drop-shadow(0 10px 30px rgba(0, 168, 132, 0.3));
         }
 
         @keyframes floatShield {
@@ -180,7 +180,7 @@
         }
 
         .brand-name .dot {
-            color: #e91e63;
+            color: var(--brand-primary);
         }
 
         .brand-tagline {
@@ -234,9 +234,9 @@
         }
 
         .login-input:focus {
-            border-color: rgba(233, 30, 99, 0.5);
+            border-color: rgba(0, 168, 132, 0.5);
             background: rgba(255,255,255,0.1);
-            box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.1);
+            box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.1);
         }
 
         .input-error {
@@ -281,7 +281,7 @@
         .login-btn {
             width: 100%;
             padding: 18px;
-            background: linear-gradient(135deg, #e91e63, #c2185b);
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
             border: none;
             border-radius: 14px;
             color: #fff;
@@ -381,8 +381,10 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
+<link rel="stylesheet" href="/shared/css/zapspy.css">
+<link rel="stylesheet" href="/shared/css/funnel-bridge.css">
 </head>
-<body>
+<body class="theme-dark">
     <div class="login-bg">
         <div class="circuit-pattern"></div>
         <div class="circuit-lines">

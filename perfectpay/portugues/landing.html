@@ -112,8 +112,8 @@
         }
 
         :root {
-            --green-primary: #e91e63;
-            --green-dark: #c2185b;
+            --green-primary: var(--brand-primary);
+            --green-dark: var(--brand-primary-strong);
             --green-light: #34eb7a;
             --bg-dark: #0a0a0a;
             --bg-card: rgba(20, 20, 20, 0.95);
@@ -219,7 +219,7 @@
         /* Main Card */
         .main-card {
             background: var(--bg-card);
-            border: 1px solid rgba(233, 30, 99, 0.15);
+            border: 1px solid rgba(0, 168, 132, 0.15);
             border-radius: 20px;
             padding: 28px 24px;
             width: 100%;
@@ -262,19 +262,19 @@
         }
 
         .gender-btn:hover {
-            background: rgba(233, 30, 99, 0.1);
-            border-color: rgba(233, 30, 99, 0.3);
+            background: rgba(0, 168, 132, 0.1);
+            border-color: rgba(0, 168, 132, 0.3);
         }
 
         .gender-btn.selected {
-            background: rgba(233, 30, 99, 0.15);
+            background: rgba(0, 168, 132, 0.15);
             border-color: var(--green-primary);
         }
 
         .gender-btn .icon {
             width: 50px;
             height: 50px;
-            background: linear-gradient(135deg, rgba(233, 30, 99, 0.2), rgba(18, 140, 126, 0.1));
+            background: linear-gradient(135deg, rgba(0, 168, 132, 0.2), rgba(18, 140, 126, 0.1));
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -359,7 +359,7 @@
 
         .cta-button.active:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(233, 30, 99, 0.4);
+            box-shadow: 0 8px 25px rgba(0, 168, 132, 0.4);
         }
 
         .cta-button svg {
@@ -393,8 +393,8 @@
         .micro-testimonial {
             margin-top: 14px;
             padding: 10px 14px;
-            background: rgba(233, 30, 99, 0.08);
-            border-left: 3px solid #e91e63;
+            background: rgba(0, 168, 132, 0.08);
+            border-left: 3px solid var(--brand-primary);
             border-radius: 0 8px 8px 0;
             font-size: 12px;
             color: var(--text-secondary);
@@ -532,8 +532,10 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
+<link rel="stylesheet" href="/shared/css/zapspy.css">
+<link rel="stylesheet" href="/shared/css/funnel-bridge.css">
 </head>
-<body>
+<body class="theme-dark">
     <div class="container">
         <!-- Headline -->
         <div class="headline">

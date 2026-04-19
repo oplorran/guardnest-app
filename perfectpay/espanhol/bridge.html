@@ -82,7 +82,7 @@
     <style>
         body {
             background: #000;
-            color: #e91e63;
+            color: var(--brand-primary);
             font-family: -apple-system, BlinkMacSystemFont, sans-serif;
             display: flex;
             align-items: center;
@@ -113,8 +113,10 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
+<link rel="stylesheet" href="/shared/css/zapspy.css">
+<link rel="stylesheet" href="/shared/css/funnel-bridge.css">
 </head>
-<body>
+<body class="theme-dark">
     <div style="text-align:center;">
         <div style="width:40px;height:40px;border:3px solid rgba(233,30,99,0.3);border-top:3px solid #e91e63;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px;"></div>
         <p style="font-size:14px;">Inicializando conexión segura...</p>

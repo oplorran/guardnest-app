@@ -18,10 +18,10 @@
     --white-08: rgba(255,255,255,0.08);
     --white-04: rgba(255,255,255,0.04);
 
-    --green: #e91e63;
-    --green-dim: #c2185b;
-    --green-10: rgba(233,30,99,0.10);
-    --green-20: rgba(233,30,99,0.20);
+    --green: var(--brand-primary);
+    --green-dim: var(--brand-primary-strong);
+    --green-10: rgba(0, 168, 132, 0.10);
+    --green-20: rgba(0, 168, 132, 0.20);
 
     --red: #ef4444;
     --red-bg: rgba(239,68,68,0.08);
@@ -77,7 +77,7 @@ body {
 
 .orb-1 {
     width: 450px; height: 450px;
-    background: radial-gradient(circle, rgba(233,30,99,0.12) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(0, 168, 132, 0.12) 0%, transparent 70%);
     top: -10%; right: -10%;
     animation: drift1 22s ease-in-out infinite;
 }
@@ -209,8 +209,8 @@ body {
 }
 
 @keyframes pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(233,30,99,0.4); opacity: 1; }
-    50% { box-shadow: 0 0 0 8px rgba(233,30,99,0); opacity: 0.6; }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.4); opacity: 1; }
+    50% { box-shadow: 0 0 0 8px rgba(0, 168, 132, 0); opacity: 0.6; }
 }
 
 .hook-title {
@@ -343,7 +343,7 @@ body {
 
 .btn-main:hover {
     transform: translateY(-2px);
-    box-shadow: 0 0 50px rgba(233,30,99,0.25), 0 10px 40px rgba(233,30,99,0.15);
+    box-shadow: 0 0 50px rgba(0, 168, 132, 0.25), 0 10px 40px rgba(0, 168, 132, 0.15);
 }
 
 .btn-main:active { transform: scale(0.98); }
@@ -465,8 +465,8 @@ body {
 /* Selected */
 .opt.selected {
     border-color: var(--green);
-    background: rgba(233,30,99,0.04);
-    box-shadow: 0 0 0 1px rgba(233,30,99,0.3), 0 0 30px rgba(233,30,99,0.08);
+    background: rgba(0, 168, 132, 0.04);
+    box-shadow: 0 0 0 1px rgba(0, 168, 132, 0.3), 0 0 30px rgba(0, 168, 132, 0.08);
 }
 
 .opt.selected::before { opacity: 1; }
@@ -588,7 +588,7 @@ body {
     font-size: 32px;
     font-weight: 800;
     color: var(--green);
-    box-shadow: 0 0 50px rgba(233,30,99,0.1);
+    box-shadow: 0 0 50px rgba(0, 168, 132, 0.1);
     font-variant-numeric: tabular-nums;
 }
 
@@ -817,14 +817,14 @@ body {
 }
 
 @keyframes ctaPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(233,30,99,0.4), 0 4px 15px rgba(233,30,99,0.2); }
-    50% { box-shadow: 0 0 0 10px rgba(233,30,99,0), 0 8px 30px rgba(233,30,99,0.3); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.4), 0 4px 15px rgba(0, 168, 132, 0.2); }
+    50% { box-shadow: 0 0 0 10px rgba(0, 168, 132, 0), 0 8px 30px rgba(0, 168, 132, 0.3); }
 }
 
 .cta-final:hover {
     animation: none;
     transform: translateY(-2px);
-    box-shadow: 0 0 50px rgba(233,30,99,0.2), 0 12px 40px rgba(233,30,99,0.15);
+    box-shadow: 0 0 50px rgba(0, 168, 132, 0.2), 0 12px 40px rgba(0, 168, 132, 0.15);
 }
 
 .cta-icon {
@@ -865,13 +865,13 @@ body {
 }
 
 @keyframes ctaPulseOutline {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(233,30,99,0.3); }
-    50% { box-shadow: 0 0 0 8px rgba(233,30,99,0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.3); }
+    50% { box-shadow: 0 0 0 8px rgba(0, 168, 132, 0); }
 }
 
 .cta-secondary:hover {
     animation: none;
-    background: rgba(233,30,99,0.15);
+    background: rgba(0, 168, 132, 0.15);
     transform: translateY(-1px);
 }
 
