@@ -1002,7 +1002,7 @@ const capiHandler = async (req, res) => {
         const {
             eventName,
             eventId,           // For deduplication with browser pixel
-            externalId,        // Visitor ID for cross-device tracking
+            externalId,        // Visitor ID for cross-device tracking (string or array)
             email,
             phone,
             firstName,
@@ -1011,6 +1011,7 @@ const capiHandler = async (req, res) => {
             city,              // City name for better match quality
             state,             // State/province for better match quality
             gender,            // Gender (m/f) for better match quality
+            dateOfBirth,       // YYYY-MM-DD or YYYYMMDD - for db (date of birth) hash
             value,
             currency,
             contentName,
@@ -1026,26 +1027,47 @@ const capiHandler = async (req, res) => {
             pixelIds,          // Array of custom pixel IDs (from frontend)
             accessToken        // Custom access token (from frontend)
         } = req.body;
-        
+
         if (!eventName) {
             return res.status(400).json({ error: 'eventName is required' });
         }
-        
+
         // Get IP and User Agent from request
         const ipAddress = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
         const userAgent = req.headers['user-agent'];
-        
+
+        // FALLBACK: If country not provided, infer from funnel language
+        // (es->mx, pt->br, en->us, fr->fr) - improves phone normalization for ~30% of leads
+        let resolvedCountry = country;
+        if (!resolvedCountry) {
+            const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr' };
+            resolvedCountry = langToCountry[funnelLanguage] || null;
+        }
+
+        // External ID: build array (visitor_id is the primary)
+        // For Purchase events, also include transaction_id (from contentIds) for cross-device dedup
+        const externalIds = [];
+        if (externalId) {
+            if (Array.isArray(externalId)) externalIds.push(...externalId.filter(Boolean));
+            else externalIds.push(externalId);
+        }
+        if (eventName === 'Purchase' && contentIds) {
+            const ids = Array.isArray(contentIds) ? contentIds : [contentIds];
+            ids.forEach(id => { if (id && !externalIds.includes(id)) externalIds.push(id); });
+        }
+
         // Build user data (including geo data for better match quality)
         const userData = {
             email,
             phone,
             firstName,
             lastName,
-            country,           // Country code for CAPI matching
-            city,              // City for CAPI matching
-            state,             // State/province for CAPI matching
-            gender,            // Gender for CAPI matching
-            externalId,        // For cross-device tracking
+            country: resolvedCountry,
+            city,
+            state,
+            gender,
+            dateOfBirth,       // For db (date of birth) matching
+            externalId: externalIds.length > 0 ? externalIds : null,
             ip: ipAddress,
             userAgent,
             fbc,

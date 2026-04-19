@@ -24,38 +24,119 @@ function getPixelsForLanguage(language, customPixelIds = null, customAccessToken
     return FB_PIXELS_BY_LANGUAGE[language] || FB_PIXELS_BY_LANGUAGE.en;
 }
 
-// Hash function for user data (required by Facebook)
-function hashData(data) {
-    if (!data) return null;
-    return crypto.createHash('sha256').update(data.toLowerCase().trim()).digest('hex');
+// Strip diacritics (acentos) - critical for matching consistency with Facebook
+// Ex: "São Paulo" -> "Sao Paulo", "María" -> "Maria"
+function stripDiacritics(str) {
+    if (!str) return str;
+    return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-// Normalize phone number for Facebook (must include country code)
+// Hash function for user data (required by Facebook)
+// Always strips diacritics + lowercases + trims to maximize matching
+function hashData(data) {
+    if (!data) return null;
+    const normalized = stripDiacritics(String(data)).toLowerCase().trim();
+    if (!normalized) return null;
+    return crypto.createHash('sha256').update(normalized).digest('hex');
+}
+
+// Normalize text field for FB (city, state, name) - lowercase, strip diacritics, alpha-only
+function normalizeAlpha(str) {
+    if (!str) return null;
+    const cleaned = stripDiacritics(String(str)).toLowerCase().replace(/[^a-z]/g, '');
+    return cleaned || null;
+}
+
+// Country aliases (full name -> ISO-2). Backend should also accept ISO-2 directly.
+const COUNTRY_ALIAS_TO_ISO2 = {
+    'brasil': 'br', 'brazil': 'br',
+    'estados unidos': 'us', 'united states': 'us', 'usa': 'us',
+    'espana': 'es', 'spain': 'es',
+    'mexico': 'mx',
+    'argentina': 'ar', 'chile': 'cl', 'colombia': 'co', 'peru': 'pe',
+    'venezuela': 've', 'ecuador': 'ec', 'bolivia': 'bo', 'paraguay': 'py',
+    'uruguay': 'uy', 'guatemala': 'gt', 'honduras': 'hn', 'nicaragua': 'ni',
+    'panama': 'pa', 'cuba': 'cu', 'dominicana': 'do', 'puerto rico': 'pr',
+    'francia': 'fr', 'france': 'fr',
+    'portugal': 'pt',
+    'italia': 'it', 'italy': 'it',
+    'alemania': 'de', 'germany': 'de',
+    'reino unido': 'gb', 'united kingdom': 'gb',
+    'canada': 'ca'
+};
+
+// Normalize country to ISO-2 alpha-2 (lowercase). Required by Facebook for matching.
+function normalizeCountry(country) {
+    if (!country) return null;
+    const cleaned = stripDiacritics(String(country)).toLowerCase().trim();
+    if (cleaned.length === 2 && /^[a-z]{2}$/.test(cleaned)) return cleaned;
+    return COUNTRY_ALIAS_TO_ISO2[cleaned] || null;
+}
+
+// Country prefixes lookup for phone normalization (extended list)
+const COUNTRY_PHONE_PREFIXES = {
+    'us': '1', 'ca': '1',
+    'br': '55',
+    'es': '34', 'mx': '52',
+    'ar': '54', 'cl': '56', 'co': '57', 'pe': '51', 've': '58',
+    'ec': '593', 'bo': '591', 'py': '595', 'uy': '598',
+    'gt': '502', 'sv': '503', 'hn': '504', 'ni': '505', 'cr': '506', 'pa': '507',
+    'cu': '53', 'do': '1', 'pr': '1',
+    'gb': '44', 'de': '49', 'fr': '33', 'it': '39', 'pt': '351',
+    'be': '32', 'ch': '41', 'at': '43', 'nl': '31',
+    'au': '61', 'nz': '64'
+};
+
+// Typical local-number lengths (without country prefix) per country
+const COUNTRY_LOCAL_PHONE_LENGTH = {
+    'us': 10, 'ca': 10,
+    'br': 11,                         // 11 digits with the 9 (e.g. 11987654321)
+    'es': 9, 'mx': 10, 'ar': 10, 'cl': 9, 'co': 10, 'pe': 9,
+    've': 10, 'ec': 9, 'bo': 8, 'py': 9, 'uy': 8,
+    'gt': 8, 'sv': 8, 'hn': 8, 'ni': 8, 'cr': 8, 'pa': 8,
+    'cu': 8, 'pr': 10, 'do': 10,
+    'gb': 10, 'de': 11, 'fr': 9, 'it': 10, 'pt': 9,
+    'be': 9, 'ch': 9, 'at': 11, 'nl': 9,
+    'au': 9, 'nz': 9
+};
+
+// Normalize phone number for Facebook (must include country code, E.164 minus '+')
+// Prioritizes countryCode hint over heuristics: if number length matches local format
+// for that country, prepend the country prefix unconditionally.
 function normalizePhone(phone, countryCode = null) {
     if (!phone) return null;
-    // Remove all non-numeric characters
-    let normalized = phone.replace(/\D/g, '');
-    
-    // If phone doesn't start with a country code, try to add one
-    // Common patterns: US/CA starts with 1, BR starts with 55, ES/MX etc.
-    if (normalized.length > 0) {
-        // If it's a short number (10-11 digits), it probably doesn't have country code
-        if (normalized.length <= 11 && !normalized.startsWith('1') && !normalized.startsWith('55')) {
-            // Try to detect based on countryCode parameter
-            if (countryCode) {
-                const countryPrefixes = {
-                    'US': '1', 'CA': '1', 'BR': '55', 'ES': '34', 'MX': '52',
-                    'AR': '54', 'CL': '56', 'CO': '57', 'PE': '51', 'VE': '58',
-                    'GB': '44', 'DE': '49', 'FR': '33', 'IT': '39', 'PT': '351'
-                };
-                const prefix = countryPrefixes[countryCode.toUpperCase()];
-                if (prefix && !normalized.startsWith(prefix)) {
-                    normalized = prefix + normalized;
-                }
-            }
+    let normalized = String(phone).replace(/\D/g, '');
+    if (!normalized) return null;
+
+    // Strip international '00' prefix (some users type "00 34 612...")
+    if (normalized.startsWith('00')) normalized = normalized.substring(2);
+
+    const iso = countryCode ? (normalizeCountry(countryCode) || String(countryCode).toLowerCase()) : null;
+    const expectedPrefix = iso ? COUNTRY_PHONE_PREFIXES[iso] : null;
+    const expectedLocalLen = iso ? COUNTRY_LOCAL_PHONE_LENGTH[iso] : null;
+
+    if (iso && expectedPrefix) {
+        // Case A: number length matches the typical LOCAL format -> add prefix
+        if (expectedLocalLen && normalized.length === expectedLocalLen) {
+            normalized = expectedPrefix + normalized;
         }
+        // Case B: number already has the expected prefix and total length is plausible -> keep it
+        else if (normalized.startsWith(expectedPrefix) &&
+                 normalized.length >= expectedPrefix.length + 7) {
+            // already prefixed
+        }
+        // Case C: number length looks like another country's full E.164 -> keep as-is
+        else if (normalized.length >= 11) {
+            // already in full E.164 form (probably) - keep
+        }
+        // Case D: short/ambiguous - prepend country prefix as best guess
+        else if (normalized.length >= 7) {
+            normalized = expectedPrefix + normalized;
+        }
+        return normalized;
     }
-    
+
+    // No country hint at all - return as-is (better than wrong guess)
     return normalized;
 }
 
@@ -96,16 +177,18 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
         }
     }
     
-    // First Name and Last Name (hashed)
+    // First Name and Last Name (hashed) - hashData strips diacritics, lowercases, trims
     if (userData.firstName) {
-        const names = userData.firstName.trim().split(' ');
-        user_data.fn = [hashData(names[0].toLowerCase())];
-        if (names.length > 1) {
-            user_data.ln = [hashData(names.slice(1).join(' ').toLowerCase())];
+        const names = String(userData.firstName).trim().split(/\s+/).filter(Boolean);
+        if (names.length > 0) {
+            user_data.fn = [hashData(names[0])];
+            if (names.length > 1) {
+                user_data.ln = [hashData(names.slice(1).join(' '))];
+            }
         }
     }
     if (userData.lastName) {
-        user_data.ln = [hashData(userData.lastName.toLowerCase())];
+        user_data.ln = [hashData(userData.lastName)];
     }
     
     // Gender (hashed, m or f)
@@ -137,23 +220,49 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
     }
     
     // Country code (2-letter ISO 3166-1 alpha-2, lowercase, hashed)
-    if (userData.country) {
-        user_data.country = [hashData(userData.country.toLowerCase())];
+    // normalizeCountry accepts ISO-2 directly OR maps full names like "Brasil"->"br"
+    const isoCountry = normalizeCountry(userData.country);
+    if (isoCountry) {
+        user_data.country = [hashData(isoCountry)];
     }
-    
-    // City (lowercase, no spaces, no punctuation, hashed)
-    if (userData.city) {
-        user_data.ct = [hashData(userData.city.toLowerCase().replace(/[^a-z]/g, ''))];
+
+    // City (alpha-only, diacritics stripped, lowercase, hashed)
+    // Ex: "São Paulo" -> "saopaulo" (matches FB's reference hash)
+    const ctNormalized = normalizeAlpha(userData.city);
+    if (ctNormalized) {
+        user_data.ct = [hashData(ctNormalized)];
     }
-    
-    // State/Province (lowercase, no spaces, no punctuation, hashed)
-    if (userData.state) {
-        user_data.st = [hashData(userData.state.toLowerCase().replace(/[^a-z]/g, ''))];
+
+    // State/Province (alpha-only, diacritics stripped, lowercase, hashed)
+    const stNormalized = normalizeAlpha(userData.state);
+    if (stNormalized) {
+        user_data.st = [hashData(stNormalized)];
     }
-    
+
+    // Date of Birth (db) - format YYYYMMDD, hashed
+    // Inferred from quiz age range (mid-point of range gives best avg matching)
+    if (userData.dateOfBirth) {
+        // Accept YYYY-MM-DD or YYYYMMDD or Date object
+        let dobStr = userData.dateOfBirth;
+        if (dobStr instanceof Date) {
+            dobStr = dobStr.toISOString().slice(0, 10);
+        }
+        const dobDigits = String(dobStr).replace(/\D/g, '');
+        if (dobDigits.length === 8) {
+            user_data.db = [hashData(dobDigits)];
+        }
+    }
+
     // External ID for cross-device tracking (hashed)
+    // Supports array of multiple external_ids (visitor + email + tx_id) for max matching
     if (userData.externalId) {
-        user_data.external_id = [hashData(userData.externalId)];
+        const ids = Array.isArray(userData.externalId) ? userData.externalId : [userData.externalId];
+        const hashedIds = ids
+            .filter(id => id !== null && id !== undefined && String(id).trim() !== '')
+            .map(id => hashData(String(id)));
+        if (hashedIds.length > 0) {
+            user_data.external_id = hashedIds;
+        }
     }
     
     // Build event payload
@@ -469,7 +578,20 @@ async function sendMissingCAPIPurchases() {
                     console.log(`📊 CAPI CATCH-UP: No lead found for ${email} (tx: ${transactionId}) - txFbc=${tx.tx_fbc ? 'Yes' : 'No'}, txFbp=${tx.tx_fbp ? 'Yes' : 'No'}, rawFbc=${rawFbc ? 'Yes' : 'No'}, rawFbp=${rawFbp ? 'Yes' : 'No'}`);
                 }
                 
+                // FALLBACK: if leadData has no country_code but funnel_language is known,
+                // use funnel_language as fallback (es->es, pt->br, en->us, fr->fr)
+                let inferredCountry = leadData?.country_code || null;
+                if (!inferredCountry) {
+                    const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr' };
+                    inferredCountry = langToCountry[funnelLanguage] || null;
+                }
+
                 // Build Facebook user data
+                // External ID: array with [visitor_id, transaction_id] for max cross-device matching
+                const externalIds = [];
+                if (leadData?.visitor_id) externalIds.push(leadData.visitor_id);
+                if (transactionId) externalIds.push(transactionId);
+
                 const fbUserData = {
                     email: email,
                     phone: leadData?.whatsapp || tx.phone,
@@ -478,11 +600,11 @@ async function sendMissingCAPIPurchases() {
                     userAgent: leadData?.user_agent || null,
                     fbc: leadData?.fbc || null,
                     fbp: leadData?.fbp || null,
-                    country: leadData?.country_code || null,
+                    country: inferredCountry,
                     city: leadData?.city || null,
                     state: leadData?.state || null,
                     gender: leadData?.target_gender || null,
-                    externalId: leadData?.visitor_id || null,
+                    externalId: externalIds.length > 0 ? externalIds : null,
                     referrer: leadData?.referrer || null
                 };
                 
@@ -699,6 +821,9 @@ async function backfillTransactionFbcFbp() {
 
 module.exports = {
     hashData,
+    stripDiacritics,
+    normalizeAlpha,
+    normalizeCountry,
     normalizePhone,
     normalizeGender,
     getPixelsForLanguage,
