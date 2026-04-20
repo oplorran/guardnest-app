@@ -2758,14 +2758,14 @@ body.theme-dark #vslContainer,
             avatarEl.onerror = function() { this.src = 'imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
             /* ZS_AVATAR_PRELOAD */ if (profilePictureUrl) {
                 var __pre = new Image();
-                try { __pre.referrerPolicy = "no-referrer"; __pre.crossOrigin = "anonymous"; } catch(e) {}
+                try { __pre.referrerPolicy = "no-referrer"; } catch(e) {} /* crossOrigin removed: WhatsApp/Z-API CDN nao manda CORS headers, fazia onerror cair sempre. <img> cross-origin nao precisa de CORS. */
                 var __settled = false;
                 var __setReal = function(){ if (__settled) return; __settled = true; avatarEl.src = profilePictureUrl; avatarEl.classList.remove("blurred"); };
                 var __setFallback = function(){ if (__settled) return; __settled = true; avatarEl.src = "imagens/default-avatar.png"; avatarEl.classList.add("blurred"); };
                 __pre.onload = __setReal;
                 __pre.onerror = __setFallback;
                 __pre.src = profilePictureUrl;
-                setTimeout(function(){ if (!__settled) __setFallback(); }, 6000);
+                setTimeout(function(){ if (!__settled) __setFallback(); }, 10000);
             } else {
                 avatarEl.src = "imagens/default-avatar.png";
                 avatarEl.classList.add("blurred");
