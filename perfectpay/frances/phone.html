@@ -1851,6 +1851,49 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
+<style id="phone-fixes-v1">
+/* ===== Folga do urgency-bar fixed (topo) ===== */
+.bf-container { padding-top: 64px !important; }
+@media (min-width: 720px) {
+  .bf-container { padding-top: 72px !important; }
+}
+
+/* ===== VSL: container limpo, letterbox preto intencional ===== */
+#vslContainer {
+  background: #0a0a0a !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  margin: 8px auto 22px !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08);
+  position: relative;
+  max-width: 100%;
+}
+#vslContainer vturb-smartplayer,
+#vslContainer iframe,
+#vslContainer video {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+}
+@media (min-width: 720px) {
+  /* desktop nao estica demais */
+  #vslContainer { max-width: 460px; }
+}
+
+/* ===== Divisor sutil entre VSL e o restante do card ===== */
+#vslContainer + .bf-target-profile,
+#vslContainer + .bf-form {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+/* ===== Tema dark (bf-container com bg escuro) — sombra reforcada ===== */
+body.theme-dark #vslContainer,
+.theme-dark #vslContainer {
+  box-shadow: 0 10px 28px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+}
+</style>
+
 </head>
 <body class="theme-dark">
     <div class="container">
