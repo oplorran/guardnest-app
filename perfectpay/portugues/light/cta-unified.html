@@ -1948,7 +1948,7 @@
             }
         }
     </style>
-    <script src="js/sentry-init.js" defer></script>
+    <script src="../js/sentry-init.js" defer></script>
 
 
 <style id="mobile-safety">
@@ -3730,7 +3730,7 @@ img,video,iframe{max-width:100%;height:auto;}
     (function() {
         window.exitShown = false;
         document.addEventListener('mouseleave', function(e) {
-            if (e.clientY < 10 && !exitShown) {
+            if (e.clientY < 10 && !window.exitShown) {
                 window.exitShown = true;
                 document.getElementById('exitOverlay').style.display = 'flex';
             }
