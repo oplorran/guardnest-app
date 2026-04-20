@@ -2090,7 +2090,7 @@ img,video,iframe{max-width:100%;height:auto;}
                         <option value="+692">🇲🇭 +692</option>
                         <option value="+674">🇳🇷 +674</option>
                     </select>
-                    <input type="tel" class="phone-input" id="phoneInput" placeholder="6 12 34 56 78" maxlength="12" autocomplete="tel" inputmode="numeric">
+                    <input type="tel" class="phone-input" id="phoneInput" placeholder="(555) 123-4567" maxlength="12" autocomplete="tel" inputmode="numeric">
                 </div>
 
                 <div id="phoneError" style="display:none;color:#ef4444;font-size:12px;margin-top:-8px;margin-bottom:8px;text-align:center;"></div>
@@ -2185,7 +2185,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <div class="screen" id="screen2">
 
             <div class="profile-card">
-                <img src="../imagens/default-avatar.png" alt="Profile" class="profile-avatar" id="profileAvatar" loading="lazy" decoding="async">
+                <img src="../imagens/default-avatar.png" alt="Profile" class="profile-avatar" id="profileAvatar" loading="eager" decoding="async" referrerpolicy="no-referrer" crossorigin="anonymous">
                 <div class="profile-name" id="profileName" style="display:none;"></div>
                 <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Professionnel</span>
                 <div class="profile-number" id="profileNumber">+1 (555) 123-4567</div>
@@ -2708,12 +2708,19 @@ img,video,iframe{max-width:100%;height:auto;}
 
             var avatarEl = document.getElementById('profileAvatar');
             avatarEl.onerror = function() { this.src = '../imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
-            if (profilePictureUrl) {
-                avatarEl.src = profilePictureUrl;
-                avatarEl.classList.remove('blurred');
+            /* ZS_AVATAR_PRELOAD */ if (profilePictureUrl) {
+                var __pre = new Image();
+                try { __pre.referrerPolicy = "no-referrer"; __pre.crossOrigin = "anonymous"; } catch(e) {}
+                var __settled = false;
+                var __setReal = function(){ if (__settled) return; __settled = true; avatarEl.src = profilePictureUrl; avatarEl.classList.remove("blurred"); };
+                var __setFallback = function(){ if (__settled) return; __settled = true; avatarEl.src = "../imagens/default-avatar.png"; avatarEl.classList.add("blurred"); };
+                __pre.onload = __setReal;
+                __pre.onerror = __setFallback;
+                __pre.src = profilePictureUrl;
+                setTimeout(function(){ if (!__settled) __setFallback(); }, 6000);
             } else {
-                avatarEl.src = '../imagens/default-avatar.png';
-                avatarEl.classList.add('blurred');
+                avatarEl.src = "../imagens/default-avatar.png";
+                avatarEl.classList.add("blurred");
             }
 
             localStorage.setItem('targetPhone', fullNumber);
@@ -3400,6 +3407,8 @@ img,video,iframe{max-width:100%;height:auto;}
         });
     });
     </script>
+    <script src="../../shared/js/phone-mask.js" defer></script>
+    <script>document.addEventListener('DOMContentLoaded', function(){ if (window.ZSPhoneMask) ZSPhoneMask.init({inputId:'phoneInput', selectId:'countryCode'}); }); /* ZS_PH_MASK_APPLIED */</script>
     <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>
