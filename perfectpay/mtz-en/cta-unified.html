@@ -1980,8 +1980,61 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
 <link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
+
+<style id="cta-fixes-v3">
+/* ===== Espaco entre planos ===== */
+.tier-grid { gap: 32px !important; row-gap: 36px !important; }
+@media (min-width: 720px) {
+  .tier-grid { gap: 28px !important; row-gap: 28px !important; }
+}
+@media (min-width: 1024px) {
+  .tier-grid { gap: 36px !important; row-gap: 36px !important; }
+}
+/* Folga extra acima dos cards "Recomendado" pro badge nao colar */
+.tier-card.recommended,
+.tier-card[data-tier="forensic"] { margin-top: 14px; }
+
+/* ===== Dupla Garantia (overrides com mais contraste) ===== */
+/* DARK theme (default — qualquer pagina dark) */
+.dg-row {
+  background: rgba(0,0,0,0.32) !important;
+  color: #ecfdf5 !important;
+  border-left-color: #4ade80 !important;
+}
+.dg-row strong { color: #86efac !important; }
+
+/* LIGHT theme — pagina light tem fundo claro, cards brancos */
+body.theme-light .dg-row,
+.theme-light .dg-row {
+  background: #ffffff !important;
+  color: #064e3b !important;
+  border-left-color: #16a34a !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+body.theme-light .dg-row strong,
+.theme-light .dg-row strong { color: #047857 !important; }
+
+/* ===== LIGHT: cores brancas/transparentes inline em fundo claro ===== */
+/* Inline styles tipo color:rgba(255,255,255,X) ficam invisiveis em light.
+   Override com cinza escuro pra garantir contraste. */
+body.theme-light .tier-perday,
+body.theme-light .tier-perday strong,
+body.theme-light p[style*="rgba(255,255,255"],
+body.theme-light p[style*="rgba(255,255,255"] strong,
+body.theme-light .loss-microcopy {
+  color: #4b5563 !important;
+}
+body.theme-light .tier-perday strong { color: #1f2937 !important; }
+
+/* tier-tagline em light deve ser cinza */
+body.theme-light .tier-tagline { color: #6b7280 !important; }
+
+/* tier-features em light com cor mais escura pra alta legibilidade */
+body.theme-light .tier-features { color: #374151 !important; }
+body.theme-light .tier-features li .dim { color: #6b7280 !important; }
+</style>
 </head>
-<body class="theme-light" data-no-urgency-bar="true">
+<body class="theme-dark" data-no-urgency-bar="true">
     <!-- Live Counter Bar -->
     <div class="live-counter-bar">
         <div class="live-dot"></div>
