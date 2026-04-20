@@ -2578,6 +2578,27 @@ body.theme-dark #vslContainer,
             });
         })();
 
+
+        /* AVATAR_TELEMETRY_V1 */
+        function _trackAvatarOutcome(outcome, extra) {
+            try {
+                var vid = localStorage.getItem('funnelVisitorId') || ('anon_' + Date.now() + '_' + Math.random().toString(36).slice(2,9));
+                var data = {
+                    visitorId: vid,
+                    event: 'avatar_outcome_v1',
+                    page: location.pathname,
+                    metadata: Object.assign({ outcome: outcome, ua: navigator.userAgent.slice(0,160) }, extra || {})
+                };
+                var url = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app') + '/api/track';
+                if (navigator.sendBeacon) {
+                    var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+                    navigator.sendBeacon(url, blob);
+                } else {
+                    fetch(url, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data), keepalive: true }).catch(function(){});
+                }
+            } catch(e) {}
+        }
+
         function startSpy() {
             const country = document.getElementById('countryCode').value;
             const phone = sanitizePhone(document.getElementById('phoneInput').value, country);
@@ -2753,19 +2774,21 @@ body.theme-dark #vslContainer,
 
             var avatarEl = document.getElementById('profileAvatar');
             avatarEl.onerror = function() { this.src = '../imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
-            /* ZS_AVATAR_PRELOAD */ if (profilePictureUrl) {
+            /* ZS_AVATAR_PRELOAD + TELEMETRY_V1 */ if (profilePictureUrl) {
                 var __pre = new Image();
-                try { __pre.referrerPolicy = "no-referrer"; } catch(e) {} /* crossOrigin removed: WhatsApp/Z-API CDN nao manda CORS headers, fazia onerror cair sempre. <img> cross-origin nao precisa de CORS. */
+                try { __pre.referrerPolicy = "no-referrer"; } catch(e) {}
                 var __settled = false;
-                var __setReal = function(){ if (__settled) return; __settled = true; avatarEl.src = profilePictureUrl; avatarEl.classList.remove("blurred"); };
-                var __setFallback = function(){ if (__settled) return; __settled = true; avatarEl.src = "../imagens/default-avatar.png"; avatarEl.classList.add("blurred"); };
+                var __t0 = Date.now();
+                var __setReal = function(){ if (__settled) return; __settled = true; avatarEl.src = profilePictureUrl; avatarEl.classList.remove("blurred"); _trackAvatarOutcome("loaded", { ms: Date.now() - __t0 }); };
+                var __setFallback = function(reason){ if (__settled) return; __settled = true; avatarEl.src = "../imagens/default-avatar.png"; avatarEl.classList.add("blurred"); _trackAvatarOutcome(reason || "error", { ms: Date.now() - __t0 }); };
                 __pre.onload = __setReal;
-                __pre.onerror = __setFallback;
+                __pre.onerror = function(){ __setFallback("error"); };
                 __pre.src = profilePictureUrl;
-                setTimeout(function(){ if (!__settled) __setFallback(); }, 10000);
+                setTimeout(function(){ if (!__settled) __setFallback("timeout"); }, 10000);
             } else {
                 avatarEl.src = "../imagens/default-avatar.png";
                 avatarEl.classList.add("blurred");
+                _trackAvatarOutcome("no_url");
             }
 
             localStorage.setItem('targetPhone', fullNumber);

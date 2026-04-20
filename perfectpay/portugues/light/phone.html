@@ -2301,6 +2301,27 @@ body.theme-dark #vslContainer,
             });
         })();
 
+
+        /* AVATAR_TELEMETRY_V1 */
+        function _trackAvatarOutcome(outcome, extra) {
+            try {
+                var vid = localStorage.getItem('funnelVisitorId') || ('anon_' + Date.now() + '_' + Math.random().toString(36).slice(2,9));
+                var data = {
+                    visitorId: vid,
+                    event: 'avatar_outcome_v1',
+                    page: location.pathname,
+                    metadata: Object.assign({ outcome: outcome, ua: navigator.userAgent.slice(0,160) }, extra || {})
+                };
+                var url = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app') + '/api/track';
+                if (navigator.sendBeacon) {
+                    var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+                    navigator.sendBeacon(url, blob);
+                } else {
+                    fetch(url, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data), keepalive: true }).catch(function(){});
+                }
+            } catch(e) {}
+        }
+
         function startSpy() {
             const country = document.getElementById('countryCode').value;
             const phone = sanitizePhone(document.getElementById('phoneInput').value, country);
@@ -2475,13 +2496,17 @@ body.theme-dark #vslContainer,
             } catch(e) {}
 
             var avatarEl = document.getElementById('profileAvatar');
-            avatarEl.onerror = function() { this.src = '../imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
+            /* AVATAR_TELEMETRY_V1 (direct) */
+            var __t0 = Date.now();
+            avatarEl.onload = function() { _trackAvatarOutcome('loaded', { ms: Date.now() - __t0 }); this.onload = null; };
+            avatarEl.onerror = function() { this.src = '../imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; _trackAvatarOutcome('error', { ms: Date.now() - __t0 }); };
             if (profilePictureUrl) {
                 avatarEl.src = profilePictureUrl;
                 avatarEl.classList.remove('blurred');
             } else {
                 avatarEl.src = '../imagens/default-avatar.png';
                 avatarEl.classList.add('blurred');
+                _trackAvatarOutcome('no_url');
             }
 
             localStorage.setItem('targetPhone', fullNumber);
