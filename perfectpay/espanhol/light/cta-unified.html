@@ -2087,6 +2087,84 @@ body.theme-light .tier-tagline { color: #6b7280 !important; }
 body.theme-light .tier-features { color: #374151 !important; }
 body.theme-light .tier-features li .dim { color: #6b7280 !important; }
 </style>
+<style id="popup-fixes-v1">
+/* ===== Popup "your report is ready" — paleta light + verde da marca ===== */
+.rp-modal {
+  background: #ffffff !important;
+  border: 1px solid rgba(0,0,0,0.08) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.06) !important;
+}
+.rp-title { color: #111827 !important; }
+.rp-text { color: #4b5563 !important; }
+.rp-text strong { color: #111827 !important; }
+
+.rp-close { color: #6b7280 !important; }
+.rp-close:hover { background: rgba(0,0,0,0.05) !important; }
+
+.rp-warning {
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #b91c1c !important;
+}
+.rp-warning strong { color: #991b1b !important; }
+
+.rp-guarantee {
+  background: #f0fdf4 !important;
+  border: 1px solid #bbf7d0 !important;
+  color: #166534 !important;
+}
+.rp-guarantee strong { color: #047857 !important; }
+
+.rp-confirm-section {
+  background: #f9fafb !important;
+  border: 1px solid #e5e7eb !important;
+}
+.rp-confirm-title { color: #1f2937 !important; }
+.rp-field-label { color: #6b7280 !important; }
+.rp-input {
+  background: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  color: #111827 !important;
+}
+.rp-input:focus { border-color: #16a34a !important; }
+.rp-input::placeholder { color: #9ca3af !important; }
+
+/* CTA principal: rosa -> verde da marca */
+.rp-accept-btn { background: #f3f4f6 !important; color: #9ca3af !important; }
+.rp-accept-btn.rp-active {
+  background: linear-gradient(135deg,#22c55e,#16a34a) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 20px rgba(34,197,94,0.35) !important;
+}
+.rp-accept-btn.rp-active:hover {
+  box-shadow: 0 6px 24px rgba(34,197,94,0.5) !important;
+}
+
+/* Microcopy "One-time payment * Instant access * 100% secure" */
+.rp-modal p[style*="color:#667781"] { color: #6b7280 !important; }
+
+/* ===== Floating CTA mobile (bottom bar) — paleta light + verde ===== */
+#floatingCta {
+  background: linear-gradient(to top, rgba(255,255,255,0.97), rgba(255,255,255,0.9)) !important;
+  border-top: 1px solid rgba(34,197,94,0.3) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 -8px 24px rgba(0,0,0,0.08) !important;
+}
+#floatingCta span[style*="color:#e5e5ea"] { color: #1f2937 !important; }
+#floatingCta span[style*="color:#8e8e93"] { color: #6b7280 !important; }
+#floatingCta span[style*="color:#e91e63"] { color: #16a34a !important; }
+#floatingCta button {
+  background: linear-gradient(135deg,#22c55e,#16a34a) !important;
+  box-shadow: 0 4px 20px rgba(34,197,94,0.45) !important;
+  animation: floatPulseLight 2s infinite !important;
+}
+@keyframes floatPulseLight {
+  0%, 100% { transform: scale(1); box-shadow: 0 4px 20px rgba(34,197,94,0.45); }
+  50% { transform: scale(1.02); box-shadow: 0 4px 30px rgba(34,197,94,0.65); }
+}
+</style>
+
 </head>
 <body data-no-urgency-bar="true">
 
