@@ -3,6 +3,7 @@
 <head>
     <script src="../shared/js/geo.js"></script>
     <script src="../shared/js/vsl-resume.js"></script>
+    <script src="../shared/js/vsl-tracking.js" defer></script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
     (function() {
@@ -27,6 +28,15 @@
     <title>Whats Spy - WhatsApp Message Recovery</title>
     <meta name="description" content="Whats Spy - Recover deleted WhatsApp messages and discover the truth. Find out what they're hiding from you.">
     <link rel="shortcut icon" href="imagens/icon-site.png">
+    <!-- Performance: preconnect to critical 3rd parties (VSL, Pixel, fonts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+    <link rel="preconnect" href="https://www.facebook.com" crossorigin>
+    <link rel="preconnect" href="https://scripts.converteai.net" crossorigin>
+    <link rel="preconnect" href="https://images.converteai.net" crossorigin>
+    <link rel="preconnect" href="https://cdn.converteai.net" crossorigin>
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     <!-- Meta Pixel (topo do head para definir _fbp o mais cedo possível) -->
     <script>
     !function(f,b,e,v,n,t,s)
@@ -75,13 +85,13 @@
     <!-- Shared Audio & Vibration Systems -->
     <script src="js/audio-vibration.js" defer></script>
     
-    <!-- Enhanced Tracking -->
-    <script src="js/tracking-utils.js"></script>
+    <!-- Enhanced Tracking (deferred to unblock first paint) -->
+    <script src="js/tracking-utils.js" defer></script>
     <script src="js/funnel-config.js" defer></script>
     <script src="js/tracking.js" defer></script>
-    <script src="js/funnel-tracking.js"></script>
-    <script src="js/google-ads-loader.js" async></script>
-    <script>document.addEventListener('DOMContentLoaded',function(){if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();});</script>
+    <script src="js/funnel-tracking.js" defer></script>
+    <script src="js/google-ads-loader.js" defer></script>
+    <script>document.addEventListener('DOMContentLoaded',function(){try{if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();}catch(e){}});</script>
     
     <script>
         if (window.location.search.includes('reset=1')) {

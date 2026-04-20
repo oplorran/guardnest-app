@@ -1982,7 +1982,8 @@ img,video,iframe{max-width:100%;height:auto;}
 
     <!-- Modal -->
     <div class="modal-overlay" id="modalOverlay">
-        <div class="modal">
+        <div class="modal" style="position:relative;">
+            <button id="modalClose" type="button" aria-label="Fermer" onclick="closeModal()" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.06);border:none;color:#8e8e93;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;">&times;</button>
             <div class="modal-handle"></div>
             <div class="modal-header-row">
                 <div class="modal-icon">
@@ -2009,6 +2010,9 @@ img,video,iframe{max-width:100%;height:auto;}
 
             <button class="modal-btn" id="modalCTA" onclick="goToCTAPage()" style="animation:modalPulse 2s infinite;">
                 🔓 Débloquer Toutes les Conversations
+            </button>
+            <button type="button" onclick="closeModal()" style="display:block;width:100%;background:none;border:none;color:#8e8e93;font-size:13px;font-weight:500;text-align:center;padding:12px 8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">
+                Continuer l'aperçu
             </button>
 
         </div>
@@ -2433,6 +2437,18 @@ img,video,iframe{max-width:100%;height:auto;}
             document.getElementById('modalCTA').style.display = '';
             document.getElementById('modalDataSummary').style.display = '';
         }
+        // Allow click on backdrop and ESC key to dismiss the modal
+        (function () {
+            var ov = document.getElementById('modalOverlay');
+            if (ov) {
+                ov.addEventListener('click', function (e) {
+                    if (e.target === ov) closeModal();
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && ov && ov.classList.contains('show')) closeModal();
+            });
+        })();
 
         function goToCTAPage() {
             const urlParams = new URLSearchParams(window.location.search);
