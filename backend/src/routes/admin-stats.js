@@ -3371,4 +3371,123 @@ router.get('/api/admin/recovery-stats', authenticateToken, async (req, res) => {
     }
 });
 
+// ==================== AVATAR DELIVERY STATS ====================
+// Fonte: eventos avatar_outcome_v1 emitidos pelo phone.html
+// (telemetria injetada em fix(phone) commit 9bd43fa)
+// Mostra: de N usuarios que chegaram em phone.html e tiveram tentativa
+// de carregar avatar, quantos viram a foto vs caiu no placeholder.
+router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.min(parseInt(req.query.days) || 7, 90);
+
+        const cacheKey = `avatar-stats-${days}`;
+        const cached = getCached(cacheKey, 60 * 1000); // 1 min cache
+        if (cached) return res.json(cached);
+
+        // Aggregate por outcome
+        const aggSql = `
+            SELECT
+                metadata->>'outcome' AS outcome,
+                COUNT(*)::int AS n,
+                ROUND(AVG(NULLIF((metadata->>'ms')::int, 0))) AS avg_ms,
+                ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY (metadata->>'ms')::int)) AS p50_ms,
+                ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY (metadata->>'ms')::int)) AS p95_ms
+            FROM funnel_events
+            WHERE event = 'avatar_outcome_v1'
+              AND created_at >= NOW() - ($1 || ' days')::interval
+            GROUP BY metadata->>'outcome'
+            ORDER BY n DESC
+        `;
+
+        // Por dia (UTC)
+        const byDaySql = `
+            SELECT
+                DATE(created_at) AS day,
+                metadata->>'outcome' AS outcome,
+                COUNT(*)::int AS n
+            FROM funnel_events
+            WHERE event = 'avatar_outcome_v1'
+              AND created_at >= NOW() - ($1 || ' days')::interval
+            GROUP BY DATE(created_at), metadata->>'outcome'
+            ORDER BY day DESC, outcome
+        `;
+
+        // Por funil (page)
+        const byPageSql = `
+            SELECT
+                page,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'no_url')::int AS no_url,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'error')::int AS errored,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'timeout')::int AS timed_out,
+                COUNT(*)::int AS total
+            FROM funnel_events
+            WHERE event = 'avatar_outcome_v1'
+              AND created_at >= NOW() - ($1 || ' days')::interval
+            GROUP BY page
+            ORDER BY total DESC
+            LIMIT 20
+        `;
+
+        // Por device (FB In-App vs outros)
+        const byUaSql = `
+            SELECT
+                CASE
+                    WHEN metadata->>'ua' ILIKE '%FBAN/FBIOS%' OR metadata->>'ua' ILIKE '%FB_IAB%' THEN 'fb_in_app'
+                    WHEN metadata->>'ua' ILIKE '%iPhone%' OR metadata->>'ua' ILIKE '%iPad%' THEN 'ios_safari'
+                    WHEN metadata->>'ua' ILIKE '%Android%' THEN 'android'
+                    ELSE 'other'
+                END AS bucket,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
+                COUNT(*)::int AS total
+            FROM funnel_events
+            WHERE event = 'avatar_outcome_v1'
+              AND created_at >= NOW() - ($1 || ' days')::interval
+            GROUP BY bucket
+            ORDER BY total DESC
+        `;
+
+        const [agg, byDay, byPage, byUa] = await Promise.all([
+            pool.query(aggSql, [days]),
+            pool.query(byDaySql, [days]),
+            pool.query(byPageSql, [days]),
+            pool.query(byUaSql, [days])
+        ]);
+
+        // Compute rates
+        const total = agg.rows.reduce((s, r) => s + r.n, 0);
+        const summary = {
+            total,
+            loaded: 0,
+            no_url: 0,
+            error: 0,
+            timeout: 0,
+            loaded_pct: 0,
+            healthy_pct: 0  // loaded + no_url (no_url eh API problem, nao bug front)
+        };
+        for (const r of agg.rows) {
+            if (r.outcome in summary) summary[r.outcome] = r.n;
+        }
+        if (total > 0) {
+            summary.loaded_pct = Math.round((summary.loaded / total) * 1000) / 10;
+            summary.healthy_pct = Math.round(((summary.loaded + summary.no_url) / total) * 1000) / 10;
+        }
+
+        const payload = {
+            ok: true,
+            window_days: days,
+            summary,
+            by_outcome: agg.rows,
+            by_day: byDay.rows,
+            by_page: byPage.rows,
+            by_ua: byUa.rows
+        };
+        setCache(cacheKey, payload);
+        res.json(payload);
+    } catch (error) {
+        console.error('avatar-stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 module.exports = router;
