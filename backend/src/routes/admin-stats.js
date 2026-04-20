@@ -3379,10 +3379,13 @@ router.get('/api/admin/recovery-stats', authenticateToken, async (req, res) => {
 router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
     try {
         const days = Math.min(parseInt(req.query.days) || 7, 90);
+        const noCache = req.query.nocache === '1' || req.query.nocache === 'true';
 
         const cacheKey = `avatar-stats-${days}`;
-        const cached = getCached(cacheKey, 60 * 1000); // 1 min cache
-        if (cached) return res.json(cached);
+        if (!noCache) {
+            const cached = getCached(cacheKey, 30 * 1000); // 30s cache
+            if (cached) return res.json(cached);
+        }
 
         // Aggregate por outcome
         const aggSql = `
@@ -3412,9 +3415,10 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             ORDER BY day DESC, outcome
         `;
 
-        // Por funil (page)
+        // Por funil (host + page)
         const byPageSql = `
             SELECT
+                COALESCE(metadata->>'host', '(desconhecido)') AS host,
                 page,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'no_url')::int AS no_url,
@@ -3424,9 +3428,9 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             FROM funnel_events
             WHERE event = 'avatar_outcome_v1'
               AND created_at >= NOW() - ($1 || ' days')::interval
-            GROUP BY page
+            GROUP BY COALESCE(metadata->>'host', '(desconhecido)'), page
             ORDER BY total DESC
-            LIMIT 20
+            LIMIT 30
         `;
 
         // Por device (FB In-App vs outros)

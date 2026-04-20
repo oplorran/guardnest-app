@@ -1148,12 +1148,23 @@ router.post('/api/track', async (req, res) => {
         const userAgent = req.headers['user-agent'] || null;
         const language = funnelLanguage || 'en';
         const source = funnelSource || 'main';
-        
-        // Add language and source to metadata
+
+        // Capture host (perfect.zappdetect.com vs go.zappdetect.com vs localhost...)
+        // Try Origin header first (mais confiavel), fallback to Referer
+        let host = null;
+        try {
+            const originHdr = req.headers['origin'];
+            const refererHdr = req.headers['referer'];
+            if (originHdr) host = new URL(originHdr).host;
+            else if (refererHdr) host = new URL(refererHdr).host;
+        } catch (_) {}
+
+        // Add language, source and host to metadata
         const enrichedMetadata = {
             ...(metadata || {}),
             funnelLanguage: language,
-            funnelSource: source
+            funnelSource: source,
+            ...(host ? { host } : {})
         };
         
         await pool.queryRetry(

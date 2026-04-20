@@ -2000,7 +2000,7 @@
                                     <option value="14">Últimos 14 dias</option>
                                     <option value="30">Últimos 30 dias</option>
                                 </select>
-                                <button onclick="loadAvatarStats()" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">🔄 Atualizar</button>
+                                <button onclick="loadAvatarStats(true)" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">🔄 Atualizar</button>
                             </div>
                         </div>
 
@@ -8104,11 +8104,15 @@ Estou aqui para esclarecer tudo! 😊`
         
         // Funnel
         // Avatar Delivery (foto WhatsApp em phone.html) - alimentado por evento avatar_outcome_v1
-        async function loadAvatarStats() {
+        async function loadAvatarStats(forceFresh = false) {
             try {
                 const days = parseInt(document.getElementById('avatarStatsDays')?.value || '7', 10);
-                const url = `${API_URL}/api/admin/avatar-stats?days=${days}`;
-                const response = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const qs = `days=${days}` + (forceFresh ? `&nocache=1&_=${Date.now()}` : '');
+                const url = `${API_URL}/api/admin/avatar-stats?${qs}`;
+                const response = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${authToken}` },
+                    cache: forceFresh ? 'no-store' : 'default'
+                });
                 if (response.status === 401 || response.status === 403) { logout(); return; }
                 const data = await response.json();
                 if (!data || !data.ok) throw new Error('avatar-stats payload invalido');
@@ -8128,11 +8132,20 @@ Estou aqui para esclarecer tudo! 😊`
 
                 const byPageEl = document.getElementById('avatarStatsByPage');
                 if (Array.isArray(data.by_page) && data.by_page.length) {
+                    const hostBadge = (h) => {
+                        if (!h || h === '(desconhecido)') return '<span style="color:var(--text-muted); font-size:11px;">(?)</span>';
+                        const isPerfect = /perfect\.zappdetect\.com/i.test(h);
+                        const isGo = /go\.zappdetect\.com/i.test(h);
+                        const color = isPerfect ? '#10b981' : isGo ? '#3b82f6' : '#6b7280';
+                        const label = isPerfect ? 'perfect.*' : isGo ? 'go.*' : h;
+                        return `<span style="display:inline-block; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600; background:${color}22; color:${color}; border:1px solid ${color}55;" title="${h}">${label}</span>`;
+                    };
                     const rows = data.by_page.map(r => {
                         const total = r.total || 0;
                         const loadedRate = total > 0 ? ((r.loaded / total) * 100).toFixed(1) : '0.0';
                         const shortPage = (r.page || '').replace('/perfectpay/', '/').replace('/phone.html', '');
                         return `<tr>
+                            <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); white-space:nowrap;">${hostBadge(r.host)}</td>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a);">${shortPage || '(root)'}</td>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right;">${fmt(total)}</td>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:#10b981; font-weight:600;">${loadedRate}%</td>
@@ -8141,6 +8154,7 @@ Estou aqui para esclarecer tudo! 😊`
                     }).join('');
                     byPageEl.innerHTML = `<table style="width:100%; border-collapse:collapse;">
                         <thead><tr style="text-align:left; color:var(--text-muted);">
+                            <th style="padding:6px 8px;">Domínio</th>
                             <th style="padding:6px 8px;">Página</th>
                             <th style="padding:6px 8px; text-align:right;">Total</th>
                             <th style="padding:6px 8px; text-align:right;">% c/ foto</th>
