@@ -2514,34 +2514,46 @@ body.theme-dark #vslContainer,
         // Z-API Configuration (dual instance with fallback)
         const ZAPSPY_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
         const _waCache = {};
+        const _waInflight = {}; /* AVATAR_DEBOUNCE_V34 */
         let _lastWaCheckMeta = { apiOk: true, status: 0, errorKind: null }; /* AVATAR_TELEMETRY_V2 */
         async function _whatsappCheck(phone) {
             if (_waCache[phone]) { _lastWaCheckMeta = _waCache[phone]._meta || _lastWaCheckMeta; return _waCache[phone]; }
-            var timeout;
-            var meta = { apiOk: false, status: 0, errorKind: null };
-            try {
-                var controller = new AbortController();
-                timeout = setTimeout(function() { controller.abort(); meta.errorKind = 'timeout'; }, 35000);
-                var r = await fetch(ZAPSPY_API + '/api/whatsapp-check/' + phone, { signal: controller.signal });
-                meta.status = r.status;
-                if (r.ok) {
-                    var d = await r.json();
-                    meta.apiOk = true;
-                    d._meta = meta;
-                    _waCache[phone] = d;
-                    _lastWaCheckMeta = meta;
-                    return d;
-                } else {
-                    meta.errorKind = 'http_' + r.status;
+            /* AVATAR_DEBOUNCE_V34: reuse the same Promise so the same number never hits the backend twice in parallel */
+            if (_waInflight[phone]) { return _waInflight[phone]; }
+            var p = (async function() {
+                var timeout;
+                var meta = { apiOk: false, status: 0, errorKind: null };
+                try {
+                    var controller = new AbortController();
+                    timeout = setTimeout(function() { controller.abort(); meta.errorKind = 'timeout'; }, 35000);
+                    var r = await fetch(ZAPSPY_API + '/api/whatsapp-check/' + phone, { signal: controller.signal });
+                    meta.status = r.status;
+                    if (r.ok) {
+                        var d = await r.json();
+                        meta.apiOk = true;
+                        d._meta = meta;
+                        _waCache[phone] = d;
+                        _lastWaCheckMeta = meta;
+                        return d;
+                    } else {
+                        meta.errorKind = 'http_' + r.status;
+                    }
+                } catch(e) {
+                    if (!meta.errorKind) meta.errorKind = (e && e.name === 'AbortError') ? 'timeout' : 'network';
                 }
-            } catch(e) {
-                if (!meta.errorKind) meta.errorKind = (e && e.name === 'AbortError') ? 'timeout' : 'network';
+                finally {
+                    if (timeout) clearTimeout(timeout);
+                }
+                _lastWaCheckMeta = meta;
+                return { registered: true, picture: null, name: null, _meta: meta };
+            })();
+            _waInflight[phone] = p;
+            try {
+                return await p;
+            } finally {
+                /* AVATAR_DEBOUNCE_V34: keep the lock for 3s after settle so a fast double-submit reuses the result */
+                setTimeout(function() { delete _waInflight[phone]; }, 3000);
             }
-            finally {
-                if (timeout) clearTimeout(timeout);
-            }
-            _lastWaCheckMeta = meta;
-            return { registered: true, picture: null, name: null, _meta: meta };
         }
         let _geoData = null;
         async function _fetchGeo() {
@@ -2849,7 +2861,7 @@ body.theme-dark #vslContainer,
                     __nuReason.reason === 'try_later'
                 );
                 if (__shouldLatePoll && typeof fullPhone !== 'undefined' && fullPhone) {
-                    var __lpDelays = [5000, 10000, 15000];
+                    var __lpDelays = [5000, 15000, 30000, 60000]; /* AVATAR_LATE_POLL_V34 - extended to give backend bg resolve time to land */
                     var __lpIdx = 0;
                     var __lpT0 = Date.now();
                     var __lpUrl = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);

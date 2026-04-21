@@ -20,6 +20,20 @@ const WHATSAPP_CHECK_LOG_WIDTH = 76;
 const _negativeCache = new Map();
 const NEGATIVE_CACHE_MAX = 8000;
 const NEGATIVE_CACHE_TTL_MS = 4 * 60 * 60 * 1000; // 4 hours
+
+/* AVATAR_BG_RESOLVE_V34
+ * When the first /api/whatsapp-check call returns picture=null with checkHint='try_later'
+ * (Rapid/Scraper timed out or circuit breaker tripped), we schedule a single background
+ * retry ~10s later. If that retry finds a photo, it's downloaded into _avatarCache and
+ * the DB. The frontend's V3.3 silent late poll (5s/15s/30s/60s) then fetches it from
+ * /api/avatar/:phone and updates the UI in place. The Map is keyed by phone with a TTL
+ * so a number is never retried more than once per minute, no matter how many times it
+ * appears in the funnel.
+ */
+const _bgResolveInflight = new Map();
+const BG_RESOLVE_DEBOUNCE_MS = 60 * 1000;
+const BG_RESOLVE_DELAY_MS = 10 * 1000;
+const BG_RESOLVE_MAX_INFLIGHT = 200;
 function _pruneNegativeCache() {
     if (_negativeCache.size <= NEGATIVE_CACHE_MAX) return;
     const now = Date.now();
@@ -201,6 +215,61 @@ function _getAvatarBaseUrl(req) {
     const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
     const host = req.headers['x-forwarded-host'] || req.get('host');
     return `${proto}://${host}`;
+}
+
+/* AVATAR_BG_RESOLVE_V34: schedule a one-shot retry of Rapid+Scraper after a transient
+ * failure so the frontend's silent late poll can pick the photo up if/when it lands. */
+function _scheduleBackgroundResolve(phone) {
+    if (!phone) return;
+    const now = Date.now();
+    const existing = _bgResolveInflight.get(phone);
+    if (existing && now < existing) return;
+    if (_bgResolveInflight.size > BG_RESOLVE_MAX_INFLIGHT) {
+        for (const [k, exp] of _bgResolveInflight) {
+            if (now >= exp) _bgResolveInflight.delete(k);
+        }
+        if (_bgResolveInflight.size > BG_RESOLVE_MAX_INFLIGHT) return;
+    }
+    _bgResolveInflight.set(phone, now + BG_RESOLVE_DEBOUNCE_MS);
+    setTimeout(async () => {
+        try {
+            // Skip if cache already has it (some other request might have populated it)
+            const cached = _avatarCache.get(phone);
+            if (cached && Date.now() < cached.expiresAt) return;
+            const dbHit = await _loadAvatarFromDb(phone);
+            if (dbHit) return;
+
+            const hasRapidKey = hasRapidKeyForWhatsAppCheck();
+            const ac = new AbortController();
+            const settled = await Promise.allSettled([
+                zapiProfilePicture(phone),
+                hasRapidKey ? enrichWhatsappProfileFromRapid(phone) : Promise.resolve({ fallbackImage: null }),
+                hasRapidKey ? fetchProfileFromScraper(phone, { signal: ac.signal }) : Promise.resolve(null)
+            ]);
+            const zapiPic = settled[0].status === 'fulfilled' ? settled[0].value : null;
+            const rapidVal = settled[1].status === 'fulfilled' ? settled[1].value : null;
+            const scraperVal = settled[2].status === 'fulfilled' ? settled[2].value : null;
+            let pic = (rapidVal && rapidVal.fallbackImage) || (scraperVal && scraperVal.pictureUrl) || zapiPic || null;
+            if (!pic && hasRapidKey) {
+                try { pic = await fetchProfilePicFromScraper(phone); } catch (_) {}
+            }
+            if (pic) {
+                const ok = await _downloadAndCacheAvatar(phone, pic);
+                if (ok) {
+                    console.log(`📸 Background resolve OK for ${phone} — photo cached, late poll can now serve it`);
+                    pool.query(
+                        `INSERT INTO profile_picture_cache (phone, picture_url, fetched_at) VALUES ($1, $2, NOW())
+                         ON CONFLICT (phone) DO UPDATE SET picture_url = EXCLUDED.picture_url, fetched_at = NOW()`,
+                        [phone, pic]
+                    ).catch(() => {});
+                }
+            } else {
+                console.log(`📸 Background resolve found nothing for ${phone}`);
+            }
+        } catch (e) {
+            console.log(`📸 Background resolve error for ${phone}: ${e.message}`);
+        }
+    }, BG_RESOLVE_DELAY_MS);
 }
 
 function _truncateUrl(str, max) {
@@ -665,6 +734,11 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             `INSERT INTO whatsapp_check_logs (phone, has_picture, picture_url, ip_address, picture_source, zapi_found, rapid_attempted, rapid_found, rapid_error, rapid_duration_ms, scraper_attempted, scraper_found, scraper_error, scraper_duration_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
             [phone, !!pictureUrl, pictureUrl || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur, scraperResult?.attempted || false, !!scraperResult?.pictureUrl, scraperErr, scraperDur]
         ).catch(() => {});
+
+        /* AVATAR_BG_RESOLVE_V34: only retry transient failures (try_later); not_found stays cached */
+        if (!picture && responsePayload.checkHint === 'try_later') {
+            _scheduleBackgroundResolve(phone);
+        }
 
         res.json(responsePayload);
     } catch (e) {
