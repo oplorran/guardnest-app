@@ -2839,9 +2839,47 @@ body.theme-dark #vslContainer,
                 __startAttempt();
                 setTimeout(function() { if (!__settled) __setFallback("timeout"); }, 20000);
             } else {
+                var __nuReason = _avatarNoUrlReason();
                 avatarEl.src = "../imagens/default-avatar.png";
                 avatarEl.classList.add("blurred");
-                _trackAvatarOutcome("no_url", Object.assign({ routedVia: 'no_photo_available' }, _avatarNoUrlReason()));
+                _trackAvatarOutcome("no_url", Object.assign({ routedVia: 'no_photo_available' }, __nuReason));
+                /* AVATAR_LATE_POLL_V33 - polling silencioso pra recuperar foto que veio depois do timeout 35s */
+                var __shouldLatePoll = !!__nuReason && (
+                    (__nuReason.reason === 'api_error' && __nuReason.errorKind === 'timeout') ||
+                    __nuReason.reason === 'try_later'
+                );
+                if (__shouldLatePoll && typeof fullPhone !== 'undefined' && fullPhone) {
+                    var __lpDelays = [5000, 10000, 15000];
+                    var __lpIdx = 0;
+                    var __lpT0 = Date.now();
+                    var __lpUrl = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                    var __lpDone = false;
+                    var __lpTry = function() {
+                        if (__lpDone || __lpIdx >= __lpDelays.length) return;
+                        setTimeout(function() {
+                            if (__lpDone) return;
+                            var img = new Image();
+                            try { img.referrerPolicy = "no-referrer"; } catch(e) {}
+                            img.onload = function() {
+                                if (__lpDone) return;
+                                __lpDone = true;
+                                try {
+                                    avatarEl.style.transition = 'opacity 0.4s ease';
+                                    avatarEl.style.opacity = '0';
+                                    setTimeout(function() {
+                                        avatarEl.src = img.src;
+                                        avatarEl.classList.remove("blurred");
+                                        avatarEl.style.opacity = '1';
+                                    }, 250);
+                                } catch(_) { avatarEl.src = img.src; avatarEl.classList.remove("blurred"); }
+                                _trackAvatarOutcome("loaded_late", { ms: Date.now() - __lpT0, routedVia: 'late_poll', attempt: __lpIdx + 1 });
+                            };
+                            img.onerror = function() { __lpIdx++; __lpTry(); };
+                            img.src = __lpUrl + '?late=' + Date.now();
+                        }, __lpDelays[__lpIdx]);
+                    };
+                    __lpTry();
+                }
             }
 
             if (waData?.osint) {

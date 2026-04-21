@@ -3434,6 +3434,7 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
                 COALESCE(metadata->>'host', '(desconhecido)') AS host,
                 page,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded_late')::int AS loaded_late,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'no_url')::int AS no_url,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'error')::int AS errored,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'timeout')::int AS timed_out,
@@ -3465,6 +3466,7 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
                     ELSE 'other'
                 END AS bucket,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded_late')::int AS loaded_late,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'no_url')::int AS no_url,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'error')::int AS errored,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'timeout')::int AS timed_out,
@@ -3499,7 +3501,7 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
         const byRouteSql = `
             SELECT
                 COALESCE(metadata->>'routedVia', '(legado_v1_v2)') AS route,
-                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' IN ('loaded', 'loaded_late'))::int AS loaded,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'no_url')::int AS no_url,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'error')::int AS errored,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'timeout')::int AS timed_out,
@@ -3526,18 +3528,22 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
         const summary = {
             total,
             loaded: 0,
+            loaded_late: 0,  // V3.3: foto recuperada via late polling pos-timeout
             no_url: 0,
             error: 0,
             timeout: 0,
-            loaded_pct: 0,
-            healthy_pct: 0  // loaded + no_url (no_url eh API problem, nao bug front)
+            loaded_pct: 0,         // loaded + loaded_late
+            loaded_late_pct: 0,    // soh late
+            healthy_pct: 0         // loaded + loaded_late + no_url
         };
         for (const r of agg.rows) {
             if (r.outcome in summary) summary[r.outcome] = r.n;
         }
         if (total > 0) {
-            summary.loaded_pct = Math.round((summary.loaded / total) * 1000) / 10;
-            summary.healthy_pct = Math.round(((summary.loaded + summary.no_url) / total) * 1000) / 10;
+            const allLoaded = summary.loaded + summary.loaded_late;
+            summary.loaded_pct = Math.round((allLoaded / total) * 1000) / 10;
+            summary.loaded_late_pct = Math.round((summary.loaded_late / total) * 1000) / 10;
+            summary.healthy_pct = Math.round(((allLoaded + summary.no_url) / total) * 1000) / 10;
         }
 
         const payload = {

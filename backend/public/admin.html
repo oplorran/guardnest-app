@@ -2008,11 +2008,12 @@
                         <div class="stats-grid" id="avatarStatsCards" style="margin-bottom: 16px;">
                             <div class="stat-card" style="border-left: 4px solid #10b981;">
                                 <div class="stat-header">
-                                    <span class="stat-label">Foto Carregada <span class="info-tooltip" data-tip="Lead viu a foto real do alvo no WhatsApp simulado">?</span></span>
+                                    <span class="stat-label">Foto Carregada <span class="info-tooltip" data-tip="Lead viu a foto real do alvo no WhatsApp simulado. Inclui foto recuperada por late polling (V3.3).">?</span></span>
                                     <div class="stat-icon green">✅</div>
                                 </div>
                                 <div class="stat-value green" id="avatarLoadedCount">—</div>
                                 <div class="stat-info" id="avatarLoadedPct">—</div>
+                                <div id="avatarLoadedLateInfo" style="margin-top: 6px; font-size: 11px; color: #8b5cf6; line-height: 1.4;"></div>
                             </div>
                             <div class="stat-card" style="border-left: 4px solid #f59e0b;">
                                 <div class="stat-header">
@@ -8162,8 +8163,17 @@ Estou aqui para esclarecer tudo! 😊`
                 const fmt = (n) => (n ?? 0).toLocaleString('pt-BR');
                 const pct = (a, b) => b > 0 ? ((a / b) * 100).toFixed(1) + '%' : '—';
 
-                document.getElementById('avatarLoadedCount').textContent = fmt(s.loaded);
-                document.getElementById('avatarLoadedPct').textContent = `${pct(s.loaded, s.total)} de ${fmt(s.total)} tentativas`;
+                const loadedTotal = (s.loaded || 0) + (s.loaded_late || 0);
+                document.getElementById('avatarLoadedCount').textContent = fmt(loadedTotal);
+                document.getElementById('avatarLoadedPct').textContent = `${pct(loadedTotal, s.total)} de ${fmt(s.total)} tentativas`;
+                const lateInfoEl = document.getElementById('avatarLoadedLateInfo');
+                if (lateInfoEl) {
+                    if (s.loaded_late > 0) {
+                        lateInfoEl.innerHTML = `🐢 +${fmt(s.loaded_late)} salvas por late polling (${pct(s.loaded_late, s.total)}) — fotos que chegaram depois do timeout 35s`;
+                    } else {
+                        lateInfoEl.innerHTML = '';
+                    }
+                }
                 document.getElementById('avatarNoUrlCount').textContent = fmt(s.no_url);
                 document.getElementById('avatarNoUrlPct').textContent = `${pct(s.no_url, s.total)} (numero sem foto publica)`;
                 document.getElementById('avatarErrorCount').textContent = fmt(s.error);
@@ -8215,13 +8225,15 @@ Estou aqui para esclarecer tudo! 😊`
                     const cell = (n, color) => `<td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; ${color ? 'color:' + color + ';' : ''}">${fmt(n)}</td>`;
                     const rows = data.by_page.map(r => {
                         const total = r.total || 0;
-                        const loadedRate = total > 0 ? ((r.loaded / total) * 100).toFixed(1) : '0.0';
+                        const loadedAll = (r.loaded || 0) + (r.loaded_late || 0);
+                        const loadedRate = total > 0 ? ((loadedAll / total) * 100).toFixed(1) : '0.0';
                         const shortPage = (r.page || '').replace('/perfectpay/', '/').replace('/phone.html', '');
+                        const lateInfo = (r.loaded_late || 0) > 0 ? ` <span style="color:#8b5cf6; font-size:10px;" title="${r.loaded_late} foram salvas por late polling">+${r.loaded_late}🐢</span>` : '';
                         return `<tr>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); white-space:nowrap;">${hostBadge(r.host)}</td>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a);">${shortPage || '(root)'}</td>
                             ${cell(total)}
-                            ${cell(r.loaded, '#10b981')}
+                            <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:#10b981;">${fmt(loadedAll)}${lateInfo}</td>
                             ${cell(r.no_url, '#f59e0b')}
                             ${cell(r.errored, '#ef4444')}
                             ${cell(r.timed_out, '#6b7280')}
@@ -8264,13 +8276,15 @@ Estou aqui para esclarecer tudo! 😊`
                     const cell = (n, color) => `<td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; ${color ? 'color:' + color + ';' : ''}">${fmt(n)}</td>`;
                     const rows = data.by_ua.map(r => {
                         const total = r.total || 0;
-                        const loadedRate = total > 0 ? ((r.loaded / total) * 100).toFixed(1) : '0.0';
+                        const loadedAll = (r.loaded || 0) + (r.loaded_late || 0);
+                        const loadedRate = total > 0 ? ((loadedAll / total) * 100).toFixed(1) : '0.0';
                         const color = parseFloat(loadedRate) >= 80 ? '#10b981' : parseFloat(loadedRate) >= 50 ? '#f59e0b' : '#ef4444';
                         const isInApp = /inapp|instagram|tiktok/.test(r.bucket);
+                        const lateInfo = (r.loaded_late || 0) > 0 ? ` <span style="color:#8b5cf6; font-size:10px;" title="${r.loaded_late} salvas por late polling">+${r.loaded_late}🐢</span>` : '';
                         return `<tr ${isInApp ? 'style="background:rgba(239,68,68,0.04);"' : ''}>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); white-space:nowrap;">${labelMap[r.bucket] || r.bucket}</td>
                             ${cell(total)}
-                            ${cell(r.loaded || 0, '#10b981')}
+                            <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:#10b981;">${fmt(loadedAll)}${lateInfo}</td>
                             ${cell(r.no_url || 0, '#f59e0b')}
                             ${cell(r.errored || 0, '#ef4444')}
                             ${cell(r.timed_out || 0, '#6b7280')}
@@ -8302,6 +8316,7 @@ Estou aqui para esclarecer tudo! 😊`
                             cdn_direct:           { label: '🌐 CDN direto WhatsApp', tip: 'Browser bate direto no CDN do WA (rapido, mas falha em Android/in-app)', neutral: false },
                             cdn_then_proxy:       { label: '🌐→🛡️ CDN falhou → Proxy', tip: 'CDN direto falhou; salvou usando proxy backend', neutral: false },
                             proxy:                { label: '🛡️ Proxy backend (forcado)', tip: 'Android/FB/IG: vai direto pro proxy (sem tentar CDN)', neutral: false },
+                            late_poll:            { label: '🐢 Late poll (recuperada)', tip: 'V3.3: foto que veio depois do timeout 35s, recuperada via polling silencioso', neutral: false },
                             no_photo_available:   { label: '🖼️ Sem foto (API disse não)', tip: 'Backend respondeu sem foto - V3 nem tentou rotear (NAO eh erro)', neutral: true },
                             '(legado_v1_v2)':     { label: '⚪ V1/V2 (cache antigo)', tip: 'Visitantes ainda com phone.html antigo no cache do browser', neutral: false }
                         };
