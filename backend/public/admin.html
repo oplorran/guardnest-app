@@ -8140,6 +8140,7 @@ Estou aqui para esclarecer tudo! 😊`
                         const label = isPerfect ? 'perfect.*' : isGo ? 'go.*' : h;
                         return `<span style="display:inline-block; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600; background:${color}22; color:${color}; border:1px solid ${color}55;" title="${h}">${label}</span>`;
                     };
+                    const cell = (n, color) => `<td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; ${color ? 'color:' + color + ';' : ''}">${fmt(n)}</td>`;
                     const rows = data.by_page.map(r => {
                         const total = r.total || 0;
                         const loadedRate = total > 0 ? ((r.loaded / total) * 100).toFixed(1) : '0.0';
@@ -8147,9 +8148,12 @@ Estou aqui para esclarecer tudo! 😊`
                         return `<tr>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); white-space:nowrap;">${hostBadge(r.host)}</td>
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a);">${shortPage || '(root)'}</td>
-                            <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right;">${fmt(total)}</td>
+                            ${cell(total)}
+                            ${cell(r.loaded, '#10b981')}
+                            ${cell(r.no_url, '#f59e0b')}
+                            ${cell(r.errored, '#ef4444')}
+                            ${cell(r.timed_out, '#6b7280')}
                             <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:#10b981; font-weight:600;">${loadedRate}%</td>
-                            <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:#ef4444;">${fmt(r.errored + r.timed_out)}</td>
                         </tr>`;
                     }).join('');
                     byPageEl.innerHTML = `<table style="width:100%; border-collapse:collapse;">
@@ -8157,8 +8161,11 @@ Estou aqui para esclarecer tudo! 😊`
                             <th style="padding:6px 8px;">Domínio</th>
                             <th style="padding:6px 8px;">Página</th>
                             <th style="padding:6px 8px; text-align:right;">Total</th>
+                            <th style="padding:6px 8px; text-align:right;" title="API encontrou e front exibiu">✅ ok</th>
+                            <th style="padding:6px 8px; text-align:right;" title="API disse que numero nao tem foto publica">🚫 sem foto</th>
+                            <th style="padding:6px 8px; text-align:right;" title="Imagem deu erro (CORS / 404 / rede)">❌ erro</th>
+                            <th style="padding:6px 8px; text-align:right;" title="Imagem nao carregou em 10s">⏱️ timeout</th>
                             <th style="padding:6px 8px; text-align:right;">% c/ foto</th>
-                            <th style="padding:6px 8px; text-align:right;">Falhas</th>
                         </tr></thead>
                         <tbody>${rows}</tbody>
                     </table>`;
@@ -8191,6 +8198,34 @@ Estou aqui para esclarecer tudo! 😊`
                     byUaEl.innerHTML = '<div style="color: var(--text-muted); padding: 8px;">Sem dados ainda.</div>';
                 }
 
+                // Latencia por outcome
+                let latencyHtml = '';
+                if (Array.isArray(data.by_outcome) && data.by_outcome.length) {
+                    const latRows = data.by_outcome
+                        .filter(r => r.avg_ms != null)
+                        .map(r => {
+                            const labelMap = { loaded: '✅ Carregada', no_url: '🚫 Sem foto', error: '❌ Erro', timeout: '⏱️ Timeout' };
+                            const p95 = r.p95_ms || 0;
+                            const p95Color = p95 > 8000 ? '#ef4444' : p95 > 4000 ? '#f59e0b' : '#10b981';
+                            return `<span style="display:inline-block; margin-right:14px;">
+                                <strong>${labelMap[r.outcome] || r.outcome}</strong>
+                                <span style="color:var(--text-muted);">avg ${r.avg_ms}ms · p50 ${r.p50_ms || 0}ms · </span>
+                                <span style="color:${p95Color}; font-weight:600;">p95 ${p95}ms</span>
+                            </span>`;
+                        }).join('');
+                    if (latRows) latencyHtml = `<div style="margin-top:12px; padding:8px 0; border-top:1px solid var(--border, #2a2a2a); font-size:11px;">${latRows}</div>`;
+                }
+                const breakdownEl = document.getElementById('avatarStatsBreakdown');
+                if (breakdownEl) {
+                    let latEl = document.getElementById('avatarStatsLatency');
+                    if (!latEl) {
+                        latEl = document.createElement('div');
+                        latEl.id = 'avatarStatsLatency';
+                        latEl.style.gridColumn = '1 / -1';
+                        breakdownEl.appendChild(latEl);
+                    }
+                    latEl.innerHTML = latencyHtml;
+                }
                 document.getElementById('avatarStatsFooter').textContent = `Janela: ${data.window_days}d • atualizado ${new Date().toLocaleTimeString('pt-BR')}`;
             } catch (err) {
                 console.error('loadAvatarStats error', err);

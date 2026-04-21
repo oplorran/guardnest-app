@@ -2768,7 +2768,7 @@ body.theme-dark #vslContainer,
                 __pre.onload = __setReal;
                 __pre.onerror = function(){ __setFallback("error"); };
                 __pre.src = profilePictureUrl;
-                setTimeout(function(){ if (!__settled) __setFallback("timeout"); }, 10000);
+                setTimeout(function(){ if (!__settled) __setFallback("timeout"); }, 20000);
             } else {
                 avatarEl.src = "../imagens/default-avatar.png";
                 avatarEl.classList.add("blurred");

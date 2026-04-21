@@ -3387,14 +3387,14 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             if (cached) return res.json(cached);
         }
 
-        // Aggregate por outcome
+        // Aggregate por outcome (com latencia)
         const aggSql = `
             SELECT
                 metadata->>'outcome' AS outcome,
                 COUNT(*)::int AS n,
-                ROUND(AVG(NULLIF((metadata->>'ms')::int, 0))) AS avg_ms,
-                ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY (metadata->>'ms')::int)) AS p50_ms,
-                ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY (metadata->>'ms')::int)) AS p95_ms
+                ROUND(AVG(NULLIF((metadata->>'ms')::int, 0)))::int AS avg_ms,
+                ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY NULLIF((metadata->>'ms')::int, 0)))::int AS p50_ms,
+                ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY NULLIF((metadata->>'ms')::int, 0)))::int AS p95_ms
             FROM funnel_events
             WHERE event = 'avatar_outcome_v1'
               AND created_at >= NOW() - ($1 || ' days')::interval
