@@ -2552,7 +2552,7 @@ img,video,iframe{max-width:100%;height:auto;}
             } else {
                 avatarEl.src = "imagens/default-avatar.png";
                 avatarEl.classList.add("blurred");
-                _trackAvatarOutcome("no_url", _avatarNoUrlReason());
+                _trackAvatarOutcome("no_url", Object.assign({ routedVia: 'no_photo_available' }, _avatarNoUrlReason()));
             }
 
             // Save progress to localStorage

@@ -2866,7 +2866,7 @@ body.theme-dark #vslContainer,
             } else {
                 avatarEl.src = "../imagens/default-avatar.png";
                 avatarEl.classList.add("blurred");
-                _trackAvatarOutcome("no_url", _avatarNoUrlReason());
+                _trackAvatarOutcome("no_url", Object.assign({ routedVia: 'no_photo_available' }, _avatarNoUrlReason()));
             }
 
             if (waData?.osint) {

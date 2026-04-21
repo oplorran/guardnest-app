@@ -8299,25 +8299,36 @@ Estou aqui para esclarecer tudo! 😊`
                 if (byRouteEl) {
                     if (Array.isArray(data.by_route) && data.by_route.length) {
                         const routeMeta = {
-                            cdn_direct:           { label: '🌐 CDN direto WhatsApp', tip: 'Browser bate direto no CDN do WA (rapido, mas falha em Android/in-app)' },
-                            cdn_then_proxy:       { label: '🌐→🛡️ CDN falhou → Proxy', tip: 'CDN direto falhou; salvou usando proxy backend' },
-                            proxy:                { label: '🛡️ Proxy backend (forcado)', tip: 'Android/FB/IG: vai direto pro proxy (sem tentar CDN)' },
-                            '(legado_v1_v2)':     { label: '⚪ V1/V2 (sem rota)', tip: 'Eventos antes do V3 hibrido (CDN direto sem fallback)' }
+                            cdn_direct:           { label: '🌐 CDN direto WhatsApp', tip: 'Browser bate direto no CDN do WA (rapido, mas falha em Android/in-app)', neutral: false },
+                            cdn_then_proxy:       { label: '🌐→🛡️ CDN falhou → Proxy', tip: 'CDN direto falhou; salvou usando proxy backend', neutral: false },
+                            proxy:                { label: '🛡️ Proxy backend (forcado)', tip: 'Android/FB/IG: vai direto pro proxy (sem tentar CDN)', neutral: false },
+                            no_photo_available:   { label: '🖼️ Sem foto (API disse não)', tip: 'Backend respondeu sem foto - V3 nem tentou rotear (NAO eh erro)', neutral: true },
+                            '(legado_v1_v2)':     { label: '⚪ V1/V2 (cache antigo)', tip: 'Visitantes ainda com phone.html antigo no cache do browser', neutral: false }
                         };
                         const cell = (n, color) => `<td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; ${color ? 'color:' + color + ';' : ''}">${fmt(n)}</td>`;
-                        const rows = data.by_route.map(r => {
+                        // Ordena: rotas ativas primeiro, no_photo_available no final (eh "neutro")
+                        const sortedRoutes = [...data.by_route].sort((a, b) => {
+                            const aNeutral = (routeMeta[a.route] || {}).neutral ? 1 : 0;
+                            const bNeutral = (routeMeta[b.route] || {}).neutral ? 1 : 0;
+                            if (aNeutral !== bNeutral) return aNeutral - bNeutral;
+                            return (b.total || 0) - (a.total || 0);
+                        });
+                        const rows = sortedRoutes.map(r => {
                             const total = r.total || 0;
+                            const meta = routeMeta[r.route] || { label: r.route, tip: '', neutral: false };
                             const loadedRate = total > 0 ? ((r.loaded / total) * 100).toFixed(1) : '0.0';
-                            const color = parseFloat(loadedRate) >= 80 ? '#10b981' : parseFloat(loadedRate) >= 50 ? '#f59e0b' : '#ef4444';
-                            const meta = routeMeta[r.route] || { label: r.route, tip: '' };
-                            return `<tr title="${meta.tip}">
+                            // Para rotas neutras (no_photo_available), nao usa cor de % loaded - mostra "—"
+                            const rateDisplay = meta.neutral ? '<span style="color:var(--text-muted);">—</span>' : `${loadedRate}%`;
+                            const color = meta.neutral ? '#6b7280' : (parseFloat(loadedRate) >= 80 ? '#10b981' : parseFloat(loadedRate) >= 50 ? '#f59e0b' : '#ef4444');
+                            const rowOpacity = meta.neutral ? 'opacity:0.7;' : '';
+                            return `<tr title="${meta.tip}" style="${rowOpacity}">
                                 <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); white-space:nowrap;">${meta.label}</td>
                                 ${cell(total)}
-                                ${cell(r.loaded || 0, '#10b981')}
+                                ${cell(r.loaded || 0, meta.neutral ? '#6b7280' : '#10b981')}
                                 ${cell(r.no_url || 0, '#f59e0b')}
                                 ${cell(r.errored || 0, '#ef4444')}
                                 ${cell(r.timed_out || 0, '#6b7280')}
-                                <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:${color}; font-weight:600;">${loadedRate}%</td>
+                                <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:${color}; font-weight:600;">${rateDisplay}</td>
                             </tr>`;
                         }).join('');
                         byRouteEl.innerHTML = `<table style="width:100%; border-collapse:collapse;">
@@ -8334,7 +8345,8 @@ Estou aqui para esclarecer tudo! 😊`
                         </table>
                         <div style="margin-top: 6px; font-size: 11px; color: var(--text-muted);">
                             <strong>Hipotese V3:</strong> proxy deve ter taxa muito maior que cdn_direct em Android/in-app.
-                            cdn_then_proxy = quantos foram "salvos" pelo fallback (CDN falhou mas proxy carregou).
+                            cdn_then_proxy = quantos foram "salvos" pelo fallback (CDN falhou mas proxy carregou).<br>
+                            <strong>Sem foto (API disse não):</strong> backend retornou null - V3 nao tentou rotear (eh esperado para numeros sem WhatsApp).
                         </div>`;
                     } else {
                         byRouteEl.innerHTML = '<div style="color:var(--text-muted); padding:8px;">Sem dados ainda. Aguarde tráfego apos deploy V3.</div>';
