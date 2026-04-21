@@ -2052,6 +2052,11 @@
                             </div>
                         </div>
 
+                        <div id="avatarStatsByRouteWrap" style="margin-top: 16px;">
+                            <h4 style="margin: 0 0 8px 0; font-size: 14px; color: var(--text-muted);">🛤️ Por rota (V3 hibrido) — qual caminho a foto pegou</h4>
+                            <div id="avatarStatsByRoute" style="font-size: 12px;"><div class="loading"><div class="spinner"></div>Carregando...</div></div>
+                        </div>
+
                         <div id="avatarStatsErrorSamplesWrap" style="margin-top: 16px;">
                             <h4 style="margin: 0 0 8px 0; font-size: 14px; color: var(--text-muted);">🔬 Samples crus de erros / api_error / timeout (debug)</h4>
                             <div id="avatarStatsErrorSamples" style="font-size: 12px; max-height: 320px; overflow-y: auto;"><div class="loading"><div class="spinner"></div>Carregando...</div></div>
@@ -8287,6 +8292,53 @@ Estou aqui para esclarecer tudo! 😊`
                     <div style="margin-top: 6px; font-size: 11px; color: var(--text-muted);">In-App browsers em rosa claro — geralmente menores taxas de entrega.</div>`;
                 } else {
                     byUaEl.innerHTML = '<div style="color: var(--text-muted); padding: 8px;">Sem dados ainda.</div>';
+                }
+
+                // Por rota (V3 hibrido)
+                const byRouteEl = document.getElementById('avatarStatsByRoute');
+                if (byRouteEl) {
+                    if (Array.isArray(data.by_route) && data.by_route.length) {
+                        const routeMeta = {
+                            cdn_direct:           { label: '🌐 CDN direto WhatsApp', tip: 'Browser bate direto no CDN do WA (rapido, mas falha em Android/in-app)' },
+                            cdn_then_proxy:       { label: '🌐→🛡️ CDN falhou → Proxy', tip: 'CDN direto falhou; salvou usando proxy backend' },
+                            proxy:                { label: '🛡️ Proxy backend (forcado)', tip: 'Android/FB/IG: vai direto pro proxy (sem tentar CDN)' },
+                            '(legado_v1_v2)':     { label: '⚪ V1/V2 (sem rota)', tip: 'Eventos antes do V3 hibrido (CDN direto sem fallback)' }
+                        };
+                        const cell = (n, color) => `<td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; ${color ? 'color:' + color + ';' : ''}">${fmt(n)}</td>`;
+                        const rows = data.by_route.map(r => {
+                            const total = r.total || 0;
+                            const loadedRate = total > 0 ? ((r.loaded / total) * 100).toFixed(1) : '0.0';
+                            const color = parseFloat(loadedRate) >= 80 ? '#10b981' : parseFloat(loadedRate) >= 50 ? '#f59e0b' : '#ef4444';
+                            const meta = routeMeta[r.route] || { label: r.route, tip: '' };
+                            return `<tr title="${meta.tip}">
+                                <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); white-space:nowrap;">${meta.label}</td>
+                                ${cell(total)}
+                                ${cell(r.loaded || 0, '#10b981')}
+                                ${cell(r.no_url || 0, '#f59e0b')}
+                                ${cell(r.errored || 0, '#ef4444')}
+                                ${cell(r.timed_out || 0, '#6b7280')}
+                                <td style="padding:6px 8px; border-bottom:1px solid var(--border, #2a2a2a); text-align:right; color:${color}; font-weight:600;">${loadedRate}%</td>
+                            </tr>`;
+                        }).join('');
+                        byRouteEl.innerHTML = `<table style="width:100%; border-collapse:collapse;">
+                            <thead><tr style="text-align:left; color:var(--text-muted);">
+                                <th style="padding:6px 8px;">Rota</th>
+                                <th style="padding:6px 8px; text-align:right;">Total</th>
+                                <th style="padding:6px 8px; text-align:right;">✅</th>
+                                <th style="padding:6px 8px; text-align:right;">🚫</th>
+                                <th style="padding:6px 8px; text-align:right;">❌</th>
+                                <th style="padding:6px 8px; text-align:right;">⏱️</th>
+                                <th style="padding:6px 8px; text-align:right;">% c/ foto</th>
+                            </tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                        <div style="margin-top: 6px; font-size: 11px; color: var(--text-muted);">
+                            <strong>Hipotese V3:</strong> proxy deve ter taxa muito maior que cdn_direct em Android/in-app.
+                            cdn_then_proxy = quantos foram "salvos" pelo fallback (CDN falhou mas proxy carregou).
+                        </div>`;
+                    } else {
+                        byRouteEl.innerHTML = '<div style="color:var(--text-muted); padding:8px;">Sem dados ainda. Aguarde tráfego apos deploy V3.</div>';
+                    }
                 }
 
                 // Sample dos UAs raw para errors / api_error (debug)

@@ -3482,6 +3482,7 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
                 metadata->>'reason' AS reason,
                 metadata->>'outcome' AS outcome,
                 metadata->>'errorKind' AS error_kind,
+                metadata->>'routedVia' AS routed_via,
                 metadata->>'ua' AS ua,
                 metadata->>'host' AS host,
                 page,
@@ -3494,13 +3495,30 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             LIMIT 20
         `;
 
-        const [agg, byDay, byPage, byUa, noUrlReasons, errorSamples] = await Promise.all([
+        // Routing breakdown (V3): qual rota foi usada e taxa de sucesso de cada
+        const byRouteSql = `
+            SELECT
+                COALESCE(metadata->>'routedVia', '(legado_v1_v2)') AS route,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'no_url')::int AS no_url,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'error')::int AS errored,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'timeout')::int AS timed_out,
+                COUNT(*)::int AS total
+            FROM funnel_events
+            WHERE event = 'avatar_outcome_v1'
+              AND created_at >= NOW() - ($1 || ' days')::interval
+            GROUP BY COALESCE(metadata->>'routedVia', '(legado_v1_v2)')
+            ORDER BY total DESC
+        `;
+
+        const [agg, byDay, byPage, byUa, noUrlReasons, errorSamples, byRoute] = await Promise.all([
             pool.query(aggSql, [days]),
             pool.query(byDaySql, [days]),
             pool.query(byPageSql, [days]),
             pool.query(byUaSql, [days]),
             pool.query(noUrlReasonsSql, [days]),
-            pool.query(errorSamplesSql, [days])
+            pool.query(errorSamplesSql, [days]),
+            pool.query(byRouteSql, [days])
         ]);
 
         // Compute rates
@@ -3531,7 +3549,8 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             by_page: byPage.rows,
             by_ua: byUa.rows,
             no_url_reasons: noUrlReasons.rows,
-            error_samples: errorSamples.rows
+            error_samples: errorSamples.rows,
+            by_route: byRoute.rows
         };
         setCache(cacheKey, payload);
         res.json(payload);

@@ -2783,15 +2783,49 @@ img,video,iframe{max-width:100%;height:auto;}
             // Set profile picture
             var avatarEl = document.getElementById('profileAvatar');
             /* AVATAR_TELEMETRY_V1 (direct-root) */
-            var __t0 = Date.now();
-            avatarEl.onload = function() { _trackAvatarOutcome('loaded', { ms: Date.now() - __t0 }); this.onload = null; };
-            avatarEl.onerror = function() { this.src = 'imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; _trackAvatarOutcome('error', { ms: Date.now() - __t0 }); };
+            /* AVATAR_HYBRID_V3 — routing inteligente CDN vs Proxy */
             if (profilePictureUrl) {
-                avatarEl.src = profilePictureUrl;
-                avatarEl.classList.remove('blurred');
+                var __t0 = Date.now();
+                var __settled = false;
+                var __attemptIdx = 0;
+                var __isInAppOrAndroid = function() {
+                    try { return /Android|FBAN|FBAV|FB_IAB|Instagram|TikTok|BytedanceWebview/i.test(navigator.userAgent || ''); }
+                    catch (e) { return false; }
+                };
+                var __proxyUrl = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                var __routeAttempts = __isInAppOrAndroid()
+                    ? [{ url: __proxyUrl, via: 'proxy' }]
+                    : [{ url: profilePictureUrl, via: 'cdn_direct' }, { url: __proxyUrl, via: 'cdn_then_proxy' }];
+                var __setReal = function() {
+                    if (__settled) return; __settled = true;
+                    var route = __routeAttempts[__attemptIdx];
+                    avatarEl.src = route.url;
+                    avatarEl.classList.remove("blurred");
+                    _trackAvatarOutcome("loaded", { ms: Date.now() - __t0, routedVia: route.via });
+                };
+                var __setFallback = function(reason) {
+                    if (__settled) return;
+                    __attemptIdx++;
+                    if (__attemptIdx < __routeAttempts.length) { __startAttempt(); return; }
+                    __settled = true;
+                    var lastRoute = __routeAttempts[__routeAttempts.length - 1];
+                    avatarEl.src = "imagens/default-avatar.png";
+                    avatarEl.classList.add("blurred");
+                    _trackAvatarOutcome(reason || "error", { ms: Date.now() - __t0, routedVia: lastRoute.via });
+                };
+                var __startAttempt = function() {
+                    var route = __routeAttempts[__attemptIdx];
+                    var img = new Image();
+                    try { img.referrerPolicy = "no-referrer"; } catch(e) {}
+                    img.onload = __setReal;
+                    img.onerror = function() { __setFallback("error"); };
+                    img.src = route.url;
+                };
+                __startAttempt();
+                setTimeout(function() { if (!__settled) __setFallback("timeout"); }, 20000);
             } else {
-                avatarEl.src = 'imagens/default-avatar.png';
-                avatarEl.classList.add('blurred');
+                avatarEl.src = "imagens/default-avatar.png";
+                avatarEl.classList.add("blurred");
                 _trackAvatarOutcome("no_url", _avatarNoUrlReason());
             }
 
