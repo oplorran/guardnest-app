@@ -2001,6 +2001,7 @@
                                     <option value="30">Últimos 30 dias</option>
                                 </select>
                                 <button onclick="loadAvatarStats(true)" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">🔄 Atualizar</button>
+                                <button onclick="resetAvatarStats()" class="btn-secondary" style="padding: 6px 12px; font-size: 12px; border-color: #ef4444; color: #ef4444;" title="Apaga todos os eventos historicos avatar_outcome_v1 — usa para zerar a contagem apos um deploy">🗑️ Resetar</button>
                             </div>
                         </div>
 
@@ -8103,6 +8104,35 @@ Estou aqui para esclarecer tudo! 😊`
         // ==================== END RECOVERY FUNNEL CENTER ====================
         
         // Funnel
+        // Avatar Delivery: apaga TODOS os eventos avatar_outcome_v1 historicos.
+        // Util pra zerar a contagem depois de um deploy/correcao.
+        async function resetAvatarStats() {
+            const ok = confirm('⚠️ Vai apagar TODOS os eventos avatar_outcome_v1 historicos.\n\nIsso reseta o card "Entrega da Foto do WhatsApp" pra zero.\n\nNao afeta nenhum outro painel ou metrica.\n\nContinuar?');
+            if (!ok) return;
+            try {
+                const url = `${API_URL}/api/admin/avatar-stats/reset`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: '{}'
+                });
+                if (response.status === 401 || response.status === 403) { logout(); return; }
+                const data = await response.json();
+                if (data.ok) {
+                    alert(`Resetado. ${data.deleted} evento(s) apagado(s). A contagem reinicia agora.`);
+                    loadAvatarStats(true);
+                } else {
+                    alert('Erro ao resetar: ' + (data.error || 'desconhecido'));
+                }
+            } catch (err) {
+                console.error('resetAvatarStats error', err);
+                alert('Erro ao resetar: ' + err.message);
+            }
+        }
+
         // Avatar Delivery (foto WhatsApp em phone.html) - alimentado por evento avatar_outcome_v1
         async function loadAvatarStats(forceFresh = false) {
             try {

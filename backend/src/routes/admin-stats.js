@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../database');
-const { authenticateToken, getCached, setCache } = require('../middleware');
+const { authenticateToken, requireAdmin, getCached, setCache, invalidateCache } = require('../middleware');
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
 const { getCircuitBreakerState, enrichWhatsappProfileFromRapid } = require('../services/whatsapp-data-rapid');
@@ -3490,6 +3490,40 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
         res.json(payload);
     } catch (error) {
         console.error('avatar-stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Reset (delete) avatar telemetry events. Util quando se quer comecar
+// a contagem do zero (ex: depois de um deploy/correcao).
+// Body opcional: { before: ISO_DATE } - deleta apenas eventos antes da data.
+// Sem body: deleta TODOS os eventos avatar_outcome_v1 historicos.
+router.post('/api/admin/avatar-stats/reset', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { before } = req.body || {};
+        let result;
+        if (before) {
+            const d = new Date(before);
+            if (isNaN(d.getTime())) {
+                return res.status(400).json({ error: 'invalid before date' });
+            }
+            result = await pool.query(
+                `DELETE FROM funnel_events WHERE event = 'avatar_outcome_v1' AND created_at < $1`,
+                [d.toISOString()]
+            );
+        } else {
+            result = await pool.query(
+                `DELETE FROM funnel_events WHERE event = 'avatar_outcome_v1'`
+            );
+        }
+        try { invalidateCache('avatar-stats-'); } catch(_) {}
+        res.json({
+            ok: true,
+            deleted: result.rowCount || 0,
+            scope: before ? `before ${before}` : 'all'
+        });
+    } catch (error) {
+        console.error('avatar-stats reset error:', error.message);
         res.status(500).json({ error: error.message });
     }
 });
