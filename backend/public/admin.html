@@ -2016,11 +2016,12 @@
                             </div>
                             <div class="stat-card" style="border-left: 4px solid #f59e0b;">
                                 <div class="stat-header">
-                                    <span class="stat-label">Sem Foto Disponível <span class="info-tooltip" data-tip="API respondeu mas o numero nao tinha foto publica (esperado, nao eh bug)">?</span></span>
+                                    <span class="stat-label">Sem Foto Disponível <span class="info-tooltip" data-tip="API nao retornou foto. Subdividido em: not_found (real) / try_later / api_error / unavailable">?</span></span>
                                     <div class="stat-icon orange">🚫</div>
                                 </div>
                                 <div class="stat-value" style="color: #f59e0b;" id="avatarNoUrlCount">—</div>
                                 <div class="stat-info" id="avatarNoUrlPct">—</div>
+                                <div id="avatarNoUrlBreakdown" style="margin-top: 6px; font-size: 11px; line-height: 1.6;"></div>
                             </div>
                             <div class="stat-card" style="border-left: 4px solid #ef4444;">
                                 <div class="stat-header">
@@ -8158,7 +8159,38 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('avatarErrorCount').textContent = fmt(s.error);
                 document.getElementById('avatarErrorPct').textContent = `${pct(s.error, s.total)} (CORS / 404 / rede)`;
                 document.getElementById('avatarTimeoutCount').textContent = fmt(s.timeout);
-                document.getElementById('avatarTimeoutPct').textContent = `${pct(s.timeout, s.total)} (CDN > 10s)`;
+                document.getElementById('avatarTimeoutPct').textContent = `${pct(s.timeout, s.total)} (CDN > 20s)`;
+
+                // Subdivisao do no_url (V2): not_found / try_later / api_error / unavailable / unknown
+                const noUrlBreakdownEl = document.getElementById('avatarNoUrlBreakdown');
+                if (noUrlBreakdownEl) {
+                    if (Array.isArray(data.no_url_reasons) && data.no_url_reasons.length && s.no_url > 0) {
+                        const reasonMeta = {
+                            not_found:    { label: '🟢 Sem foto real',  color: '#10b981', tip: 'Backend confirmou: numero nao tem foto publica (esperado)' },
+                            try_later:    { label: '🟡 Tente depois',   color: '#eab308', tip: 'Backend disse \"try_later\" (servidor instavel)' },
+                            unavailable:  { label: '🟠 Indisponivel',   color: '#fb923c', tip: 'Backend disse \"unavailable\"' },
+                            api_error:    { label: '🔴 Erro de API',    color: '#ef4444', tip: 'BUG: /api/whatsapp-check deu erro de rede ou 5xx' },
+                            unknown:      { label: '⚪ Desconhecido',  color: '#9ca3af', tip: 'Sem reason (telemetria V1 antiga)' }
+                        };
+                        const order = ['not_found', 'try_later', 'unavailable', 'api_error', 'unknown'];
+                        const rowsByReason = {};
+                        data.no_url_reasons.forEach(r => { rowsByReason[r.reason] = r.n; });
+                        const html = order
+                            .filter(k => rowsByReason[k] != null)
+                            .map(k => {
+                                const meta = reasonMeta[k] || { label: k, color: '#888', tip: '' };
+                                const n = rowsByReason[k] || 0;
+                                const p = pct(n, s.no_url);
+                                return `<div style="display:flex; justify-content:space-between; gap:8px;" title="${meta.tip}">
+                                    <span style="color:${meta.color};">${meta.label}</span>
+                                    <span style="color:var(--text-muted);">${fmt(n)} (${p})</span>
+                                </div>`;
+                            }).join('');
+                        noUrlBreakdownEl.innerHTML = html;
+                    } else {
+                        noUrlBreakdownEl.innerHTML = '';
+                    }
+                }
 
                 const byPageEl = document.getElementById('avatarStatsByPage');
                 if (Array.isArray(data.by_page) && data.by_page.length) {

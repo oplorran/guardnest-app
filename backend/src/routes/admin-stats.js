@@ -3402,6 +3402,19 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             ORDER BY n DESC
         `;
 
+        // Subdivisao do no_url (V2): not_found / try_later / unavailable / api_error / unknown
+        const noUrlReasonsSql = `
+            SELECT
+                COALESCE(metadata->>'reason', 'unknown') AS reason,
+                COUNT(*)::int AS n
+            FROM funnel_events
+            WHERE event = 'avatar_outcome_v1'
+              AND metadata->>'outcome' = 'no_url'
+              AND created_at >= NOW() - ($1 || ' days')::interval
+            GROUP BY COALESCE(metadata->>'reason', 'unknown')
+            ORDER BY n DESC
+        `;
+
         // Por dia (UTC)
         const byDaySql = `
             SELECT
@@ -3451,11 +3464,12 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             ORDER BY total DESC
         `;
 
-        const [agg, byDay, byPage, byUa] = await Promise.all([
+        const [agg, byDay, byPage, byUa, noUrlReasons] = await Promise.all([
             pool.query(aggSql, [days]),
             pool.query(byDaySql, [days]),
             pool.query(byPageSql, [days]),
-            pool.query(byUaSql, [days])
+            pool.query(byUaSql, [days]),
+            pool.query(noUrlReasonsSql, [days])
         ]);
 
         // Compute rates
@@ -3484,7 +3498,8 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             by_outcome: agg.rows,
             by_day: byDay.rows,
             by_page: byPage.rows,
-            by_ua: byUa.rows
+            by_ua: byUa.rows,
+            no_url_reasons: noUrlReasons.rows
         };
         setCache(cacheKey, payload);
         res.json(payload);
