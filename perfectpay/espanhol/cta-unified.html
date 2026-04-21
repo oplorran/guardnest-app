@@ -91,7 +91,7 @@
     <script src="js/funnel-tracking.js" defer></script>
     <script src="js/fc.js" defer></script>
     <script src="js/google-ads-loader.js" defer></script>
-    <script>document.addEventListener(\'DOMContentLoaded\',function(){try{if(typeof GoogleAdsLoader!==\'undefined\'&&GoogleAdsLoader.load)GoogleAdsLoader.load();}catch(e){}});</script>
+    <script>document.addEventListener('DOMContentLoaded',function(){try{if(typeof GoogleAdsLoader!=='undefined'&&GoogleAdsLoader.load)GoogleAdsLoader.load();}catch(e){}});</script>
     <script>
         // Valor del producto por defecto
         window.productValue = 97;
@@ -2294,11 +2294,11 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                     <p class="tier-tagline">Para tu tranquilidad.</p>
                     <div class="tier-anchor-wrap">
                         <span class="tier-anchor">$97</span>
-                        <div class="tier-price"><span class="tier-currency">$</span>47</div>
+                        <div class="tier-price"><span class="tier-currency">$</span>37</div>
                     </div>
-                    <div style="text-align:center;"><span class="tier-save">Ahorra 50%</span></div>
+                    <div style="text-align:center;"><span class="tier-save">Ahorra 62%</span></div>
                     <div class="tier-tag">30 días de acceso · 1 número</div>
-                    <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(255,255,255,0.55);margin:6px 0 0;">≈ <strong style="color:rgba(255,255,255,0.85);">$1,57/día</strong> por 30 días</p>
+                    <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(255,255,255,0.55);margin:6px 0 0;">≈ <strong style="color:rgba(255,255,255,0.85);">$1,23/día</strong> por 30 días</p>
                     <ul class="tier-features">
                         <li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(últimos 30 días)</span></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Fotos e historial de medios</span></li>
@@ -2310,7 +2310,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                         <li class="bonus"><span class="ico">⏱</span><span><strong>BONO:</strong> Monitor Online 24/7 <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($29 valor)</span></span></li>
                         <li><span class="ico ico-neutral">🛡️</span><span>Garantía de 7 días</span></li>
                     </ul>
-                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Quiero el Básico — $47 →</button>
+                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Quiero el Básico — $37 →</button>
                 </div>
 
                 <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
@@ -2407,7 +2407,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                         <thead>
                             <tr style="background:rgba(255,255,255,0.04);">
                                 <th style="text-align:left;padding:10px 12px;font-weight:600;color:rgba(255,255,255,0.55);font-size:11px;text-transform:uppercase;letter-spacing:0.6px;">Función</th>
-                                <th style="padding:10px 8px;text-align:center;font-weight:700;color:#9ca3af;">Basic<br><span style="font-size:11px;font-weight:500;color:#9ca3af;">$47</span></th>
+                                <th style="padding:10px 8px;text-align:center;font-weight:700;color:#9ca3af;">Basic<br><span style="font-size:11px;font-weight:500;color:#9ca3af;">$37</span></th>
                                 <th style="padding:10px 8px;text-align:center;font-weight:800;color:#22c55e;background:rgba(34,197,94,0.06);">Complete<br><span style="font-size:11px;font-weight:600;color:#22c55e;">$97 ★</span></th>
                                 <th style="padding:10px 8px;text-align:center;font-weight:700;color:#fbbf24;">Forensic<br><span style="font-size:11px;font-weight:500;color:#fbbf24;">$147</span></th>
                             </tr>
@@ -2808,22 +2808,22 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
         var addToCartFired = false;
         
         // === selectTier (added by apply_3tier_cta.py) ===
-        window.checkoutCodeMap = { basic: 'PPU38CQ7KHI', complete: 'PPU38CQAMBB', forensic: 'PPU38CQAMBC' };
-        window.priceMap = { basic: 47, complete: 97, forensic: 147 };
+        window.checkoutCodeMap = { basic: 'PPU38CQ82HJ', complete: 'PPU38CQAMBD', forensic: 'PPU38CQAMBE' };
+        window.priceMap = { basic: 37, complete: 97, forensic: 147 };
         window.selectedTier = 'complete';
         window.productValue = 97;
         window.checkoutCode = window.checkoutCodeMap.complete;
 
         // Localized floating-CTA labels (per-tier)
         window.fctaLabels = {
-            basic:    'Unlock Basic — $47',
+            basic:    'Unlock Basic — $37',
             complete: 'Desbloquear Complete — $97',
             forensic: 'Unlock Forensic — $147'
         };
         window.fctaGuaranteeTxt = 'pago único • garantía de 60 días';
         // Tier metadata for sticky CTA & modal sync (i18n-friendly)
         window.tierMeta = {
-            basic:    { label: 'Basic',    anchor: 97,  price: 47,  warranty: 7,  color: '#9ca3af', grad: 'linear-gradient(135deg,#6b7280,#4b5563)' },
+            basic:    { label: 'Basic',    anchor: 97,  price: 37,  warranty: 7,  color: '#9ca3af', grad: 'linear-gradient(135deg,#6b7280,#4b5563)' },
             complete: { label: 'Complete', anchor: 197, price: 97,  warranty: 60, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' },
             forensic: { label: 'Forensic', anchor: 297, price: 147, warranty: 60, color: '#fbbf24', grad: 'linear-gradient(135deg,#f59e0b,#d97706)' }
         };
