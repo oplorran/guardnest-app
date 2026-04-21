@@ -2573,6 +2573,24 @@ img,video,iframe{max-width:100%;height:auto;}
                 }
             } catch(e) {}
         }
+        function _avatarNoUrlReason() {
+            try {
+                var m = (typeof _lastWaCheckMeta !== 'undefined') ? _lastWaCheckMeta : null;
+                var hint = null;
+                try {
+                    var phoneKey = (typeof fullPhone !== 'undefined') ? fullPhone : null;
+                    if (phoneKey && _waCache && _waCache[phoneKey] && _waCache[phoneKey].checkHint) hint = _waCache[phoneKey].checkHint;
+                } catch(_) {}
+                if (m && m.apiOk === false) {
+                    return { reason: 'api_error', errorKind: m.errorKind || 'unknown', status: m.status || 0 };
+                }
+                if (hint === 'try_later') return { reason: 'try_later' };
+                if (hint === 'not_found') return { reason: 'not_found' };
+                if (hint === 'unavailable') return { reason: 'unavailable' };
+                return { reason: 'not_found' }; /* default: backend disse picture=null sem hint */
+            } catch(e) { return { reason: 'unknown' }; }
+        }
+
 
         // Start spy process
         function startSpy() {
