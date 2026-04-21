@@ -3446,16 +3446,28 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             LIMIT 30
         `;
 
-        // Por device (FB In-App vs outros)
+        // Por device — granular pra detectar fb in-app android, instagram, tiktok, etc.
+        // Ordem importa! Mais especifico primeiro.
         const byUaSql = `
             SELECT
                 CASE
-                    WHEN metadata->>'ua' ILIKE '%FBAN/FBIOS%' OR metadata->>'ua' ILIKE '%FB_IAB%' THEN 'fb_in_app'
+                    WHEN metadata->>'ua' ILIKE '%Instagram%' AND (metadata->>'ua' ILIKE '%Android%') THEN 'instagram_android'
+                    WHEN metadata->>'ua' ILIKE '%Instagram%' AND (metadata->>'ua' ILIKE '%iPhone%' OR metadata->>'ua' ILIKE '%iPad%') THEN 'instagram_ios'
+                    WHEN (metadata->>'ua' ILIKE '%FB_IAB%' OR metadata->>'ua' ILIKE '%FBAN/FB4A%') AND metadata->>'ua' ILIKE '%Android%' THEN 'fb_inapp_android'
+                    WHEN (metadata->>'ua' ILIKE '%FBAN/FBIOS%' OR metadata->>'ua' ILIKE '%FB_IAB%') AND (metadata->>'ua' ILIKE '%iPhone%' OR metadata->>'ua' ILIKE '%iPad%') THEN 'fb_inapp_ios'
+                    WHEN metadata->>'ua' ILIKE '%BytedanceWebview%' OR metadata->>'ua' ILIKE '%TikTok%' THEN 'tiktok_inapp'
+                    WHEN metadata->>'ua' ILIKE '%CriOS%' THEN 'ios_chrome'
+                    WHEN metadata->>'ua' ILIKE '%FxiOS%' THEN 'ios_firefox'
                     WHEN metadata->>'ua' ILIKE '%iPhone%' OR metadata->>'ua' ILIKE '%iPad%' THEN 'ios_safari'
-                    WHEN metadata->>'ua' ILIKE '%Android%' THEN 'android'
+                    WHEN metadata->>'ua' ILIKE '%Android%' AND metadata->>'ua' ILIKE '%Chrome%' THEN 'android_chrome'
+                    WHEN metadata->>'ua' ILIKE '%Android%' THEN 'android_other'
+                    WHEN metadata->>'ua' ILIKE '%Windows%' OR metadata->>'ua' ILIKE '%Macintosh%' THEN 'desktop'
                     ELSE 'other'
                 END AS bucket,
                 COUNT(*) FILTER (WHERE metadata->>'outcome' = 'loaded')::int AS loaded,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'no_url')::int AS no_url,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'error')::int AS errored,
+                COUNT(*) FILTER (WHERE metadata->>'outcome' = 'timeout')::int AS timed_out,
                 COUNT(*)::int AS total
             FROM funnel_events
             WHERE event = 'avatar_outcome_v1'
@@ -3464,12 +3476,31 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             ORDER BY total DESC
         `;
 
-        const [agg, byDay, byPage, byUa, noUrlReasons] = await Promise.all([
+        // Sample dos UAs raw pra api_error e timeout (debug)
+        const errorSamplesSql = `
+            SELECT
+                metadata->>'reason' AS reason,
+                metadata->>'outcome' AS outcome,
+                metadata->>'errorKind' AS error_kind,
+                metadata->>'ua' AS ua,
+                metadata->>'host' AS host,
+                page,
+                created_at
+            FROM funnel_events
+            WHERE event = 'avatar_outcome_v1'
+              AND (metadata->>'outcome' IN ('error', 'timeout') OR metadata->>'reason' = 'api_error')
+              AND created_at >= NOW() - ($1 || ' days')::interval
+            ORDER BY created_at DESC
+            LIMIT 20
+        `;
+
+        const [agg, byDay, byPage, byUa, noUrlReasons, errorSamples] = await Promise.all([
             pool.query(aggSql, [days]),
             pool.query(byDaySql, [days]),
             pool.query(byPageSql, [days]),
             pool.query(byUaSql, [days]),
-            pool.query(noUrlReasonsSql, [days])
+            pool.query(noUrlReasonsSql, [days]),
+            pool.query(errorSamplesSql, [days])
         ]);
 
         // Compute rates
@@ -3499,7 +3530,8 @@ router.get('/api/admin/avatar-stats', authenticateToken, async (req, res) => {
             by_day: byDay.rows,
             by_page: byPage.rows,
             by_ua: byUa.rows,
-            no_url_reasons: noUrlReasons.rows
+            no_url_reasons: noUrlReasons.rows,
+            error_samples: errorSamples.rows
         };
         setCache(cacheKey, payload);
         res.json(payload);
