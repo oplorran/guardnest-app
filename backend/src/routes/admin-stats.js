@@ -3641,10 +3641,13 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             SELECT event, COUNT(DISTINCT visitor_id)::int AS unique_visitors
             FROM funnel_events
             WHERE event IN (
-                'page_view_landing','page_view_phone','phone_submitted',
+                'page_view_cadastro','email_captured',
+                'page_view_dashboard','gender_selected',
+                'page_view_phone','phone_submitted',
                 'page_view_quiz','quiz_started','quiz_completed',
-                'page_view_conversas','page_view_cta',
-                'email_captured','checkout_clicked','thankyou_view'
+                'page_view_conversas','page_view_chat',
+                'page_view_cta','checkout_clicked','thankyou_view',
+                'page_view_landing'
             )
             ${dateCond}
             ${langCond}
@@ -3671,21 +3674,31 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             approvedSales = 0;
         }
 
-        // 3) Sequencia canonica (label, key, count)
-        // top = max(landing, phone) pra capturar gente que pulou direto pro phone via Meta Ads
-        const top = Math.max(counts['page_view_landing'] || 0, counts['page_view_phone'] || 0);
+        // 3) Sequencia canonica (label, key, count) - reflete o fluxo REAL do funil:
+        //    cadastro -> dashboard -> phone -> quiz -> brute force -> conversas -> chat -> cta -> checkout -> compra
+        // top = entrada no funil. Hoje a entrada e o cadastro (index/login).
+        // Mantem fallback pra landing/phone caso algum trafego antigo ainda passe por la.
+        const top = Math.max(
+            counts['page_view_cadastro'] || 0,
+            counts['page_view_landing'] || 0,
+            counts['page_view_phone'] || 0
+        );
         const steps = [
-            { key: 'top',                 label: 'Entrada (Landing/Phone)',      count: top },
-            { key: 'page_view_phone',     label: 'Viu Phone (captura)',          count: counts['page_view_phone'] || 0 },
-            { key: 'phone_submitted',     label: 'Submeteu telefone',            count: counts['phone_submitted'] || 0 },
-            { key: 'page_view_quiz',      label: 'Abriu pagina do quiz',         count: counts['page_view_quiz'] || 0 },
-            { key: 'quiz_started',        label: 'Comecou quiz',                 count: counts['quiz_started'] || 0 },
-            { key: 'quiz_completed',      label: 'Completou quiz',               count: counts['quiz_completed'] || 0 },
-            { key: 'page_view_conversas', label: 'Viu conversas (preview)',      count: counts['page_view_conversas'] || 0 },
-            { key: 'page_view_cta',       label: 'Chegou no CTA (oferta)',       count: counts['page_view_cta'] || 0 },
-            { key: 'email_captured',      label: 'Capturou email',               count: counts['email_captured'] || 0 },
-            { key: 'checkout_clicked',    label: 'Clicou checkout',              count: counts['checkout_clicked'] || 0 },
-            { key: 'sales_approved',      label: 'Compra aprovada',              count: approvedSales }
+            { key: 'top',                  label: '1. Entrada no funil',                    count: top },
+            { key: 'page_view_cadastro',   label: '2. Visitou pagina de cadastro',          count: counts['page_view_cadastro'] || 0 },
+            { key: 'email_captured',       label: '3. Cadastrou conta (email capturado)',   count: counts['email_captured'] || 0 },
+            { key: 'page_view_dashboard',  label: '4. Abriu o dashboard',                   count: counts['page_view_dashboard'] || 0 },
+            { key: 'gender_selected',      label: '5. Escolheu genero alvo (modal)',        count: counts['gender_selected'] || 0 },
+            { key: 'page_view_phone',      label: '6. Abriu pagina do telefone',            count: counts['page_view_phone'] || 0 },
+            { key: 'phone_submitted',      label: '7. Submeteu numero alvo',                count: counts['phone_submitted'] || 0 },
+            { key: 'page_view_quiz',       label: '8. Abriu o quiz',                        count: counts['page_view_quiz'] || 0 },
+            { key: 'quiz_started',         label: '9. Comecou o quiz',                      count: counts['quiz_started'] || 0 },
+            { key: 'quiz_completed',       label: '10. Completou o quiz',                   count: counts['quiz_completed'] || 0 },
+            { key: 'page_view_conversas',  label: '11. Viu as conversas (preview)',         count: counts['page_view_conversas'] || 0 },
+            { key: 'page_view_chat',       label: '12. Abriu uma conversa (chat)',          count: counts['page_view_chat'] || 0 },
+            { key: 'page_view_cta',        label: '13. Chegou na CTA (oferta)',             count: counts['page_view_cta'] || 0 },
+            { key: 'checkout_clicked',     label: '14. Clicou no checkout',                 count: counts['checkout_clicked'] || 0 },
+            { key: 'sales_approved',       label: '15. Compra aprovada',                    count: approvedSales }
         ];
 
         // 4) Calcula % do step anterior (conv) e % do topo (retencao acumulada) e drop
@@ -3716,17 +3729,20 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
         let diagnosis = null;
         if (biggest.fromKey) {
             const tips = {
-                'page_view_landing->page_view_phone': 'Encurte a landing e adicione CTA direto pro phone.',
+                'top->page_view_cadastro': 'Confira UTMs/landing: trafego pode estar caindo em paginas que nao tem tracker.',
+                'page_view_cadastro->email_captured': 'Reduza atrito no cadastro: campos obrigatorios menores, social login, ou one-tap.',
+                'email_captured->page_view_dashboard': 'Trafego nao chega no dashboard apos cadastrar. Cheque redirect/bug pos-signup.',
+                'page_view_dashboard->gender_selected': 'Modal de genero esta escondido (so abre com clique). Auto-abrir o modal apos 2-3s.',
+                'gender_selected->page_view_phone': 'Cheque redirect pos-modal: phone.html?gender=X. Pode ter quebra de UTM.',
                 'page_view_phone->phone_submitted': 'Reduza atrito no input (validacao mais leve, autofocus, mascara por pais).',
-                'phone_submitted->page_view_quiz': 'Reduza espera no screen2 (Confirmation) ou auto-redireciona pro quiz apos N segundos.',
+                'phone_submitted->page_view_quiz': 'Reduza espera no screen2 (profile preview) ou auto-redireciona pro quiz apos N segundos.',
                 'page_view_quiz->quiz_started': 'Auto-start quiz apos 5s ociosos ou pulse no botao "Begin Verification".',
-                'phone_submitted->quiz_started': 'Auto-redireciona pro quiz apos checagem (sem clique manual).',
                 'quiz_started->quiz_completed': 'Reduza numero de perguntas ou adicione barra de progresso narrativa.',
-                'quiz_completed->page_view_conversas': 'Auto-skip pra conversas sem tela intermediaria.',
-                'page_view_conversas->page_view_cta': 'Adicione CTA inline no preview pra encurtar caminho.',
-                'page_view_cta->email_captured': 'Reduza atrito do email (usar apenas no checkout) ou inline com pix oferta.',
+                'quiz_completed->page_view_conversas': 'Apos quiz volta pra phone.html?resume=true (brute force). Verifique se animacao termina e redireciona pra conversas.',
+                'page_view_conversas->page_view_chat': 'Conversas precisa convidar o usuario a abrir uma mensagem (preview borrado, ALERT vermelho).',
+                'page_view_chat->page_view_cta': 'Chat precisa ter CTA forte no fim ("Ver tudo agora").',
+                'page_view_conversas->page_view_cta': 'Atalho do conversas pra CTA pode estar muito visivel; segure mais o usuario no chat.',
                 'page_view_cta->checkout_clicked': 'Teste preco local, scarcity (X pessoas viram agora), garantia visivel.',
-                'email_captured->checkout_clicked': 'Mostre selo de seguranca + garantia ao lado do botao.',
                 'checkout_clicked->sales_approved': 'Auditar PerfectPay: taxa de boleto/cartao recusado, paises bloqueados, etc.'
             };
             const k = `${biggest.fromKey}->${biggest.toKey}`;

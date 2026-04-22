@@ -100,6 +100,8 @@ const FunnelTracker = {
     events: {
         // Page views
         PAGE_VIEW_LANDING: 'page_view_landing',
+        PAGE_VIEW_CADASTRO: 'page_view_cadastro',
+        PAGE_VIEW_DASHBOARD: 'page_view_dashboard',
         PAGE_VIEW_PHONE: 'page_view_phone',
         PAGE_VIEW_CONVERSAS: 'page_view_conversas',
         PAGE_VIEW_CHAT: 'page_view_chat',
@@ -127,6 +129,9 @@ const FunnelTracker = {
         const page = window.location.pathname.split('/').pop() || 'index';
         
         const pageEvents = {
+            'index.html': this.events.PAGE_VIEW_CADASTRO,
+            'login.html': this.events.PAGE_VIEW_CADASTRO,
+            'dashboard.html': this.events.PAGE_VIEW_DASHBOARD,
             'bridge.html': this.events.PAGE_VIEW_LANDING,
             'landing.html': this.events.PAGE_VIEW_LANDING,
             'phone.html': this.events.PAGE_VIEW_PHONE,
