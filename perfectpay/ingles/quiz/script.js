@@ -4,6 +4,7 @@
     var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../bridge.html' : 'bridge.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
     var TOTAL = 6;
+    var ACTIVE = TOTAL - 1; /* GENDER_Q1_REMOVED_V1 */
     var ANALYSIS_MS = 6000;
 
     var LOGS = [
@@ -129,17 +130,17 @@
 
     function bindAll() {
         document.getElementById('btnStart').addEventListener('click', function() {
-            var startScene = 1;
-            if (_fromPhone) {
-                var gp = new URLSearchParams(window.location.search).get('gender');
-                if (gp) {
-                    state.gender = gp;
-                    state.answers[1] = { value: gp, points: 0 };
-                    localStorage.setItem('targetGender', gp);
-                    startScene = 2;
-                }
+            /* GENDER_Q1_REMOVED_V1: gender já vem do modal de dashboard.html */
+            var gp = '';
+            try {
+                gp = new URLSearchParams(window.location.search).get('gender')
+                    || localStorage.getItem('targetGender') || '';
+            } catch(_){}
+            if (gp) {
+                state.gender = gp;
+                state.answers[1] = { value: gp, points: 0 };
             }
-            goToScene(startScene);
+            goToScene(2);
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackEvent('QuizStarted', { content_name: 'Quiz' });
             } else if (typeof fbq === 'function') {
@@ -162,11 +163,7 @@
 
         state.answers[q] = { value: v, points: p };
         state.score = Object.values(state.answers).reduce(function(s, a) { return s + a.points; }, 0);
-
-        if (q === 1) {
-            state.gender = v;
-            localStorage.setItem('targetGender', v);
-        }
+        /* GENDER_Q1_REMOVED_V1: Q1 desativada — não sobrescrever targetGender aqui */
 
         if (typeof FunnelTracker !== 'undefined') {
             FunnelTracker.track(FunnelTracker.events.QUIZ_QUESTION_ANSWERED, { question: q, value: v, points: p, score: state.score });
@@ -213,8 +210,8 @@
     function showProgress(q) {
         var bar = document.getElementById('topbar');
         bar.classList.add('visible');
-        document.getElementById('topbarFill').style.width = ((q / TOTAL) * 100) + '%';
-        document.getElementById('topbarLabel').textContent = q + ' of ' + TOTAL;
+        document.getElementById('topbarFill').style.width = (((q - 1) / ACTIVE) * 100) + '%';
+        document.getElementById('topbarLabel').textContent = (q - 1) + ' of ' + ACTIVE;
     }
 
     function hideProgress() {
@@ -279,7 +276,7 @@
     }
 
     function showResult() {
-        var maxScore = TOTAL * 15;
+        var maxScore = ACTIVE * 15;
         var rawPct = Math.round((state.score / maxScore) * 100);
         var displayPct = Math.max(65, Math.min(rawPct + 20, 97));
 

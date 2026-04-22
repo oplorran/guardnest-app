@@ -1,3 +1,4 @@
+<!-- GENDER_Q1_REMOVED_V1 -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -121,9 +122,9 @@ img,video,iframe{max-width:100%;height:auto;}
             </div>
         </section>
 
-        <section class="scene" data-scene="1">
+        <section class="scene" data-scene="1" style="display:none">
             <div class="scene-body">
-                <div class="scene-step">Étape 1 sur 6</div>
+                <div class="scene-step">Étape 1 sur 8</div>
                 <h2 class="scene-title">D'abord, dites-nous :</h2>
                 <p class="scene-desc">Cela change complètement l'analyse. Les hommes et les femmes trompent de <strong>manières très différentes</strong>.</p>
                 <div class="opts opts--gender">
@@ -140,7 +141,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q2: MOTIVATION ====== -->
         <section class="scene" data-scene="2">
             <div class="scene-body">
-                <div class="scene-step">Étape 2 sur 6</div>
+                <div class="scene-step">Étape 1 sur 7</div>
                 <h2 class="scene-title">Quelle est votre principale raison de vouloir accéder à cet <em>outil</em> ?</h2>
                 <p class="scene-desc">Nous devons comprendre votre situation. Une utilisation abusive peut entraîner de <strong>graves conséquences juridiques</strong>.</p>
                 <div class="opts">
@@ -172,7 +173,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q3: PRÉPARATION ÉMOTIONNELLE ====== -->
         <section class="scene" data-scene="3">
             <div class="scene-body">
-                <div class="scene-step">Étape 3 sur 6</div>
+                <div class="scene-step">Étape 2 sur 7</div>
                 <h2 class="scene-title">Cet outil révèle des <em>messages supprimés</em>, des conversations cachées et la localisation en temps réel. Êtes-vous prêt(e) ?</h2>
                 <p class="scene-desc">Beaucoup de personnes ne sont pas prêtes pour ce qu'elles découvrent. <strong>Nous devons nous en assurer.</strong></p>
                 <div class="opts">
@@ -204,7 +205,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q4: DURÉE DE SOUFFRANCE ====== -->
         <section class="scene" data-scene="4">
             <div class="scene-body">
-                <div class="scene-step">Étape 4 sur 6</div>
+                <div class="scene-step">Étape 3 sur 7</div>
                 <h2 class="scene-title">Depuis combien de temps cette situation affecte-t-elle votre <em>santé mentale</em> ?</h2>
                 <p class="scene-desc">La durée d'exposition au stress émotionnel est un <strong>facteur critique</strong> dans notre évaluation.</p>
                 <div class="opts">
@@ -236,7 +237,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q5: ENGAGEMENT DE CONFIDENTIALITÉ ====== -->
         <section class="scene" data-scene="5">
             <div class="scene-body">
-                <div class="scene-step">Étape 5 sur 6</div>
+                <div class="scene-step">Étape 4 sur 7</div>
                 <h2 class="scene-title">Vous engagez-vous à <em>ne jamais partager</em> cet outil ?</h2>
                 <p class="scene-desc">La fuite de cet outil met en danger toute l'opération. <strong>Nous prenons cela extrêmement au sérieux.</strong></p>
                 <div class="opts">
@@ -265,28 +266,92 @@ img,video,iframe{max-width:100%;height:auto;}
             </div>
         </section>
 
-        <!-- ====== Q6: ENGAGEMENT FINAL ====== -->
+        <!-- ====== Q6: TENTATIVES PRÉCÉDENTES ====== -->
         <section class="scene" data-scene="6">
+            <div class="scene-body">
+                <div class="scene-step">Étape 5 sur 7</div>
+                <h2 class="scene-title">Avez-vous déjà essayé d'autres méthodes pour <em>découvrir la vérité</em> ?</h2>
+                <p class="scene-desc">Les personnes ayant épuisé les autres options démontrent un <strong>besoin réel</strong> d'accès.</p>
+                <div class="opts">
+                    <button class="opt" data-q="6" data-v="a" data-p="15">
+                        <div class="opt-left"><span class="opt-emoji-sm">🔄</span><div>
+                            <span class="opt-main">« Oui — j'ai tout essayé. Rien n'a fonctionné. »</span>
+                            <span class="opt-sub">J'ai vérifié les messages, demandé directement, parlé à des amis. Je suis sans issue et c'est mon dernier recours.</span>
+                        </div></div>
+                        <span class="opt-tag opt-tag--green">Approuvé</span>
+                    </button>
+                    <button class="opt" data-q="6" data-v="b" data-p="10">
+                        <div class="opt-left"><span class="opt-emoji-sm">😔</span><div>
+                            <span class="opt-main">« J'y ai pensé, mais j'ai peur de la confrontation. »</span>
+                            <span class="opt-sub">Je sais que je dois agir, mais confronter directement pourrait tout empirer.</span>
+                        </div></div>
+                        <span class="opt-tag opt-tag--yellow">En Examen</span>
+                    </button>
+                    <button class="opt" data-q="6" data-v="c" data-p="0">
+                        <div class="opt-left"><span class="opt-emoji-sm">🆕</span><div>
+                            <span class="opt-main">« Non, c'est ma première tentative. »</span>
+                            <span class="opt-sub">Je n'ai pas encore exploré d'autres alternatives.</span>
+                        </div></div>
+                        <span class="opt-tag opt-tag--red">Justification Requise</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== Q7: UTILISATION RESPONSABLE ====== -->
+        <section class="scene" data-scene="7">
+            <div class="scene-body">
+                <div class="scene-step">Étape 6 sur 7</div>
+                <h2 class="scene-title">Si l'outil confirme vos soupçons, <em>que ferez-vous</em> ?</h2>
+                <p class="scene-desc">Nous évaluons si l'utilisateur aura une <strong>réaction responsable</strong> face aux informations obtenues.</p>
+                <div class="opts">
+                    <button class="opt" data-q="7" data-v="a" data-p="15">
+                        <div class="opt-left"><span class="opt-emoji-sm">🛡️</span><div>
+                            <span class="opt-main">« Prendre une décision calme et éclairée pour me protéger. »</span>
+                            <span class="opt-sub">J'utiliserai les informations de manière responsable pour me protéger, moi et ma famille.</span>
+                        </div></div>
+                        <span class="opt-tag opt-tag--green">Approuvé</span>
+                    </button>
+                    <button class="opt" data-q="7" data-v="b" data-p="10">
+                        <div class="opt-left"><span class="opt-emoji-sm">❓</span><div>
+                            <span class="opt-main">« Je ne sais pas encore, mais j'ai besoin de la vérité d'abord. »</span>
+                            <span class="opt-sub">Je veux comprendre la situation réelle avant de décider quoi que ce soit.</span>
+                        </div></div>
+                        <span class="opt-tag opt-tag--yellow">En Examen</span>
+                    </button>
+                    <button class="opt" data-q="7" data-v="c" data-p="0">
+                        <div class="opt-left"><span class="opt-emoji-sm">💢</span><div>
+                            <span class="opt-main">« Je confronterais probablement immédiatement. »</span>
+                            <span class="opt-sub">Je ne suis pas sûr(e) de pouvoir me contrôler face aux preuves.</span>
+                        </div></div>
+                        <span class="opt-tag opt-tag--red">Justification Requise</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== Q8: ENGAGEMENT FINAL ====== -->
+        <section class="scene" data-scene="8">
             <div class="scene-body">
                 <div class="scene-step">Dernière vérification</div>
                 <h2 class="scene-title">Comprenez-vous que cet accès est <em>limité, surveillé et irréversible</em> une fois activé ?</h2>
                 <p class="scene-desc">En continuant, vous acceptez l'<strong>entière responsabilité</strong> de l'utilisation des informations révélées.</p>
                 <div class="opts">
-                    <button class="opt" data-q="6" data-v="a" data-p="15">
+                    <button class="opt" data-q="8" data-v="a" data-p="15">
                         <div class="opt-left"><span class="opt-emoji-sm">✅</span><div>
                             <span class="opt-main">« Oui. J'accepte l'entière responsabilité et je suis prêt(e). »</span>
                             <span class="opt-sub">Je comprends les conditions et je suis préparé(e) à procéder à l'activation de l'accès.</span>
                         </div></div>
                         <span class="opt-tag opt-tag--green">Approuvé</span>
                     </button>
-                    <button class="opt" data-q="6" data-v="b" data-p="10">
+                    <button class="opt" data-q="8" data-v="b" data-p="10">
                         <div class="opt-left"><span class="opt-emoji-sm">⚖️</span><div>
                             <span class="opt-main">« Je comprends, mais j'ai encore un peu d'hésitation. »</span>
                             <span class="opt-sub">J'accepte les conditions, mais la décision n'est pas facile.</span>
                         </div></div>
                         <span class="opt-tag opt-tag--yellow">En Examen</span>
                     </button>
-                    <button class="opt" data-q="6" data-v="c" data-p="0">
+                    <button class="opt" data-q="8" data-v="c" data-p="0">
                         <div class="opt-left"><span class="opt-emoji-sm">⏸️</span><div>
                             <span class="opt-main">« J'ai besoin de plus de temps pour réfléchir. »</span>
                             <span class="opt-sub">Je ne me sens pas prêt(e) à prendre cette décision maintenant.</span>

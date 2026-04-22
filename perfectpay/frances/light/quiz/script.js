@@ -3,8 +3,9 @@
 
     var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../bridge.html' : 'bridge.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
-    var TOTAL = 6;
-    var ANALYSIS_MS = 6000;
+    var TOTAL = 8;
+    var ACTIVE = TOTAL - 1; /* GENDER_Q1_REMOVED_V1 */
+    var ANALYSIS_MS = 10000;
 
     var LOGS = [
         'Analyse des comportements numériques...',
@@ -19,13 +20,13 @@
     ];
 
     var SIGNAL_MAP = {
-
         2: { a: 'Motif légitime : soupçon fondé nécessitant une investigation', b: 'Doutes initiaux nécessitant un éclaircissement' },
         3: { a: 'Préparation émotionnelle confirmée pour recevoir des informations sensibles', b: 'Préparation partielle — suivi recommandé' },
         4: { a: 'Exposition prolongée au stress émotionnel — cas prioritaire', b: 'Impact récent mais croissant sur la santé mentale' },
         5: { a: 'Engagement total de confidentialité et d\'utilisation responsable confirmé', b: 'Engagement partiel de confidentialité' },
-        6: { a: 'Acceptation complète des conditions et responsabilités', b: 'Acceptation avec réserves — profil prudent' }
-    
+        6: { a: 'Méthodes alternatives épuisées — nécessité prouvée', b: 'Hésitation à agir par peur de la confrontation' },
+        7: { a: 'Profil de réaction responsable et contrôlée', b: 'Intention de chercher la vérité avant d\'agir' },
+        8: { a: 'Acceptation complète des conditions et responsabilités', b: 'Acceptation avec réserves — profil prudent' }
     };
 
     var LEVELS = {
@@ -131,17 +132,17 @@
 
     function bindAll() {
         document.getElementById('btnStart').addEventListener('click', function() {
-            var startScene = 1;
-            if (_fromPhone) {
-                var gp = new URLSearchParams(window.location.search).get('gender');
-                if (gp) {
-                    state.gender = gp;
-                    state.answers[1] = { value: gp, points: 0 };
-                    localStorage.setItem('targetGender', gp);
-                    startScene = 2;
-                }
+            /* GENDER_Q1_REMOVED_V1: gender já vem do modal de dashboard.html */
+            var gp = '';
+            try {
+                gp = new URLSearchParams(window.location.search).get('gender')
+                    || localStorage.getItem('targetGender') || '';
+            } catch(_){}
+            if (gp) {
+                state.gender = gp;
+                state.answers[1] = { value: gp, points: 0 };
             }
-            goToScene(startScene);
+            goToScene(2);
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackEvent('QuizStarted', { content_name: 'Quiz' });
             } else if (typeof fbq === 'function') {
@@ -161,11 +162,7 @@
 
         state.answers[q] = { value: v, points: p };
         state.score = Object.values(state.answers).reduce(function(s, a) { return s + a.points; }, 0);
-
-        if (q === 1) {
-            state.gender = v;
-            localStorage.setItem('targetGender', v);
-        }
+        /* GENDER_Q1_REMOVED_V1: Q1 desativada — não sobrescrever targetGender aqui */
 
         (btn.closest('.opts') ? btn.closest('.opts').querySelectorAll('.opt') : document.querySelectorAll('.opt[data-q="' + q + '"]')).forEach(function(o) { o.classList.remove('selected'); });
         btn.classList.add('selected');
@@ -208,8 +205,8 @@
     function showProgress(q) {
         var bar = document.getElementById('topbar');
         bar.classList.add('visible');
-        document.getElementById('topbarFill').style.width = ((q / TOTAL) * 100) + '%';
-        document.getElementById('topbarLabel').textContent = q + ' sur ' + TOTAL;
+        document.getElementById('topbarFill').style.width = (((q - 1) / ACTIVE) * 100) + '%';
+        document.getElementById('topbarLabel').textContent = (q - 1) + ' sur ' + ACTIVE;
     }
 
     function hideProgress() {
@@ -272,7 +269,7 @@
     }
 
     function showResult() {
-        var maxScore = TOTAL * 15;
+        var maxScore = ACTIVE * 15;
         var rawPct = Math.round((state.score / maxScore) * 100);
         var displayPct = Math.max(65, Math.min(rawPct + 20, 97));
 
