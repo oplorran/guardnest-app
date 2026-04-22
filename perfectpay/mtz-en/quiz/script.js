@@ -64,6 +64,37 @@
         personalizeGreeting();
         typewriteHook();
         bindAll();
+        /* QUIZ_NUDGE_V1 — recover idle users on start scene */
+        try {
+            var __nudgeBtn = document.getElementById('btnStart');
+            if (!__nudgeBtn) return;
+            var __nudgeFired = false;
+            var __nudgeCancel = function() { __nudgeFired = true; };
+            __nudgeBtn.addEventListener('click', __nudgeCancel, { once: true });
+            setTimeout(function() {
+                if (__nudgeFired) return;
+                try {
+                    __nudgeBtn.style.transition = 'transform 0.35s cubic-bezier(.34,1.56,.64,1), box-shadow 0.35s ease';
+                    __nudgeBtn.style.boxShadow = '0 0 0 0 rgba(34,197,94,0.6)';
+                    __nudgeBtn.style.transform = 'scale(1.05)';
+                    setTimeout(function() {
+                        __nudgeBtn.style.transform = 'scale(1)';
+                        __nudgeBtn.style.boxShadow = '0 0 0 18px rgba(34,197,94,0)';
+                    }, 350);
+                    __nudgeBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } catch(_) {}
+                /* repeat pulse every 4s up to 3 times */
+                var __pulses = 0;
+                var __iv = setInterval(function() {
+                    if (__nudgeFired || __pulses >= 3) { clearInterval(__iv); return; }
+                    try {
+                        __nudgeBtn.style.transform = 'scale(1.05)';
+                        setTimeout(function() { __nudgeBtn.style.transform = 'scale(1)'; }, 300);
+                    } catch(_) {}
+                    __pulses++;
+                }, 4000);
+            }, 5000);
+        } catch(_) {}
     });
 
     function personalizeGreeting() {

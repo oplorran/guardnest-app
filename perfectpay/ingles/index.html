@@ -572,6 +572,13 @@ img,video,iframe{max-width:100%;height:auto;}
             localStorage.setItem('userName', name);
             localStorage.setItem('userEmail', email);
             localStorage.setItem('appPassword', password);
+            /* FUNNEL_EMAIL_CAPTURED_V1 */
+            try {
+                if (typeof FunnelTracker !== 'undefined' && FunnelTracker.events) {
+                    FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
+                }
+            } catch (e) {}
+
 
             var visitorId = localStorage.getItem('funnelVisitorId');
             if (!visitorId) {

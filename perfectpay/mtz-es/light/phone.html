@@ -2233,6 +2233,8 @@ body.theme-dark #vslContainer,
                 <img src="../imagens/default-avatar.png" alt="Perfil" class="profile-avatar" id="profileAvatar" loading="eager" decoding="async" referrerpolicy="no-referrer">
                 <div class="profile-name" id="profileName" style="display:none;"></div>
                 <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Business</span>
+                <!-- HIDDEN_PHOTO_BADGE_V1 -->
+                <div id="profileHiddenBadge" style="display:none;margin-top:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);color:#ef4444;font-size:11px;font-weight:700;padding:6px 12px;border-radius:14px;letter-spacing:.4px;"><span style="margin-right:6px;">&#128274;</span>PERFIL OCULTO <span style="font-weight:500;color:#fca5a5;">&middot; Mayor sospecha detectada</span></div>
                 <div class="profile-number" id="profileNumber">+52 (555) 123-4567</div>
                 <p id="profilePhotoHint" style="display:none;font-size:11px;color:#94a3b8;text-align:center;margin:8px 16px 0;line-height:1.35;max-width:280px;"></p>
                 <div class="profile-city" id="profileCity" style="display:none;"><svg viewBox="0 0 24 24" fill="#8696A0" width="14" height="14"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg><span id="profileCityText"></span></div>
@@ -2852,6 +2854,8 @@ body.theme-dark #vslContainer,
                 setTimeout(function() { if (!__settled) __setFallback("timeout"); }, 20000);
             } else {
                 var __nuReason = _avatarNoUrlReason();
+                /* HIDDEN_PHOTO_BADGE_V1 */
+                try { var __hb = document.getElementById("profileHiddenBadge"); if (__hb) __hb.style.display = "inline-block"; } catch(_){}
                 avatarEl.src = "../imagens/default-avatar.png";
                 avatarEl.classList.add("blurred");
                 _trackAvatarOutcome("no_url", Object.assign({ routedVia: 'no_photo_available' }, __nuReason));
