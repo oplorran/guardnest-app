@@ -8509,12 +8509,108 @@ Estou aqui para esclarecer tudo! 😊`
                 
                 // Load lead journey tracking
                 loadLeadJourney();
-                
+
+                // Drop-off End-to-End (V1) — sempre carrega quando entra na aba funil
+                try { loadDropoffV1(); } catch (_) {}
+
             } catch (error) {
                 console.error('Error loading funnel:', error);
             }
         }
-        
+
+        // ===== Drop-off End-to-End (V1) =====
+        async function loadDropoffV1() {
+            const tableEl = document.getElementById('dropoffTable');
+            const diagEl = document.getElementById('dropoffDiagnosis');
+            const footEl = document.getElementById('dropoffFooter');
+            if (!tableEl) return;
+            const lang = document.getElementById('dropoffLang')?.value || 'all';
+            const days = document.getElementById('dropoffDays')?.value || '7';
+            tableEl.innerHTML = '<div class="loading"><div class="spinner"></div>Carregando...</div>';
+            if (diagEl) diagEl.innerHTML = '';
+            try {
+                const res = await fetch(`${API_URL}/api/admin/funnel/dropoff?language=${encodeURIComponent(lang)}&days=${encodeURIComponent(days)}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                if (res.status === 401 || res.status === 403) { logout(); return; }
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'erro');
+
+                const steps = data.steps || [];
+                const top = data.top_visitors || 0;
+                const biggestKey = data.diagnosis?.biggest_dropoff?.toKey || null;
+
+                if (data.diagnosis && diagEl) {
+                    const d = data.diagnosis.biggest_dropoff;
+                    diagEl.innerHTML = `
+                        <div style="background: rgba(239, 68, 68, 0.08); border-left: 3px solid #ef4444; padding: 10px 14px; border-radius: 6px; font-size: 13px; line-height: 1.5;">
+                            <strong style="color:#ef4444;">⚠ Maior gargalo:</strong>
+                            <span><strong>${dropoffEscape(d.fromLabel)} → ${dropoffEscape(d.toLabel)}</strong></span>
+                            — perda de <strong>${d.dropPct}%</strong> (${(d.lostUsers||0).toLocaleString('pt-BR')} visitantes).
+                            <div style="margin-top: 4px; color: var(--text-muted);">💡 ${dropoffEscape(data.diagnosis.suggestion || '')}</div>
+                        </div>
+                    `;
+                }
+
+                let html = `
+                    <div style="overflow-x:auto;">
+                    <table class="data-table" style="font-size: 13px; min-width: 720px;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;">Etapa</th>
+                                <th style="text-align:right;">Visitantes</th>
+                                <th style="text-align:right;">% do anterior</th>
+                                <th style="text-align:right;">% do topo</th>
+                                <th style="text-align:right;">Drop-off</th>
+                                <th>Funnel bar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                for (const s of steps) {
+                    const isWorst = biggestKey && s.key === biggestKey;
+                    const dropColor = s.dropPct >= 50 ? '#ef4444' : (s.dropPct >= 30 ? '#f59e0b' : '#10b981');
+                    const barW = Math.max(2, Math.round(s.pctOfTop));
+                    html += `
+                        <tr style="${isWorst ? 'background: rgba(239,68,68,0.06);' : ''}">
+                            <td style="padding: 8px 10px;">
+                                ${isWorst ? '<span title="maior gargalo" style="color:#ef4444;">▶</span> ' : ''}${dropoffEscape(s.label)}
+                            </td>
+                            <td style="text-align:right; font-variant-numeric: tabular-nums;">${(s.count||0).toLocaleString('pt-BR')}</td>
+                            <td style="text-align:right; font-variant-numeric: tabular-nums; color: var(--text-muted);">${s.pctOfPrev}%</td>
+                            <td style="text-align:right; font-variant-numeric: tabular-nums;">${s.pctOfTop}%</td>
+                            <td style="text-align:right; font-variant-numeric: tabular-nums; color: ${dropColor}; font-weight: 600;">
+                                ${s.dropPct > 0 ? '-' + s.dropPct + '%' : '—'}
+                            </td>
+                            <td style="min-width: 200px;">
+                                <div style="background: rgba(255,255,255,0.04); border-radius: 4px; height: 10px; overflow: hidden;">
+                                    <div style="height: 100%; width: ${barW}%; background: linear-gradient(90deg,#3b82f6,#8b5cf6);"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }
+                html += '</tbody></table></div>';
+                tableEl.innerHTML = html;
+                if (footEl) footEl.textContent = `Top: ${top.toLocaleString('pt-BR')} visitantes · ${days}d · ${lang} · gerado em ${new Date(data.generatedAt).toLocaleString('pt-BR')}`;
+            } catch (err) {
+                console.error('Drop-off load error:', err);
+                tableEl.innerHTML = `<div style="color:#ef4444; padding: 12px;">Erro carregando drop-off: ${dropoffEscape(String(err.message || err))}</div>`;
+            }
+        }
+        function dropoffEscape(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            const l = document.getElementById('dropoffLang');
+            const d = document.getElementById('dropoffDays');
+            if (l && !l._wired) { l._wired = true; l.addEventListener('change', loadDropoffV1); }
+            if (d && !d._wired) { d._wired = true; d.addEventListener('change', loadDropoffV1); }
+        });
+        window.loadDropoffV1 = loadDropoffV1;
+
         function calculateFunnelMetrics(stats) {
             const statsMap = {};
             (stats || []).forEach(s => statsMap[s.event] = parseInt(s.unique_visitors));
