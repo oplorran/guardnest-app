@@ -3642,7 +3642,7 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             FROM funnel_events
             WHERE event IN (
                 'page_view_landing','page_view_phone','phone_submitted',
-                'quiz_started','quiz_completed',
+                'page_view_quiz','quiz_started','quiz_completed',
                 'page_view_conversas','page_view_cta',
                 'email_captured','checkout_clicked','thankyou_view'
             )
@@ -3678,6 +3678,7 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             { key: 'top',                 label: 'Entrada (Landing/Phone)',      count: top },
             { key: 'page_view_phone',     label: 'Viu Phone (captura)',          count: counts['page_view_phone'] || 0 },
             { key: 'phone_submitted',     label: 'Submeteu telefone',            count: counts['phone_submitted'] || 0 },
+            { key: 'page_view_quiz',      label: 'Abriu pagina do quiz',         count: counts['page_view_quiz'] || 0 },
             { key: 'quiz_started',        label: 'Comecou quiz',                 count: counts['quiz_started'] || 0 },
             { key: 'quiz_completed',      label: 'Completou quiz',               count: counts['quiz_completed'] || 0 },
             { key: 'page_view_conversas', label: 'Viu conversas (preview)',      count: counts['page_view_conversas'] || 0 },
@@ -3717,6 +3718,8 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             const tips = {
                 'page_view_landing->page_view_phone': 'Encurte a landing e adicione CTA direto pro phone.',
                 'page_view_phone->phone_submitted': 'Reduza atrito no input (validacao mais leve, autofocus, mascara por pais).',
+                'phone_submitted->page_view_quiz': 'Reduza espera no screen2 (Confirmation) ou auto-redireciona pro quiz apos N segundos.',
+                'page_view_quiz->quiz_started': 'Auto-start quiz apos 5s ociosos ou pulse no botao "Begin Verification".',
                 'phone_submitted->quiz_started': 'Auto-redireciona pro quiz apos checagem (sem clique manual).',
                 'quiz_started->quiz_completed': 'Reduza numero de perguntas ou adicione barra de progresso narrativa.',
                 'quiz_completed->page_view_conversas': 'Auto-skip pra conversas sem tela intermediaria.',
