@@ -3751,4 +3751,56 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
     }
 });
 
+// Reset (delete) funnel drop-off events. Util pra zerar o card "Drop-off End-to-End"
+// apos um deploy/correcao e acompanhar o funil daqui pra frente.
+// Body opcional: { before: ISO_DATE } - deleta apenas eventos antes da data.
+//                { language: 'en'|'es'|... } - escopo por idioma.
+// Sem body: deleta TODOS os eventos canonicos do drop-off.
+const FUNNEL_DROPOFF_EVENTS = [
+    'page_view_landing','page_view_phone','phone_submitted',
+    'page_view_quiz','quiz_started','quiz_completed',
+    'page_view_conversas','page_view_cta',
+    'email_captured','checkout_clicked','thankyou_view'
+];
+
+router.post('/api/admin/funnel/dropoff/reset', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { before, language } = req.body || {};
+        const params = [FUNNEL_DROPOFF_EVENTS];
+        const where = ['event = ANY($1::text[])'];
+
+        if (before) {
+            const d = new Date(before);
+            if (isNaN(d.getTime())) {
+                return res.status(400).json({ error: 'invalid before date' });
+            }
+            params.push(d.toISOString());
+            where.push(`created_at < $${params.length}`);
+        }
+        if (language && language !== 'all') {
+            params.push(language);
+            where.push(`(metadata->>'language' = $${params.length} OR metadata->>'lang' = $${params.length})`);
+        }
+
+        const sql = `DELETE FROM funnel_events WHERE ${where.join(' AND ')}`;
+        const result = await pool.query(sql, params);
+
+        // tambem invalida caches relacionados
+        try { invalidateCache('avatar-stats-'); } catch(_) {}
+
+        res.json({
+            ok: true,
+            deleted: result.rowCount || 0,
+            events: FUNNEL_DROPOFF_EVENTS,
+            scope: {
+                before: before || null,
+                language: language || 'all'
+            }
+        });
+    } catch (error) {
+        console.error('funnel/dropoff reset error:', error.message);
+        res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
 module.exports = router;

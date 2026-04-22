@@ -2010,6 +2010,7 @@
                                     <option value="30">Últimos 30 dias</option>
                                 </select>
                                 <button class="btn-secondary" onclick="loadDropoffV1()" style="padding: 6px 12px; font-size: 12px;">🔄 Atualizar</button>
+                                <button onclick="resetDropoffV1()" class="btn-secondary" style="padding: 6px 12px; font-size: 12px; border-color: #ef4444; color: #ef4444;" title="Apaga TODOS os eventos do drop-off — usa pra zerar a contagem apos um deploy">🗑️ Resetar</button>
                             </div>
                         </div>
                         <div id="dropoffDiagnosis" style="margin-bottom: 12px;"></div>
@@ -8610,6 +8611,41 @@ Estou aqui para esclarecer tudo! 😊`
             if (d && !d._wired) { d._wired = true; d.addEventListener('change', loadDropoffV1); }
         });
         window.loadDropoffV1 = loadDropoffV1;
+
+        async function resetDropoffV1() {
+            const lang = document.getElementById('dropoffLang')?.value || 'all';
+            const langLabel = (lang === 'all') ? 'TODOS os idiomas' : ('idioma: ' + lang);
+            const ok = confirm(
+                '⚠️ Vai apagar TODOS os eventos do drop-off (' + langLabel + ').\n\n' +
+                'Inclui: page_view_landing, page_view_phone, phone_submitted,\n' +
+                'page_view_quiz, quiz_started, quiz_completed,\n' +
+                'page_view_conversas, page_view_cta, email_captured,\n' +
+                'checkout_clicked, thankyou_view.\n\n' +
+                'Isso reseta o card "Drop-off End-to-End" pra zero.\n' +
+                'Nao afeta vendas (transactions) nem outros paineis.\n\nContinuar?'
+            );
+            if (!ok) return;
+            try {
+                const url = `${API_URL}/api/admin/funnel/dropoff/reset`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ language: lang })
+                });
+                if (res.status === 401 || res.status === 403) { logout(); return; }
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'erro');
+                alert('✅ ' + (data.deleted || 0).toLocaleString('pt-BR') + ' eventos apagados.\n\nO card vai recarregar agora.');
+                loadDropoffV1();
+            } catch (err) {
+                console.error('Drop-off reset error:', err);
+                alert('❌ Erro ao resetar: ' + (err.message || err));
+            }
+        }
+        window.resetDropoffV1 = resetDropoffV1;
 
         function calculateFunnelMetrics(stats) {
             const statsMap = {};
