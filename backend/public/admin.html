@@ -1986,6 +1986,37 @@
                         <div id="funnelSteps"><div class="loading"><div class="spinner"></div>Carregando...</div></div>
                     </div>
 
+                    <!-- Drop-off End-to-End (V1) -->
+                    <div class="funnel-card" style="margin-bottom: 24px;" id="dropoffCardV1">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+                            <div>
+                                <h3 style="margin: 0;">🩺 Drop-off End-to-End</h3>
+                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Sequência canônica · % conversão entre etapas · maior gargalo destacado</div>
+                            </div>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <select id="dropoffLang" class="funnel-selector" style="min-width: 140px;">
+                                    <option value="all" selected>🌍 Todos funis</option>
+                                    <option value="en">🇺🇸 Inglês</option>
+                                    <option value="es">🇪🇸 Espanhol</option>
+                                    <option value="pt">🇧🇷 Português</option>
+                                    <option value="fr">🇫🇷 Francês</option>
+                                    <option value="mtz-en">MTZ-EN</option>
+                                    <option value="mtz-es">MTZ-ES</option>
+                                </select>
+                                <select id="dropoffDays" class="funnel-selector" style="min-width: 140px;">
+                                    <option value="1">Últimas 24h</option>
+                                    <option value="7" selected>Últimos 7 dias</option>
+                                    <option value="14">Últimos 14 dias</option>
+                                    <option value="30">Últimos 30 dias</option>
+                                </select>
+                                <button class="btn-secondary" onclick="loadDropoffV1()" style="padding: 6px 12px; font-size: 12px;">🔄 Atualizar</button>
+                            </div>
+                        </div>
+                        <div id="dropoffDiagnosis" style="margin-bottom: 12px;"></div>
+                        <div id="dropoffTable"><div class="loading"><div class="spinner"></div>Carregando...</div></div>
+                        <div id="dropoffFooter" style="margin-top: 8px; font-size: 11px; color: var(--text-muted); text-align: right;"></div>
+                    </div>
+
                     <!-- Avatar Delivery (foto WhatsApp em phone.html) -->
                     <div class="funnel-card" style="margin-bottom: 24px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">

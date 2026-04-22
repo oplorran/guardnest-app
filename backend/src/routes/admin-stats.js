@@ -3600,4 +3600,152 @@ router.post('/api/admin/avatar-stats/reset', authenticateToken, requireAdmin, as
     }
 });
 
+// ==================== FUNNEL DROP-OFF (real, end-to-end) ====================
+// GET /api/admin/funnel/dropoff?language=en|es|pt|fr|mtz-en|mtz-es|all&days=7
+// Retorna a sequencia canonica do funil + drop-off entre cada etapa,
+// cruzando funnel_events (visitantes unicos) com transactions (compras aprovadas).
+router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
+    try {
+        const language = String(req.query.language || 'all').toLowerCase();
+        const days = Math.max(1, Math.min(parseInt(req.query.days || '7', 10) || 7, 90));
+
+        // Mapeia language -> filtro SQL para metadata->>'funnelLanguage'
+        // Aceita 'mtz-en' e 'mtz-es' como dialetos rastreados em metadata.funnelSource
+        let langCond = '';
+        let txLangCond = '';
+        const langParam = [];
+        if (language === 'en') {
+            langCond = ` AND COALESCE(metadata->>'funnelLanguage','en') = 'en' `;
+            txLangCond = ` AND (funnel_language = 'en' OR funnel_language IS NULL) `;
+        } else if (language === 'es') {
+            langCond = ` AND metadata->>'funnelLanguage' = 'es' `;
+            txLangCond = ` AND funnel_language = 'es' `;
+        } else if (language === 'pt') {
+            langCond = ` AND metadata->>'funnelLanguage' = 'pt' `;
+            txLangCond = ` AND funnel_language = 'pt' `;
+        } else if (language === 'fr') {
+            langCond = ` AND metadata->>'funnelLanguage' = 'fr' `;
+            txLangCond = ` AND funnel_language = 'fr' `;
+        } else if (language === 'mtz-en') {
+            langCond = ` AND metadata->>'funnelLanguage' = 'en' AND metadata->>'funnelSource' = 'mtz' `;
+            txLangCond = ` AND funnel_language = 'en' AND funnel_source = 'mtz' `;
+        } else if (language === 'mtz-es') {
+            langCond = ` AND metadata->>'funnelLanguage' = 'es' AND metadata->>'funnelSource' = 'mtz' `;
+            txLangCond = ` AND funnel_language = 'es' AND funnel_source = 'mtz' `;
+        }
+
+        const dateCond = ` AND created_at >= NOW() - INTERVAL '${days} days' `;
+
+        // 1) Visitantes unicos por evento canonico
+        const eventsSql = `
+            SELECT event, COUNT(DISTINCT visitor_id)::int AS unique_visitors
+            FROM funnel_events
+            WHERE event IN (
+                'page_view_landing','page_view_phone','phone_submitted',
+                'quiz_started','quiz_completed',
+                'page_view_conversas','page_view_cta',
+                'email_captured','checkout_clicked','thankyou_view'
+            )
+            ${dateCond}
+            ${langCond}
+            GROUP BY event
+        `;
+        const evtRes = await pool.query(eventsSql);
+        const counts = {};
+        for (const r of evtRes.rows) counts[r.event] = parseInt(r.unique_visitors, 10) || 0;
+
+        // 2) Vendas aprovadas (cruzando com transactions, mais confiavel que thankyou_view)
+        const salesSql = `
+            SELECT COUNT(DISTINCT email)::int AS sales
+            FROM transactions
+            WHERE status = 'approved'
+              AND created_at >= NOW() - INTERVAL '${days} days'
+              ${txLangCond}
+        `;
+        let approvedSales = 0;
+        try {
+            const salesRes = await pool.query(salesSql);
+            approvedSales = parseInt(salesRes.rows[0]?.sales || 0, 10);
+        } catch (e) {
+            // tabela pode nao existir em ambientes novos
+            approvedSales = 0;
+        }
+
+        // 3) Sequencia canonica (label, key, count)
+        // top = max(landing, phone) pra capturar gente que pulou direto pro phone via Meta Ads
+        const top = Math.max(counts['page_view_landing'] || 0, counts['page_view_phone'] || 0);
+        const steps = [
+            { key: 'top',                 label: 'Entrada (Landing/Phone)',      count: top },
+            { key: 'page_view_phone',     label: 'Viu Phone (captura)',          count: counts['page_view_phone'] || 0 },
+            { key: 'phone_submitted',     label: 'Submeteu telefone',            count: counts['phone_submitted'] || 0 },
+            { key: 'quiz_started',        label: 'Comecou quiz',                 count: counts['quiz_started'] || 0 },
+            { key: 'quiz_completed',      label: 'Completou quiz',               count: counts['quiz_completed'] || 0 },
+            { key: 'page_view_conversas', label: 'Viu conversas (preview)',      count: counts['page_view_conversas'] || 0 },
+            { key: 'page_view_cta',       label: 'Chegou no CTA (oferta)',       count: counts['page_view_cta'] || 0 },
+            { key: 'email_captured',      label: 'Capturou email',               count: counts['email_captured'] || 0 },
+            { key: 'checkout_clicked',    label: 'Clicou checkout',              count: counts['checkout_clicked'] || 0 },
+            { key: 'sales_approved',      label: 'Compra aprovada',              count: approvedSales }
+        ];
+
+        // 4) Calcula % do step anterior (conv) e % do topo (retencao acumulada) e drop
+        let biggest = { fromKey: null, fromLabel: null, toKey: null, toLabel: null, dropPct: 0, lostUsers: 0 };
+        for (let i = 0; i < steps.length; i++) {
+            const s = steps[i];
+            const prev = i === 0 ? null : steps[i - 1];
+            s.pctOfTop = top > 0 ? +(100 * s.count / top).toFixed(2) : 0;
+            if (prev) {
+                s.pctOfPrev = prev.count > 0 ? +(100 * s.count / prev.count).toFixed(2) : 0;
+                s.dropPct = prev.count > 0 ? +(100 * (1 - s.count / prev.count)).toFixed(2) : 0;
+                s.lostUsers = Math.max(0, prev.count - s.count);
+                if (prev.count >= 20 && s.dropPct > biggest.dropPct) {
+                    biggest = {
+                        fromKey: prev.key, fromLabel: prev.label,
+                        toKey: s.key,       toLabel: s.label,
+                        dropPct: s.dropPct, lostUsers: s.lostUsers
+                    };
+                }
+            } else {
+                s.pctOfPrev = 100;
+                s.dropPct = 0;
+                s.lostUsers = 0;
+            }
+        }
+
+        // 5) Diagnostico textual automatico
+        let diagnosis = null;
+        if (biggest.fromKey) {
+            const tips = {
+                'page_view_landing->page_view_phone': 'Encurte a landing e adicione CTA direto pro phone.',
+                'page_view_phone->phone_submitted': 'Reduza atrito no input (validacao mais leve, autofocus, mascara por pais).',
+                'phone_submitted->quiz_started': 'Auto-redireciona pro quiz apos checagem (sem clique manual).',
+                'quiz_started->quiz_completed': 'Reduza numero de perguntas ou adicione barra de progresso narrativa.',
+                'quiz_completed->page_view_conversas': 'Auto-skip pra conversas sem tela intermediaria.',
+                'page_view_conversas->page_view_cta': 'Adicione CTA inline no preview pra encurtar caminho.',
+                'page_view_cta->email_captured': 'Reduza atrito do email (usar apenas no checkout) ou inline com pix oferta.',
+                'page_view_cta->checkout_clicked': 'Teste preco local, scarcity (X pessoas viram agora), garantia visivel.',
+                'email_captured->checkout_clicked': 'Mostre selo de seguranca + garantia ao lado do botao.',
+                'checkout_clicked->sales_approved': 'Auditar PerfectPay: taxa de boleto/cartao recusado, paises bloqueados, etc.'
+            };
+            const k = `${biggest.fromKey}->${biggest.toKey}`;
+            diagnosis = {
+                biggest_dropoff: biggest,
+                suggestion: tips[k] || 'Investigue logs/telemetria desta etapa.'
+            };
+        }
+
+        res.json({
+            ok: true,
+            language,
+            days,
+            generatedAt: new Date().toISOString(),
+            top_visitors: top,
+            steps,
+            diagnosis
+        });
+    } catch (error) {
+        console.error('funnel/dropoff error:', error.message);
+        res.status(500).json({ ok: false, error: error.message });
+    }
+});
+
 module.exports = router;

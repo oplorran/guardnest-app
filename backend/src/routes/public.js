@@ -3,7 +3,7 @@ const util = require('util');
 const router = express.Router();
 const pool = require('../database');
 const { authenticateToken, requireAdmin, leadLimiter, apiLimiter, invalidateCache } = require('../middleware');
-const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp } = require('../services/facebook-capi');
+const { sendToFacebookCAPI, hashData, sendMissingCAPIPurchases, backfillTransactionFbcFbp, enrichUserDataFromLead } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations } = require('../services/geolocation');
 const { zapiProfilePicture } = require('../services/zapi');
@@ -1131,7 +1131,7 @@ const capiHandler = async (req, res) => {
         }
 
         // Build user data (including geo data for better match quality)
-        const userData = {
+        let userData = {
             email,
             phone,
             firstName,
@@ -1139,6 +1139,7 @@ const capiHandler = async (req, res) => {
             country: resolvedCountry,
             city,
             state,
+            zip: req.body.zip || req.body.zipcode || req.body.postalCode || null,
             gender,
             dateOfBirth,       // For db (date of birth) matching
             externalId: externalIds.length > 0 ? externalIds : null,
@@ -1147,6 +1148,10 @@ const capiHandler = async (req, res) => {
             fbc,
             fbp
         };
+
+        // CAPI MATCH QUALITY V1: auto-enrich missing fields from leads/funnel_events
+        // Boosts EMQ for non-Purchase events (Lead, ViewContent, InitiateCheckout, etc.)
+        try { userData = await enrichUserDataFromLead(userData); } catch (_) {}
         
         // Build custom data
         const customData = {};

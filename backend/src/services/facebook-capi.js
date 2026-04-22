@@ -253,6 +253,14 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
         }
     }
 
+    // ZIP / Postal code (alphanumeric, lowercase, no spaces, hashed) — boosts match quality
+    if (userData.zip) {
+        const zpClean = String(userData.zip).toLowerCase().replace(/\s+/g, '');
+        if (zpClean) {
+            user_data.zp = [hashData(zpClean)];
+        }
+    }
+
     // External ID for cross-device tracking (hashed)
     // Supports array of multiple external_ids (visitor + email + tx_id) for max matching
     if (userData.externalId) {
@@ -819,6 +827,86 @@ async function backfillTransactionFbcFbp() {
     }
 }
 
+// ==================== ENRICHMENT: auto-fill user_data from leads/funnel_events ====================
+// Boosts CAPI match quality for non-Purchase events (Lead, ViewContent, InitiateCheckout, etc.).
+// Only fills fields that are missing/empty in the incoming userData.
+async function enrichUserDataFromLead(userData) {
+    if (!userData) return userData;
+    const ud = { ...userData };
+    try {
+        // Skip if already enriched (has core fields filled)
+        const hasCore = !!(ud.email && ud.firstName && ud.country && (ud.fbc || ud.fbp));
+        if (hasCore) return ud;
+
+        // Build lookup conditions in priority order: visitor_id > email > phone (last 7 digits)
+        const visitorId = Array.isArray(ud.externalId) ? ud.externalId[0] : ud.externalId;
+        const cleanPhone = ud.phone ? String(ud.phone).replace(/\D/g, '') : null;
+        const phoneTail = cleanPhone && cleanPhone.length >= 7 ? cleanPhone.slice(-7) : null;
+
+        let leadRow = null;
+
+        if (visitorId) {
+            const r = await pool.query(
+                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state, zip,
+                        target_gender, whatsapp, referrer
+                 FROM leads WHERE visitor_id = $1 ORDER BY created_at DESC LIMIT 1`,
+                [String(visitorId)]
+            );
+            if (r.rows.length > 0) leadRow = r.rows[0];
+        }
+        if (!leadRow && ud.email) {
+            const r = await pool.query(
+                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state, zip,
+                        target_gender, whatsapp, referrer
+                 FROM leads WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1`,
+                [ud.email]
+            );
+            if (r.rows.length > 0) leadRow = r.rows[0];
+        }
+        if (!leadRow && phoneTail) {
+            const r = await pool.query(
+                `SELECT email, name, ip_address, user_agent, fbc, fbp, country, country_code, city, state, zip,
+                        target_gender, whatsapp, referrer
+                 FROM leads WHERE REPLACE(REPLACE(REPLACE(whatsapp,'+',''),'-',''),' ','') LIKE $1
+                 ORDER BY created_at DESC LIMIT 1`,
+                [`%${phoneTail}%`]
+            );
+            if (r.rows.length > 0) leadRow = r.rows[0];
+        }
+
+        // If still nothing, try funnel_events (fbc/fbp/ip/ua via visitor_id)
+        if (!leadRow && visitorId) {
+            const r = await pool.query(
+                `SELECT fbc, fbp, ip_address, user_agent
+                 FROM funnel_events WHERE visitor_id = $1 AND (fbc IS NOT NULL OR fbp IS NOT NULL)
+                 ORDER BY created_at DESC LIMIT 1`,
+                [String(visitorId)]
+            );
+            if (r.rows.length > 0) leadRow = r.rows[0];
+        }
+
+        if (!leadRow) return ud;
+
+        // Fill only missing fields
+        if (!ud.email && leadRow.email) ud.email = leadRow.email;
+        if (!ud.firstName && leadRow.name) ud.firstName = leadRow.name;
+        if (!ud.phone && leadRow.whatsapp) ud.phone = leadRow.whatsapp;
+        if (!ud.fbc && leadRow.fbc) ud.fbc = leadRow.fbc;
+        if (!ud.fbp && leadRow.fbp) ud.fbp = leadRow.fbp;
+        if (!ud.ip && leadRow.ip_address) ud.ip = leadRow.ip_address;
+        if (!ud.userAgent && leadRow.user_agent) ud.userAgent = leadRow.user_agent;
+        if (!ud.country && (leadRow.country_code || leadRow.country)) ud.country = leadRow.country_code || leadRow.country;
+        if (!ud.city && leadRow.city) ud.city = leadRow.city;
+        if (!ud.state && leadRow.state) ud.state = leadRow.state;
+        if (!ud.zip && leadRow.zip) ud.zip = leadRow.zip;
+        if (!ud.gender && leadRow.target_gender) ud.gender = leadRow.target_gender;
+        if (!ud.referrer && leadRow.referrer) ud.referrer = leadRow.referrer;
+    } catch (e) {
+        // Non-blocking
+    }
+    return ud;
+}
+
 module.exports = {
     hashData,
     stripDiacritics,
@@ -829,5 +917,6 @@ module.exports = {
     getPixelsForLanguage,
     sendToFacebookCAPI,
     sendMissingCAPIPurchases,
-    backfillTransactionFbcFbp
+    backfillTransactionFbcFbp,
+    enrichUserDataFromLead
 };

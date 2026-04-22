@@ -63,6 +63,8 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS country_code VARCHAR(10);`);
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS city VARCHAR(100);`);
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS state VARCHAR(100);`);
+        // ZIP / postal code (CAPI match quality boost; populated from /api/geo when available)
+        await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS zip VARCHAR(20);`);
         
         // Add customer journey tracking columns
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS visitor_id VARCHAR(100);`);
