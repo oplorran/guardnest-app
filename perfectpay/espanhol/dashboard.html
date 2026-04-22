@@ -812,6 +812,9 @@ img,video,iframe{max-width:100%;height:auto;}
         })();
 
         function openWhatsApp() {
+            /* GENDER_PICKER_V1: open modal instead of going straight to phone.html.
+               Modal saves targetGender + redirects to phone.html?gender=X. */
+            if (typeof window.__wsGpOpen === 'function') { window.__wsGpOpen(); return; }
             window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('phone.html') : 'phone.html';
         }
 
@@ -837,5 +840,110 @@ img,video,iframe{max-width:100%;height:auto;}
     });
     </script>
     <script src="js/urgency-bar.js" defer></script>
+
+<!-- GENDER_PICKER_V1 - inserted by _scripts/inject_gender_modal_v1.py -->
+<style id="ws-gp-style">
+  #wsGpOverlay {
+    position: fixed; inset: 0; z-index: 999999;
+    background: rgba(0,0,0,0.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px; opacity: 0; transition: opacity 0.18s ease;
+  }
+  #wsGpOverlay.show { display: flex; opacity: 1; }
+  #wsGpCard {
+    background: linear-gradient(180deg, #1f2c33, #131c20); color: #fff;
+    width: 100%; max-width: 380px; border-radius: 18px; padding: 24px 22px 22px;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    transform: translateY(8px) scale(0.98); transition: transform 0.22s ease;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+  }
+  #wsGpOverlay.show #wsGpCard { transform: none; }
+  #wsGpTitle { font-size: 19px; font-weight: 800; margin: 0 0 6px; text-align: center; line-height: 1.25; }
+  #wsGpSub { font-size: 13px; color: rgba(255,255,255,0.6); margin: 0 0 18px; text-align: center; line-height: 1.4; }
+  .ws-gp-btn {
+    display: flex; align-items: center; gap: 14px; width: 100%;
+    padding: 14px 16px; margin-bottom: 10px;
+    background: rgba(31,44,51,0.6); border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 14px; cursor: pointer; transition: all 0.18s ease;
+    color: #fff; font-family: inherit; text-align: left;
+  }
+  .ws-gp-btn:last-child { margin-bottom: 0; }
+  .ws-gp-btn:hover, .ws-gp-btn:focus { background: rgba(0,168,132,0.12); border-color: rgba(0,168,132,0.4); outline: none; }
+  .ws-gp-btn .ws-gp-ico {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: linear-gradient(135deg, rgba(0,168,132,0.22), rgba(18,140,126,0.10));
+    display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;
+  }
+  .ws-gp-btn .ws-gp-text { flex: 1; min-width: 0; }
+  .ws-gp-btn .ws-gp-name { display: block; font-size: 15px; font-weight: 700; }
+  .ws-gp-btn .ws-gp-sub { display: block; font-size: 12px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+  .ws-gp-btn .ws-gp-arr { color: rgba(255,255,255,0.4); transition: transform 0.18s ease; flex-shrink: 0; }
+  .ws-gp-btn:hover .ws-gp-arr, .ws-gp-btn:focus .ws-gp-arr { transform: translateX(3px); color: #00a884; }
+  body.ws-gp-open { overflow: hidden; }
+</style>
+<div id="wsGpOverlay" role="dialog" aria-modal="true" aria-labelledby="wsGpTitle">
+  <div id="wsGpCard">
+    <h2 id="wsGpTitle">¿A quién quieres revisar?</h2>
+    <p id="wsGpSub">Mostraremos contactos sospechosos del sexo opuesto.</p>
+    <button type="button" class="ws-gp-btn" data-gender="male" aria-label="Revisar el WhatsApp de un hombre">
+      <span class="ws-gp-ico" aria-hidden="true">👨</span>
+      <span class="ws-gp-text">
+        <span class="ws-gp-name">Un Hombre</span>
+        <span class="ws-gp-sub">Esposo, novio, ex...</span>
+      </span>
+      <svg class="ws-gp-arr" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button type="button" class="ws-gp-btn" data-gender="female" aria-label="Revisar el WhatsApp de una mujer">
+      <span class="ws-gp-ico" aria-hidden="true">👩</span>
+      <span class="ws-gp-text">
+        <span class="ws-gp-name">Una Mujer</span>
+        <span class="ws-gp-sub">Esposa, novia, ex...</span>
+      </span>
+      <svg class="ws-gp-arr" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+</div>
+<script>
+/* GENDER_PICKER_V1 */
+(function() {
+  var ov = document.getElementById('wsGpOverlay');
+  if (!ov) return;
+  var picked = false;
+  function close() {
+    ov.classList.remove('show');
+    document.body.classList.remove('ws-gp-open');
+  }
+  window.__wsGpOpen = function() {
+    picked = false;
+    ov.classList.add('show');
+    document.body.classList.add('ws-gp-open');
+    var first = ov.querySelector('.ws-gp-btn');
+    if (first) { try { first.focus(); } catch(_){} }
+  };
+  ov.addEventListener('click', function(e) {
+    var btn = e.target.closest('.ws-gp-btn');
+    if (!btn) return;
+    if (picked) return;
+    picked = true;
+    var gender = btn.getAttribute('data-gender');
+    if (gender !== 'male' && gender !== 'female') return;
+    try { localStorage.setItem('targetGender', gender); } catch(_){}
+    try {
+      if (typeof FunnelTracker !== 'undefined' && FunnelTracker && FunnelTracker.events) {
+        FunnelTracker.track(FunnelTracker.events.GENDER_SELECTED || 'gender_selected', { gender: gender, source: 'dashboard_modal' });
+      }
+    } catch(_){}
+    var dest = 'phone.html?gender=' + gender;
+    try { if (typeof TrackingUtils !== 'undefined') dest = TrackingUtils.appendUTMs(dest); } catch(_){}
+    setTimeout(function() { window.location.href = dest; }, 80);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && ov.classList.contains('show')) close();
+  });
+})();
+</script>
+<!-- /GENDER_PICKER_V1 -->
+
 </body>
 </html>
