@@ -17,7 +17,7 @@
     var i18n = {
         pt: { expires: 'Acesso expira em', slots: 'vagas restantes', lost: 'Acesso expirado' },
         en: { expires: 'Access expires in', slots: 'slots remaining', lost: 'Access expired' },
-        es: { expires: 'Acceso expira en', slots: 'vacantes restantes', lost: 'Acceso expirado' },
+        es: { expires: 'Acceso expira en', slots: 'plazas restantes', lost: 'Acceso expirado' },
         fr: { expires: 'Accès expire dans', slots: 'places restantes', lost: 'Accès expiré' }
     };
     var t = i18n[lang] || i18n.en;
@@ -74,8 +74,17 @@
         if (mins < 5) timerEl.classList.add('ub-urgent');
         else timerEl.classList.remove('ub-urgent');
 
-        if (rem > 0) setTimeout(tick, 1000);
-        else timerEl.textContent = t.lost;
+        if (rem > 0) {
+            setTimeout(tick, 1000);
+        } else {
+            timerEl.textContent = '00:00';
+            var dot = bar.querySelector('.ub-dot');
+            if (dot) { dot.style.background = '#ef4444'; }
+            var label = bar.querySelector('.ub-label');
+            if (label) { label.style.color = '#ef4444'; label.textContent = t.lost; }
+            bar.style.background = 'linear-gradient(135deg,#1a0a0a 0%,#2a1010 100%)';
+            bar.style.borderBottom = '1px solid rgba(239,68,68,0.4)';
+        }
     }
     tick();
 })();

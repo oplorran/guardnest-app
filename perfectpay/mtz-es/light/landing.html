@@ -90,9 +90,10 @@
     <script src="../js/tracking-utils.js" defer></script>
     <script src="../js/funnel-tracking.js" defer></script>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
-        
         * {
             margin: 0;
             padding: 0;
@@ -515,17 +516,32 @@
 <body class="theme-light">
 
     <div class="container">
-        <!-- Headline -->
         <div class="headline">
-            <h1>Alguien está ocultando algo — y tú ya lo sientes. Descúbrelo <span>esta noche</span>.</h1>
-            <p>Descubre lo que están <strong>borrando</strong> antes de que sea tarde.</p>
+            <h1>Descubre lo que <span>realmente</span> está pasando</h1>
+            <p>Analiza mensajes, archivos y actividad oculta. <strong>Sin instalar nada en el otro teléfono.</strong></p>
         </div>
+
+        <div class="stats-badge">
+            <div class="dot"></div>
+            <span><strong id="usersOnline">2,847</strong> análisis activos ahora mismo</span>
+        </div>
+        <script>
+        (function(){
+            var base = 2400 + Math.floor(Math.random() * 800);
+            var el = document.getElementById('usersOnline');
+            if(el) el.textContent = base.toLocaleString('es-ES');
+            setInterval(function(){
+                base += Math.floor(Math.random()*7) - 3;
+                if(el) el.textContent = base.toLocaleString('es-ES');
+            }, 5000);
+        })();
+        </script>
 
         <div class="main-card">
             <div class="gender-section">
-                <div class="gender-label">Quiero espiar el WhatsApp de un...</div>
+                <div class="gender-label">Quiero revisar el WhatsApp de un...</div>
                 <div class="gender-buttons">
-                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Espiar el WhatsApp de un hombre">
+                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Revisar el WhatsApp de un hombre">
                         <div class="icon">👨</div>
                         <div class="text-container">
                             <span class="text">WhatsApp de Hombre</span>
@@ -533,7 +549,7 @@
                         </div>
                         <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
-                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Espiar el WhatsApp de una mujer">
+                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Revisar el WhatsApp de una mujer">
                         <div class="icon">👩</div>
                         <div class="text-container">
                             <span class="text">WhatsApp de Mujer</span>
@@ -550,8 +566,12 @@
                     <circle cx="11" cy="11" r="8"/>
                     <path d="M21 21l-4.35-4.35"/>
                 </svg>
-                Descubrir La Verdad Ahora
+                Ver Lo Que Fue Eliminado
             </button>
+
+            <div class="micro-testimonial">
+                <strong>"Descubrí todo en menos de 5 minutos."</strong> — María L., verificada ⭐⭐⭐⭐⭐
+            </div>
         </div>
 
         <div class="trust-badges">
@@ -644,5 +664,41 @@
         document.head.appendChild(style);
     </script>
     <script src="../js/urgency-bar.js" defer></script>
+    <script>
+(function() {
+    var sc = document.getElementById('scanCount');
+    if (sc) {
+        var base = 2400 + Math.floor(Math.random() * 800);
+        sc.textContent = base.toLocaleString();
+        setInterval(function() {
+            base += Math.floor(Math.random() * 2) + 1;
+            sc.textContent = base.toLocaleString();
+        }, 8000 + Math.floor(Math.random() * 7000));
+    }
+
+    var uc = document.querySelector('.users-counter strong');
+    if (uc) {
+        var uBase = 11000 + Math.floor(Math.random() * 3000);
+        uc.textContent = uBase.toLocaleString();
+    }
+
+    var testimonials = [
+        '"Encontré <strong>47 mensajes eliminados</strong> en menos de 2 minutos. Ahora sé la verdad." — María G.',
+        '"Había estado borrando conversaciones durante <strong>3 meses</strong>. Esta herramienta me mostró todo." — Jessica R.',
+        '"Era escéptica, pero realmente recuperó <strong>fotos eliminadas</strong> que nunca esperé ver." — Amanda K.',
+        '"En minutos encontré <strong>23 contactos ocultos</strong> y mensajes nocturnos." — Raquel T.'
+    ];
+    var mt = document.querySelector('.micro-testimonial');
+    if (mt) {
+        // Stable pick per session so reloads don't show conflicting numbers across the page.
+        var __idx = parseInt(sessionStorage.getItem('lp_t_idx'), 10);
+        if (isNaN(__idx) || __idx < 0 || __idx >= testimonials.length) {
+            __idx = Math.floor(Math.random() * testimonials.length);
+            try { sessionStorage.setItem('lp_t_idx', String(__idx)); } catch(e) {}
+        }
+        mt.innerHTML = testimonials[__idx];
+    }
+})();
+    </script>
 </body>
 </html>

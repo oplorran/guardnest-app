@@ -20,8 +20,8 @@
 
     --green: var(--brand-primary, #00A884);
     --green-dim: var(--brand-primary-strong, #008069);
-    --green-10: rgba(0, 168, 132, 0.10);
-    --green-20: rgba(0, 168, 132, 0.20);
+    --green-10: rgba(0, 168, 132, 0.08);
+    --green-20: rgba(0, 168, 132, 0.15);
 
     --red: #dc2626;
     --red-bg: rgba(220,38,38,0.06);

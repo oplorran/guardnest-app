@@ -29,6 +29,9 @@
     
     <!-- Shared CSS -->
     <link rel="stylesheet" href="css/global.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap">
     
     <!-- Shared Audio & Vibration Systems -->
     <script src="js/audio-vibration.js" defer></script>
@@ -95,7 +98,6 @@
     </script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap');
         
         * {
             margin: 0;
@@ -1813,7 +1815,7 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419201500">
     <script src="../shared/js/conv-time.js"></script>
 </head>
-<body class="theme-light">
+<body class="theme-dark">
     <!-- Status Bar -->
     <div class="status-bar">
         <span class="status-time" id="currentTime">16:52</span>
@@ -1870,7 +1872,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="11" cy="11" r="8"/>
                 <path d="M21 21l-4.35-4.35"/>
             </svg>
-            <span>Ask Meta AI or Search</span>
+            <span>Search</span>
         </div>
     </div>
 
@@ -1978,10 +1980,10 @@ img,video,iframe{max-width:100%;height:auto;}
             <button class="modal-btn" id="modalCTA" onclick="goToCTAPage()" style="animation:modalPulse 2s infinite;">
                 🔓 Unlock All Conversations
             </button>
+
             <button type="button" onclick="closeModal()" style="display:block;width:100%;background:none;border:none;color:#8e8e93;font-size:13px;font-weight:500;text-align:center;padding:12px 8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">
                 Continue preview
             </button>
-
         </div>
     </div>
 
@@ -2058,14 +2060,14 @@ img,video,iframe{max-width:100%;height:auto;}
             { name: 'Mom', avatar: 'imagens/spy-female-2.jpg', message: '✓✓ You: Love you m**!', time: '18:00', pinned: true, blur: 'full', tags: [] },
 
             // Suspicious unknown numbers
-            { name: fakePhone(47), avatar: 'imagens/spy-male-2.jpg', message: 'Delete this after reading, I don\'t want an***...', time: '01:22', unread: 13, blur: 'semi', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true, suspectGender: 'neutral' },
-            { name: fakePhone(83), avatar: 'imagens/spy-female-3.jpg', message: "Come over, they're not ho***...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true, suspectGender: 'neutral' },
+            { name: fakePhone(47), avatar: 'imagens/spy-male-2.jpg', message: 'Delete this after reading, I don\'t want an***...', time: '01:22', unread: 13, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'neutral' },
+            { name: fakePhone(83), avatar: 'imagens/spy-female-3.jpg', message: "Come over, they're not ho***...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'flagged', 'evidence'], deleted: true, suspectGender: 'neutral' },
 
             // Normal
             { name: 'Jam**', avatar: 'imagens/spy-male-1.jpg', message: '✓✓ You: Thanks m**!', time: '08:30', blur: 'full', tags: [], suspectGender: 'male' },
 
             // Suspicious - coworker
-            { name: 'Kev** (Work)', avatar: 'imagens/spy-male-5.jpg', message: '📷 Photo (view on**)', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true, suspectGender: 'male' },
+            { name: 'Kev** (Work)', avatar: 'imagens/spy-male-5.jpg', message: '📷 Photo (view on**)', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'evidence'], deleted: true, suspectGender: 'male' },
 
             // Normal
             { name: 'Emi**', avatar: 'imagens/spy-female-6.jpg', message: '✓✓ You: See you lat**!', time: '10:15', blur: 'full', tags: [] },
@@ -2074,14 +2076,14 @@ img,video,iframe{max-width:100%;height:auto;}
             { name: 'Weekend Plans 🎉', avatar: null, message: '✓✓ You: Good mor**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
 
             // Suspicious - intimate
-            { name: 'J', avatar: 'imagens/spy-female-4.jpg', message: 'I need to see you toni***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
-            { name: 'M', avatar: 'imagens/spy-male-6.jpg', message: 'Is our secr*** saf***...', time: '23:58', unread: 7, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
+            { name: 'J', avatar: 'imagens/spy-female-4.jpg', message: 'I need to see you toni***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['recovered', 'evidence'], deleted: true },
+            { name: 'M', avatar: 'imagens/spy-male-6.jpg', message: 'Is our secr*** saf***...', time: '23:58', unread: 7, blur: 'full', lateNight: true, tags: ['hidden', 'latenight', 'evidence'], deleted: true },
 
             // Normal
             { name: 'Mik*', avatar: 'imagens/spy-male-3.jpg', message: 'Game ton***?', time: '15:45', blur: 'full', unread: 2, tags: [] },
 
             // Suspicious
-            { name: 'Do Not Answer', avatar: 'imagens/spy-female-5.jpg', message: 'Why aren\'t you replyi*** me?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
+            { name: 'Do Not Answer', avatar: 'imagens/spy-female-5.jpg', message: 'Why aren\'t you replyi*** me?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['flagged', 'evidence'], deleted: true },
 
             // Normal
             { name: 'Jes**', avatar: 'imagens/spy-female-3.jpg', message: 'OMG you won\'t beli***...', time: '13:20', blur: 'full', unread: 5, tags: [] },
@@ -2090,26 +2092,26 @@ img,video,iframe{max-width:100%;height:auto;}
             { name: 'Work Team', avatar: null, message: '~ Mike: Meeting tom***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
 
             // Suspicious
-            { name: 'Blocked Contact', avatar: 'imagens/spy-male-4.jpg', message: 'I still thin* abo** us...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
+            { name: 'Blocked Contact', avatar: 'imagens/spy-male-4.jpg', message: 'I still thin* abo** us...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['recovered', 'suspicious', 'evidence'], deleted: true },
 
             // Normal
             { name: 'Dav** (Boss)', avatar: 'imagens/spy-male-2.jpg', message: 'Report due tom***', time: '17:00', blur: 'full', tags: [] },
 
             // Suspicious
-            { name: 'Sam**', avatar: 'imagens/spy-female-1.jpg', message: 'Left my earrin** at your pla***', time: '02:05', unread: 4, blur: 'full', lateNight: true, tags: ['deleted'], deleted: true },
+            { name: 'Sam**', avatar: 'imagens/spy-female-1.jpg', message: 'Left my earrin** at your pla***', time: '02:05', unread: 4, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
 
             // Group
             { name: 'Friends', avatar: null, message: '~ Sarah: This Sat*** at my pla**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
 
             // Suspicious
-            { name: 'Babe', avatar: 'imagens/spy-female-4.jpg', message: 'Same pla** as last ti**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
+            { name: 'Babe', avatar: 'imagens/spy-female-4.jpg', message: 'Same pla** as last ti**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['deleted', 'flagged'], deleted: true },
 
             // Normal
             { name: 'Clinic', avatar: 'imagens/spy-female-6.jpg', message: 'Appointment conf*** for...', time: 'Yesterday', blur: 'full', tags: [] },
             { name: 'Ale** (Gym)', avatar: 'imagens/spy-male-1.jpg', message: '🎤 Audio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious'] },
 
             // Suspicious
-            { name: 'L', avatar: 'imagens/spy-male-5.jpg', message: '📹 Video (view once)', time: '00:30', unread: 9, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
+            { name: 'L', avatar: 'imagens/spy-male-5.jpg', message: '📹 Video (view once)', time: '00:30', unread: 9, blur: 'full', lateNight: true, tags: ['recovered', 'evidence'], deleted: true },
 
             // Normal
             { name: 'Uber Eats', avatar: 'imagens/spy-male-6.jpg', message: 'Your order is on the w**!', time: '19:30', blur: 'full', tags: [] },
@@ -2118,7 +2120,7 @@ img,video,iframe{max-width:100%;height:auto;}
             { name: 'Work Project', avatar: null, message: '~ Boss: Deadline is tom***...', time: '14:22', blur: 'full', isGroup: true, unread: 23, tags: [] },
 
             // Suspicious
-            { name: '❤️', avatar: 'imagens/spy-female-5.jpg', message: "You're incredi*** when you...", time: '04:00', unread: 14, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
+            { name: '❤️', avatar: 'imagens/spy-female-5.jpg', message: "You're incredi*** when you...", time: '04:00', unread: 14, blur: 'full', lateNight: true, tags: ['hidden', 'evidence'], deleted: true },
 
             // Normal
             { name: 'Dad', avatar: 'imagens/spy-male-3.jpg', message: '✓✓ You: Thanks d**!', time: '17:30', blur: 'full', tags: [] },
@@ -2134,7 +2136,7 @@ img,video,iframe{max-width:100%;height:auto;}
             { name: 'Dentist', avatar: 'imagens/spy-female-3.jpg', message: 'Checkup schedu*** for...', time: '2 weeks ago', blur: 'full', tags: [] },
 
             // Suspicious
-            { name: 'C', avatar: 'imagens/spy-female-6.jpg', message: 'Nobody has to kn***...', time: '04:15', unread: 11, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
+            { name: 'C', avatar: 'imagens/spy-female-6.jpg', message: 'Nobody has to kn***...', time: '04:15', unread: 11, blur: 'full', lateNight: true, tags: ['flagged', 'evidence'], deleted: true },
 
             // Normal
             { name: 'Insurance', avatar: 'imagens/spy-male-5.jpg', message: 'Policy renewal rem***', time: '1 month ago', blur: 'full', tags: [] },
@@ -2250,7 +2252,7 @@ img,video,iframe{max-width:100%;height:auto;}
             div.innerHTML = `
                 <div class="wa-header">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff3b30"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-                    AUDIO INTERCEPTED - DELETED
+                    AUDIO RECOVERED - HIDDEN
                 </div>
                 <div class="wa-player">
                     <div class="wa-play-btn" id="audioPlayBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div>
@@ -2360,6 +2362,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
                 let tagsHtml = (conv.tags && conv.tags.length > 0) ? '<div class="conversation-tags">' + conv.tags.map(tag => 
                     tag === 'deleted' ? '<span class="tag deleted">DELETED</span>' : 
+                    tag === 'recovered' ? '<span class="tag deleted">RECOVERED</span>' : 
+                    tag === 'hidden' ? '<span class="tag suspicious">HIDDEN</span>' : 
+                    tag === 'flagged' ? '<span class="tag suspicious">FLAGGED</span>' : 
+                    tag === 'latenight' ? '<span class="tag suspicious">LATE NIGHT</span>' : 
                     tag === 'suspicious' ? '<span class="tag suspicious">SUSPICIOUS</span>' : 
                     tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCE</span>' : ''
                 ).join('') + '</div>' : '';
@@ -2475,25 +2481,26 @@ img,video,iframe{max-width:100%;height:auto;}
             window.location.href = url;
         }
 
-        // Timer countdown with localStorage persistence
-        var timerStorageKey = 'convTimerEnd';
-        var timeLeft = 599;
+        // Timer countdown synced with urgency-bar (accessExpiresAt)
+        var TIMER_DURATION = 900; // 15 min in seconds
+        var timerStorageKey = 'accessExpiresAt';
+        var timeLeft = TIMER_DURATION;
         (function initTimer() {
             var saved = localStorage.getItem(timerStorageKey);
             if (saved) {
                 var remaining = Math.floor((parseInt(saved) - Date.now()) / 1000);
-                if (remaining > 0 && remaining <= 599) {
+                if (remaining > 0 && remaining <= TIMER_DURATION) {
                     timeLeft = remaining;
                 } else {
-                    localStorage.setItem(timerStorageKey, Date.now() + 599000);
+                    localStorage.setItem(timerStorageKey, String(Date.now() + TIMER_DURATION * 1000));
                 }
             } else {
-                localStorage.setItem(timerStorageKey, Date.now() + 599000);
+                localStorage.setItem(timerStorageKey, String(Date.now() + TIMER_DURATION * 1000));
             }
         })();
         function updateTimerBar() {
             var bar = document.getElementById('timerProgressBar');
-            if (bar) bar.style.width = Math.max(0, (timeLeft / 599) * 100) + '%';
+            if (bar) bar.style.width = Math.max(0, (timeLeft / TIMER_DURATION) * 100) + '%';
         }
         function updateTimer() {
             var el = document.getElementById('timerDisplay');
@@ -2554,6 +2561,22 @@ img,video,iframe{max-width:100%;height:auto;}
             var exitShown = false;
             document.addEventListener('mouseleave', function(e) {
                 if (e.clientY < 5 && !exitShown) {
+                    exitShown = true;
+                    var overlay = document.getElementById('modalOverlay');
+                    var text = document.getElementById('modalText');
+                    var title = document.querySelector('.modal-title');
+                    if (overlay && text && title) {
+                        title.textContent = 'Wait! Don\'t Leave Yet!';
+                        text.innerHTML = 'You have <strong>' + conversations.filter(function(c){return c.deleted}).length + ' deleted conversations</strong> waiting to be unlocked. If you leave now, this data may be <strong>permanently erased</strong>.';
+                        overlay.classList.add('show');
+                        if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                    }
+                }
+            });
+            document.addEventListener('visibilitychange', function() {
+                var _isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile/i.test(navigator.userAgent||'');
+                if (_isMobile) return;
+                if (document.hidden && !exitShown) {
                     exitShown = true;
                     var overlay = document.getElementById('modalOverlay');
                     var text = document.getElementById('modalText');
@@ -2634,15 +2657,15 @@ img,video,iframe{max-width:100%;height:auto;}
                     </div>
                     <div class="conversation-content">
                         <div class="conversation-header">
-                            <span class="conversation-name blurred">🔴 LIVE: Sec*****</span>
+                            <span class="conversation-name blurred">🔴 NEW: Sec*****</span>
                             <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">now</span>
                         </div>
                         <div class="conversation-preview">
                             <span class="conversation-text" style="color:#e91e63;font-style:italic;">typing...</span>
                         </div>
                         <div class="conversation-tags">
-                            <span class="tag evidence">🔴 LIVE</span>
-                            <span class="tag deleted">INTERCEPTED</span>
+                            <span class="tag evidence">🔴 NEW ACTIVITY</span>
+                            <span class="tag deleted">RECOVERED</span>
                         </div>
                     </div>
                 `;

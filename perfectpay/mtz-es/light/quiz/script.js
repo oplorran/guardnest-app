@@ -3,9 +3,9 @@
 
     var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../bridge.html' : 'bridge.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
-    var TOTAL = 8;
+    var TOTAL = 6;
     var ACTIVE = TOTAL - 1; /* GENDER_Q1_REMOVED_V1 */
-    var ANALYSIS_MS = 10000;
+    var ANALYSIS_MS = 6000;
 
     var LOGS = [
         'Procesando patrones de comportamiento digital...',
@@ -24,9 +24,7 @@
         3: { a: 'Preparación emocional confirmada para recibir información sensible', b: 'Preparación parcial — requiere seguimiento' },
         4: { a: 'Exposición prolongada a estrés emocional — caso prioritario', b: 'Impacto reciente pero creciente en la salud mental' },
         5: { a: 'Compromiso total de confidencialidad y uso responsable confirmado', b: 'Compromiso parcial de confidencialidad' },
-        6: { a: 'Métodos alternativos agotados — necesidad comprobada', b: 'Hesitación para actuar por miedo a la confrontación' },
-        7: { a: 'Perfil de reacción responsable y controlada', b: 'Intención de buscar la verdad antes de actuar' },
-        8: { a: 'Aceptación completa de los términos y responsabilidades', b: 'Aceptación con reservas — perfil cauteloso' }
+        6: { a: 'Aceptación completa de los términos y responsabilidades', b: 'Aceptación con reservas — perfil cauteloso' }
     };
 
     var LEVELS = {
@@ -179,6 +177,9 @@
             } else if (typeof fbq === 'function') {
                 fbq('trackCustom', 'QuizStarted');
             }
+            if (typeof FunnelTracker !== 'undefined') {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_STARTED, { from_phone: _fromPhone });
+            }
         });
 
         document.querySelectorAll('.opt[data-q]').forEach(function(btn) {
@@ -194,6 +195,10 @@
         state.answers[q] = { value: v, points: p };
         state.score = Object.values(state.answers).reduce(function(s, a) { return s + a.points; }, 0);
         /* GENDER_Q1_REMOVED_V1: Q1 desativada — não sobrescrever targetGender aqui */
+
+        if (typeof FunnelTracker !== 'undefined') {
+            FunnelTracker.track(FunnelTracker.events.QUIZ_QUESTION_ANSWERED, { question: q, value: v, points: p, score: state.score });
+        }
 
         (btn.closest('.opts') ? btn.closest('.opts').querySelectorAll('.opt') : document.querySelectorAll('.opt[data-q="' + q + '"]')).forEach(function(o) { o.classList.remove('selected'); });
         btn.classList.add('selected');
@@ -396,6 +401,14 @@
         } else if (typeof fbq === 'function') {
             fbq('trackCustom', 'QuizCompleted', quizData);
         }
+        if (typeof FunnelTracker !== 'undefined') {
+            FunnelTracker.track(FunnelTracker.events.QUIZ_COMPLETED, quizData);
+            var fireCtaTrack = function(label) {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_CTA_CLICKED, { cta: label, score: displayPct });
+            };
+            if (ctaF) ctaF.addEventListener('click', function(){ fireCtaTrack('primary'); }, { once: true });
+            if (ctaS) ctaS.addEventListener('click', function(){ fireCtaTrack('secondary'); }, { once: true });
+        }
     }
 
     function startAccessCountdown() {
@@ -430,7 +443,15 @@
             if (mins < 5) timerEl.classList.add('urgent');
             else timerEl.classList.remove('urgent');
 
-            if (remaining > 0) setTimeout(tick, 1000);
+            if (remaining > 0) {
+                setTimeout(tick, 1000);
+            } else if (!document.getElementById('quizExpiredBanner')) {
+                var banner = document.createElement('div');
+                banner.id = 'quizExpiredBanner';
+                banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:linear-gradient(135deg,#ef4444,#dc2626);padding:12px 16px;text-align:center;animation:ub-slide .4s ease;';
+                banner.innerHTML = '<p style="margin:0;color:#fff;font-size:13px;font-weight:600;">⚠️ Tu espacio de acceso está expirando — <a href="javascript:void(0)" onclick="var c=document.querySelector(\'.cta-final,#ctaFinal,.cta-primary,.cta-button,[data-cta]\');if(c)c.click();" style="color:#fff;text-decoration:underline;font-weight:700;">Asegúralo ahora</a></p>';
+                document.body.appendChild(banner);
+            }
         }
         tick();
     }

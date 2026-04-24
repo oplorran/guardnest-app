@@ -60,7 +60,7 @@ const FunnelTracker = {
             targetPhone,
             targetGender,
             funnelLanguage: 'en',
-            funnelSource: 'mtz',
+            funnelSource: 'main',
             fbc: fbIds.fbc,
             fbp: fbIds.fbp,
             metadata: {
@@ -101,12 +101,17 @@ const FunnelTracker = {
         PAGE_VIEW_CONVERSAS: 'page_view_conversas',
         PAGE_VIEW_CHAT: 'page_view_chat',
         PAGE_VIEW_CTA: 'page_view_cta',
+        PAGE_VIEW_QUIZ: 'page_view_quiz',
         
         // Actions
         GENDER_SELECTED: 'gender_selected',
         PHONE_SUBMITTED: 'phone_submitted',
         EMAIL_CAPTURED: 'email_captured',
         CHECKOUT_CLICKED: 'checkout_clicked',
+        QUIZ_STARTED: 'quiz_started',
+        QUIZ_QUESTION_ANSWERED: 'quiz_question_answered',
+        QUIZ_COMPLETED: 'quiz_completed',
+        QUIZ_CTA_CLICKED: 'quiz_cta_clicked',
         
         // Engagement
         SCROLL_50: 'scroll_50_percent',
@@ -121,7 +126,14 @@ const FunnelTracker = {
     
     // Auto-track page view based on current page
     autoTrackPageView: function() {
-        const page = window.location.pathname.split('/').pop() || 'index';
+        const path = window.location.pathname;
+        const page = path.split('/').pop() || 'index';
+        
+        // Quiz folder gets a dedicated page-view event
+        if (path.indexOf('/quiz/') !== -1) {
+            this.track(this.events.PAGE_VIEW_QUIZ);
+            return;
+        }
         
         const pageEvents = {
             'index.html': this.events.PAGE_VIEW_CADASTRO,

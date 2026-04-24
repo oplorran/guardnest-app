@@ -29,6 +29,9 @@
     
     <!-- Shared CSS -->
     <link rel="stylesheet" href="css/global.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap">
     
     <!-- Shared Audio & Vibration Systems -->
     <script src="js/audio-vibration.js" defer></script>
@@ -95,7 +98,6 @@
     </script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap');
         
         * {
             margin: 0;
@@ -1753,7 +1755,7 @@ img,video,iframe{max-width:100%;height:auto;}
 <link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419201500">
     <script src="../shared/js/conv-time.js"></script>
 </head>
-<body class="theme-light">
+<body class="theme-dark">
     <!-- Status Bar -->
     <div class="status-bar">
         <span class="status-time" id="currentTime">16:52</span>
@@ -1810,7 +1812,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="11" cy="11" r="8"/>
                 <path d="M21 21l-4.35-4.35"/>
             </svg>
-            <span>Pregunta a Meta AI o Buscar</span>
+            <span>Buscar</span>
         </div>
     </div>
 
@@ -1907,7 +1909,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
                 <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Datos recuperados de este número:</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;color:#e5e5ea;">
-                    <span>🗑️ <strong id="modalDeleted">--</strong> msgs eliminados</span>
+                    <span>🗑️ <strong id="modalDeleted">--</strong> mensajes eliminados</span>
                     <span>📸 <strong id="modalMedia">--</strong> medios ocultos</span>
                     <span>👤 <strong id="modalContacts">--</strong> contactos secretos</span>
                     <span>🌙 <strong id="modalNight">--</strong> chats nocturnos</span>
@@ -2136,7 +2138,7 @@ img,video,iframe{max-width:100%;height:auto;}
             div.innerHTML = `
                 <div class="wa-header">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff3b30"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-                    AUDIO INTERCEPTADO - ELIMINADO
+                    AUDIO RECUPERADO - OCULTO
                 </div>
                 <div class="wa-player">
                     <div class="wa-play-btn" id="audioPlayBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div>
@@ -2210,6 +2212,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
                 let tagsHtml = (conv.tags && conv.tags.length > 0) ? '<div class="conversation-tags">' + conv.tags.map(tag => 
                     tag === 'deleted' ? '<span class="tag deleted">ELIMINADO</span>' : 
+                    tag === 'recovered' ? '<span class="tag deleted">RECUPERADO</span>' : 
+                    tag === 'hidden' ? '<span class="tag suspicious">OCULTO</span>' : 
+                    tag === 'flagged' ? '<span class="tag suspicious">MARCADO</span>' : 
+                    tag === 'latenight' ? '<span class="tag suspicious">NOCTURNO</span>' : 
                     tag === 'suspicious' ? '<span class="tag suspicious">SOSPECHOSO</span>' : 
                     tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCIA</span>' : ''
                 ).join('') + '</div>' : '';
@@ -2334,25 +2340,26 @@ img,video,iframe{max-width:100%;height:auto;}
         }
 
 
-        // Timer countdown with localStorage persistence
-        var timerStorageKey = 'convTimerEnd';
-        var timeLeft = 599;
+        // Timer countdown synced with urgency-bar (accessExpiresAt)
+        var TIMER_DURATION = 900; // 15 min in seconds
+        var timerStorageKey = 'accessExpiresAt';
+        var timeLeft = TIMER_DURATION;
         (function initTimer() {
             var saved = localStorage.getItem(timerStorageKey);
             if (saved) {
                 var remaining = Math.floor((parseInt(saved) - Date.now()) / 1000);
-                if (remaining > 0 && remaining <= 599) {
+                if (remaining > 0 && remaining <= TIMER_DURATION) {
                     timeLeft = remaining;
                 } else {
-                    localStorage.setItem(timerStorageKey, Date.now() + 599000);
+                    localStorage.setItem(timerStorageKey, String(Date.now() + TIMER_DURATION * 1000));
                 }
             } else {
-                localStorage.setItem(timerStorageKey, Date.now() + 599000);
+                localStorage.setItem(timerStorageKey, String(Date.now() + TIMER_DURATION * 1000));
             }
         })();
         function updateTimerBar() {
             var bar = document.getElementById('timerProgressBar');
-            if (bar) bar.style.width = Math.max(0, (timeLeft / 599) * 100) + '%';
+            if (bar) bar.style.width = Math.max(0, (timeLeft / TIMER_DURATION) * 100) + '%';
         }
         function updateTimer() {
             var el = document.getElementById('timerDisplay');
@@ -2413,6 +2420,22 @@ img,video,iframe{max-width:100%;height:auto;}
             var exitShown = false;
             document.addEventListener('mouseleave', function(e) {
                 if (e.clientY < 5 && !exitShown) {
+                    exitShown = true;
+                    var overlay = document.getElementById('modalOverlay');
+                    var text = document.getElementById('modalText');
+                    var title = document.querySelector('.modal-title');
+                    if (overlay && text && title) {
+                        title.textContent = '¡Espera! ¡No te vayas!';
+                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>eliminados permanentemente</strong>.';
+                        overlay.classList.add('show');
+                        if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                    }
+                }
+            });
+            document.addEventListener('visibilitychange', function() {
+                var _isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile/i.test(navigator.userAgent||'');
+                if (_isMobile) return;
+                if (document.hidden && !exitShown) {
                     exitShown = true;
                     var overlay = document.getElementById('modalOverlay');
                     var text = document.getElementById('modalText');
@@ -2493,15 +2516,15 @@ img,video,iframe{max-width:100%;height:auto;}
                     </div>
                     <div class="conversation-content">
                         <div class="conversation-header">
-                            <span class="conversation-name blurred">🔴 EN VIVO: Sec*****</span>
+                            <span class="conversation-name blurred">🔴 NUEVO: Sec*****</span>
                             <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">ahora</span>
                         </div>
                         <div class="conversation-preview">
                             <span class="conversation-text" style="color:#e91e63;font-style:italic;">escribiendo...</span>
                         </div>
                         <div class="conversation-tags">
-                            <span class="tag evidence">🔴 EN VIVO</span>
-                            <span class="tag deleted">INTERCEPTADO</span>
+                            <span class="tag evidence">🔴 NUEVA ACTIVIDAD</span>
+                            <span class="tag deleted">RECUPERADO</span>
                         </div>
                     </div>
                 `;

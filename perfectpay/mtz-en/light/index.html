@@ -130,7 +130,7 @@
 
         .circuit-line {
             position: absolute;
-            background: linear-gradient(90deg, transparent, rgba(0, 168, 132, 0.1), transparent);
+            background: linear-gradient(90deg, transparent, var(--brand-primary-soft), transparent);
             height: 1px;
             animation: circuitFlow 8s linear infinite;
         }
@@ -163,7 +163,7 @@
             height: 100px;
             margin-bottom: 20px;
             animation: floatShield 3s ease-in-out infinite;
-            filter: drop-shadow(0 10px 30px rgba(0, 168, 132, 0.3));
+            filter: drop-shadow(0 10px 30px var(--brand-primary-ring));
         }
 
         @keyframes floatShield {
@@ -238,7 +238,7 @@
         .login-input:focus {
             border-color: var(--brand-primary);
             background: #ffffff;
-            box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.1);
+            box-shadow: 0 0 0 3px var(--brand-primary-soft);
         }
 
         .input-error {

@@ -545,7 +545,7 @@ img,video,iframe{max-width:100%;height:auto;}
             </div>
             <div class="unlock-banner-text">
                 <strong id="lockedCount">23 locked messages</strong>
-                <span>Including <span id="evidenceCount">5</span> evidence</span>
+                <span>Including <span id="evidenceCount">5</span> flagged items</span>
             </div>
         </div>
         <button class="unlock-banner-btn" onclick="goToCTA()" aria-label="Unlock hidden messages">Unlock</button>
@@ -568,7 +568,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <h3 class="modal-title">Locked Content</h3>
-            <p class="modal-text" id="modalText">This message was marked as <strong>EVIDENCE</strong>.</p>
+            <p class="modal-text" id="modalText">This message was flagged as <strong>high-risk</strong>.</p>
             <button class="modal-btn" onclick="goToCTA()" aria-label="Unlock this content now">Unlock Now</button>
             <button class="modal-close" onclick="closeModal()" aria-label="Close modal">Maybe later</button>
         </div>
@@ -636,7 +636,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 }
 
                 let tags = '';
-                if (msg.evidence) tags += '<div class="evidence-tag">🔴 EVIDENCE FOUND</div>';
+                if (msg.evidence) tags += '<div class="evidence-tag">🔴 FLAGGED — HIGH RISK</div>';
                 if (msg.deleted) tags += '<div class="deleted-tag">🗑️ DELETED MESSAGE</div>';
 
                 container.innerHTML += `
@@ -659,9 +659,9 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function showModal(type) {
             const texts = {
-                photo: 'This <strong>PHOTO</strong> was marked as evidence. May contain compromising content.',
-                video: 'This <strong>VIDEO</strong> was marked as evidence. May contain intimate content.',
-                audio: 'This <strong>AUDIO</strong> was marked as evidence. May contain important confessions.',
+                photo: 'This <strong>PHOTO</strong> was flagged as high-risk. May contain compromising content.',
+                video: 'This <strong>VIDEO</strong> was flagged as high-risk. May contain intimate content.',
+                audio: 'This <strong>AUDIO</strong> was flagged as high-risk. May contain important confessions.',
                 location: 'This <strong>LOCATION</strong> was shared. May reveal secret meetings.'
             };
             document.getElementById('modalText').innerHTML = texts[type] || 'This message is locked.';

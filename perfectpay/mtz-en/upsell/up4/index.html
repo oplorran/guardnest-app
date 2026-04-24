@@ -56,7 +56,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.init('Upsell 4 - Invisibility Cloak');
-                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 47);
+                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 41);
             }
         });
     </script>
@@ -121,9 +121,6 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
-    <!-- AUTO-REDIRECT: this Monetizze upsell has no active product, sending user to thankyou -->
-    <meta http-equiv="refresh" content="0;url=../thankyou/">
-    <script>window.location.replace('../thankyou/');</script>
 </head>
 <body>
     <div class="stealth-overlay" id="stealthOverlay">
@@ -307,17 +304,16 @@ img,video,iframe{max-width:100%;height:auto;}
         for (var i = 0; i < links.length; i++) { links[i].href = '../up5/'; }
     }
     function customerMode() {
-        try { localStorage.setItem('_cm', '1'); } catch(e){}
+        localStorage.setItem('_cm', '1');
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+
     }
-    var sp = new URLSearchParams(window.location.search || '');
-    var hasMtzParams = sp.has('codigo') || sp.has('mzdid') || sp.has('codigoVenda') || sp.has('email') || sp.has('venda') || sp.has('produto');
-    var refMtz = (document.referrer || '').toLowerCase().indexOf('monetizze') !== -1;
-    var hasFlag = false; try { hasFlag = localStorage.getItem('_cm') === '1'; } catch(e){}
-    if (hasMtzParams || refMtz || hasFlag) { customerMode(); } else { reviewMode(); }
+    var hasParams = window.location.search.length > 1;
+    var hasFlag = localStorage.getItem('_cm') === '1';
+    if (hasParams || hasFlag) { customerMode(); } else { reviewMode(); }
 })();
 </script>
     <script>

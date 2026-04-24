@@ -3,9 +3,9 @@
 
     var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../bridge.html' : 'bridge.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
-    var TOTAL = 8;
+    var TOTAL = 6;
     var ACTIVE = TOTAL - 1; /* GENDER_Q1_REMOVED_V1 */
-    var ANALYSIS_MS = 10000;
+    var ANALYSIS_MS = 6000;
 
     var LOGS = [
         'Processing digital behavior patterns...',
@@ -24,9 +24,7 @@
         3: { a: 'Emotional readiness confirmed for receiving sensitive information', b: 'Partial readiness — monitoring recommended' },
         4: { a: 'Prolonged exposure to emotional stress — priority case', b: 'Recent but growing impact on mental health' },
         5: { a: 'Deep emotional connection detected — maximum data access enabled', b: 'Moderate connection — partial data access available' },
-        6: { a: 'Alternative methods exhausted — proven necessity', b: 'Hesitation to act due to fear of confrontation' },
-        7: { a: 'Emotional bond verified — connection strength sufficient for full access', b: 'Partial bond detected — connection strength under threshold' },
-        8: { a: 'Full acceptance of terms and responsibilities', b: 'Acceptance with reservations — cautious profile' }
+        6: { a: 'Full acceptance of terms and responsibilities', b: 'Acceptance with reservations — cautious profile' }
     };
 
     var LEVELS = {
@@ -179,6 +177,9 @@
             } else if (typeof fbq === 'function') {
                 fbq('trackCustom', 'QuizStarted');
             }
+            if (typeof FunnelTracker !== 'undefined') {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_STARTED, { from_phone: _fromPhone });
+            }
         });
 
         document.querySelectorAll('.opt[data-q]').forEach(function(btn) {
@@ -194,6 +195,10 @@
         state.answers[q] = { value: v, points: p };
         state.score = Object.values(state.answers).reduce(function(s, a) { return s + a.points; }, 0);
         /* GENDER_Q1_REMOVED_V1: Q1 desativada — não sobrescrever targetGender aqui */
+
+        if (typeof FunnelTracker !== 'undefined') {
+            FunnelTracker.track(FunnelTracker.events.QUIZ_QUESTION_ANSWERED, { question: q, value: v, points: p, score: state.score });
+        }
 
         (btn.closest('.opts') ? btn.closest('.opts').querySelectorAll('.opt') : document.querySelectorAll('.opt[data-q="' + q + '"]')).forEach(function(o) { o.classList.remove('selected'); });
         btn.classList.add('selected');
@@ -411,7 +416,18 @@
             } else if (typeof fbq === 'function') {
                 fbq('trackCustom', 'QuizCompleted', quizData);
             }
+            if (typeof FunnelTracker !== 'undefined') {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_COMPLETED, quizData);
+            }
         } catch(e) { console.error('Quiz tracking error:', e); }
+
+        if (typeof FunnelTracker !== 'undefined') {
+            var fireCtaTrack = function(label) {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_CTA_CLICKED, { cta: label, score: displayPct });
+            };
+            if (ctaF) ctaF.addEventListener('click', function(){ fireCtaTrack('primary'); }, { once: true });
+            if (ctaS) ctaS.addEventListener('click', function(){ fireCtaTrack('secondary'); }, { once: true });
+        }
     }
 
     function startAccessCountdown() {
@@ -446,7 +462,15 @@
             if (mins < 5) timerEl.classList.add('urgent');
             else timerEl.classList.remove('urgent');
 
-            if (remaining > 0) setTimeout(tick, 1000);
+            if (remaining > 0) {
+                setTimeout(tick, 1000);
+            } else if (!document.getElementById('quizExpiredBanner')) {
+                var banner = document.createElement('div');
+                banner.id = 'quizExpiredBanner';
+                banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:linear-gradient(135deg,#ef4444,#dc2626);padding:12px 16px;text-align:center;animation:ub-slide .4s ease;';
+                banner.innerHTML = '<p style="margin:0;color:#fff;font-size:13px;font-weight:600;">⚠️ Your access slot is expiring — <a href="javascript:void(0)" onclick="var c=document.querySelector(\'.cta-final,#ctaFinal,.cta-primary,.cta-button,[data-cta]\');if(c)c.click();" style="color:#fff;text-decoration:underline;font-weight:700;">Secure it now</a></p>';
+                document.body.appendChild(banner);
+            }
         }
         tick();
     }

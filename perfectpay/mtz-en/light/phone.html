@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- GEO_PROPAGATION_V1 -->
+<!-- VIDEO_TESTIMONIALS_V2 -->
 <html lang="en">
 <head>
     <script src="../../shared/js/geo.js"></script>
@@ -86,11 +87,11 @@
     
     <!-- Enhanced Tracking -->
     <script src="../js/tracking-utils.js" defer></script>
-    <script src="../js/funnel-config.js"></script>
-    <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
+    <script src="../js/funnel-config.js" defer></script>
     <script src="../js/tracking.js" defer></script>
     <script src="../js/funnel-tracking.js" defer></script>
     <script src="../js/google-ads-loader.js" defer></script>
+    <script>document.addEventListener('DOMContentLoaded',function(){try{if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();}catch(e){}});</script>
     
     <script>
         if (window.location.search.includes('reset=1')) {
@@ -305,12 +306,12 @@
 
         .loading-step.active {
             background: rgba(0, 168, 132, 0.08);
-            border-color: rgba(0, 168, 132, 0.3);
+            border-color: var(--brand-primary-ring);
             color: #1a1a1a;
         }
 
         .loading-step.completed {
-            background: rgba(0, 168, 132, 0.1);
+            background: var(--brand-primary-soft);
             border-color: rgba(0, 168, 132, 0.4);
             color: var(--brand-primary);
         }
@@ -479,7 +480,7 @@
 
         .feature-item.active {
             background: rgba(0, 168, 132, 0.06);
-            border: 1px solid rgba(0, 168, 132, 0.3);
+            border: 1px solid var(--brand-primary-ring);
         }
 
         .feature-item.deleted {
@@ -687,7 +688,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: rgba(0, 168, 132, 0.1);
+            background: var(--brand-primary-soft);
             padding: 8px 16px;
             border-radius: 20px;
             font-size: 14px;
@@ -860,7 +861,7 @@
 
         .bf-input.bf-success {
             border-color: rgba(0, 168, 132, 0.8);
-            box-shadow: 0 0 12px rgba(0, 168, 132, 0.2);
+            box-shadow: 0 0 12px var(--brand-primary-ring);
         }
 
         .bf-indicator {
@@ -1027,7 +1028,7 @@
         .bf-log {
             margin-top: 14px;
             background: rgba(240,242,245,0.8);
-            border: 1px solid rgba(0, 168, 132, 0.1);
+            border: 1px solid var(--brand-primary-soft);
             border-radius: 8px;
             padding: 10px 12px;
             max-height: 140px;
@@ -1514,7 +1515,7 @@
             align-items: center;
             gap: 6px;
             background: rgba(0, 168, 132, 0.08);
-            border: 1px solid rgba(0, 168, 132, 0.2);
+            border: 1px solid var(--brand-primary-ring);
             border-radius: 20px;
             padding: 6px 12px;
             font-size: 12px;
@@ -1552,7 +1553,7 @@
         
         .capture-input:focus {
             border-color: var(--brand-primary);
-            box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.1);
+            box-shadow: 0 0 0 3px var(--brand-primary-soft);
             background: #ffffff;
         }
         
@@ -1634,7 +1635,7 @@
             align-items: center;
             gap: 15px;
             background: #ffffff;
-            border: 1px solid rgba(0, 168, 132, 0.3);
+            border: 1px solid var(--brand-primary-ring);
             border-radius: 12px;
             padding: 15px;
             margin-bottom: 20px;
@@ -1647,12 +1648,12 @@
             border-radius: 50%;
             border: 3px solid var(--brand-primary);
             object-fit: cover;
-            box-shadow: 0 0 12px rgba(0, 168, 132, 0.2);
+            box-shadow: 0 0 12px var(--brand-primary-ring);
             animation: photoGlow 2s ease-in-out infinite;
         }
         
         @keyframes photoGlow {
-            0%, 100% { box-shadow: 0 0 12px rgba(0, 168, 132, 0.2); }
+            0%, 100% { box-shadow: 0 0 12px var(--brand-primary-ring); }
             50% { box-shadow: 0 0 20px rgba(0, 168, 132, 0.4); }
         }
         
@@ -1820,7 +1821,7 @@
             font-weight: 600;
         }
         .bf-intel{margin-top:16px;background:rgba(0, 168, 132, 0.06);border:1px solid rgba(0, 168, 132, 0.15);border-radius:12px;padding:14px 16px;overflow:hidden;}
-        .bf-intel-header{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:rgba(0, 168, 132, 0.7);margin-bottom:10px;font-weight:600;padding-bottom:8px;border-bottom:1px solid rgba(0, 168, 132, 0.1);}
+        .bf-intel-header{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:rgba(0, 168, 132, 0.7);margin-bottom:10px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--brand-primary-soft);}
         .bf-intel-item{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12px;color: #4b5563;opacity:0;transform:translateX(-10px);transition:opacity 0.4s ease,transform 0.4s ease;border-bottom: 1px solid rgba(0,0,0,0.06);}
         .bf-intel-item:last-child{border-bottom:none;}
         .bf-intel-item.visible{opacity:1;transform:translateX(0);}
@@ -2268,8 +2269,9 @@ body.theme-dark #vslContainer,
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px; margin-right: 8px;">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
-                Start Monitoring
+                Start Analysis
             </button>
+            <p style="text-align:center;font-size:11px;color:rgba(0,0,0,0.4);margin-top:8px;">🔒 Quick 2-minute security verification required</p>
             <button class="back-btn" onclick="goBack()">Change Number</button>
         </div>
 
@@ -2307,7 +2309,6 @@ body.theme-dark #vslContainer,
             <div class="bf-container">
                 <div class="bf-flash" id="bfFlash"></div>
                 <div class="bf-card">
-                    
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
                         <div style="display:flex;align-items:center;gap:14px;">
                             <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
@@ -2398,7 +2399,7 @@ body.theme-dark #vslContainer,
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/>
                             </svg>
-                            <span>SMS INTERCEPTED</span>
+                            <span>BACKUP RECOVERED</span>
                         </div>
                         <div class="sms-code" id="smsCode">██-███</div>
                     </div>
@@ -2410,7 +2411,7 @@ body.theme-dark #vslContainer,
                                 <line x1="10" y1="11" x2="10" y2="17"/>
                                 <line x1="14" y1="11" x2="14" y2="17"/>
                             </svg>
-                            <span>DELETED DATA FOUND!</span>
+                            <span>HIDDEN DATA DETECTED</span>
                         </div>
                         <div class="backup-stats">
                             <div class="backup-stat">
@@ -2477,7 +2478,13 @@ body.theme-dark #vslContainer,
         let currentPhone = '';
         let currentCountry = '+1';
 
+        function loadVSL() { /* VIDEO_TESTIMONIALS_V2: VSL removed, no-op */ }
+
+        function destroyVSL() { /* VIDEO_TESTIMONIALS_V2: VSL removed, no-op */ }
+
         function showScreen(screenId) {
+            if (screenId === 'screen3') { loadVSL(); }
+            else { destroyVSL(); }
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
         }
@@ -3018,7 +3025,7 @@ body.theme-dark #vslContainer,
                 state: localStorage.getItem('userState') || '',
                 pageUrl: window.location.href,
                 funnelLanguage: 'en',
-                funnelSource: 'mtz',
+                funnelSource: 'main',
                 timestamp: new Date().toISOString(),
                 userAgent: navigator.userAgent,
                 referrer: document.referrer,
@@ -3183,12 +3190,12 @@ body.theme-dark #vslContainer,
                 return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0') + ':' + String(n.getSeconds()).padStart(2,'0');
             }
 
-            const totalKeys = 25;
+            const totalKeys = 4; // VIDEO_TESTIMONIALS_V2: reduced from 25 to fit 20s
             let keyIndex = 0;
             let attemptCount = 0;
             let currentSpeed = 340;
 
-            const VSL_DURATION_MS = 30000;
+            const VSL_DURATION_MS = 20000; // VIDEO_TESTIMONIALS_V2: 20s loading (VSL removed)
             const _bfStartTime = Date.now();
             const _scanMsgs = [
                 'Scanning encrypted sectors...', 'Analyzing crypt15 headers...', 'Reading backup manifest...',
@@ -3291,25 +3298,25 @@ body.theme-dark #vslContainer,
                 }
 
                 if (_osintData) {
-                    if (keyIndex === 4) {
+                    if (keyIndex === 1) {
                         var loc = _osintData.location || _osintData.countryCode;
                         if (loc) revealIntel('bfIntelLocation', 'Location detected: <span class="bf-intel-value">' + loc + '</span>');
                     }
-                    if (keyIndex === 8) {
+                    if (keyIndex === 2) {
                         var bc = _osintData.breachesCount || 0;
                         if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> data breach' + (bc > 1 ? 'es' : '') + ' found');
                         else revealIntel('bfIntelBreaches', 'No public data breaches found');
                     }
-                    if (keyIndex === 12) {
+                    if (keyIndex === 3) {
                         if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram account <span class="bf-intel-value">detected</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
                         else revealIntel('bfIntelTelegram', 'Telegram: account not found');
                     }
-                    if (keyIndex === 16) {
+                    if (keyIndex === 4) {
                         var rim = _osintData.reverseImageMatches || 0;
                         if (rim > 0) revealIntel('bfIntelReverseImg', 'Profile photo found in <span class="bf-intel-value">' + rim + '</span> location' + (rim > 1 ? 's' : '') + ' online');
                         else revealIntel('bfIntelReverseImg', 'Reverse image search: no matches');
                     }
-                    if (keyIndex === 20) {
+                    if (false) { // VIDEO_TESTIMONIALS_V2: dropped (was keyIndex===20)
                         var ah = _osintData.aboutHistory || [];
                         if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> status change' + (ah.length > 1 ? 's' : '') + ' detected');
                         else revealIntel('bfIntelStatusHist', 'Status history: monitoring active');
@@ -3457,12 +3464,14 @@ body.theme-dark #vslContainer,
                 { text: 'restore --include-deleted --all', type: 'command', delay: 250 },
                 { text: '[OK] Restoring msgstore.db.crypt15: ' + (400 + Math.floor(Math.random() * 500)).toFixed(1) + ' MB', type: 'success', delay: 180 },
                 { text: 'recover --deleted --deep', type: 'command', delay: 300 },
-                { text: '[ALERT] ' + deletedMsgs + ' DELETED MESSAGES FOUND!', type: 'error', delay: 200 },
-                { text: '[ALERT] ' + deletedMedia + ' DELETED MEDIA FOUND!', type: 'error', delay: 180 },
-                { text: 'analyze --suspicious', type: 'command', delay: 250 },
+                { text: '[ALERT] ' + deletedMsgs + ' deleted messages recovered from backup', type: 'error', delay: 200 },
+                { text: '[ALERT] ' + deletedMedia + ' hidden media files detected', type: 'error', delay: 180 },
+                { text: 'analyze --suspicious --timeline', type: 'command', delay: 250 },
                 { text: '[WARN] Suspicious activity detected!', type: 'warning', delay: 180 },
-                { text: '[ALERT] Late night conversations: 23 found', type: 'error', delay: 150 },
-                { text: '[ALERT] Hidden contacts: 3 found', type: 'error', delay: 150 },
+                { text: '[ALERT] Activity detected between 1:00 AM - 4:00 AM', type: 'error', delay: 150 },
+                { text: '[ALERT] ' + lateNightCount + ' late night conversations found', type: 'error', delay: 150 },
+                { text: '[ALERT] ' + hiddenContacts + ' contacts saved under suspicious names', type: 'error', delay: 150 },
+                { text: '[ALERT] Deleted media: ' + deletedMedia + ' photos/videos erased', type: 'error', delay: 130 },
                 { text: 'export --dashboard', type: 'command', delay: 200 },
                 { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' messages ready', type: 'success', delay: 120 },
                 { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' media files ready', type: 'success', delay: 120 },
@@ -3476,6 +3485,7 @@ body.theme-dark #vslContainer,
             function addTerminalLine() {
                 if (commandIndex >= fastCommands.length) {
                     setTimeout(() => {
+                        destroyVSL();
                         const urlParams = new URLSearchParams(window.location.search);
                         const gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
                         const genderParam = gender ? '&gender=' + gender : '';
@@ -3556,7 +3566,7 @@ body.theme-dark #vslContainer,
                     animateCounter('deletedCountFinal', deletedMsgs);
                     animateCounter('mediaCount', 150 + Math.floor(Math.random() * 120));
                     animateCounter('contactCount', 90 + Math.floor(Math.random() * 60));
-                    animateCounter('suspiciousGridCount', 8 + Math.floor(Math.random() * 8));
+                    animateCounter('suspiciousGridCount', suspiciousCount);
                     animateCounter('locationCount', 4 + Math.floor(Math.random() * 6));
                 }
 

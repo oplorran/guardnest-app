@@ -161,7 +161,7 @@ const RmkTracking = {
     },
 
     buildCheckoutUrl: function(baseCode, value) {
-        var url = 'https://go.centerpag.com/' + baseCode;
+        var url = 'https://pay.monetizze.com.br/' + baseCode;
         var params = [];
         var email = localStorage.getItem('userEmail');
         var name = localStorage.getItem('userName');

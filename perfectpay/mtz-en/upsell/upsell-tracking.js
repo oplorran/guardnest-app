@@ -78,7 +78,7 @@ const UpsellTracker = {
             targetPhone,
             targetGender,
             funnelLanguage: 'en',
-            funnelSource: 'mtz',
+            funnelSource: 'main',
             fbc: fbIds.fbc,
             fbp: fbIds.fbp,
             metadata: {
@@ -302,8 +302,8 @@ const UpsellTracker = {
     setupListeners: function() {
         const self = this;
         
-        // Track buy button clicks (Monetizze upsell)
-        document.querySelectorAll('a[href*="monetizze.com"], .btn-primary.btn-mega').forEach(btn => {
+        // Track buy button clicks (PerfectPay upsell)
+        document.querySelectorAll('a[href*="monetizze.com.br"], .btn-primary.btn-mega').forEach(btn => {
             btn.addEventListener('click', () => {
                 this.trackAccept();
             });
@@ -312,7 +312,7 @@ const UpsellTracker = {
         // Track decline link clicks
         document.querySelectorAll('.decline-link, a[href*="up2"], a[href*="up3"], a[href*="up4"], a[href*="up5"], a[href*="up6"], a[href*="up7"], a[href*="thankyou"]').forEach(link => {
             // Only track if it's a decline action (not a buy button)
-            if (!link.href.includes('monetizze.com') && !link.classList.contains('btn-mega')) {
+            if (!link.href.includes('monetizze.com.br') && !link.classList.contains('btn-mega')) {
                 link.addEventListener('click', () => {
                     this.trackDecline();
                 });
@@ -396,7 +396,7 @@ const UpsellTracker = {
             
             // CTA visibility tracking
             if (!trackedCTA) {
-                const ctaButton = document.querySelector('.btn-primary.btn-mega, a[href*="monetizze.com"]');
+                const ctaButton = document.querySelector('.btn-primary.btn-mega, a[href*="monetizze.com.br"]');
                 if (ctaButton) {
                     const rect = ctaButton.getBoundingClientRect();
                     if (rect.top < window.innerHeight && rect.bottom > 0) {

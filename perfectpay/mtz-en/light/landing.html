@@ -103,9 +103,10 @@
     <script src="../js/tracking-utils.js" defer></script>
     <script src="../js/funnel-tracking.js" defer></script>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
-        
         * {
             margin: 0;
             padding: 0;
@@ -285,7 +286,7 @@
         .gender-btn.selected {
             background: rgba(0, 168, 132, 0.06);
             border-color: var(--green-primary);
-            box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.1);
+            box-shadow: 0 0 0 3px var(--brand-primary-soft);
         }
 
         .gender-btn .icon {
@@ -377,7 +378,7 @@
 
         .cta-button.active:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0, 168, 132, 0.3);
+            box-shadow: 0 8px 20px var(--brand-primary-ring);
         }
 
         .cta-button svg {
@@ -539,8 +540,14 @@
     <div class="container">
         <!-- Headline -->
         <div class="headline">
-            <h1>Someone is hiding something — and you already feel it. Let's find out <span>tonight</span>.</h1>
-            <p>Find out what they're <strong>deleting</strong> before it's too late.</p>
+            <h1>Someone is hiding something — and you already feel it. Let's find out tonight.</h1>
+            <p>Find out what they're <strong>deleting</strong> before it's too late</p>
+        </div>
+
+        <!-- Stats Badge -->
+        <div class="stats-badge">
+            <span class="dot"></span>
+            <span><strong id="scanCount">2,847</strong> scans completed today</span>
         </div>
 
         <!-- Main Card -->
@@ -548,9 +555,9 @@
 
             <!-- Gender Selection -->
             <div class="gender-section">
-                <div class="gender-label">I want to spy on a...</div>
+                <div class="gender-label">I want to check a...</div>
                 <div class="gender-buttons">
-                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Spy on a man's WhatsApp">
+                    <div class="gender-btn" id="btnMale" onclick="selectGender('male')" role="button" tabindex="0" aria-label="Check a man's WhatsApp">
                         <div class="icon">👨</div>
                         <div class="text-container">
                             <span class="text">Man's WhatsApp</span>
@@ -558,7 +565,7 @@
                         </div>
                         <svg class="arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
-                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Spy on a woman's WhatsApp">
+                    <div class="gender-btn" id="btnFemale" onclick="selectGender('female')" role="button" tabindex="0" aria-label="Check a woman's WhatsApp">
                         <div class="icon">👩</div>
                         <div class="text-container">
                             <span class="text">Woman's WhatsApp</span>
@@ -576,7 +583,7 @@
                     <circle cx="11" cy="11" r="8"/>
                     <path d="M21 21l-4.35-4.35"/>
                 </svg>
-                Discover The Truth Now
+                See What Was Deleted
             </button>
         </div>
 
@@ -602,6 +609,16 @@
                 </svg>
                 <span>Undetectable</span>
             </div>
+        </div>
+
+        <!-- Micro Testimonial -->
+        <div class="micro-testimonial">
+            "I found <strong>47 deleted messages</strong> in less than 2 minutes. Now I know the truth." — Sarah M.
+        </div>
+
+        <!-- Users Counter -->
+        <div class="users-counter">
+            <p><strong>12,483</strong> people used this tool in the last 24 hours</p>
         </div>
     </div>
 
@@ -692,5 +709,40 @@
         document.head.appendChild(style);
     </script>
     <script src="../js/urgency-bar.js" defer></script>
+    <script>
+(function() {
+    var sc = document.getElementById('scanCount');
+    if (!sc) return;
+    var base = 2400 + Math.floor(Math.random() * 800);
+    sc.textContent = base.toLocaleString();
+    setInterval(function() {
+        base += Math.floor(Math.random() * 2) + 1;
+        sc.textContent = base.toLocaleString();
+    }, 8000 + Math.floor(Math.random() * 7000));
+
+    var uc = document.querySelector('.users-counter strong');
+    if (uc) {
+        var uBase = 11000 + Math.floor(Math.random() * 3000);
+        uc.textContent = uBase.toLocaleString();
+    }
+
+    var testimonials = [
+        '"I found <strong>47 deleted messages</strong> in less than 2 minutes. Now I know the truth." — Sarah M.',
+        '"He had been deleting conversations for <strong>3 months</strong>. This tool showed me everything." — Jessica R.',
+        '"I was skeptical, but it actually recovered <strong>deleted photos</strong> I never expected to see." — Amanda K.',
+        '"Within minutes I found <strong>23 hidden contacts</strong> and late-night messages." — Rachel T.'
+    ];
+    var mt = document.querySelector('.micro-testimonial');
+    if (mt) {
+        // Stable pick per session so reloads don't show conflicting numbers across the page.
+        var __idx = parseInt(sessionStorage.getItem('lp_t_idx'), 10);
+        if (isNaN(__idx) || __idx < 0 || __idx >= testimonials.length) {
+            __idx = Math.floor(Math.random() * testimonials.length);
+            try { sessionStorage.setItem('lp_t_idx', String(__idx)); } catch(e) {}
+        }
+        mt.innerHTML = testimonials[__idx];
+    }
+})();
+    </script>
 </body>
 </html>

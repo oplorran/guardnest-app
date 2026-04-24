@@ -77,7 +77,7 @@ const UpsellTracker = {
             targetPhone,
             targetGender,
             funnelLanguage: 'es',
-            funnelSource: 'mtz',
+            funnelSource: 'main',
             fbc: fbIds.fbc,
             fbp: fbIds.fbp,
             metadata: {
@@ -301,8 +301,8 @@ const UpsellTracker = {
     setupListeners: function() {
         const self = this;
         
-        // Track buy button clicks (Monetizze upsell)
-        document.querySelectorAll('a[href*="monetizze.com"], .btn-primary.btn-mega, [data-checkout-link]').forEach(btn => {
+        // Track buy button clicks (PerfectPay / centerpag or CTA button)
+        document.querySelectorAll('a[href*="monetizze.com.br"], .btn-primary.btn-mega, [data-checkout-link]').forEach(btn => {
             btn.addEventListener('click', () => {
                 this.trackAccept();
             });
@@ -311,7 +311,7 @@ const UpsellTracker = {
         // Track decline link clicks
         document.querySelectorAll('.decline-link, a[href*="up2"], a[href*="up3"], a[href*="up4"], a[href*="up5"], a[href*="up6"], a[href*="up7"], a[href*="thankyou"]').forEach(link => {
             // Only track if it's a decline action (not a buy button)
-            if (!link.classList.contains('btn-mega') && !link.hasAttribute('data-checkout-link') && !link.href.includes('monetizze.com')) {
+            if (!link.classList.contains('btn-mega') && !link.hasAttribute('data-checkout-link') && !link.href.includes('monetizze.com.br')) {
                 link.addEventListener('click', () => {
                     this.trackDecline();
                 });
@@ -395,7 +395,7 @@ const UpsellTracker = {
             
             // CTA visibility tracking
             if (!trackedCTA) {
-                const ctaButton = document.querySelector('.btn-primary.btn-mega, a[href*="monetizze.com"], [data-checkout-link]');
+                const ctaButton = document.querySelector('.btn-primary.btn-mega, a[href*="monetizze.com.br"], [data-checkout-link]');
                 if (ctaButton) {
                     const rect = ctaButton.getBoundingClientRect();
                     if (rect.top < window.innerHeight && rect.bottom > 0) {

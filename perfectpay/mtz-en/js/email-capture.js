@@ -394,7 +394,7 @@ const EmailCapture = {
                 referrer: document.referrer,
                 visitorId: visitorId,
                 funnelLanguage: 'en',
-                funnelSource: 'mtz',
+                funnelSource: 'main',
                 fbc: (typeof FacebookCAPI !== 'undefined' ? FacebookCAPI.getFbc() : null) || localStorage.getItem('_fbc') || '',
                 fbp: (typeof FacebookCAPI !== 'undefined' ? FacebookCAPI.getFbp() : null) || (document.cookie.match(/_fbp=([^;]+)/)||[])[1] || localStorage.getItem('_fbp') || '',
                 // UTM parameters for attribution

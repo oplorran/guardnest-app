@@ -64,8 +64,8 @@
     <script src="../js/tracking-utils.js"></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script src="../js/tracking.js" defer></script>
-    <script src="../js/fc.js" defer></script>
     <script src="../js/funnel-tracking.js"></script>
+    <script src="../js/fc.js" defer></script>
     <script src="js/sentry-init.js" defer></script>
 
 
@@ -88,11 +88,8 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
-<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
-<link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
-<link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
 </head>
-<body class="theme-light">
+<body>
 
     <div class="noise"></div>
     <div class="vignette"></div>
@@ -129,7 +126,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q1: GENDER ====== -->
         <section class="scene" data-scene="1" style="display:none">
             <div class="scene-body">
-                <div class="scene-step">Step 1 of 8</div>
+                <div class="scene-step">Step 1 of 6</div>
                 <h2 class="scene-title">First, tell us:</h2>
                 <p class="scene-desc">This completely changes the analysis. Men and women cheat in <strong>very different ways</strong>.</p>
                 <div class="opts opts--gender">
@@ -154,7 +151,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q2: MOTIVATION ====== -->
         <section class="scene" data-scene="2">
             <div class="scene-body">
-                <div class="scene-step">Step 1 of 7</div>
+                <div class="scene-step">Step 1 of 5</div>
                 <h2 class="scene-title">What is your main reason for wanting access to this <em>tool</em>?</h2>
                 <p class="scene-desc">We need to understand your situation. Misuse can result in <strong>serious legal consequences</strong>.</p>
                 <div class="opts">
@@ -186,7 +183,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q3: EMOTIONAL READINESS ====== -->
         <section class="scene" data-scene="3">
             <div class="scene-body">
-                <div class="scene-step">Step 2 of 7</div>
+                <div class="scene-step">Step 2 of 5</div>
                 <h2 class="scene-title">This tool reveals <em>deleted messages</em>, hidden conversations, and real-time location. Are you prepared?</h2>
                 <p class="scene-desc">Many people aren't ready for what they discover. <strong>We need to make sure you are.</strong></p>
                 <div class="opts">
@@ -218,7 +215,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q4: DURATION OF SUFFERING ====== -->
         <section class="scene" data-scene="4">
             <div class="scene-body">
-                <div class="scene-step">Step 3 of 7</div>
+                <div class="scene-step">Step 3 of 5</div>
                 <h2 class="scene-title">How long has this situation been affecting your <em>mental health</em>?</h2>
                 <p class="scene-desc">The duration of emotional stress exposure is a <strong>critical factor</strong> in our assessment.</p>
                 <div class="opts">
@@ -250,7 +247,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <!-- ====== Q5: CONNECTION DEPTH ====== -->
         <section class="scene" data-scene="5">
             <div class="scene-body">
-                <div class="scene-step">Step 4 of 7</div>
+                <div class="scene-step">Step 4 of 5</div>
                 <h2 class="scene-title">How deep is your <em>emotional connection</em> with this person?</h2>
                 <p class="scene-desc">Our system relies on the emotional bond between two people to access hidden data. <strong>The stronger the connection, the more data we can retrieve.</strong></p>
                 <div class="opts">
@@ -279,92 +276,28 @@ img,video,iframe{max-width:100%;height:auto;}
             </div>
         </section>
 
-        <!-- ====== Q6: PREVIOUS ATTEMPTS ====== -->
+        <!-- ====== Q6: FINAL COMMITMENT ====== -->
         <section class="scene" data-scene="6">
-            <div class="scene-body">
-                <div class="scene-step">Step 5 of 7</div>
-                <h2 class="scene-title">Have you tried other methods to <em>discover the truth</em>?</h2>
-                <p class="scene-desc">People who have exhausted other options demonstrate <strong>genuine need</strong> for access.</p>
-                <div class="opts">
-                    <button class="opt" data-q="6" data-v="a" data-p="15">
-                        <div class="opt-left"><span class="opt-emoji-sm">🔄</span><div>
-                            <span class="opt-main">"Yes — I've tried everything. Nothing worked."</span>
-                            <span class="opt-sub">I've checked messages, asked directly, talked to friends. I'm out of options and this is my last resort.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--green">Approved</span>
-                    </button>
-                    <button class="opt" data-q="6" data-v="b" data-p="10">
-                        <div class="opt-left"><span class="opt-emoji-sm">😔</span><div>
-                            <span class="opt-main">"I've thought about it, but I'm afraid of confrontation."</span>
-                            <span class="opt-sub">I know I need to act, but confronting directly could make everything worse.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--yellow">Under Review</span>
-                    </button>
-                    <button class="opt" data-q="6" data-v="c" data-p="0">
-                        <div class="opt-left"><span class="opt-emoji-sm">🆕</span><div>
-                            <span class="opt-main">"No, this is my first attempt."</span>
-                            <span class="opt-sub">I haven't explored other alternatives yet.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--red">Requires Justification</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ====== Q7: CONNECTION VERIFICATION ====== -->
-        <section class="scene" data-scene="7">
-            <div class="scene-body">
-                <div class="scene-step">Step 6 of 7</div>
-                <h2 class="scene-title">Our technology uses the <em>emotional bond</em> between two people to unlock hidden data. Is your connection strong enough?</h2>
-                <p class="scene-desc">This isn't just software — it <strong>reads the invisible thread</strong> between you. Without a real connection, the system cannot function.</p>
-                <div class="opts">
-                    <button class="opt" data-q="7" data-v="a" data-p="15">
-                        <div class="opt-left"><span class="opt-emoji-sm">🔥</span><div>
-                            <span class="opt-main">"Absolutely. Even with everything, the bond between us is real."</span>
-                            <span class="opt-sub">That's exactly why this hurts so much — the connection is genuine and deep.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--green">Connection Confirmed</span>
-                    </button>
-                    <button class="opt" data-q="7" data-v="b" data-p="10">
-                        <div class="opt-left"><span class="opt-emoji-sm">🤔</span><div>
-                            <span class="opt-main">"I think so, but things have been off lately."</span>
-                            <span class="opt-sub">The connection was always strong, but the recent changes make me doubt everything.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--yellow">Partial Connection</span>
-                    </button>
-                    <button class="opt" data-q="7" data-v="c" data-p="0">
-                        <div class="opt-left"><span class="opt-emoji-sm">❓</span><div>
-                            <span class="opt-main">"I'm not sure anymore."</span>
-                            <span class="opt-sub">I feel like we've drifted apart and I don't know what's real.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--red">Connection Uncertain</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ====== Q8: FINAL COMMITMENT ====== -->
-        <section class="scene" data-scene="8">
             <div class="scene-body">
                 <div class="scene-step">Final Verification</div>
                 <h2 class="scene-title">Do you understand that this access is <em>limited, monitored, and irreversible</em> once activated?</h2>
                 <p class="scene-desc">By proceeding, you accept <strong>full responsibility</strong> for the use of the information revealed.</p>
                 <div class="opts">
-                    <button class="opt" data-q="8" data-v="a" data-p="15">
+                    <button class="opt" data-q="6" data-v="a" data-p="15">
                         <div class="opt-left"><span class="opt-emoji-sm">✅</span><div>
                             <span class="opt-main">"Yes. I accept full responsibility and I'm ready."</span>
                             <span class="opt-sub">I understand the terms and I'm prepared to proceed with access activation.</span>
                         </div></div>
                         <span class="opt-tag opt-tag--green">Approved</span>
                     </button>
-                    <button class="opt" data-q="8" data-v="b" data-p="10">
+                    <button class="opt" data-q="6" data-v="b" data-p="10">
                         <div class="opt-left"><span class="opt-emoji-sm">⚖️</span><div>
                             <span class="opt-main">"I understand, but I still have some hesitation."</span>
                             <span class="opt-sub">I accept the terms, but the decision isn't easy.</span>
                         </div></div>
                         <span class="opt-tag opt-tag--yellow">Under Review</span>
                     </button>
-                    <button class="opt" data-q="8" data-v="c" data-p="0">
+                    <button class="opt" data-q="6" data-v="c" data-p="0">
                         <div class="opt-left"><span class="opt-emoji-sm">⏸️</span><div>
                             <span class="opt-main">"I need more time to think."</span>
                             <span class="opt-sub">I don't feel ready to make this decision right now.</span>
