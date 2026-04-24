@@ -3906,10 +3906,32 @@ body.theme-light .ca-microcopy { color: #b45309; }
                             '<div style="font-size:48px;margin-bottom:12px;">⚠</div>' +
                             '<h2 style="color:#ef4444;font-size:20px;font-weight:800;margin:0 0 8px;">Time Expired</h2>' +
                             '<p style="color:rgba(255,255,255,0.7);font-size:13px;line-height:1.5;margin:0 0 16px;">The recovered data is being re-encrypted. Lock in your <strong>' + meta.label + '</strong> access before all evidence is permanently lost.</p>' +
-                            '<a href="javascript:void(0)" onclick="if(typeof purchaseTier===\'function\'){purchaseTier(\'' + tier + '\');}else if(typeof handlePurchase===\'function\'){handlePurchase();}" style="display:block;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-size:16px;font-weight:700;padding:14px 24px;border-radius:12px;text-decoration:none;margin-bottom:10px;">Unlock ' + meta.label + ' Access — $' + meta.price + ' →</a>' +
+                            '<a href="javascript:void(0)" data-tier="' + tier + '" class="rp-expired-cta" style="display:block;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-size:16px;font-weight:700;padding:14px 24px;border-radius:12px;text-decoration:none;margin-bottom:10px;">Unlock ' + meta.label + ' Access — $' + meta.price + ' →</a>' +
                             '<p style="color:rgba(255,255,255,0.4);font-size:11px;margin:0;">🔒 ' + meta.warranty + '-day money-back guarantee</p>' +
                         '</div>';
                 document.body.appendChild(ov);
+                // Wire CTA so the Expired popup goes STRAIGHT to checkout (skip second popup,
+                // which used to render behind this overlay due to z-index conflict and broke IC).
+                var expiredCta = ov.querySelector('.rp-expired-cta');
+                if (expiredCta) {
+                    expiredCta.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        var t = expiredCta.getAttribute('data-tier') || tier;
+                        if (typeof selectTier === 'function') selectTier(t);
+                        if (typeof addToCartFired !== 'undefined' && !addToCartFired) {
+                            addToCartFired = true;
+                            var v = window.productValue || (meta && meta.price) || 97;
+                            if (typeof FacebookCAPI !== 'undefined') {
+                                FacebookCAPI.trackAddToCart(v, 'Whats Spy VIP Access');
+                            } else if (typeof fbq !== 'undefined') {
+                                var atcId = 'AddToCart_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                                fbq('track', 'AddToCart', { content_name: 'Whats Spy VIP Access', currency: 'USD', value: v }, { eventID: atcId });
+                            }
+                        }
+                        ov.remove();
+                        if (typeof proceedToCheckout === 'function') proceedToCheckout();
+                    });
+                }
             }
             setInterval(function() {
                 var rem = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
