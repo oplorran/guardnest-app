@@ -458,42 +458,61 @@ router.get('/api/avatar/:phone', async (req, res) => {
 
     function sendAvatar(entry) {
         const etag = `"av-${phone}-${entry.cachedAt}"`;
-        // iOS Safari: strong cache + conditional request support
         res.set('Cache-Control', 'public, max-age=7200, stale-while-revalidate=14400');
         res.set('ETag', etag);
         res.set('Last-Modified', new Date(entry.cachedAt).toUTCString());
         res.set('Content-Type', entry.contentType);
         res.set('Vary', 'Origin');
-        // 304 Not Modified if browser already has this version
         if (req.headers['if-none-match'] === etag) return res.status(304).end();
         return res.send(entry.buffer);
     }
 
-    // 1. In-memory cache (fastest)
     const cached = _avatarCache.get(phone);
     if (cached && Date.now() < cached.expiresAt) {
         return sendAvatar(cached);
     }
 
-    // 2. DB persisted image (survives restarts)
     const fromDb = await _loadAvatarFromDb(phone);
     if (fromDb) {
         return sendAvatar(_avatarCache.get(phone));
     }
 
-    // 3. Re-download from CDN URL (last resort, may fail if expired)
     try {
         const result = await pool.query(
             'SELECT picture_url FROM profile_picture_cache WHERE phone = $1',
             [phone]
         );
-        const url = result.rows[0]?.picture_url;
-        if (!url) return res.status(404).end();
-
-        const ok = await _downloadAndCacheAvatar(phone, url);
-        if (ok) {
-            return sendAvatar(_avatarCache.get(phone));
+        const cachedUrl = result.rows[0]?.picture_url;
+        if (cachedUrl) {
+            const ok = await _downloadAndCacheAvatar(phone, cachedUrl);
+            if (ok) return sendAvatar(_avatarCache.get(phone));
         }
+
+        /* AVATAR_PROXY_RESOLVE_V35: CDN URL expired or no cached URL — try re-resolve from Z-API/Rapid/Scraper SYNCHRONOUSLY before giving up. Prevents the "API said photo found, frontend shows broken" bug. */
+        const hasRapidKey = hasRapidKeyForWhatsAppCheck();
+        const ac = new AbortController();
+        const settled = await Promise.allSettled([
+            zapiProfilePicture(phone),
+            hasRapidKey ? enrichWhatsappProfileFromRapid(phone) : Promise.resolve({ fallbackImage: null }),
+            hasRapidKey ? fetchProfileFromScraper(phone, { signal: ac.signal }) : Promise.resolve(null)
+        ]);
+        const zapiPic = settled[0].status === 'fulfilled' ? settled[0].value : null;
+        const rapidVal = settled[1].status === 'fulfilled' ? settled[1].value : null;
+        const scraperVal = settled[2].status === 'fulfilled' ? settled[2].value : null;
+        let freshUrl = (rapidVal && rapidVal.fallbackImage) || (scraperVal && scraperVal.pictureUrl) || zapiPic || null;
+        if (!freshUrl && hasRapidKey) {
+            try { freshUrl = await fetchProfilePicFromScraper(phone); } catch (_) {}
+        }
+        if (freshUrl) {
+            const ok2 = await _downloadAndCacheAvatar(phone, freshUrl);
+            if (ok2) {
+                _savePhotoToZapiCache(phone, freshUrl).catch(() => {});
+                console.log(`📸 Avatar proxy: re-resolved fresh URL for ${phone} (was expired/missing)`);
+                return sendAvatar(_avatarCache.get(phone));
+            }
+        }
+
+        console.log(`📸 Avatar proxy 404 for ${phone}: no cached URL and re-resolve failed`);
         return res.status(404).end();
     } catch (e) {
         console.log(`📸 Avatar proxy error for ${phone}: ${e.message}`);
@@ -643,16 +662,24 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
         }
 
         // Proxy: download image now and serve via /api/avatar/:phone
+        /* AVATAR_PROXY_RESOLVE_V35: ALWAYS return proxy URL when there's a photo. If first download fails (transient), retry once. NEVER return raw CDN URL — those expire in ~5min and break the funnel (phone -> conversas -> cta). */
         let picture = null;
+        let proxyOk = false;
         if (pictureUrl) {
             const avatarBaseUrl = _getAvatarBaseUrl(req);
-            const downloaded = await _downloadAndCacheAvatar(phone, pictureUrl);
+            _savePhotoToZapiCache(phone, pictureUrl);
+            let downloaded = await _downloadAndCacheAvatar(phone, pictureUrl);
+            if (!downloaded) {
+                await new Promise(r => setTimeout(r, 250));
+                downloaded = await _downloadAndCacheAvatar(phone, pictureUrl);
+            }
             if (downloaded) {
                 picture = `${avatarBaseUrl}/api/avatar/${phone}`;
+                proxyOk = true;
             } else {
-                picture = pictureUrl;
+                picture = `${avatarBaseUrl}/api/avatar/${phone}`;
+                console.log(`📸 WA-check: proxy download failed for ${phone} (returning proxy URL anyway, /api/avatar will retry on demand)`);
             }
-            _savePhotoToZapiCache(phone, pictureUrl);
         } else {
             const rapidHadServerError = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));
             const scraperHadError = !!(scraperResult?.error && /timeout|circuit|5\d\d/i.test(scraperResult.error));
@@ -730,9 +757,10 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
         const rapidDur = rdiag?.durationMs || null;
         const scraperErr = scraperResult?.error || null;
         const scraperDur = scraperResult?.durationMs || null;
+        /* AVATAR_PROXY_RESOLVE_V35: has_picture now reflects actual proxy delivery (proxyOk), not just provider URL. Dashboard "% foto" now matches what users actually see. */
         pool.query(
             `INSERT INTO whatsapp_check_logs (phone, has_picture, picture_url, ip_address, picture_source, zapi_found, rapid_attempted, rapid_found, rapid_error, rapid_duration_ms, scraper_attempted, scraper_found, scraper_error, scraper_duration_ms) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-            [phone, !!pictureUrl, pictureUrl || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur, scraperResult?.attempted || false, !!scraperResult?.pictureUrl, scraperErr, scraperDur]
+            [phone, !!proxyOk, pictureUrl || null, checkIp, pictureSource, !!pictureZapi, rapidAttempted, rapidFoundImg, rapidErr, rapidDur, scraperResult?.attempted || false, !!scraperResult?.pictureUrl, scraperErr, scraperDur]
         ).catch(() => {});
 
         /* AVATAR_BG_RESOLVE_V34: only retry transient failures (try_later); not_found stays cached */
