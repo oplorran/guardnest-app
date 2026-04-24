@@ -20,9 +20,12 @@ const GEO_RESULT_TTL = 5 * 60 * 1000; // 5 min
 const stats = {
     blocked: 0,
     allowed: 0,
+    bypassed: 0,
     byReason: { country: 0, desktop: 0, bot: 0 },
-    recentBlocked: [],  // last 50
-    recentAllowed: [],  // last 50
+    byBypass: { ip: 0, token: 0 },
+    recentBlocked: [],   // last 50
+    recentAllowed: [],   // last 50
+    recentBypassed: [],  // last 50
     startedAt: new Date().toISOString()
 };
 
@@ -230,6 +233,26 @@ function createCloakingMiddleware() {
     const cloakDomains = (process.env.CLOAKING_DOMAINS || '')
         .split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
 
+    // ── Bypass config (lets developer test funnels without tripping the cloaker) ──
+    const bypassToken = (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
+    const allowedIps = (process.env.CLOAKING_ALLOWED_IPS || '')
+        .split(',').map(s => s.trim()).filter(Boolean);
+    const BYPASS_COOKIE = 'cloak_bypass';
+    const BYPASS_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+    const BYPASS_QUERY_KEYS = ['cloak_bypass', 'cb'];
+
+    function getQueryToken(req) {
+        for (const k of BYPASS_QUERY_KEYS) {
+            if (req.query && typeof req.query[k] === 'string' && req.query[k]) return req.query[k];
+        }
+        return null;
+    }
+
+    function getCookieToken(req) {
+        // cookie-parser populates req.cookies
+        return (req.cookies && req.cookies[BYPASS_COOKIE]) || null;
+    }
+
     const middleware = async (req, res, next) => {
         const host = (req.hostname || '').toLowerCase();
         const isCloakDomain = cloakDomains.length > 0 && cloakDomains.some(d => host.includes(d));
@@ -253,6 +276,52 @@ function createCloakingMiddleware() {
 
         const ua = req.headers['user-agent'] || '';
         const ip = getClientIP(req);
+
+        // ── BYPASS CHECK (runs before any block reason) ──
+        // 1) Token via query or cookie. Query also persists as cookie for 30 days.
+        if (bypassToken) {
+            const qTok = getQueryToken(req);
+            const cTok = getCookieToken(req);
+            const matched = (qTok && qTok === bypassToken) || (cTok && cTok === bypassToken);
+            if (matched) {
+                if (qTok && qTok === bypassToken) {
+                    // Persist so subsequent requests don't need ?cloak_bypass=...
+                    try {
+                        res.cookie(BYPASS_COOKIE, bypassToken, {
+                            maxAge: BYPASS_COOKIE_MAX_AGE_MS,
+                            httpOnly: true,
+                            secure: req.secure || (req.headers['x-forwarded-proto'] === 'https'),
+                            sameSite: 'lax',
+                            path: '/'
+                        });
+                    } catch {}
+                }
+                stats.bypassed++;
+                stats.byBypass.token++;
+                pushRecent(stats.recentBypassed, {
+                    ts: new Date().toISOString(),
+                    ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
+                    via: 'token',
+                    path: req.path,
+                    ua: ua.substring(0, 60)
+                });
+                return next();
+            }
+        }
+        // 2) IP allowlist (covers curl/healthchecks and your own static IPs)
+        if (ip && allowedIps.length > 0 && allowedIps.includes(ip)) {
+            stats.bypassed++;
+            stats.byBypass.ip++;
+            pushRecent(stats.recentBypassed, {
+                ts: new Date().toISOString(),
+                ip: ip.replace(/\d+$/, 'xxx'),
+                via: 'ip',
+                path: req.path,
+                ua: ua.substring(0, 60)
+            });
+            return next();
+        }
+
         let blockReason = null;
 
         // 1) Bot check (fastest, no async)
@@ -315,14 +384,21 @@ function createCloakingMiddleware() {
         whiteURL: whiteURL ? whiteURL.substring(0, 60) + '...' : '(not set)',
         blockedCountries,
         blockDesktop,
+        bypass: {
+            tokenConfigured: Boolean(bypassToken),
+            allowedIpCount: allowedIps.length
+        },
         ...stats
     });
     middleware.resetStats = () => {
         stats.blocked = 0;
         stats.allowed = 0;
+        stats.bypassed = 0;
         stats.byReason = { country: 0, desktop: 0, bot: 0 };
+        stats.byBypass = { ip: 0, token: 0 };
         stats.recentBlocked = [];
         stats.recentAllowed = [];
+        stats.recentBypassed = [];
         stats.startedAt = new Date().toISOString();
     };
     middleware.flushNow = flushPendingToDb;
