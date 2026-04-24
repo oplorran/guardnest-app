@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- GEO_PROPAGATION_V1 -->
 <!-- VIDEO_TESTIMONIALS_V2 -->
 <html lang="en">
 <head>
@@ -2565,7 +2566,16 @@ body.theme-dark #vslContainer,
             if (_geoData) return _geoData;
             try {
                 const r = await fetch(ZAPSPY_API + '/api/geo?lang=en');
-                if (r.ok) { const d = await r.json(); if (d.success && d.city) { _geoData = d; return _geoData; } }
+                if (r.ok) { const d = await r.json(); if (d.success && d.city) {
+                    _geoData = d;
+                    /* GEO_PROPAGATION_V1: persist backend geo to localStorage so CTA reads it */
+                    try {
+                        localStorage.setItem('userCity', d.city);
+                        if (d.state) localStorage.setItem('userState', d.state);
+                        if (d.country) localStorage.setItem('userCountry', d.country);
+                    } catch(e) {}
+                    return _geoData;
+                } }
             } catch(e) {}
             try {
                 const r2 = await fetch('https://get.geojs.io/v1/ip/geo.json');
