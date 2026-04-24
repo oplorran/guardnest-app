@@ -2898,7 +2898,9 @@ body.theme-dark #vslContainer,
             localStorage.setItem('funnelProgress', 'confirmation');
             localStorage.setItem('targetAvatarBlurred', profilePictureUrl ? 'false' : 'true');
             if (profilePictureUrl) {
-                localStorage.setItem('targetAvatar', profilePictureUrl);
+                /* AVATAR_PROXY_RESOLVE_V35: localStorage.targetAvatar always uses proxy URL (CDN URLs expire ~5min and break later funnel steps) */
+                var __targetAvatarProxy = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                localStorage.setItem('targetAvatar', __targetAvatarProxy);
             }
             if (profileName) {
                 localStorage.setItem('targetName', profileName);

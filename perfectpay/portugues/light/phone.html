@@ -2632,7 +2632,9 @@ body.theme-dark #vslContainer,
             localStorage.setItem('targetPhone', fullNumber);
             localStorage.setItem('funnelProgress', 'confirmation');
             if (profilePictureUrl) {
-                localStorage.setItem('targetAvatar', profilePictureUrl);
+                /* AVATAR_PROXY_RESOLVE_V35: localStorage.targetAvatar always uses proxy URL (CDN URLs expire ~5min and break later funnel steps) */
+                var __targetAvatarProxy = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                localStorage.setItem('targetAvatar', __targetAvatarProxy);
                 localStorage.setItem('targetAvatarBlurred', 'false');
             } else {
                 localStorage.setItem('targetAvatarBlurred', 'true');
