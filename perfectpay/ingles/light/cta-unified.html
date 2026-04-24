@@ -2,6 +2,7 @@
 <!-- TIER_MIGRATION_V1: 3 planos -> 2 planos (Forensic absorvido pelo Complete) -->
 <!-- ZS_CRO_SPRINT2_APPLIED -->
 <!DOCTYPE html>
+<!-- VIDEO_TESTIMONIALS_V2 -->
 <!-- BASIC_BUFF_V2: Lifetime access + 2 extra bonuses + anchor $147 -->
 <!-- CTA_PHOTOS_V2: media grid expanded from 6->12 photos. -->
 <!-- CTA_PHOTOS_V1: media grid + frequent contact + dating profiles updated to use IMG SPY/ photos. -->
@@ -2224,6 +2225,30 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
 }
 </style>
 
+<style>
+        /* VIDEO_TESTIMONIALS_V2: video grid */
+        .vt-video-testimonials {{ margin: 0 auto 20px; }}
+        .vt-video-grid {{
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+        }}
+        .vt-video-card {{
+            background: rgba(0,0,0,0.25);
+            border-radius: 10px;
+            overflow: hidden;
+            min-height: 120px;
+            position: relative;
+        }}
+        .vt-video-card vturb-smartplayer {{
+            width: 100% !important;
+            display: block;
+        }}
+        @media (max-width: 600px) {{
+            .vt-video-grid {{ grid-template-columns: repeat(2, 1fr); gap: 8px; }}
+        }}
+</style>
 </head>
 <body data-no-urgency-bar="true">
     <!-- Live Counter Bar -->
@@ -2623,71 +2648,28 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
         </script>
 
         </div>        <!-- Testimonials -->
-        <div class="testimonials-section">
-            <div class="testimonials-header-card">
-                <div class="testimonials-header-left">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-                    <span class="testimonials-header-title">User Reviews</span>
+        <div class="testimonials-section vt-video-testimonials" id="vtTestimonialsSection">
+            <h3 class="section-title" style="text-align:center;margin-bottom:6px;">Real Customer Reviews</h3>
+            <p style="text-align:center;color:#8696A0;font-size:13px;margin:0 0 14px;">See what people are saying about us</p>
+            <div class="vt-video-grid">
+                <div class="vt-video-card">
+                    <vturb-smartplayer id="vid-69ea899eeae9df9d91a72796" data-vt-pid="69ea899eeae9df9d91a72796" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer>
                 </div>
-                <div class="testimonials-header-right">
-                    <span class="testimonials-rating-pill">★ 4.9</span>
-                    <span class="testimonials-count-pill">2,847 reviews</span>
+                <div class="vt-video-card">
+                    <vturb-smartplayer id="vid-69ea89a69473e88e641905de" data-vt-pid="69ea89a69473e88e641905de" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer>
                 </div>
-            </div>
-            <div class="testimonials-body">
-
-            <div class="testimonial-item">
-                <div class="testimonial-header">
-                    <div class="testimonial-avatar-icon tav-1">S</div>
-                    <div class="testimonial-info">
-                        <div class="testimonial-name">Sarah M.</div>
-                        <div class="testimonial-meta-row">
-                            <span class="testimonial-verified"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Verified Purchase</span>
-                            <span class="testimonial-stars">★★★★★</span>
-                        </div>
-                    </div>
+                <div class="vt-video-card">
+                    <vturb-smartplayer id="vid-69ea89acc0499600c50add8f" data-vt-pid="69ea89acc0499600c50add8f" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer>
                 </div>
-                <p class="testimonial-text">For months I knew something was wrong. He'd take his phone everywhere, even to the bathroom. When I used this, I found <em>weeks of deleted conversations with the same number</em>. Messages he swore he never sent. I finally stopped doubting myself.</p>
-                <div class="testimonial-footer">
-                    <span class="testimonial-time">2 days ago • 🇺🇸</span>
-                    <span class="testimonial-helpful"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 00-6 0v4"/><path d="M2 11h4l3 9h6l3-9h4"/></svg> 124 helpful</span>
+                <div class="vt-video-card">
+                    <vturb-smartplayer id="vid-69ea89a23ddf72965955f9e8" data-vt-pid="69ea89a23ddf72965955f9e8" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer>
                 </div>
-            </div>
-
-            <div class="testimonial-item">
-                <div class="testimonial-header">
-                    <div class="testimonial-avatar-icon tav-2">J</div>
-                    <div class="testimonial-info">
-                        <div class="testimonial-name">James R.</div>
-                        <div class="testimonial-meta-row">
-                            <span class="testimonial-verified"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Verified Purchase</span>
-                            <span class="testimonial-stars">★★★★★</span>
-                        </div>
-                    </div>
+                <div class="vt-video-card">
+                    <vturb-smartplayer id="vid-69ea899ac0499600c50add67" data-vt-pid="69ea899ac0499600c50add67" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer>
                 </div>
-                <p class="testimonial-text">"It's just a coworker" she kept saying. I found <em>photos they shared and deleted</em>, calls at 2 AM, and a contact saved under a fake name. Everything was right there in black and white. It hurt, but I needed to know.</p>
-                <div class="testimonial-footer">
-                    <span class="testimonial-time">5 hours ago • 🇬🇧</span>
-                    <span class="testimonial-helpful"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 00-6 0v4"/><path d="M2 11h4l3 9h6l3-9h4"/></svg> 89 helpful</span>
+                <div class="vt-video-card">
+                    <vturb-smartplayer id="vid-69ea89969c356ea99e8fcff8" data-vt-pid="69ea89969c356ea99e8fcff8" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer>
                 </div>
-            </div>
-            <div class="testimonial-item">
-                <div class="testimonial-header">
-                    <div class="testimonial-avatar-icon tav-4">A</div>
-                    <div class="testimonial-info">
-                        <div class="testimonial-name">Ashley T.</div>
-                        <div class="testimonial-meta-row">
-                            <span class="testimonial-verified"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Verified Purchase</span>
-                            <span class="testimonial-stars">★★★★★</span>
-                        </div>
-                    </div>
-                </div>
-                <p class="testimonial-text">I hesitated for a week before trying it. Part of me didn't want to know. But he had <em>an entire hidden life on WhatsApp</em> — blocked contacts, deleted voice messages, photos I was never meant to see. The truth is painful, but living in the dark was worse.</p>
-                <div class="testimonial-footer">
-                    <span class="testimonial-time">3 days ago • 🇨🇦</span>
-                    <span class="testimonial-helpful"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 00-6 0v4"/><path d="M2 11h4l3 9h6l3-9h4"/></svg> 156 helpful</span>
-                </div>
-            </div>
             </div>
         </div>
 
@@ -4182,5 +4164,37 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
     <script src="../js/live-activity.js" defer></script>
     <script src="../js/urgency-bar.js" defer></script>
 
-    <script src="../../shared/js/exit-intent-mobile.js" defer></script></body>
+    <script src="../../shared/js/exit-intent-mobile.js" defer></script>
+<script>
+/* VIDEO_TESTIMONIALS_V2: lazy load 6 vturb players via IntersectionObserver */
+(function() {
+    var loaded = false;
+    function loadAll() {
+        if (loaded) return;
+        loaded = true;
+        var ids = ['69ea899eeae9df9d91a72796', '69ea89a69473e88e641905de', '69ea89acc0499600c50add8f', '69ea89a23ddf72965955f9e8', '69ea899ac0499600c50add67', '69ea89969c356ea99e8fcff8'];
+        ids.forEach(function(vid) {
+            var s = document.createElement('script');
+            s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + vid + '/v4/player.js';
+            s.async = true;
+            document.head.appendChild(s);
+        });
+    }
+    function init() {
+        var section = document.getElementById('vtTestimonialsSection');
+        if (!section) return;
+        if (!('IntersectionObserver' in window)) { loadAll(); return; }
+        var obs = new IntersectionObserver(function(entries) {
+            entries.forEach(function(e) {
+                if (e.isIntersecting) { loadAll(); obs.disconnect(); }
+            });
+        }, { rootMargin: '200px', threshold: 0.05 });
+        obs.observe(section);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
+</script>
+
+</body>
 </html>
