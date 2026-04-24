@@ -2173,25 +2173,39 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
 </style>
 
 <style>
-        /* VIDEO_TESTIMONIALS_V3: video grid */
-        .vt-video-testimonials { margin: 0 auto 20px; }
-        .vt-video-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            width: 100%;
-        }
-        .vt-video-card {
-            background: rgba(0,0,0,0.25);
-            border-radius: 10px;
-            overflow: hidden;
-            min-height: 120px;
-            position: relative;
-        }
-        .vt-video-card vturb-smartplayer { width: 100% !important; display: block; }
-        @media (max-width: 600px) {
-            .vt-video-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-        }
+/* VIDEO_TESTIMONIALS_CSS_FIX_V1: clean CSS + smaller videos + better spacing */
+.vt-video-testimonials { margin: 0 auto 20px; }
+.vt-video-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+}
+.vt-video-card {
+    background: rgba(0,0,0,0.25);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    max-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.vt-video-card vturb-smartplayer {
+    width: 100% !important;
+    max-height: 200px !important;
+    display: block;
+    object-fit: contain;
+}
+.vt-video-card vturb-smartplayer * {
+    max-height: 200px !important;
+}
+@media (max-width: 600px) {
+    .vt-video-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .vt-video-card { max-height: 180px; }
+    .vt-video-card vturb-smartplayer,
+    .vt-video-card vturb-smartplayer * { max-height: 180px !important; }
+}
 </style>
 </head>
 <body data-no-urgency-bar="true">
