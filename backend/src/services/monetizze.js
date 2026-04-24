@@ -129,7 +129,12 @@ async function syncMonetizzeSalesCore(startDate, endDate) {
         '341972', '349241', '349242', '349243',
         '330254', '341443', '341444', '341448',
         '349260', '349261', '349266', '349267',
-        '338375', '341452', '341453', '341454'
+        '338375', '341452', '341453', '341454',
+        // ── Monetizze "MZ" line (added 2026-04-24) ──
+        // EN: ZapSpy.AI MZ (front) + Message Vault / 360° Tracker / Instant Access (up1-3)
+        '353034', '353035', '353037', '353038',
+        // ES: Detector de Infidelidad MZ (front) + Recuperación Total / Visión Total / VIP Sin Esperas (up1-3)
+        '353040', '353042', '353043', '353044'
     ];
     validProductCodes.forEach(code => params.append('product[]', code));
     
@@ -223,7 +228,12 @@ async function syncMonetizzeSalesCore(startDate, endDate) {
     let skipped = 0;
     let errors = [];
     
-    const spanishCodes = ['349260', '349261', '349266', '349267', '338375', '341452', '341453', '341454'];
+    const spanishCodes = [
+        '349260', '349261', '349266', '349267',
+        '338375', '341452', '341453', '341454',
+        // MZ line ES products (Detector Infidelidad / Recuperación / Visión / Sin Esperas)
+        '353040', '353042', '353043', '353044'
+    ];
     const affiliateCodes = ['330254', '341443', '341444', '341448', '338375', '341452', '341453', '341454'];
     const statusMap = {
         '1': 'pending_payment', '2': 'approved', '3': 'cancelled',

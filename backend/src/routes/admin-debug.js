@@ -182,7 +182,7 @@ router.post('/api/admin/debug/fetch-monetizze-transaction', authenticateToken, r
         }
 
         const results = [];
-        const spanishCodes = ['349260', '349261', '349266', '349267', '338375', '341452', '341453', '341454'];
+        const spanishCodes = ['349260', '349261', '349266', '349267', '338375', '341452', '341453', '341454', '353040', '353042', '353043', '353044'];
         const affiliateCodes = ['330254', '341443', '341444', '341448', '338375', '341452', '341453', '341454'];
         const statusMap = {
             '1': 'pending_payment', '2': 'approved', '3': 'cancelled',
@@ -796,7 +796,10 @@ router.post('/api/admin/sync-monetizze', authenticateToken, requireAdmin, async 
                     '341972', '349241', '349242', '349243',
                     '330254', '341443', '341444', '341448',
                     '349260', '349261', '349266', '349267',
-                    '338375', '341452', '341453', '341454'
+                    '338375', '341452', '341453', '341454',
+                    // MZ line (added 2026-04-24)
+                    '353034', '353035', '353037', '353038',
+                    '353040', '353042', '353043', '353044'
                 ];
                 const isRefundOrChargeback = ['4','8','9'].includes(statusCode);
                 if (productCode && !validProductCodesInner.includes(String(productCode)) && !isRefundOrChargeback) {
@@ -808,7 +811,7 @@ router.post('/api/admin/sync-monetizze', authenticateToken, requireAdmin, async 
                 const saleDateStr = vendaData.dataInicio || vendaData.dataFinalizada || vendaData.dataVenda || vendaData.data || null;
                 const saleDate = parseMonetizzeDate(saleDateStr);
                 
-                const spanishCodes = ['349260', '349261', '349266', '349267', '338375', '341452', '341453', '341454'];
+                const spanishCodes = ['349260', '349261', '349266', '349267', '338375', '341452', '341453', '341454', '353040', '353042', '353043', '353044'];
                 const affiliateCodes = ['330254', '341443', '341444', '341448', '338375', '341452', '341453', '341454'];
                 
                 const pNameLower = (productName || '').toLowerCase();

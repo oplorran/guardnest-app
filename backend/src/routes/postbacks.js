@@ -299,8 +299,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
         // Determine funnel language
         // Monetizze sends venda.idioma ('es', 'pt', 'en' etc)
         // Also check product codes and names as fallback
-        // Spanish: Main (349260-349267) + Affiliates (338375, 341452-341454)
-        const spanishProductCodes = ['349260', '349261', '349266', '349267', '338375', '341452', '341453', '341454'];
+        // Spanish: Main (349260-349267) + Affiliates (338375, 341452-341454) + MZ line (353040, 353042-353044)
+        const spanishProductCodes = ['349260', '349261', '349266', '349267', '338375', '341452', '341453', '341454', '353040', '353042', '353043', '353044'];
         const spanishProductKeywords = ['Infidelidad', 'Recuperación', 'Visión Total', 'VIP Sin Esperas'];
         // English: Main (341972, 349241-349243) + Affiliates (330254, 341443-341448)
         const englishProductCodes = ['341972', '349241', '349242', '349243', '330254', '341443', '341444', '341448'];
@@ -325,11 +325,12 @@ router.all('/api/postback/monetizze', async (req, res) => {
         
         // English products - Main: 341972=Front, 349241=UP1, 349242=UP2, 349243=UP3
         //                  - Affiliates: 330254=Front, 341443=UP1, 341444=UP2, 341448=UP3
-        if (productNameLower.includes('message vault') || ['349241', '341443'].includes(productCodeStr)) {
+        //                  - MZ line: 353034=Front (ZapSpy.AI MZ), 353035=UP1 (Vault), 353037=UP2 (Tracker), 353038=UP3 (Instant)
+        if (productNameLower.includes('message vault') || ['349241', '341443', '353035'].includes(productCodeStr)) {
             productType = 'upsell1';
-        } else if (productNameLower.includes('360') || productNameLower.includes('tracker') || ['349242', '341444'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('360') || productNameLower.includes('tracker') || ['349242', '341444', '353037'].includes(productCodeStr)) {
             productType = 'upsell2';
-        } else if (productNameLower.includes('instant access') || ['349243', '341448'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('instant access') || ['349243', '341448', '353038'].includes(productCodeStr)) {
             productType = 'upsell3';
         } else if (productNameLower.includes('invisibility cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('capa invisible')) {
             productType = 'upsell4';
@@ -342,18 +343,20 @@ router.all('/api/postback/monetizze', async (req, res) => {
         }
         // Spanish products - Main: 349260=Front, 349261=UP1, 349266=UP2, 349267=UP3
         //                  - Affiliates: 338375=Front, 341452=UP1, 341453=UP2, 341454=UP3
-        else if (productNameLower.includes('recuperación total') || ['349261', '341452'].includes(productCodeStr)) {
+        //                  - MZ line: 353040=Front (Detector Infidelidad MZ), 353042=UP1 (Recuperación), 353043=UP2 (Visión), 353044=UP3 (Sin Esperas)
+        else if (productNameLower.includes('recuperación total') || ['349261', '341452', '353042'].includes(productCodeStr)) {
             productType = 'upsell1';
-        } else if (productNameLower.includes('visión total') || ['349266', '341453'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('visión total') || ['349266', '341453', '353043'].includes(productCodeStr)) {
             productType = 'upsell2';
-        } else if (productNameLower.includes('sin esperas') || ['349267', '341454'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('sin esperas') || ['349267', '341454', '353044'].includes(productCodeStr)) {
             productType = 'upsell3';
         }
         // Front products (if none of the upsells matched)
-        // English Main: X AI Monitor (341972), Affiliates: (330254)
-        // Spanish Main: Detector de Infidelidad (349260), Affiliates: (338375)
+        // English Main: X AI Monitor (341972), Affiliates: (330254), MZ: ZapSpy.AI MZ (353034)
+        // Spanish Main: Detector de Infidelidad (349260), Affiliates: (338375), MZ: Detector de Infidelidad MZ (353040)
         
-        // Determine funnel source (main vs affiliate)
+        // Determine funnel source (main vs affiliate vs MZ)
+        // NOTE: MZ line is treated as 'main' (not affiliate) since it's our own products with new checkouts
         const affiliateProductCodes = [
             '330254', '341443', '341444', '341448',  // English Affiliates
             '338375', '341452', '341453', '341454'   // Spanish Affiliates
