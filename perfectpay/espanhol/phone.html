@@ -1,9 +1,8 @@
 <!DOCTYPE html>
+<!-- VIDEO_TESTIMONIALS_V3 -->
 <html lang="es">
 <head>
     <script src="../shared/js/geo.js"></script>
-    <script src="../shared/js/vsl-resume.js"></script>
-    <script src="../shared/js/vsl-tracking.js" defer></script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
     (function() {
@@ -2307,8 +2306,6 @@ body.theme-dark #vslContainer,
             <div class="bf-container">
                 <div class="bf-flash" id="bfFlash"></div>
                 <div class="bf-card">
-                    
-                    <div id="vslContainer" style="width:100%;margin-bottom:16px;border-radius:12px;overflow:hidden;"></div>
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
                         <div style="display:flex;align-items:center;gap:14px;">
                             <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
@@ -2479,32 +2476,9 @@ body.theme-dark #vslContainer,
         let currentPhone = '';
         let currentCountry = '+52';
 
-        function loadVSL() {
-            if (window._vslLoaded) return;
-            window._vslLoaded = true;
-            var vc = document.getElementById('vslContainer');
-            if (!vc) return;
-            var player = document.createElement('vturb-smartplayer');
-            player.id = 'vid-69d4f79f0651771d3da7013e';
-            player.style.cssText = 'display:block;margin:0 auto;width:100%;';
-            vc.appendChild(player);
-            var s = document.createElement('script');
-            s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/69d4f79f0651771d3da7013e/v4/player.js';
-            s.async = true;
-            document.head.appendChild(s);
-        }
+        function loadVSL() { /* VIDEO_TESTIMONIALS_V3: VSL removed, no-op */ }
 
-        function destroyVSL() {
-            if (!window._vslLoaded) return;
-            var vc = document.getElementById('vslContainer');
-            if (vc) {
-                vc.querySelectorAll('video, audio, iframe').forEach(function(el) {
-                    if (el.pause) el.pause();
-                    if (el.src) el.src = '';
-                });
-                vc.style.display = 'none';
-            }
-        }
+        function destroyVSL() { /* VIDEO_TESTIMONIALS_V3: VSL removed, no-op */ }
 
         function showScreen(screenId) {
             if (screenId === 'screen3') { loadVSL(); }
@@ -3246,12 +3220,12 @@ body.theme-dark #vslContainer,
                 return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0') + ':' + String(n.getSeconds()).padStart(2,'0');
             }
 
-            const totalKeys = 25;
+            const totalKeys = 4; // VIDEO_TESTIMONIALS_V3: reduced from 25 to fit 20s
             let keyIndex = 0;
             let attemptCount = 0;
             let currentSpeed = 340;
 
-            const VSL_DURATION_MS = 442000;
+            const VSL_DURATION_MS = 20000; // VIDEO_TESTIMONIALS_V3: 20s loading (VSL removed)
             const _bfStartTime = Date.now();
             const _scanMsgs = [
                 'Escaneando sectores encriptados...', 'Analizando cabeceras crypt15...', 'Leyendo manifiesto de respaldo...',
@@ -3354,25 +3328,25 @@ body.theme-dark #vslContainer,
                 }
 
                 if (_osintData) {
-                    if (keyIndex === 4) {
+                    if (keyIndex === 1) {
                         var loc = _osintData.location || _osintData.countryCode;
                         if (loc) revealIntel('bfIntelLocation', 'Ubicación detectada: <span class="bf-intel-value">' + loc + '</span>');
                     }
-                    if (keyIndex === 8) {
+                    if (keyIndex === 2) {
                         var bc = _osintData.breachesCount || 0;
                         if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> ' + (bc > 1 ? 'filtraciones de datos encontradas' : 'filtración de datos encontrada'));
                         else revealIntel('bfIntelBreaches', 'Sin filtraciones de datos públicas');
                     }
-                    if (keyIndex === 12) {
+                    if (keyIndex === 3) {
                         if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Cuenta de Telegram <span class="bf-intel-value">detectada</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
                         else revealIntel('bfIntelTelegram', 'Telegram: cuenta no encontrada');
                     }
-                    if (keyIndex === 16) {
+                    if (keyIndex === 4) {
                         var rim = _osintData.reverseImageMatches || 0;
                         if (rim > 0) revealIntel('bfIntelReverseImg', 'Foto de perfil encontrada en <span class="bf-intel-value">' + rim + '</span> ' + (rim > 1 ? 'ubicaciones' : 'ubicación') + ' en línea');
                         else revealIntel('bfIntelReverseImg', 'Búsqueda inversa de imagen: sin coincidencias');
                     }
-                    if (keyIndex === 20) {
+                    if (false) { // VIDEO_TESTIMONIALS_V3: dropped (was keyIndex===20)
                         var ah = _osintData.aboutHistory || [];
                         if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> cambio' + (ah.length > 1 ? 's' : '') + ' de estado detectado' + (ah.length > 1 ? 's' : ''));
                         else revealIntel('bfIntelStatusHist', 'Historial de estados: monitoreo activo');
