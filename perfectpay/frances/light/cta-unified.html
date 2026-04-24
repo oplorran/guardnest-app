@@ -1,3 +1,5 @@
+<!-- TIER_MIGRATION_V1_CLEANUP -->
+<!-- TIER_MIGRATION_V1: 3 planos -> 2 planos (Forensic absorvido pelo Complete) -->
 <!-- ZS_CRO_SPRINT2_APPLIED -->
 <!DOCTYPE html>
 <!-- CTA_PHOTOS_V2: media grid expanded from 6->12 photos. -->
@@ -460,7 +462,7 @@
         /* Media Grid */
         .media-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 6px;
         }
 
@@ -965,9 +967,9 @@
         }
         @media (min-width: 1024px) {
             .tier-grid {
-                grid-template-columns: repeat(3, 1fr);
+                grid-template-columns: repeat(2, 1fr);
                 align-items: stretch;
-                max-width: 1100px;
+                max-width: 820px;
                 gap: 28px;
                 margin-left: auto;
                 margin-right: auto;
@@ -2535,7 +2537,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                 <!-- Pricing -->
         <div class="pricing-section" id="pricing">
             <h2 class="tiers-title">Choisissez votre niveau d'accès</h2>
-            <p class="tiers-sub">3 plans, 1 résultat : <strong>la vérité</strong>. Choisissez ce qui vous convient.</p>
+            <p class="tiers-sub">2 plans, 1 résultat : <strong>la vérité</strong>. Choisissez ce qui vous convient.</p>
 
             <div class="tier-trust-bar">
                 <span class="ttb-dot"></span>
@@ -2564,6 +2566,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                         <li><span class="ico ico-no">❌</span><span class="dim">Historique GPS</span></li>
                         <li><span class="ico ico-no">❌</span><span class="dim">Rapport PDF d'évidence</span></li>
                         <li class="bonus"><span class="ico">⏱</span><span><strong>BONUS:</strong> Moniteur en ligne 24/7 <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($29 valeur)</span></span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS :</strong> Kit Vérité (modèles et scripts)</span></li>
                         <li><span class="ico ico-neutral">🛡️</span><span>Garantie 7 jours</span></li>
                     </ul>
                     <button class="tier-cta" onclick="purchaseTier('basic', event)">Obtenir Basique — $47 →</button>
@@ -2587,50 +2590,24 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                         <li><span class="ico ico-ok">✅</span><span>Messages supprimés <span class="dim">(<strong>À vie</strong>)</span></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Récupération des notes vocales</span></li>
                         <li><span class="ico ico-ok">✅</span><span>Alertes push en temps réel</span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Historique GPS <span class="dim">(30 jours)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span><strong>Rapport PDF d'évidence</strong></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Support chat prioritaire <span class="dim">(&lt;4 h)</span></span></li>
-                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS :</strong> Kit Vérité (modèles et scripts)</span></li>
-                        <li class="bonus"><span class="ico">📷</span><span><strong>BONUS:</strong> Espion Instagram <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($97 valeur)</span></span></li>
-                        <li class="bonus"><span class="ico">🎵</span><span><strong>BONUS:</strong> Espion TikTok <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($87 valeur)</span></span></li>
-                        <li class="bonus"><span class="ico">🔔</span><span><strong>BONUS:</strong> Alertes instantanées <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($47 valeur)</span></span></li>
-                        <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantie 60 jours</strong></span></li>
-                    </ul>
-                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Obtenir Complet — $97 →</button>
-                </div>
-
-                <div class="tier-card" data-tier="forensic" onclick="selectTier('forensic')" role="button" tabindex="0">
-                    <div class="tier-badge pro">NIVEAU FORENSIQUE</div>
-                    <span class="tier-stamp pro">Pro · Limité</span>
-                    <div class="tier-icon-wrap">⚖️</div>
-                    <h3 class="tier-name">Forensique</h3>
-                    <p class="tier-tagline">Quand vous avez besoin de preuves.</p>
-                    <div class="tier-anchor-wrap">
-                        <span class="tier-anchor">$297</span>
-                        <div class="tier-price"><span class="tier-currency">$</span>147</div>
-                    </div>
-                    <div style="text-align:center;"><span class="tier-save">-$150 · -50 %</span></div>
-                    <div class="tier-tag">Illimité · File VIP</div>
-                    <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(255,255,255,0.55);margin:6px 0 0;">≈ <strong style="color:rgba(255,255,255,0.85);">0,40 €/jour</strong> sur 1 an (à vie)</p>
-                    <ul class="tier-features">
-                        <li><span class="ico ico-ok">✅</span><span>Tout de Complet, <strong>plus :</strong></span></li>
-                        <li><span class="ico ico-ok">✅</span><span><strong>Numéros illimités</strong></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Historique GPS <span class="dim">(<strong>À vie</strong>)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Rapports PDF certifiés</span></li>
+                        <li><span class="ico ico-ok">✅</span><span><strong>Rapport PDF d'évidence — Certifié</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span><strong>Numéros illimités</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Support chat prioritaire <span class="dim">(&lt;4 h)</span></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Appel 1:1 avec analyste de cas</span></li>
                         <li><span class="ico ico-ok">✅</span><span>Accès réseau d'avocats</span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS :</strong> Kit Vérité (modèles et scripts)</span></li>
+                        <li class="bonus"><span class="ico">📷</span><span><strong>BONUS :</strong> Espion Instagram <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($97 valeur)</span></span></li>
+                        <li class="bonus"><span class="ico">🎵</span><span><strong>BONUS :</strong> Espion TikTok <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($87 valeur)</span></span></li>
+                        <li class="bonus"><span class="ico">👻</span><span><strong>BONUS :</strong> Espion Snapchat <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 valeur)</span></span></li>
+                        <li class="bonus"><span class="ico">📍</span><span><strong>BONUS :</strong> Tracker GPS en temps réel <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 valeur)</span></span></li>
                         <li class="bonus"><span class="ico">🔐</span><span><strong>BONUS :</strong> Coffre-fort chiffré de preuves</span></li>
                         <li class="bonus"><span class="ico">🏆</span><span><strong>BONUS :</strong> Mises à jour VIP à vie</span></li>
-                        <li class="bonus"><span class="ico">📷</span><span><strong>BONUS:</strong> Espion Instagram <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($97 valeur)</span></span></li>
-                        <li class="bonus"><span class="ico">🎵</span><span><strong>BONUS:</strong> Espion TikTok <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($87 valeur)</span></span></li>
-                        <li class="bonus"><span class="ico">👻</span><span><strong>BONUS:</strong> Espion Snapchat <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 valeur)</span></span></li>
-                        <li class="bonus"><span class="ico">📍</span><span><strong>BONUS:</strong> Tracker GPS en temps réel <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 valeur)</span></span></li>
-                        <li class="bonus"><span class="ico">🔔</span><span><strong>BONUS:</strong> Alertes instantanées <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($47 valeur)</span></span></li>
-                        <li class="bonus"><span class="ico">⏱</span><span><strong>BONUS:</strong> Moniteur en ligne 24/7 <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($29 valeur)</span></span></li>
+                        <li class="bonus"><span class="ico">🔔</span><span><strong>BONUS :</strong> Alertes instantanées <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($47 valeur)</span></span></li>
                         <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantie 60 jours</strong></span></li>
                     </ul>
-                    <p class="tier-spots"><span class="dot"></span>Plus que 47 places Forensiques cette semaine</p>
-                    <button class="tier-cta" onclick="purchaseTier('forensic', event)">Obtenir Forensique — $147 →</button>
+                    <p class="tier-spots"><span class="dot"></span>Plus que 47 places Complet cette semaine</p>
+                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Obtenir Complet — $97 →</button>
                 </div>
             </div>
 
@@ -2655,7 +2632,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                         <!-- Side-by-side plan matrix -->
             <div class="plan-matrix" style="margin:20px 8px 18px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
                 <div style="padding:14px 16px 10px;text-align:center;">
-                    <h3 style="color:#111827;font-size:15px;font-weight:700;margin:0 0 4px;letter-spacing:0.2px;">Comparez les trois plans</h3>
+                    <h3 style="color:#111827;font-size:15px;font-weight:700;margin:0 0 4px;letter-spacing:0.2px;">Comparez les deux plans</h3>
                     <p style="color:#6b7280;font-size:12px;margin:0;">Tous les prix paiement unique. Sans abonnement.</p>
                 </div>
                 <div class="pm-scroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
@@ -2665,19 +2642,18 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                                 <th style="text-align:left;padding:10px 12px;font-weight:600;color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:0.6px;">Fonctionnalité</th>
                                 <th style="padding:10px 8px;text-align:center;font-weight:700;color:#6b7280;">Basic<br><span style="font-size:11px;font-weight:500;color:#6b7280;">$47</span></th>
                                 <th style="padding:10px 8px;text-align:center;font-weight:800;color:#22c55e;background:#dcfce7;">Complete<br><span style="font-size:11px;font-weight:600;color:#22c55e;">$97 ★</span></th>
-                                <th style="padding:10px 8px;text-align:center;font-weight:700;color:#fbbf24;">Forensic<br><span style="font-size:11px;font-weight:500;color:#fbbf24;">$147</span></th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Messages supprimés</td><td style="text-align:center;border-top:1px solid #e5e7eb;">30 jours</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;"><strong style="color:#22c55e;">À vie</strong></td><td style="text-align:center;border-top:1px solid #e5e7eb;"><strong>À vie</strong></td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Photos & médias</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#22c55e;">✓</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#22c55e;">✓</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Notes vocales</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#22c55e;">✓</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Alertes en temps réel</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#22c55e;">✓</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Historique GPS</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">30 jours</td><td style="text-align:center;border-top:1px solid #e5e7eb;"><strong>À vie</strong></td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Rapport PDF</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td><td style="text-align:center;border-top:1px solid #e5e7eb;"><strong>Certifié</strong></td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Numéros suivis</td><td style="text-align:center;border-top:1px solid #e5e7eb;">1</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">3</td><td style="text-align:center;border-top:1px solid #e5e7eb;"><strong>Illimité</strong></td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Support</td><td style="text-align:center;border-top:1px solid #e5e7eb;">Email 24-48h</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">Chat <4h</td><td style="text-align:center;border-top:1px solid #e5e7eb;">Analyste 1:1</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Garantie</td><td style="text-align:center;border-top:1px solid #e5e7eb;">7 jours</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;"><strong style="color:#22c55e;">60 jours</strong></td><td style="text-align:center;border-top:1px solid #e5e7eb;"><strong>60 jours</strong></td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Messages supprimés</td><td style="text-align:center;border-top:1px solid #e5e7eb;">30 jours</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;"><strong style="color:#22c55e;">À vie</strong></td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Photos & médias</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#22c55e;">✓</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Notes vocales</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Alertes en temps réel</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Historique GPS</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">30 jours</td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Rapport PDF</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Numéros suivis</td><td style="text-align:center;border-top:1px solid #e5e7eb;">1</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">3</td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Support</td><td style="text-align:center;border-top:1px solid #e5e7eb;">Email 24-48h</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">Chat <4h</td></tr>
+                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Garantie</td><td style="text-align:center;border-top:1px solid #e5e7eb;">7 jours</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;"><strong style="color:#22c55e;">60 jours</strong></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -2694,7 +2670,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                     <h4>Double Garantie</h4>
                     <div class="dg-row"><strong>1. Garantie de Résultat — 7 jours</strong>Si après 7 jours vous n'avez pas de réponse claire sur ce qui se passe, nous remboursons 100% ET vous gardez tous les bonus (valeur de 394 $).</div>
                     <div class="dg-row"><strong>2. Garantie de Satisfaction — 30/60 jours</strong>Même après 7 jours, changez d'avis pour n'importe quelle raison et nous remboursons 100%.</div>
-                    <p class="dg-foot">* 30 jours pour Basique, 60 jours pour Complet et Forensique.</p>
+                    <p class="dg-foot">* 7 jours pour Basique, 60 jours pour Complet.</p>
                 </div>
             </div>
 
@@ -3156,8 +3132,8 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
         var addToCartFired = false;
         
         // === selectTier (added by apply_3tier_cta.py) ===
-        window.checkoutCodeMap = { basic: 'PPU38CQ7KHI', complete: 'PPU38CQAMBB', forensic: 'PPU38CQAMBC' };
-        window.priceMap = { basic: 47, complete: 97, forensic: 147 };
+        window.checkoutCodeMap = { basic: 'PPU38CQ7KHI', complete: 'PPU38CQAMBB' };
+        window.priceMap = { basic: 47, complete: 97 };
         window.selectedTier = 'complete';
         window.productValue = 97;
         window.checkoutCode = window.checkoutCodeMap.complete;
@@ -3165,15 +3141,13 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
         // Localized floating-CTA labels (per-tier)
         window.fctaLabels = {
             basic:    'Unlock Basic — $47',
-            complete: 'Débloquer Complete — $97',
-            forensic: 'Unlock Forensic — $147'
+            complete: 'Débloquer Complete — $97'
         };
         window.fctaGuaranteeTxt = 'paiement unique • garantie 60 jours';
         // Tier metadata for sticky CTA & modal sync (i18n-friendly)
         window.tierMeta = {
             basic:    { label: 'Basic',    anchor: 97,  price: 47,  warranty: 7,  color: '#9ca3af', grad: 'linear-gradient(135deg,#6b7280,#4b5563)' },
-            complete: { label: 'Complete', anchor: 197, price: 97,  warranty: 60, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' },
-            forensic: { label: 'Forensic', anchor: 297, price: 147, warranty: 60, color: '#fbbf24', grad: 'linear-gradient(135deg,#f59e0b,#d97706)' }
+            complete: { label: 'Complete', anchor: 197, price: 97,  warranty: 60, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' }
         };
         function syncFloatingCta(tier) {
             var meta = window.tierMeta[tier]; if (!meta) return;
