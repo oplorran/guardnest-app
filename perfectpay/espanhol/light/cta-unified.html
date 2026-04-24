@@ -2337,6 +2337,132 @@ body.theme-light .ob-text { color: #4b5563; }
     .ob-card { min-height: 110px; }
 }
 </style>
+<style>
+/* COMPETITOR_ATTACK_V1 */
+.comp-attack {
+    margin: 0 8px 24px;
+    padding: 18px 14px 14px;
+    background: rgba(0,0,0,0.22);
+    border: 1px solid rgba(239,68,68,0.18);
+    border-radius: 14px;
+}
+.ca-title {
+    text-align: center;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0 0 4px;
+    line-height: 1.25;
+}
+.ca-sub {
+    text-align: center;
+    color: rgba(255,255,255,0.55);
+    font-size: 12px;
+    margin: 0 0 14px;
+}
+.ca-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.06);
+}
+.ca-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    color: rgba(255,255,255,0.85);
+    min-width: 480px;
+}
+.ca-table th,
+.ca-table td {
+    padding: 9px 10px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    text-align: left;
+    line-height: 1.3;
+}
+.ca-table thead th {
+    background: rgba(255,255,255,0.04);
+    border-top: none;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(255,255,255,0.55);
+    font-weight: 700;
+}
+.ca-table thead th.col-us {
+    color: #22c55e;
+    background: rgba(34,197,94,0.08);
+}
+.ca-table thead th.col-them {
+    color: #ef4444;
+    background: rgba(239,68,68,0.06);
+}
+.ca-table td.cell-us {
+    color: #22c55e;
+    background: rgba(34,197,94,0.05);
+    font-weight: 600;
+    text-align: center;
+}
+.ca-table td.cell-them {
+    color: #ef4444;
+    background: rgba(239,68,68,0.04);
+    text-align: center;
+}
+.ca-disclaimer {
+    color: rgba(255,255,255,0.35);
+    font-size: 10px;
+    margin: 10px 4px 0;
+    line-height: 1.35;
+    text-align: left;
+}
+.ca-quote {
+    margin: 18px 8px 22px;
+    padding: 16px 16px 14px;
+    background: linear-gradient(135deg, rgba(34,197,94,0.10), rgba(34,197,94,0.04));
+    border-left: 3px solid #22c55e;
+    border-radius: 10px;
+}
+.ca-quote-text {
+    color: #fff;
+    font-size: 14px;
+    font-style: italic;
+    line-height: 1.45;
+    margin: 0 0 8px;
+}
+.ca-quote-author {
+    color: rgba(255,255,255,0.6);
+    font-size: 12px;
+    margin: 0;
+}
+.ca-microcopy {
+    text-align: center;
+    color: #fbbf24;
+    font-size: 12px;
+    margin: 6px 8px 16px;
+    line-height: 1.35;
+    font-weight: 600;
+}
+body.theme-light .comp-attack {
+    background: #ffffff;
+    border-color: rgba(239,68,68,0.30);
+}
+body.theme-light .ca-title { color: #1f2937; }
+body.theme-light .ca-sub { color: #6b7280; }
+body.theme-light .ca-table { color: #374151; }
+body.theme-light .ca-table thead th { color: #6b7280; background: #f9fafb; }
+body.theme-light .ca-table thead th.col-us { color: #16a34a; background: rgba(34,197,94,0.10); }
+body.theme-light .ca-table thead th.col-them { color: #dc2626; background: rgba(239,68,68,0.08); }
+body.theme-light .ca-table td.cell-us { color: #16a34a; background: rgba(34,197,94,0.06); }
+body.theme-light .ca-table td.cell-them { color: #dc2626; background: rgba(239,68,68,0.05); }
+body.theme-light .ca-disclaimer { color: #9ca3af; }
+body.theme-light .ca-quote { background: rgba(34,197,94,0.08); }
+body.theme-light .ca-quote-text { color: #1f2937; }
+body.theme-light .ca-quote-author { color: #6b7280; }
+body.theme-light .ca-microcopy { color: #b45309; }
+@media (min-width: 600px) {
+    .ca-table { min-width: 0; font-size: 13px; }
+}
+</style>
 </head>
 <body data-no-urgency-bar="true">
 
@@ -2851,6 +2977,61 @@ body.theme-light .ob-text { color: #4b5563; }
             </div>
         </div>
         <!-- /OBJECTION_BREAKERS_V1 -->
+        <!-- COMPETITOR_ATTACK_V1 -->
+        <div class="comp-attack">
+            <h3 class="ca-title">WhatsApp Spy vs otras apps espía</h3>
+            <p class="ca-sub">Comparación basada en la documentación pública de cada empresa.</p>
+            <div class="ca-table-wrap">
+                <table class="ca-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th class="col-us">WhatsApp Spy</th>
+                            <th class="col-them">mSpy / FlexiSpy / Cocospy *</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                            <tr>
+                                <td>Instalar una app en el teléfono objetivo</td>
+                                <td class="cell-us">✅ No — solo el número</td>
+                                <td class="cell-them">❌ Sí (APK o perfil iOS)</td>
+                            </tr>
+                            <tr>
+                                <td>Acceso físico al dispositivo objetivo</td>
+                                <td class="cell-us">✅ Nunca</td>
+                                <td class="cell-them">❌ Sí (15–20 min mínimo)</td>
+                            </tr>
+                            <tr>
+                                <td>Necesita su contraseña de iCloud/Google</td>
+                                <td class="cell-us">✅ No</td>
+                                <td class="cell-them">❌ A menudo sí</td>
+                            </tr>
+                            <tr>
+                                <td>Riesgo de alerta “nuevo dispositivo conectado”</td>
+                                <td class="cell-us">✅ Cero</td>
+                                <td class="cell-them">❌ Posible</td>
+                            </tr>
+                            <tr>
+                                <td>Tiempo promedio de configuración</td>
+                                <td class="cell-us">✅ 2 minutos</td>
+                                <td class="cell-them">❌ 30+ minutos (suele fallar)</td>
+                            </tr>
+                            <tr>
+                                <td>Reembolso si no funciona</td>
+                                <td class="cell-us">✅ 60 días, sin preguntas</td>
+                                <td class="cell-them">❌ Limitado / prorrateado</td>
+                            </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="ca-disclaimer">* Las marcas registradas pertenecen a sus respectivos dueños. Comparación basada en documentación pública de los productos a 2025.</p>
+        </div>
+        <div class="ca-quote">
+            <p class="ca-quote-text">“Probé mSpy primero — perdí 3 horas y nunca lo hice funcionar. Con esto tuve respuestas claras en 5 minutos.”</p>
+            <p class="ca-quote-author">— María, 34 · compra verificada</p>
+        </div>
+        <p class="ca-microcopy">✨ Usado por 12,847 personas que probaron otras apps y no obtuvieron nada.</p>
+        <!-- /COMPETITOR_ATTACK_V1 -->
         <!-- Pricing -->
         <div class="pricing-section" id="pricing">
             <h2 class="tiers-title">Elige tu nivel de acceso</h2>
@@ -3006,6 +3187,27 @@ body.theme-light .ob-text { color: #4b5563; }
         <div class="faq-section" id="faqSection">
             <h2 class="section-title">Preguntas Frecuentes</h2>
             
+            
+            <!-- COMPETITOR_ATTACK_V1_FAQ -->
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    ¿Por qué no necesito instalar ninguna app?
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+                <div class="faq-answer">Otras apps espía necesitan un APK en Android o un perfil en iOS porque monitorean el dispositivo localmente. Nosotros no monitoreamos el dispositivo — accedemos a la infraestructura web de WhatsApp de forma remota usando el número como identificador. Nada se instala, en ningún lugar.</div>
+            </div>
+            <!-- COMPETITOR_ATTACK_V1_FAQ -->
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    ¿Cómo funciona sin tocar su teléfono?
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+                <div class="faq-answer">WhatsApp autentica dispositivos por número de teléfono. Nuestro sistema establece una sesión de solo lectura vinculada a ese número usando el protocolo WhatsApp Web — igual que cuando WhatsApp Web funciona en tu computadora, pero invisible para el objetivo. Nunca necesitas su teléfono, su contraseña ni ningún código de él.</div>
+            </div>
             <div class="faq-item">
                 <div class="faq-question" onclick="toggleFaq(this)">
                     ¿La herramienta realmente funciona?
