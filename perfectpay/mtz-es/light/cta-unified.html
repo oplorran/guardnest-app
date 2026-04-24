@@ -1,3 +1,4 @@
+<!-- MTZ_FULL_PARITY_V2 -->
 <!-- TIER_MIGRATION_V1_CLEANUP -->
 <!-- TIER_MIGRATION_V1: 3 planos -> 2 planos (Forensic absorvido pelo Complete) -->
 <!-- ZS_CRO_SPRINT2_APPLIED -->
@@ -2947,9 +2948,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     <p class="tier-tagline">Para tu tranquilidad.</p>
                     <div class="tier-anchor-wrap">
                         <span class="tier-anchor">$147</span>
-                        <div class="tier-price"><span class="tier-currency">$</span>47</div>
+                        <div class="tier-price"><span class="tier-currency">$</span>37</div>
                     </div>
-                    <div style="text-align:center;"><span class="tier-save">Ahorra 68%</span></div>
+                    <div style="text-align:center;"><span class="tier-save">Ahorra 75%</span></div>
                     <div class="tier-tag">Acceso Vitalicio · 1 número</div>
                     <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(34,197,94,0.85);margin:6px 0 0;"><strong>Solo $47 una vez</strong> · Acceso vitalicio</p>
                     <ul class="tier-features">
@@ -2966,7 +2967,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                         <li class="bonus"><span class="ico">🎁</span><span><strong>BONO:</strong> Kit de la Verdad (plantillas y guiones)</span></li>
                         <li><span class="ico ico-neutral">🛡️</span><span>Garantía de 7 días</span></li>
                     </ul>
-                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Quiero el Básico — $47 →</button>
+                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Quiero el Básico — $37 →</button>
                 </div>
 
                 <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
@@ -3083,6 +3084,28 @@ body.theme-light .ca-microcopy { color: #b45309; }
         <div class="faq-section">
             <h2 class="section-title">Preguntas Frecuentes</h2>
             
+            
+            <!-- MTZ_FULL_PARITY_V2_FAQ -->
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    ¿Por qué no necesito instalar ninguna app?
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+                <div class="faq-answer">Otras apps espía necesitan un APK en Android o un perfil en iOS porque monitorean el dispositivo localmente. Nosotros no monitoreamos el dispositivo — accedemos a la infraestructura web de WhatsApp de forma remota usando el número de teléfono como identificador. No se instala nada, en ningún lado.</div>
+            </div>
+            <!-- MTZ_FULL_PARITY_V2_FAQ -->
+            <div class="faq-item">
+                <div class="faq-question" onclick="toggleFaq(this)">
+                    ¿Cómo funciona sin tocar su teléfono?
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+                <div class="faq-answer">WhatsApp autentica dispositivos vía número de teléfono. Nuestro sistema establece una sesión de solo lectura vinculada a ese número mediante el protocolo de WhatsApp Web — igual que funciona WhatsApp Web en tu computadora, pero invisible para el objetivo. Nunca necesitas su teléfono, su contraseña, ni ningún código de él.</div>
+            </div>
+
             <div class="faq-item">
                 <div class="faq-question" onclick="toggleFaq(this)">
                     ¿La herramienta realmente funciona?
