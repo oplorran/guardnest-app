@@ -260,31 +260,23 @@ async function fetchProfileFromScraper(phoneDigits, opts) {
 }
 
 /**
- * Fallback: tenta apenas o endpoint /profilePic (mais leve) se /profile falhou.
+ * DEPRECATED — kept as a no-op for backwards compatibility.
+ *
+ * The whatsapp-data-scraper provider removed the dedicated `/profilePic`
+ * endpoint (it now returns HTTP 404 "Endpoint does not exist"). Every call to
+ * the old route would burn through the request timeout (~16s) and pollute the
+ * Rapid quota / circuit breaker without any chance of success.
+ *
+ * `/profile` already returns the picture URL (and base64) when available, so
+ * `fetchProfileFromScraper` is the single source of truth. This function
+ * remains exported and returns `null` synchronously so the existing call sites
+ * in routes/public.js keep compiling — they treat `null` as "no fallback
+ * photo", which is exactly the behaviour we want.
+ *
+ * If the provider ever ships a real picture-only endpoint again, restore the
+ * original implementation from git history (commit 8dba92f and earlier).
  */
-async function fetchProfilePicFromScraper(phoneDigits) {
-    if (!getRapidApiKeyScraper()) return null;
-    if (!_sCbCanRequest()) return null;
-
-    let phone = phoneDigits.replace(/\D/g, '');
-    if (phone.length < 10 || phone.length > 15) return null;
-
-    const result = await _scraperRequest('/profilePic', { number: phone });
-
-    if (result.ok && result.data) {
-        _sCbSuccess();
-        const parsed = _parseScraperResponse(result.data);
-        if (parsed.pictureUrl) {
-            console.log(`📷 Scraper /profilePic OK ${phone} ${result.durationMs}ms`);
-        }
-        return parsed.pictureUrl;
-    }
-
-    if (result.status >= 400 && result.status < 500 && result.status !== 429) {
-        _sCbSuccess();
-    } else if (_isScraperRetryable(result)) {
-        _sCbFailure();
-    }
+async function fetchProfilePicFromScraper(_phoneDigits) {
     return null;
 }
 
