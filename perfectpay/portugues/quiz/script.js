@@ -23,9 +23,7 @@
         2: { a: 'Motivo legítimo: suspeita fundamentada que requer investigação', b: 'Dúvidas iniciais que requerem esclarecimento' },
         3: { a: 'Preparo emocional confirmado para receber informações sensíveis', b: 'Preparo parcial — necessita acompanhamento' },
         4: { a: 'Exposição prolongada a estresse emocional — caso prioritário', b: 'Impacto recente mas crescente na saúde mental' },
-        5: { a: 'Conexão emocional profunda detectada — acesso máximo a dados habilitado', b: 'Conexão moderada — acesso parcial a dados disponível' },
-        6: { a: 'Métodos alternativos esgotados — necessidade comprovada', b: 'Hesitação em agir por medo de confronto' },
-        7: { a: 'Vínculo emocional verificado — força de conexão suficiente para acesso total', b: 'Vínculo parcial detectado — força de conexão abaixo do limiar' },
+7: { a: 'Vínculo emocional verificado — força de conexão suficiente para acesso total', b: 'Vínculo parcial detectado — força de conexão abaixo do limiar' },
         8: { a: 'Aceitação completa dos termos e responsabilidades', b: 'Aceitação com ressalvas — perfil cauteloso' }
     };
 

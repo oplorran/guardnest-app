@@ -3,7 +3,7 @@
 
     var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../bridge.html' : 'bridge.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
-    var TOTAL = 6;
+    var TOTAL = 4; /* QUIZ_REDUCED_3Q_V1 */
     var ACTIVE = TOTAL - 1; /* GENDER_Q1_REMOVED_V1 */
     var ANALYSIS_MS = 6000;
 
@@ -22,10 +22,8 @@
     var SIGNAL_MAP = {
         2: { a: 'Legitimate motive: well-founded suspicion requiring investigation', b: 'Initial doubts requiring clarification' },
         3: { a: 'Emotional readiness confirmed for receiving sensitive information', b: 'Partial readiness — monitoring recommended' },
-        4: { a: 'Prolonged exposure to emotional stress — priority case', b: 'Recent but growing impact on mental health' },
-        5: { a: 'Full commitment to confidentiality and responsible use confirmed', b: 'Partial confidentiality commitment' },
-        6: { a: 'Full acceptance of terms and responsibilities', b: 'Acceptance with reservations — cautious profile' }
-    };
+        4: { a: 'Prolonged exposure to emotional stress — priority case', b: 'Recent but growing impact on mental health' }
+};
 
     var LEVELS = {
         high: {

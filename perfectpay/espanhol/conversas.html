@@ -1807,6 +1807,68 @@ html,body{max-width:100vw;overflow-x:hidden;}
   input, select, textarea { min-height: 44px; font-size: 16px; }
 }
 img,video,iframe{max-width:100%;height:auto;}
+
+/* BLURRED_AUDIO_V1 */
+.blurred-audio-preview {
+    margin: 0 0 18px;
+    padding: 14px 14px;
+    background: linear-gradient(135deg, rgba(0,168,132,0.12), rgba(0,168,132,0.04));
+    border: 1px solid rgba(0,168,132,0.35);
+    border-radius: 12px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    animation: bapFadeIn 0.4s ease;
+}
+.blurred-audio-preview.show { display: flex; }
+@keyframes bapFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.bap-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00a884, #008060);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    animation: bapPulse 1.4s infinite;
+}
+@keyframes bapPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,168,132,0.45); }
+    50% { box-shadow: 0 0 0 9px rgba(0,168,132,0); }
+}
+.bap-info { flex: 1; min-width: 0; }
+.bap-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary, #1a1a1a);
+    margin-bottom: 2px;
+}
+.bap-sub {
+    font-size: 11px;
+    color: var(--text-secondary, #6b7280);
+}
+.bap-wave {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 24px;
+    margin-top: 6px;
+}
+.bap-wave-bar {
+    width: 3px;
+    background: linear-gradient(180deg, #00a884, #008060);
+    border-radius: 2px;
+    height: 6px;
+    transition: height 0.15s ease;
+    opacity: 0.5;
+}
+.bap-wave.playing .bap-wave-bar { opacity: 1; }
 </style>
 <link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419201500">
 <link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419201500">
@@ -1977,7 +2039,20 @@ img,video,iframe{max-width:100%;height:auto;}
             </div>
             <h3 class="modal-title">Conversación Bloqueada</h3>
             </div>
-            <p class="modal-text" id="modalText">Esta conversación contiene <strong>mensajes eliminados</strong> y contenido sospechoso.</p>
+                        <!-- BLURRED_AUDIO_V1 -->
+            <div class="blurred-audio-preview" id="blurredAudioPreview">
+                <div class="bap-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                </div>
+                <div class="bap-info">
+                    <div class="bap-label">🎧 Vista previa del audio interceptado</div>
+                    <div class="bap-sub">Estás escuchando 1.5s de una nota de voz privada</div>
+                    <div class="bap-wave">
+                        <span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span>
+                    </div>
+                </div>
+            </div>
+<p class="modal-text" id="modalText">Esta conversación contiene <strong>mensajes eliminados</strong> y contenido sospechoso.</p>
 
 
             <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
@@ -2378,6 +2453,10 @@ img,video,iframe{max-width:100%;height:auto;}
                 document.getElementById('modalContacts').textContent = mc;
                 document.getElementById('modalNight').textContent = mn;
                 document.getElementById('modalOverlay').classList.add('show');
+                /* BLURRED_AUDIO_V1 */
+                if (typeof window.playBlurredAudioPreview === 'function') {
+                    setTimeout(function() { window.playBlurredAudioPreview(); }, 250);
+                }
             } else {
                 const urlParams = new URLSearchParams(window.location.search);
                 const gender = urlParams.get('gender') || '';
@@ -2388,6 +2467,8 @@ img,video,iframe{max-width:100%;height:auto;}
         }
 
         function closeModal() {
+            /* BLURRED_AUDIO_V1 */
+            if (typeof window.resetBlurredAudioPreview === 'function') window.resetBlurredAudioPreview();
             document.getElementById('modalOverlay').classList.remove('show');
             document.getElementById('modalCTA').style.display = '';
             document.getElementById('modalDataSummary').style.display = '';
@@ -2797,5 +2878,129 @@ img,video,iframe{max-width:100%;height:auto;}
         })();
     </script>
     <script src="js/urgency-bar.js" defer></script>
+
+    <!-- BLURRED_AUDIO_V1 -->
+    <script>
+    (function() {
+        var ctx = null;
+        var playing = false;
+        var waveInterval = null;
+        var stopTimer = null;
+        function getCtx() {
+            if (!ctx) {
+                try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+                catch (e) { return null; }
+            }
+            return ctx;
+        }
+        function playMuffledVoice(durationMs) {
+            var c = getCtx();
+            if (!c) return;
+            try { if (c.state === 'suspended') c.resume(); } catch(e) {}
+            var now = c.currentTime;
+            var endTime = now + (durationMs / 1000);
+            // Female-ish "talking" simulation: 3 bursts of pitched noise + LFO
+            // Heavy lowpass ~700Hz to make it muffled (like through a wall)
+            var bursts = [
+                { start: 0,    dur: 0.55, baseFreq: 220 },
+                { start: 0.7,  dur: 0.42, baseFreq: 260 },
+                { start: 1.25, dur: 0.45, baseFreq: 200 },
+            ];
+            bursts.forEach(function(b) {
+                var t0 = now + b.start;
+                if (t0 >= endTime) return;
+                // Carrier oscillator with pitch modulation
+                var osc = c.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(b.baseFreq, t0);
+                // Random pitch wobble to simulate speech
+                var pts = 8;
+                for (var i = 1; i <= pts; i++) {
+                    var t = t0 + (b.dur * i / pts);
+                    var f = b.baseFreq + (Math.random() * 90 - 45);
+                    osc.frequency.linearRampToValueAtTime(f, t);
+                }
+                // LFO (vibrato) for vocal-like wobble
+                var lfo = c.createOscillator();
+                lfo.frequency.value = 5;
+                var lfoGain = c.createGain();
+                lfoGain.gain.value = 6;
+                lfo.connect(lfoGain).connect(osc.frequency);
+                // Heavy lowpass to make it sound muffled / through-a-wall
+                var lp = c.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.value = 650;
+                lp.Q.value = 0.7;
+                // Slight bandpass for "human" tone
+                var bp = c.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.value = 400;
+                bp.Q.value = 1.2;
+                // Envelope (fade in / out per burst)
+                var g = c.createGain();
+                g.gain.setValueAtTime(0, t0);
+                g.gain.linearRampToValueAtTime(0.18, t0 + 0.05);
+                g.gain.linearRampToValueAtTime(0.14, t0 + b.dur - 0.05);
+                g.gain.linearRampToValueAtTime(0, t0 + b.dur);
+                // Connect chain: osc → lp → bp → g → destination
+                osc.connect(lp);
+                lp.connect(bp);
+                bp.connect(g);
+                g.connect(c.destination);
+                osc.start(t0);
+                osc.stop(t0 + b.dur);
+                lfo.start(t0);
+                lfo.stop(t0 + b.dur);
+            });
+            // Add subtle background "tape hiss" for realism
+            var noiseBuffer = c.createBuffer(1, c.sampleRate * (durationMs / 1000), c.sampleRate);
+            var data = noiseBuffer.getChannelData(0);
+            for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.06;
+            var noise = c.createBufferSource();
+            noise.buffer = noiseBuffer;
+            var noiseLp = c.createBiquadFilter();
+            noiseLp.type = 'lowpass';
+            noiseLp.frequency.value = 1200;
+            var noiseGain = c.createGain();
+            noiseGain.gain.value = 0.5;
+            noise.connect(noiseLp).connect(noiseGain).connect(c.destination);
+            noise.start(now);
+            noise.stop(endTime);
+        }
+        function animateWave(durationMs) {
+            var bars = document.querySelectorAll('.bap-wave-bar');
+            if (!bars.length) return;
+            var wave = document.querySelector('.bap-wave');
+            if (wave) wave.classList.add('playing');
+            waveInterval = setInterval(function() {
+                bars.forEach(function(b) {
+                    b.style.height = (Math.random() * 18 + 4) + 'px';
+                });
+            }, 80);
+            stopTimer = setTimeout(function() {
+                clearInterval(waveInterval);
+                bars.forEach(function(b) { b.style.height = '6px'; });
+                if (wave) wave.classList.remove('playing');
+                playing = false;
+            }, durationMs);
+        }
+        window.playBlurredAudioPreview = function() {
+            if (playing) return;
+            playing = true;
+            var DUR = 1800;
+            var preview = document.getElementById('blurredAudioPreview');
+            if (preview) preview.classList.add('show');
+            playMuffledVoice(DUR);
+            animateWave(DUR);
+        };
+        window.resetBlurredAudioPreview = function() {
+            playing = false;
+            if (waveInterval) { clearInterval(waveInterval); waveInterval = null; }
+            if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+            var preview = document.getElementById('blurredAudioPreview');
+            if (preview) preview.classList.remove('show');
+        };
+    })();
+    </script>
 </body>
 </html>

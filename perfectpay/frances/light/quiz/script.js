@@ -23,9 +23,7 @@
         2: { a: 'Motif légitime : soupçon fondé nécessitant une investigation', b: 'Doutes initiaux nécessitant un éclaircissement' },
         3: { a: 'Préparation émotionnelle confirmée pour recevoir des informations sensibles', b: 'Préparation partielle — suivi recommandé' },
         4: { a: 'Exposition prolongée au stress émotionnel — cas prioritaire', b: 'Impact récent mais croissant sur la santé mentale' },
-        5: { a: 'Engagement total de confidentialité et d\'utilisation responsable confirmé', b: 'Engagement partiel de confidentialité' },
-        6: { a: 'Méthodes alternatives épuisées — nécessité prouvée', b: 'Hésitation à agir par peur de la confrontation' },
-        7: { a: 'Profil de réaction responsable et contrôlée', b: 'Intention de chercher la vérité avant d\'agir' },
+7: { a: 'Profil de réaction responsable et contrôlée', b: 'Intention de chercher la vérité avant d\'agir' },
         8: { a: 'Acceptation complète des conditions et responsabilités', b: 'Acceptation avec réserves — profil prudent' }
     };
 

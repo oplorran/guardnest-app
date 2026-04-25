@@ -23,9 +23,7 @@
         2: { a: 'Motivo legítimo: suspeita fundamentada que requer investigação', b: 'Dúvidas iniciais que requerem esclarecimento' },
         3: { a: 'Preparo emocional confirmado para receber informações sensíveis', b: 'Preparo parcial — necessita acompanhamento' },
         4: { a: 'Exposição prolongada a estresse emocional — caso prioritário', b: 'Impacto recente mas crescente na saúde mental' },
-        5: { a: 'Compromisso total de sigilo e uso responsável confirmado', b: 'Compromisso parcial de confidencialidade' },
-        6: { a: 'Métodos alternativos esgotados — necessidade comprovada', b: 'Hesitação em agir por medo de confronto' },
-        7: { a: 'Perfil de reação responsável e controlada', b: 'Intenção de buscar a verdade antes de agir' },
+7: { a: 'Perfil de reação responsável e controlada', b: 'Intenção de buscar a verdade antes de agir' },
         8: { a: 'Aceitação completa dos termos e responsabilidades', b: 'Aceitação com ressalvas — perfil cauteloso' }
     };
 
