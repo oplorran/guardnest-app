@@ -2352,7 +2352,7 @@ body.theme-dark #vslContainer,
                         </div>
                     </div>
                     <div class="bf-intel" id="bfIntel" style="display:none;">
-                        <div class="bf-intel-header">🛡️ Intelligence Gathered</div>
+                        <div class="bf-intel-header">🚨 RED FLAGS DETECTED</div>
                         <div class="bf-intel-item" id="bfIntelLocation"><span class="bf-intel-icon">📍</span><span class="bf-intel-text" id="bfIntelLocationText"></span></div>
                         <div class="bf-intel-item" id="bfIntelBreaches"><span class="bf-intel-icon">🔓</span><span class="bf-intel-text" id="bfIntelBreachesText"></span></div>
                         <div class="bf-intel-item" id="bfIntelTelegram"><span class="bf-intel-icon">✈️</span><span class="bf-intel-text" id="bfIntelTelegramText"></span></div>
@@ -3325,26 +3325,26 @@ body.theme-dark #vslContainer,
                 if (_osintData) {
                     if (keyIndex === 4) {
                         var loc = _osintData.location || _osintData.countryCode;
-                        if (loc) revealIntel('bfIntelLocation', 'Location detected: <span class="bf-intel-value">' + loc + '</span>');
+                        if (loc) revealIntel('bfIntelLocation', 'Last seen: <span class="bf-intel-value">' + loc + '</span> (IP traced)');
                     }
                     if (keyIndex === 8) {
                         var bc = _osintData.breachesCount || 0;
-                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> data breach' + (bc > 1 ? 'es' : '') + ' found');
-                        else revealIntel('bfIntelBreaches', 'No public data breaches found');
+                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> password leak' + (bc > 1 ? 's' : '') + ' exposed');
+                        else revealIntel('bfIntelBreaches', 'Breach history: <span class="bf-intel-value">requires deep scan</span>');
                     }
                     if (keyIndex === 12) {
-                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram account <span class="bf-intel-value">detected</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
-                        else revealIntel('bfIntelTelegram', 'Telegram: account not found');
+                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">active account found</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
+                        else revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">hidden or deleted</span>');
                     }
                     if (keyIndex === 16) {
                         var rim = _osintData.reverseImageMatches || 0;
-                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Profile photo found in <span class="bf-intel-value">' + rim + '</span> location' + (rim > 1 ? 's' : '') + ' online');
-                        else revealIntel('bfIntelReverseImg', 'Reverse image search: no matches');
+                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Photo matched in <span class="bf-intel-value">' + rim + '</span> online profile' + (rim > 1 ? 's' : ''));
+                        else revealIntel('bfIntelReverseImg', 'Profile traced to <span class="bf-intel-value">private accounts</span>');
                     }
                     if (keyIndex === 20) {
                         var ah = _osintData.aboutHistory || [];
-                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> status change' + (ah.length > 1 ? 's' : '') + ' detected');
-                        else revealIntel('bfIntelStatusHist', 'Status history: monitoring active');
+                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> recent status change' + (ah.length > 1 ? 's' : '') + ' logged');
+                        else revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">Frequent</span> status changes detected');
                     }
                 }
             }

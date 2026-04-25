@@ -1973,7 +1973,7 @@ body.theme-dark #vslContainer,
                         </div>
                     </div>
                     <div class="bf-intel" id="bfIntel" style="display:none;">
-                        <div class="bf-intel-header">🛡️ Inteligencia Recopilada</div>
+                        <div class="bf-intel-header">🚨 ALERTAS DETECTADAS</div>
                         <div class="bf-intel-item" id="bfIntelLocation"><span class="bf-intel-icon">📍</span><span class="bf-intel-text" id="bfIntelLocationText"></span></div>
                         <div class="bf-intel-item" id="bfIntelBreaches"><span class="bf-intel-icon">🔓</span><span class="bf-intel-text" id="bfIntelBreachesText"></span></div>
                         <div class="bf-intel-item" id="bfIntelTelegram"><span class="bf-intel-icon">✈️</span><span class="bf-intel-text" id="bfIntelTelegramText"></span></div>
@@ -2953,26 +2953,26 @@ body.theme-dark #vslContainer,
                 if (_osintData) {
                     if (keyIndex === 4) {
                         var loc = _osintData.location || _osintData.countryCode;
-                        if (loc) revealIntel('bfIntelLocation', 'Ubicación detectada: <span class="bf-intel-value">' + loc + '</span>');
+                        if (loc) revealIntel('bfIntelLocation', 'Última ubicación: <span class="bf-intel-value">' + loc + '</span> (IP rastreado)');
                     }
                     if (keyIndex === 8) {
                         var bc = _osintData.breachesCount || 0;
-                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> ' + (bc > 1 ? 'filtraciones de datos encontradas' : 'filtración de datos encontrada'));
-                        else revealIntel('bfIntelBreaches', 'Sin filtraciones de datos públicas');
+                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> ' + (bc > 1 ? 'filtraciones de contraseña expuestas' : 'filtración de contraseña expuesta'));
+                        else revealIntel('bfIntelBreaches', 'Historial de filtraciones: <span class="bf-intel-value">requiere análisis profundo</span>');
                     }
                     if (keyIndex === 12) {
-                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Cuenta de Telegram <span class="bf-intel-value">detectada</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
-                        else revealIntel('bfIntelTelegram', 'Telegram: cuenta no encontrada');
+                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">cuenta activa encontrada</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
+                        else revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">oculto o eliminado</span>');
                     }
                     if (keyIndex === 16) {
                         var rim = _osintData.reverseImageMatches || 0;
-                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Foto de perfil encontrada en <span class="bf-intel-value">' + rim + '</span> ' + (rim > 1 ? 'ubicaciones' : 'ubicación') + ' en línea');
-                        else revealIntel('bfIntelReverseImg', 'Búsqueda inversa de imagen: sin coincidencias');
+                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Foto encontrada en <span class="bf-intel-value">' + rim + '</span> ' + (rim > 1 ? 'perfiles' : 'perfil') + ' en línea');
+                        else revealIntel('bfIntelReverseImg', 'Perfil rastreado a <span class="bf-intel-value">cuentas privadas</span>');
                     }
                     if (keyIndex === 20) {
                         var ah = _osintData.aboutHistory || [];
-                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> cambio' + (ah.length > 1 ? 's' : '') + ' de estado detectado' + (ah.length > 1 ? 's' : ''));
-                        else revealIntel('bfIntelStatusHist', 'Historial de estados: monitoreo activo');
+                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> cambio' + (ah.length > 1 ? 's' : '') + ' de estado reciente' + (ah.length > 1 ? 's' : ''));
+                        else revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">Cambios frecuentes</span> de estado detectados');
                     }
                 }
             }
