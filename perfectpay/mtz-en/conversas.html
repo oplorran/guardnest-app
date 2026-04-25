@@ -1794,22 +1794,22 @@
             line-height: 1.5;
         }
 
-        /* Sticky CTA Bar */
+        /* Sticky CTA Bar — FIX_LIGHT_CTA_V1 */
         .sticky-cta-bar {
             position: fixed;
             bottom: calc(56px + var(--safe-area-bottom));
             left: 0;
             right: 0;
-            background: linear-gradient(180deg, rgba(11,20,26,0) 0%, var(--bg-primary) 15%);
+            background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.95) 15%, #ffffff 30%);
             padding: 20px 16px 12px;
             z-index: 99;
         }
         .sticky-cta-inner {
-            background: var(--bg-secondary);
-            border: 1px solid var(--divider);
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
             border-radius: 16px;
             padding: 12px;
-            box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
         }
         .sticky-cta-data {
             background: rgba(233,30,99,0.08);

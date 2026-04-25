@@ -769,6 +769,7 @@
             padding: 40px 20px 20px;
             background: #0a0a0a;
             position: relative;
+            overflow-x: hidden;
             overflow-y: auto;
         }
 
@@ -778,6 +779,17 @@
             margin: 0 auto;
             position: relative;
             z-index: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .bf-card * { min-width: 0; }
+        .bf-card .bf-form,
+        .bf-card .bf-log,
+        .bf-card .bf-intel,
+        .bf-card .bf-meta {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         .bf-target-profile{display:flex;flex-direction:column;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:20px;}

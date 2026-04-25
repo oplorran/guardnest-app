@@ -775,6 +775,7 @@
             position: fixed;
             inset: 0;
             z-index: 10;
+            overflow-x: hidden;
             overflow-y: auto;
         }
 
@@ -784,6 +785,17 @@
             margin: 0 auto;
             position: relative;
             z-index: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .bf-card * { min-width: 0; }
+        .bf-card .bf-form,
+        .bf-card .bf-log,
+        .bf-card .bf-intel,
+        .bf-card .bf-meta {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         .bf-target-profile{display:flex;flex-direction:column;background:rgba(0,0,0,0.03);border:1px solid rgba(0,0,0,0.08);border-radius:12px;padding:12px;margin-bottom:16px;}
@@ -2269,11 +2281,6 @@ body.theme-dark #vslContainer,
                             <li>✅ Casos reales de personas que casi pierden todo</li>
                             <li>✅ Cómo usarlo sin que te detecten</li>
                         </ul>
-                    </div>
-                        <div id="bfConnectionStatus" style="display:none;color:#22c55e;font-size:11px;text-align:center;margin-top:10px;align-items:center;justify-content:center;gap:4px;">
-                            <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
-                            Conexión activa
-                        </div>
                     </div>
                     <div class="bf-form">
                         <div class="bf-input-wrap">

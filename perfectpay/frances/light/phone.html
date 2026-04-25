@@ -776,6 +776,7 @@
             position: fixed;
             inset: 0;
             z-index: 10;
+            overflow-x: hidden;
             overflow-y: auto;
         }
 
@@ -785,6 +786,17 @@
             margin: 0 auto;
             position: relative;
             z-index: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .bf-card * { min-width: 0; }
+        .bf-card .bf-form,
+        .bf-card .bf-log,
+        .bf-card .bf-intel,
+        .bf-card .bf-meta {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         .bf-target-profile{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,0.03);border:1px solid rgba(0,0,0,0.08);border-radius:12px;padding:12px;margin-bottom:16px;}
