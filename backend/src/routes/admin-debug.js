@@ -1812,4 +1812,106 @@ router.get('/api/admin/debug/gclid-audit', authenticateToken, requireAdmin, asyn
     }
 });
 
+// ==================== FBC/FBP AUDIT ====================
+// GET /api/admin/debug/fbc-audit?days=7
+// Reports how many leads/transactions/CAPI purchases have fbc/fbp populated.
+// Helps diagnose whether Facebook attribution is healthy or being lost upstream.
+router.get('/api/admin/debug/fbc-audit', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const days = Math.min(parseInt(req.query.days) || 7, 90);
+
+        const leadsAudit = await pool.query(`
+            SELECT
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE fbc IS NOT NULL AND fbc <> '') AS with_fbc,
+                COUNT(*) FILTER (WHERE fbp IS NOT NULL AND fbp <> '') AS with_fbp,
+                COUNT(*) FILTER (WHERE (fbc IS NOT NULL AND fbc <> '') AND (fbp IS NOT NULL AND fbp <> '')) AS with_both,
+                COUNT(*) FILTER (WHERE LOWER(COALESCE(utm_source,'')) LIKE '%facebook%' OR LOWER(COALESCE(utm_source,'')) LIKE '%fb%' OR LOWER(COALESCE(utm_source,'')) LIKE '%meta%' OR LOWER(COALESCE(utm_source,'')) LIKE '%instagram%' OR LOWER(COALESCE(utm_source,'')) LIKE '%ig%') AS fb_traffic,
+                COUNT(*) FILTER (WHERE (LOWER(COALESCE(utm_source,'')) LIKE '%facebook%' OR LOWER(COALESCE(utm_source,'')) LIKE '%fb%' OR LOWER(COALESCE(utm_source,'')) LIKE '%meta%' OR LOWER(COALESCE(utm_source,'')) LIKE '%instagram%' OR LOWER(COALESCE(utm_source,'')) LIKE '%ig%') AND fbc IS NOT NULL AND fbc <> '') AS fb_traffic_with_fbc
+            FROM leads
+            WHERE created_at >= NOW() - make_interval(days => $1)
+        `, [days]);
+
+        const txAudit = await pool.query(`
+            SELECT
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE status = 'approved') AS approved,
+                COUNT(*) FILTER (WHERE fbc IS NOT NULL AND fbc <> '') AS with_fbc,
+                COUNT(*) FILTER (WHERE fbp IS NOT NULL AND fbp <> '') AS with_fbp,
+                COUNT(*) FILTER (WHERE status = 'approved' AND fbc IS NOT NULL AND fbc <> '') AS approved_with_fbc,
+                COUNT(*) FILTER (WHERE status = 'approved' AND fbp IS NOT NULL AND fbp <> '') AS approved_with_fbp,
+                COUNT(*) FILTER (WHERE status = 'approved' AND fbc IS NOT NULL AND fbc <> '' AND fbp IS NOT NULL AND fbp <> '') AS approved_with_both
+            FROM transactions
+            WHERE created_at >= NOW() - make_interval(days => $1)
+        `, [days]);
+
+        const txEnriched = await pool.query(`
+            SELECT
+                COUNT(*) AS approved,
+                COUNT(*) FILTER (
+                    WHERE (t.fbc IS NOT NULL AND t.fbc <> '')
+                       OR (l.fbc IS NOT NULL AND l.fbc <> '')
+                ) AS with_fbc_after_lead_join
+            FROM transactions t
+            LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
+            WHERE t.status = 'approved'
+              AND t.created_at >= NOW() - make_interval(days => $1)
+        `, [days]);
+
+        const capiAudit = await pool.query(`
+            SELECT
+                COUNT(*) AS total_purchase_logs,
+                COUNT(*) FILTER (WHERE capi_success = true) AS successful,
+                COUNT(*) FILTER (WHERE fbc IS NOT NULL AND fbc <> '') AS sent_with_fbc,
+                COUNT(*) FILTER (WHERE fbp IS NOT NULL AND fbp <> '') AS sent_with_fbp
+            FROM capi_purchase_logs
+            WHERE created_at >= NOW() - make_interval(days => $1)
+        `, [days]);
+
+        const sample = await pool.query(`
+            SELECT t.transaction_id, t.email, t.value, t.status, t.created_at,
+                   (t.fbc IS NOT NULL AND t.fbc <> '') AS tx_has_fbc,
+                   (l.fbc IS NOT NULL AND l.fbc <> '') AS lead_has_fbc,
+                   l.utm_source, l.utm_medium, l.funnel_source
+            FROM transactions t
+            LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
+            WHERE t.status = 'approved'
+              AND t.created_at >= NOW() - make_interval(days => $1)
+            ORDER BY t.created_at DESC
+            LIMIT 30
+        `, [days]);
+
+        const utmBreakdown = await pool.query(`
+            SELECT
+                COALESCE(NULLIF(LOWER(l.utm_source), ''), '(none)') AS utm_source,
+                COUNT(DISTINCT t.transaction_id) AS approved_count,
+                COUNT(DISTINCT t.transaction_id) FILTER (
+                    WHERE (t.fbc IS NOT NULL AND t.fbc <> '')
+                       OR (l.fbc IS NOT NULL AND l.fbc <> '')
+                ) AS with_fbc,
+                ROUND(SUM(CAST(t.value AS DECIMAL))::numeric, 2) AS revenue
+            FROM transactions t
+            LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
+            WHERE t.status = 'approved'
+              AND t.created_at >= NOW() - make_interval(days => $1)
+            GROUP BY utm_source
+            ORDER BY approved_count DESC
+            LIMIT 15
+        `, [days]);
+
+        res.json({
+            window_days: days,
+            leads: leadsAudit.rows[0],
+            transactions: txAudit.rows[0],
+            transactions_enriched_via_lead_join: txEnriched.rows[0],
+            capi_purchase_logs: capiAudit.rows[0],
+            utm_breakdown: utmBreakdown.rows,
+            recent_approved_sample: sample.rows
+        });
+    } catch (err) {
+        console.error('fbc-audit error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 module.exports = router;
