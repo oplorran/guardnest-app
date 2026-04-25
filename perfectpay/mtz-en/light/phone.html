@@ -2614,6 +2614,23 @@ body.theme-dark #vslContainer,
             <div class="bf-container">
                 <div class="bf-flash" id="bfFlash"></div>
                 <div class="bf-card">
+                                        <!-- MOVE_TARGET_PROFILE_V1 -->
+                    <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
+                            <div class="bf-target-info">
+                                <div class="bf-target-name" id="bfTargetName"></div>
+                                <div class="bf-target-detail" id="bfTargetPhone"></div>
+                                <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
+                                <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
+                            </div>
+                        </div>
+                        <div id="bfConnectionStatus" style="display:none;color:#22c55e;font-size:11px;text-align:center;margin-top:10px;align-items:center;justify-content:center;gap:4px;">
+                            <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
+                            Connection active
+                        </div>
+                    </div>
+
                     <!-- VSL_RETENTION_V1 -->
                     <div class="vsl-urgent-head">
                         <span class="vsl-urgent-pre">⚠️ Your access expires soon</span>
@@ -2631,22 +2648,6 @@ body.theme-dark #vslContainer,
                             <li>✅ Real cases of people who almost lost everything</li>
                             <li>✅ How to use this without being detected</li>
                         </ul>
-                    </div>
-
-                    <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
-                        <div style="display:flex;align-items:center;gap:14px;">
-                            <img class="bf-target-avatar" id="bfTargetAvatar" src="../imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
-                            <div class="bf-target-info">
-                                <div class="bf-target-name" id="bfTargetName"></div>
-                                <div class="bf-target-detail" id="bfTargetPhone"></div>
-                                <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
-                                <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
-                            </div>
-                        </div>
-                        <div id="bfConnectionStatus" style="display:none;color:#22c55e;font-size:11px;text-align:center;margin-top:10px;align-items:center;justify-content:center;gap:4px;">
-                            <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
-                            Connection active
-                        </div>
                     </div>
                     <div class="bf-form">
                         <div class="bf-input-wrap">
