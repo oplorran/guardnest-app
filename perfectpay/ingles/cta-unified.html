@@ -1057,7 +1057,34 @@
             box-shadow: 0 4px 16px rgba(34,197,94,0.35);
         }
         .tiers-title { text-align: center; font-size: 18px; font-weight: 700; color: #fff; margin: 4px 0 4px; }
-        .tiers-sub { text-align: center; font-size: 13px; color: #9ca3af; margin: 0 0 24px; }
+        .tiers-sub { text-align: center; font-size: 13px; color: #9ca3af; margin: 0 0 40px; }
+        
+        /* Single plan card improvements for desktop */
+        @media (min-width: 600px) {
+            .tier-card[data-tier="basic"] {
+                max-width: 520px !important;
+                padding: 36px 32px 28px !important;
+            }
+            .tier-card .tier-name { font-size: 26px; }
+            .tier-card .tier-tagline { font-size: 15px; margin-bottom: 12px; }
+            .tier-card .tier-price { font-size: 64px; }
+            .tier-card .tier-anchor { font-size: 20px; }
+            .tier-card .tier-features { font-size: 15px; }
+            .tier-card .tier-features li { padding: 10px 0; }
+            .tier-card .tier-cta { font-size: 17px; padding: 16px 24px; }
+            .tiers-sub { margin: 0 0 48px; font-size: 14px; }
+        }
+        @media (min-width: 900px) {
+            .tier-card[data-tier="basic"] {
+                max-width: 560px !important;
+                padding: 40px 40px 32px !important;
+            }
+            .tier-card .tier-name { font-size: 28px; }
+            .tier-card .tier-price { font-size: 72px; }
+            .tier-card .tier-features { font-size: 16px; }
+            .tier-card .tier-features li { padding: 12px 0; }
+            .tiers-sub { margin: 0 0 56px; }
+        }
         .tier-cta-main {
             width: 100%;
             margin-top: 12px;
@@ -2736,7 +2763,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
                         <div class="tier-grid" data-tier-grid>
                 <!-- SINGLE_PLAN_V1: single $37 card with all Complete bonuses -->
-                <div class="tier-card recommended selected" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0" style="max-width:480px;margin:0 auto;">
+                <div class="tier-card recommended selected" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0" style="max-width:420px;margin:0 auto;">
                     <div class="tier-badge">★ BEST DEAL · 75% OFF</div>
                     <span class="tier-stamp popular">Best value</span>
                     <div class="tier-icon-wrap">⚡</div>
