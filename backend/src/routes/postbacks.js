@@ -140,12 +140,21 @@ router.all('/api/postback/monetizze', async (req, res) => {
         // Previously used commission, which underreported revenue to Facebook
         const valor = valorBruto || valorRecebido || valorLiquido || comissao;
         
+        // Detect transaction currency. Monetizze sends "venda.moeda" = "USD" for international
+        // products (e.g. ZapSpy.AI MZ paid via Apple Pay/Google Pay) and "BRL" otherwise.
+        // We MUST honor this so we don't double-convert USD-priced sales as if they were BRL,
+        // which previously caused $97 to be reported to Facebook as $17.46 (97 * 0.18).
+        const transactionCurrency = (
+            venda.moeda || body['venda.moeda'] || body['venda[moeda]'] || ''
+        ).toString().trim().toUpperCase() || 'BRL';
+
         console.log('💰 Value breakdown:', { 
             comissao: comissao || 'N/A', 
             valorLiquido: valorLiquido || 'N/A', 
             valorRecebido: valorRecebido || 'N/A', 
             valorBruto,
-            finalValue: valor 
+            finalValue: valor,
+            currency: transactionCurrency
         });
         
         // Buyer info from comprador object - with multiple fallbacks for different formats
@@ -817,11 +826,23 @@ router.all('/api/postback/monetizze', async (req, res) => {
             }
         }
         
-        // Convert Monetizze value (BRL) to USD so pixel and Facebook see one currency (same as frontend)
+        // Convert Monetizze value to USD so pixel and Facebook see one currency (same as frontend).
+        // CRITICAL: Only convert when Monetizze tells us the sale is in BRL. International products
+        // (venda.moeda === "USD") already arrive in dollars and MUST NOT be re-converted, otherwise
+        // we underreport revenue to Facebook by ~82% (e.g. $97 -> $17.46).
         const brlToUsdRate = parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
-        const valueBRL = parseFloat(transactionValue) || 0;
-        const valueUSD = Math.round((valueBRL * brlToUsdRate) * 100) / 100;
-        if (valueBRL > 0) console.log(`📤 CAPI: Converting value R$${valueBRL} → $${valueUSD} USD (rate ${brlToUsdRate})`);
+        const rawValue = parseFloat(transactionValue) || 0;
+        const isUSDSale = transactionCurrency === 'USD';
+        const valueUSD = isUSDSale
+            ? Math.round(rawValue * 100) / 100
+            : Math.round((rawValue * brlToUsdRate) * 100) / 100;
+        if (rawValue > 0) {
+            if (isUSDSale) {
+                console.log(`📤 CAPI: Sale already in USD (${transactionCurrency}) → keeping $${valueUSD}`);
+            } else {
+                console.log(`📤 CAPI: Converting R$${rawValue} → $${valueUSD} USD (rate ${brlToUsdRate})`);
+            }
+        }
 
         // Custom data for Facebook CAPI - enriched with all available data (USD = same as frontend pixel)
         const fbCustomData = {
