@@ -1862,8 +1862,12 @@ router.get('/api/admin/debug/fbc-audit', authenticateToken, requireAdmin, async 
             SELECT
                 COUNT(*) AS total_purchase_logs,
                 COUNT(*) FILTER (WHERE capi_success = true) AS successful,
-                COUNT(*) FILTER (WHERE fbc IS NOT NULL AND fbc <> '') AS sent_with_fbc,
-                COUNT(*) FILTER (WHERE fbp IS NOT NULL AND fbp <> '') AS sent_with_fbp
+                COUNT(*) FILTER (WHERE has_fbc = true) AS sent_with_fbc,
+                COUNT(*) FILTER (WHERE has_fbp = true) AS sent_with_fbp,
+                COUNT(*) FILTER (WHERE has_fbc = true AND has_fbp = true) AS sent_with_both,
+                COUNT(*) FILTER (WHERE has_email = true) AS sent_with_email,
+                COUNT(*) FILTER (WHERE has_phone = true) AS sent_with_phone,
+                COUNT(*) FILTER (WHERE lead_found = true) AS lead_found_in_db
             FROM capi_purchase_logs
             WHERE created_at >= NOW() - make_interval(days => $1)
         `, [days]);
