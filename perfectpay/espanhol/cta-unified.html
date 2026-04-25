@@ -3186,8 +3186,14 @@ body.theme-light .ca-microcopy { color: #b45309; }
         }
 
         /* GEO_PROPAGATION_V1: fallback - if userCity empty/Unknown, fetch /api/geo from backend */
+        /* GEO_CLEANUP_V1: clear placeholder values that broke scarcity copy */
+        try {
+            var _placeholders = ['Unknown','Desconocida','Inconnue','Desconhecida','Desconhecido','null','undefined'];
+            if (_placeholders.indexOf(savedCity) >= 0) { savedCity = ''; localStorage.removeItem('userCity'); }
+            if (_placeholders.indexOf(savedState) >= 0) { savedState = ''; localStorage.removeItem('userState'); }
+        } catch(e) {}
         (function() {
-            var needsFetch = !savedCity || savedCity === 'null' || savedCity === 'Unknown' || savedCity === '';
+            var needsFetch = !savedCity || savedCity === 'null' || savedCity === 'undefined' || savedCity === 'Unknown' || savedCity === 'Desconocida' || savedCity === 'Inconnue' || savedCity === 'Desconhecida' || savedCity === 'Desconhecido' || savedCity.trim() === '';
             if (!needsFetch || !locEl || !locText) return;
             var apiBase = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
             fetch(apiBase + '/api/geo?lang=es').then(function(r){ return r.ok ? r.json() : null; }).then(function(d) {
@@ -3202,7 +3208,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     } catch(e) {}
                     /* Update scarcity city if present */
                     var scCity = document.getElementById('scarcityCity');
-                    if (scCity) scCity.textContent = ' in ' + d.city;
+                    if (scCity) scCity.textContent = ' en ' + d.city;
                 }
             }).catch(function(){});
         })();
