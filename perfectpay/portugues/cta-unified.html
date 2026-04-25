@@ -2478,15 +2478,15 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
 
             <div class="tier-trust-bar">
                 <span class="ttb-dot"></span>
-                <span><strong>73%</strong> dos usuários escolheram <strong>Completo</strong> esta semana — melhor equilíbrio entre preço e respostas</span>
+                <span><strong>73%</strong> escolhe <strong>Completo</strong> — o Básico sozinho não basta para confirmar a verdade</span>
             </div>
 
             <div class="tier-grid" data-tier-grid>
-                <div class="tier-card" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0">
+                <div class="tier-card" data-tier="basic" data-persuade-v2="1" onclick="selectTier('basic')" role="button" tabindex="0">
                     <span class="tier-stamp starter">Inicial</span>
                     <div class="tier-icon-wrap">🔍</div>
                     <h3 class="tier-name">Básico</h3>
-                    <p class="tier-tagline">Para sua tranquilidade.</p>
+                    <p class="tier-tagline">Só uma olhada rápida.</p>
                     <div class="tier-anchor-wrap">
                         <span class="tier-anchor">$147</span>
                         <div class="tier-price"><span class="tier-currency">$</span>47</div>
@@ -2495,20 +2495,18 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                     <div class="tier-tag">Acesso Vitalício · 1 número</div>
                     <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(34,197,94,0.85);margin:6px 0 0;"><strong>Apenas R$47 uma vez</strong> · Acesso vitalício</p>
                     <ul class="tier-features">
-                        <li><span class="ico ico-ok">✅</span><span>Mensagens apagadas <span class="dim">(últimos 30 dias)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Fotos e histórico de mídia</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Mensagens de texto apagadas <span class="dim">(só últimos 30 dias)</span></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Suporte por email <span class="dim">(24-48h)</span></span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Áudios</span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Alertas em tempo real</span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Histórico de GPS</span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Relatório PDF de evidências</span></li>
-                        <li class="bonus"><span class="ico">📸</span><span><strong>BÔNUS:</strong> Backup de Histórico de Fotos <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($19 valor)</span></span></li>
-                        <li class="bonus"><span class="ico">📧</span><span><strong>BÔNUS:</strong> Resumo Diário por Email <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($15 valor)</span></span></li>
-                        <li class="bonus"><span class="ico">⏱</span><span><strong>BÔNUS:</strong> Monitor Online 24/7 <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($29 valor)</span></span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Sem histórico de fotos ou vídeos</span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Sem áudios</span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Sem alertas em tempo real</span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Sem histórico de GPS</span></li>
+                        <li><span class="ico ico-no">❌</span><span class="dim">Sem Relatório PDF <strong style="color:#ef4444;">— não serve para processo nem divórcio</strong></span></li>
                         <li class="bonus"><span class="ico">🎁</span><span><strong>BÔNUS:</strong> Kit da Verdade (templates e scripts)</span></li>
                         <li><span class="ico ico-neutral">🛡️</span><span>Garantia de 7 dias</span></li>
                     </ul>
-                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Quero o Básico — $47 →</button>
+                    <button class="tier-cta" onclick="purchaseTier('basic', event)" style="background:linear-gradient(135deg,#4b5563,#374151);color:#e5e7eb;box-shadow:none;">Quero o Básico — $47</button>
+                    <p style="text-align:center;font-size:11px;color:#f59e0b;margin:8px 0 0;font-weight:600;">⚠️ A maioria que compra o Básico volta para fazer upgrade em 48h</p>
                 </div>
 
                 <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
@@ -2518,7 +2516,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                     <h3 class="tier-name">Completo</h3>
                     <p class="tier-tagline">Para respostas reais — para sempre.</p>
                     <div class="tier-anchor-wrap">
-                        <span class="tier-anchor">$197</span>
+                        <span class="tier-anchor">$497</span>
                         <div class="tier-price"><span class="tier-currency">$</span>97</div>
                     </div>
                     <div style="text-align:center;"><span class="tier-save">Economize $100 · 50% off</span></div>
@@ -2527,7 +2525,7 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                     <ul class="tier-features">
                         <li><span class="ico ico-ok">✅</span><span>Tudo do Básico, <strong>mais:</strong></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Mensagens apagadas <span class="dim">(<strong>Vitalício</strong>)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Recuperação de áudios</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Ouça o que ele(a) realmente disse nos <strong>áudios privados</strong></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Alertas push em tempo real</span></li>
                         <li><span class="ico ico-ok">✅</span><span>Histórico de GPS <span class="dim">(<strong>Vitalício</strong>)</span></span></li>
                         <li><span class="ico ico-ok">✅</span><span><strong>Relatório PDF de evidências — Notarizado</strong></span></li>
@@ -2543,10 +2541,10 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                         <li class="bonus"><span class="ico">🔐</span><span><strong>BÔNUS:</strong> Cofre criptografado de evidências</span></li>
                         <li class="bonus"><span class="ico">🏆</span><span><strong>BÔNUS:</strong> Atualizações VIP vitalícias</span></li>
                         <li class="bonus"><span class="ico">🔔</span><span><strong>BÔNUS:</strong> Alertas Instantâneos <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($47 valor)</span></span></li>
-                        <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantia de 60 dias</strong></span></li>
+                        <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantia 60 dias "Encontre as provas ou 100% do dinheiro de volta"</strong></span></li>
                     </ul>
                     <p class="tier-spots"><span class="dot"></span>Só restam 47 vagas Completo esta semana</p>
-                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Quero o Completo — $97 →</button>
+                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Descobrir a Verdade — $97 (economize $400) →</button>
                 </div>
             </div>
 
