@@ -3135,25 +3135,13 @@ body.theme-dark #vslContainer,
 
             function addTerminalLine() {
                 if (commandIndex >= fastCommands.length) {
-                                        setTimeout(() => {
-                        var terminal = document.getElementById('terminal');
-                        if (terminal && !document.getElementById('manualContinueBtn')) {
-                            var wrap = document.createElement('div');
-                            wrap.id = 'manualContinueBtnWrap';
-                            wrap.style.cssText = 'margin:24px auto 12px;text-align:center;animation:fadeIn 0.6s ease-out;';
-                            wrap.innerHTML = '<p style="color:#8696A0;font-size:13px;margin:0 0 12px;">Haz clic abajo para acceder a los datos completos del objetivo</p>' +
-                                '<button id="manualContinueBtn" type="button" style="background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border:none;padding:16px 36px;border-radius:30px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(37,211,102,.35);min-width:220px;letter-spacing:.3px;">Continuar →</button>';
-                            terminal.parentNode.insertBefore(wrap, terminal.nextSibling);
-                            document.getElementById('manualContinueBtn').addEventListener('click', function() {
-                                this.disabled = true;
-                                this.textContent = 'Loading...';
-                                destroyVSL();
-                                var urlParams = new URLSearchParams(window.location.search);
-                                var gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
-                                var genderParam = gender ? '&gender=' + gender : '';
-                                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
-                            });
-                        }
+                    // Auto-redirect a conversaciones después de animación final
+                    setTimeout(() => {
+                        destroyVSL();
+                        var urlParams = new URLSearchParams(window.location.search);
+                        var gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
+                        var genderParam = gender ? '&gender=' + gender : '';
+                        window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
                     }, 1500);
                     return;
                 }
