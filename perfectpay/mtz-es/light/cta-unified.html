@@ -1,3 +1,6 @@
+<!-- SINGLE_PLAN_V1 -->
+<!-- SINGLE_PLAN_V1_CLEANUP -->
+<!-- SINGLE_PLAN_V1_FINAL -->
 <!-- TIER_MIGRATION_V1_CLEANUP -->
 <!-- TIER_MIGRATION_V1: 3 planos -> 2 planos (Forensic absorvido pelo Complete) -->
 <!-- ZS_CRO_SPRINT2_APPLIED -->
@@ -100,8 +103,8 @@
     <script>document.addEventListener('DOMContentLoaded',function(){try{if(typeof GoogleAdsLoader!=='undefined'&&GoogleAdsLoader.load)GoogleAdsLoader.load();}catch(e){}});</script>
     <script>
         // Valor del producto por defecto
-        window.productValue = 97;
-        window.checkoutCode = 'DJC377747';
+        window.productValue = 37;
+        window.checkoutCode = 'DGU377523';
         
         document.addEventListener('DOMContentLoaded', async function() {
             // Inicializar Facebook CAPI con el valor actual del producto
@@ -2878,78 +2881,46 @@ body.theme-light .ca-microcopy { color: #b45309; }
         <!-- /COMPETITOR_ATTACK_V1 -->
         <!-- Pricing -->
         <div class="pricing-section" id="pricing">
-            <h2 class="tiers-title">Elige tu nivel de acceso</h2>
-            <p class="tiers-sub">2 planes, 1 resultado: <strong>la verdad</strong>. Elige el que te convenga.</p>
+            <h2 class="tiers-title">Acceso instantáneo</h2>
+            <p class="tiers-sub">Todo lo que necesitas saber — para siempre. <strong>Un pago, acceso de por vida.</strong></p>
 
-            <div class="tier-trust-bar">
-                <span class="ttb-dot"></span>
-                <span><strong>73%</strong> elige <strong>Completo</strong> — el Básico solo no alcanza para confirmar la verdad</span>
-            </div>
-
-            <div class="tier-grid" data-tier-grid>
-                <div class="tier-card" data-tier="basic" data-persuade-v2="1" onclick="selectTier('basic')" role="button" tabindex="0">
-                    <span class="tier-stamp starter">Inicial</span>
-                    <div class="tier-icon-wrap">🔍</div>
-                    <h3 class="tier-name">Básico</h3>
-                    <p class="tier-tagline">Solo un vistazo rápido.</p>
+                        <div class="tier-grid" data-tier-grid>
+                <!-- SINGLE_PLAN_V1: single $37 card with all Complete bonuses -->
+                <div class="tier-card recommended selected" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0" style="max-width:480px;margin:0 auto;">
+                    <div class="tier-badge">★ MEJOR OFERTA · 75% DESC</div>
+                    <span class="tier-stamp popular">Mejor valor</span>
+                    <div class="tier-icon-wrap">⚡</div>
+                    <h3 class="tier-name">VIP Access</h3>
+                    <p class="tier-tagline">Todo lo que necesitas — para siempre.</p>
                     <div class="tier-anchor-wrap">
                         <span class="tier-anchor">$147</span>
                         <div class="tier-price"><span class="tier-currency">$</span>37</div>
                     </div>
-                    <div style="text-align:center;"><span class="tier-save">Ahorra 75%</span></div>
-                    <div class="tier-tag">Acceso Vitalicio · 1 número</div>
-                    <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(34,197,94,0.85);margin:6px 0 0;"><strong>Solo $37 una vez</strong> · Acceso vitalicio</p>
+                    <div style="text-align:center;"><span class="tier-save">Ahorra $110 · 75% de descuento</span></div>
+                    <div class="tier-tag">De por vida · 1 número</div>
+                    <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(34,197,94,0.85);margin:6px 0 0;"><strong>Solo $37 una vez</strong> · Acceso de por vida</p>
                     <ul class="tier-features">
-                        <li><span class="ico ico-ok">✅</span><span>Mensajes de texto eliminados <span class="dim">(solo últimos 30 días)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Soporte por email <span class="dim">(24-48h)</span></span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Sin historial de fotos ni videos</span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Sin notas de voz</span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Sin alertas en tiempo real</span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Sin historial GPS</span></li>
-                        <li><span class="ico ico-no">❌</span><span class="dim">Sin Informe PDF <strong style="color:#ef4444;">— no sirve para juicio ni divorcio</strong></span></li>
-                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONO:</strong> Kit de la Verdad (plantillas y guiones)</span></li>
-                        <li><span class="ico ico-neutral">🛡️</span><span>Garantía de 7 días</span></li>
-                    </ul>
-                    <button class="tier-cta" onclick="purchaseTier('basic', event)" style="background:linear-gradient(135deg,#4b5563,#374151);color:#e5e7eb;box-shadow:none;">Quiero el Básico — $37</button>
-                    <p style="text-align:center;font-size:11px;color:#f59e0b;margin:8px 0 0;font-weight:600;">⚠️ La mayoría que compra Básico hace upgrade en 48h</p>
-                </div>
-
-                <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
-                    <div class="tier-badge">★ MEJOR OFERTA · $400 OFF</div>
-                    <span class="tier-stamp popular">El mejor</span>
-                    <div class="tier-icon-wrap">⚡</div>
-                    <h3 class="tier-name">Completo</h3>
-                    <p class="tier-tagline">Para respuestas reales — de por vida.</p>
-                    <div class="tier-anchor-wrap">
-                        <span class="tier-anchor">$497</span>
-                        <div class="tier-price"><span class="tier-currency">$</span>97</div>
-                    </div>
-                    <div style="text-align:center;"><span class="tier-save">Ahorra $400 · 80% off</span></div>
-                    <div class="tier-tag">Vitalicio · 3 números</div>
-                    <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(34,197,94,0.85);margin:6px 0 0;">≈ <strong>$0,27/día</strong> en 1 año — menos que un café</p>
-                    <ul class="tier-features">
-                        <li><span class="ico ico-ok">✅</span><span>Todo del Básico, <strong>más:</strong></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(<strong>Vitalicio</strong>)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Escucha lo que realmente dijo en sus <strong>notas de voz privadas</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Mensajes eliminados <span class="dim">(<strong>De por vida</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Historial de fotos y videos <span class="dim">(<strong>De por vida</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Escucha lo que realmente dijeron en <strong>notas de voz privadas</strong></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Alertas push en tiempo real</span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(<strong>Vitalicio</strong>)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span><strong>Informe PDF de evidencias — Notarizado</strong></span></li>
-                        <li><span class="ico ico-ok">✅</span><span><strong>Números ilimitados</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Historial GPS <span class="dim">(<strong>De por vida</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span><strong>Informe de Evidencia PDF — Certificado</strong></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Soporte prioritario por chat <span class="dim">(&lt;4h)</span></span></li>
                         <li><span class="ico ico-ok">✅</span><span>Llamada 1:1 con analista de caso</span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Acceso a red de abogados</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Acceso a red de referidos legales</span></li>
                         <li class="bonus"><span class="ico">🎁</span><span><strong>BONO:</strong> Kit de la Verdad (plantillas y guiones)</span></li>
-                        <li class="bonus"><span class="ico">📷</span><span><strong>BONO:</strong> Espía de Instagram <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($97 valor)</span></span></li>
-                        <li class="bonus"><span class="ico">🎵</span><span><strong>BONO:</strong> Espía de TikTok <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($87 valor)</span></span></li>
-                        <li class="bonus"><span class="ico">👻</span><span><strong>BONO:</strong> Espía de Snapchat <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 valor)</span></span></li>
-                        <li class="bonus"><span class="ico">📍</span><span><strong>BONO:</strong> Rastreador GPS en Tiempo Real <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 valor)</span></span></li>
-                        <li class="bonus"><span class="ico">🔐</span><span><strong>BONO:</strong> Bóveda cifrada de evidencias</span></li>
+                        <li class="bonus"><span class="ico">📷</span><span><strong>BONO:</strong> Instagram Spy <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">(valor $97)</span></span></li>
+                        <li class="bonus"><span class="ico">🎵</span><span><strong>BONO:</strong> TikTok Spy <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">(valor $87)</span></span></li>
+                        <li class="bonus"><span class="ico">👻</span><span><strong>BONO:</strong> Snapchat Spy <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">(valor $67)</span></span></li>
+                        <li class="bonus"><span class="ico">📍</span><span><strong>BONO:</strong> Rastreador GPS en Tiempo Real <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">(valor $67)</span></span></li>
+                        <li class="bonus"><span class="ico">🔐</span><span><strong>BONO:</strong> Bóveda de evidencia encriptada</span></li>
                         <li class="bonus"><span class="ico">🏆</span><span><strong>BONO:</strong> Actualizaciones VIP de por vida</span></li>
-                        <li class="bonus"><span class="ico">🔔</span><span><strong>BONO:</strong> Alertas Instantáneas <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($47 valor)</span></span></li>
-                        <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantía 60 días "Encuentra pruebas o reembolso 100%"</strong></span></li>
+                        <li class="bonus"><span class="ico">🔔</span><span><strong>BONO:</strong> Alertas Instantáneas <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">(valor $47)</span></span></li>
+                        <li><span class="ico ico-neutral">🛡️</span><span><strong>Garantía de 60 días "Encuentra pruebas o 100% reembolso"</strong></span></li>
                     </ul>
-                    <p class="tier-spots"><span class="dot"></span>Solo quedan 47 cupos Completo esta semana</p>
-                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Descubre la Verdad — $97 (ahorra $400) →</button>
+                    <p class="tier-spots"><span class="dot"></span>Oferta limitada · termina hoy</p>
+                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Desbloquear Acceso Total — $37 (ahorra $110) →</button>
                 </div>
             </div>
 
@@ -2970,37 +2941,6 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     <svg viewBox="0 0 64 24" width="44" height="18" aria-label="Apple Pay"><path fill="#fff" d="M11.6 5.4c-.7.8-1.7 1.4-2.8 1.3-.1-1.1.4-2.2 1.1-2.9.7-.8 1.8-1.4 2.7-1.4.1 1.1-.3 2.2-1 3zm1 1.5c-1.5-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.7 1.1 8.9.7 1.1 1.6 2.3 2.8 2.2 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7 1.2 0 2-1.1 2.7-2.2.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.4-.9-2.4-3.6 0-2.3 1.9-3.4 2-3.4-1.1-1.5-2.7-1.7-3.2-1.7zm8.8-3.8v17h2.7v-5.8h3.6c3.3 0 5.6-2.3 5.6-5.6 0-3.3-2.3-5.6-5.5-5.6h-6.4zm2.7 2.2h3c2.2 0 3.5 1.2 3.5 3.4s-1.3 3.4-3.5 3.4h-3V5.3zm14.5 14.9c1.7 0 3.3-.9 4-2.3v2h2.5v-8.5c0-2.5-2-4.1-5-4.1-2.8 0-4.9 1.6-5 3.8h2.4c.2-1.1 1.1-1.8 2.5-1.8 1.6 0 2.5.8 2.5 2.2v1l-3.4.2c-3.1.2-4.8 1.4-4.8 3.6 0 2.2 1.7 3.6 4.3 3.6zm.7-2c-1.4 0-2.3-.7-2.3-1.7 0-1 .9-1.7 2.6-1.8l3-.2v1c0 1.5-1.4 2.7-3.3 2.7zm9.4 5.7c2.5 0 3.7-1 4.7-3.8l4.5-12.6h-2.7l-3 9.7-3-9.7h-2.8l4.4 12.1-.2.7c-.4 1.3-1 1.8-2.2 1.8-.2 0-.6 0-.7-.1V24c.2 0 .8.1 1 .1z"/></svg>
                 </span>
             </div>
-
-                        <!-- Side-by-side plan matrix -->
-            <div class="plan-matrix" style="margin:20px 8px 18px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
-                <div style="padding:14px 16px 10px;text-align:center;">
-                    <h3 style="color:#111827;font-size:15px;font-weight:700;margin:0 0 4px;letter-spacing:0.2px;">Compara los dos planes</h3>
-                    <p style="color:#6b7280;font-size:12px;margin:0;">Todos los precios pago único. Sin suscripción.</p>
-                </div>
-                <div class="pm-scroll" style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-                    <table style="width:100%;min-width:auto;border-collapse:collapse;font-size:12.5px;color:#1f2937;">
-                        <thead>
-                            <tr style="background:#f1f5f9;">
-                                <th style="text-align:left;padding:10px 12px;font-weight:600;color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:0.6px;">Función</th>
-                                <th style="padding:10px 8px;text-align:center;font-weight:700;color:#6b7280;">Basic<br><span style="font-size:11px;font-weight:500;color:#6b7280;">$37</span></th>
-                                <th style="padding:10px 8px;text-align:center;font-weight:800;color:#22c55e;background:#dcfce7;">Complete<br><span style="font-size:11px;font-weight:600;color:#22c55e;">$97 ★</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Mensajes borrados</td><td style="text-align:center;border-top:1px solid #e5e7eb;">30 días</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;"><strong style="color:#22c55e;">De por vida</strong></td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Fotos y multimedia</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#22c55e;">✓</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Notas de voz</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Alertas en tiempo real</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Historial de GPS</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">30 días</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">PDF Evidencia</td><td style="text-align:center;border-top:1px solid #e5e7eb;color:#ef4444;">—</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;color:#22c55e;">✓</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Números rastreados</td><td style="text-align:center;border-top:1px solid #e5e7eb;">1</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">3</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Soporte</td><td style="text-align:center;border-top:1px solid #e5e7eb;">Email 24-48h</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;">Chat <4h</td></tr>
-                            <tr><td style="padding:9px 12px;border-top:1px solid #e5e7eb;">Reembolso</td><td style="text-align:center;border-top:1px solid #e5e7eb;">7 días</td><td style="text-align:center;border-top:1px solid #e5e7eb;background:#f0fdf4;"><strong style="color:#22c55e;">60 días</strong></td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
             <div class="comparison-table">
                 <h3>Lo que cambia cuando sabes la verdad</h3>
                 <div class="comp-row head"><div>Sin Whats Spy</div><div>Con Whats Spy</div></div><div class="comp-row"><div class="col-without">❌ Noches sin dormir mirando al techo</div><div class="col-with">✅ Respuesta clara en 2 minutos</div></div><div class="comp-row"><div class="col-without">❌ Espiar su celular (te descubre)</div><div class="col-with">✅ 100% remoto — nunca lo sabe</div></div><div class="comp-row"><div class="col-without">❌ Discutir sin pruebas y parecer paranoica</div><div class="col-with">✅ Capturas con horarios como evidencia</div></div><div class="comp-row"><div class="col-without">❌ Mañana seguir con la duda</div><div class="col-with">✅ Cierre esta noche — definitivo</div></div>
@@ -3010,9 +2950,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 <div class="cg-icon">🛡️</div>
                 <div>
                     <h4>Doble Garantía</h4>
-                    <div class="dg-row"><strong>1. Garantía de Resultado — 7 días</strong>Si después de 7 días no tienes una respuesta clara sobre lo que está pasando, te devolvemos el 100% Y te quedas con todos los bonos ($394 en valor).</div>
-                    <div class="dg-row"><strong>2. Garantía de Satisfacción — 30/60 días</strong>Incluso después de 7 días, cambia de opinión por cualquier motivo y te devolvemos el 100%.</div>
-                    <p class="dg-foot">* 7 días para Básico, 60 días para Completo.</p>
+                    <div class="dg-row"><strong>1. Garantía de Resultado — 7 días</strong>Si después de 7 días no tienes una respuesta clara, te devolvemos el 100% Y conservas todos los bonos ($394 de valor).</div>
+                    <div class="dg-row"><strong>2. Garantía de Satisfacción — 60 días</strong>Incluso después de 7 días, cambia de opinión por cualquier motivo y te devolvemos el 100%.</div>
+                    <p class="dg-foot">* Hasta 60 días de garantía de devolución.</p>
                 </div>
             </div>
 
@@ -3619,22 +3559,18 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
         
         // === selectTier (added by apply_3tier_cta.py) ===
-        window.checkoutCodeMap = { basic: 'DGU377523', complete: 'DJC377747' };
-        window.priceMap = { basic: 37, complete: 97 };
-        window.selectedTier = 'complete';
-        window.productValue = 97;
-        window.checkoutCode = window.checkoutCodeMap.complete;
+        window.checkoutCodeMap = { basic: 'DGU377523' };
+        window.priceMap = { basic: 37 };
+        window.selectedTier = 'basic';
+        window.productValue = 37;
+        window.checkoutCode = window.checkoutCodeMap.basic;
 
         // Localized floating-CTA labels (per-tier)
-        window.fctaLabels = {
-            basic:    'Unlock Basic — $37',
-            complete: 'Desbloquear Complete — $97'
-        };
+        window.fctaLabels = { basic: 'Desbloquear Acceso Total — $37' };
         window.fctaGuaranteeTxt = 'pago único • garantía de 60 días';
         // Tier metadata for sticky CTA & modal sync (i18n-friendly)
         window.tierMeta = {
-            basic:    { label: 'Basic',    anchor: 97,  price: 37,  warranty: 7,  color: '#9ca3af', grad: 'linear-gradient(135deg,#6b7280,#4b5563)' },
-            complete: { label: 'Complete', anchor: 197, price: 97,  warranty: 60, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' }
+            basic: { label: 'VIP Access', anchor: 147, price: 37, warranty: 60, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' }
         };
         function syncFloatingCta(tier) {
             var meta = window.tierMeta[tier]; if (!meta) return;
@@ -3670,7 +3606,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 try { FunnelTracker.track('TIER_SELECTED', { tier: tier, value: window.productValue }); } catch(e){}
             }
         }
-        document.addEventListener('DOMContentLoaded', function() { try { syncFloatingCta(window.selectedTier || 'complete'); } catch(e){} });
+        document.addEventListener('DOMContentLoaded', function() { try { syncFloatingCta(window.selectedTier || 'basic'); } catch(e){} });
         // === END selectTier ===
             // === purchaseTier (added by fix_tier_buttons.py) ===
             window.purchaseTier = function(tier, ev) {
@@ -3741,8 +3677,8 @@ body.theme-light .ca-microcopy { color: #b45309; }
             checkoutLocked = true;
             setTimeout(function() { checkoutLocked = false; }, 6000);
             // Obtener valor actual del producto
-            const currentValue = window.productValue || 97;
-            const currentCheckoutCode = window.checkoutCode || 'DJC377747';
+            const currentValue = window.productValue || 37;
+            const currentCheckoutCode = window.checkoutCode || 'DGU377523';
             
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackAddToCart(currentValue, 'Whats Spy VIP Access');
