@@ -37,6 +37,30 @@ const FacebookCAPI = {
         return match ? match.split('=')[1] : null;
     },
 
+    // Helper: compute the registrable parent domain (eTLD+1) so cookies survive
+    // sub-domain navigation, e.g. ingles.zappdetect.com -> perfect.zappdetect.com.
+    // Falls back to no-domain (host-only cookie) when running on localhost / IP.
+    _rootDomain: function() {
+        try {
+            var host = window.location.hostname || '';
+            if (!host || host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host)) return null;
+            var parts = host.split('.');
+            if (parts.length < 2) return null;
+            return '.' + parts.slice(-2).join('.');
+        } catch (e) { return null; }
+    },
+
+    // Helper: write a cookie that is shared across all subdomains so the upsell /
+    // thank-you / recovery pages on a different subdomain can still read fbc/fbp.
+    _setCrossDomainCookie: function(name, value, maxAgeSeconds) {
+        try {
+            var base = name + '=' + value + ';path=/;max-age=' + (maxAgeSeconds || 7776000) + ';SameSite=Lax';
+            var domain = this._rootDomain();
+            if (window.location.protocol === 'https:') base += ';Secure';
+            document.cookie = domain ? (base + ';domain=' + domain) : base;
+        } catch (e) { /* swallow */ }
+    },
+
     // Get Facebook click ID from URL, cookie or localStorage
     getFbc: function() {
         const urlParams = new URLSearchParams(window.location.search);
@@ -44,21 +68,28 @@ const FacebookCAPI = {
         if (fbclid) {
             const fbc = `fb.1.${Date.now()}.${fbclid}`;
             localStorage.setItem('_fbc', fbc);
+            this._setCrossDomainCookie('_fbc', fbc);
             return fbc;
         }
         const cookieFbc = this._getCookie('_fbc');
         if (cookieFbc) {
             localStorage.setItem('_fbc', cookieFbc);
+            this._setCrossDomainCookie('_fbc', cookieFbc);
             return cookieFbc;
         }
-        return localStorage.getItem('_fbc') || null;
+        const stored = localStorage.getItem('_fbc');
+        if (stored) {
+            this._setCrossDomainCookie('_fbc', stored);
+            return stored;
+        }
+        return null;
     },
 
     _generateFbp: function() {
         var rand = Math.floor(1000000000 + Math.random() * 9000000000);
         var fbp = 'fb.1.' + Date.now() + '.' + rand;
         localStorage.setItem('_fbp', fbp);
-        try { document.cookie = '_fbp=' + fbp + ';path=/;max-age=7776000;SameSite=Lax'; } catch(e) {}
+        this._setCrossDomainCookie('_fbp', fbp);
         return fbp;
     },
 
@@ -66,9 +97,15 @@ const FacebookCAPI = {
         var cookieFbp = this._getCookie('_fbp');
         if (cookieFbp) {
             localStorage.setItem('_fbp', cookieFbp);
+            this._setCrossDomainCookie('_fbp', cookieFbp);
             return cookieFbp;
         }
-        return localStorage.getItem('_fbp') || this._generateFbp();
+        var stored = localStorage.getItem('_fbp');
+        if (stored) {
+            this._setCrossDomainCookie('_fbp', stored);
+            return stored;
+        }
+        return this._generateFbp();
     },
 
     waitForFbp: function(maxWait) {
