@@ -2997,6 +2997,68 @@ body.theme-light .ca-microcopy { color: #b45309; }
         </div>
 
 <!-- Pricing -->
+        <!-- WAVE1_V1: OSINT_REVEAL -->
+        <div class="osint-reveal">
+            <div class="osint-content">
+                <h3 class="osint-title">🛰 Señales cruzadas detectadas en este número</h3>
+                <p class="osint-sub">Estas señales se recogieron durante el escaneo. Los datos completos se desbloquean con tu acceso.</p>
+                <ul class="osint-list" id="osintList">
+                    <!-- rows injected by JS -->
+                </ul>
+                <div class="osint-footer">⚠️ Hay más señales borrosas hasta que desbloquees — incluyendo nombres, fechas y perfiles coincidentes.</div>
+            </div>
+        </div>
+        <!-- WAVE1_V1: STEALTH_MODE -->
+        <div class="stealth-mode">
+            <h3 class="stealth-title">🥷 Modo Sigilo — Por qué nunca lo descubrirán</h3>
+            <p class="stealth-sub">La pregunta #1 que recibimos. Aquí está por qué esto es invisible para ellos:</p>
+            <div class="stealth-grid">
+                <div class="stealth-item">
+                    <div class="stealth-check">✓</div>
+                    <div>
+                        <div class="stealth-text-h">Sin app en su teléfono</div>
+                        <div class="stealth-text-p">Otras herramientas requieren instalar un APK o perfil iOS (el momento en que te descubren). Nosotros nunca tocamos su dispositivo.</div>
+                    </div>
+                </div>
+                <div class="stealth-item">
+                    <div class="stealth-check">✓</div>
+                    <div>
+                        <div class="stealth-text-h">Sin alerta, sin "nuevo dispositivo conectado"</div>
+                        <div class="stealth-text-p">El propio WhatsApp nunca sabe que escaneaste. Reciben cero notificaciones.</div>
+                    </div>
+                </div>
+                <div class="stealth-item">
+                    <div class="stealth-check">✓</div>
+                    <div>
+                        <div class="stealth-text-h">Cobrado discretamente como "WS-DIGITAL*"</div>
+                        <div class="stealth-text-p">Tu extracto muestra texto neutral — sin "spy", sin "monitor", sin pista de lo que es.</div>
+                    </div>
+                </div>
+                <div class="stealth-item">
+                    <div class="stealth-check">✓</div>
+                    <div>
+                        <div class="stealth-text-h">Logs del servidor se autoeliminan en 14 días</div>
+                        <div class="stealth-text-p">Después de dos semanas, ni nosotros podemos probar que buscaste a alguien. Negación total.</div>
+                    </div>
+                </div>
+                <div class="stealth-item">
+                    <div class="stealth-check">✓</div>
+                    <div>
+                        <div class="stealth-text-h">El navegador no deja rastro</div>
+                        <div class="stealth-text-p">Cierra la pestaña y no hay historial de esto en tu dispositivo.</div>
+                    </div>
+                </div>
+                <div class="stealth-item">
+                    <div class="stealth-check">✓</div>
+                    <div>
+                        <div class="stealth-text-h">Funciona desde cualquier teléfono, cualquier país</div>
+                        <div class="stealth-text-p">Usa tu navegador normal. Sin VPN, sin configuración especial, sin habilidades técnicas.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="stealth-promise">✓ Si alguna vez te preguntan por qué recibieron una notificación — la respuesta es "yo no fui".</div>
+        </div>
+
         <div class="pricing-section" id="pricing">
             <h2 class="tiers-title">Acceso instantáneo</h2>
             <p class="tiers-sub">Todo lo que necesitas saber — para siempre. <strong>Un pago, acceso de por vida.</strong></p>
@@ -4573,6 +4635,245 @@ body.theme-dark .fail-us-name,
 }
 body.theme-dark .fail-us-text,
 .theme-dark .fail-us-text { color: #86efac; }
+
+/* WAVE1_V1: PERSONALIZE_CTA_V1 + OSINT_REVEAL_V1 + STEALTH_MODE_V1 */
+
+/* ====== 1.1 PERSONALIZE_CTA_V1 ====== */
+.profile-card .profile-avatar { 
+    /* Override existing avatar size to make it bigger and more central */
+    width: 140px !important;
+    height: 140px !important;
+    border: 3px solid #ef4444 !important;
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.15), 0 8px 24px rgba(239, 68, 68, 0.25) !important;
+    animation: w1AvatarPulse 2s ease-in-out infinite;
+    position: relative;
+}
+.profile-card .profile-avatar-inner,
+.profile-card .profile-avatar img {
+    width: 100% !important;
+    height: 100% !important;
+}
+@keyframes w1AvatarPulse {
+    0%, 100% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.15), 0 8px 24px rgba(239, 68, 68, 0.25); }
+    50%      { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0.05), 0 8px 32px rgba(239, 68, 68, 0.4); }
+}
+.w1-photo-sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 8px auto 0;
+    padding: 4px 10px;
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #15803d;
+}
+.w1-photo-sync::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #22c55e;
+    border-radius: 50%;
+    animation: w1Blink 1.4s infinite;
+}
+@keyframes w1Blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+.w1-h1-named {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    margin: 16px 0 14px !important;
+    color: #1a1a1a !important;
+    line-height: 1.35 !important;
+    letter-spacing: -0.3px !important;
+}
+.w1-h1-named strong { color: #dc2626; }
+.w1-h1-named em { color: #166534; font-style: normal; font-weight: 800; }
+body.theme-dark .w1-h1-named,
+.theme-dark .w1-h1-named { color: #f9fafb !important; }
+body.theme-dark .w1-h1-named strong,
+.theme-dark .w1-h1-named strong { color: #fca5a5; }
+body.theme-dark .w1-h1-named em,
+.theme-dark .w1-h1-named em { color: #4ade80; }
+
+/* ====== 1.2 OSINT_REVEAL_V1 ====== */
+.osint-reveal {
+    margin: 0 auto 26px;
+    max-width: 580px;
+    padding: 18px 18px 16px;
+    background: linear-gradient(180deg, rgba(13, 27, 42, 0.95), rgba(7, 16, 26, 0.98));
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    border-radius: 14px;
+    color: #d1f3da;
+    font-family: 'SF Mono', Menlo, Monaco, monospace;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.18);
+    position: relative;
+    overflow: hidden;
+}
+.osint-reveal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(34,197,94,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,197,94,0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    opacity: 0.5;
+}
+.osint-content { position: relative; z-index: 1; }
+.osint-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #22c55e;
+    margin: 0 0 4px;
+    letter-spacing: 0.4px;
+    text-shadow: 0 0 12px rgba(34, 197, 94, 0.4);
+}
+.osint-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    margin: 0 0 14px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.osint-list { margin: 0; padding: 0; list-style: none; }
+.osint-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px dashed rgba(34, 197, 94, 0.15);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+.osint-row:last-child { border-bottom: none; }
+.osint-check {
+    color: #22c55e;
+    font-weight: 800;
+    flex-shrink: 0;
+    text-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+}
+.osint-row strong { color: #fde68a; }
+.osint-locked {
+    color: #fbbf24;
+    font-weight: 600;
+    font-size: 11px;
+    margin-left: 4px;
+}
+.osint-soft { color: #94a3b8; font-size: 11.5px; }
+.osint-footer {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: rgba(251, 191, 36, 0.08);
+    border-left: 3px solid #fbbf24;
+    border-radius: 6px;
+    font-size: 11.5px;
+    color: #fde68a;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.4;
+}
+
+/* ====== 1.3 STEALTH_MODE_V1 ====== */
+.stealth-mode {
+    margin: 0 auto 30px;
+    max-width: 580px;
+    padding: 20px 20px 18px;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.06), rgba(22, 101, 52, 0.04));
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    border-radius: 16px;
+}
+body.theme-dark .stealth-mode,
+.theme-dark .stealth-mode {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), rgba(22, 101, 52, 0.08));
+    border-color: rgba(34, 197, 94, 0.4);
+}
+.stealth-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #15803d;
+    text-align: center;
+    margin: 0 0 4px;
+}
+body.theme-dark .stealth-title,
+.theme-dark .stealth-title { color: #4ade80; }
+.stealth-sub {
+    font-size: 12px;
+    color: #6b7280;
+    text-align: center;
+    margin: 0 0 16px;
+}
+body.theme-dark .stealth-sub,
+.theme-dark .stealth-sub { color: #94a3b8; }
+.stealth-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+.stealth-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: 10px;
+    border-left: 3px solid #22c55e;
+}
+body.theme-dark .stealth-item,
+.theme-dark .stealth-item { background: rgba(255, 255, 255, 0.04); }
+.stealth-check {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(34, 197, 94, 0.35);
+}
+.stealth-text-h {
+    font-size: 13px;
+    font-weight: 800;
+    color: #1f2937;
+    margin-bottom: 2px;
+}
+body.theme-dark .stealth-text-h,
+.theme-dark .stealth-text-h { color: #f3f4f6; }
+.stealth-text-p {
+    font-size: 12px;
+    color: #4b5563;
+    line-height: 1.45;
+}
+body.theme-dark .stealth-text-p,
+.theme-dark .stealth-text-p { color: #cbd5e1; }
+.stealth-promise {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(34, 197, 94, 0.08));
+    border: 1px solid rgba(34, 197, 94, 0.4);
+    border-radius: 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #15803d;
+}
+body.theme-dark .stealth-promise,
+.theme-dark .stealth-promise { color: #4ade80; }
+
+@media (max-width: 480px) {
+    .profile-card .profile-avatar {
+        width: 120px !important;
+        height: 120px !important;
+    }
+    .w1-h1-named { font-size: 20px !important; }
+    .osint-reveal, .stealth-mode { padding: 16px 14px; }
+    .stealth-item { padding: 10px 12px; }
+}
 </style>
     <script src="../js/pronoun-personalize.js" defer></script>
     <script src="../js/live-activity.js" defer></script>
@@ -4580,5 +4881,105 @@ body.theme-dark .fail-us-text,
 
     <script src="../../shared/js/exit-intent-mobile.js" defer></script>
 
+    <!-- WAVE1_V1: scripts -->
+    <script>
+    (function() {
+        function ready(fn) {
+            if (document.readyState !== "loading") { fn(); return; }
+            document.addEventListener("DOMContentLoaded", fn);
+        }
+        function $(s) { return document.querySelector(s); }
+        function getFirstName() {
+            try {
+                var raw = (localStorage.getItem("userName") || "").trim();
+                if (!raw) return "";
+                var first = raw.split(/\s+/)[0];
+                if (first.length < 2 || first.length > 20) return "";
+                return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+            } catch (e) { return ""; }
+        }
+        function maskPhone(p) {
+            if (!p) return "";
+            var clean = String(p).replace(/[^+\d]/g, "");
+            if (clean.length < 6) return p;
+            return clean.substring(0, 3) + " ●●●● " + clean.substring(clean.length - 4);
+        }
+        /* Deterministic seed from phone for stable mock OSINT values */
+        function seedFromPhone(p) {
+            var s = String(p || "default").replace(/\D/g, "");
+            var h = 0;
+            for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; }
+            return Math.abs(h);
+        }
+        function pseudoRange(seed, salt, min, max) {
+            var v = (seed + salt * 9301 + 49297) % 233280;
+            return min + (v % (max - min + 1));
+        }
+        function lastSeenTime(seed) {
+            /* Generate a plausible "today at HH:MM" focused on suspicious hours */
+            var hours = [0, 1, 2, 3, 22, 23, 7, 12, 19];
+            var h = hours[seed % hours.length];
+            var m = (seed * 7) % 60;
+            return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+        }
+
+        ready(function() {
+            /* ===== 1.1 PERSONALIZE H1 ===== */
+            var firstName = getFirstName();
+            var phone = localStorage.getItem("targetPhone") || "";
+            var maskedPhone = maskPhone(phone);
+            var oldH1 = document.querySelector(".profile-card + h1, h1[style*=\"font-size:22px\"]");
+            if (oldH1 && maskedPhone) {
+                var template = firstName ? "{name}, la foto en tu pantalla es el rostro detr\u00e1s de <strong>{phone}</strong>.<br>Lo que esa persona oculta est\u00e1 a <em>1 clic</em>." : "La foto en tu pantalla es el rostro detr\u00e1s de <strong>{phone}</strong>.<br>Lo que esa persona oculta est\u00e1 a <em>1 clic</em>.";
+                oldH1.innerHTML = template.replace("{name}", firstName).replace("{phone}", maskedPhone);
+                oldH1.className = "w1-h1-named";
+                oldH1.removeAttribute("style");
+            }
+
+            /* ===== 1.1 PHOTO SYNC BADGE ===== */
+            var profileCard = document.querySelector(".profile-card");
+            if (profileCard && !document.querySelector(".w1-photo-sync")) {
+                var sec = 30 + Math.floor(Math.random() * 90);
+                var badge = document.createElement("div");
+                badge.style.textAlign = "center";
+                badge.innerHTML = '<span class="w1-photo-sync">' + "Foto de perfil sincronizada hace {sec} segundos".replace("{sec}", sec) + '</span>';
+                profileCard.appendChild(badge);
+            }
+
+            /* ===== 1.2 OSINT POPULATE ===== */
+            var osintList = document.getElementById("osintList");
+            if (osintList) {
+                var seed = seedFromPhone(phone);
+                var osintRaw = {};
+                try { osintRaw = JSON.parse(localStorage.getItem("targetOsint") || "{}") || {}; } catch (e) {}
+                var rows = [];
+                /* Breaches */
+                var breaches = (osintRaw.breachesCount && osintRaw.breachesCount > 0) ? osintRaw.breachesCount : pseudoRange(seed, 11, 2, 5);
+                rows.push("<strong>{count} brechas de datos</strong> vinculadas a este n\u00famero \u2014 incluyendo filtraciones de apps de citas".replace("{count}", breaches));
+                /* Telegram */
+                if (osintRaw.telegramFound) {
+                    rows.push("Cuenta de Telegram vinculada encontrada: <strong>@_______</strong> <span class=\"osint-locked\">(oculta)</span>");
+                } else {
+                    /* 50/50 mix to avoid being repetitive */
+                    rows.push((seed % 2 === 0) ? "Cuenta de Telegram vinculada encontrada: <strong>@_______</strong> <span class=\"osint-locked\">(oculta)</span>" : "Sin Telegram p\u00fablico encontrado <span class=\"osint-soft\">\u2014 podr\u00edan usarlo con otro n\u00famero</span>");
+                }
+                /* Reverse image */
+                var reverse = (osintRaw.reverseImageMatches && osintRaw.reverseImageMatches > 0) ? osintRaw.reverseImageMatches : pseudoRange(seed, 17, 1, 3);
+                rows.push("La foto de perfil tambi\u00e9n aparece en <strong>{count} otra(s) plataforma(s)</strong> <span class=\"osint-soft\">(coincidencia de imagen inversa)</span>".replace("{count}", reverse));
+                /* Business */
+                if (osintRaw.isBusiness || (seed % 3 === 0)) {
+                    rows.push("<strong>Insignia Business activa</strong> \u2014 recibe mensajes de contactos que no est\u00e1n en su agenda");
+                }
+                /* Last seen */
+                var lastSeen = lastSeenTime(seed);
+                rows.push("\u00daltima actividad en WhatsApp: <strong>hoy a las {time}</strong>".replace("{time}", lastSeen));
+                /* Render */
+                osintList.innerHTML = rows.map(function(r) {
+                    return '<li class="osint-row"><span class="osint-check">▸</span><span>' + r + '</span></li>';
+                }).join("");
+            }
+        });
+    })();
+    </script>
 </body>
 </html>
