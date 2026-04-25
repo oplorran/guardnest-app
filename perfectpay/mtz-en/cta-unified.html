@@ -1,7 +1,6 @@
 <!-- TIER_MIGRATION_V1: 3 planos -> 2 planos (Forensic absorvido pelo Complete) -->
 <!DOCTYPE html>
 <!-- GEO_PROPAGATION_V1 -->
-<!-- VIDEO_TESTIMONIALS_V2 -->
 <!-- BASIC_BUFF_V2: Lifetime access + 2 extra bonuses + anchor $147 -->
 <!-- CTA_PHOTOS_V2: media grid expanded from 6->12 photos. -->
 <!-- CTA_PHOTOS_V1: media grid + frequent contact + dating profiles updated to use IMG SPY/ photos. -->
@@ -2030,95 +2029,6 @@ body.theme-light .tier-features { color: #374151 !important; }
 body.theme-light .tier-features li .dim { color: #6b7280 !important; }
 </style>
 <style>
-/* VIDEO_TESTIMONIALS_CAROUSEL_V1: mobile-first carousel */
-.vt-video-testimonials { margin: 0 auto 20px; position: relative; }
-.vt-carousel-wrap {
-    position: relative;
-    max-width: 320px;
-    margin: 0 auto;
-}
-.vt-carousel-track {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-    gap: 0;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding: 4px 0;
-}
-.vt-carousel-track::-webkit-scrollbar { display: none; }
-.vt-carousel-slide {
-    flex: 0 0 100%;
-    scroll-snap-align: center;
-    scroll-snap-stop: always;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 4px;
-    box-sizing: border-box;
-}
-.vt-carousel-slide vturb-smartplayer {
-    width: 100% !important;
-    max-width: 280px !important;
-    display: block;
-    border-radius: 12px;
-    overflow: hidden;
-}
-.vt-arrow {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: rgba(0,0,0,0.55);
-    color: #fff;
-    border: none;
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-}
-.vt-arrow:active { background: rgba(0,0,0,0.75); }
-.vt-arrow-prev { left: -8px; }
-.vt-arrow-next { right: -8px; }
-.vt-dots {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 14px;
-}
-.vt-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.3);
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    transition: all 0.25s ease;
-}
-.vt-dot.active {
-    background: #25D366;
-    width: 24px;
-    border-radius: 4px;
-}
-body.theme-light .vt-arrow { background: rgba(0,0,0,0.45); }
-body.theme-light .vt-dot { background: rgba(0,0,0,0.2); }
-body.theme-light .vt-dot.active { background: #25D366; }
-@media (min-width: 600px) {
-    .vt-carousel-wrap { max-width: 360px; }
-    .vt-carousel-slide vturb-smartplayer { max-width: 320px !important; }
-}
-</style>
-<style>
 /* OBJECTION_BREAKERS_V1 + CONTRAST_FIX_V1 */
 .objection-breakers {
     margin: 12px 8px 24px;
@@ -2732,83 +2642,6 @@ body.theme-light .ca-microcopy { color: #b45309; }
         </script>
 
         </div>        <!-- Testimonials -->
-        <div class="testimonials-section vt-video-testimonials" id="vtTestimonialsSection">
-            <h3 class="section-title" style="text-align:center;margin-bottom:6px;">Real Customer Reviews</h3>
-            <p style="text-align:center;color:#8696A0;font-size:13px;margin:0 0 14px;">See what people are saying about us</p>
-            <div class="vt-carousel-wrap">
-                <button class="vt-arrow vt-arrow-prev" aria-label="Previous" type="button">&#10094;</button>
-                <div class="vt-carousel-track" id="vtCarouselTrack"><div class="vt-carousel-slide"><vturb-smartplayer id="vid-69ea899eeae9df9d91a72796" data-vt-pid="69ea899eeae9df9d91a72796" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer></div><div class="vt-carousel-slide"><vturb-smartplayer id="vid-69ea89a69473e88e641905de" data-vt-pid="69ea89a69473e88e641905de" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer></div><div class="vt-carousel-slide"><vturb-smartplayer id="vid-69ea89acc0499600c50add8f" data-vt-pid="69ea89acc0499600c50add8f" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer></div><div class="vt-carousel-slide"><vturb-smartplayer id="vid-69ea89a23ddf72965955f9e8" data-vt-pid="69ea89a23ddf72965955f9e8" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer></div><div class="vt-carousel-slide"><vturb-smartplayer id="vid-69ea89969c356ea99e8fcff8" data-vt-pid="69ea89969c356ea99e8fcff8" style="display:block;margin:0 auto;width:100%;border-radius:10px;overflow:hidden;"></vturb-smartplayer></div></div>
-                <button class="vt-arrow vt-arrow-next" aria-label="Next" type="button">&#10095;</button>
-            </div>
-            <div class="vt-dots" id="vtCarouselDots"></div>
-            <script>
-            (function(){
-                var track = document.getElementById('vtCarouselTrack');
-                var dotsBox = document.getElementById('vtCarouselDots');
-                if (!track || !dotsBox) return;
-                var slides = track.querySelectorAll('.vt-carousel-slide');
-                var n = slides.length;
-                if (!n) return;
-                for (var i = 0; i < n; i++) {
-                    var d = document.createElement('button');
-                    d.className = 'vt-dot' + (i === 0 ? ' active' : '');
-                    d.setAttribute('data-idx', i);
-                    d.setAttribute('aria-label', 'Go to slide ' + (i+1));
-                    d.type = 'button';
-                    dotsBox.appendChild(d);
-                }
-                var dots = dotsBox.querySelectorAll('.vt-dot');
-                function activeIdx(){
-                    var w = track.clientWidth;
-                    if (!w) return 0;
-                    return Math.round(track.scrollLeft / w);
-                }
-                function setActive(i){
-                    for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('active', k === i);
-                }
-                function pauseAllVideos(){
-                    var players = track.querySelectorAll('vturb-smartplayer');
-                    for (var p = 0; p < players.length; p++) {
-                        try {
-                            var pl = players[p];
-                            if (pl.pause) { pl.pause(); }
-                            else if (pl.shadowRoot) {
-                                var v = pl.shadowRoot.querySelector('video');
-                                if (v && !v.paused) v.pause();
-                            }
-                        } catch(e){}
-                    }
-                }
-                var swipeIdx = 0;
-                track.addEventListener('scroll', function(){
-                    var i = activeIdx();
-                    setActive(i);
-                    if (i !== swipeIdx) { pauseAllVideos(); swipeIdx = i; }
-                }, { passive: true });
-                dotsBox.addEventListener('click', function(e){
-                    var t = e.target;
-                    if (!t.classList || !t.classList.contains('vt-dot')) return;
-                    var i = parseInt(t.getAttribute('data-idx'), 10) || 0;
-                    pauseAllVideos();
-                    track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
-                });
-                var prev = document.querySelector('.vt-arrow-prev');
-                var next = document.querySelector('.vt-arrow-next');
-                if (prev) prev.addEventListener('click', function(){
-                    var i = Math.max(0, activeIdx() - 1);
-                    pauseAllVideos();
-                    track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
-                });
-                if (next) next.addEventListener('click', function(){
-                    var i = Math.min(n - 1, activeIdx() + 1);
-                    pauseAllVideos();
-                    track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
-                });
-            })();
-            </script>
-        </div>
-
-
         <div class="cta-social" data-cta-social style="text-align:center;font-size:13px;color:#fbbf24;margin: 16px 8px 24px;padding:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;letter-spacing:0.2px;">★★★★★ <strong>4.9</strong> · <strong>2,847</strong> verified buyers</div>
 
                 <!-- OBJECTION_BREAKERS_V1 -->
@@ -4344,37 +4177,6 @@ body.theme-light .ca-microcopy { color: #b45309; }
     })();
     </script>
     <script src="../shared/js/exit-intent-mobile.js" defer></script>
-
-<script>
-/* VIDEO_TESTIMONIALS_V2: lazy load 6 vturb players via IntersectionObserver */
-(function() {
-    var loaded = false;
-    function loadAll() {
-        if (loaded) return;
-        loaded = true;
-        var ids = ['69ea899eeae9df9d91a72796', '69ea89a69473e88e641905de', '69ea89acc0499600c50add8f', '69ea89a23ddf72965955f9e8', '69ea89969c356ea99e8fcff8'];
-        ids.forEach(function(vid) {
-            var s = document.createElement('script');
-            s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + vid + '/v4/player.js';
-            s.async = true;
-            document.head.appendChild(s);
-        });
-    }
-    function init() {
-        var section = document.getElementById('vtTestimonialsSection');
-        if (!section) return;
-        if (!('IntersectionObserver' in window)) { loadAll(); return; }
-        var obs = new IntersectionObserver(function(entries) {
-            entries.forEach(function(e) {
-                if (e.isIntersecting) { loadAll(); obs.disconnect(); }
-            });
-        }, { rootMargin: '200px', threshold: 0.05 });
-        obs.observe(section);
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
-})();
-</script>
 
 </body>
 </html>

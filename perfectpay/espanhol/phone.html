@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <!-- GEO_PROPAGATION_V1 -->
-<!-- VIDEO_TESTIMONIALS_V3 -->
 <html lang="es">
 <head>
     <script src="../shared/js/geo.js"></script>
@@ -1896,6 +1895,8 @@ body.theme-dark #vslContainer,
 }
 </style>
 
+    <script src="../shared/js/vsl-resume.js"></script>
+    <script src="../shared/js/vsl-tracking.js" defer></script>
 </head>
 <body class="theme-dark">
     <div class="container">
@@ -2307,6 +2308,7 @@ body.theme-dark #vslContainer,
             <div class="bf-container">
                 <div class="bf-flash" id="bfFlash"></div>
                 <div class="bf-card">
+                    <div id="vslContainer" style="width:100%;margin-bottom:16px;border-radius:12px;overflow:hidden;"></div>
                     <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
                         <div style="display:flex;align-items:center;gap:14px;">
                             <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
@@ -2477,9 +2479,32 @@ body.theme-dark #vslContainer,
         let currentPhone = '';
         let currentCountry = '+52';
 
-        function loadVSL() { /* VIDEO_TESTIMONIALS_V3: VSL removed, no-op */ }
+                function loadVSL() {
+            if (window._vslLoaded) return;
+            window._vslLoaded = true;
+            var vc = document.getElementById('vslContainer');
+            if (!vc) return;
+            var player = document.createElement('vturb-smartplayer');
+            player.id = 'vid-69d4f79f0651771d3da7013e';
+            player.style.cssText = 'display:block;margin:0 auto;width:100%;';
+            vc.appendChild(player);
+            var s = document.createElement('script');
+            s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/69d4f79f0651771d3da7013e/v4/player.js';
+            s.async = true;
+            document.head.appendChild(s);
+        }
 
-        function destroyVSL() { /* VIDEO_TESTIMONIALS_V3: VSL removed, no-op */ }
+                function destroyVSL() {
+            if (!window._vslLoaded) return;
+            var vc = document.getElementById('vslContainer');
+            if (vc) {
+                vc.querySelectorAll('video, audio, iframe').forEach(function(el) {
+                    if (el.pause) el.pause();
+                    if (el.src) el.src = '';
+                });
+                vc.style.display = 'none';
+            }
+        }
 
         function showScreen(screenId) {
             if (screenId === 'screen3') { loadVSL(); }
@@ -3230,12 +3255,12 @@ body.theme-dark #vslContainer,
                 return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0') + ':' + String(n.getSeconds()).padStart(2,'0');
             }
 
-            const totalKeys = 4; // VIDEO_TESTIMONIALS_V3: reduced from 25 to fit 20s
+            const totalKeys = 25;
             let keyIndex = 0;
             let attemptCount = 0;
             let currentSpeed = 340;
 
-            const VSL_DURATION_MS = 20000; // VIDEO_TESTIMONIALS_V3: 20s loading (VSL removed)
+            const VSL_DURATION_MS = 442000;
             const _bfStartTime = Date.now();
             const _scanMsgs = [
                 'Escaneando sectores encriptados...', 'Analizando cabeceras crypt15...', 'Leyendo manifiesto de respaldo...',
@@ -3338,25 +3363,25 @@ body.theme-dark #vslContainer,
                 }
 
                 if (_osintData) {
-                    if (keyIndex === 1) {
+                    if (keyIndex === 4) {
                         var loc = _osintData.location || _osintData.countryCode;
                         if (loc) revealIntel('bfIntelLocation', 'Ubicación detectada: <span class="bf-intel-value">' + loc + '</span>');
                     }
-                    if (keyIndex === 2) {
+                    if (keyIndex === 8) {
                         var bc = _osintData.breachesCount || 0;
                         if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> ' + (bc > 1 ? 'filtraciones de datos encontradas' : 'filtración de datos encontrada'));
                         else revealIntel('bfIntelBreaches', 'Sin filtraciones de datos públicas');
                     }
-                    if (keyIndex === 3) {
+                    if (keyIndex === 12) {
                         if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Cuenta de Telegram <span class="bf-intel-value">detectada</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
                         else revealIntel('bfIntelTelegram', 'Telegram: cuenta no encontrada');
                     }
-                    if (keyIndex === 4) {
+                    if (keyIndex === 16) {
                         var rim = _osintData.reverseImageMatches || 0;
                         if (rim > 0) revealIntel('bfIntelReverseImg', 'Foto de perfil encontrada en <span class="bf-intel-value">' + rim + '</span> ' + (rim > 1 ? 'ubicaciones' : 'ubicación') + ' en línea');
                         else revealIntel('bfIntelReverseImg', 'Búsqueda inversa de imagen: sin coincidencias');
                     }
-                    if (false) { // VIDEO_TESTIMONIALS_V3: dropped (was keyIndex===20)
+                    if (keyIndex === 20) {
                         var ah = _osintData.aboutHistory || [];
                         if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> cambio' + (ah.length > 1 ? 's' : '') + ' de estado detectado' + (ah.length > 1 ? 's' : ''));
                         else revealIntel('bfIntelStatusHist', 'Historial de estados: monitoreo activo');
@@ -3524,13 +3549,25 @@ body.theme-dark #vslContainer,
             function addTerminalLine() {
                 if (commandIndex >= fastCommands.length) {
                     // Redirigir a conversaciones después de animación final
-                    setTimeout(() => {
-                        destroyVSL();
-                        const urlParams = new URLSearchParams(window.location.search);
-                        const gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
-                        const genderParam = gender ? '&gender=' + gender : '';
-                        var navUrl = 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
-                        window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
+                                        setTimeout(() => {
+                        var terminal = document.getElementById('terminal');
+                        if (terminal && !document.getElementById('manualContinueBtn')) {
+                            var wrap = document.createElement('div');
+                            wrap.id = 'manualContinueBtnWrap';
+                            wrap.style.cssText = 'margin:24px auto 12px;text-align:center;animation:fadeIn 0.6s ease-out;';
+                            wrap.innerHTML = '<p style="color:#8696A0;font-size:13px;margin:0 0 12px;">Haz clic abajo para acceder a los datos completos del objetivo</p>' +
+                                '<button id="manualContinueBtn" type="button" style="background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border:none;padding:16px 36px;border-radius:30px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(37,211,102,.35);min-width:220px;letter-spacing:.3px;">Continuar →</button>';
+                            terminal.parentNode.insertBefore(wrap, terminal.nextSibling);
+                            document.getElementById('manualContinueBtn').addEventListener('click', function() {
+                                this.disabled = true;
+                                this.textContent = 'Loading...';
+                                destroyVSL();
+                                var urlParams = new URLSearchParams(window.location.search);
+                                var gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
+                                var genderParam = gender ? '&gender=' + gender : '';
+                                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam) : 'conversas.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
+                            });
+                        }
                     }, 1500);
                     return;
                 }
