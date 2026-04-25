@@ -412,7 +412,7 @@
 
         /* Conversations List */
         .conversations-list {
-            padding-bottom: 180px;
+            padding-bottom: 220px;
         }
 
         .conversation-item {
@@ -1794,6 +1794,65 @@
             line-height: 1.5;
         }
 
+        /* Sticky CTA Bar */
+        .sticky-cta-bar {
+            position: fixed;
+            bottom: calc(56px + var(--safe-area-bottom));
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(11,20,26,0) 0%, var(--bg-primary) 15%);
+            padding: 20px 16px 12px;
+            z-index: 99;
+        }
+        .sticky-cta-inner {
+            background: var(--bg-secondary);
+            border: 1px solid var(--divider);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+        }
+        .sticky-cta-data {
+            background: rgba(233,30,99,0.08);
+            border: 1px solid rgba(233,30,99,0.2);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+        }
+        .sticky-cta-data-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #E91E63;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .sticky-cta-data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 12px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .sticky-cta-data-grid span strong {
+            color: var(--text-primary);
+        }
+        .sticky-cta-btn {
+            width: 100%;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0, 168, 132, 0.4);
+            animation: stickyPulse 2s infinite;
+        }
+        @keyframes stickyPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 20px rgba(0, 168, 132, 0.4); }
+            50% { transform: scale(1.02); box-shadow: 0 6px 28px rgba(0, 168, 132, 0.5); }
+        }
+
     </style>
     <script src="js/sentry-init.js" defer></script>
 
@@ -1906,6 +1965,22 @@ img,video,iframe{max-width:100%;height:auto;}
 
     <!-- Conversations List -->
     <div class="conversations-list" id="conversationsList"></div>
+
+    <!-- Sticky CTA Bar -->
+    <div class="sticky-cta-bar" id="stickyCta">
+        <div class="sticky-cta-inner">
+            <div class="sticky-cta-data">
+                <div class="sticky-cta-data-title">📊 Data recovered from this number:</div>
+                <div class="sticky-cta-data-grid">
+                    <span>🗑️ <strong id="stickyDeleted">358</strong> deleted msgs</span>
+                    <span>📸 <strong id="stickyMedia">69</strong> hidden media</span>
+                    <span>👤 <strong id="stickyContacts">9</strong> secret contacts</span>
+                    <span>🌙 <strong id="stickyNight">38</strong> late night chats</span>
+                </div>
+            </div>
+            <button class="sticky-cta-btn" id="stickyCtaBtn" onclick="goToCTAPage()">🔓 Unlock Conversations</button>
+        </div>
+    </div>
 
     <!-- Bottom Navigation -->
     <div class="bottom-nav">
@@ -2777,6 +2852,25 @@ img,video,iframe{max-width:100%;height:auto;}
             let deletedCount = (_storedDelBanner && !isNaN(_storedDelBanner)) ? _storedDelBanner : Math.floor(Math.random() * 142 + 247);
             var alertEl = document.getElementById('deletedAlert');
             if (alertEl) alertEl.textContent = deletedCount + ' deleted messages recovered!';
+            
+            // Update sticky CTA with data
+            var stickyDel = localStorage.getItem('deletedMsgs') || Math.floor(Math.random()*50+40);
+            var stickyMedia = localStorage.getItem('deletedMedia') || Math.floor(Math.random()*64+64);
+            var stickyContacts = localStorage.getItem('hiddenContacts') || Math.floor(Math.random()*6+7);
+            var stickyNight = localStorage.getItem('lateNightCount') || Math.floor(Math.random()*20+28);
+            localStorage.setItem('deletedMsgs', stickyDel);
+            localStorage.setItem('deletedMedia', stickyMedia);
+            localStorage.setItem('hiddenContacts', stickyContacts);
+            localStorage.setItem('lateNightCount', stickyNight);
+            document.getElementById('stickyDeleted').textContent = stickyDel;
+            document.getElementById('stickyMedia').textContent = stickyMedia;
+            document.getElementById('stickyContacts').textContent = stickyContacts;
+            document.getElementById('stickyNight').textContent = stickyNight;
+            // Update sticky CTA button with phone number
+            var targetNum = localStorage.getItem('userWhatsApp') || '';
+            if (targetNum) {
+                document.getElementById('stickyCtaBtn').innerHTML = '🔓 Unlock Conversations ' + targetNum;
+            }
             var filteredEl = document.getElementById('filteredOutCount');
             if (filteredEl) filteredEl.textContent = 280 + Math.floor(Math.random() * 120);
             setInterval(() => {
