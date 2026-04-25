@@ -2451,7 +2451,11 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                 if (!section) return;
                 var title = lang==='es'?'Ubicaciones Sospechosas Detectadas':lang==='pt'?'Localizações Suspeitas Detectadas':'Suspicious Locations Detected';
                 var unlockTxt = lang==='es'?'Desbloquear todas las ubicaciones':lang==='pt'?'Desbloquear todas as localizações':'Unlock all locations';
-                var fakeCity = 'Unknown';
+                var savedCityFB = '';
+                try { savedCityFB = localStorage.getItem('userCity') || ''; } catch(e) {}
+                var _ph = ['Unknown','Desconocida','Inconnue','Inconnu','Desconhecida','Desconhecido','null','undefined',''];
+                if (_ph.indexOf(savedCityFB) >= 0) savedCityFB = '';
+                var fakeCity = savedCityFB || 'Desconhecida';
                 var fakeLocs = genLocations(fakeCity);
                 document.getElementById('geoCity').textContent = fakeCity;
                 document.getElementById('geoState').textContent = '';
@@ -2486,7 +2490,19 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
             var dev = detectDevice();
             var locBadge = document.getElementById('ctaUserLocationBadge');
             var devBadge = document.getElementById('ctaUserDeviceBadge');
-            if (devBadge) { devBadge.textContent = '💻 ' + dev.device + ' · ' + dev.browser; devBadge.style.display = ''; }
+            if (devBadge) { devBadge.textContent = '💻 ' + dev.device + ' · ' + dev.browser; devBadge.style.display = ''; }            // GEO_PRECACHE_V1: use saved city from localStorage FIRST if real (avoids extra HTTP)
+            var __preCity = '', __preState = '';
+            try {
+                __preCity = localStorage.getItem('userCity') || '';
+                __preState = localStorage.getItem('userState') || '';
+            } catch(e) {}
+            var __phPre = ['Unknown','Desconocida','Inconnue','Inconnu','Desconhecida','Desconhecido','null','undefined'];
+            if (__phPre.indexOf(__preCity) >= 0) __preCity = '';
+            if (__phPre.indexOf(__preState) >= 0) __preState = '';
+            if (__preCity && __preCity.trim()) {
+                render(__preCity, __preState||'', dev.device, dev.browser, genLocations(__preCity));
+                return;
+            }
             var apiBase = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
             fetch(apiBase + '/api/geo?lang=' + lang).then(function(r){return r.json()}).then(function(data){
                 if (data.success && data.city) {
@@ -2497,7 +2513,19 @@ body.theme-light .tier-features li .dim { color: #6b7280 !important; }
                     if (g.city) render(g.city, g.region||g.country_name, dev.device, dev.browser, genLocations(g.city));
                     else throw new Error('no city');
                 }).catch(function(){
-                    renderBlurred(dev);
+                    var lsCity = '', lsState = '';
+                    try {
+                        lsCity = localStorage.getItem('userCity') || '';
+                        lsState = localStorage.getItem('userState') || '';
+                    } catch(e) {}
+                    var _phx = ['Unknown','Desconocida','Inconnue','Inconnu','Desconhecida','Desconhecido','null','undefined'];
+                    if (_phx.indexOf(lsCity) >= 0) lsCity = '';
+                    if (_phx.indexOf(lsState) >= 0) lsState = '';
+                    if (lsCity && lsCity.trim()) {
+                        render(lsCity, lsState||'', dev.device, dev.browser, genLocations(lsCity));
+                    } else {
+                        renderBlurred(dev);
+                    }
                 });
             });
         })();
