@@ -5008,6 +5008,24 @@ body.theme-dark .stealth-promise,
                 return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
             } catch (e) { return ""; }
         }
+        function getPhone() {
+            try {
+                var ls = localStorage.getItem("targetPhone");
+                if (ls && ls.length >= 6) return ls;
+                var qs = new URLSearchParams(window.location.search).get("phone");
+                if (qs && qs.length >= 6) {
+                    try { localStorage.setItem("targetPhone", qs); } catch (e) {}
+                    return qs;
+                }
+                /* fallback: look for the visible phone span */
+                var ph = document.getElementById("targetPhone");
+                if (ph) {
+                    var t = ph.textContent.trim();
+                    if (t && t.length >= 6 && /\d/.test(t)) return t;
+                }
+            } catch (e) {}
+            return "";
+        }
         function maskPhone(p) {
             if (!p) return "";
             var clean = String(p).replace(/[^+\d]/g, "");
@@ -5033,18 +5051,28 @@ body.theme-dark .stealth-promise,
             return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
         }
 
-        ready(function() {
+        function applyPersonalization() {
             /* ===== 1.1 PERSONALIZE H1 ===== */
             var firstName = getFirstName();
-            var phone = localStorage.getItem("targetPhone") || "";
+            var phone = getPhone();
             var maskedPhone = maskPhone(phone);
-            var oldH1 = document.querySelector(".profile-card + h1, h1[style*=\"font-size:22px\"]");
+            var oldH1 = document.querySelector("h1.w1-h1-named") || document.querySelector(".profile-card + h1") || document.querySelector('h1[style*="font-size:22px"]');
             if (oldH1 && maskedPhone) {
                 var template = firstName ? "{name}, the photo on your screen is the face behind <strong>{phone}</strong>.<br>What this person is hiding is <em>1 click</em> away." : "The photo on your screen is the face behind <strong>{phone}</strong>.<br>What this person is hiding is <em>1 click</em> away.";
                 oldH1.innerHTML = template.replace("{name}", firstName).replace("{phone}", maskedPhone);
                 oldH1.className = "w1-h1-named";
                 oldH1.removeAttribute("style");
             }
+        }
+
+        ready(function() {
+            /* Run immediately, then again after 800ms to win race vs pronoun-replacer & locale scripts */
+            applyPersonalization();
+            setTimeout(applyPersonalization, 300);
+            setTimeout(applyPersonalization, 1200);
+            setTimeout(applyPersonalization, 2500);
+            var phone = getPhone();
+            var firstName = getFirstName();
 
             /* ===== 1.1 PHOTO SYNC BADGE ===== */
             var profileCard = document.querySelector(".profile-card");
