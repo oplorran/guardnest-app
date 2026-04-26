@@ -5392,7 +5392,8 @@ Estou aqui para esclarecer tudo! 😊`
                             <button class="btn-secondary" onclick="toggleCloaking(${!data.enabled})" style="${data.enabled ? 'background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#f59e0b' : 'background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#10b981'};">
                                 ${data.enabled ? '⏸️ Desativar' : '▶️ Ativar'}
                             </button>
-                            <button class="btn-secondary" onclick="resetCloakingStats()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#ef4444;">🗑️ Reset stats</button>
+                            <button class="btn-secondary" onclick="resetCloakingStats()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#ef4444;">🗑️ Reset sessão</button>
+                            <button class="btn-secondary" onclick="resetAllCloakingStats()" style="background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.5);color:#ef4444;">⚠️ Reset TUDO</button>
                             <button class="btn-secondary" onclick="loadCloakingStats()">🔄 Atualizar</button>
                         </div>
                     </div>
@@ -5567,10 +5568,9 @@ Estou aqui para esclarecer tudo! 😊`
 
         async function toggleCloakingFilter(filterId, enabled) {
             try {
-                const token = getAdminToken();
-                const resp = await fetch('/api/admin/cloaking/filters', {
+                const resp = await fetch(`${API_URL}/api/admin/cloaking/filters`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                     body: JSON.stringify({ filter: filterId, enabled })
                 });
                 const data = await resp.json();
@@ -5695,13 +5695,32 @@ Estou aqui para esclarecer tudo! 😊`
                 });
                 const data = await r.json();
                 if (data.success) {
-                    showToast('Cloaking', 'Stats da sessão resetadas', 'success');
+                    showToast('Stats da sessão resetadas', 'success');
                     loadCloakingStats();
                 } else {
-                    showToast('Erro', data.error || 'Falha ao resetar', 'error');
+                    showToast('Erro: ' + (data.error || 'Falha ao resetar'), 'error');
                 }
             } catch (e) {
-                showToast('Erro', e.message, 'error');
+                showToast('Erro: ' + e.message, 'error');
+            }
+        }
+
+        async function resetAllCloakingStats() {
+            if (!confirm('⚠️ ATENÇÃO: Isso vai apagar TODO o histórico do banco de dados (o gráfico vai zerar). Tem certeza?')) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/reset-all`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                });
+                const data = await r.json();
+                if (data.success) {
+                    showToast(`Histórico apagado (${data.daysDeleted || 0} dias removidos)`, 'success');
+                    loadCloakingStats();
+                } else {
+                    showToast('Erro: ' + (data.error || 'Falha ao resetar'), 'error');
+                }
+            } catch (e) {
+                showToast('Erro: ' + e.message, 'error');
             }
         }
         // ==================== END CLOAKING MONITOR ====================
