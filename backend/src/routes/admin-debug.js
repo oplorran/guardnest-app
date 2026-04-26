@@ -1918,4 +1918,201 @@ router.get('/api/admin/debug/fbc-audit', authenticateToken, requireAdmin, async 
     }
 });
 
+// ==================== RESEND MZ PURCHASES WITH CORRECT USD VALUES ====================
+// This endpoint resends CAPI Purchase events for MZ products that were incorrectly
+// reported with BRL-to-USD conversion (e.g., $97 sent as $17.46)
+router.post('/api/admin/debug/resend-mz-purchases', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { transaction_ids, dry_run = true } = req.body;
+        
+        // MZ product codes (priced in USD)
+        const mzProductCodes = ['353034', '353035', '353037', '353038', '353040', '353042', '353043', '353044'];
+        
+        // Build query - either specific IDs or all MZ products from last 7 days
+        let query;
+        let params;
+        
+        if (transaction_ids && Array.isArray(transaction_ids) && transaction_ids.length > 0) {
+            query = `
+                SELECT t.transaction_id, t.email, t.phone, t.name, t.product, t.value, 
+                       t.status, t.funnel_language, t.funnel_source, t.created_at,
+                       t.fbc, t.fbp, t.visitor_id, t.raw_data,
+                       l.ip_address, l.user_agent, l.country_code, l.city, l.state, l.target_gender
+                FROM transactions t
+                LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
+                WHERE t.transaction_id = ANY($1)
+                  AND t.status = 'approved'
+                ORDER BY t.created_at DESC
+            `;
+            params = [transaction_ids];
+        } else {
+            // Find all MZ products from last 7 days
+            query = `
+                SELECT t.transaction_id, t.email, t.phone, t.name, t.product, t.value, 
+                       t.status, t.funnel_language, t.funnel_source, t.created_at,
+                       t.fbc, t.fbp, t.visitor_id, t.raw_data,
+                       l.ip_address, l.user_agent, l.country_code, l.city, l.state, l.target_gender
+                FROM transactions t
+                LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
+                WHERE t.status = 'approved'
+                  AND t.created_at >= NOW() - INTERVAL '7 days'
+                  AND (
+                    t.raw_data::text LIKE '%353034%' OR
+                    t.raw_data::text LIKE '%353035%' OR
+                    t.raw_data::text LIKE '%353037%' OR
+                    t.raw_data::text LIKE '%353038%' OR
+                    t.raw_data::text LIKE '%353040%' OR
+                    t.raw_data::text LIKE '%353042%' OR
+                    t.raw_data::text LIKE '%353043%' OR
+                    t.raw_data::text LIKE '%353044%' OR
+                    t.product ILIKE '%MZ%'
+                  )
+                ORDER BY t.created_at DESC
+            `;
+            params = [];
+        }
+        
+        const result = await pool.query(query, params);
+        
+        if (result.rows.length === 0) {
+            return res.json({ 
+                success: true, 
+                message: 'No MZ transactions found to resend',
+                found: 0 
+            });
+        }
+        
+        const transactions = result.rows;
+        const results = [];
+        let sent = 0;
+        let failed = 0;
+        
+        for (const tx of transactions) {
+            try {
+                // Extract product code from raw_data
+                let productCode = '';
+                try {
+                    const rawData = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                    productCode = String(rawData?.produto?.codigo || rawData?.['produto.codigo'] || '');
+                } catch (e) {}
+                
+                const isMZProduct = mzProductCodes.includes(productCode) || (tx.product || '').toLowerCase().includes('mz');
+                
+                if (!isMZProduct) {
+                    results.push({
+                        transaction_id: tx.transaction_id,
+                        email: tx.email,
+                        skipped: true,
+                        reason: 'Not a MZ product'
+                    });
+                    continue;
+                }
+                
+                // Value is already in USD for MZ products - NO conversion needed
+                const valueUSD = Math.round(parseFloat(tx.value) * 100) / 100;
+                const funnelLanguage = tx.funnel_language || 'en';
+                const funnelSource = tx.funnel_source || 'main';
+                
+                // Build user data
+                const fbUserData = {
+                    email: tx.email,
+                    phone: tx.phone,
+                    firstName: tx.name,
+                    ip: tx.ip_address || null,
+                    userAgent: tx.user_agent || null,
+                    fbc: tx.fbc || null,
+                    fbp: tx.fbp || null,
+                    country: tx.country_code || null,
+                    city: tx.city || null,
+                    state: tx.state || null,
+                    gender: tx.target_gender || null,
+                    externalId: tx.visitor_id || null
+                };
+                
+                // Build custom data with CORRECT USD value
+                const fbCustomData = {
+                    content_name: tx.product,
+                    content_ids: [productCode || tx.transaction_id],
+                    content_type: 'product',
+                    value: valueUSD,
+                    currency: 'USD',
+                    order_id: tx.transaction_id,
+                    num_items: 1,
+                    customer_segmentation: 'new_customer_to_business'
+                };
+                
+                // Event source URL
+                let eventSourceUrl = funnelLanguage === 'es' 
+                    ? 'https://espanhol.zappdetect.com/' 
+                    : 'https://ingles.zappdetect.com/';
+                
+                // Use a NEW event_id to ensure Facebook receives this as a new event
+                // Adding '_corrected' suffix to differentiate from original (wrong) event
+                const eventId = `monetizze_${tx.transaction_id}_purchase_corrected`;
+                
+                const capiOptions = { language: funnelLanguage, eventTime: tx.created_at || null };
+                
+                if (dry_run) {
+                    results.push({
+                        transaction_id: tx.transaction_id,
+                        email: tx.email,
+                        product: tx.product,
+                        product_code: productCode,
+                        original_value: tx.value,
+                        corrected_value_usd: valueUSD,
+                        event_id: eventId,
+                        dry_run: true,
+                        would_send: true
+                    });
+                } else {
+                    // Actually send to Facebook CAPI
+                    console.log(`📤 RESEND MZ: Sending corrected Purchase for ${tx.email} (tx: ${tx.transaction_id}, value: $${valueUSD})...`);
+                    
+                    const capiResult = await sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, eventId, capiOptions);
+                    
+                    const firstResult = capiResult[0] || {};
+                    const success = firstResult.success === true;
+                    
+                    results.push({
+                        transaction_id: tx.transaction_id,
+                        email: tx.email,
+                        product: tx.product,
+                        product_code: productCode,
+                        original_value: tx.value,
+                        corrected_value_usd: valueUSD,
+                        event_id: eventId,
+                        sent: true,
+                        success,
+                        capi_response: firstResult
+                    });
+                    
+                    if (success) sent++;
+                    else failed++;
+                }
+            } catch (txError) {
+                results.push({
+                    transaction_id: tx.transaction_id,
+                    email: tx.email,
+                    error: txError.message
+                });
+                failed++;
+            }
+        }
+        
+        res.json({
+            success: true,
+            dry_run,
+            found: transactions.length,
+            sent,
+            failed,
+            total_corrected_value_usd: results.reduce((sum, r) => sum + (r.corrected_value_usd || 0), 0),
+            results
+        });
+        
+    } catch (error) {
+        console.error('resend-mz-purchases error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 module.exports = router;
