@@ -208,6 +208,21 @@ const SKIP_SUFFIX_PATTERNS = [
     /\/recovery(\/|$)/i
 ];
 
+// ── Asset extensions that should NOT be counted in cloaking stats ──
+// These are loaded automatically by browsers after the main page loads.
+// Counting them would inflate visitor numbers by 10-20x.
+const ASSET_EXTENSIONS = [
+    '.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.ico',
+    '.woff', '.woff2', '.ttf', '.eot', '.otf',
+    '.mp3', '.mp4', '.webm', '.ogg', '.wav',
+    '.json', '.xml', '.txt', '.map', '.pdf'
+];
+
+function isAssetRequest(pathname) {
+    const lower = pathname.toLowerCase();
+    return ASSET_EXTENSIONS.some(ext => lower.endsWith(ext));
+}
+
 function isFunnelPath(pathname) {
     const lower = pathname.toLowerCase();
     return FUNNEL_PREFIXES.some(p => lower === p || lower.startsWith(p + '/'));
@@ -264,6 +279,10 @@ function createCloakingMiddleware() {
         } else {
             if (!isFunnelPath(req.path)) return next();
         }
+
+        // Skip asset requests (CSS, JS, images, fonts, etc.)
+        // These are loaded automatically by browsers and would inflate visitor counts
+        if (isAssetRequest(req.path)) return next();
 
         // Skip if disabled
         if (!enabled) return next();

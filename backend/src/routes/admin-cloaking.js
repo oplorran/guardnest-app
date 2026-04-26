@@ -71,15 +71,38 @@ router.post('/toggle', authenticateToken, requireAdmin, (req, res) => {
     res.json({ success: true, enabled });
 });
 
-// POST /api/admin/cloaking/reset — reset stats
+// POST /api/admin/cloaking/reset — reset session stats (in-memory only)
 router.post('/reset', authenticateToken, requireAdmin, (req, res) => {
     if (!cloakingMiddleware) {
         return res.json({ error: 'Cloaking middleware not initialized' });
     }
 
     cloakingMiddleware.resetStats();
-    console.log('🛡️ Cloaking stats reset by admin');
-    res.json({ success: true, message: 'Stats reset' });
+    console.log('🛡️ Cloaking session stats reset by admin');
+    res.json({ success: true, message: 'Session stats reset' });
+});
+
+// POST /api/admin/cloaking/reset-all — reset ALL stats (session + database history)
+router.post('/reset-all', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        // Reset in-memory session stats
+        if (cloakingMiddleware) {
+            cloakingMiddleware.resetStats();
+        }
+        
+        // Delete all history from database
+        const result = await pool.query(`DELETE FROM cloaking_daily_stats`);
+        
+        console.log(`🛡️ Cloaking ALL stats reset by admin (${result.rowCount} days deleted from DB)`);
+        res.json({ 
+            success: true, 
+            message: 'All stats reset',
+            daysDeleted: result.rowCount 
+        });
+    } catch (err) {
+        console.error('cloaking/reset-all error:', err);
+        res.status(500).json({ error: err.message });
+    }
 });
 
 // GET /api/admin/cloaking/history?days=30 — historic daily counters

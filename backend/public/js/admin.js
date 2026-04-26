@@ -646,7 +646,8 @@ Estou aqui para esclarecer tudo! 😊`
                             <button class="btn-secondary" onclick="toggleCloaking(${!data.enabled})" style="${data.enabled ? 'background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#f59e0b' : 'background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:#10b981'};">
                                 ${data.enabled ? '⏸️ Desativar' : '▶️ Ativar'}
                             </button>
-                            <button class="btn-secondary" onclick="resetCloakingStats()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#ef4444;">🗑️ Reset stats</button>
+                            <button class="btn-secondary" onclick="resetCloakingStats()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:#ef4444;">🗑️ Reset sessão</button>
+                            <button class="btn-secondary" onclick="resetAllCloakingStats()" style="background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.5);color:#ef4444;">⚠️ Reset TUDO</button>
                             <button class="btn-secondary btn-icon" onclick="loadCloakingStats()" title="Atualizar">🔄</button>
                         </div>
                     </div>
@@ -853,7 +854,7 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         async function resetCloakingStats() {
-            if (!confirm('Resetar todas as estatísticas de cloaking? Os contadores voltam a zero (a configuração permanece).')) return;
+            if (!confirm('Resetar estatísticas da sessão atual?\n\nIsso reseta apenas os contadores em memória. O histórico no banco de dados permanece.')) return;
             try {
                 const r = await fetch(`${API_URL}/api/admin/cloaking/reset`, {
                     method: 'POST',
@@ -861,7 +862,27 @@ Estou aqui para esclarecer tudo! 😊`
                 });
                 const data = await r.json();
                 if (data.success) {
-                    showToast('Cloaking', 'Estatísticas resetadas 🗑️', 'success');
+                    showToast('Cloaking', 'Sessão resetada 🗑️', 'success');
+                    loadCloakingStats();
+                } else {
+                    showToast('Erro', data.error || 'Falha ao resetar', 'error');
+                }
+            } catch (e) {
+                showToast('Erro', e.message, 'error');
+            }
+        }
+
+        async function resetAllCloakingStats() {
+            if (!confirm('⚠️ RESETAR TODO O HISTÓRICO DE CLOAKING?\n\nIsso vai apagar:\n- Estatísticas da sessão atual\n- TODO o histórico do banco de dados (gráfico)\n\nEsta ação é IRREVERSÍVEL!\n\nDeseja continuar?')) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/reset-all`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await r.json();
+                if (data.success) {
+                    showToast('Cloaking', `Todo histórico resetado! (${data.daysDeleted || 0} dias removidos) ⚠️`, 'success');
+                    window.__cloakingHistoryCache = null;
                     loadCloakingStats();
                 } else {
                     showToast('Erro', data.error || 'Falha ao resetar', 'error');
