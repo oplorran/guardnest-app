@@ -64,64 +64,136 @@ const VPN_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 
 /**
  * Check if IP is VPN/Proxy/Datacenter
- * Uses ip-api.com with proxy and hosting fields
- * @returns { proxy: boolean, hosting: boolean, mobile: boolean, isp: string, org: string }
+ * Uses RapidAPI (paid, more accurate) with fallback to ip-api.com (free)
+ * @returns { proxy: boolean, hosting: boolean, mobile: boolean, isp: string, org: string, source: string }
  */
 async function checkVPNProxy(ip) {
-    return new Promise((resolve) => {
+    const cleanIP = cleanIPAddress(ip);
+    if (isPrivateIP(cleanIP)) {
+        return { proxy: false, hosting: false, mobile: false, isp: null, org: null, source: 'private' };
+    }
+    
+    // Check cache first
+    const cached = vpnCache.get(cleanIP);
+    if (cached && Date.now() - cached.ts < VPN_CACHE_TTL) {
+        return cached.data;
+    }
+    
+    const rapidApiKey = process.env.RAPIDAPI_KEY;
+    
+    // Try RapidAPI first (more accurate, paid)
+    if (rapidApiKey) {
         try {
-            if (isPrivateIP(ip)) {
-                return resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+            const result = await checkVPNProxyRapidAPI(cleanIP, rapidApiKey);
+            if (result) {
+                result.source = 'rapidapi';
+                vpnCache.set(cleanIP, { data: result, ts: Date.now() });
+                cleanupVpnCache();
+                return result;
             }
-            const cleanIP = cleanIPAddress(ip);
-            
-            // Check cache first
-            const cached = vpnCache.get(cleanIP);
-            if (cached && Date.now() - cached.ts < VPN_CACHE_TTL) {
-                return resolve(cached.data);
+        } catch (e) {
+            console.log('VPN check RapidAPI error, falling back to ip-api:', e.message);
+        }
+    }
+    
+    // Fallback to ip-api.com (free)
+    try {
+        const result = await checkVPNProxyFree(cleanIP);
+        result.source = 'ip-api';
+        vpnCache.set(cleanIP, { data: result, ts: Date.now() });
+        cleanupVpnCache();
+        return result;
+    } catch (e) {
+        return { proxy: false, hosting: false, mobile: false, isp: null, org: null, source: 'error' };
+    }
+}
+
+function cleanupVpnCache() {
+    if (vpnCache.size > 2000) {
+        const now = Date.now();
+        for (const [k, v] of vpnCache) {
+            if (now - v.ts > VPN_CACHE_TTL) vpnCache.delete(k);
+        }
+    }
+}
+
+/**
+ * Check VPN/Proxy using RapidAPI IP Reputation/Fraud Detection
+ */
+function checkVPNProxyRapidAPI(ip, apiKey) {
+    return new Promise((resolve, reject) => {
+        const options = {
+            method: 'GET',
+            hostname: 'ip-reputation-geoip-and-detect-vpn.p.rapidapi.com',
+            port: null,
+            path: `/?ip=${ip}`,
+            headers: {
+                'x-rapidapi-key': apiKey,
+                'x-rapidapi-host': 'ip-reputation-geoip-and-detect-vpn.p.rapidapi.com'
             }
-            
-            // ip-api.com fields: proxy (VPN/Proxy), hosting (datacenter), mobile, isp, org
-            const url = `http://ip-api.com/json/${cleanIP}?fields=status,proxy,hosting,mobile,isp,org`;
-            
-            http.get(url, (res) => {
-                let data = '';
-                res.on('data', (chunk) => { data += chunk; });
-                res.on('end', () => {
-                    try {
-                        const json = JSON.parse(data);
-                        if (json.status === 'success') {
-                            const result = {
-                                proxy: json.proxy === true,      // VPN/Proxy
-                                hosting: json.hosting === true,  // Datacenter/Cloud
-                                mobile: json.mobile === true,    // Mobile carrier
-                                isp: json.isp || null,
-                                org: json.org || null
-                            };
-                            vpnCache.set(cleanIP, { data: result, ts: Date.now() });
-                            
-                            // Cleanup old cache entries
-                            if (vpnCache.size > 2000) {
-                                const now = Date.now();
-                                for (const [k, v] of vpnCache) {
-                                    if (now - v.ts > VPN_CACHE_TTL) vpnCache.delete(k);
-                                }
-                            }
-                            
-                            resolve(result);
-                        } else {
-                            resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
-                        }
-                    } catch (e) {
+        };
+
+        const req = https.request(options, (res) => {
+            let data = '';
+            res.on('data', (chunk) => { data += chunk; });
+            res.on('end', () => {
+                try {
+                    const json = JSON.parse(data);
+                    // This API returns: is_vpn, is_proxy, is_datacenter, is_tor, etc.
+                    const result = {
+                        proxy: json.is_vpn === true || json.is_proxy === true || json.is_tor === true,
+                        hosting: json.is_datacenter === true || json.is_hosting === true,
+                        mobile: json.is_mobile === true,
+                        isp: json.isp || json.org || null,
+                        org: json.org || json.organization || null,
+                        vpn: json.is_vpn === true,
+                        tor: json.is_tor === true,
+                        datacenter: json.is_datacenter === true
+                    };
+                    resolve(result);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        });
+
+        req.on('error', reject);
+        req.setTimeout(5000, () => { req.destroy(); reject(new Error('Timeout')); });
+        req.end();
+    });
+}
+
+/**
+ * Check VPN/Proxy using ip-api.com (free fallback)
+ */
+function checkVPNProxyFree(ip) {
+    return new Promise((resolve) => {
+        const url = `http://ip-api.com/json/${ip}?fields=status,proxy,hosting,mobile,isp,org`;
+        
+        http.get(url, (res) => {
+            let data = '';
+            res.on('data', (chunk) => { data += chunk; });
+            res.on('end', () => {
+                try {
+                    const json = JSON.parse(data);
+                    if (json.status === 'success') {
+                        resolve({
+                            proxy: json.proxy === true,
+                            hosting: json.hosting === true,
+                            mobile: json.mobile === true,
+                            isp: json.isp || null,
+                            org: json.org || null
+                        });
+                    } else {
                         resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
                     }
-                });
-            }).on('error', () => {
-                resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+                } catch (e) {
+                    resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+                }
             });
-        } catch (e) {
+        }).on('error', () => {
             resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
-        }
+        });
     });
 }
 
