@@ -498,16 +498,140 @@
                         // console.log('🔵 Criado novo container');
                     }
 
-                    if (buttonContainer && !document.getElementById('usernameInput')) {
-                        // console.log('🔵 Criando input...');
+                    if (buttonContainer && !document.getElementById('genderSelector') && !document.getElementById('usernameInput')) {
+                        // console.log('🔵 Criando seleção de gênero...');
                         button.style.display = 'none';
                         
-                        // Transformar o h2 da primeira página para o texto da página 2
+                        // Transformar o h2 para perguntar o gênero
                         const subtitleElement = document.getElementById('typing-subtitle');
                         if (subtitleElement) {
                             const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
                             if (subtitleTypingElement) {
-                                // Adicionar transição suave
+                                subtitleElement.style.textAlign = 'center';
+                                subtitleElement.style.marginBottom = '16px';
+                                subtitleTypingElement.innerHTML = '¿Cuál es el género del perfil que deseas espiar?';
+                            }
+                        }
+
+                        // STEP 1: Gender Selection
+                        const genderContainer = document.createElement('div');
+                        genderContainer.id = 'genderSelector';
+                        genderContainer.className = 'jsx-e553f4373fd1c79e transition-all duration-500 ease-in-out mb-6';
+                        genderContainer.innerHTML = `
+                            <div class="jsx-e553f4373fd1c79e space-y-4" style="display: flex; flex-direction: column; gap: 12px; padding: 0 20px;">
+                                <button id="genderMale" class="gender-btn" style="width: 100%; padding: 16px 24px; border-radius: 16px; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 2px solid #4a37b6; color: #F9F9F9; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; transition: all 0.3s ease;">
+                                    <span style="font-size: 24px;">👨</span>
+                                    <span>Masculino</span>
+                                </button>
+                                <button id="genderFemale" class="gender-btn" style="width: 100%; padding: 16px 24px; border-radius: 16px; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 2px solid #ab58f4; color: #F9F9F9; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; transition: all 0.3s ease;">
+                                    <span style="font-size: 24px;">👩</span>
+                                    <span>Femenino</span>
+                                </button>
+                                <p style="text-align: center; color: #666; font-size: 12px; margin-top: 8px;">
+                                    Esto nos ayuda a personalizar los resultados
+                                </p>
+                            </div>
+                        `;
+                        buttonContainer.appendChild(genderContainer);
+
+                        // Gender button handlers
+                        document.getElementById('genderMale').addEventListener('click', function() {
+                            localStorage.setItem('target_gender', 'male');
+                            showUsernameInput();
+                        });
+                        document.getElementById('genderFemale').addEventListener('click', function() {
+                            localStorage.setItem('target_gender', 'female');
+                            showUsernameInput();
+                        });
+
+                        // Hover effects
+                        document.querySelectorAll('.gender-btn').forEach(btn => {
+                            btn.addEventListener('mouseenter', function() {
+                                this.style.transform = 'scale(1.02)';
+                                this.style.boxShadow = '0 8px 25px rgba(74, 55, 182, 0.4)';
+                            });
+                            btn.addEventListener('mouseleave', function() {
+                                this.style.transform = 'scale(1)';
+                                this.style.boxShadow = 'none';
+                            });
+                        });
+
+                        return; // Exit here, username input will be shown after gender selection
+                    }
+
+                    // Function to show username input after gender selection
+                    function showUsernameInput() {
+                        const genderSelector = document.getElementById('genderSelector');
+                        if (genderSelector) {
+                            genderSelector.style.opacity = '0';
+                            genderSelector.style.transform = 'translateY(-20px)';
+                            setTimeout(() => genderSelector.remove(), 300);
+                        }
+
+                        // Update subtitle
+                        const subtitleElement = document.getElementById('typing-subtitle');
+                        if (subtitleElement) {
+                            const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
+                            if (subtitleTypingElement) {
+                                subtitleTypingElement.innerHTML = 'Introduce el nombre de usuario de la persona a espiar, sin el símbolo "@"';
+                            }
+                        }
+
+                        const inputContainer = document.createElement('div');
+                        inputContainer.className = 'jsx-e553f4373fd1c79e transition-all duration-500 ease-in-out mb-6';
+                        inputContainer.style.opacity = '0';
+                        inputContainer.style.transform = 'translateY(20px)';
+                        inputContainer.innerHTML = `
+                            <div class="jsx-e553f4373fd1c79e space-y-4">
+                                <div class="jsx-e553f4373fd1c79e relative flex items-center" style="pointer-events: auto;">
+                                    <span class="jsx-e553f4373fd1c79e absolute left-4 font-semibold text-lg" style="color: #4a37b6; z-index: 1;">@</span>
+                                    <input type="text" id="usernameInput" placeholder="Ej: nombreusuario_10" class="jsx-e553f4373fd1c79e w-full py-4 pr-6 pl-10 rounded-full text-gray-200 placeholder-gray-500 focus:outline-none transition-all duration-300" style="background: #0C1011; font-size: 13px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);" autocomplete="off">
+                                    <button id="confirmInputBtn" data-confirm-btn="true" type="button" class="jsx-e553f4373fd1c79e absolute right-2 w-10 h-10 rounded-2xl border-2 flex items-center justify-center transition-all duration-300 hover:transform-none" style="border-color: #4a37b6; background: linear-gradient(135deg, #4a37b6 0%, #ab58f4 100%); color: #F9F9F9; cursor: pointer; z-index: 10; pointer-events: auto; display: none;">
+                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="jsx-e553f4373fd1c79e w-5 h-5 transition-colors duration-300" style="pointer-events: none;">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div id="usernameError" style="display: none; margin-top: 8px; padding: 10px 16px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #EF4444; font-size: 13px; line-height: 1.4;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <svg style="width: 16px; height: 16px; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        <span id="usernameErrorText"></span>
+                                    </div>
+                                </div>
+                                    ${isTestMode ? `
+                                    <div class="jsx-e553f4373fd1c79e mt-4">
+                                        <button id="forceRefreshBtn" class="jsx-e553f4373fd1c79e px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: #F9F9F9; cursor: pointer; border: 2px solid #10B981;">
+                                            🧪 Forzar reprocesamiento
+                                        </button>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+
+                        buttonContainer.appendChild(inputContainer);
+                        
+                        // Animate in
+                        setTimeout(() => {
+                            inputContainer.style.transition = 'all 0.4s ease';
+                            inputContainer.style.opacity = '1';
+                            inputContainer.style.transform = 'translateY(0)';
+                        }, 50);
+
+                        // Setup username input handlers (moved from original location)
+                        setupUsernameInputHandlers();
+                    }
+
+                    // Check if we already have gender selected (page reload)
+                    if (buttonContainer && localStorage.getItem('target_gender') && !document.getElementById('usernameInput')) {
+                        button.style.display = 'none';
+                        
+                        const subtitleElement = document.getElementById('typing-subtitle');
+                        if (subtitleElement) {
+                            const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
+                            if (subtitleTypingElement) {
                                 subtitleElement.style.textAlign = 'center';
                                 subtitleElement.style.marginBottom = '16px';
                                 subtitleTypingElement.innerHTML = 'Introduce el nombre de usuario de la persona a espiar, sin el símbolo "@"';
@@ -547,19 +671,26 @@
                         `;
 
                         buttonContainer.appendChild(inputContainer);
+                        setupUsernameInputHandlers();
+                        return;
+                    }
 
-                        // Buscar elementos diretamente do container criado (sem esperar nada)
-                        const usernameInput = inputContainer.querySelector('#usernameInput');
-                        const confirmInputBtn = inputContainer.querySelector('#confirmInputBtn');
+                    // Function to setup username input handlers
+                    function setupUsernameInputHandlers() {
+                        const usernameInput = document.getElementById('usernameInput');
+                        const confirmInputBtn = document.getElementById('confirmInputBtn');
 
                         if (!usernameInput || !confirmInputBtn) {
                             console.error('❌ Elementos não encontrados!');
                             return;
                         }
 
-                        // Focar no input
                         usernameInput.focus();
-                        
+
+                        // Buscar elementos diretamente do container criado (sem esperar nada)
+                        const usernameInput = inputContainer.querySelector('#usernameInput');
+                        const confirmInputBtn = inputContainer.querySelector('#confirmInputBtn');
+
                         // Função global para remover acentos e converter para minúsculas
                         if (!window.removeAccentsAndLowercase) {
                             window.removeAccentsAndLowercase = function(str) {
