@@ -786,23 +786,51 @@
         }
 
         .modal-text strong {
-            color: var(--red-alert);
+            color: #ff3b30;
         }
 
-        .modal-handle {
-            width: 36px;
-            height: 4px;
-            background: rgba(255,255,255,0.2);
-            border-radius: 2px;
-            margin: 0 auto 12px;
+        .modal-bonuses {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 14px;
         }
 
-        .modal-header-row {
+        .modal-bonus-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 10px;
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        .modal-bonus-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            margin-bottom: 6px;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .modal-bonus-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e9edef;
+            line-height: 1.2;
+        }
+
+        .modal-bonus-text span {
+            display: block;
+            font-size: 11px;
+            font-weight: 400;
+            color: #8696a0;
+            margin-top: 1px;
         }
 
         .modal-user-info {
@@ -881,78 +909,111 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 168, 132, 0.15);
-            color: var(--green-primary);
-            font-size: 18px;
+            background: linear-gradient(135deg, var(--brand-primary-strong), var(--brand-primary));
+            font-size: 20px;
             font-weight: 700;
+            color: #fff;
         }
 
-        @keyframes modalPulse {
-            0%, 100% { transform: scale(1); box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4); }
-            50% { transform: scale(1.03); box-shadow: 0 6px 32px rgba(0, 168, 132, 0.6); }
+        .modal-pricing {
+            background: linear-gradient(135deg, rgba(0, 168, 132, 0.1), rgba(18,140,126,0.08));
+            border: 1px solid rgba(0, 168, 132, 0.25);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .modal-price-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .modal-price-old {
+            font-size: 17px;
+            color: #636366;
+            text-decoration: line-through;
+            font-weight: 400;
+        }
+
+        .modal-price-new {
+            font-size: 40px;
+            font-weight: 900;
+            color: var(--brand-primary);
+            letter-spacing: -1px;
+            line-height: 1;
+        }
+
+        .modal-price-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff3b30, #ff6b6b);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-guarantee {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .modal-guarantee-icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 15px;
+        }
+
+        .modal-guarantee-text {
+            font-size: 12px;
+            color: #e9edef;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+
+        .modal-guarantee-text span {
+            display: block;
+            font-size: 11px;
+            color: #8696a0;
+            font-weight: 400;
+            margin-top: 2px;
         }
 
         .modal-btn {
             width: 100%;
             padding: 16px;
-            background: var(--green-primary);
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
             border: none;
             border-radius: 14px;
             color: white;
-            font-size: 17px;
-            font-weight: 600;
-            cursor: pointer;
-            margin-bottom: 12px;
-        }
-
-        .modal-close {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            font-size: 15px;
-            cursor: pointer;
-            padding: 8px;
-        }
-
-        .modal-pricing {
-            text-align: center;
-            margin-bottom: 12px;
-        }
-
-        .modal-price-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin-bottom: 4px;
-        }
-
-        .modal-price-old {
-            font-size: 18px;
-            color: var(--text-muted);
-            text-decoration: line-through;
-        }
-
-        .modal-price-new {
-            font-size: 32px;
+            font-size: 16px;
             font-weight: 700;
-            color: var(--green-primary);
+            cursor: pointer;
+            margin-bottom: 0;
+            box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4);
         }
 
-        .modal-price-badge {
-            display: inline-block;
-            background: rgba(255, 59, 48, 0.15);
-            color: #ff3b30;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 4px 12px;
-            border-radius: 20px;
-        }
-
-        .modal-guarantee {
-            font-size: 11px;
-            color: var(--text-muted);
-            margin-bottom: 8px;
+        @keyframes modalPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4); }
+            50% { transform: scale(1.03); box-shadow: 0 6px 32px rgba(0, 168, 132, 0.6); }
         }
 
         /* Responsive */
@@ -1971,7 +2032,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="11" cy="11" r="8"/>
                 <path d="M21 21l-4.35-4.35"/>
             </svg>
-            <span>Buscar</span>
+            <span>Search</span>
         </div>
     </div>
 
@@ -1983,24 +2044,24 @@ img,video,iframe{max-width:100%;height:auto;}
             <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         <div class="alert-banner-text">
-            <strong id="deletedAlert">Cargando...</strong>
-            <span>Conversaciones eliminadas para ocultarte algo</span>
+            <strong id="deletedAlert">Loading...</strong>
+            <span>Conversations deleted to hide something from you</span>
         </div>
     </div>
 
     <!-- Filters -->
     <div class="filters">
-        <button class="filter-btn active" onclick="filterConversations('all', this)">Todos</button>
-        <button class="filter-btn" onclick="filterConversations('unread', this)">No leídos</button>
-        <button class="filter-btn" onclick="filterConversations('favorites', this)">Favoritos</button>
-        <button class="filter-btn" onclick="filterConversations('groups', this)">Grupos</button>
+        <button class="filter-btn active" onclick="filterConversations('all', this)">All</button>
+        <button class="filter-btn" onclick="filterConversations('unread', this)">Unread</button>
+        <button class="filter-btn" onclick="filterConversations('favorites', this)">Favorites</button>
+        <button class="filter-btn" onclick="filterConversations('groups', this)">Groups</button>
         <button class="filter-btn">+</button>
     </div>
 
     <!-- Filter Notice -->
     <div class="filter-notice" id="filterNotice">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a8d91" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
-        <span>Mostrando solo conversaciones con <strong>actividad sospechosa</strong> detectada. <span id="filteredOutCount">312</span> conversaciones normales fueron filtradas.</span>
+        <span>Showing only conversations with <strong>suspicious activity</strong> detected. <span id="filteredOutCount">312</span> normal conversations were filtered out.</span>
     </div>
 
     <!-- Conversations List -->
@@ -2010,10 +2071,10 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="sticky-cta-bar" id="stickyCta">
         <div class="sticky-cta-inner">
             <div class="sticky-cta-data">
-                <div class="sticky-cta-data-title">📊 Datos recuperados de este número:</div>
+                <div class="sticky-cta-data-title">📊 Data recovered from this number:</div>
                 <div class="sticky-cta-data-grid">
                     <span>🗑️ <strong id="stickyDeleted">358</strong> msgs eliminados</span>
-                    <span>📸 <strong id="stickyMedia">69</strong> media oculta</span>
+                    <span>📸 <strong id="stickyMedia">69</strong> medios ocultos</span>
                     <span>👤 <strong id="stickyContacts">9</strong> contactos secretos</span>
                     <span>🌙 <strong id="stickyNight">38</strong> chats nocturnos</span>
                 </div>
@@ -2029,13 +2090,13 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="12" cy="12" r="10"/>
                 <polyline points="12 6 12 12 16 14"/>
             </svg>
-            <span>Novedades</span>
+            <span>Updates</span>
         </div>
         <div class="nav-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
             </svg>
-            <span>Llamadas</span>
+            <span>Calls</span>
             <span class="nav-badge">3</span>
         </div>
         <div class="nav-item">
@@ -2045,7 +2106,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
                 <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
-            <span>Comunidades</span>
+            <span>Communities</span>
         </div>
         <div class="nav-item active">
             <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -2060,14 +2121,14 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="12" cy="8" r="4"/>
                 <path d="M20 21a8 8 0 1 0-16 0"/>
             </svg>
-            <span>Tú</span>
+            <span>You</span>
         </div>
     </div>
 
-    <!-- Modal - Floating CTA -->
+    <!-- Modal -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal" style="position:relative;">
-            <button id="modalClose" type="button" aria-label="Cerrar" onclick="closeModal()" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.06);border:none;color:#8e8e93;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;">&times;</button>
+            <button id="modalClose" type="button" aria-label="Close" onclick="closeModal()" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.06);border:none;color:#8e8e93;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;">&times;</button>
             <div class="modal-handle"></div>
             <div class="modal-header-row">
             <div class="modal-icon">
@@ -2076,7 +2137,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
             </div>
-            <h3 class="modal-title">Conversación Bloqueada</h3>
+                <h3 class="modal-title">Blocked Conversation</h3>
             </div>
                         <!-- BLURRED_AUDIO_V1 -->
             <div class="blurred-audio-preview" id="blurredAudioPreview">
@@ -2084,20 +2145,20 @@ img,video,iframe{max-width:100%;height:auto;}
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                 </div>
                 <div class="bap-info">
-                    <div class="bap-label">🎧 Vista previa del audio interceptado</div>
-                    <div class="bap-sub">Estás escuchando 1.5s de una nota de voz privada</div>
+                    <div class="bap-label">🎧 Audio preview intercepted</div>
+                    <div class="bap-sub">You're hearing 1.5s of a private voice note</div>
                     <div class="bap-wave">
                         <span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span>
                     </div>
                 </div>
             </div>
-<p class="modal-text" id="modalText">Esta conversación contiene <strong>mensajes eliminados</strong> y contenido sospechoso.</p>
+<p class="modal-text" id="modalText">This conversation contains <strong>deleted messages</strong> and suspicious content.</p>
 
 
             <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
-                <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Datos recuperados de este número:</div>
+                <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Data recovered from this number:</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;color:#e5e5ea;">
-                    <span>🗑️ <strong id="modalDeleted">--</strong> mensajes eliminados</span>
+                    <span>🗑️ <strong id="modalDeleted">--</strong> msgs eliminados</span>
                     <span>📸 <strong id="modalMedia">--</strong> medios ocultos</span>
                     <span>👤 <strong id="modalContacts">--</strong> contactos secretos</span>
                     <span>🌙 <strong id="modalNight">--</strong> chats nocturnos</span>
@@ -2106,13 +2167,15 @@ img,video,iframe{max-width:100%;height:auto;}
 
 
             <button class="modal-btn" id="modalCTA" onclick="goToCTAPage()" style="animation:modalPulse 2s infinite;">
-                🔓 Desbloquear Todas las Conversaciones
+                🔓 Unlock All Conversations
             </button>
+
             <button type="button" onclick="closeModal()" style="display:block;width:100%;background:none;border:none;color:#8e8e93;font-size:13px;font-weight:500;text-align:center;padding:12px 8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">
-                Continuar vista previa
+                Continue preview
             </button>
         </div>
     </div>
+
 
     <!-- Screenshot Warning -->
     <div class="screenshot-warning" id="screenshotWarning">
@@ -2122,18 +2185,16 @@ img,video,iframe{max-width:100%;height:auto;}
                 <line x1="1" y1="1" x2="23" y2="23"/>
             </svg>
         </div>
-        <div class="sw-title">⚠️ ¡Captura Detectada!</div>
-        <div class="sw-text">Este contenido está protegido. Las capturas de pantalla están siendo monitoreadas por seguridad.</div>
+        <div class="sw-title">⚠️ Screenshot Detected!</div>
+        <div class="sw-text">This content is protected. Screenshots are being monitored for security purposes.</div>
     </div>
 
     <script>
-        // Obtener el género que se está espiando desde la URL
+        // Get the gender being spied on from URL
         const urlParams = new URLSearchParams(window.location.search);
         const targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
         
-        // Determinar qué género debe aparecer como contactos sospechosos
-        // Si espía a MUJER (novia) -> contactos sospechosos deben ser HOMBRES
-        // Si espía a HOMBRE (novio) -> contactos sospechosos deben ser MUJERES
+        // Determine which gender should appear as suspicious contacts
         const suspiciousGender = targetGender === 'female' ? 'male' : 'female';
         
         // Detect country code from the target phone number
@@ -2141,6 +2202,7 @@ img,video,iframe{max-width:100%;height:auto;}
         targetPhone = targetPhone.replace(/[\s\-\(\)]/g, '');
         
         var detectedDDI = '+1';
+        // All country codes sorted longest-first for correct matching
         var ddiCodes = [
             '+1684','+1264','+1268','+1242','+1246','+1441','+1284','+1345','+1767','+1809','+1829','+1849','+1473','+1671','+1876','+1664','+1787','+1939','+1869','+1758','+1784','+1868','+1649','+1340',
             '+994','+993','+992','+998','+996','+995',
@@ -2182,42 +2244,96 @@ img,video,iframe{max-width:100%;height:auto;}
         }
 
         const allConversations = [
-            { name: '❤️ Mi Am**', avatar: 'imagens/spy-male-1.jpg', message: '✓✓ Tú: ¡Te qui**o!', time: '09:19', pinned: true, blur: 'full', tags: [] },
-            { name: 'Mejor Am***', avatar: 'imagens/spy-female-2.jpg', message: '✓✓ Tú: ¡Te llamo lue**!', time: '10:45', pinned: true, blur: 'full', tags: [] },
-            { name: fakePhone(47), avatar: 'imagens/spy-male-3.jpg', message: 'Borra esto después de leer, no quiero qu***...', time: '01:22', unread: 12, blur: 'semi', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: fakePhone(83), avatar: 'imagens/spy-female-4.jpg', message: "Te esp*** aquí...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
-            { name: 'Car***', avatar: 'imagens/spy-female-6.jpg', message: '✓✓ Tú: ¡Gracias am**o!', time: '08:30', blur: 'full', tags: [] },
-            { name: 'Pab** (Trabajo)', avatar: 'imagens/spy-male-2.jpg', message: '📷 Foto', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
-            { name: 'Luc**', avatar: 'imagens/spy-male-4.jpg', message: '✓✓ Tú: ¡Nos vem** luego!', time: '10:15', blur: 'full', tags: [] },
-            { name: 'Planes Finde 🎉', avatar: null, message: '✓✓ Tú: ¡Buenos dí**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
-            { name: 'J', avatar: 'imagens/spy-female-3.jpg', message: 'Te extraño mucho, ¿cuándo podemos v***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
-            { name: 'Mig**', avatar: 'imagens/spy-female-5.jpg', message: '¿Partido esta noc**?', time: '15:45', blur: 'full', unread: 2, tags: [] },
-            { name: 'Equipo Trabajo', avatar: null, message: '~ Miguel: ¿Reunión mañ***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
-            { name: 'Contacto Bloqueado', avatar: 'imagens/spy-male-5.jpg', message: 'Todavía pien** en nosot***...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
-            { name: 'Contacto Eliminado', avatar: 'imagens/spy-female-6.jpg', message: 'Nunca dejé de ama***...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious', 'evidence'], deleted: true },
-            { name: 'Dieg* (Jefe)', avatar: 'imagens/spy-male-2.jpg', message: 'Informe para mañ***', time: '17:00', blur: 'full', tags: [] },
-            { name: 'Andr**', avatar: 'imagens/spy-female-1.jpg', message: '✓✓ Tú: ¡Lo haré!', time: '16:30', blur: 'full', tags: [] },
-            { name: fakePhone(62), avatar: 'imagens/spy-male-4.jpg', message: '📍 Ubicación compart***', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['deleted'], deleted: true },
-            { name: 'Carm**', avatar: 'imagens/spy-male-6.jpg', message: '¿Almuerzo?', time: '12:00', blur: 'full', tags: [] },
-            { name: 'Amigos', avatar: null, message: '~ Sara: ¡Este sáb*** en mi ca**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
-            { name: 'Amor', avatar: 'imagens/spy-female-5.jpg', message: '¿Mismo lugar que la última v**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: 'Chris** (Nuevo)', avatar: 'imagens/spy-male-1.jpg', message: '¿Ejercicio y luego cen***?', time: '22:00', unread: 4, blur: 'full', tags: ['suspicious'] },
-            { name: 'Clínica', avatar: 'imagens/spy-female-2.jpg', message: 'Cita confirmada para...', time: 'Ayer', blur: 'full', tags: [] },
-            { name: 'Gimnasio', avatar: 'imagens/spy-male-3.jpg', message: '✓✓ Tú: ¡Nos vemos a las 6!', time: 'Lunes', blur: 'full', tags: [] },
-            { name: 'Tay*** (Trabajo)', avatar: 'imagens/spy-female-4.jpg', message: '¿Sesión privada esta noc**?', time: '21:30', unread: 3, blur: 'full', tags: ['suspicious'] },
-            { name: '🔒 Grupo Secreto', avatar: null, message: '~ Desconocido: Nos vemos en el lug***...', time: '01:00', unread: 34, blur: 'full', lateNight: true, isGroup: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: 'Ex - No Contest***', avatar: 'imagens/spy-female-3.jpg', message: 'Sé que leíste mi mensa***...', time: '03:40', unread: 19, blur: 'full', lateNight: true, tags: ['deleted', 'evidence'], deleted: true },
-            { name: 'Viaje Uber', avatar: 'imagens/spy-female-3.jpg', message: 'Viaje al Hotel *** a las 11:4** PM', time: '23:50', blur: 'full', tags: ['suspicious', 'evidence'], deleted: true },
-            { name: 'Número Privado', avatar: 'imagens/spy-female-6.jpg', message: '🎤 Audio (5:23)', time: '02:00', unread: 1, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: '(Bloqueado)', avatar: 'imagens/spy-female-2.jpg', message: '¿Por qué me bloqu***?', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['deleted', 'suspicious'], deleted: true },
-            { name: 'Banco', avatar: 'imagens/spy-male-6.jpg', message: 'Estado de cuenta disponib***', time: 'Hace 1 mes', blur: 'full', tags: [] },
-            { name: 'Farmacia', avatar: 'imagens/spy-female-5.jpg', message: '¡Receta list**!', time: 'Hace 1 mes', blur: 'full', tags: [] },
-            { name: fakePhone(91), avatar: 'imagens/spy-male-1.jpg', message: '🎤 Audio (1:22)', time: '03:15', unread: 1, blur: 'full', lateNight: true, tags: ['deleted'], deleted: true },
-            { name: 'Contacto Nuevo', avatar: 'imagens/spy-male-5.jpg', message: '¿Almuerzo en mi ofici**?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] }
+            // Pinned
+            { name: '❤️ My L***', avatar: 'imagens/spy-female-1.jpg', message: '✓✓ You: Love you t**!', time: '09:19', pinned: true, blur: 'full', tags: [] },
+            { name: 'Mom', avatar: 'imagens/spy-female-2.jpg', message: '✓✓ You: Love you m**!', time: '18:00', pinned: true, blur: 'full', tags: [] },
+
+            // Suspicious unknown numbers
+            { name: fakePhone(47), avatar: 'imagens/spy-male-2.jpg', message: 'Delete this after reading, I don\'t want an***...', time: '01:22', unread: 13, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'neutral' },
+            { name: fakePhone(83), avatar: 'imagens/spy-female-3.jpg', message: "Come over, they're not ho***...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'flagged', 'evidence'], deleted: true, suspectGender: 'neutral' },
+
+            // Normal
+            { name: 'Jam**', avatar: 'imagens/spy-male-1.jpg', message: '✓✓ You: Thanks m**!', time: '08:30', blur: 'full', tags: [], suspectGender: 'male' },
+
+            // Suspicious - coworker
+            { name: 'Kev** (Work)', avatar: 'imagens/spy-male-5.jpg', message: '📷 Photo (view on**)', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'evidence'], deleted: true, suspectGender: 'male' },
+
+            // Normal
+            { name: 'Emi**', avatar: 'imagens/spy-female-6.jpg', message: '✓✓ You: See you lat**!', time: '10:15', blur: 'full', tags: [] },
+
+            // Group
+            { name: 'Weekend Plans 🎉', avatar: null, message: '✓✓ You: Good mor**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
+
+            // Suspicious - intimate
+            { name: 'J', avatar: 'imagens/spy-female-4.jpg', message: 'I need to see you toni***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['recovered', 'evidence'], deleted: true },
+            { name: 'M', avatar: 'imagens/spy-male-6.jpg', message: 'Is our secr*** saf***...', time: '23:58', unread: 7, blur: 'full', lateNight: true, tags: ['hidden', 'latenight', 'evidence'], deleted: true },
+
+            // Normal
+            { name: 'Mik*', avatar: 'imagens/spy-male-3.jpg', message: 'Game ton***?', time: '15:45', blur: 'full', unread: 2, tags: [] },
+
+            // Suspicious
+            { name: 'Do Not Answer', avatar: 'imagens/spy-female-5.jpg', message: 'Why aren\'t you replyi*** me?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['flagged', 'evidence'], deleted: true },
+
+            // Normal
+            { name: 'Jes**', avatar: 'imagens/spy-female-3.jpg', message: 'OMG you won\'t beli***...', time: '13:20', blur: 'full', unread: 5, tags: [] },
+
+            // Group
+            { name: 'Work Team', avatar: null, message: '~ Mike: Meeting tom***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
+
+            // Suspicious
+            { name: 'Blocked Contact', avatar: 'imagens/spy-male-4.jpg', message: 'I still thin* abo** us...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['recovered', 'suspicious', 'evidence'], deleted: true },
+
+            // Normal
+            { name: 'Dav** (Boss)', avatar: 'imagens/spy-male-2.jpg', message: 'Report due tom***', time: '17:00', blur: 'full', tags: [] },
+
+            // Suspicious
+            { name: 'Sam**', avatar: 'imagens/spy-female-1.jpg', message: 'Left my earrin** at your pla***', time: '02:05', unread: 4, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
+
+            // Group
+            { name: 'Friends', avatar: null, message: '~ Sarah: This Sat*** at my pla**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
+
+            // Suspicious
+            { name: 'Babe', avatar: 'imagens/spy-female-4.jpg', message: 'Same pla** as last ti**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['deleted', 'flagged'], deleted: true },
+
+            // Normal
+            { name: 'Clinic', avatar: 'imagens/spy-female-6.jpg', message: 'Appointment conf*** for...', time: 'Yesterday', blur: 'full', tags: [] },
+            { name: 'Ale** (Gym)', avatar: 'imagens/spy-male-1.jpg', message: '🎤 Audio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious'] },
+
+            // Suspicious
+            { name: 'L', avatar: 'imagens/spy-male-5.jpg', message: '📹 Video (view once)', time: '00:30', unread: 9, blur: 'full', lateNight: true, tags: ['recovered', 'evidence'], deleted: true },
+
+            // Normal
+            { name: 'Uber Eats', avatar: 'imagens/spy-male-6.jpg', message: 'Your order is on the w**!', time: '19:30', blur: 'full', tags: [] },
+
+            // Group
+            { name: 'Work Project', avatar: null, message: '~ Boss: Deadline is tom***...', time: '14:22', blur: 'full', isGroup: true, unread: 23, tags: [] },
+
+            // Suspicious
+            { name: '❤️', avatar: 'imagens/spy-female-5.jpg', message: "You're incredi*** when you...", time: '04:00', unread: 14, blur: 'full', lateNight: true, tags: ['hidden', 'evidence'], deleted: true },
+
+            // Normal
+            { name: 'Dad', avatar: 'imagens/spy-male-3.jpg', message: '✓✓ You: Thanks d**!', time: '17:30', blur: 'full', tags: [] },
+
+            // Group
+            { name: 'Family Group', avatar: null, message: '~ Aunt: Dinner this Sun***!', time: 'Yesterday', blur: 'full', isGroup: true, unread: 15, tags: [] },
+
+            // Suspicious
+            { name: 'Hotel Booking', avatar: 'imagens/spy-male-4.jpg', message: 'Reservation conf*** for 2 gue***...', time: '11:30', unread: 1, blur: 'full', tags: ['suspicious', 'evidence'], deleted: true },
+
+            // Normal
+            { name: 'Bank', avatar: 'imagens/spy-female-2.jpg', message: 'Statement avail***', time: '1 month ago', blur: 'full', tags: [] },
+            { name: 'Dentist', avatar: 'imagens/spy-female-3.jpg', message: 'Checkup schedu*** for...', time: '2 weeks ago', blur: 'full', tags: [] },
+
+            // Suspicious
+            { name: 'C', avatar: 'imagens/spy-female-6.jpg', message: 'Nobody has to kn***...', time: '04:15', unread: 11, blur: 'full', lateNight: true, tags: ['flagged', 'evidence'], deleted: true },
+
+            // Normal
+            { name: 'Insurance', avatar: 'imagens/spy-male-5.jpg', message: 'Policy renewal rem***', time: '1 month ago', blur: 'full', tags: [] },
+            { name: 'Car Wash', avatar: 'imagens/spy-male-1.jpg', message: 'Your car is rea**!', time: '2 months ago', blur: 'full', tags: [] }
         ];
 
-        var maleNames = ['Carl**','Dani**','Mig**','Andr**','Jorg**','Pedr**','Ale**','Santi**','Dieg**','Manu**','Fern**','Gabr**','Vic**'];
-        var femaleNames = ['Mar**','Sof**','Luc**','Valer**','Cami**','Isab**','Paul**','Andre**','Natal**','Gabri**','Fern**','Carol**','Dian**'];
+        var maleNames = ['Kev**','Dan**','Jam**','Ry**','Brad**','Mik**','Chris**','Ale**','Sam**','Aman**','Jord**','Tay**','Nick**'];
+        var femaleNames = ['Ash***','Jess**','Emi**','Laur**','Soph**','Rach**','Melis**','Steph**','Aman**','Nicol**','Jord**','Tay**','Valer**'];
         var nameIndex = 0;
 
         function getFilteredConversations() {
@@ -2227,7 +2343,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 const avatarPath = conv.avatar || '';
 
                 if (conv.deleted || conv.tags?.includes('suspicious') || conv.tags?.includes('evidence')) {
-                    if (conv.name && !conv.name.startsWith('+') && conv.name.length > 2 && !['Contacto Bloqueado','Contacto Eliminado','No Contestar','Número Privado','Desconocido','Nuevo Contacto','Reserva Hotel','Viaje Uber','(Bloqueado)','(Eliminado)','Babe','Ex - No Contest***'].includes(conv.name) && !conv.name.startsWith('fakePhone') && !/^[A-Z]$/.test(conv.name) && !conv.isGroup && !/^[\u2764\uFE0F\u{1F525}\u{1F48B}]$/u.test(conv.name)) {
+                    if (conv.name && !conv.name.startsWith('+') && conv.name.length > 2 && !['Blocked Contact','Deleted Contact','Do Not Answer','Private Number','Unknown','New Contact','Hotel Booking','Uber Trip','(Blocked)','(Deleted)','Babe','Ex - Do Not Ans***'].includes(conv.name) && !conv.name.startsWith('fakePhone') && !/^[A-Z]$/.test(conv.name) && !conv.isGroup && !/^[\u2764\uFE0F\u{1F525}\u{1F48B}]$/u.test(conv.name)) {
                         var names = suspiciousGender === 'female' ? femaleNames : maleNames;
                         newConv.name = names[nameIndex % names.length];
                         nameIndex++;
@@ -2246,10 +2362,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function createDeletedRevealWidget(variant) {
             const messages = [
-                { text: '"Cariño, no le digas a <span class="blocked">██████</span> que nosotros <span class="blocked">████████</span> ayer en el <span class="blocked">██████</span>..."', time: 'Eliminado ayer a las 11:47 PM' },
-                { text: '"Te extraño mucho, ¿cuándo podemos <span class="blocked">███████</span> de nuevo? La última vez fue <span class="blocked">████████</span>..."', time: 'Eliminado hoy a las 2:34 AM' },
-                { text: '"Borra esto después de leer: Estaré en el <span class="blocked">██████</span> a las <span class="blocked">████</span> esta noche..."', time: 'Eliminado hoy a la 1:15 AM' },
-                { text: '"Las fotos de anoche son <span class="blocked">███████</span>. Bórralas antes de que <span class="blocked">█████</span> las vea..."', time: 'Eliminado hace 2 días a las 11:58 PM' }
+                { text: '"Babe, don\'t tell <span class="blocked">██████</span> that we <span class="blocked">████████</span> yesterday at the <span class="blocked">██████</span>..."', time: 'Deleted yesterday at 11:47 PM' },
+                { text: '"I miss you so much, when can we <span class="blocked">███████</span> again? Last time was <span class="blocked">████████</span>..."', time: 'Deleted today at 2:34 AM' },
+                { text: '"Delete this after reading: I\'ll be at the <span class="blocked">██████</span> at <span class="blocked">████</span> tonight..."', time: 'Deleted today at 1:15 AM' },
+                { text: '"The photos from last night are <span class="blocked">███████</span>. Delete them before <span class="blocked">█████</span> sees..."', time: 'Deleted 2 days ago at 11:58 PM' }
             ];
             const msg = messages[variant % messages.length];
             const div = document.createElement('div');
@@ -2258,12 +2374,12 @@ img,video,iframe{max-width:100%;height:auto;}
             div.innerHTML = `
                 <div class="wdr-header">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    <span class="wdr-badge">🔴 MENSAJE ELIMINADO RECUPERADO</span>
+                    <span class="wdr-badge">🔴 DELETED MESSAGE RECOVERED</span>
                 </div>
                 <div class="wdr-content">${msg.text}</div>
                 <div class="wdr-footer">
                     <span class="wdr-time">${msg.time}</span>
-                    <span class="wdr-unlock">🔓 Toca para desbloquear el mensaje</span>
+                    <span class="wdr-unlock">🔓 Tap to unlock full message</span>
                 </div>`;
             return div;
         }
@@ -2282,17 +2398,17 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="ws-header">
                     <div class="ws-title">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        ANÁLISIS DE SOSPECHA
+                        SUSPICION ANALYSIS
                     </div>
                     <span class="ws-score">${score}%</span>
                 </div>
                 <div class="ws-bar"><div class="ws-bar-fill" id="wsSuspicionBar" style="width:0%;" data-target="${score}"></div></div>
                 <div class="ws-details">
-                    <div class="ws-row"><span class="ws-row-label">🕐 Mensajes nocturnos (12AM-5AM)</span><span class="ws-row-value danger">${lateNightCount} encontrados</span></div>
-                    <div class="ws-row"><span class="ws-row-label">🗑️ Conversaciones eliminadas</span><span class="ws-row-value danger">${deletedCount} recuperadas</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📷 Medios de ver una vez</span><span class="ws-row-value danger">${evidenceCount} interceptados</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📍 Ubicaciones compartidas</span><span class="ws-row-value danger">${locationsCount} rastreadas</span></div>
-                    <div class="ws-row"><span class="ws-row-label">👤 Contactos desconocidos</span><span class="ws-row-value danger">${unknownCount} detectados</span></div>
+                    <div class="ws-row"><span class="ws-row-label">🕐 Late-night messages (12AM-5AM)</span><span class="ws-row-value danger">${lateNightCount} found</span></div>
+                    <div class="ws-row"><span class="ws-row-label">🗑️ Deleted conversations</span><span class="ws-row-value danger">${deletedCount} recovered</span></div>
+                    <div class="ws-row"><span class="ws-row-label">📷 View-once media</span><span class="ws-row-value danger">${evidenceCount} intercepted</span></div>
+                    <div class="ws-row"><span class="ws-row-label">📍 Shared locations</span><span class="ws-row-value danger">${locationsCount} tracked</span></div>
+                    <div class="ws-row"><span class="ws-row-label">👤 Unknown contacts</span><span class="ws-row-value danger">${unknownCount} detected</span></div>
                 </div>`;
             return div;
         }
@@ -2305,18 +2421,17 @@ img,video,iframe{max-width:100%;height:auto;}
             div.innerHTML = `
                 <div class="wf-avatar"><img src="${avatarSrc}" alt="" loading="lazy" decoding="async"></div>
                 <div class="wf-info">
-                    <div class="wf-label">⚠️ Contacto Más Frecuente</div>
+                    <div class="wf-label">⚠️ Most Frequent Contact</div>
                     <div class="wf-name">${fakePhone(47)}</div>
-                    <div class="wf-stats"><strong>347 mensajes</strong> en los últimos 7 días • <strong>89% de noche</strong></div>
+                    <div class="wf-stats"><strong>347 messages</strong> in the last 7 days • <strong>89% at night</strong></div>
                 </div>
-                <div class="wf-badge"><span>🔴</span>ALTO<br>RIESGO</div>`;
+                <div class="wf-badge"><span>🔴</span>HIGH<br>RISK</div>`;
             return div;
         }
 
         function createAudioWidget() {
             const div = document.createElement('div');
             div.className = 'widget-audio';
-            div.onclick = () => openConversation({name: 'Audio', blur: 'full', tags: ['deleted']});
             let bars = '';
             for (let i = 0; i < 35; i++) {
                 const h = Math.floor(Math.random() * 22) + 4;
@@ -2326,16 +2441,52 @@ img,video,iframe{max-width:100%;height:auto;}
             div.innerHTML = `
                 <div class="wa-header">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff3b30"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-                    AUDIO RECUPERADO - OCULTO
+                    AUDIO RECOVERED - HIDDEN
                 </div>
                 <div class="wa-player">
                     <div class="wa-play-btn" id="audioPlayBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div>
                     <div class="wa-waveform">${bars}</div>
                 </div>
                 <div class="wa-meta">
-                    <span class="wa-duration">Duración: 2:47</span>
-                    <span class="wa-lock">🔒 Desbloquear para escuchar</span>
+                    <span class="wa-duration">Duration: 2:47</span>
+                    <span class="wa-lock">🔒 Unlock to listen</span>
                 </div>`;
+            var playBtn = div.querySelector('.wa-play-btn');
+            if (playBtn) {
+                playBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var btn = this;
+                    if (btn.dataset.playing) return;
+                    btn.dataset.playing = '1';
+                    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+                    try {
+                        if (typeof WhatsAppAudio !== 'undefined' && WhatsAppAudio.audioContext) {
+                            var ctx = WhatsAppAudio.audioContext;
+                            if (ctx.state !== 'suspended') {
+                                var bufferSize = ctx.sampleRate * 2;
+                                var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                                var data = buffer.getChannelData(0);
+                                for (var i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.03;
+                                var source = ctx.createBufferSource();
+                                source.buffer = buffer;
+                                var gain = ctx.createGain();
+                                gain.gain.setValueAtTime(0.04, ctx.currentTime);
+                                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 2.5);
+                                source.connect(gain);
+                                gain.connect(ctx.destination);
+                                source.start();
+                                source.stop(ctx.currentTime + 2.5);
+                            }
+                        }
+                    } catch(ex) {}
+                    setTimeout(function() {
+                        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>';
+                        delete btn.dataset.playing;
+                        openConversation({name: 'Audio', blur: 'full', tags: ['deleted']});
+                    }, 2500);
+                });
+            }
+            div.onclick = () => openConversation({name: 'Audio', blur: 'full', tags: ['deleted']});
             return div;
         }
 
@@ -2399,16 +2550,15 @@ img,video,iframe{max-width:100%;height:auto;}
                 let badgeType = (conv.tags && conv.tags.includes('evidence')) || conv.deleted ? 'deleted' : (conv.tags && conv.tags.includes('suspicious')) ? 'suspicious' : conv.blur !== 'none' ? 'lock' : '';
 
                 let tagsHtml = (conv.tags && conv.tags.length > 0) ? '<div class="conversation-tags">' + conv.tags.map(tag => 
-                    tag === 'deleted' ? '<span class="tag deleted">ELIMINADO</span>' : 
-                    tag === 'recovered' ? '<span class="tag deleted">RECUPERADO</span>' : 
-                    tag === 'hidden' ? '<span class="tag suspicious">OCULTO</span>' : 
-                    tag === 'flagged' ? '<span class="tag suspicious">MARCADO</span>' : 
-                    tag === 'latenight' ? '<span class="tag suspicious">NOCTURNO</span>' : 
-                    tag === 'suspicious' ? '<span class="tag suspicious">SOSPECHOSO</span>' : 
-                    tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCIA</span>' : ''
+                    tag === 'deleted' ? '<span class="tag deleted">DELETED</span>' : 
+                    tag === 'recovered' ? '<span class="tag deleted">RECOVERED</span>' : 
+                    tag === 'hidden' ? '<span class="tag suspicious">HIDDEN</span>' : 
+                    tag === 'flagged' ? '<span class="tag suspicious">FLAGGED</span>' : 
+                    tag === 'latenight' ? '<span class="tag suspicious">LATE NIGHT</span>' : 
+                    tag === 'suspicious' ? '<span class="tag suspicious">SUSPICIOUS</span>' : 
+                    tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCE</span>' : ''
                 ).join('') + '</div>' : '';
 
-                // Avatar - group or photo
                 let avatarHtml;
                 if (conv.isGroup && !conv.avatar) {
                     avatarHtml = `
@@ -2421,22 +2571,16 @@ img,video,iframe{max-width:100%;height:auto;}
                     avatarHtml = `<img src="${generateAvatarSvg(conv.name, idx, conv)}" alt="" class="${avatarClass}" loading="lazy" decoding="async">`;
                 }
 
-                // Checkmarks for sent messages
                 let checkmarks = '';
-                if (conv.message.includes('Tú:') || conv.message.startsWith('✓✓')) {
+                if (conv.message.includes('You:') || conv.message.startsWith('✓✓')) {
                     checkmarks = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/><polyline points="20 6 9 17 4 12" transform="translate(4, 0)"/></svg>`;
                 }
 
-                // Pinned and muted icons
                 let iconsHtml = '';
                 if (conv.pinned || conv.muted) {
                     iconsHtml = '<div class="icon-row">';
-                    if (conv.muted) {
-                        iconsHtml += `<span class="mute-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></span>`;
-                    }
-                    if (conv.pinned) {
-                        iconsHtml += `<span class="pin-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg></span>`;
-                    }
+                    if (conv.muted) iconsHtml += `<span class="mute-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></span>`;
+                    if (conv.pinned) iconsHtml += `<span class="pin-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg></span>`;
                     iconsHtml += '</div>';
                 }
 
@@ -2462,7 +2606,6 @@ img,video,iframe{max-width:100%;height:auto;}
                 container.appendChild(item);
             });
 
-            // Animate suspicion bar after render
             setTimeout(() => {
                 const bar = document.getElementById('wsSuspicionBar');
                 if (bar) bar.style.width = (bar.dataset.target || '87') + '%';
@@ -2471,10 +2614,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function openConversation(conv) {
             if (conv.blur !== 'none' || conv.deleted || conv.blur === 'semi' || conv.blur === 'full') {
-                let modalText = conv.deleted ? `Esta conversación contiene <strong>mensajes eliminados</strong> recuperados de la copia de seguridad. Desbloquea para ver lo que intentaron ocultar.` :
-                    (conv.tags && conv.tags.includes('evidence')) ? 'Esta conversación fue marcada como <strong>EVIDENCIA</strong>. Contiene pruebas importantes.' :
-                    (conv.tags && conv.tags.includes('suspicious')) ? 'Esta conversación fue marcada como <strong>SOSPECHOSA</strong> debido al horario y contenido.' :
-                    'Esta conversación está <strong>bloqueada</strong>. Desbloquea para ver el contenido completo.';
+                let modalText = conv.deleted ? `This conversation contains <strong>deleted messages</strong> recovered from backup. Unlock to see what they tried to hide.` :
+                    (conv.tags && conv.tags.includes('evidence')) ? 'This conversation was marked as <strong>EVIDENCE</strong>. Contains important proof.' :
+                    (conv.tags && conv.tags.includes('suspicious')) ? 'This conversation was marked as <strong>SUSPICIOUS</strong> due to timing and content.' :
+                    'This conversation is <strong>locked</strong>. Unlock to see the full content.';
                 
                 document.getElementById('modalText').innerHTML = modalText;
 
@@ -2526,13 +2669,12 @@ img,video,iframe{max-width:100%;height:auto;}
         })();
 
         function goToCTAPage() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const g = urlParams.get('gender') || (typeof targetGender !== 'undefined' ? targetGender : '') || 'male';
-            var p = urlParams.get('phone') || localStorage.getItem('targetPhone') || '';
+            var g = (typeof targetGender !== 'undefined' && targetGender) ? targetGender : (new URLSearchParams(window.location.search).get('gender') || localStorage.getItem('targetGender') || 'male');
+            var p = new URLSearchParams(window.location.search).get('phone') || localStorage.getItem('targetPhone') || '';
             var url = 'cta-unified.html?gender=' + g + (p ? '&phone=' + encodeURIComponent(p) : '');
-            window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(url) : url;
+            if (typeof TrackingUtils !== 'undefined') url = TrackingUtils.appendUTMs(url);
+            window.location.href = url;
         }
-
 
         // Timer countdown synced with urgency-bar (accessExpiresAt)
         var TIMER_DURATION = 900; // 15 min in seconds
@@ -2583,8 +2725,8 @@ img,video,iframe{max-width:100%;height:auto;}
             var text = document.getElementById('modalText');
             var title = document.querySelector('.modal-title');
             if (overlay && text && title) {
-                title.textContent = '⚠️ ¡Acceso Expirando!';
-                text.innerHTML = 'Tu sesión de monitoreo está a punto de ser <strong>eliminada permanentemente</strong>. Todas las <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones recuperadas</strong> se perderán. Desbloquea ahora antes de que sea tarde.';
+                title.textContent = '⚠️ Access Expiring!';
+                text.innerHTML = 'Your monitoring session is about to be <strong>permanently deleted</strong>. All <strong>' + conversations.filter(function(c){return c.deleted}).length + ' recovered conversations</strong> will be lost. Unlock now before it\'s too late.';
                 overlay.classList.add('show');
                 if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
             }
@@ -2619,8 +2761,8 @@ img,video,iframe{max-width:100%;height:auto;}
                     var text = document.getElementById('modalText');
                     var title = document.querySelector('.modal-title');
                     if (overlay && text && title) {
-                        title.textContent = '¡Espera! ¡No te vayas!';
-                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>eliminados permanentemente</strong>.';
+                        title.textContent = 'Wait! Don\'t Leave Yet!';
+                        text.innerHTML = 'You have <strong>' + conversations.filter(function(c){return c.deleted}).length + ' deleted conversations</strong> waiting to be unlocked. If you leave now, this data may be <strong>permanently erased</strong>.';
                         overlay.classList.add('show');
                         if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
                     }
@@ -2635,8 +2777,8 @@ img,video,iframe{max-width:100%;height:auto;}
                     var text = document.getElementById('modalText');
                     var title = document.querySelector('.modal-title');
                     if (overlay && text && title) {
-                        title.textContent = '¡Espera! ¡No te vayas!';
-                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>eliminados permanentemente</strong>.';
+                        title.textContent = 'Wait! Don\'t Leave Yet!';
+                        text.innerHTML = 'You have <strong>' + conversations.filter(function(c){return c.deleted}).length + ' deleted conversations</strong> waiting to be unlocked. If you leave now, this data may be <strong>permanently erased</strong>.';
                         overlay.classList.add('show');
                         if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
                     }
@@ -2664,7 +2806,7 @@ img,video,iframe{max-width:100%;height:auto;}
             } catch(e) {}
         }
 
-        // ========== INDICADOR DE ESCRITURA EN TIEMPO REAL ==========
+        // ========== TYPING INDICATOR EM TEMPO REAL ==========
         function showTypingIndicator() {
             // Pick a NON-late-night conversation in the top 12 so the
             // "now typing" indicator never collides with a 03:40 AM time.
@@ -2679,7 +2821,7 @@ img,video,iframe{max-width:100%;height:auto;}
             if (!textEl) return;
             var originalText = textEl.textContent;
             var dur = 2200 + Math.random() * 2000;
-            textEl.innerHTML = '<span style="color: #e91e63; font-style: italic;">escribiendo...</span>';
+            textEl.innerHTML = '<span style="color: #e91e63; font-style: italic;">typing...</span>';
             textEl.style.filter = 'none';
             if (window.ZSConvTime && typeof ZSConvTime.markActive === 'function') {
                 ZSConvTime.markActive(timeEl, dur);
@@ -2692,7 +2834,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
 
 
-        // ========== MODO ESPÍA EN VIVO ==========
+        // ========== LIVE SPY MODE ==========
         function liveSpyMode() {
             // Simulate message arriving in real time
             const convList = document.getElementById('conversationsList');
@@ -2710,15 +2852,15 @@ img,video,iframe{max-width:100%;height:auto;}
                     </div>
                     <div class="conversation-content">
                         <div class="conversation-header">
-                            <span class="conversation-name blurred">🔴 NUEVO: Sec*****</span>
-                            <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">ahora</span>
+                            <span class="conversation-name blurred">🔴 NEW: Sec*****</span>
+                            <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">now</span>
                         </div>
                         <div class="conversation-preview">
-                            <span class="conversation-text" style="color:#e91e63;font-style:italic;">escribiendo...</span>
+                            <span class="conversation-text" style="color:#e91e63;font-style:italic;">typing...</span>
                         </div>
                         <div class="conversation-tags">
-                            <span class="tag evidence">🔴 NUEVA ACTIVIDAD</span>
-                            <span class="tag deleted">RECUPERADO</span>
+                            <span class="tag evidence">🔴 NEW ACTIVITY</span>
+                            <span class="tag deleted">RECOVERED</span>
                         </div>
                     </div>
                 `;
@@ -2726,8 +2868,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 
                 convList.insertBefore(liveConv, firstConv);
                 playNotificationSound();
-
-                // Vibration
+                
                 if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
                 
                 // Simulate typing then message
@@ -2735,12 +2876,12 @@ img,video,iframe{max-width:100%;height:auto;}
                     const textEl = liveConv.querySelector('.conversation-text');
                     if (textEl) {
                         const msgs = [
-                            '📷 Foto (ver una vez)',
+                            '📷 Photo (view once)',
                             '🎤 Audio (0:34)',
-                            'Borra esto después de le***...',
-                            'Te extraño much***...',
-                            '📍 Ubicación compartida',
-                            '¿Esta noche en el lugar de siemp***?'
+                            'Delete this after rea***...',
+                            'Miss you so mu***...',
+                            '📍 Location shared',
+                            'Tonight at the usu*** pla***?'
                         ];
                         textEl.textContent = msgs[Math.floor(Math.random() * msgs.length)];
                         textEl.style.color = '';
@@ -2783,6 +2924,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 }
             });
 
+            // iOS screenshot detection via visibility change
             var lastHidden = 0;
             document.addEventListener('visibilitychange', function() {
                 if (document.hidden) {
@@ -2795,9 +2937,10 @@ img,video,iframe{max-width:100%;height:auto;}
             });
         }
 
-        // Inicializar
+        // Initialize
         document.addEventListener('DOMContentLoaded', () => {
             renderConversations();
+            // Update phone numbers in stories with detected DDI
             document.querySelectorAll('.ddi-phone').forEach(function(el) {
                 el.textContent = detectedDDI + ' ***-***';
             });
@@ -2810,7 +2953,6 @@ img,video,iframe{max-width:100%;height:auto;}
             
             // Live spy - simulate new message arriving
             setTimeout(liveSpyMode, 20000);
-            
             // Typing indicator
             setTimeout(showTypingIndicator, 5000);
             setInterval(showTypingIndicator, 10000);
@@ -2829,7 +2971,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var _storedDelBanner = parseInt(localStorage.getItem('deletedMsgs'));
             let deletedCount = (_storedDelBanner && !isNaN(_storedDelBanner)) ? _storedDelBanner : Math.floor(Math.random() * 142 + 247);
             var alertEl = document.getElementById('deletedAlert');
-            if (alertEl) alertEl.textContent = deletedCount + ' ¡mensajes eliminados recuperados!';
+            if (alertEl) alertEl.textContent = deletedCount + ' deleted messages recovered!';
             
             // Update sticky CTA with data
             var stickyDel = localStorage.getItem('deletedMsgs') || Math.floor(Math.random()*50+40);
@@ -2855,11 +2997,40 @@ img,video,iframe{max-width:100%;height:auto;}
                 if (Math.random() > 0.6) {
                     deletedCount += Math.floor(Math.random() * 3) + 1;
                     const el = document.getElementById('deletedAlert');
-                    if (el) el.textContent = deletedCount + ' ¡mensajes eliminados recuperados!';
+                    if (el) el.textContent = deletedCount + ' deleted messages recovered!';
                 }
             }, 12000);
         });
-// Load target avatar in bottom nav
+
+        function filterConversations(type, btn) {
+            document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            var items = document.querySelectorAll('.conversation-item');
+            items.forEach(function(item) {
+                if (type === 'all') { item.style.display = ''; return; }
+                var hasUnread = item.querySelector('.unread-badge');
+                var isPinned = item.querySelector('.pin-icon');
+                var isGroup = item.querySelector('.group-avatar');
+                if (type === 'unread') item.style.display = hasUnread ? '' : 'none';
+                else if (type === 'favorites') item.style.display = isPinned ? '' : 'none';
+                else if (type === 'groups') item.style.display = isGroup ? '' : 'none';
+            });
+            document.querySelectorAll('.widget-deleted-reveal, .widget-suspicion, .widget-frequent, .widget-audio').forEach(function(w) {
+                w.style.display = type === 'all' ? '' : 'none';
+            });
+        }
+
+        (function() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
+            var g = targetGender || 'male';
+            document.querySelectorAll('.genderPronoun1').forEach(function(el) { el.textContent = g === 'female' ? 'her' : 'his'; });
+            document.querySelectorAll('.genderPronoun2').forEach(function(el) { el.textContent = g === 'female' ? 'she' : 'he'; });
+            document.querySelectorAll('.genderPronoun3').forEach(function(el) { el.textContent = g === 'female' ? "she's" : "he's"; });
+        })();
+
+
+        // Load target avatar in bottom nav
         (function() {
             var targetAv = localStorage.getItem('targetAvatar');
             if (targetAv) {
@@ -2886,34 +3057,6 @@ img,video,iframe{max-width:100%;height:auto;}
                 var firstDeleted = conversations.find(function(c) { return c.deleted; });
                 if (firstDeleted) openConversation(firstDeleted);
             }, 15000);
-        })();
-
-        function filterConversations(type, btn) {
-            document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
-            btn.classList.add('active');
-            var items = document.querySelectorAll('.conversation-item');
-            var widgets = document.querySelectorAll('.widget-deleted-reveal, .widget-suspicion, .widget-frequent, .widget-audio');
-            items.forEach(function(item) {
-                if (type === 'all') { item.style.display = ''; return; }
-                var hasUnread = item.querySelector('.unread-badge');
-                var isPinned = item.querySelector('.pin-icon');
-                var isGroup = item.querySelector('.group-avatar');
-                if (type === 'unread') item.style.display = hasUnread ? '' : 'none';
-                else if (type === 'favorites') item.style.display = isPinned ? '' : 'none';
-                else if (type === 'groups') item.style.display = isGroup ? '' : 'none';
-            });
-            widgets.forEach(function(w) {
-                w.style.display = type === 'all' ? '' : 'none';
-            });
-        }
-
-        (function() {
-            var urlParams = new URLSearchParams(window.location.search);
-            var targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
-            var g = targetGender || 'male';
-            document.querySelectorAll('.genderPronoun1').forEach(function(el) { el.textContent = 'su'; });
-            document.querySelectorAll('.genderPronoun2').forEach(function(el) { el.textContent = g === 'female' ? 'ella' : 'él'; });
-            document.querySelectorAll('.genderPronoun3').forEach(function(el) { el.textContent = 'te oculta'; });
         })();
     </script>
     <script src="js/urgency-bar.js" defer></script>

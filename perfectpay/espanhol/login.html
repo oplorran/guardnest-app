@@ -23,7 +23,7 @@
     <meta name="facebook-domain-verification" content="88bg7nb3af9s66oo1b7oekmo287t2i" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <title>Whats Spy - Iniciar Sesión</title>
+    <title>Whats Spy - Sign In</title>
     <meta name="description" content="Whats Spy - Monitor. Discover. Protect. Sign in to your account.">
     <meta name="robots" content="noindex">
     <link rel="shortcut icon" href="imagens/icon-site.png">
@@ -85,7 +85,7 @@
             })();
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.init('Login Page');
-                FacebookCAPI.trackViewContent('Login Page', 'Funnel - Login', 49);
+                FacebookCAPI.trackViewContent('Login Page', 'Funnel - Login', 47);
             }
         });
     </script>
@@ -392,15 +392,17 @@
             </defs>
             <path d="M60 5 L110 25 L110 70 C110 100 85 125 60 135 C35 125 10 100 10 70 L10 25 Z" fill="url(#shieldGrad)" opacity="0.9"/>
             <path d="M60 15 L100 32 L100 68 C100 94 78 115 60 124 C42 115 20 94 20 68 L20 32 Z" fill="url(#shieldInner)"/>
+            <!-- Eye icon -->
             <ellipse cx="60" cy="68" rx="22" ry="15" fill="none" stroke="white" stroke-width="3" opacity="0.9"/>
             <circle cx="60" cy="68" r="8" fill="white" opacity="0.9"/>
             <circle cx="60" cy="68" r="4" fill="#0a0a0a"/>
+            <!-- Magnifying glass -->
             <circle cx="75" cy="82" r="10" fill="none" stroke="white" stroke-width="2.5" opacity="0.7"/>
             <line x1="82" y1="89" x2="92" y2="99" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
         </svg>
 
         <!-- Brand -->
-        <div class="brand-name">¡Felicidades, has ganado 1 acceso gratuito!</div>
+        <div class="brand-name">Congratulations, you've earned 1 free access!</div>
         <div class="brand-tagline">Monitor. Discover. Protect.</div>
 
         <!-- Login Form -->
@@ -410,8 +412,8 @@
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                     <circle cx="12" cy="7" r="4"/>
                 </svg>
-                <input type="text" class="login-input" id="loginName" placeholder="Nombre completo" autocomplete="name">
-                <div class="input-error" id="nameError">Ingresa tu nombre</div>
+                <input type="text" class="login-input" id="loginName" placeholder="Full name" autocomplete="name">
+                <div class="input-error" id="nameError">Please enter your name</div>
             </div>
 
             <div class="input-group">
@@ -419,8 +421,8 @@
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                     <polyline points="22,6 12,13 2,6"/>
                 </svg>
-                <input type="email" class="login-input" id="loginEmail" placeholder="Correo electrónico" autocomplete="email">
-                <div class="input-error" id="emailError">Ingresa un correo válido</div>
+                <input type="email" class="login-input" id="loginEmail" placeholder="Email address" autocomplete="email">
+                <div class="input-error" id="emailError">Please enter a valid email</div>
             </div>
 
             <div class="input-group has-toggle">
@@ -428,11 +430,11 @@
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
-                <input type="password" class="login-input" id="loginPassword" placeholder="Crear contraseña" autocomplete="new-password">
+                <input type="password" class="login-input" id="loginPassword" placeholder="Create password" autocomplete="new-password">
                 <button type="button" class="toggle-password" onclick="togglePwd('loginPassword', this)" aria-label="Show password">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
-                <div class="input-error" id="passwordError">La contraseña debe tener al menos 6 caracteres</div>
+                <div class="input-error" id="passwordError">Password must be at least 6 characters</div>
             </div>
 
             <div class="input-group has-toggle">
@@ -440,11 +442,11 @@
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
-                <input type="password" class="login-input" id="loginConfirmPassword" placeholder="Confirmar contraseña" autocomplete="new-password">
+                <input type="password" class="login-input" id="loginConfirmPassword" placeholder="Confirm password" autocomplete="new-password">
                 <button type="button" class="toggle-password" onclick="togglePwd('loginConfirmPassword', this)" aria-label="Show password">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
-                <div class="input-error" id="confirmError">Las contraseñas no coinciden</div>
+                <div class="input-error" id="confirmError">Passwords do not match</div>
             </div>
 
             <button class="login-btn" id="loginBtn" onclick="handleLogin()">
@@ -459,7 +461,7 @@
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
-                <span>Cifrado SSL de 256 bits</span>
+                <span>256-bit SSL Encrypted</span>
             </div>
             <div class="bottom-trust-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -467,7 +469,7 @@
                     <line x1="2" y1="12" x2="22" y2="12"/>
                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                 </svg>
-                <span>2.4M+ Usuarios en Todo el Mundo</span>
+                <span>2.4M+ Users Worldwide</span>
             </div>
         </div>
     </div>
@@ -502,7 +504,7 @@
             if (window._isReturningUser) {
                 var btn = document.getElementById('loginBtn');
                 btn.classList.add('loading');
-                btn.textContent = 'Autenticando...';
+                btn.textContent = 'Authenticating...';
                 setTimeout(function() { window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('dashboard.html') : 'dashboard.html'; }, 800);
                 return;
             }
@@ -574,7 +576,7 @@
                 city: localStorage.getItem('userCity') || '',
                 state: localStorage.getItem('userState') || '',
                 pageUrl: window.location.href,
-                funnelLanguage: 'es',
+                funnelLanguage: 'en',
                 funnelSource: 'login',
                 timestamp: new Date().toISOString(),
                 userAgent: navigator.userAgent,
@@ -617,7 +619,7 @@
 
             var btn = document.getElementById('loginBtn');
             btn.classList.add('loading');
-            btn.textContent = 'Autenticando...';
+            btn.textContent = 'Authenticating...';
 
             setTimeout(function() {
                 window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('dashboard.html') : 'dashboard.html';
@@ -641,8 +643,8 @@
                 var confirmGroup = document.getElementById('loginConfirmPassword').closest('.input-group');
                 if (confirmGroup) confirmGroup.style.display = 'none';
                 document.getElementById('loginEmail').value = savedEmail;
-                document.querySelector('.brand-tagline').textContent = '¡Bienvenido de nuevo, ' + savedName.split(' ')[0] + '!';
-                document.getElementById('loginBtn').textContent = 'Continuar';
+                document.querySelector('.brand-tagline').textContent = 'Bienvenido, ' + savedName.split(' ')[0] + '!';
+                document.getElementById('loginBtn').textContent = 'Continue';
                 window._isReturningUser = true;
             }
         })();
