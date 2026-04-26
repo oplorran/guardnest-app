@@ -144,9 +144,28 @@ router.all('/api/postback/monetizze', async (req, res) => {
         // products (e.g. ZapSpy.AI MZ paid via Apple Pay/Google Pay) and "BRL" otherwise.
         // We MUST honor this so we don't double-convert USD-priced sales as if they were BRL,
         // which previously caused $97 to be reported to Facebook as $17.46 (97 * 0.18).
-        const transactionCurrency = (
+        // 
+        // IMPORTANT: MZ line products (353034-353038, 353040-353044) are ALWAYS priced in USD
+        // even if Monetizze doesn't send venda.moeda=USD. Force USD for these products.
+        const mzProductCodes = ['353034', '353035', '353037', '353038', '353040', '353042', '353043', '353044'];
+        const productCodeStr = String(produto.codigo || body['produto.codigo'] || body['produto[codigo]'] || '');
+        const isMZProduct = mzProductCodes.includes(productCodeStr);
+        
+        // Also detect "Internacional" in venda.plataforma or similar fields
+        const vendaPlataforma = (venda.plataforma || body['venda.plataforma'] || '').toLowerCase();
+        const isInternational = vendaPlataforma.includes('internacional') || vendaPlataforma.includes('international');
+        
+        let transactionCurrency = (
             venda.moeda || body['venda.moeda'] || body['venda[moeda]'] || ''
-        ).toString().trim().toUpperCase() || 'BRL';
+        ).toString().trim().toUpperCase();
+        
+        // Force USD for MZ products and international sales
+        if (!transactionCurrency && (isMZProduct || isInternational)) {
+            transactionCurrency = 'USD';
+            console.log(`💱 Currency override: MZ product (${productCodeStr}) or International → forcing USD`);
+        } else if (!transactionCurrency) {
+            transactionCurrency = 'BRL';
+        }
 
         console.log('💰 Value breakdown:', { 
             comissao: comissao || 'N/A', 
@@ -154,7 +173,10 @@ router.all('/api/postback/monetizze', async (req, res) => {
             valorRecebido: valorRecebido || 'N/A', 
             valorBruto,
             finalValue: valor,
-            currency: transactionCurrency
+            currency: transactionCurrency,
+            isMZProduct,
+            isInternational,
+            productCode: productCodeStr
         });
         
         // Buyer info from comprador object - with multiple fallbacks for different formats

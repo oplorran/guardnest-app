@@ -640,8 +640,27 @@ async function sendMissingCAPIPurchases() {
                         : rawValue;
                     console.log(`💱 CAPI CATCH-UP: PerfectPay value: ${rawValue} -> USD: ${valueUSD} (isBRL: ${isPerfectPayBRL})`);
                 } else {
-                    // Monetizze values are always in BRL
-                    valueUSD = Math.round((rawValue * brlToUsdRate) * 100) / 100;
+                    // Monetizze: Check if this is a MZ product (priced in USD) or regular BRL product
+                    // MZ products: 353034-353038 (EN), 353040-353044 (ES)
+                    const mzProductCodes = ['353034', '353035', '353037', '353038', '353040', '353042', '353043', '353044'];
+                    let isMZProduct = false;
+                    let rawMoeda = '';
+                    
+                    try {
+                        const rawData = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                        if (rawData) {
+                            const produtoCodigo = String(rawData.produto?.codigo || rawData['produto.codigo'] || '');
+                            isMZProduct = mzProductCodes.includes(produtoCodigo);
+                            rawMoeda = (rawData.venda?.moeda || rawData['venda.moeda'] || '').toUpperCase();
+                        }
+                    } catch (e) {}
+                    
+                    // MZ products are always USD, also respect venda.moeda if present
+                    const isUSD = isMZProduct || rawMoeda === 'USD';
+                    valueUSD = isUSD 
+                        ? Math.round(rawValue * 100) / 100 
+                        : Math.round((rawValue * brlToUsdRate) * 100) / 100;
+                    console.log(`💱 CAPI CATCH-UP: Monetizze value: ${rawValue} -> USD: ${valueUSD} (isUSD: ${isUSD}, isMZ: ${isMZProduct}, moeda: ${rawMoeda || 'N/A'})`);
                 }
                 
                 // Skip $0 purchases (invalid/test transactions)
