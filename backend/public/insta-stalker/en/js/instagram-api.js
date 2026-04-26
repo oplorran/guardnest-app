@@ -453,6 +453,26 @@ async function fetchCompleteData(username) {
                 console.log('💾 [SAVE] Followers salvos:', data.lista_perfis_publicos.length);
             }
             
+            // IMPORTANTE: Salvar dados de following (quem o alvo segue)
+            // Esses dados são CRUCIAIS para mostrar perfis do gênero oposto nos stories/DMs
+            if (followingData && followingData.length > 0) {
+                const formattedFollowing = followingData.map(f => {
+                    const profilePic = f.hd_profile_pic_url_info?.url ||
+                                     f.profile_pic_url_hd ||
+                                     f.profile_pic_url || 
+                                     './imagens/perfil-sem-foto.jpeg';
+                    return {
+                        username: f.username || '',
+                        full_name: f.full_name || '',
+                        profile_pic_url: profilePic,
+                        is_verified: f.is_verified || false,
+                        is_private: f.is_private || false
+                    };
+                });
+                localStorage.setItem('instagram_following', JSON.stringify(formattedFollowing));
+                console.log('💾 [SAVE] Following salvos:', formattedFollowing.length);
+            }
+            
             if (data.posts && data.posts.length > 0) {
                 const posts = data.posts.map(item => ({
                     post: item.post || {},

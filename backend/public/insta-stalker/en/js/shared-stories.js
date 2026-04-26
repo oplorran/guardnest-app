@@ -20,6 +20,59 @@ function applyImageProxy(url) {
     return url;
 }
 
+// ============================================
+// GENDER DETECTION FOR STORIES
+// Prioriza perfis do gênero oposto ao alvo
+// ============================================
+
+const MALE_NAMES_STORIES = [
+    'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
+    'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
+    'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
+    'mateo', 'santiago', 'sebastian', 'nicolas', 'lucas', 'martin', 'tomas', 'felipe', 'gonzalo', 'emilio',
+    'john', 'michael', 'william', 'james', 'robert', 'david', 'richard', 'joseph', 'thomas', 'charles',
+    'christopher', 'matthew', 'anthony', 'mark', 'steven', 'paul', 'andrew', 'brian', 'kevin', 'jason'
+];
+
+const FEMALE_NAMES_STORIES = [
+    'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
+    'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
+    'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
+    'valentina', 'camila', 'daniela', 'gabriela', 'mariana', 'alejandra', 'fernanda', 'isabella', 'carolina', 'victoria',
+    'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen',
+    'nancy', 'lisa', 'betty', 'margaret', 'sandra', 'ashley', 'dorothy', 'kimberly', 'emily', 'donna'
+];
+
+function detectGenderFromNameStories(name) {
+    if (!name) return null;
+    const cleanName = name.toLowerCase().trim().split(/[\s._-]/)[0];
+    if (MALE_NAMES_STORIES.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'male';
+    if (FEMALE_NAMES_STORIES.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'female';
+    return null;
+}
+
+function filterAndSortByOppositeGender(users, targetGender) {
+    if (!targetGender || !users || users.length === 0) return users;
+    
+    const oppositeGender = targetGender === 'male' ? 'female' : 'male';
+    console.log(`🎯 [STORIES] Target gender: ${targetGender}, showing opposite: ${oppositeGender}`);
+    
+    const withGender = users.map(user => {
+        const nameToCheck = user.full_name || user.username || '';
+        const detectedGender = detectGenderFromNameStories(nameToCheck);
+        return { ...user, detectedGender };
+    });
+    
+    const opposite = withGender.filter(u => u.detectedGender === oppositeGender);
+    const same = withGender.filter(u => u.detectedGender === targetGender);
+    const unknown = withGender.filter(u => u.detectedGender === null);
+    
+    console.log(`📊 [STORIES] Opposite: ${opposite.length}, Same: ${same.length}, Unknown: ${unknown.length}`);
+    
+    // Priorizar: gênero oposto primeiro, depois desconhecido, depois mesmo gênero
+    return [...opposite, ...unknown, ...same];
+}
+
 // Função para mascarar username (mostra 3 letras + *****)
 function maskUsername(username) {
     if (!username || username.length === 0) {
@@ -52,25 +105,30 @@ function maskUsername(username) {
 
 // Textos para os stories (com blur para direct)
 const storyLabels = [
-    'Conte as novidades',
-    'de olho 👀',
-    'ai gente não aguento mais',
-    'queria fazer tal coisa..',
-    'q tédio',
+    'Cuenta las novedades',
+    'de ojo 👀',
+    'ay gente no aguanto más',
+    'quería hacer tal cosa..',
+    'qué aburrido',
     'pensando...',
-    'alguém??',
-    'Que musica top 🔥'
+    '¿alguien??',
+    'Qué música top 🔥'
 ];
 
 // Função para carregar stories do localStorage
+// PRIORIZA "following" (quem o alvo segue) para criar ciúmes
 function loadStoriesFromCache(username) {
     const cleanUser = (username || '').replace(/^@+/, '').trim();
+    
+    // IMPORTANTE: Priorizar "following" (quem o alvo segue) sobre "followers"
+    // Isso maximiza o efeito de ciúmes - mostrar com quem o alvo interage
     const keysToTry = [
+        'instagram_following',      // PRIORIDADE 1: Quem o alvo segue
         'processed_stories_' + cleanUser,
         'feed_stories_data',
         'direct-stories-data',
-        'followers',
-        'instagram_followers'
+        'instagram_followers',      // PRIORIDADE MENOR: Quem segue o alvo
+        'followers'
     ];
     
     let allUsers = [];
@@ -81,6 +139,7 @@ function loadStoriesFromCache(username) {
                 const parsed = JSON.parse(savedStories);
                 const users = Array.isArray(parsed) ? parsed : (parsed.users || parsed.data || []);
                 if (users.length > 0) {
+                    console.log(`📂 [STORIES] Loading from "${key}": ${users.length} users`);
                     allUsers = users.map(user => {
                         let url = user.profile_pic_url || user.profilePicUrl || user.profile_pic_url_hd || '';
                         return {
@@ -127,7 +186,13 @@ function renderStories(containerId, username, profilePicUrl, options = {}) {
     }
 
     // Carregar stories do localStorage
-    const allUsers = loadStoriesFromCache(username);
+    let allUsers = loadStoriesFromCache(username);
+
+    // Aplicar filtro de gênero - priorizar gênero oposto ao alvo
+    const targetGender = localStorage.getItem('target_gender');
+    if (targetGender) {
+        allUsers = filterAndSortByOppositeGender(allUsers, targetGender);
+    }
 
     // Limpar container
     container.innerHTML = '';
