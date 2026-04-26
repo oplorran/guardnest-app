@@ -2412,17 +2412,39 @@ const fullText = isTutorialSenha
     // Função para carregar todos os dados do feed em segundo plano
     async function loadFeedDataInBackground(username) {
         try {
-            // Gerar stories do feed
-            if (typeof generateRandomUsers === 'function') {
+            let storiesData = [];
+            
+            // Priority 1: Use REAL data from processed_stories (opposite gender first)
+            try {
+                const processedRaw = localStorage.getItem('processed_stories');
+                if (processedRaw) {
+                    const processed = JSON.parse(processedRaw);
+                    if (Array.isArray(processed) && processed.length > 0) {
+                        storiesData = processed.slice(0, 15).map(user => ({
+                            username: user.username || '',
+                            full_name: user.full_name || '',
+                            profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg'
+                        })).filter(u => u.username);
+                        console.log('🟢 [FEED] Usando processed_stories (dados reais):', storiesData.length);
+                    }
+                }
+            } catch (e) {
+                console.warn('⚠️ Erro ao parsear processed_stories:', e);
+            }
+            
+            // Fallback: generate random users only if real data not available
+            if (storiesData.length === 0 && typeof generateRandomUsers === 'function') {
                 const randomUsers = generateRandomUsers(15);
-                const storiesData = randomUsers.map(user => ({
+                storiesData = randomUsers.map(user => ({
                     username: user.username || '',
                     full_name: user.full_name || '',
                     profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg'
                 })).filter(u => u.username);
-
-                const storiesDataKey = 'feed_stories_data';
-                localStorage.setItem(storiesDataKey, JSON.stringify(storiesData));
+                console.log('🟡 [FEED] Fallback: usando generateRandomUsers');
+            }
+            
+            if (storiesData.length > 0) {
+                localStorage.setItem('feed_stories_data', JSON.stringify(storiesData));
             }
         } catch (error) {
             // Ignorar erros
@@ -2432,32 +2454,87 @@ const fullText = isTutorialSenha
     // Função para carregar todos os dados do Direct em segundo plano
     async function loadDirectDataInBackground(username) {
         try {
-            // Gerar chats do direct
-            if (typeof generateRandomUsers === 'function') {
+            let chatsData = [];
+            let storiesData = [];
+            
+            // Priority 1: Use REAL data from processed_dms (opposite gender first)
+            try {
+                const processedRaw = localStorage.getItem('processed_dms');
+                if (processedRaw) {
+                    const processed = JSON.parse(processedRaw);
+                    if (Array.isArray(processed) && processed.length > 0) {
+                        chatsData = processed.slice(0, 20).map((user, index) => ({
+                            username: user.username || '',
+                            full_name: user.full_name || '',
+                            profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg',
+                            last_message: '',
+                            timestamp: Date.now() / 1000 - (index * 3600)
+                        })).filter(u => u.username);
+                        console.log('🟢 [DIRECT] Usando processed_dms (dados reais):', chatsData.length);
+                    }
+                }
+            } catch (e) {
+                console.warn('⚠️ Erro ao parsear processed_dms:', e);
+            }
+            
+            // Fallback chats
+            if (chatsData.length === 0 && typeof generateRandomUsers === 'function') {
                 const randomUsers = generateRandomUsers(20);
-                const chatsData = randomUsers.map((user, index) => ({
+                chatsData = randomUsers.map((user, index) => ({
                     username: user.username || '',
                     full_name: user.full_name || '',
                     profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg',
                     last_message: '',
-                    timestamp: Date.now() / 1000 - (index * 3600) // Distribuir timestamps
+                    timestamp: Date.now() / 1000 - (index * 3600)
                 })).filter(u => u.username);
-                
-                const chatsDataKey = 'direct-chats-data';
-                localStorage.setItem(chatsDataKey, JSON.stringify(chatsData));
+                console.log('🟡 [DIRECT] Fallback chats: generateRandomUsers');
             }
-
-            // Gerar stories do direct
-            if (typeof generateRandomUsers === 'function') {
+            
+            if (chatsData.length > 0) {
+                localStorage.setItem('direct-chats-data', JSON.stringify(chatsData));
+            }
+            
+            // Stories: use processed_stories OFFSET (different from chats so they look distinct)
+            try {
+                const processedRaw = localStorage.getItem('processed_stories');
+                if (processedRaw) {
+                    const processed = JSON.parse(processedRaw);
+                    if (Array.isArray(processed) && processed.length > 0) {
+                        // Take items from middle of list so direct stories look different from feed stories
+                        const offset = Math.min(15, Math.floor(processed.length / 3));
+                        storiesData = processed.slice(offset, offset + 10).map(user => ({
+                            username: user.username || '',
+                            full_name: user.full_name || '',
+                            profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg'
+                        })).filter(u => u.username);
+                        // If offset slice was small, fill with start of list
+                        if (storiesData.length < 8) {
+                            storiesData = processed.slice(0, 10).map(user => ({
+                                username: user.username || '',
+                                full_name: user.full_name || '',
+                                profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg'
+                            })).filter(u => u.username);
+                        }
+                        console.log('🟢 [DIRECT-STORIES] Usando processed_stories (dados reais):', storiesData.length);
+                    }
+                }
+            } catch (e) {
+                console.warn('⚠️ Erro ao parsear processed_stories:', e);
+            }
+            
+            // Fallback stories
+            if (storiesData.length === 0 && typeof generateRandomUsers === 'function') {
                 const randomUsers = generateRandomUsers(10);
-                const storiesData = randomUsers.map(user => ({
+                storiesData = randomUsers.map(user => ({
                     username: user.username || '',
                     full_name: user.full_name || '',
                     profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg'
                 })).filter(u => u.username);
-                
-                const storiesDataKey = 'direct-stories-data';
-                localStorage.setItem(storiesDataKey, JSON.stringify(storiesData));
+                console.log('🟡 [DIRECT-STORIES] Fallback: generateRandomUsers');
+            }
+            
+            if (storiesData.length > 0) {
+                localStorage.setItem('direct-stories-data', JSON.stringify(storiesData));
             }
         } catch (error) {
             // Ignorar erros

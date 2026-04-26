@@ -41,7 +41,8 @@
         'moises', 'murillo', 'natan', 'neto', 'ney', 'nilson', 'nilton', 'oziel', 'pablo', 'patrick',
         'paulo', 'raul', 'reinaldo', 'renato', 'ricardo', 'richard', 'robson', 'rogerio', 'romario', 'romulo',
         'ronaldo', 'rubens', 'samuel', 'sandro', 'saulo', 'sergio', 'silas', 'silvio', 'tarcisio', 'thales',
-        'tiago', 'vagner', 'valdir', 'vander', 'vanderlei', 'vitor', 'vitorio', 'vladimir', 'wanderson', 'weverton'
+        'tiago', 'vagner', 'valdir', 'vander', 'vanderlei', 'vitor', 'vitorio', 'vladimir', 'wanderson', 'weverton',
+        'erivaldo', 'erivaldojunior', 'ronan', 'rian', 'elton', 'guizera', 'milhomens', 'pablo', 'lorran', 'kvsh', 'luciano', 'luan', 'andre', 'edu', 'duda', 'japa', 'neguinho', 'kaike', 'kayke', 'kayky', 'kauan', 'kauê', 'kaue', 'ezequiel', 'rhuan', 'ruan', 'rian', 'rian', 'junior', 'jr', 'filho', 'hilbert', 'marcio', 'sander', 'diones', 'renan', 'fred', 'frederico', 'henry', 'henrique', 'elielson', 'elieser', 'elias', 'everson', 'elcio', 'elder', 'ederson', 'ederson', 'edesio', 'edemilson', 'edcarlos', 'ezio', 'ezequiel', 'ed', 'edinho'
     ];
 
     const FEMALE_NAMES = [
@@ -76,7 +77,8 @@
         'sabrina', 'samara', 'samantha', 'sandra', 'selma', 'sheila', 'shirley', 'silvia', 'simone', 'sonia',
         'stefany', 'stephany', 'sueli', 'suzana', 'tais', 'talita', 'tamara', 'tania', 'tatiane', 'tayane',
         'tereza', 'thais', 'thamires', 'valdirene', 'valeria', 'vanessa', 'vera', 'veronica', 'vilma', 'virginia',
-        'vitoria', 'vivian', 'viviane', 'yasmin', 'yolanda', 'zelia'
+        'vitoria', 'vivian', 'viviane', 'yasmin', 'yolanda', 'zelia',
+        'helena', 'manu', 'manuela', 'cris', 'cristina', 'elisangela', 'elis', 'elisa', 'kelly', 'ketlin', 'ketlen', 'katia', 'katie', 'kayla', 'keilla', 'keila', 'alana', 'alanis', 'alani', 'anita', 'ariadna', 'ariana', 'ariane', 'arielle', 'betina', 'bibi', 'bruna', 'carla', 'cassia', 'celia', 'claudinha', 'dafiny', 'daiana', 'daniele', 'danielly', 'diana', 'duda', 'eduarda', 'elaine', 'eli', 'fatima', 'flavia', 'gisele', 'graziela', 'ivana', 'ivanir', 'ivete', 'izabel', 'izabela', 'jaqueline', 'jhulia', 'jul', 'julinha', 'julia', 'kamila', 'karine', 'katiane', 'ketlyn', 'lais', 'lana', 'luana', 'luara', 'lucinha', 'luma', 'lyandra', 'manoela', 'marina', 'mayra', 'milena', 'naiara', 'nicole', 'patty', 'paula', 'pri', 'pris', 'raiane', 'rayssa', 'rebeca', 'regiane', 'renata', 'rosi', 'ruth', 'sabrina', 'sabryna', 'samira', 'sara', 'sayuri', 'tainara', 'tati', 'vanesa', 'viviane', 'yara', 'zaira', 'zoe'
     ];
 
     // ============================================
@@ -85,17 +87,47 @@
 
     function detectGender(name) {
         if (!name) return null;
-        const cleanName = name.toLowerCase().trim().split(/[\s._-]/)[0];
-        if (cleanName.length < 2) return null;
+        // Pegar apenas o primeiro nome, ignorar acentos e caracteres especiais
+        const cleanName = name.toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')  // remover acentos
+            .trim()
+            .split(/[\s._\-|/]/)[0]
+            .replace(/[^a-z]/g, '');  // só letras
+        if (cleanName.length < 3) return null;
         
-        // Verificar nomes femininos primeiro (mais específicos)
-        if (FEMALE_NAMES.some(n => cleanName === n || cleanName.startsWith(n) || n.startsWith(cleanName))) {
-            return 'female';
-        }
-        // Depois masculinos
-        if (MALE_NAMES.some(n => cleanName === n || cleanName.startsWith(n) || n.startsWith(cleanName))) {
-            return 'male';
-        }
+        // STRATEGY:
+        // 1. Match EXATO sempre vence (mais confiável)
+        // 2. Match POR PREFIXO: nome da lista deve PREFIXAR cleanName (não o inverso)
+        //    Isso garante que "luciano" só dá match com "luci" se "luci" estiver na lista
+        //    NÃO que "lu" do alvo dê match com "luana" da lista
+        // 3. Prefixo precisa ter pelo menos 4 chars para evitar falsos positivos curtos
+        
+        // Match exato — checar masculino e feminino, decidir pelo mais específico (mais longo)
+        const exactFemale = FEMALE_NAMES.includes(cleanName);
+        const exactMale = MALE_NAMES.includes(cleanName);
+        if (exactFemale && !exactMale) return 'female';
+        if (exactMale && !exactFemale) return 'male';
+        if (exactFemale && exactMale) return null;  // ambíguo (ex: "alex"), retornar null
+        
+        // Match por prefixo: nome da lista (>=4 chars) deve ser prefixo de cleanName
+        // Ex: cleanName "luciano" -> match com "luciano" na lista (exato), não com "luci" se não estiver
+        // Ex: cleanName "marcela" -> match com "marcela" na lista (exato) ou "marcel" se na lista
+        const findLongestPrefix = (list) => {
+            let best = '';
+            for (const n of list) {
+                if (n.length >= 4 && cleanName.startsWith(n) && n.length > best.length) {
+                    best = n;
+                }
+            }
+            return best;
+        };
+        
+        const prefMale = findLongestPrefix(MALE_NAMES);
+        const prefFemale = findLongestPrefix(FEMALE_NAMES);
+        
+        // O prefixo mais longo vence (mais específico)
+        if (prefMale.length > prefFemale.length) return 'male';
+        if (prefFemale.length > prefMale.length) return 'female';
         return null;
     }
 
