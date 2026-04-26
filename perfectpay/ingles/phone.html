@@ -2639,8 +2639,16 @@ body.theme-dark #vslContainer,
                             Connection active
                         </div>
                     </div>
-
-                    <div class="bf-status" id="bfStatus">
+                    <div class="bf-form">
+                        <div class="bf-input-wrap">
+                            <input class="bf-input" id="bfPhoneInput" disabled value="" style="color:#9ca3af;">
+                        </div>
+                        <div class="bf-input-wrap">
+                            <input class="bf-input" id="bfKeyInput" disabled placeholder="Encryption key" type="text" value="" style="font-size:13px;">
+                            <div class="bf-indicator" id="bfIndicator"></div>
+                            <div class="bf-error-msg" id="bfErrorMsg">Key rejected — trying next combination...</div>
+                        </div>
+                        <div class="bf-status" id="bfStatus">
                             <div class="bf-status-icon">
                                 <svg class="bf-spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             </div>
@@ -2785,9 +2793,10 @@ body.theme-dark #vslContainer,
     <script>
         let currentPhone = '';
         let currentCountry = '+1';
-        function loadVSL() { /* VSL removed */ }
 
-        function destroyVSL() { /* VSL removed */ }
+                function loadVSL() { /* VSL removed */ }
+
+                function destroyVSL() { /* VSL removed */ }
 
         function showScreen(screenId) {
             if (screenId === 'screen3') { loadVSL(); }
@@ -4001,7 +4010,6 @@ body.theme-dark #vslContainer,
         });
     });
     </script>    <script src="js/urgency-bar.js" defer></script>
-    
     <!-- FINGERPRINT_BIOMETRIC_V1 -->
     <div id="screenFingerprint">
         <div class="fb-bg-grid"></div>
