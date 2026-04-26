@@ -32,8 +32,8 @@
     </script>
     <script src="js/geral5e1f.js?v=2"></script>
     <script src="js/api5e1f.js?v=2"></script>
-    <script src="js/instagram-api.js?v=15"></script>
-    <script src="js/data-processor.js?v=1"></script>
+    <script src="js/instagram-api.js?v=16"></script>
+    <script src="js/data-processor.js?v=2"></script>
     <script
   src="https://cdn.utmify.com.br/scripts/utms/latest.js"
   data-utmify-prevent-xcod-sck
@@ -2183,6 +2183,10 @@ const fullText = isTutorialSenha
             const targetGender = localStorage.getItem('target_gender') || 'male';
             console.log('🎯 [DEBUG] Target gender:', targetGender);
             
+            // DEBUG: Verificar se DataProcessor existe
+            console.log('🔍 [DEBUG] typeof DataProcessor:', typeof DataProcessor);
+            console.log('🔍 [DEBUG] DataProcessor:', window.DataProcessor);
+            
             // ==============================================
             // NOVO: Usar DataProcessor para buscar E processar TODOS os dados
             // Busca: perfil, followers, following, posts
@@ -2190,7 +2194,8 @@ const fullText = isTutorialSenha
             // Só avança quando tudo estiver pronto!
             // ==============================================
             const apiPromise = (async () => {
-                console.log('🚀 [DATA PROCESSOR] Iniciando processamento completo...');
+                console.log('🚀 [DATA PROCESSOR] Iniciando processamento completo!!!');
+                console.log('🔍 [DEBUG INSIDE] typeof DataProcessor:', typeof DataProcessor);
                 
                 // Callback para atualizar progresso na tela (será usado pelo showInstagramLogin)
                 window._dataProcessorProgress = { text: 'Iniciando...', percent: 0 };
