@@ -296,12 +296,11 @@ function getClientIP(req) {
 }
 
 /**
- * Get country from cache - NON-BLOCKING
- * If not in cache, returns null immediately and fetches in background
- * This prevents 100-300ms delay for first-time visitors
- * Spies will be blocked on their SECOND visit (after cache is populated)
+ * Get country from cache - BLOCKING
+ * Ensures Brazilian IPs are ALWAYS blocked, even on first visit
+ * Trade-off: adds 100-300ms delay for first-time visitors
  */
-function getCountryCached(ip) {
+async function getCountryCached(ip) {
     if (!ip) return null;
 
     const cached = geoResultCache.get(ip);
@@ -309,29 +308,10 @@ function getCountryCached(ip) {
         return cached.code;
     }
 
-    // Not in cache - fetch in BACKGROUND (non-blocking)
-    // First visit passes through, second visit will be blocked if needed
-    fetchCountryInBackground(ip);
-    
-    return null; // Return null = don't block this request
-}
-
-/**
- * Fetch country in background and store in cache
- * Called when IP is not in cache - populates cache for future requests
- */
-function fetchCountryInBackground(ip) {
-    // Mark as "pending" to avoid multiple parallel fetches for same IP
-    if (geoResultCache.get(ip)?.pending) return;
-    geoResultCache.set(ip, { code: null, ts: Date.now(), pending: true });
-
-    getCountryFromIP(ip).then(geo => {
+    try {
+        const geo = await getCountryFromIP(ip);
         const code = geo?.country_code?.toUpperCase() || null;
         geoResultCache.set(ip, { code, ts: Date.now() });
-        
-        if (code) {
-            console.log(`🌍 Background geo lookup: ${ip} -> ${code}`);
-        }
 
         // Cleanup old entries periodically
         if (geoResultCache.size > 5000) {
@@ -340,10 +320,11 @@ function fetchCountryInBackground(ip) {
                 if (now - v.ts > GEO_RESULT_TTL) geoResultCache.delete(k);
             }
         }
-    }).catch(() => {
-        // On error, remove pending flag so it can retry later
-        geoResultCache.delete(ip);
-    });
+
+        return code;
+    } catch {
+        return null;
+    }
 }
 
 // ── Funnel paths that should be cloaked ──
