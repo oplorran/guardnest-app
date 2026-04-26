@@ -1764,10 +1764,11 @@
                     }
                 }
             } else {
-                // Perfil público: PRIORIZAR quem o alvo SEGUE (following) para criar ciúmes
+                // Perfil público: USAR DADOS JÁ PROCESSADOS (ordenados por gênero oposto)
                 const possibleFollowersKeys = [
-                    'instagram_following',   // PRIORIDADE 1: Quem o alvo segue (maximiza ciúmes!)
-                    'instagram_followers',   // Prioridade 2: Quem segue o alvo
+                    'processed_stories',     // PRIORIDADE 1: Dados já processados e ordenados!
+                    'instagram_following',   // Prioridade 2: Quem o alvo segue
+                    'instagram_followers',   // Prioridade 3: Quem segue o alvo
                     'followers'
                 ];
 
@@ -2163,16 +2164,28 @@
                 // FILTRO DE GÊNERO - Prioriza gênero oposto ao alvo
                 // ============================================
                 const MALE_NAMES_FEED = [
+                    // Espanhol/Latino
                     'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
                     'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
                     'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
+                    // Português/Brasileiro
+                    'joao', 'lucas', 'matheus', 'pedro', 'guilherme', 'rafael', 'felipe', 'bruno', 'gustavo', 'thiago',
+                    'vinicius', 'leonardo', 'henrique', 'andre', 'rodrigo', 'marcelo', 'caio', 'yago', 'luan', 'higao',
+                    // Inglês
                     'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher'
                 ];
                 const FEMALE_NAMES_FEED = [
+                    // Espanhol/Latino
                     'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
                     'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
                     'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
-                    'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen'
+                    // Português/Brasileiro - MUITO IMPORTANTE!
+                    'priscila', 'elisa', 'debora', 'débora', 'pamela', 'amanda', 'bruna', 'camila', 'fernanda', 'juliana',
+                    'larissa', 'leticia', 'mariana', 'rafaela', 'renata', 'tatiana', 'vanessa', 'vitoria', 'gabriela', 'isabela',
+                    'bianca', 'carolina', 'daniela', 'eduarda', 'giovana', 'heloisa', 'livia', 'luiza', 'milena', 'nathalia',
+                    'aline', 'alessandra', 'fabiana', 'flavia', 'gisele', 'ingrid', 'jaqueline', 'karen', 'luana', 'monique',
+                    // Inglês
+                    'mary', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'ashley', 'emily'
                 ];
                 
                 function detectGenderFeed(name) {

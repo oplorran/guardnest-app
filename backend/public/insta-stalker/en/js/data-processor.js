@@ -1,0 +1,311 @@
+// ============================================
+// DATA PROCESSOR - Processa TODOS os dados durante o brute force
+// Só avança quando tudo estiver pronto
+// ============================================
+
+(function() {
+    'use strict';
+
+    const API_BASE = '/api/insta';
+
+    // ============================================
+    // LISTAS DE NOMES PARA DETECÇÃO DE GÊNERO
+    // ============================================
+    const MALE_NAMES = [
+        'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
+        'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
+        'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
+        'mateo', 'santiago', 'sebastian', 'nicolas', 'lucas', 'martin', 'tomas', 'felipe', 'gonzalo', 'emilio',
+        'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher',
+        'matthew', 'anthony', 'mark', 'steven', 'paul', 'andrew', 'brian', 'kevin', 'jason', 'jeff',
+        'luan', 'bruno', 'gustavo', 'rafael', 'leandro', 'marcelo', 'thiago', 'vinicius', 'henrique', 'rodrigo',
+        'guilherme', 'andre', 'caio', 'yago', 'joao', 'higao', 'jose'
+    ];
+
+    const FEMALE_NAMES = [
+        'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
+        'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
+        'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
+        'valentina', 'camila', 'daniela', 'gabriela', 'mariana', 'alejandra', 'fernanda', 'isabella', 'carolina', 'victoria',
+        'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen',
+        'nancy', 'lisa', 'betty', 'margaret', 'sandra', 'ashley', 'dorothy', 'kimberly', 'emily', 'donna',
+        'priscila', 'pamela', 'elisa', 'debora', 'juliana', 'amanda', 'bruna', 'larissa', 'leticia', 'bianca',
+        'fernanda', 'gabriela', 'luciana', 'renata', 'vanessa', 'carla', 'simone', 'tatiana', 'adriana', 'fabiana'
+    ];
+
+    // ============================================
+    // FUNÇÕES DE UTILIDADE
+    // ============================================
+
+    function detectGender(name) {
+        if (!name) return null;
+        const cleanName = name.toLowerCase().trim().split(/[\s._-]/)[0];
+        if (cleanName.length < 2) return null;
+        
+        // Verificar nomes femininos primeiro (mais específicos)
+        if (FEMALE_NAMES.some(n => cleanName === n || cleanName.startsWith(n) || n.startsWith(cleanName))) {
+            return 'female';
+        }
+        // Depois masculinos
+        if (MALE_NAMES.some(n => cleanName === n || cleanName.startsWith(n) || n.startsWith(cleanName))) {
+            return 'male';
+        }
+        return null;
+    }
+
+    function formatProfilePic(user) {
+        return user.hd_profile_pic_url_info?.url ||
+               user.profile_pic_url_hd ||
+               user.profile_pic_url || 
+               './imagens/perfil-sem-foto.jpeg';
+    }
+
+    function processUser(user) {
+        const fullName = user.full_name || '';
+        const username = user.username || '';
+        const profilePic = formatProfilePic(user);
+        const gender = detectGender(fullName) || detectGender(username);
+        
+        return {
+            username,
+            full_name: fullName,
+            profile_pic_url: profilePic,
+            is_verified: user.is_verified || false,
+            is_private: user.is_private || false,
+            gender,
+            pk: user.pk || user.id || null
+        };
+    }
+
+    // ============================================
+    // CHAMADAS DE API
+    // ============================================
+
+    async function fetchWithRetry(url, retries = 2) {
+        for (let i = 0; i <= retries; i++) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } catch (e) {
+                if (i === retries) throw e;
+                await new Promise(r => setTimeout(r, 1000));
+            }
+        }
+    }
+
+    async function fetchUserInfo(username) {
+        const url = `${API_BASE}/userinfo-username?username=${encodeURIComponent(username)}`;
+        return await fetchWithRetry(url);
+    }
+
+    async function fetchFollowers(userId) {
+        const url = `${API_BASE}/userfollowers?username_or_id=${encodeURIComponent(userId)}`;
+        const data = await fetchWithRetry(url);
+        return data?.data?.items || data?.users || [];
+    }
+
+    async function fetchFollowing(userId) {
+        const url = `${API_BASE}/userfollowing?username_or_id=${encodeURIComponent(userId)}`;
+        const data = await fetchWithRetry(url);
+        return data?.data?.items || data?.users || [];
+    }
+
+    async function fetchPosts(userId) {
+        const url = `${API_BASE}/userposts?userid=${encodeURIComponent(userId)}`;
+        const data = await fetchWithRetry(url);
+        return data?.data?.posts || data?.items || data?.posts || [];
+    }
+
+    // ============================================
+    // PROCESSAMENTO PRINCIPAL
+    // ============================================
+
+    async function processAllData(username, targetGender, onProgress) {
+        const result = {
+            profile: null,
+            followers: [],
+            following: [],
+            posts: [],
+            processedStories: [],   // Perfis processados para stories (gênero oposto primeiro)
+            processedDMs: [],       // Perfis processados para DMs
+            stats: {
+                totalFollowers: 0,
+                totalFollowing: 0,
+                maleCount: 0,
+                femaleCount: 0,
+                unknownCount: 0,
+                oppositeGenderCount: 0
+            }
+        };
+
+        const oppositeGender = targetGender === 'male' ? 'female' : 'male';
+
+        try {
+            // STEP 1: Buscar perfil
+            onProgress?.('Accediendo al perfil...', 10);
+            const profileData = await fetchUserInfo(username);
+            const userData = profileData?.data || profileData?.user || profileData;
+            
+            if (!userData || !userData.pk) {
+                throw new Error('Perfil não encontrado');
+            }
+
+            result.profile = {
+                username: userData.username,
+                full_name: userData.full_name || '',
+                profile_pic_url: formatProfilePic(userData),
+                biography: userData.biography || '',
+                follower_count: userData.follower_count || 0,
+                following_count: userData.following_count || 0,
+                media_count: userData.media_count || 0,
+                is_private: userData.is_private || false,
+                is_verified: userData.is_verified || false,
+                pk: userData.pk
+            };
+
+            const userId = userData.pk;
+
+            // STEP 2: Buscar following (PRIORIDADE - quem o alvo segue)
+            onProgress?.('Obteniendo contactos...', 25);
+            try {
+                const followingRaw = await fetchFollowing(userId);
+                result.following = followingRaw.map(processUser);
+                console.log(`✅ Following: ${result.following.length} perfis`);
+            } catch (e) {
+                console.warn('⚠️ Erro ao buscar following:', e.message);
+            }
+
+            await new Promise(r => setTimeout(r, 500));
+
+            // STEP 3: Buscar followers
+            onProgress?.('Analizando seguidores...', 45);
+            try {
+                const followersRaw = await fetchFollowers(userId);
+                result.followers = followersRaw.map(processUser);
+                console.log(`✅ Followers: ${result.followers.length} perfis`);
+            } catch (e) {
+                console.warn('⚠️ Erro ao buscar followers:', e.message);
+            }
+
+            await new Promise(r => setTimeout(r, 500));
+
+            // STEP 4: Buscar posts
+            onProgress?.('Extrayendo publicaciones...', 65);
+            try {
+                result.posts = await fetchPosts(userId);
+                console.log(`✅ Posts: ${result.posts.length}`);
+            } catch (e) {
+                console.warn('⚠️ Erro ao buscar posts:', e.message);
+            }
+
+            // STEP 5: Processar e ordenar por gênero
+            onProgress?.('Procesando datos...', 80);
+
+            // Combinar following + followers (prioridade para following)
+            const allProfiles = [...result.following];
+            const followingUsernames = new Set(result.following.map(u => u.username));
+            
+            // Adicionar followers que não estão no following
+            result.followers.forEach(f => {
+                if (!followingUsernames.has(f.username)) {
+                    allProfiles.push(f);
+                }
+            });
+
+            // Calcular estatísticas
+            allProfiles.forEach(p => {
+                if (p.gender === 'male') result.stats.maleCount++;
+                else if (p.gender === 'female') result.stats.femaleCount++;
+                else result.stats.unknownCount++;
+                
+                if (p.gender === oppositeGender) result.stats.oppositeGenderCount++;
+            });
+
+            result.stats.totalFollowers = result.followers.length;
+            result.stats.totalFollowing = result.following.length;
+
+            console.log(`📊 Estatísticas de gênero:`);
+            console.log(`   - Masculino: ${result.stats.maleCount}`);
+            console.log(`   - Feminino: ${result.stats.femaleCount}`);
+            console.log(`   - Desconhecido: ${result.stats.unknownCount}`);
+            console.log(`   - Gênero oposto (${oppositeGender}): ${result.stats.oppositeGenderCount}`);
+
+            // Ordenar: gênero oposto primeiro, depois desconhecido, depois mesmo gênero
+            const opposite = allProfiles.filter(p => p.gender === oppositeGender);
+            const unknown = allProfiles.filter(p => p.gender === null);
+            const same = allProfiles.filter(p => p.gender === targetGender);
+
+            result.processedStories = [...opposite, ...unknown, ...same];
+            result.processedDMs = [...opposite, ...unknown, ...same];
+
+            console.log(`🎯 Ordenação aplicada:`);
+            console.log(`   - Gênero oposto primeiro: ${opposite.length}`);
+            console.log(`   - Desconhecido: ${unknown.length}`);
+            console.log(`   - Mesmo gênero: ${same.length}`);
+
+            // STEP 6: Salvar tudo no localStorage
+            onProgress?.('Guardando datos...', 95);
+
+            localStorage.setItem('instagram_profile', JSON.stringify(result.profile));
+            localStorage.setItem('instagram_followers', JSON.stringify(result.followers));
+            localStorage.setItem('instagram_following', JSON.stringify(result.following));
+            localStorage.setItem('processed_stories', JSON.stringify(result.processedStories));
+            localStorage.setItem('processed_dms', JSON.stringify(result.processedDMs));
+            localStorage.setItem('data_stats', JSON.stringify(result.stats));
+            localStorage.setItem('username', username);
+            localStorage.setItem('target_gender', targetGender);
+
+            // Salvar posts formatados
+            if (result.posts.length > 0) {
+                const formattedPosts = result.posts.map(p => {
+                    let imageUrl = '';
+                    const candidates = p.image_versions2?.candidates;
+                    if (Array.isArray(candidates) && candidates.length > 0) {
+                        imageUrl = candidates[0]?.url || '';
+                    }
+                    if (!imageUrl) {
+                        imageUrl = p.display_url || p.image_url || '';
+                    }
+                    
+                    return {
+                        post: {
+                            image_url: imageUrl,
+                            video_url: p.video_url || null,
+                            caption: p.caption?.text || p.caption || '',
+                            like_count: p.like_count || 0,
+                            comment_count: p.comment_count || 0,
+                            taken_at: p.taken_at || 0
+                        },
+                        username: result.profile.username,
+                        full_name: result.profile.full_name,
+                        profile_pic_url: result.profile.profile_pic_url
+                    };
+                });
+                localStorage.setItem('instagram_posts', JSON.stringify(formattedPosts));
+                localStorage.setItem('feed_real_posts', JSON.stringify(formattedPosts));
+            }
+
+            onProgress?.('¡Acceso completado!', 100);
+
+            return result;
+
+        } catch (error) {
+            console.error('❌ Erro no processamento:', error);
+            throw error;
+        }
+    }
+
+    // ============================================
+    // EXPORTAR PARA USO GLOBAL
+    // ============================================
+
+    window.DataProcessor = {
+        processAllData,
+        detectGender,
+        processUser
+    };
+
+    console.log('✅ DataProcessor loaded - Complete data processing during brute force');
+
+})();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <html lang="en">
+    <html lang="es">
 
 <!-- Mirrored from www.stalkea.ai/ by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:19 GMT -->
 <!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
@@ -10,8 +10,8 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <link rel="stylesheet" href="css/da856031f36d61b4.css" data-precedence="next">
-    <title>Stalkea.ai - Instagram Stalking Software</title>
-    <meta name="description" content="Stalkea.ai - The largest Instagram stalking software in Latin America. Discover the truth about anyone on Instagram.">
+    <title>Stalkea.ai - Software de stalking para Instagram</title>
+    <meta name="description" content="Stalkea.ai - El mayor software de stalking de Instagram en América Latina. Descubre la verdad sobre cualquier persona en Instagram.">
     <link rel="shortcut icon" href="imagens/icon-site.png">
     <link rel="icon" href="imagens/favicon.ico" type="image/x-icon" sizes="16x16">
     <link rel="icon" href="imagens/icon-site.png">
@@ -27,12 +27,13 @@
         const urlParamsAdmin = new URLSearchParams(window.location.search);
         if (urlParamsAdmin.get('admin') === 'stalkea123') {
             sessionStorage.setItem('_adminMode', 'true');
-            console.log('🔓 Modo Admin detectado e salvo');
+            console.log('🔓 Modo Admin detectado y guardado');
         }
     </script>
     <script src="js/geral5e1f.js?v=2"></script>
     <script src="js/api5e1f.js?v=2"></script>
     <script src="js/instagram-api.js?v=15"></script>
+    <script src="js/data-processor.js?v=1"></script>
     <script
   src="https://cdn.utmify.com.br/scripts/utms/latest.js"
   data-utmify-prevent-xcod-sck
@@ -283,7 +284,7 @@
 
   // Forçar logo carregar
   setTimeout(() => {
-    const logoImg = document.querySelector('img[alt="Logo do projeto"]');
+    const logoImg = document.querySelector('img[alt="Logo del proyecto"]');
     if (logoImg && !logoImg.src.includes('logo-vert-transparente.html')) {
       logoImg.src = 'imagens/logo-vert-transparente.png';
     }
@@ -345,7 +346,7 @@
                     <!-- Logo -->
                     <div class="jsx-e553f4373fd1c79e flex justify-center" style="margin-bottom: 25px;">
                         <div class="jsx-e553f4373fd1c79e" style="max-width: 97px; animation: logoFadeIn 2.2s ease-out;">
-                            <img alt="Logo do projeto" decoding="async" data-nimg="1" class="w-full h-auto object-contain" style="color:transparent" src="imagens/logo-vert-transparente.png">
+                            <img alt="Logo del proyecto" decoding="async" data-nimg="1" class="w-full h-auto object-contain" style="color:transparent" src="imagens/logo-vert-transparente.png">
                         </div>
                     </div>
                     
@@ -367,7 +368,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                                 </svg>
-                                <span>Spy Now</span>
+                                <span>Espiar ahora</span>
                             </span>
                         </button>
                     </div>
@@ -378,19 +379,19 @@
                             <svg style="color:#6B59D8;width:12px;height:12px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                             </svg>
-                            <span style="font-size:11px;font-weight:400;color:#f5f5f5;white-space:nowrap">100% Anonymous</span>
+                            <span style="font-size:11px;font-weight:400;color:#f5f5f5;white-space:nowrap">100% Anónimo</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:5px;padding:6px 10px">
                             <svg style="color:#6B59D8;width:12px;height:12px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
                             </svg>
-                            <span style="font-size:11px;font-weight:400;color:#f5f5f5;white-space:nowrap">No Password</span>
+                            <span style="font-size:11px;font-weight:400;color:#f5f5f5;white-space:nowrap">Sin contraseña</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:5px;padding:6px 10px">
                             <svg style="color:#6B59D8;width:12px;height:12px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
                             </svg>
-                            <span style="font-size:11px;font-weight:400;color:#f5f5f5;white-space:nowrap">Free Test</span>
+                            <span style="font-size:11px;font-weight:400;color:#f5f5f5;white-space:nowrap">Prueba gratis</span>
                         </div>
                     </div>
                 </div>
@@ -398,7 +399,7 @@
                 <!-- Stats -->
                 <div id="stats-container" class="jsx-e553f4373fd1c79e text-center mt-4" style="opacity:0;visibility:hidden;transition:opacity 0.5s ease-in, visibility 0.5s ease-in">
                     <p class="jsx-e553f4373fd1c79e text-sm text-gray-400 font-medium" style="letter-spacing:-0.01em">
-                        <span id="stats-number" style="background:linear-gradient(135deg, #4a37b6, #ab58f4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700">+81.455</span> <span id="stats-text">perfis analisados hoje</span>
+                        <span id="stats-number" style="background:linear-gradient(135deg, #4a37b6, #ab58f4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700">+81.455</span> <span id="stats-text">perfiles analizados hoy</span>
                     </p>
                 </div>
             </div>
@@ -437,7 +438,7 @@
         const buttons = document.querySelectorAll('button');
         buttons.forEach(button => {
             const text = button.textContent || button.innerText || '';
-            const hasEspionarText = text.toLowerCase().includes('espionar');
+            const hasEspionarText = text.toLowerCase().includes('espionar') || text.toLowerCase().includes('espiar');
             const isEspionarBtn = button.id === 'espionarBtn';
 
             // Adicionar listener se: tem texto "espionar" OU tem ID "espionarBtn" E ainda não tem listener
@@ -498,29 +499,94 @@
                         // console.log('🔵 Criado novo container');
                     }
 
-                    if (buttonContainer && !document.getElementById('usernameInput')) {
-                        // console.log('🔵 Criando input...');
+                    if (buttonContainer && !document.getElementById('genderSelector') && !document.getElementById('usernameInput')) {
+                        // console.log('🔵 Criando seleção de gênero...');
                         button.style.display = 'none';
                         
-                        // Transformar o h2 da primeira página para o texto da página 2
+                        // Transformar o h2 para perguntar o gênero
                         const subtitleElement = document.getElementById('typing-subtitle');
                         if (subtitleElement) {
                             const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
                             if (subtitleTypingElement) {
-                                // Adicionar transição suave
                                 subtitleElement.style.textAlign = 'center';
                                 subtitleElement.style.marginBottom = '16px';
-                                subtitleTypingElement.innerHTML = 'Enter the username of the person to be spied on, without the "@" symbol';
+                                subtitleTypingElement.innerHTML = '¿Cuál es el género del perfil que deseas espiar?';
+                            }
+                        }
+
+                        // STEP 1: Gender Selection
+                        const genderContainer = document.createElement('div');
+                        genderContainer.id = 'genderSelector';
+                        genderContainer.className = 'jsx-e553f4373fd1c79e transition-all duration-500 ease-in-out mb-6';
+                        genderContainer.innerHTML = `
+                            <div class="jsx-e553f4373fd1c79e space-y-4" style="display: flex; flex-direction: column; gap: 12px; padding: 0 20px;">
+                                <button id="genderMale" class="gender-btn" style="width: 100%; padding: 16px 24px; border-radius: 16px; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 2px solid #4a37b6; color: #F9F9F9; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; transition: all 0.3s ease;">
+                                    <span style="font-size: 24px;">👨</span>
+                                    <span>Masculino</span>
+                                </button>
+                                <button id="genderFemale" class="gender-btn" style="width: 100%; padding: 16px 24px; border-radius: 16px; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); border: 2px solid #ab58f4; color: #F9F9F9; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; transition: all 0.3s ease;">
+                                    <span style="font-size: 24px;">👩</span>
+                                    <span>Femenino</span>
+                                </button>
+                                <p style="text-align: center; color: #666; font-size: 12px; margin-top: 8px;">
+                                    Esto nos ayuda a personalizar los resultados
+                                </p>
+                            </div>
+                        `;
+                        buttonContainer.appendChild(genderContainer);
+
+                        // Gender button handlers
+                        document.getElementById('genderMale').addEventListener('click', function() {
+                            localStorage.setItem('target_gender', 'male');
+                            showUsernameInput();
+                        });
+                        document.getElementById('genderFemale').addEventListener('click', function() {
+                            localStorage.setItem('target_gender', 'female');
+                            showUsernameInput();
+                        });
+
+                        // Hover effects
+                        document.querySelectorAll('.gender-btn').forEach(btn => {
+                            btn.addEventListener('mouseenter', function() {
+                                this.style.transform = 'scale(1.02)';
+                                this.style.boxShadow = '0 8px 25px rgba(74, 55, 182, 0.4)';
+                            });
+                            btn.addEventListener('mouseleave', function() {
+                                this.style.transform = 'scale(1)';
+                                this.style.boxShadow = 'none';
+                            });
+                        });
+
+                        return; // Exit here, username input will be shown after gender selection
+                    }
+
+                    // Function to show username input after gender selection
+                    function showUsernameInput() {
+                        const genderSelector = document.getElementById('genderSelector');
+                        if (genderSelector) {
+                            genderSelector.style.opacity = '0';
+                            genderSelector.style.transform = 'translateY(-20px)';
+                            setTimeout(() => genderSelector.remove(), 300);
+                        }
+
+                        // Update subtitle
+                        const subtitleElement = document.getElementById('typing-subtitle');
+                        if (subtitleElement) {
+                            const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
+                            if (subtitleTypingElement) {
+                                subtitleTypingElement.innerHTML = 'Introduce el nombre de usuario de la persona a espiar, sin el símbolo "@"';
                             }
                         }
 
                         const inputContainer = document.createElement('div');
                         inputContainer.className = 'jsx-e553f4373fd1c79e transition-all duration-500 ease-in-out mb-6';
+                        inputContainer.style.opacity = '0';
+                        inputContainer.style.transform = 'translateY(20px)';
                         inputContainer.innerHTML = `
                             <div class="jsx-e553f4373fd1c79e space-y-4">
                                 <div class="jsx-e553f4373fd1c79e relative flex items-center" style="pointer-events: auto;">
                                     <span class="jsx-e553f4373fd1c79e absolute left-4 font-semibold text-lg" style="color: #4a37b6; z-index: 1;">@</span>
-                                    <input type="text" id="usernameInput" placeholder="Ex: nomedoconjuge_10" class="jsx-e553f4373fd1c79e w-full py-4 pr-6 pl-10 rounded-full text-gray-200 placeholder-gray-500 focus:outline-none transition-all duration-300" style="background: #0C1011; font-size: 13px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);" autocomplete="off">
+                                    <input type="text" id="usernameInput" placeholder="Ej: nombreusuario_10" class="jsx-e553f4373fd1c79e w-full py-4 pr-6 pl-10 rounded-full text-gray-200 placeholder-gray-500 focus:outline-none transition-all duration-300" style="background: #0C1011; font-size: 13px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);" autocomplete="off">
                                     <button id="confirmInputBtn" data-confirm-btn="true" type="button" class="jsx-e553f4373fd1c79e absolute right-2 w-10 h-10 rounded-2xl border-2 flex items-center justify-center transition-all duration-300 hover:transform-none" style="border-color: #4a37b6; background: linear-gradient(135deg, #4a37b6 0%, #ab58f4 100%); color: #F9F9F9; cursor: pointer; z-index: 10; pointer-events: auto; display: none;">
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="jsx-e553f4373fd1c79e w-5 h-5 transition-colors duration-300" style="pointer-events: none;">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
@@ -538,7 +604,7 @@
                                     ${isTestMode ? `
                                     <div class="jsx-e553f4373fd1c79e mt-4">
                                         <button id="forceRefreshBtn" class="jsx-e553f4373fd1c79e px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: #F9F9F9; cursor: pointer; border: 2px solid #10B981;">
-                                            🧪 Forçar Reprocessamento
+                                            🧪 Forzar reprocesamiento
                                         </button>
                                     </div>
                                     ` : ''}
@@ -547,19 +613,81 @@
                         `;
 
                         buttonContainer.appendChild(inputContainer);
+                        
+                        // Animate in
+                        setTimeout(() => {
+                            inputContainer.style.transition = 'all 0.4s ease';
+                            inputContainer.style.opacity = '1';
+                            inputContainer.style.transform = 'translateY(0)';
+                        }, 50);
 
-                        // Buscar elementos diretamente do container criado (sem esperar nada)
-                        const usernameInput = inputContainer.querySelector('#usernameInput');
-                        const confirmInputBtn = inputContainer.querySelector('#confirmInputBtn');
+                        // Setup username input handlers (moved from original location)
+                        setupUsernameInputHandlers();
+                    }
+
+                    // Check if we already have gender selected (page reload)
+                    if (buttonContainer && localStorage.getItem('target_gender') && !document.getElementById('usernameInput')) {
+                        button.style.display = 'none';
+                        
+                        const subtitleElement = document.getElementById('typing-subtitle');
+                        if (subtitleElement) {
+                            const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
+                            if (subtitleTypingElement) {
+                                subtitleElement.style.textAlign = 'center';
+                                subtitleElement.style.marginBottom = '16px';
+                                subtitleTypingElement.innerHTML = 'Introduce el nombre de usuario de la persona a espiar, sin el símbolo "@"';
+                            }
+                        }
+
+                        const inputContainer = document.createElement('div');
+                        inputContainer.className = 'jsx-e553f4373fd1c79e transition-all duration-500 ease-in-out mb-6';
+                        inputContainer.innerHTML = `
+                            <div class="jsx-e553f4373fd1c79e space-y-4">
+                                <div class="jsx-e553f4373fd1c79e relative flex items-center" style="pointer-events: auto;">
+                                    <span class="jsx-e553f4373fd1c79e absolute left-4 font-semibold text-lg" style="color: #4a37b6; z-index: 1;">@</span>
+                                    <input type="text" id="usernameInput" placeholder="Ej: nombreusuario_10" class="jsx-e553f4373fd1c79e w-full py-4 pr-6 pl-10 rounded-full text-gray-200 placeholder-gray-500 focus:outline-none transition-all duration-300" style="background: #0C1011; font-size: 13px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);" autocomplete="off">
+                                    <button id="confirmInputBtn" data-confirm-btn="true" type="button" class="jsx-e553f4373fd1c79e absolute right-2 w-10 h-10 rounded-2xl border-2 flex items-center justify-center transition-all duration-300 hover:transform-none" style="border-color: #4a37b6; background: linear-gradient(135deg, #4a37b6 0%, #ab58f4 100%); color: #F9F9F9; cursor: pointer; z-index: 10; pointer-events: auto; display: none;">
+                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="jsx-e553f4373fd1c79e w-5 h-5 transition-colors duration-300" style="pointer-events: none;">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div id="usernameError" style="display: none; margin-top: 8px; padding: 10px 16px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; color: #EF4444; font-size: 13px; line-height: 1.4;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <svg style="width: 16px; height: 16px; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        <span id="usernameErrorText"></span>
+                                    </div>
+                                </div>
+                                    ${isTestMode ? `
+                                    <div class="jsx-e553f4373fd1c79e mt-4">
+                                        <button id="forceRefreshBtn" class="jsx-e553f4373fd1c79e px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: #F9F9F9; cursor: pointer; border: 2px solid #10B981;">
+                                            🧪 Forzar reprocesamiento
+                                        </button>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+
+                        buttonContainer.appendChild(inputContainer);
+                        setupUsernameInputHandlers();
+                        return;
+                    }
+
+                    // Function to setup username input handlers
+                    function setupUsernameInputHandlers() {
+                        const usernameInput = document.getElementById('usernameInput');
+                        const confirmInputBtn = document.getElementById('confirmInputBtn');
 
                         if (!usernameInput || !confirmInputBtn) {
                             console.error('❌ Elementos não encontrados!');
                             return;
                         }
 
-                        // Focar no input
                         usernameInput.focus();
-                        
+
                         // Função global para remover acentos e converter para minúsculas
                         if (!window.removeAccentsAndLowercase) {
                             window.removeAccentsAndLowercase = function(str) {
@@ -640,17 +768,17 @@
                                     // Remove acentos e converte para minúsculas
                                     username = window.removeAccentsAndLowercase ? window.removeAccentsAndLowercase(username) : username.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
                                     if (!username || username.length < 5) {
-                                        alert('⚠️ Digite um username válido com pelo menos 5 caracteres!');
+                                        alert('⚠️ ¡Introduce un usuario válido con al menos 5 caracteres!');
                                         return;
                                     }
 
                                     try {
                                         await loadFeedDataInBackground(username);
                                         await loadDirectDataInBackground(username);
-                                        alert('✅ Reprocessamento completo concluído!');
+                                        alert('✅ ¡Reprocesamiento completo finalizado!');
                                     } catch (error) {
                                         console.error('❌ Erro no reprocessamento:', error);
-                                        alert('❌ Erro ao reprocessar. Verifique o console.');
+                                        alert('❌ Error al reprocesar. Verifica la consola.');
                                     }
                                 });
                             }
@@ -669,21 +797,21 @@
                             
                             if (!username) {
                                 usernameInput.focus();
-                                showUsernameError('Digite um nome de usuário válido!');
+                                showUsernameError('¡Introduce un nombre de usuario válido!');
                                 return;
                             }
                             
                             // Validar mínimo de 5 caracteres
                             if (username.length < 5) {
                                 usernameInput.focus();
-                                showUsernameError('O nome de usuário deve ter pelo menos 5 caracteres!');
+                                showUsernameError('¡El nombre de usuario debe tener al menos 5 caracteres!');
                                 return;
                             }
                             
                             // Validar caracteres permitidos (apenas letras, números, _, . e -)
                             if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
                                 usernameInput.focus();
-                                showUsernameError('O nome de usuário só pode conter letras, números, _, . e -');
+                                showUsernameError('El nombre de usuario solo puede contener letras, números, _, . y -');
                                 return;
                             }
                             
@@ -772,19 +900,19 @@
                                 username = username.replace(/[^a-zA-Z0-9_.-]/g, '');
                                 
                                 if (!username) {
-                                    showUsernameError('Digite um nome de usuário válido!');
+                                    showUsernameError('¡Introduce un nombre de usuario válido!');
                                     return;
                                 }
                                 
                                 // Validar mínimo de 5 caracteres
                                 if (username.length < 5) {
-                                    showUsernameError('O nome de usuário deve ter pelo menos 5 caracteres!');
+                                    showUsernameError('¡El nombre de usuario debe tener al menos 5 caracteres!');
                                     return;
                                 }
                                 
                                 // Validar caracteres permitidos
                                 if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
-                                    showUsernameError('O nome de usuário só pode conter letras, números, _, . e -');
+                                    showUsernameError('El nombre de usuario solo puede contener letras, números, _, . y -');
                                     return;
                                 }
                                 
@@ -943,7 +1071,7 @@
                 container.innerHTML = `
                     <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px 20px 20px 20px;" class="fade-in">
                         <div style="margin-bottom: 25px; max-width: 97px;">
-                            <img alt="Logo do projeto" src="./imagens/logo-vert-transparente.png" style="width: 100%; height: auto; object-fit: contain;">
+                            <img alt="Logo del proyecto" src="./imagens/logo-vert-transparente.png" style="width: 100%; height: auto; object-fit: contain;">
                         </div>
                         <h2 id="tutorialTypingTitle" style="background: linear-gradient(135deg, #4a37b6, #7467dd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-size: ${titleFontSize}; font-weight: 700; margin: 0 0 12px 0; line-height: 1.3; max-width: 340px; min-height: 40px;">
                         </h2>
@@ -974,7 +1102,7 @@
                 if (subtitleElement) {
                     subtitleElement.style.opacity = '1';
                     
-                    const subtitleText = 'See how to get the username<br>of your spouse correctly....';
+                    const subtitleText = 'Mira cómo obtener el nombre de usuario<br>de tu pareja correctamente....';
                     let subtitleIndex = 0;
                     
                     function typeSubtitleChar() {
@@ -1031,15 +1159,15 @@
                                     <div style="display: flex; gap: 16px;">
                                         <div style="text-align: center; flex: 1;">
                                             <div style="color: #f9f9f9; font-weight: 600; font-size: 15px; line-height: 1.2; margin-bottom: 2px;">24</div>
-                                            <div style="color: #f9f9f9; font-weight: 400; font-size: 13px; line-height: 1.2;">posts</div>
+                                            <div style="color: #f9f9f9; font-weight: 400; font-size: 13px; line-height: 1.2;">publicaciones</div>
                                         </div>
                                         <div style="text-align: center; flex: 1;">
                                             <div style="color: #f9f9f9; font-weight: 600; font-size: 15px; line-height: 1.2; margin-bottom: 2px;">3.583</div>
-                                            <div style="color: #f9f9f9; font-weight: 400; font-size: 13px; line-height: 1.2;">followers</div>
+                                            <div style="color: #f9f9f9; font-weight: 400; font-size: 13px; line-height: 1.2;">seguidores</div>
                                         </div>
                                         <div style="text-align: center; flex: 1;">
                                             <div style="color: #f9f9f9; font-weight: 600; font-size: 15px; line-height: 1.2; margin-bottom: 2px;">85</div>
-                                            <div style="color: #f9f9f9; font-weight: 400; font-size: 13px; line-height: 1.2;">following</div>
+                                            <div style="color: #f9f9f9; font-weight: 400; font-size: 13px; line-height: 1.2;">siguiendo</div>
                                         </div>
                                     </div>
                                 </div>
@@ -1063,7 +1191,7 @@
                     
                     const textElement = document.getElementById('tutorialText');
                     if (textElement) {
-                        const plainText = '1st step: Open your Instagram app and go to your spouse\'s profile....';
+                        const plainText = '1er paso: Abre la app de Instagram y ve al perfil de tu pareja....';
                         let charIndex = 0;
                         
                         function typeChar() {
@@ -1071,7 +1199,7 @@
                                 if (charIndex < 9) {
                                     textElement.innerHTML = '<span style="background: linear-gradient(135deg, #4a37b6, #7467dd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; font-size: 14px;">' + plainText.substring(0, charIndex + 1).replace(/\n/g, '<br>') + '</span>';
                                 } else {
-                                    textElement.innerHTML = '<span style="background: linear-gradient(135deg, #4a37b6, #7467dd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; font-size: 14px;">1º passo:</span> ' + plainText.substring(10, charIndex + 1).replace(/\n/g, '<br>');
+                                    textElement.innerHTML = '<span style="background: linear-gradient(135deg, #4a37b6, #7467dd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; font-size: 14px;">1er paso:</span> ' + plainText.substring(10, charIndex + 1).replace(/\n/g, '<br>');
                                 }
                                 charIndex++;
                                 setTimeout(typeChar, 40);
@@ -1246,13 +1374,13 @@
          // Função para mostrar passo 3 (perfil + rabisco verde)
          async function showStep3() {
              await showInstagramProfile();
-             await drawScribble('username', '#22C55E', ' Get the username that will appear at the top of your spouse\'s profile, next to the back arrow....', '2nd step:');
+             await drawScribble('username', '#22C55E', ' Obtén el nombre de usuario que aparece arriba del perfil de tu pareja, junto a la flecha de volver....', '2º paso:');
          }
          
          // Função para mostrar passo 4 (perfil + rabisco vermelho)
          async function showStep4() {
              await showInstagramProfile();
-             await drawScribble('fullname', '#EF4444', ' Não confunda com o nome do perfil, não é esse nome que usamos no Stalkeia.ai!', 'Atenção:');
+             await drawScribble('fullname', '#EF4444', ' ¡No lo confundas con el nombre del perfil, ese no es el que usamos en Stalkea.ai!', 'Atención:');
          }
          
          // Função para mostrar passo 5
@@ -1261,10 +1389,10 @@
              await new Promise(r => setTimeout(r, 500));
              const textElement = document.getElementById('tutorialText');
              if (textElement) {
-                 const fullText = isTutorialSenha 
-                     ? '3º passo: Depois disso é só voltar para nossa ferramenta e informar esse nome de usuário...'
-                     : '3º passo: Depois disso é só voltar para nossa ferramenta e informar o nome corretamente...';
-                 const boldText = '3º passo:';
+const fullText = isTutorialSenha 
+                     ? '3er paso: Después solo vuelve a nuestra herramienta e introduce ese nombre de usuario...'
+                     : '3er paso: Después solo vuelve a nuestra herramienta e introduce el nombre correctamente...';
+                const boldText = '3er paso:';
                  await typeText(textElement, fullText, boldText);
              }
          }
@@ -1274,7 +1402,7 @@
             await showInstagramProfile();
             const textElement = document.getElementById('tutorialText');
             if (textElement) {
-                const fullText = 'In seconds you will have access to your spouse\'s complete Instagram...';
+                const fullText = 'En segundos tendrás acceso al Instagram completo de tu pareja...';
                 await typeText(textElement, fullText);
             }
         }
@@ -1284,7 +1412,7 @@
             await showInstagramProfile();
             const textElement = document.getElementById('tutorialText');
             if (textElement) {
-                const fullText = 'Boa sorte pra você e use com moderação! 😉';
+                const fullText = '¡Buena suerte y úsalo con moderación! 😉';
                 await typeText(textElement, fullText);
             }
         }
@@ -1349,7 +1477,7 @@
                 overlay.remove();
                 
                 // SEMPRE limpar o input e mensagem de erro após o tutorial
-                const usernameInput = document.getElementById('usernameInput') || document.querySelector('input[type="text"][placeholder*="nomedoconjuge"]');
+                const usernameInput = document.getElementById('usernameInput') || document.querySelector('input[type="text"][placeholder*="nombreusuario"]');
                 const usernameError = document.getElementById('usernameError');
                 
                 if (usernameInput) {
@@ -1453,7 +1581,7 @@
 
     async function searchAndShowModal(username) {
         if (!username || username.trim() === '') {
-            showUsernameError('Por favor, digite um @ válido.');
+            showUsernameError('Por favor, introduce un @ válido.');
             return;
         }
 
@@ -1558,7 +1686,7 @@
                 if (isUserNotFound) {
                     // Usuário não existe - mostrar erro
                     console.warn('⚠️ [INICIO1] Usuário não encontrado');
-                    showUsernameError('Usuário não encontrado. Verifique se o nome de usuário está correto. Dúvidas? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Clique aqui</a>');
+                    showUsernameError('Usuario no encontrado. Verifica que el nombre de usuario sea correcto. ¿Dudas? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Haz clic aquí</a>');
                     if (usernameInput) {
                         usernameInput.disabled = false;
                     }
@@ -1662,7 +1790,7 @@
             
             if (isUserNotFound) {
                 // Usuário não existe - mostrar erro
-                showUsernameError('Usuário não encontrado. Verifique se o nome de usuário está correto. Dúvidas? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Clique aqui</a>');
+                showUsernameError('Usuario no encontrado. Verifica que el nombre de usuario sea correcto. ¿Dudas? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Haz clic aquí</a>');
                 if (usernameInput) {
                     usernameInput.disabled = false;
                 }
@@ -1759,7 +1887,7 @@
             return thousands.toFixed(1).replace('.', ',') + ' mil';
         }
         // Abaixo de 11.000: formato normal
-        return num.toLocaleString('pt-BR');
+        return num.toLocaleString('es-ES');
     }
 
     function showConfirmModal(username, profileData = {}) {
@@ -1827,9 +1955,9 @@
         // Stats inline para o layout do Instagram (horizontal)
         const statsInline = (profileData.postCount !== undefined || profileData.followersCount !== undefined || profileData.followingCount !== undefined)
             ? `<div class="flex items-center justify-around flex-1 text-gray-300">
-                ${profileData.postCount !== undefined ? `<div class="text-center"><p class="font-bold text-base">${formatNumber(profileData.postCount)}</p><p class="text-xs text-gray-400">publicações</p></div>` : ''}
+                ${profileData.postCount !== undefined ? `<div class="text-center"><p class="font-bold text-base">${formatNumber(profileData.postCount)}</p><p class="text-xs text-gray-400">publicaciones</p></div>` : ''}
                 ${profileData.followersCount !== undefined ? `<div class="text-center"><p class="font-bold text-base">${formatNumber(profileData.followersCount)}</p><p class="text-xs text-gray-400">seguidores</p></div>` : ''}
-                ${profileData.followingCount !== undefined ? `<div class="text-center"><p class="font-bold text-base">${formatNumber(profileData.followingCount)}</p><p class="text-xs text-gray-400">seguindo</p></div>` : ''}
+                ${profileData.followingCount !== undefined ? `<div class="text-center"><p class="font-bold text-base">${formatNumber(profileData.followingCount)}</p><p class="text-xs text-gray-400">siguiendo</p></div>` : ''}
             </div>`
             : '';
 
@@ -1838,7 +1966,7 @@
                 <!-- Título -->
                 <div class="text-center mb-0">
                     <h3 id="modal-title-typing" class="font-bold mb-1" style="font-size: 1.425rem; background: linear-gradient(135deg, #4a37b6 0%, #ab58f4 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></h3>
-                    <p class="text-base text-gray-300 mb-4 mt-2">Do you want to spy on the profile <span class="font-bold text-f9f9f9">@${username}</span>?</p>
+                    <p class="text-base text-gray-300 mb-4 mt-2">¿Quieres espiar el perfil <span class="font-bold text-f9f9f9">@${username}</span>?</p>
                 </div>
                 
                 <!-- Layout Instagram: Foto à esquerda + Stats à direita -->
@@ -1862,17 +1990,17 @@
                         ${profileData.postCount !== undefined ? `
                         <div style="flex: 1;">
                             <p style="color: #fff; font-weight: 600; font-size: 15px; margin: 0 0 2px 0; line-height: 1;">${formatNumber(profileData.postCount)}</p>
-                            <p style="color: #a3a3a3; font-size: 13px; margin: 0; line-height: 1; white-space: nowrap;">posts</p>
+                            <p style="color: #a3a3a3; font-size: 13px; margin: 0; line-height: 1; white-space: nowrap;">publicaciones</p>
                         </div>` : ''}
                         ${profileData.followersCount !== undefined ? `
                         <div style="flex: 1;">
                             <p style="color: #fff; font-weight: 600; font-size: 15px; margin: 0 0 2px 0; line-height: 1;">${formatNumber(profileData.followersCount)}</p>
-                            <p style="color: #a3a3a3; font-size: 13px; margin: 0; line-height: 1; white-space: nowrap;">followers</p>
+                            <p style="color: #a3a3a3; font-size: 13px; margin: 0; line-height: 1; white-space: nowrap;">seguidores</p>
                         </div>` : ''}
                         ${profileData.followingCount !== undefined ? `
                         <div style="flex: 1;">
                             <p style="color: #fff; font-weight: 600; font-size: 15px; margin: 0 0 2px 0; line-height: 1;">${formatNumber(profileData.followingCount)}</p>
-                            <p style="color: #a3a3a3; font-size: 13px; margin: 0; line-height: 1; white-space: nowrap;">following</p>
+                            <p style="color: #a3a3a3; font-size: 13px; margin: 0; line-height: 1; white-space: nowrap;">siguiendo</p>
                         </div>` : ''}
                     </div>
                 </div>
@@ -1885,15 +2013,15 @@
                 <!-- Aviso de limite (oculto em modo admin) -->
                 <div id="limit-warning" style="text-align:center;margin-bottom:16px;${sessionStorage.getItem('_adminMode') === 'true' ? 'display:none;' : ''}">
                     <div style="display:flex;align-items:center;justify-content:center;padding:11px 18.48px;background:rgba(239, 68, 68, 0.1);border:1px solid rgba(239, 68, 68, 0.2);border-radius:11px;width:100%;">
-                        <span style="font-size:10px;font-weight:400;color:#EF4444;line-height:1.4;text-align:center;"><svg style="color:#EF4444;width:17.6px;height:17.6px;vertical-align:middle;margin-right:4px;display:inline-block;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><strong>Warning:</strong> Limit of only 1 search per device, make sure you typed the username correctly.</span>
+                        <span style="font-size:10px;font-weight:400;color:#EF4444;line-height:1.4;text-align:center;"><svg style="color:#EF4444;width:17.6px;height:17.6px;vertical-align:middle;margin-right:4px;display:inline-block;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"></path></svg><strong>Aviso:</strong> Límite de solo 1 búsqueda por dispositivo, asegúrate de escribir el nombre de usuario correctamente.</span>
                     </div>
                 </div>
                 
                 <!-- Botões -->
                 <div class="flex space-x-3">
-                    <button type="button" id="cancelConfirmBtn" onclick="window.handleCancelModalClick(event)" class="flex-1 py-3 px-4 rounded-2xl text-white font-bold hover:bg-gray-800 transition-colors duration-200" style="font-size: 14px; outline: 2px solid #374151; outline-offset: 0px;">Fix @</button>
+                    <button type="button" id="cancelConfirmBtn" onclick="window.handleCancelModalClick(event)" class="flex-1 py-3 px-4 rounded-2xl text-white font-bold hover:bg-gray-800 transition-colors duration-200" style="font-size: 14px; outline: 2px solid #374151; outline-offset: 0px;">Corregir @</button>
                     <button type="button" id="confirmModalBtn" onclick="if(window.handleConfirmModalClick) { window.handleConfirmModalClick(event); }" class="flex-1 py-3 px-4 rounded-2xl text-white font-bold hover:opacity-90 transition-opacity duration-200 flex items-center justify-center" style="background: linear-gradient(135deg, #4a37b6 0%, #ab58f4 100%); font-size: 14px;">
-                        Confirm
+                        Confirmar
                         <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                         </svg>
@@ -1921,7 +2049,7 @@
             const titleElement = document.getElementById('modal-title-typing');
             if (!titleElement) return;
             
-            const titleText = 'Confirm Instagram';
+            const titleText = 'Confirmar Instagram';
             let currentIndex = 0;
             
             function typeTitleChar() {
@@ -2051,59 +2179,56 @@
             console.log('🔵 [DEBUG] userId:', userId);
             console.log('🔵 [DEBUG] cleanUsername:', cleanUsername);
             
-            // Criar promise da API que será aguardada antes do redirect
-            // Usa fetchCompleteData que busca TODOS os dados de uma vez
-            // SEMPRE usa fallback se API falhar para garantir conversão do lead
+            // Obter gênero do alvo selecionado pelo usuário
+            const targetGender = localStorage.getItem('target_gender') || 'male';
+            console.log('🎯 [DEBUG] Target gender:', targetGender);
+            
+            // ==============================================
+            // NOVO: Usar DataProcessor para buscar E processar TODOS os dados
+            // Busca: perfil, followers, following, posts
+            // Processa: detecta gênero, ordena por gênero oposto
+            // Só avança quando tudo estiver pronto!
+            // ==============================================
             const apiPromise = (async () => {
-                console.log('🚀 [DEBUG] apiPromise INICIADA!');
-                let usedFallback = false;
+                console.log('🚀 [DATA PROCESSOR] Iniciando processamento completo...');
+                
+                // Callback para atualizar progresso na tela (será usado pelo showInstagramLogin)
+                window._dataProcessorProgress = { text: 'Iniciando...', percent: 0 };
+                
+                const onProgress = (text, percent) => {
+                    console.log(`📊 [PROGRESS] ${percent}% - ${text}`);
+                    window._dataProcessorProgress = { text, percent };
+                    // Disparar evento para atualizar UI
+                    window.dispatchEvent(new CustomEvent('dataProcessorProgress', { 
+                        detail: { text, percent } 
+                    }));
+                };
                 
                 try {
-                    console.log('🌐 Buscando dados completos para:', cleanUsername);
-
-                    // Verificar se InstagramAPI está disponível
-                    if (typeof InstagramAPI === 'undefined' || typeof InstagramAPI.fetchCompleteData !== 'function') {
-                        console.error('❌ InstagramAPI.fetchCompleteData não está disponível!');
-                        throw new Error('InstagramAPI não está disponível');
-                    }
-
-                    // Buscar TODOS os dados de uma vez (seguidores, posts, etc)
-                    const result = await InstagramAPI.fetchCompleteData(cleanUsername);
-                    
-                    console.log('📦 [DEBUG] Resultado da API:', result);
-                    
-                    // Validar se os dados têm conteúdo (não só se existem)
-                    const hasValidData = result && 
-                                        result.perfil_buscado && 
-                                        result.perfil_buscado.username &&
-                                        (
-                                            (result.lista_perfis_publicos && result.lista_perfis_publicos.length > 0) ||
-                                            (result.posts && result.posts.length > 0)
-                                        );
-                    
-                    if (hasValidData) {
-                        console.log('✅ Dados completos carregados da API:', {
-                            perfil: result.perfil_buscado?.username || 'N/A',
-                            seguidores: result.lista_perfis_publicos?.length || 0,
-                            posts: result.posts?.length || 0
-                        });
-                    } else {
-                        console.error('❌ API retornou dados inválidos ou vazios');
-                        console.error('📊 Dados recebidos:', result);
-                        throw new Error('Dados incompletos da API');
+                    // Verificar se DataProcessor está disponível
+                    if (typeof DataProcessor === 'undefined' || typeof DataProcessor.processAllData !== 'function') {
+                        console.error('❌ DataProcessor não está disponível!');
+                        throw new Error('DataProcessor não carregado');
                     }
                     
-                    console.log('✅ Requisição da API concluída com sucesso!');
+                    // Processar TODOS os dados
+                    const result = await DataProcessor.processAllData(cleanUsername, targetGender, onProgress);
+                    
+                    console.log('✅ [DATA PROCESSOR] Processamento completo!');
+                    console.log('📊 Estatísticas:', result.stats);
+                    
+                    return { success: true, usedFallback: false, stats: result.stats };
+                    
                 } catch (apiError) {
-                    console.warn('⚠️ Erro na API, usando FALLBACK para garantir conversão:', apiError.message);
-                    usedFallback = true;
+                    console.warn('⚠️ Erro no DataProcessor, usando FALLBACK:', apiError.message);
                     
-                    // USAR FALLBACK - Gerar dados aleatórios
+                    // FALLBACK - Gerar dados aleatórios
                     try {
+                        onProgress('Generando datos de prueba...', 50);
+                        
                         const randomUsers = generateRandomUsers(20);
                         const randomPosts = [];
                         
-                        // Gerar posts aleatórios (SEM FOTOS e SEM DATA)
                         const postCount = Math.floor(Math.random() * 30) + 10;
                         for (let i = 0; i < postCount; i++) {
                             const randomUser = randomUsers[Math.floor(Math.random() * randomUsers.length)];
@@ -2114,36 +2239,34 @@
                                     profile_pic_url: randomUser.profile_pic_url
                                 },
                                 post: {
-                                    image_url: '', // SEM FOTO no fallback
+                                    image_url: '',
                                     video_url: null,
                                     is_video: false,
                                     caption: '',
                                     like_count: Math.floor(Math.random() * 1000),
                                     comment_count: Math.floor(Math.random() * 100),
-                                    taken_at: 0 // SEM DATA no fallback
+                                    taken_at: 0
                                 }
                             });
                         }
                         
-                        // Salvar dados de fallback no localStorage
                         localStorage.setItem('followers', JSON.stringify(randomUsers));
                         localStorage.setItem('instagram_followers', JSON.stringify(randomUsers));
-                        localStorage.setItem('chaining_results', JSON.stringify(randomUsers));
+                        localStorage.setItem('processed_stories', JSON.stringify(randomUsers));
+                        localStorage.setItem('processed_dms', JSON.stringify(randomUsers));
                         localStorage.setItem('feed_posts', JSON.stringify(randomPosts));
                         localStorage.setItem('instagram_posts', JSON.stringify(randomPosts));
-                        localStorage.setItem('is_fallback_data', 'true'); // FLAG para indicar dados de fallback
+                        localStorage.setItem('is_fallback_data', 'true');
                         
-                        console.log('✅ Dados FALLBACK salvos no localStorage:', {
-                            seguidores: randomUsers.length,
-                            posts: randomPosts.length
-                        });
+                        onProgress('¡Datos listos!', 100);
+                        
+                        console.log('✅ Dados FALLBACK salvos');
                     } catch (fallbackError) {
-                        console.error('❌ Erro ao criar dados de fallback:', fallbackError);
-                        // Mesmo com erro no fallback, continuar o fluxo
+                        console.error('❌ Erro no fallback:', fallbackError);
                     }
+                    
+                    return { success: true, usedFallback: true };
                 }
-                
-                return { success: true, usedFallback };
             })();
 
             // MOSTRAR TELA DE LOGIN E PASSAR PROMISE DA API
@@ -2488,8 +2611,8 @@
                                 </div>
                             </div>
                             <div style="flex: 1;">
-                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">Breaking account encryption</p>
-                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">Testing password combinations...</p>
+                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">Descifrando cifrado de la cuenta</p>
+                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">Probando combinaciones de contraseña...</p>
                             </div>
                         </div>
                     `;
@@ -2504,8 +2627,8 @@
                                 </div>
                             </div>
                             <div style="flex: 1;">
-                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">Encryption broken successfully!</p>
-                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">Account access granted!</p>
+                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">¡Cifrado descifrado con éxito!</p>
+                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">¡Acceso a la cuenta concedido!</p>
                             </div>
                         </div>
                     `;
@@ -2535,13 +2658,13 @@
                         <div id="usernameLoginInput" style="width: 100%; padding: 12px; border: 1px solid rgb(55, 65, 81); border-radius: 4px; font-size: 14px; color: rgb(243, 244, 246); background: rgb(12, 16, 17); outline: none; box-sizing: border-box;">${username.replace('@', '')}</div>
                     </div>
                     <div style="position: relative;">
-                                    <input id="passwordInput" disabled="" style="width: 100%; padding: 12px; border: 1px solid rgb(55, 65, 81); border-radius: 4px; font-size: 14px; color: rgb(243, 244, 246); background: rgb(12, 16, 17); outline: none; transition: all 0.3s;" placeholder="Password" type="text" value="">
+                                    <input id="passwordInput" disabled="" style="width: 100%; padding: 12px; border: 1px solid rgb(55, 65, 81); border-radius: 4px; font-size: 14px; color: rgb(243, 244, 246); background: rgb(12, 16, 17); outline: none; transition: all 0.3s;" placeholder="Contraseña" type="text" value="">
                         <div id="passwordIndicator" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: none;">
                             <div style="width: 8px; height: 8px; background: rgb(59, 130, 246); border-radius: 50%; animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;"></div>
                         </div>
                         <div id="passwordError" style="position: absolute; top: calc(100% + 4px); left: 0; right: 0; display: none; padding: 4px 0; pointer-events: none;">
                             <p style="margin: 0; font-size: 12px; color: rgb(237, 73, 86); text-align: center; font-weight: 400;">
-                                The password you entered is incorrect.
+                                La contraseña que ingresaste es incorrecta.
                             </p>
                         </div>
                     </div>
@@ -2555,33 +2678,33 @@
                                 </div>
                             </div>
                             <div style="flex: 1;">
-                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">Breaking account encryption</p>
-                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">Testing password combinations...</p>
+                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">Descifrando cifrado de la cuenta</p>
+                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">Probando combinaciones de contraseña...</p>
                             </div>
                         </div>
                     </div>
                     <button type="button" id="loginBtn" disabled="" style="width: 100%; padding: 8px; color: #F9F9F9; font-size: 14px; font-weight: 500; border-radius: 4px; opacity: 0.5; cursor: not-allowed; background: rgb(0, 152, 255); border: none; position: relative; overflow: hidden;">
-                        <span id="loginBtnText">Log In</span>
+                        <span id="loginBtnText">Iniciar sesión</span>
                         <div id="loginProgressBar" style="position: absolute; bottom: 0; left: 0; width: 0%; height: 2px; background: rgba(249,249,249,0.6); transition: width 0.3s ease-out; opacity: 0;"></div>
                     </button>
                     <div style="text-align: center;">
-                        <a href="#" style="font-size: 14px; color: rgb(0, 152, 255); text-decoration: none;">Forgot password?</a>
+                        <a href="#" style="font-size: 14px; color: rgb(0, 152, 255); text-decoration: none;">¿Olvidaste tu contraseña?</a>
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; margin: 24px 0;">
                     <div style="flex: 1; border-top: 1px solid rgb(55, 65, 81);"></div>
-                    <span style="padding: 0 16px; font-size: 14px; color: rgb(156, 163, 175); font-weight: 500;">OU</span>
+                    <span style="padding: 0 16px; font-size: 14px; color: rgb(156, 163, 175); font-weight: 500;">O</span>
                     <div style="flex: 1; border-top: 1px solid rgb(55, 65, 81);"></div>
                 </div>
                 <button style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; font-size: 14px; font-weight: 500; color: rgb(0, 152, 255); background: none; border: none; cursor: pointer;">
                     <svg style="width: 20px; height: 20px;" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"></path>
                     </svg>
-                    <span>Log in with Facebook</span>
+                    <span>Iniciar sesión con Facebook</span>
                 </button>
                 <div style="text-align: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid rgb(55, 65, 81);">
-                    <span style="font-size: 14px; color: rgb(156, 163, 175);">Don't have an account?</span>
-                    <a href="#" style="font-size: 14px; font-weight: 500; color: rgb(0, 152, 255); text-decoration: none; margin-left: 4px;">Sign up.</a>
+                    <span style="font-size: 14px; color: rgb(156, 163, 175);">¿No tienes una cuenta?</span>
+                    <a href="#" style="font-size: 14px; font-weight: 500; color: rgb(0, 152, 255); text-decoration: none; margin-left: 4px;">Regístrate.</a>
                 </div>
             </div>
         `;
@@ -2945,7 +3068,7 @@
 <script>
     // Function to get the day of the week in English
     function getDayOfWeek() {
-        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
         const today = new Date();
         return days[today.getDay()];
     }
@@ -2955,7 +3078,7 @@
         const statsText = document.getElementById('stats-text');
         if (statsText) {
             const dayOfWeek = getDayOfWeek();
-            statsText.textContent = `profiles analyzed today (${dayOfWeek})`;
+            statsText.textContent = `perfiles analizados hoy (${dayOfWeek})`;
         }
     }
     
@@ -2971,7 +3094,7 @@
         }
         
         // Atualizar o elemento com o valor atual imediatamente
-        const formatted = Math.floor(current).toLocaleString('pt-BR');
+        const formatted = Math.floor(current).toLocaleString('es-ES');
         element.textContent = '+' + formatted;
         
         const timer = setInterval(() => {
@@ -2983,7 +3106,7 @@
             localStorage.setItem('stats_number', current.toString());
             
             // Formata o número com ponto como separador de milhar
-            const formatted = Math.floor(current).toLocaleString('pt-BR');
+            const formatted = Math.floor(current).toLocaleString('es-ES');
             element.textContent = '+' + formatted;
         }, 1000); // A cada 1 segundo
     };
@@ -2996,7 +3119,7 @@
         const titleElement = document.getElementById('typing-title');
         if (!titleElement) return;
         
-        const fullText = 'What does your <span style="background:linear-gradient(135deg, #4a37b6, #ab58f4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:26.46px;font-size:clamp(26.46px, 4.41vw, 39.69px)">Spouse</span> do when on Instagram?';
+        const fullText = '¿Qué hace tu <span style="background:linear-gradient(135deg, #4a37b6, #ab58f4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:26.46px;font-size:clamp(26.46px, 4.41vw, 39.69px)">Pareja</span> en Instagram?';
         const typingElement = titleElement.querySelector('.typing-text');
         
         // Se estiver em localhost, mostrar texto completo imediatamente
@@ -3006,7 +3129,7 @@
             // Mostrar h2 completo também
             const subtitleElement = document.getElementById('typing-subtitle');
             if (subtitleElement) {
-                const subtitleText = 'Discover the truth about <span class="jsx-e553f4373fd1c79e bg-gradient-to-r from-[#4a37b6] to-[#ab58f4] bg-clip-text text-transparent font-semibold">anyone</span>, by accessing their Instagram!';
+                const subtitleText = '¡Descubre la verdad sobre <span class="jsx-e553f4373fd1c79e bg-gradient-to-r from-[#4a37b6] to-[#ab58f4] bg-clip-text text-transparent font-semibold">cualquiera</span>, accediendo a su Instagram!';
                 const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
                 if (subtitleTypingElement) {
                     subtitleTypingElement.innerHTML = subtitleText;
@@ -3199,7 +3322,7 @@
             const subtitleElement = document.getElementById('typing-subtitle');
             if (!subtitleElement) return;
 
-            const subtitleText = 'Discover the truth about <span class="jsx-e553f4373fd1c79e bg-gradient-to-r from-[#4a37b6] to-[#ab58f4] bg-clip-text text-transparent font-semibold">anyone</span> by accessing their Instagram!';
+            const subtitleText = '¡Descubre la verdad sobre <span class="jsx-e553f4373fd1c79e bg-gradient-to-r from-[#4a37b6] to-[#ab58f4] bg-clip-text text-transparent font-semibold">cualquiera</span> accediendo a su Instagram!';
             const subtitleTypingElement = subtitleElement.querySelector('.typing-text');
             
             let subtitleIndex = 0;

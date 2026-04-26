@@ -120,14 +120,15 @@ const storyLabels = [
 function loadStoriesFromCache(username) {
     const cleanUser = (username || '').replace(/^@+/, '').trim();
     
-    // IMPORTANTE: Priorizar "following" (quem o alvo segue) sobre "followers"
-    // Isso maximiza o efeito de ciúmes - mostrar com quem o alvo interage
+    // IMPORTANTE: Usar dados JÁ PROCESSADOS pelo DataProcessor
+    // Os dados já vêm ordenados por gênero oposto!
     const keysToTry = [
-        'instagram_following',      // PRIORIDADE 1: Quem o alvo segue
+        'processed_stories',        // PRIORIDADE 1: Dados processados e ordenados!
+        'instagram_following',      // Prioridade 2: Quem o alvo segue
         'processed_stories_' + cleanUser,
         'feed_stories_data',
         'direct-stories-data',
-        'instagram_followers',      // PRIORIDADE MENOR: Quem segue o alvo
+        'instagram_followers',      // Prioridade menor: Quem segue o alvo
         'followers'
     ];
     

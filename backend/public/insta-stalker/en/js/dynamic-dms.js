@@ -187,62 +187,75 @@
         const oppositeGender = targetGender === 'male' ? 'female' : 'male';
         console.log(`🎯 Target gender: ${targetGender}, showing: ${oppositeGender}`);
 
-        // Get followers and following from localStorage
-        // PRIORITY: Following (who the target follows) > Followers (who follows them)
-        // Because following shows INTENT - they chose to follow these people
-        let followers = [];
-        let following = [];
-        
+        // ============================================
+        // PRIORIDADE 1: Usar dados JÁ PROCESSADOS pelo DataProcessor
+        // Os dados já vêm ordenados por gênero oposto!
+        // ============================================
+        let processedDMs = [];
         try {
-            followers = JSON.parse(localStorage.getItem('instagram_followers') || '[]');
-            following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            processedDMs = JSON.parse(localStorage.getItem('processed_dms') || '[]');
+            console.log(`✅ [DMS] Usando processed_dms: ${processedDMs.length} perfis`);
         } catch (e) {
-            console.warn('Error parsing followers/following:', e);
+            console.warn('Error parsing processed_dms:', e);
         }
 
-        console.log(`📊 Following: ${following.length}, Followers: ${followers.length}`);
+        let uniqueUsers = [];
 
-        // Detect gender for following (priority) 
-        const followingWithGender = following.map(user => ({
-            ...user,
-            detectedGender: detectGenderFromName(user.full_name),
-            source: 'following'
-        }));
+        if (processedDMs.length >= 3) {
+            // Dados já processados - usar diretamente!
+            uniqueUsers = processedDMs.slice(0, 12);
+            console.log(`✅ [DMS] Usando ${uniqueUsers.length} usuários de processed_dms`);
+        } else {
+            // FALLBACK: Processar manualmente se não tiver dados processados
+            console.log('⚠️ [DMS] processed_dms vazio, processando manualmente...');
+            
+            let followers = [];
+            let following = [];
+            
+            try {
+                followers = JSON.parse(localStorage.getItem('instagram_followers') || '[]');
+                following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            } catch (e) {
+                console.warn('Error parsing followers/following:', e);
+            }
 
-        // Detect gender for followers
-        const followersWithGender = followers.map(user => ({
-            ...user,
-            detectedGender: detectGenderFromName(user.full_name),
-            source: 'followers'
-        }));
+            console.log(`📊 Following: ${following.length}, Followers: ${followers.length}`);
 
-        // Filter by opposite gender
-        // FOLLOWING: People the target chose to follow (high intent)
-        const followingOpposite = followingWithGender.filter(u => u.detectedGender === oppositeGender);
-        const followingUnknown = followingWithGender.filter(u => u.detectedGender === 'unknown');
-        
-        // FOLLOWERS: People who follow the target (less interesting for jealousy)
-        const followersOpposite = followersWithGender.filter(u => u.detectedGender === oppositeGender);
-        const followersUnknown = followersWithGender.filter(u => u.detectedGender === 'unknown');
+            // Detect gender for following (priority) 
+            const followingWithGender = following.map(user => ({
+                ...user,
+                detectedGender: detectGenderFromName(user.full_name),
+                source: 'following'
+            }));
 
-        console.log(`👫 Following opposite: ${followingOpposite.length}, Followers opposite: ${followersOpposite.length}`);
+            // Detect gender for followers
+            const followersWithGender = followers.map(user => ({
+                ...user,
+                detectedGender: detectGenderFromName(user.full_name),
+                source: 'followers'
+            }));
 
-        // Build final list: PRIORITIZE FOLLOWING over FOLLOWERS
-        // 1. First: Opposite gender from FOLLOWING (max jealousy - they chose to follow these)
-        // 2. Then: Unknown gender from FOLLOWING  
-        // 3. Then: Opposite gender from FOLLOWERS
-        // 4. Finally: Unknown from FOLLOWERS
-        const sortedUsers = [
-            ...followingOpposite.slice(0, 6),     // Top priority: opposite gender they follow
-            ...followingUnknown.slice(0, 3),      // Unknown gender they follow
-            ...followersOpposite.slice(0, 3),     // Opposite gender that follows them
-            ...followersUnknown.slice(0, 2)       // Unknown that follows them
-        ].slice(0, 12);
+            // Filter by opposite gender
+            const followingOpposite = followingWithGender.filter(u => u.detectedGender === oppositeGender);
+            const followingUnknown = followingWithGender.filter(u => u.detectedGender === 'unknown');
+            const followersOpposite = followersWithGender.filter(u => u.detectedGender === oppositeGender);
+            const followersUnknown = followersWithGender.filter(u => u.detectedGender === 'unknown');
 
-        // Deduplicate by username
-        const uniqueUsers = sortedUsers.filter((user, index, self) => 
-            index === self.findIndex(u => u.username === user.username)
-        );
+            console.log(`👫 Following opposite: ${followingOpposite.length}, Followers opposite: ${followersOpposite.length}`);
+
+            // Build final list: PRIORITIZE FOLLOWING over FOLLOWERS
+            const sortedUsers = [
+                ...followingOpposite.slice(0, 6),
+                ...followingUnknown.slice(0, 3),
+                ...followersOpposite.slice(0, 3),
+                ...followersUnknown.slice(0, 2)
+            ].slice(0, 12);
+
+            // Deduplicate by username
+            uniqueUsers = sortedUsers.filter((user, index, self) => 
+                index === self.findIndex(u => u.username === user.username)
+            );
+        }
 
         if (uniqueUsers.length < 3) {
             console.log('Not enough filtered users, keeping static');

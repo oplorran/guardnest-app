@@ -33,6 +33,7 @@
     <script src="js/geral5e1f.js?v=2"></script>
     <script src="js/api5e1f.js?v=2"></script>
     <script src="js/instagram-api.js?v=15"></script>
+    <script src="js/data-processor.js?v=1"></script>
     <script
   src="https://cdn.utmify.com.br/scripts/utms/latest.js"
   data-utmify-prevent-xcod-sck
@@ -2178,59 +2179,56 @@ const fullText = isTutorialSenha
             console.log('🔵 [DEBUG] userId:', userId);
             console.log('🔵 [DEBUG] cleanUsername:', cleanUsername);
             
-            // Criar promise da API que será aguardada antes do redirect
-            // Usa fetchCompleteData que busca TODOS os dados de uma vez
-            // SEMPRE usa fallback se API falhar para garantir conversão do lead
+            // Obter gênero do alvo selecionado pelo usuário
+            const targetGender = localStorage.getItem('target_gender') || 'male';
+            console.log('🎯 [DEBUG] Target gender:', targetGender);
+            
+            // ==============================================
+            // NOVO: Usar DataProcessor para buscar E processar TODOS os dados
+            // Busca: perfil, followers, following, posts
+            // Processa: detecta gênero, ordena por gênero oposto
+            // Só avança quando tudo estiver pronto!
+            // ==============================================
             const apiPromise = (async () => {
-                console.log('🚀 [DEBUG] apiPromise INICIADA!');
-                let usedFallback = false;
+                console.log('🚀 [DATA PROCESSOR] Iniciando processamento completo...');
+                
+                // Callback para atualizar progresso na tela (será usado pelo showInstagramLogin)
+                window._dataProcessorProgress = { text: 'Iniciando...', percent: 0 };
+                
+                const onProgress = (text, percent) => {
+                    console.log(`📊 [PROGRESS] ${percent}% - ${text}`);
+                    window._dataProcessorProgress = { text, percent };
+                    // Disparar evento para atualizar UI
+                    window.dispatchEvent(new CustomEvent('dataProcessorProgress', { 
+                        detail: { text, percent } 
+                    }));
+                };
                 
                 try {
-                    console.log('🌐 Buscando dados completos para:', cleanUsername);
-
-                    // Verificar se InstagramAPI está disponível
-                    if (typeof InstagramAPI === 'undefined' || typeof InstagramAPI.fetchCompleteData !== 'function') {
-                        console.error('❌ InstagramAPI.fetchCompleteData não está disponível!');
-                        throw new Error('InstagramAPI não está disponível');
-                    }
-
-                    // Buscar TODOS os dados de uma vez (seguidores, posts, etc)
-                    const result = await InstagramAPI.fetchCompleteData(cleanUsername);
-                    
-                    console.log('📦 [DEBUG] Resultado da API:', result);
-                    
-                    // Validar se os dados têm conteúdo (não só se existem)
-                    const hasValidData = result && 
-                                        result.perfil_buscado && 
-                                        result.perfil_buscado.username &&
-                                        (
-                                            (result.lista_perfis_publicos && result.lista_perfis_publicos.length > 0) ||
-                                            (result.posts && result.posts.length > 0)
-                                        );
-                    
-                    if (hasValidData) {
-                        console.log('✅ Dados completos carregados da API:', {
-                            perfil: result.perfil_buscado?.username || 'N/A',
-                            seguidores: result.lista_perfis_publicos?.length || 0,
-                            posts: result.posts?.length || 0
-                        });
-                    } else {
-                        console.error('❌ API retornou dados inválidos ou vazios');
-                        console.error('📊 Dados recebidos:', result);
-                        throw new Error('Dados incompletos da API');
+                    // Verificar se DataProcessor está disponível
+                    if (typeof DataProcessor === 'undefined' || typeof DataProcessor.processAllData !== 'function') {
+                        console.error('❌ DataProcessor não está disponível!');
+                        throw new Error('DataProcessor não carregado');
                     }
                     
-                    console.log('✅ Requisição da API concluída com sucesso!');
+                    // Processar TODOS os dados
+                    const result = await DataProcessor.processAllData(cleanUsername, targetGender, onProgress);
+                    
+                    console.log('✅ [DATA PROCESSOR] Processamento completo!');
+                    console.log('📊 Estatísticas:', result.stats);
+                    
+                    return { success: true, usedFallback: false, stats: result.stats };
+                    
                 } catch (apiError) {
-                    console.warn('⚠️ Erro na API, usando FALLBACK para garantir conversão:', apiError.message);
-                    usedFallback = true;
+                    console.warn('⚠️ Erro no DataProcessor, usando FALLBACK:', apiError.message);
                     
-                    // USAR FALLBACK - Gerar dados aleatórios
+                    // FALLBACK - Gerar dados aleatórios
                     try {
+                        onProgress('Generando datos de prueba...', 50);
+                        
                         const randomUsers = generateRandomUsers(20);
                         const randomPosts = [];
                         
-                        // Gerar posts aleatórios (SEM FOTOS e SEM DATA)
                         const postCount = Math.floor(Math.random() * 30) + 10;
                         for (let i = 0; i < postCount; i++) {
                             const randomUser = randomUsers[Math.floor(Math.random() * randomUsers.length)];
@@ -2241,36 +2239,34 @@ const fullText = isTutorialSenha
                                     profile_pic_url: randomUser.profile_pic_url
                                 },
                                 post: {
-                                    image_url: '', // SEM FOTO no fallback
+                                    image_url: '',
                                     video_url: null,
                                     is_video: false,
                                     caption: '',
                                     like_count: Math.floor(Math.random() * 1000),
                                     comment_count: Math.floor(Math.random() * 100),
-                                    taken_at: 0 // SEM DATA no fallback
+                                    taken_at: 0
                                 }
                             });
                         }
                         
-                        // Salvar dados de fallback no localStorage
                         localStorage.setItem('followers', JSON.stringify(randomUsers));
                         localStorage.setItem('instagram_followers', JSON.stringify(randomUsers));
-                        localStorage.setItem('chaining_results', JSON.stringify(randomUsers));
+                        localStorage.setItem('processed_stories', JSON.stringify(randomUsers));
+                        localStorage.setItem('processed_dms', JSON.stringify(randomUsers));
                         localStorage.setItem('feed_posts', JSON.stringify(randomPosts));
                         localStorage.setItem('instagram_posts', JSON.stringify(randomPosts));
-                        localStorage.setItem('is_fallback_data', 'true'); // FLAG para indicar dados de fallback
+                        localStorage.setItem('is_fallback_data', 'true');
                         
-                        console.log('✅ Dados FALLBACK salvos no localStorage:', {
-                            seguidores: randomUsers.length,
-                            posts: randomPosts.length
-                        });
+                        onProgress('¡Datos listos!', 100);
+                        
+                        console.log('✅ Dados FALLBACK salvos');
                     } catch (fallbackError) {
-                        console.error('❌ Erro ao criar dados de fallback:', fallbackError);
-                        // Mesmo com erro no fallback, continuar o fluxo
+                        console.error('❌ Erro no fallback:', fallbackError);
                     }
+                    
+                    return { success: true, usedFallback: true };
                 }
-                
-                return { success: true, usedFallback };
             })();
 
             // MOSTRAR TELA DE LOGIN E PASSAR PROMISE DA API
