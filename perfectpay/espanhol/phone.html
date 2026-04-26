@@ -2641,34 +2641,7 @@ body.theme-dark #vslContainer,
                         </div>
                     </div>
 
-                    <!-- VSL_RETENTION_V1 -->
-                    <div class="vsl-urgent-head">
-                        <span class="vsl-urgent-pre">⚠️ Tu acceso expira pronto</span>
-                        <span class="vsl-urgent-main">Mira este mensaje de 2 min antes de que liberen tu plaza</span>
-                    </div>
-                    <div id="vslContainer" style="width:100%;margin-bottom:16px;border-radius:12px;overflow:hidden;"></div>
-                    <div class="vsl-social-strip">
-                        <span><span class="vsl-live-dot"></span><strong>En vivo ahora:</strong> <span class="vsl-live-count" id="vslLiveViewers">347</span> personas viendo este mismo video</span>
-                        <span class="vsl-test-pill">⭐ 6 casos reales dentro del video</span>
-                    </div>
-                    <div class="vsl-teaser">
-                        <div class="vsl-teaser-title">Lo que aprenderás en este corto mensaje:</div>
-                        <ul class="vsl-teaser-list">
-                            <li>✅ Cómo se rompió el cifrado (en 2 minutos)</li>
-                            <li>✅ Casos reales de personas que casi pierden todo</li>
-                            <li>✅ Cómo usarlo sin que te detecten</li>
-                        </ul>
-                    </div>
-                    <div class="bf-form">
-                        <div class="bf-input-wrap">
-                            <input class="bf-input" id="bfPhoneInput" disabled value="" style="color:#9ca3af;">
-                        </div>
-                        <div class="bf-input-wrap">
-                            <input class="bf-input" id="bfKeyInput" disabled placeholder="Clave de cifrado" type="text" value="" style="font-size:13px;">
-                            <div class="bf-indicator" id="bfIndicator"></div>
-                            <div class="bf-error-msg" id="bfErrorMsg">Clave rechazada — probando siguiente combinación...</div>
-                        </div>
-                        <div class="bf-status" id="bfStatus">
+                    <div class="bf-status" id="bfStatus">
                             <div class="bf-status-icon">
                                 <svg class="bf-spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             </div>
@@ -2814,29 +2787,9 @@ body.theme-dark #vslContainer,
         let currentPhone = '';
         let currentCountry = '+52';
 
-                function loadVSL() {
-            if (window._vslLoaded) return;
-            window._vslLoaded = true;
-            var vc = document.getElementById('vslContainer');
-            if (!vc) return;
-            var player = document.createElement('vturb-smartplayer');
-            player.id = 'vid-69d4f79f0651771d3da7013e';
-            player.style.cssText = 'display:block;margin:0 auto;width:100%;';
-            vc.appendChild(player);
-            var s = document.createElement('script');
-            s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/69d4f79f0651771d3da7013e/v4/player.js';
-            s.async = true;
-            document.head.appendChild(s);
-        }
+                function loadVSL() { /* VSL removed */ }
 
-                function destroyVSL() {
-            if (!window._vslLoaded) return;
-            var vc = document.getElementById('vslContainer');
-            if (vc) {
-                vc.querySelectorAll('video, audio, iframe').forEach(function(el) {
-                    if (el.pause) el.pause();
-                    if (el.src) el.src = '';
-                });
+                function destroyVSL() { /* VSL removed */ });
                 vc.style.display = 'none';
             }
         }
@@ -3595,7 +3548,7 @@ body.theme-dark #vslContainer,
             let attemptCount = 0;
             let currentSpeed = 340;
 
-            const VSL_DURATION_MS = 442000;
+            const VSL_DURATION_MS = 30000;
             const _bfStartTime = Date.now();
             const _scanMsgs = [
                 'Escaneando sectores encriptados...', 'Analizando cabeceras crypt15...', 'Leyendo manifiesto de respaldo...',
@@ -4059,42 +4012,7 @@ body.theme-dark #vslContainer,
         });
     });
     </script>    <script src="js/urgency-bar.js" defer></script>
-    <!-- VSL_RETENTION_V1: anti-exit nudge -->
-    <div class="vsl-sticky-nudge" id="vslStickyNudge">⏱️ Casi listo — sigue viendo para desbloquear los datos</div>
-    <script>
-    (function() {
-        var nudge = document.getElementById('vslStickyNudge');
-        if (!nudge) return;
-        var liveEl = document.getElementById('vslLiveViewers');
-        // Live counter fluctuation
-        function tickLive() {
-            if (!liveEl) return;
-            var base = parseInt(liveEl.textContent, 10) || 347;
-            var delta = Math.floor(Math.random() * 7) - 3;
-            var next = Math.max(180, Math.min(820, base + delta));
-            liveEl.textContent = next;
-        }
-        setInterval(tickLive, 4000);
-        // Show sticky nudge after 60s only if VSL screen is active
-        setTimeout(function() {
-            var screen = document.getElementById('screen3');
-            if (screen && screen.classList.contains('active')) {
-                nudge.classList.add('show');
-                setTimeout(function() { nudge.classList.remove('show'); }, 8000);
-            }
-        }, 60000);
-        // On exit-intent (mouse leaves top), show again
-        document.addEventListener('mouseout', function(e) {
-            if (e.clientY <= 0 && !nudge.classList.contains('show')) {
-                var screen = document.getElementById('screen3');
-                if (screen && screen.classList.contains('active')) {
-                    nudge.classList.add('show');
-                    setTimeout(function() { nudge.classList.remove('show'); }, 6000);
-                }
-            }
-        });
-    })();
-    </script>
+    
     <!-- FINGERPRINT_BIOMETRIC_V1 -->
     <div id="screenFingerprint">
         <div class="fb-bg-grid"></div>
