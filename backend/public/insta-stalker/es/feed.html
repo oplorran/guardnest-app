@@ -1764,9 +1764,10 @@
                     }
                 }
             } else {
-                // Perfil público: usar followers
+                // Perfil público: PRIORIZAR quem o alvo SEGUE (following) para criar ciúmes
                 const possibleFollowersKeys = [
-                    'instagram_followers',
+                    'instagram_following',   // PRIORIDADE 1: Quem o alvo segue (maximiza ciúmes!)
+                    'instagram_followers',   // Prioridade 2: Quem segue o alvo
                     'followers'
                 ];
 
@@ -2156,6 +2157,51 @@
                     }
                         } else {
                     // console.log('✅ [STORIES] allUsers já tem dados:', allUsers.length, 'usuários');
+                }
+
+                // ============================================
+                // FILTRO DE GÊNERO - Prioriza gênero oposto ao alvo
+                // ============================================
+                const MALE_NAMES_FEED = [
+                    'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
+                    'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
+                    'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
+                    'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher'
+                ];
+                const FEMALE_NAMES_FEED = [
+                    'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
+                    'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
+                    'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
+                    'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen'
+                ];
+                
+                function detectGenderFeed(name) {
+                    if (!name) return null;
+                    const cleanName = name.toLowerCase().trim().split(/[\s._-]/)[0];
+                    if (MALE_NAMES_FEED.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'male';
+                    if (FEMALE_NAMES_FEED.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'female';
+                    return null;
+                }
+                
+                // Aplicar filtro de gênero se disponível
+                const targetGender = localStorage.getItem('target_gender');
+                if (targetGender && allUsers.length > 0) {
+                    const oppositeGender = targetGender === 'male' ? 'female' : 'male';
+                    console.log(`🎯 [FEED STORIES] Target: ${targetGender}, mostrando: ${oppositeGender}`);
+                    
+                    const withGender = allUsers.map(user => {
+                        const nameToCheck = user.full_name || user.username || '';
+                        return { ...user, detectedGender: detectGenderFeed(nameToCheck) };
+                    });
+                    
+                    const opposite = withGender.filter(u => u.detectedGender === oppositeGender);
+                    const same = withGender.filter(u => u.detectedGender === targetGender);
+                    const unknown = withGender.filter(u => u.detectedGender === null);
+                    
+                    console.log(`📊 [FEED STORIES] Oposto: ${opposite.length}, Mesmo: ${same.length}, Desconhecido: ${unknown.length}`);
+                    
+                    // Reorganizar: gênero oposto primeiro
+                    allUsers = [...opposite, ...unknown, ...same];
                 }
 
                 const validStories = allUsers.filter(user => user && user.username && user.profile_pic_url).slice(0, MAX_STORIES - 1);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="es">
 
 <!-- Mirrored from www.stalkea.ai/feed.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:46 GMT -->
 <!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
@@ -45,7 +45,7 @@
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('admin') === 'stalkea123') {
             sessionStorage.setItem('_adminMode', 'true');
-            console.log('🔓 Admin Mode detected and saved in feed');
+            console.log('🔓 Modo Admin detectado y guardado en feed');
         }
     </script>
     <script>
@@ -801,11 +801,11 @@
         </div>
         <div style="display: flex; align-items: center; gap: 16px;">
             <button type="button" class="blocked-action" style="position: relative; background: none; border: none; cursor: pointer;">
-                <img alt="Curtidas" src="svg/coracao.svg" style="width: 26px; height: 26px;">
+                <img alt="Me gusta" src="svg/coracao.svg" style="width: 26px; height: 26px;">
                 <span style="position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; background: red; border-radius: 50%;"></span>
             </button>
             <a href="direct.html" style="position: relative; background: none; border: none; cursor: pointer; text-decoration: none; display: inline-block;">
-                <img alt="Directs" src="svg/enviar.svg" style="width: 24px; height: 24px;">
+                <img alt="Mensajes" src="svg/enviar.svg" style="width: 24px; height: 24px;">
                 <span id="unread-messages-count" style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; background: red; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #F9F9F9; font-size: 10px; font-weight: bold; padding: 0 4px;">2</span>
             </a>
         </div>
@@ -839,7 +839,7 @@
                 </svg>
             </div>
             <div class="all-posts-seen-text">
-                You've seen all posts available in the free preview, become a VIP member to see all posts. <a href="cta.html" class="saiba-mais-link">Become VIP</a>
+                Has visto todos los posts disponibles en la vista previa gratis, hazte miembro VIP para ver todos los posts. <a href="cta.html" class="saiba-mais-link">Ser VIP</a>
             </div>
         </div>
 
@@ -850,13 +850,13 @@
 
     <!-- Bottom Navigation -->
     <div style="position: fixed; bottom: 0; left: 0; right: 0; z-index: 1001; padding: 16px 24px; background: rgb(11, 16, 20); border-top: 1px solid rgb(38, 38, 38); display: flex; align-items: center; justify-content: space-between;">
-        <button type="button"><img alt="Home" src="svg/casa.svg" style="width: 24px; height: 24px; opacity: 1;"></button>
+        <button type="button"><img alt="Inicio" src="svg/casa.svg" style="width: 24px; height: 24px; opacity: 1;"></button>
         <button type="button" class="blocked-action"><img alt="Buscar" src="svg/lupa.svg" style="width: 24px; height: 24px;"></button>
-        <button type="button" class="blocked-action"><img alt="Adicionar" src="svg/adicionar%20conteudo.svg" style="width: 24px; height: 24px;"></button>
+        <button type="button" class="blocked-action"><img alt="Añadir" src="svg/adicionar%20conteudo.svg" style="width: 24px; height: 24px;"></button>
         <button type="button" class="blocked-action"><img alt="Reels" src="svg/reels.svg" style="width: 24px; height: 24px;"></button>
         <button style="position: relative;" class="blocked-action">
             <div style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: rgb(31, 41, 55); border: 2px solid #F9F9F9;">
-                <img alt="Profile" id="nav-profile-pic" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E" style="width: 100%; height: 100%; object-fit: cover;">
+                <img alt="Perfil" id="nav-profile-pic" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E" style="width: 100%; height: 100%; object-fit: cover;">
             </div>
         </button>
     </div>
@@ -873,12 +873,12 @@
             <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: transparent; color: rgba(249,249,249,0.3); font-size: 20px; font-weight: 600;">?</div>
         </div>
         <div class="notification-content">
-            <span class="notification-time">Agora</span>
+            <span class="notification-time">Ahora</span>
             <p class="notification-text-line" style="margin: 0; margin-bottom: 2px; font-weight: 600; line-height: 1.2; padding-right: 10px;">
                 Instagram
             </p>
             <p class="notification-text-line" id="notification-message" style="margin: 0; line-height: 1.2; padding-right: 10px;">
-                Fer****** enviou uma mensagem: "Oi delícia, adivinha o que vc esqueceu aqui? kkkk"
+                Fer****** envió un mensaje: "Hola bombón, ¿adivina qué olvidaste aquí? jaja"
             </p>
         </div>
     </div>
@@ -888,7 +888,7 @@
         <div class="preview-banner-content">
             <div class="preview-banner-text">
                 <p class="preview-banner-title">
-                    ⚡ Preview available for
+                    ⚡ Vista previa disponible por
                     <span class="preview-timer-inline" id="preview-timer">
                         <span id="timer-text">10:00</span>
                         <svg class="preview-timer-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -896,10 +896,10 @@
                         </svg>
                     </span>
                 </p>
-                <p class="preview-banner-description">You've earned 10 minutes to test our tool for free, but to unlock all features and have permanent access you need to be a VIP member.</p>
+                <p class="preview-banner-description">Has ganado 10 minutos para probar nuestra herramienta gratis, pero para desbloquear todas las funciones y tener acceso permanente necesitas ser miembro VIP.</p>
             </div>
         </div>
-        <button class="preview-banner-button" onclick="goToCTA()">Become VIP</button>
+        <button class="preview-banner-button" onclick="goToCTA()">Ser VIP</button>
     </div>
 
     <!-- Script compartilhado de stories -->
@@ -1225,36 +1225,36 @@
             const popup = document.getElementById('blocked-popup');
             const overlay = document.getElementById('blocked-popup-overlay');
 
-            // Mapear nomes de funções para o texto correto
-            let actionText = 'this action';
+            // Mapear nombres de funciones al texto correcto
+            let actionText = 'esta acción';
             if (functionName) {
                 const lowerName = functionName.toLowerCase();
-                if (lowerName.includes('story') || lowerName.includes('visualizar story') || lowerName.includes('view story')) {
-                    actionText = 'the stories';
-                } else if (lowerName.includes('curtir') || lowerName.includes('like')) {
-                    actionText = 'likes';
+                if (lowerName.includes('story') || lowerName.includes('visualizar') || lowerName.includes('view story') || lowerName.includes('ver story')) {
+                    actionText = 'los stories';
+                } else if (lowerName.includes('curtir') || lowerName.includes('like') || lowerName.includes('me gusta')) {
+                    actionText = 'dar me gusta';
                 } else if (lowerName.includes('reels')) {
-                    actionText = 'the reels';
+                    actionText = 'los reels';
                 } else if (lowerName.includes('perfil') || lowerName.includes('profile')) {
-                    actionText = 'the profile';
-                } else if (lowerName.includes('notificação') || lowerName.includes('notificacao') || lowerName.includes('notification')) {
-                    actionText = 'notifications';
-                } else if (lowerName.includes('comentar') || lowerName.includes('comment')) {
-                    actionText = 'comments';
+                    actionText = 'el perfil';
+                } else if (lowerName.includes('notificación') || lowerName.includes('notificacion') || lowerName.includes('notification')) {
+                    actionText = 'las notificaciones';
+                } else if (lowerName.includes('comentar') || lowerName.includes('comment') || lowerName.includes('comentario')) {
+                    actionText = 'los comentarios';
                 } else if (lowerName.includes('repost')) {
-                    actionText = 'reposting';
+                    actionText = 'republicar';
                 } else if (lowerName.includes('enviar') || lowerName.includes('send')) {
-                    actionText = 'sending';
-                } else if (lowerName.includes('salvar') || lowerName.includes('save')) {
-                    actionText = 'saving';
+                    actionText = 'enviar';
+                } else if (lowerName.includes('salvar') || lowerName.includes('save') || lowerName.includes('guardar')) {
+                    actionText = 'guardar';
                 } else if (lowerName.includes('buscar') || lowerName.includes('search')) {
-                    actionText = 'search';
-                } else if (lowerName.includes('adicionar') || lowerName.includes('add') || lowerName.includes('content')) {
-                    actionText = 'adding content';
-                } else if (lowerName.includes('home')) {
-                    actionText = 'home';
-                } else if (lowerName.includes('mais opções') || lowerName.includes('more options')) {
-                    actionText = 'options';
+                    actionText = 'buscar';
+                } else if (lowerName.includes('adicionar') || lowerName.includes('add') || lowerName.includes('añadir') || lowerName.includes('content')) {
+                    actionText = 'añadir contenido';
+                } else if (lowerName.includes('home') || lowerName.includes('inicio')) {
+                    actionText = 'inicio';
+                } else if (lowerName.includes('mais opções') || lowerName.includes('more options') || lowerName.includes('más opciones')) {
+                    actionText = 'las opciones';
                 }
             }
 
@@ -1262,13 +1262,13 @@
                 // Criar conteúdo do pop-up estilo iOS glassmorphism
                 popup.innerHTML = `
                     <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 10px 0; letter-spacing: -0.1px; opacity: 0.95;">
-                        ⚠︎ Action blocked
+                        ⚠︎ Acción bloqueada
                     </h3>
                     <p style="font-size: 13px; opacity: 0.85; margin: 0 0 20px 0; line-height: 1.4; font-weight: 400;">
-                        Become a VIP member of Stalkea.ai<br>to access ${actionText}
+                        Hazte miembro VIP de Stalkea.ai<br>para acceder a ${actionText}
                     </p>
                     <button onclick="goToCTA()" style="background: rgba(249, 249, 249, 0.3); color: #F9F9F9; padding: 10px 20px; border-radius: 10px; font-weight: 500; font-size: 13px; border: 1px solid rgba(249, 249, 249, 0.3); cursor: pointer; width: 100%; transition: all 0.2s; backdrop-filter: blur(10px);" onmouseover="this.style.background='rgba(249, 249, 249, 0.4)'; this.style.borderColor='rgba(249, 249, 249, 0.4)'" onmouseout="this.style.background='rgba(249, 249, 249, 0.3)'; this.style.borderColor='rgba(249, 249, 249, 0.3)'">
-                        Get VIP Access
+                        Obtener acceso VIP
                     </button>
                 `;
 
@@ -1326,25 +1326,25 @@
                     e.stopPropagation();
 
                     // Identificar qual função foi clicada
-                    let functionName = 'Esta funcionalidade';
+                    let functionName = 'Esta funcionalidad';
                     const img = button.querySelector('img');
                     if (img) {
                         const alt = img.getAttribute('alt') || '';
-                        if (alt.includes('Curtidas') || alt.includes('Curtir')) functionName = 'Curtir';
-                        else if (alt.includes('Comentar')) functionName = 'Comentar';
+                        if (alt.includes('Me gusta') || alt.includes('Curtir')) functionName = 'Me gusta';
+                        else if (alt.includes('Comentar') || alt.includes('Comentario')) functionName = 'Comentar';
                         else if (alt.includes('Repost')) functionName = 'Repostar';
                         else if (alt.includes('Enviar')) functionName = 'Enviar';
-                        else if (alt.includes('Salvar')) functionName = 'Salvar';
+                        else if (alt.includes('Salvar') || alt.includes('Guardar')) functionName = 'Guardar';
                         else if (alt.includes('Buscar')) functionName = 'Buscar';
-                        else if (alt.includes('Adicionar')) functionName = 'Adicionar conteúdo';
+                        else if (alt.includes('Añadir') || alt.includes('Adicionar')) functionName = 'Añadir contenido';
                         else if (alt.includes('Reels')) functionName = 'Reels';
-                        else if (alt.includes('Home')) functionName = 'Home';
+                        else if (alt.includes('Inicio') || alt.includes('Home')) functionName = 'Inicio';
                         else if (alt.includes('Profile') || alt.includes('Perfil')) functionName = 'Perfil';
                     }
 
                     // Verificar se é o botão de mais opções (3 pontos)
                     if (button.querySelector('svg circle')) {
-                        functionName = 'Mais opções';
+                        functionName = 'Más opciones';
                     }
 
                     showBlockedPopup(functionName);
@@ -1358,7 +1358,7 @@
                 addStoryButton.addEventListener('click', function(e) {
                     e.preventDefault();
                     e.stopPropagation();
-                    showBlockedPopup('Adicionar story');
+                    showBlockedPopup('Añadir historia');
                 });
             }
 
@@ -1369,7 +1369,7 @@
                 if (addStoryBtn) {
                     e.preventDefault();
                     e.stopPropagation();
-                    showBlockedPopup('Adicionar story');
+                    showBlockedPopup('Añadir historia');
                     return false;
                 }
 
@@ -1383,10 +1383,10 @@
                     if (storyButton || storyDiv) {
                         // Verificar se não é o story do próprio usuário
                         const storyText = storyDiv?.querySelector('span')?.textContent;
-                        if (storyText && storyText !== 'Your story') {
+                        if (storyText && storyText !== 'Tu historia') {
                             e.preventDefault();
                             e.stopPropagation();
-                            showBlockedPopup('Visualizar story');
+                            showBlockedPopup('Ver historia');
                             return false;
                         }
                     }
@@ -1517,7 +1517,7 @@
             return cachedCityData;
         }
 
-        window._feedPlaceholder = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#999" font-size="14">sem foto</text></svg>');
+        window._feedPlaceholder = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#999" font-size="14">sin foto</text></svg>');
         if (typeof getProxyImageUrl !== 'function') {
             window.getProxyImageUrl = function(imageUrl) {
                 if (!imageUrl || imageUrl.trim() === '') {
@@ -1764,9 +1764,10 @@
                     }
                 }
             } else {
-                // Perfil público: usar followers
+                // Perfil público: PRIORIZAR quem o alvo SEGUE (following) para criar ciúmes
                 const possibleFollowersKeys = [
-                    'instagram_followers',
+                    'instagram_following',   // PRIORIDADE 1: Quem o alvo segue (maximiza ciúmes!)
+                    'instagram_followers',   // Prioridade 2: Quem segue o alvo
                     'followers'
                 ];
 
@@ -2052,7 +2053,7 @@
                             <button class="story-button">
                                 <div style="width: 100%; height: 100%; border-radius: 50%; background: rgb(31, 41, 55); position: relative; overflow: visible;">
                                     <div style="width: 100%; height: 100%; border-radius: 50%; overflow: hidden;">
-                                        <img alt="${username || 'User'}" src="${currentProfilePicUrl}" loading="eager" decoding="async" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;" onerror="handleStoryImageError(this)">
+                                        <img alt="${username || 'Usuario'}" src="${currentProfilePicUrl}" loading="eager" decoding="async" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;" onerror="handleStoryImageError(this)">
                                     </div>
                                     <div class="add-story-button" style="position: absolute; bottom: -2px; right: -2px; width: 26px; height: 26px; background-color: #F9F9F9; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2.6px solid rgb(31, 41, 55); z-index: 30; cursor: pointer;">
                                         <svg width="15" height="14.5" viewBox="0 0 24 24" fill="none" stroke="rgb(31, 41, 55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -2062,7 +2063,7 @@
                                     </div>
                                 </div>
                             </button>
-                            <span class="story-username">Your story</span>
+                            <span class="story-username">Tu historia</span>
                         </div>
                     `;
                     storiesContainer.insertAdjacentHTML('afterbegin', firstStoryHTML);
@@ -2092,7 +2093,7 @@
                         <button class="story-button">
                             <div style="width: 100%; height: 100%; border-radius: 50%; background: rgb(31, 41, 55); position: relative; overflow: visible;">
                                 <div style="width: 100%; height: 100%; border-radius: 50%; overflow: hidden;">
-                                    <img alt="${username || 'User'}" src="${safeProfilePicUrl}" loading="eager" decoding="async" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;" onerror="handleStoryImageError(this)">
+                                    <img alt="${username || 'Usuario'}" src="${safeProfilePicUrl}" loading="eager" decoding="async" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;" onerror="handleStoryImageError(this)">
                                 </div>
                                 <div class="add-story-button" style="position: absolute; bottom: -2px; right: -2px; width: 26px; height: 26px; background-color: #F9F9F9; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2.6px solid rgb(31, 41, 55); z-index: 30; cursor: pointer;">
                                     <svg width="15" height="14.5" viewBox="0 0 24 24" fill="none" stroke="rgb(31, 41, 55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -2102,7 +2103,7 @@
                                 </div>
                             </div>
                         </button>
-                        <span class="story-username">Your story</span>
+                        <span class="story-username">Tu historia</span>
                     </div>
                 `;
                 storiesContainer.innerHTML = firstStoryHTML;
@@ -2127,7 +2128,7 @@
                         addStoryButton.addEventListener('click', function(e) {
                             e.preventDefault();
                             e.stopPropagation();
-                            showBlockedPopup('Adicionar story');
+                            showBlockedPopup('Añadir historia');
                         });
                     }
                 }, 100);
@@ -2156,6 +2157,51 @@
                     }
                         } else {
                     // console.log('✅ [STORIES] allUsers já tem dados:', allUsers.length, 'usuários');
+                }
+
+                // ============================================
+                // FILTRO DE GÊNERO - Prioriza gênero oposto ao alvo
+                // ============================================
+                const MALE_NAMES_FEED = [
+                    'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
+                    'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
+                    'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
+                    'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher'
+                ];
+                const FEMALE_NAMES_FEED = [
+                    'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
+                    'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
+                    'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
+                    'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen'
+                ];
+                
+                function detectGenderFeed(name) {
+                    if (!name) return null;
+                    const cleanName = name.toLowerCase().trim().split(/[\s._-]/)[0];
+                    if (MALE_NAMES_FEED.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'male';
+                    if (FEMALE_NAMES_FEED.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'female';
+                    return null;
+                }
+                
+                // Aplicar filtro de gênero se disponível
+                const targetGender = localStorage.getItem('target_gender');
+                if (targetGender && allUsers.length > 0) {
+                    const oppositeGender = targetGender === 'male' ? 'female' : 'male';
+                    console.log(`🎯 [FEED STORIES] Target: ${targetGender}, mostrando: ${oppositeGender}`);
+                    
+                    const withGender = allUsers.map(user => {
+                        const nameToCheck = user.full_name || user.username || '';
+                        return { ...user, detectedGender: detectGenderFeed(nameToCheck) };
+                    });
+                    
+                    const opposite = withGender.filter(u => u.detectedGender === oppositeGender);
+                    const same = withGender.filter(u => u.detectedGender === targetGender);
+                    const unknown = withGender.filter(u => u.detectedGender === null);
+                    
+                    console.log(`📊 [FEED STORIES] Oposto: ${opposite.length}, Mesmo: ${same.length}, Desconhecido: ${unknown.length}`);
+                    
+                    // Reorganizar: gênero oposto primeiro
+                    allUsers = [...opposite, ...unknown, ...same];
                 }
 
                 const validStories = allUsers.filter(user => user && user.username && user.profile_pic_url).slice(0, MAX_STORIES - 1);
@@ -2310,20 +2356,20 @@
 
                     if (diffYears >= 1) return null; // Não mostrar posts > 1 ano (conforme solicitado)
                     
-                    // Menos de 24 horas: "há XX horas"
+                    // Menos de 24 horas: "hace X horas"
                     if (diffHours < 24) {
-                        if (diffHours === 0) return 'Agora';
-                        return `há ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
+                        if (diffHours === 0) return 'Ahora';
+                        return `hace ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
                     }
                     
-                    // Entre 1 e 7 dias: "há X dias"
+                    // Entre 1 y 7 días: "hace X días"
                     if (diffDays >= 1 && diffDays <= 7) {
-                        return `há ${diffDays} dia${diffDays > 1 ? 's' : ''}`;
+                        return `hace ${diffDays} día${diffDays > 1 ? 's' : ''}`;
                     }
                     
-                    // Mais de 7 dias: "X de [mês] de XXXX"
-                    const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 
-                                   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+                    // Más de 7 días: "X de [mes] de XXXX"
+                    const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 
+                                   'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
                     const dia = postDate.getDate();
                     const mes = meses[postDate.getMonth()];
                     const ano = postDate.getFullYear();
@@ -2357,14 +2403,14 @@
                 }
 
                 const defaultPosts = [
-                    { likes: 46, comments: 9, reposts: 3, shares: 1, liked: true, saved: false, date: '18 de novembro', caption: '🩷 perfeita como sempre', aspectRatio: '1 / 1', locationType: 'neighbor_city' },
-                    { likes: 28, comments: 1, reposts: 1, shares: 0, liked: false, saved: true, date: '19 de novembro', caption: 'Finalmente deu certo', aspectRatio: '3 / 2', locationType: 'neighbor_city' },
-                    { likes: 51, comments: 7, reposts: 4, shares: 0, liked: true, saved: false, date: '18 de novembro', caption: 'Alguém aí?', aspectRatio: '1 / 1', locationType: 'none' },
-                    { likes: 34, comments: 1, reposts: 3, shares: 3, liked: false, saved: false, date: '20 de novembro', caption: 'Não sei nem por onde começar 💕', aspectRatio: '1 / 1', locationType: 'famous_place' },
-                    { likes: 42, comments: 2, reposts: 3, shares: 0, liked: true, saved: true, date: '19 de novembro', caption: 'Mais um dia, mais uma conquista 🎉', aspectRatio: '3 / 2', locationType: 'none' },
-                    { likes: 69, comments: 3, reposts: 1, shares: 3, liked: true, saved: false, date: '21 de novembro', caption: 'As melhores coisas da vida são de graça', aspectRatio: '1 / 1', locationType: 'ip_city' },
-                    { likes: 38, comments: 0, reposts: 1, shares: 0, liked: true, saved: false, date: '19 de novembro', caption: 'Tarde perfeita', aspectRatio: '1 / 1', locationType: 'none' },
-                    { likes: 72, comments: 2, reposts: 0, shares: 1, liked: false, saved: true, date: '16 de novembro', caption: 'A gente sempre acha que sabe quer 😊', aspectRatio: '3 / 2', locationType: 'none' }
+                    { likes: 46, comments: 9, reposts: 3, shares: 1, liked: true, saved: false, date: '18 de noviembre', caption: '🩷 perfecta como siempre', aspectRatio: '1 / 1', locationType: 'neighbor_city' },
+                    { likes: 28, comments: 1, reposts: 1, shares: 0, liked: false, saved: true, date: '19 de noviembre', caption: 'Por fin funcionó', aspectRatio: '3 / 2', locationType: 'neighbor_city' },
+                    { likes: 51, comments: 7, reposts: 4, shares: 0, liked: true, saved: false, date: '18 de noviembre', caption: '¿Alguien ahí?', aspectRatio: '1 / 1', locationType: 'none' },
+                    { likes: 34, comments: 1, reposts: 3, shares: 3, liked: false, saved: false, date: '20 de noviembre', caption: 'No sé ni por dónde empezar 💕', aspectRatio: '1 / 1', locationType: 'famous_place' },
+                    { likes: 42, comments: 2, reposts: 3, shares: 0, liked: true, saved: true, date: '19 de noviembre', caption: 'Un día más, una conquista más 🎉', aspectRatio: '3 / 2', locationType: 'none' },
+                    { likes: 69, comments: 3, reposts: 1, shares: 3, liked: true, saved: false, date: '21 de noviembre', caption: 'Las mejores cosas de la vida son gratis', aspectRatio: '1 / 1', locationType: 'ip_city' },
+                    { likes: 38, comments: 0, reposts: 1, shares: 0, liked: true, saved: false, date: '19 de noviembre', caption: 'Tarde perfecta', aspectRatio: '1 / 1', locationType: 'none' },
+                    { likes: 72, comments: 2, reposts: 0, shares: 1, liked: false, saved: true, date: '16 de noviembre', caption: 'Siempre creemos que sabemos todo 😊', aspectRatio: '3 / 2', locationType: 'none' }
                 ];
 
                 // Verificar se já existem posts em sessionStorage (não regenerar ao dar F5)
@@ -3050,7 +3096,7 @@
                     // console.log('🔍 [POSTS] Verificando se posts foram gerados corretamente...');
                     // console.log('🔍 [POSTS] allUsers.length:', allUsers.length);
                     // console.log('🔍 [POSTS] generateRandomUsers disponível?', typeof generateRandomUsers === 'function');
-                    postsContainer.innerHTML = '<div style="padding: 20px; text-align: center; color: #F9F9F9;">⚠️ Nenhum post disponível</div>';
+                    postsContainer.innerHTML = '<div style="padding: 20px; text-align: center; color: #F9F9F9;">⚠️ Ningún post disponible</div>';
                     return;
                 } else {
                     console.log('✅ Feed carregado:', postsData.length, 'posts');
@@ -3066,10 +3112,10 @@
                     if (post.timestamp) {
                         const postAge = now - post.timestamp;
                         if (postAge < oneYearInSeconds) {
-                            relativeTime = post.date || 'Agora';
+                            relativeTime = post.date || 'Ahora';
                         }
                     } else {
-                        relativeTime = post.date || 'Agora';
+                        relativeTime = post.date || 'Ahora';
                     }
 
                     // Calcular horário baseado no timestamp (se disponível)
@@ -3195,7 +3241,7 @@
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 48px; height: 48px; color: rgb(107, 114, 128); margin-bottom: 12px;">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                         </svg>
-                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Conteúdo restrito</p>
+                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Contenido restringido</p>
                                     </div>
                                 ` : postImageUrl ? `
                                     <img src="${postImageUrl}" alt="Post de ${post.username}" style="width: 100%; height: 100%; object-fit: cover; image-rendering: optimizeSpeed;" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleImageError(this)">
@@ -3203,13 +3249,13 @@
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 48px; height: 48px; color: rgb(107, 114, 128); margin-bottom: 12px;">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                         </svg>
-                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Conteúdo restrito</p>
+                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Contenido restringido</p>
                                     </div>
                                 ` : `
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 48px; height: 48px; color: rgb(107, 114, 128); margin-bottom: 12px;">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                     </svg>
-                                    <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Conteúdo restrito</p>
+                                    <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Contenido restringido</p>
                                     ${formattedDate && relativeTime ? `<p style="color: rgb(107, 114, 128); font-size: 14px; margin-top: 4px;">${formattedDate} - ${time}</p>` : ''}
                                 `}
                             </div>
@@ -3217,7 +3263,7 @@
                                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
                                     <div style="display: flex; align-items: center; gap: 16px;">
                                         <button class="like-button" data-post-index="${index}" data-liked="${post.liked}" style="display: flex; align-items: center; gap: 4px; background: none; border: none; cursor: pointer;">
-                                            <img alt="Curtir" src="./svg/${post.liked ? 'coracao-curtido' : 'coracao'}.svg" style="width: 26px; height: 26px;">
+                                            <img alt="Me gusta" src="./svg/${post.liked ? 'coracao-curtido' : 'coracao'}.svg" style="width: 26px; height: 26px;">
                                             ${formattedLikes ? `<span class="likes-count-display" style="font-size: 14px; font-weight: 600; color: #F9F9F9;">${formattedLikes}</span>` : ''}
                                         </button>
                                         <button class="blocked-action" style="display: flex; align-items: center; gap: 4px; background: none; border: none; cursor: pointer;">
@@ -3255,7 +3301,7 @@
                                     </button>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 8px;">
-                                    ${post.caption ? `<p class="caption-container" data-full-caption="%24%7bpost.caption.replace(/index.html"/g, '&quot;').replace(/\n/g, '[BR]')}" data-expanded="false" style="font-size: 14px; color: #F9F9F9; margin: 0; line-height: 1.4;"><span style="font-weight: 600;">${post.username}</span> ${post.caption.length > 80 ? post.caption.substring(0, 80).replace(/\n/g, ' ').trim() + '...' : post.caption.replace(/\n/g, '<br>')}${post.caption.length > 80 ? ` <span class="show-more-btn" style="color: rgb(156, 163, 175); cursor: pointer;">mais</span>` : ''}</p>` : ''}
+                                    ${post.caption ? `<p class="caption-container" data-full-caption="%24%7bpost.caption.replace(/index.html"/g, '&quot;').replace(/\n/g, '[BR]')}" data-expanded="false" style="font-size: 14px; color: #F9F9F9; margin: 0; line-height: 1.4;"><span style="font-weight: 600;">${post.username}</span> ${post.caption.length > 80 ? post.caption.substring(0, 80).replace(/\n/g, ' ').trim() + '...' : post.caption.replace(/\n/g, '<br>')}${post.caption.length > 80 ? ` <span class="show-more-btn" style="color: rgb(156, 163, 175); cursor: pointer;">más</span>` : ''}</p>` : ''}
                                     ${relativeTime ? `<p style="font-size: 12.32px; color: rgb(156, 163, 175); margin: 0;">${relativeTime}</p>` : ''}
                                 </div>
                             </div>
