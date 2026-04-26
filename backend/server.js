@@ -43,6 +43,8 @@ const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
 const zapiProxy = require('./src/routes/zapi-proxy');
 const { createCloakingMiddleware } = require('./src/middleware/cloaking');
 const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
+const { createGoogleCloakingMiddleware } = require('./src/middleware/cloaking-google');
+const { router: adminCloakingGoogleRoutes, setGoogleCloakingMiddleware } = require('./src/routes/admin-cloaking-google');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -216,6 +218,7 @@ app.get('/go/:slug', async (req, res) => {
 
 // ==================== CLOAKING ====================
 
+// Meta Ads cloaking (existing)
 const cloakingMiddleware = createCloakingMiddleware();
 setCloakingMiddleware(cloakingMiddleware);
 app.use(cloakingMiddleware);
@@ -224,6 +227,17 @@ if (cloakingMiddleware.isEnabled()) {
     console.log('🛡️ Cloaking middleware ACTIVE');
 } else {
     console.log('🛡️ Cloaking middleware loaded but DISABLED');
+}
+
+// Google Ads cloaking (separate system for /g/* routes)
+const googleCloakingMiddleware = createGoogleCloakingMiddleware();
+setGoogleCloakingMiddleware(googleCloakingMiddleware);
+app.use(googleCloakingMiddleware);
+
+if (googleCloakingMiddleware.isEnabled()) {
+    console.log('🎯 Google Cloaking middleware ACTIVE (routes: /g/*)');
+} else {
+    console.log('🎯 Google Cloaking middleware loaded but DISABLED');
 }
 
 // ==================== STATIC FILE SERVING ====================
@@ -299,6 +313,7 @@ app.use('/', adminDispatchRoutes);
 app.use('/', adminBlastRoutes);
 app.use('/', adminTrackingRoutes);
 app.use('/api/admin/cloaking', adminCloakingRoutes);
+app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/', fixPlaceholdersRoutes);
 app.use('/api/zapi', zapiProxy);
 
