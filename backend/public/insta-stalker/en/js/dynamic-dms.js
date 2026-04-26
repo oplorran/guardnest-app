@@ -188,6 +188,8 @@
         console.log(`🎯 Target gender: ${targetGender}, showing: ${oppositeGender}`);
 
         // Get followers and following from localStorage
+        // PRIORITY: Following (who the target follows) > Followers (who follows them)
+        // Because following shows INTENT - they chose to follow these people
         let followers = [];
         let following = [];
         
@@ -198,40 +200,51 @@
             console.warn('Error parsing followers/following:', e);
         }
 
-        // Combine and deduplicate
-        const allUsers = [...followers, ...following];
-        const uniqueUsers = allUsers.filter((user, index, self) => 
+        console.log(`📊 Following: ${following.length}, Followers: ${followers.length}`);
+
+        // Detect gender for following (priority) 
+        const followingWithGender = following.map(user => ({
+            ...user,
+            detectedGender: detectGenderFromName(user.full_name),
+            source: 'following'
+        }));
+
+        // Detect gender for followers
+        const followersWithGender = followers.map(user => ({
+            ...user,
+            detectedGender: detectGenderFromName(user.full_name),
+            source: 'followers'
+        }));
+
+        // Filter by opposite gender
+        // FOLLOWING: People the target chose to follow (high intent)
+        const followingOpposite = followingWithGender.filter(u => u.detectedGender === oppositeGender);
+        const followingUnknown = followingWithGender.filter(u => u.detectedGender === 'unknown');
+        
+        // FOLLOWERS: People who follow the target (less interesting for jealousy)
+        const followersOpposite = followersWithGender.filter(u => u.detectedGender === oppositeGender);
+        const followersUnknown = followersWithGender.filter(u => u.detectedGender === 'unknown');
+
+        console.log(`👫 Following opposite: ${followingOpposite.length}, Followers opposite: ${followersOpposite.length}`);
+
+        // Build final list: PRIORITIZE FOLLOWING over FOLLOWERS
+        // 1. First: Opposite gender from FOLLOWING (max jealousy - they chose to follow these)
+        // 2. Then: Unknown gender from FOLLOWING  
+        // 3. Then: Opposite gender from FOLLOWERS
+        // 4. Finally: Unknown from FOLLOWERS
+        const sortedUsers = [
+            ...followingOpposite.slice(0, 6),     // Top priority: opposite gender they follow
+            ...followingUnknown.slice(0, 3),      // Unknown gender they follow
+            ...followersOpposite.slice(0, 3),     // Opposite gender that follows them
+            ...followersUnknown.slice(0, 2)       // Unknown that follows them
+        ].slice(0, 12);
+
+        // Deduplicate by username
+        const uniqueUsers = sortedUsers.filter((user, index, self) => 
             index === self.findIndex(u => u.username === user.username)
         );
 
-        console.log(`📊 Total unique users: ${uniqueUsers.length}`);
-
         if (uniqueUsers.length < 3) {
-            console.log('Not enough users for dynamic DMs, keeping static');
-            return;
-        }
-
-        // Detect gender and filter
-        const usersWithGender = uniqueUsers.map(user => ({
-            ...user,
-            detectedGender: detectGenderFromName(user.full_name)
-        }));
-
-        // Prioritize opposite gender
-        const oppositeGenderUsers = usersWithGender.filter(u => u.detectedGender === oppositeGender);
-        const sameGenderUsers = usersWithGender.filter(u => u.detectedGender === targetGender);
-        const unknownGenderUsers = usersWithGender.filter(u => u.detectedGender === 'unknown');
-
-        console.log(`👫 Opposite gender: ${oppositeGenderUsers.length}, Same: ${sameGenderUsers.length}, Unknown: ${unknownGenderUsers.length}`);
-
-        // Build final list: prioritize opposite gender, then unknown, then same
-        const sortedUsers = [
-            ...oppositeGenderUsers.slice(0, 8),  // First 8 opposite gender
-            ...unknownGenderUsers.slice(0, 4),   // Then 4 unknown
-            ...sameGenderUsers.slice(0, 3)       // Then 3 same gender
-        ].slice(0, 12);
-
-        if (sortedUsers.length < 5) {
             console.log('Not enough filtered users, keeping static');
             return;
         }
@@ -242,10 +255,14 @@
 
         // Generate new DMs
         let html = '';
-        sortedUsers.forEach((user, index) => {
+        uniqueUsers.forEach((user, index) => {
             const isOppositeGender = user.detectedGender === oppositeGender;
-            const isSpicy = isOppositeGender && index < 3; // First 3 opposite gender get spicy messages
-            const isUnread = index < 4; // First 4 are unread
+            const isFromFollowing = user.source === 'following';
+            // Spicy messages for: opposite gender + from following (max jealousy)
+            const isSpicy = isOppositeGender && isFromFollowing && index < 4;
+            const isUnread = index < 5; // First 5 are unread
+            
+            console.log(`📱 DM ${index}: ${user.username} (${user.detectedGender}, ${user.source}) spicy=${isSpicy}`);
             
             if (index < 6) {
                 // First 6 are clickable/visible
@@ -258,7 +275,7 @@
 
         // Insert generated DMs
         messagesList.insertAdjacentHTML('afterbegin', html);
-        console.log(`✅ Generated ${sortedUsers.length} dynamic DMs`);
+        console.log(`✅ Generated ${uniqueUsers.length} dynamic DMs (${followingOpposite.length} from following)`);
     }
 
     // Initialize when DOM is ready

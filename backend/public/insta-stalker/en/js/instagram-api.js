@@ -322,7 +322,7 @@ async function fetchCompleteData(username) {
 
         await new Promise(resolve => setTimeout(resolve, 1500));
 
-        // STEP 3: Followers
+        // STEP 3: Followers (quem segue o alvo)
         console.log('📡 [STEP 3] Buscando seguidores:', userId);
         let followersData = [];
         try {
@@ -334,8 +334,20 @@ async function fetchCompleteData(username) {
             console.error('❌ [STEP 3] Erro ao buscar seguidores:', error);
         }
 
-        // STEP 4: Build data
-        console.log('🔨 [STEP 4] Montando dados finais...');
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        // STEP 4: Following (quem o alvo segue) - IMPORTANTE para DMs!
+        console.log('📡 [STEP 4] Buscando quem o alvo segue:', userId);
+        let followingData = [];
+        try {
+            followingData = await fetchUserFollowing(userId);
+            console.log('✅ [STEP 4] Following recebido:', followingData.length);
+        } catch (error) {
+            console.error('❌ [STEP 4] Erro ao buscar following:', error);
+        }
+
+        // STEP 5: Build data
+        console.log('🔨 [STEP 5] Montando dados finais...');
         
         const userData = profileData;
         
