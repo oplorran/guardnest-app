@@ -515,6 +515,10 @@ function createCloakingMiddleware() {
         }
 
         // 7) VPN/Proxy and Datacenter detection (MEDIUM risk - async API call)
+        // Debug: log filter states
+        if (filterVPN || filterDatacenter) {
+            console.log(`🔍 VPN/DC filters active - filterVPN=${filterVPN}, filterDatacenter=${filterDatacenter}`);
+        }
         if (!blockReason && (filterVPN || filterDatacenter)) {
             try {
                 const vpnInfo = await checkVPNProxy(ip);
