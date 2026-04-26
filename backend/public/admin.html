@@ -4022,6 +4022,29 @@
                         </div>
                     </div>
                     
+                    <div class="config-box" style="border-color: #f59e0b; background: rgba(245,158,11,0.05);">
+                        <h3>💱 Correção de Valores MZ (USD)</h3>
+                        <p style="color: var(--text-muted);">Produtos MZ são em USD mas podem ter sido reportados como BRL. Reenvie com valores corretos.</p>
+                        <div style="margin-top: 16px;">
+                            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                                <button class="btn-secondary" style="background: #3b82f6; color: white; border-color: #3b82f6;" onclick="resendMZPurchases(true)">
+                                    🔍 Preview (Dry Run)
+                                </button>
+                                <button class="btn-secondary" style="background: #10b981; color: white; border-color: #10b981;" onclick="resendMZPurchases(false)">
+                                    📤 Reenviar para Facebook
+                                </button>
+                            </div>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px;">
+                                Busca transações MZ dos últimos 7 dias e reenvia ao Facebook CAPI com valores em USD corretos.
+                            </p>
+                            <div id="mzResendResult" style="margin-top: 16px; display: none;">
+                                <div style="background: var(--background); border-radius: 8px; padding: 16px; max-height: 400px; overflow-y: auto;">
+                                    <div id="mzResendContent" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-secondary); white-space: pre-wrap;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <div class="config-box" style="border-color: var(--danger); background: rgba(244,67,54,0.05);">
                         <h3>⚠️ Zona de Perigo</h3>
                         <p style="color: var(--danger);">Ações irreversíveis. Use com cuidado!</p>
@@ -15539,6 +15562,81 @@ Posso ajudar em algo mais? 😊`
                 console.error('Password verification error:', error);
                 showToast('❌ Erro', 'Falha ao verificar senha', 'error');
                 return false;
+            }
+        }
+        
+        async function resendMZPurchases(dryRun = true) {
+            const action = dryRun ? 'Preview' : 'Reenviar';
+            const resultDiv = document.getElementById('mzResendResult');
+            const contentDiv = document.getElementById('mzResendContent');
+            
+            if (!dryRun && !confirm('📤 Reenviar Compras MZ para o Facebook?\n\nIsso vai enviar eventos de Purchase corrigidos (com valores em USD) para o Facebook CAPI.\n\nOs eventos terão um novo event_id para não duplicar.\n\nDeseja continuar?')) {
+                return;
+            }
+            
+            try {
+                contentDiv.innerHTML = '⏳ Processando...';
+                resultDiv.style.display = 'block';
+                
+                const response = await fetch(`${API_URL}/api/admin/debug/resend-mz-purchases`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ dry_run: dryRun })
+                });
+                
+                if (response.status === 401 || response.status === 403) { logout(); return; }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    let html = `<div style="color: #10b981; font-weight: bold; margin-bottom: 12px;">`;
+                    html += dryRun ? '🔍 PREVIEW (Dry Run)' : '✅ ENVIADO COM SUCESSO';
+                    html += `</div>`;
+                    
+                    html += `<div style="margin-bottom: 12px;">`;
+                    html += `📦 Transações encontradas: <strong>${data.found}</strong><br>`;
+                    if (!dryRun) {
+                        html += `✅ Enviadas: <strong style="color: #10b981;">${data.sent}</strong><br>`;
+                        html += `❌ Falhas: <strong style="color: #ef4444;">${data.failed}</strong><br>`;
+                    }
+                    html += `💰 Valor total corrigido: <strong style="color: #10b981;">$${data.total_corrected_value_usd?.toFixed(2) || '0.00'} USD</strong>`;
+                    html += `</div>`;
+                    
+                    if (data.results && data.results.length > 0) {
+                        html += `<div style="border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px;">`;
+                        html += `<strong>Detalhes:</strong><br><br>`;
+                        
+                        for (const r of data.results) {
+                            if (r.skipped) {
+                                html += `⏭️ ${r.transaction_id} - ${r.email} (${r.reason})<br>`;
+                            } else if (r.error) {
+                                html += `❌ ${r.transaction_id} - ${r.email} - ERRO: ${r.error}<br>`;
+                            } else {
+                                const status = dryRun ? '🔍' : (r.success ? '✅' : '❌');
+                                html += `${status} ${r.transaction_id} - ${r.email}<br>`;
+                                html += `   📦 ${r.product}<br>`;
+                                html += `   💵 Original: $${r.original_value} → Corrigido: <strong style="color: #10b981;">$${r.corrected_value_usd} USD</strong><br><br>`;
+                            }
+                        }
+                        html += `</div>`;
+                    }
+                    
+                    contentDiv.innerHTML = html;
+                    
+                    if (!dryRun && data.sent > 0) {
+                        showToast('✅ Enviado!', `${data.sent} compras reenviadas ao Facebook com valores corretos`, 'success');
+                    }
+                } else {
+                    contentDiv.innerHTML = `<div style="color: #ef4444;">❌ Erro: ${data.error || 'Falha desconhecida'}</div>`;
+                    showToast('❌ Erro', data.error || 'Falha ao processar', 'error');
+                }
+            } catch (error) {
+                console.error('Resend MZ error:', error);
+                contentDiv.innerHTML = `<div style="color: #ef4444;">❌ Erro: ${error.message}</div>`;
+                showToast('❌ Erro', error.message, 'error');
             }
         }
         
