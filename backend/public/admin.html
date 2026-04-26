@@ -128,6 +128,10 @@
                         <span class="nav-item-icon">🎯</span>
                         Cloaking (Google)
                     </div>
+                    <div class="nav-item" onclick="switchTab('insta-stalker')">
+                        <span class="nav-item-icon">📸</span>
+                        Insta Stalker
+                    </div>
                 </div>
                 
                 <div class="nav-section" id="navSectionConfig" style="display: none;">
@@ -3747,6 +3751,85 @@
                     </div>
                 </div>
 
+                <!-- Tab: Insta Stalker -->
+                <div class="tab-content" id="tab-insta-stalker">
+                    <div class="stats-header">
+                        <h2>📸 Insta Stalker - Estatísticas</h2>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn-secondary" onclick="loadInstaStalkerStats()">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid" id="instaStatsCards">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Leads</div>
+                            <div class="stat-value" id="instaTotalLeads">-</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Leads ES</div>
+                            <div class="stat-value" id="instaLeadsES">-</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Leads EN</div>
+                            <div class="stat-value" id="instaLeadsEN">-</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Conversões</div>
+                            <div class="stat-value" id="instaConversions">-</div>
+                        </div>
+                    </div>
+
+                    <div class="section-header" style="margin-top: 24px;">
+                        <h3>🔗 URLs do Funil</h3>
+                    </div>
+                    <div class="config-box">
+                        <p style="margin-bottom: 12px;">Use estas URLs para suas campanhas:</p>
+                        <div class="url-box" style="margin-bottom: 8px;">
+                            <code id="instaUrlES">-</code>
+                            <button class="btn-secondary" onclick="copyInstaUrl('es')">📋 Copiar</button>
+                        </div>
+                        <div class="url-box">
+                            <code id="instaUrlEN">-</code>
+                            <button class="btn-secondary" onclick="copyInstaUrl('en')">📋 Copiar</button>
+                        </div>
+                    </div>
+
+                    <div class="section-header" style="margin-top: 24px;">
+                        <h3>🔍 Top Perfis Buscados (últimos 30 dias)</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Buscas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="instaTopSearched">
+                                <tr><td colspan="2" style="text-align: center;">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="section-header" style="margin-top: 24px;">
+                        <h3>⚙️ Configuração</h3>
+                    </div>
+                    <div class="config-box">
+                        <p>Configure as variáveis de ambiente no Railway:</p>
+                        <ul style="margin: 12px 0; padding-left: 20px; color: var(--text-secondary);">
+                            <li><code>INSTA_PIXEL_ID_ES</code> - Pixel ID para Espanhol</li>
+                            <li><code>INSTA_PIXEL_ID_EN</code> - Pixel ID para Inglês</li>
+                            <li><code>INSTA_PIXEL_TOKEN_ES</code> - Token CAPI Espanhol</li>
+                            <li><code>INSTA_PIXEL_TOKEN_EN</code> - Token CAPI Inglês</li>
+                            <li><code>INSTA_CHECKOUT_URL_ES</code> - URL Checkout Espanhol</li>
+                            <li><code>INSTA_CHECKOUT_URL_EN</code> - URL Checkout Inglês</li>
+                        </ul>
+                        <p style="font-size: 12px; color: var(--text-muted);">
+                            📖 <a href="/insta-stalker/README.md" target="_blank">Ver documentação completa</a>
+                        </p>
+                    </div>
+                </div>
+
                 <!-- Tab: Settings -->
                 <div class="tab-content" id="tab-settings">
                     <div class="config-box">
@@ -4715,7 +4798,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'users': { title: 'Usuários', subtitle: 'Gerencie membros da equipe' },
             'emailautomations': { title: 'Email Automations', subtitle: 'Gerencie automações de email do ActiveCampaign' },
             'cloaking': { title: 'Cloaking (Meta)', subtitle: 'Monitore quantos visitantes vêem a offer page vs a safe page' },
-            'cloaking-google': { title: 'Cloaking (Google)', subtitle: 'Sistema avançado de cloaking para campanhas Google Ads' }
+            'cloaking-google': { title: 'Cloaking (Google)', subtitle: 'Sistema avançado de cloaking para campanhas Google Ads' },
+            'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' }
         };
         
         const templates = {
@@ -5297,6 +5381,11 @@ Estou aqui para esclarecer tudo! 😊`
                 if (window.__googleCloakingInterval) clearInterval(window.__googleCloakingInterval);
                 window.__googleCloakingInterval = setInterval(loadGoogleCloakingStats, 30000);
             }
+            else if (tabName === 'insta-stalker') {
+                loadInstaStalkerStats();
+                document.getElementById('instaUrlES').textContent = `${window.location.origin}/insta-es/`;
+                document.getElementById('instaUrlEN').textContent = `${window.location.origin}/insta-en/`;
+            }
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;
@@ -5312,6 +5401,44 @@ Estou aqui para esclarecer tudo! 😊`
             document.body.classList.toggle('sidebar-open');
             const btn = document.getElementById('sidebarMobileToggle');
             if (btn) btn.setAttribute('aria-label', document.body.classList.contains('sidebar-open') ? 'Fechar menu' : 'Abrir menu');
+        }
+
+        // ==================== INSTA STALKER ====================
+        async function loadInstaStalkerStats() {
+            try {
+                const res = await fetch(`${API_URL}/api/insta/stats?days=30`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                
+                document.getElementById('instaTotalLeads').textContent = data.total_leads || 0;
+                
+                const esLeads = data.by_language?.find(l => l.language === 'es')?.count || 0;
+                const enLeads = data.by_language?.find(l => l.language === 'en')?.count || 0;
+                document.getElementById('instaLeadsES').textContent = esLeads;
+                document.getElementById('instaLeadsEN').textContent = enLeads;
+                document.getElementById('instaConversions').textContent = '-';
+                
+                const tbody = document.getElementById('instaTopSearched');
+                if (data.top_searched && data.top_searched.length > 0) {
+                    tbody.innerHTML = data.top_searched.map(item => `
+                        <tr>
+                            <td><a href="https://instagram.com/${item.username_searched}" target="_blank">@${item.username_searched}</a></td>
+                            <td>${item.count}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: var(--text-muted);">Nenhuma busca registrada</td></tr>';
+                }
+            } catch (error) {
+                console.error('Erro ao carregar stats do Insta Stalker:', error);
+            }
+        }
+
+        function copyInstaUrl(lang) {
+            const urlEl = document.getElementById(lang === 'es' ? 'instaUrlES' : 'instaUrlEN');
+            navigator.clipboard.writeText(urlEl.textContent);
+            showToast('Copiado!', `URL do funil ${lang.toUpperCase()} copiada`, 'success');
         }
 
         // ==================== CLOAKING MONITOR ====================

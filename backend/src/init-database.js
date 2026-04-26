@@ -241,7 +241,33 @@ async function _initDatabaseCore() {
             );
         `);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_cloaking_daily_date ON cloaking_daily_stats(date DESC);`);
-        
+
+        // Insta Stalker leads table
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS insta_stalker_leads (
+                id SERIAL PRIMARY KEY,
+                username_searched VARCHAR(255) NOT NULL,
+                visitor_id VARCHAR(100),
+                fbc VARCHAR(255),
+                fbp VARCHAR(255),
+                user_agent TEXT,
+                ip_address VARCHAR(45),
+                country VARCHAR(100),
+                country_code VARCHAR(10),
+                utm_source VARCHAR(255),
+                utm_medium VARCHAR(255),
+                utm_campaign VARCHAR(500),
+                utm_content VARCHAR(500),
+                utm_term VARCHAR(255),
+                language VARCHAR(10) DEFAULT 'es',
+                converted BOOLEAN DEFAULT FALSE,
+                converted_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_created ON insta_stalker_leads(created_at DESC);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_username ON insta_stalker_leads(username_searched);`);
+
         // Auto-migrate: fix funnel_language values that were set as 'en-aff' or 'es-aff'
         await pool.query(`UPDATE transactions SET funnel_language = 'en', funnel_source = 'affiliate' WHERE funnel_language = 'en-aff'`);
         await pool.query(`UPDATE transactions SET funnel_language = 'es', funnel_source = 'affiliate' WHERE funnel_language = 'es-aff'`);

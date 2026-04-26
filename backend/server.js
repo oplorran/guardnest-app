@@ -41,6 +41,7 @@ const trackingRoutes = require('./src/routes/tracking');
 const adminTrackingRoutes = require('./src/routes/admin-tracking');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
 const zapiProxy = require('./src/routes/zapi-proxy');
+const instaStalkerRoutes = require('./src/routes/insta-stalker');
 const { createCloakingMiddleware } = require('./src/middleware/cloaking');
 const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
 const { createGoogleCloakingMiddleware } = require('./src/middleware/cloaking-google');
@@ -262,6 +263,11 @@ app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, '
 // Shared design system (CSS/fonts/components) reused by every funnel
 app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d' }));
 
+// Insta Stalker funnels (served from backend/public/insta-stalker/)
+const instaStalkerPath = path.join(__dirname, 'public', 'insta-stalker');
+app.use('/insta-es', express.static(path.join(instaStalkerPath, 'es'), staticOpts));
+app.use('/insta-en', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
+
 // Domain-based routing
 app.use((req, res, next) => {
     const host = req.hostname || req.headers.host || '';
@@ -316,6 +322,9 @@ app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/', fixPlaceholdersRoutes);
 app.use('/api/zapi', zapiProxy);
+
+// Insta Stalker API routes
+app.use('/api/insta', instaStalkerRoutes);
 
 // ==================== ERROR HANDLING ====================
 

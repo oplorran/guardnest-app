@@ -1,0 +1,956 @@
+// ===================================
+// INSTAGRAM API - Clean Integration
+// API calls go through backend (no exposed API keys)
+// ===================================
+
+// Backend API base - same origin
+const API_BASE = '/api/insta';
+const REQUEST_TIMEOUT = 30000;
+
+// Config loaded from backend
+let _config = null;
+
+async function loadConfig() {
+    if (_config) return _config;
+    try {
+        const res = await fetch(`${API_BASE}/config`);
+        _config = await res.json();
+        return _config;
+    } catch (e) {
+        console.warn('Failed to load config:', e);
+        return {};
+    }
+}
+
+// ===================================
+// UTILITY FUNCTIONS
+// ===================================
+
+class RateLimiter {
+    constructor(maxRequests = 5, windowMs = 60000, minDelay = 2000) {
+        this.maxRequests = maxRequests;
+        this.windowMs = windowMs;
+        this.minDelay = minDelay;
+        this.requests = [];
+        this.lastRequestTime = 0;
+    }
+
+    async waitIfNeeded() {
+        const now = Date.now();
+        this.requests = this.requests.filter(time => now - time < this.windowMs);
+
+        const timeSinceLastRequest = now - this.lastRequestTime;
+        if (timeSinceLastRequest < this.minDelay) {
+            const waitTime = this.minDelay - timeSinceLastRequest;
+            console.log(`⏳ Aguardando delay mínimo: ${waitTime}ms`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+        }
+
+        if (this.requests.length >= this.maxRequests) {
+            const oldestRequest = this.requests[0];
+            const waitTime = this.windowMs - (now - oldestRequest) + 100;
+            console.log(`⏳ Rate limit atingido, aguardando ${waitTime}ms`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+            this.requests = this.requests.filter(time => Date.now() - time < this.windowMs);
+        }
+
+        this.requests.push(Date.now());
+        this.lastRequestTime = Date.now();
+    }
+}
+
+const apiRateLimiter = new RateLimiter(5, 60000, 2000);
+
+// Placeholder SVG
+const PLACEHOLDER_AVATAR = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#999" font-size="14">sem foto</text></svg>'
+);
+
+function getProxyImageUrl(imageUrl) {
+    if (!imageUrl || imageUrl.trim() === '') return PLACEHOLDER_AVATAR;
+    if (imageUrl.startsWith('data:') || imageUrl.startsWith('./') || imageUrl.startsWith('/') || imageUrl.startsWith('../')) {
+        return imageUrl;
+    }
+    if (imageUrl.includes('/api/insta/proxy-img') || imageUrl.includes('images.weserv.nl')) {
+        return imageUrl;
+    }
+    if (!imageUrl.startsWith('http')) return imageUrl;
+    return `${API_BASE}/proxy-img?url=${encodeURIComponent(imageUrl)}`;
+}
+
+function getProxyImageUrlWeserv(imageUrl) {
+    if (!imageUrl || imageUrl.trim() === '') return PLACEHOLDER_AVATAR;
+    if (imageUrl.startsWith('./') || imageUrl.startsWith('/')) return imageUrl;
+    if (!imageUrl.startsWith('http')) return imageUrl;
+    const heicFix = imageUrl.toLowerCase().includes('.heic') ? '&output=jpg' : '';
+    return `https://images.weserv.nl/?url=${encodeURIComponent(imageUrl)}${heicFix}`;
+}
+
+function getProxyImageUrlLight(imageUrl) {
+    return getProxyImageUrl(imageUrl);
+}
+
+function getProxyImageUrlCorsProxy(imageUrl) {
+    if (!imageUrl || !imageUrl.startsWith('http')) return imageUrl || PLACEHOLDER_AVATAR;
+    return `https://corsproxy.io/?${encodeURIComponent(imageUrl)}`;
+}
+
+function handleStoryImageError(img) {
+    if (!img || img.dataset.errorHandled === 'true') return;
+    img.dataset.errorHandled = 'true';
+    img.src = PLACEHOLDER_AVATAR;
+    img.onerror = null;
+}
+
+// ===================================
+// API HELPERS (via backend)
+// ===================================
+
+function safeJson(text) {
+    if (!text || text.trim() === '') return null;
+    try { return JSON.parse(text); } catch { return null; }
+}
+
+async function proSocialUserId(username) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/userid?username=${encodeURIComponent(username)}`;
+    const res = await fetch(url);
+    if (res.status === 429) throw new Error('RATE_LIMIT_429: Limite de requisições excedido.');
+    const json = await res.json();
+    if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
+    const id = json?.data ?? json?.id ?? json?.user?.pk ?? json?.user?.id;
+    if (id) return String(id);
+    throw new Error('Usuário não encontrado');
+}
+
+async function proSocialInfo(id_user) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/userinfo?userid=${encodeURIComponent(id_user)}`;
+    const res = await fetch(url);
+    if (res.status === 429) throw new Error('RATE_LIMIT_429');
+    const json = await res.json();
+    if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
+    const user = json?.user;
+    if (!user) throw new Error('Perfil não encontrado');
+    return user;
+}
+
+async function proSocialInfoByUsername(username, safe_url = false) {
+    await apiRateLimiter.waitIfNeeded();
+    const params = new URLSearchParams({ username: String(username).replace(/^@+/, '').trim() });
+    if (safe_url) params.set('safe_url', 'true');
+    const url = `${API_BASE}/userinfo-username?${params}`;
+    const res = await fetch(url);
+    if (res.status === 429) throw new Error('RATE_LIMIT_429');
+    const json = await res.json();
+    if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
+    const user = json?.user;
+    if (!user) throw new Error('Perfil não encontrado');
+    return user;
+}
+
+async function proSocialPosts(id_user, max_id = null) {
+    await apiRateLimiter.waitIfNeeded();
+    const params = new URLSearchParams({ userid: String(id_user) });
+    if (max_id) params.set('max_id', max_id);
+    const url = `${API_BASE}/userposts?${params}`;
+    const res = await fetch(url);
+    if (res.status === 429) throw new Error('RATE_LIMIT_429');
+    const json = await res.json();
+    if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
+    return json;
+}
+
+async function proSocialFollowers(username_or_id, max_id = null) {
+    await apiRateLimiter.waitIfNeeded();
+    const params = new URLSearchParams({ username_or_id: String(username_or_id) });
+    if (max_id) params.set('max_id', max_id);
+    const url = `${API_BASE}/userfollowers?${params}`;
+    const res = await fetch(url);
+    if (res.status === 429) throw new Error('RATE_LIMIT_429');
+    const json = await res.json();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (json.error) throw new Error(json.error);
+    const dataItems = json?.data?.items;
+    if (Array.isArray(dataItems)) {
+        return {
+            users: dataItems,
+            count: json.data?.count,
+            has_more: !!json?.data?.next_max_id,
+            next_max_id: json?.data?.next_max_id || null
+        };
+    }
+    if (json.users) return json;
+    throw new Error(json?.message || 'Resposta inválida');
+}
+
+// ===================================
+// LEAD CAPTURE
+// ===================================
+
+async function captureInstaLead(username_searched, language = 'es') {
+    try {
+        const getCookie = (name) => {
+            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return match ? match[2] : null;
+        };
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        
+        await fetch(`${API_BASE}/lead`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username_searched,
+                visitor_id: localStorage.getItem('visitor_id') || null,
+                fbc: getCookie('_fbc') || urlParams.get('fbclid') || null,
+                fbp: getCookie('_fbp') || null,
+                utm_source: urlParams.get('utm_source') || null,
+                utm_medium: urlParams.get('utm_medium') || null,
+                utm_campaign: urlParams.get('utm_campaign') || null,
+                utm_content: urlParams.get('utm_content') || null,
+                utm_term: urlParams.get('utm_term') || null,
+                language
+            })
+        });
+        console.log('📸 Lead captured:', username_searched);
+    } catch (e) {
+        console.warn('Lead capture failed:', e);
+    }
+}
+
+// ===================================
+// API ENDPOINTS
+// ===================================
+
+async function fetchProfileByUsername(username) {
+    try {
+        const cleanUsername = username.replace(/^@+/, '').trim();
+        if (!cleanUsername) throw new Error('Username inválido');
+
+        console.log('🔍 Searching profile:', cleanUsername);
+
+        let userData;
+        try {
+            userData = await proSocialInfoByUsername(cleanUsername, true);
+        } catch (e) {
+            const id = await proSocialUserId(cleanUsername);
+            userData = await proSocialInfo(id);
+        }
+        const id = userData?.pk || userData?.id || (await proSocialUserId(cleanUsername));
+
+        const profilePicUrl = userData?.hd_profile_pic_url_info?.url ||
+                             userData?.profile_pic_url ||
+                             PLACEHOLDER_AVATAR;
+
+        const profile = {
+            pk: String(id),
+            username: cleanUsername,
+            full_name: userData?.full_name || '',
+            biography: userData?.biography || '',
+            profile_pic_url: profilePicUrl,
+            is_verified: !!(userData?.is_verified),
+            is_private: !!(userData?.is_private),
+            is_business: !!(userData?.is_business),
+            media_count: userData?.media_count ?? 0,
+            follower_count: userData?.follower_count ?? 0,
+            following_count: userData?.following_count ?? 0
+        };
+
+        console.log('✅ Perfil carregado:', profile.username);
+        return profile;
+    } catch (error) {
+        console.error('❌ Error fetching profile:', error);
+        throw error;
+    }
+}
+
+async function fetchCompleteData(username) {
+    try {
+        const cleanUsername = username.replace(/^@+/, '').trim();
+        console.log('🔎 [STEP 1] Buscando perfil:', cleanUsername);
+
+        // Capture lead
+        captureInstaLead(cleanUsername, 'es');
+
+        let profileData = null;
+        let userId = null;
+        let userProfilePicUrl = './imagens/perfil-sem-foto.jpeg';
+        let fullName = '';
+
+        try {
+            try {
+                profileData = await proSocialInfoByUsername(cleanUsername, true);
+                console.log('✅ [STEP 1] Perfil obtido via userinfo_username');
+            } catch (e1) {
+                console.warn('⚠️ [STEP 1] userinfo_username falhou:', e1?.message);
+                userId = await proSocialUserId(cleanUsername);
+                profileData = await proSocialInfo(userId);
+            }
+            userId = userId || profileData?.pk || profileData?.id || null;
+            if (!userId) userId = await proSocialUserId(cleanUsername);
+            
+            userProfilePicUrl = profileData.hd_profile_pic_url_info?.url || 
+                              profileData.profile_pic_url || 
+                              './imagens/perfil-sem-foto.jpeg';
+            fullName = profileData.full_name || '';
+            
+            console.log('✅ [STEP 1] Perfil obtido:', { userId, username: cleanUsername, fullName });
+        } catch (error) {
+            console.error('❌ [STEP 1] Erro ao buscar perfil:', error);
+            return null;
+        }
+
+        if (!profileData || !userId) {
+            console.error('❌ [STEP 1] Não foi possível obter ID do usuário');
+            return null;
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        // STEP 2: Posts
+        console.log('📡 [STEP 2] Buscando posts:', userId);
+        let postsData = [];
+        try {
+            const postsJson = await proSocialPosts(userId);
+            const arr = postsJson?.items || postsJson?.posts || postsJson?.data?.posts || [];
+            postsData = Array.isArray(arr) ? arr.map(p => p.node || p).filter(Boolean) : [];
+            console.log('✅ [STEP 2] Posts recebidos:', postsData.length);
+        } catch (error) {
+            console.error('❌ [STEP 2] Erro ao buscar posts:', error);
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        // STEP 3: Followers
+        console.log('📡 [STEP 3] Buscando seguidores:', userId);
+        let followersData = [];
+        try {
+            const followersResponse = await proSocialFollowers(userId);
+            const users = followersResponse?.users || followersResponse?.data?.items || [];
+            followersData = Array.isArray(users) ? users : [];
+            console.log('✅ [STEP 3] Seguidores recebidos:', followersData.length);
+        } catch (error) {
+            console.error('❌ [STEP 3] Erro ao buscar seguidores:', error);
+        }
+
+        // STEP 4: Build data
+        console.log('🔨 [STEP 4] Montando dados finais...');
+        
+        const userData = profileData;
+        
+        const data = {
+            perfil_buscado: {
+                username: cleanUsername,
+                full_name: fullName,
+                profile_pic_url: userProfilePicUrl,
+                is_private: userData?.is_private || false,
+                biography: userData?.biography || '',
+                media_count: userData?.media_count || 0,
+                follower_count: userData?.follower_count || 0,
+                following_count: userData?.following_count || 0,
+                is_verified: userData?.is_verified || false,
+                is_business: userData?.is_business || false,
+                pk: userData?.pk || userData?.id || null
+            },
+            lista_perfis_publicos: Array.isArray(followersData) ? followersData.map(f => {
+                const profilePic = f.hd_profile_pic_url_info?.url ||
+                                 f.profile_pic_url_hd ||
+                                 f.profile_pic_url || 
+                                 './imagens/perfil-sem-foto.jpeg';
+                return {
+                    username: f.username || '',
+                    full_name: f.full_name || '',
+                    profile_pic_url: profilePic,
+                    is_verified: f.is_verified || false,
+                    is_private: f.is_private || false
+                };
+            }) : [],
+            posts: Array.isArray(postsData) ? postsData.map(p => {
+                let imageUrl = '';
+                const candidates = p.image_versions2?.candidates;
+                if (Array.isArray(candidates) && candidates.length > 0) {
+                    const isHeic = (c) => (c?.url || '').toLowerCase().includes('.heic');
+                    const best = candidates.slice()
+                        .sort((a, b) => {
+                            const preferA = isHeic(a) ? 1 : 0;
+                            const preferB = isHeic(b) ? 1 : 0;
+                            if (preferA !== preferB) return preferA - preferB;
+                            return (b.width || 0) - (a.width || 0);
+                        })[0];
+                    imageUrl = best?.url || '';
+                }
+                if (!imageUrl && p.carousel_media && p.carousel_media[0]) {
+                    const carouselCandidates = p.carousel_media[0].image_versions2?.candidates;
+                    if (Array.isArray(carouselCandidates) && carouselCandidates.length > 0) {
+                        imageUrl = carouselCandidates[0]?.url || '';
+                    }
+                }
+                if (!imageUrl) {
+                    imageUrl = p.display_url || p.image_url || '';
+                }
+                
+                let videoUrl = p.video_url || null;
+                let timestamp = 0;
+                if (p.taken_at) {
+                    timestamp = typeof p.taken_at === 'string' ? Math.floor(new Date(p.taken_at).getTime() / 1000) : parseInt(p.taken_at);
+                } else if (p.taken_at_timestamp) {
+                    timestamp = parseInt(p.taken_at_timestamp);
+                }
+                
+                const mediaType = parseInt(p.media_type || 0);
+                const isVideo = mediaType === 2;
+                const caption = p.caption?.text || p.caption || '';
+                
+                return {
+                    de_usuario: {
+                        username: cleanUsername,
+                        full_name: fullName,
+                        profile_pic_url: userProfilePicUrl
+                    },
+                    post: {
+                        id: p.id || p.pk || '',
+                        shortcode: p.code || p.shortcode || '',
+                        image_url: imageUrl,
+                        video_url: videoUrl,
+                        is_video: isVideo,
+                        caption: caption,
+                        like_count: parseInt(p.like_count || 0),
+                        comment_count: parseInt(p.comment_count || 0),
+                        taken_at: timestamp,
+                        media_type: mediaType,
+                        image_versions2: p.image_versions2 || null
+                    }
+                };
+            }) : []
+        };
+
+        console.log('📦 Complete data received:', data);
+
+        // Save to localStorage
+        if (data) {
+            if (data.perfil_buscado) {
+                localStorage.setItem('instagram_profile', JSON.stringify(data.perfil_buscado));
+                console.log('💾 [SAVE] Perfil salvo:', data.perfil_buscado.username);
+            }
+            
+            if (data.lista_perfis_publicos && data.lista_perfis_publicos.length > 0) {
+                localStorage.setItem('followers', JSON.stringify(data.lista_perfis_publicos));
+                localStorage.setItem('instagram_followers', JSON.stringify(data.lista_perfis_publicos));
+                localStorage.setItem('chaining_results', JSON.stringify(data.lista_perfis_publicos));
+                console.log('💾 [SAVE] Followers salvos:', data.lista_perfis_publicos.length);
+            }
+            
+            if (data.posts && data.posts.length > 0) {
+                const posts = data.posts.map(item => ({
+                    post: item.post || {},
+                    username: item.de_usuario?.username || cleanUsername,
+                    full_name: item.de_usuario?.full_name || fullName,
+                    profile_pic_url: item.de_usuario?.profile_pic_url || userProfilePicUrl
+                }));
+                localStorage.setItem('feed_real_posts', JSON.stringify(posts));
+                localStorage.setItem('instagram_posts', JSON.stringify(posts));
+                console.log('💾 Posts saved:', posts.length);
+            }
+            
+            console.log('✅ All data has been saved to localStorage');
+        }
+
+        return data;
+    } catch (error) {
+        console.error('❌ Error fetching complete data:', error);
+        return null;
+    }
+}
+
+async function fetchAllFollowersById(id_user, maxFollowers = 100) {
+    let allFollowers = [];
+    let maxId = null;
+    let hasMore = true;
+    let pageCount = 0;
+    const maxPages = Math.ceil(maxFollowers / 50) + 2;
+
+    while (hasMore && pageCount < maxPages) {
+        try {
+            const data = await proSocialFollowers(id_user, maxId);
+            const users = data?.users || [];
+            
+            if (Array.isArray(users) && users.length > 0) {
+                allFollowers = allFollowers.concat(users);
+                console.log(`📄 Página ${pageCount + 1}: ${users.length} seguidores (Total: ${allFollowers.length})`);
+            }
+
+            maxId = (data?.has_more && data?.next_max_id) ? data.next_max_id : null;
+            hasMore = maxId && users.length > 0;
+            pageCount++;
+
+            if (hasMore) await new Promise(resolve => setTimeout(resolve, 1000));
+        } catch (error) {
+            console.error('❌ Erro ao buscar seguidores:', error);
+            break;
+        }
+    }
+
+    return allFollowers.slice(0, maxFollowers);
+}
+
+// ===================================
+// ADVANCED STALKING FUNCTIONS
+// ===================================
+
+/**
+ * Fetch who the user is following
+ */
+async function fetchUserFollowing(userid) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/userfollowing?username_or_id=${encodeURIComponent(userid)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const users = json?.data?.items || json?.users || [];
+    localStorage.setItem('instagram_following', JSON.stringify(users));
+    console.log('💾 Following saved:', users.length);
+    return users;
+}
+
+/**
+ * Fetch user stories
+ */
+async function fetchUserStories(userid) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/userstories?userid=${encodeURIComponent(userid)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const stories = json?.items || json?.stories || json?.data || [];
+    localStorage.setItem('instagram_stories', JSON.stringify(stories));
+    console.log('💾 Stories saved:', stories.length);
+    return stories;
+}
+
+/**
+ * Fetch user reels
+ */
+async function fetchUserReels(userid) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/userreels?userid=${encodeURIComponent(userid)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const reels = json?.items || json?.reels || json?.data || [];
+    localStorage.setItem('instagram_reels', JSON.stringify(reels));
+    console.log('💾 Reels saved:', reels.length);
+    return reels;
+}
+
+/**
+ * Fetch user highlights
+ */
+async function fetchUserHighlights(userid) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/userhighlights?userid=${encodeURIComponent(userid)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const highlights = json?.highlights || json?.items || json?.data || [];
+    localStorage.setItem('instagram_highlights', JSON.stringify(highlights));
+    console.log('💾 Highlights saved:', highlights.length);
+    return highlights;
+}
+
+/**
+ * Fetch highlight detail (stories inside a highlight)
+ */
+async function fetchHighlightDetail(highlightId) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/highlightdetail?highlight_id=${encodeURIComponent(highlightId)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+}
+
+/**
+ * Fetch posts where user is tagged
+ */
+async function fetchUserTagged(userid) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/usertagged?userid=${encodeURIComponent(userid)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const tagged = json?.items || json?.data || [];
+    localStorage.setItem('instagram_tagged', JSON.stringify(tagged));
+    console.log('💾 Tagged posts saved:', tagged.length);
+    return tagged;
+}
+
+/**
+ * Fetch similar users
+ */
+async function fetchSimilarUsers(userid) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/similarusers?userid=${encodeURIComponent(userid)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const similar = json?.users || json?.data || [];
+    localStorage.setItem('instagram_similar', JSON.stringify(similar));
+    console.log('💾 Similar users saved:', similar.length);
+    return similar;
+}
+
+/**
+ * Search for users
+ */
+async function searchUsers(query) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/search?query=${encodeURIComponent(query)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+}
+
+/**
+ * Fetch post details
+ */
+async function fetchPostInfo(shortcode) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/postinfo?shortcode=${encodeURIComponent(shortcode)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+}
+
+/**
+ * Fetch post comments
+ */
+async function fetchPostComments(mediaId) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/postcomments?media_id=${encodeURIComponent(mediaId)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+}
+
+/**
+ * Fetch post likers
+ */
+async function fetchPostLikers(mediaId) {
+    await apiRateLimiter.waitIfNeeded();
+    const url = `${API_BASE}/postlikers?media_id=${encodeURIComponent(mediaId)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+}
+
+/**
+ * COMPLETE PROFILE PENETRATION
+ * Fetches ALL available data about a target
+ */
+async function penetrateProfile(username) {
+    const cleanUsername = username.replace(/^@+/, '').trim();
+    console.log('🔓 [PENETRATION] Iniciando invasão completa:', cleanUsername);
+
+    const result = {
+        profile: null,
+        posts: [],
+        followers: [],
+        following: [],
+        stories: [],
+        reels: [],
+        highlights: [],
+        tagged: [],
+        similar: []
+    };
+
+    try {
+        // Step 1: Get profile
+        console.log('🔍 [1/9] Obtendo perfil...');
+        result.profile = await fetchProfileByUsername(cleanUsername);
+        const userId = result.profile?.pk || result.profile?.id;
+        
+        if (!userId) {
+            console.error('❌ Não foi possível obter ID do usuário');
+            return result;
+        }
+
+        // Step 2: Get posts
+        console.log('📸 [2/9] Obtendo posts...');
+        try {
+            const postsData = await proSocialPosts(userId);
+            result.posts = postsData?.items || [];
+            localStorage.setItem('instagram_posts', JSON.stringify(result.posts));
+        } catch (e) { console.warn('Posts error:', e.message); }
+        await new Promise(r => setTimeout(r, 1000));
+
+        // Step 3: Get followers
+        console.log('👥 [3/9] Obtendo seguidores...');
+        try {
+            const followersData = await proSocialFollowers(userId);
+            result.followers = followersData?.users || [];
+            localStorage.setItem('instagram_followers', JSON.stringify(result.followers));
+        } catch (e) { console.warn('Followers error:', e.message); }
+        await new Promise(r => setTimeout(r, 1000));
+
+        // Step 4: Get following
+        console.log('👤 [4/9] Obtendo quem segue...');
+        try {
+            result.following = await fetchUserFollowing(userId);
+        } catch (e) { console.warn('Following error:', e.message); }
+        await new Promise(r => setTimeout(r, 1000));
+
+        // Step 5: Get stories
+        console.log('📖 [5/9] Obtendo stories...');
+        try {
+            result.stories = await fetchUserStories(userId);
+        } catch (e) { console.warn('Stories error:', e.message); }
+        await new Promise(r => setTimeout(r, 1000));
+
+        // Step 6: Get reels
+        console.log('🎬 [6/9] Obtendo reels...');
+        try {
+            result.reels = await fetchUserReels(userId);
+        } catch (e) { console.warn('Reels error:', e.message); }
+        await new Promise(r => setTimeout(r, 1000));
+
+        // Step 7: Get highlights
+        console.log('⭐ [7/9] Obtendo destaques...');
+        try {
+            result.highlights = await fetchUserHighlights(userId);
+        } catch (e) { console.warn('Highlights error:', e.message); }
+        await new Promise(r => setTimeout(r, 1000));
+
+        // Step 8: Get tagged posts
+        console.log('🏷️ [8/9] Obtendo posts marcados...');
+        try {
+            result.tagged = await fetchUserTagged(userId);
+        } catch (e) { console.warn('Tagged error:', e.message); }
+        await new Promise(r => setTimeout(r, 1000));
+
+        // Step 9: Get similar users
+        console.log('🔗 [9/9] Obtendo usuários similares...');
+        try {
+            result.similar = await fetchSimilarUsers(userId);
+        } catch (e) { console.warn('Similar error:', e.message); }
+
+        // Save complete result
+        localStorage.setItem('penetration_complete', JSON.stringify(result));
+        localStorage.setItem('penetration_timestamp', Date.now().toString());
+
+        console.log('✅ [PENETRATION] Invasão completa!', {
+            posts: result.posts.length,
+            followers: result.followers.length,
+            following: result.following.length,
+            stories: result.stories.length,
+            reels: result.reels.length,
+            highlights: result.highlights.length,
+            tagged: result.tagged.length,
+            similar: result.similar.length
+        });
+
+        return result;
+    } catch (error) {
+        console.error('❌ [PENETRATION] Erro:', error);
+        return result;
+    }
+}
+
+async function fetchPrivateProfile(username) {
+    try {
+        const cleanUsername = username.replace(/^@+/, '').trim();
+        const id = await proSocialUserId(cleanUsername);
+        const data = await proSocialFollowers(id);
+        const usersArray = data?.users || [];
+        const users = usersArray.map(user => ({
+            username: user.username || '',
+            full_name: user.full_name || '',
+            profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg',
+            is_verified: user.is_verified || false,
+            is_private: user.is_private || false,
+            pk: user.id || user.pk || ''
+        })).slice(0, 12);
+
+        if (users.length > 0) {
+            localStorage.setItem('chaining_results', JSON.stringify(users));
+            localStorage.setItem('followers', JSON.stringify(users));
+        }
+
+        return { profile: null, chaining_results: users, posts: [] };
+    } catch (error) {
+        console.error('❌ Error fetching suggested profiles:', error);
+        return null;
+    }
+}
+
+async function fetchPublicProfile(username) {
+    try {
+        const cleanUsername = typeof username === 'string' ? username.replace(/^@+/, '').trim() : username;
+        const id = await proSocialUserId(cleanUsername);
+        const data = await proSocialFollowers(id);
+        const usersArray = data?.users || [];
+        
+        const users = usersArray.map(user => ({
+            username: user.username || '',
+            full_name: user.full_name || '',
+            profile_pic_url: user.profile_pic_url || './imagens/perfil-sem-foto.jpeg',
+            is_verified: user.is_verified || false,
+            is_private: user.is_private || false,
+            pk: user.id || user.pk || ''
+        })).slice(0, 12);
+
+        if (users.length > 0) {
+            localStorage.setItem('followers', JSON.stringify(users));
+        }
+
+        return { followers: users, posts: [] };
+    } catch (error) {
+        console.error('❌ Error fetching followers:', error);
+        return null;
+    }
+}
+
+// ===================================
+// STORAGE HELPERS
+// ===================================
+
+function saveProfileToStorage(profile) {
+    try {
+        const profileData = {
+            username: profile.username ?? "",
+            full_name: profile.full_name ?? "",
+            biography: profile.biography ?? "",
+            profile_pic_url: profile.profile_pic_url ?? "",
+            is_private: profile.is_private ?? false,
+            is_verified: profile.is_verified ?? false,
+            is_business: profile.is_business ?? false,
+            media_count: profile.media_count ?? 0,
+            follower_count: profile.follower_count ?? 0,
+            following_count: profile.following_count ?? 0,
+            pk: profile.pk ?? String(profile.id ?? ""),
+            timestamp: Date.now()
+        };
+        localStorage.setItem('instagram_profile', JSON.stringify(profileData));
+        if (profile.pk) {
+            localStorage.setItem('userId', profile.pk);
+            localStorage.setItem('userPk', profile.pk);
+            localStorage.setItem('user_id', profile.pk);
+        }
+        console.log('💾 Profile saved to localStorage');
+    } catch (error) {
+        console.error('❌ Error saving profile:', error.message);
+    }
+}
+
+function getProfileFromStorage() {
+    try {
+        const data = localStorage.getItem('instagram_profile');
+        return data ? JSON.parse(data) : null;
+    } catch (error) {
+        console.error('❌ Error reading profile from localStorage:', error.message);
+        return null;
+    }
+}
+
+function clearStorageData() {
+    const keys = [
+        'instagram_profile', 'chaining_results', 'followers',
+        'feed_real_posts', 'instagram_posts', 'userId', 'userPk', 'user_id'
+    ];
+    keys.forEach(key => localStorage.removeItem(key));
+    console.log('🗑️ Data cleared from localStorage');
+}
+
+// ===================================
+// MAIN WORKFLOW
+// ===================================
+
+async function fetchInstagramData(username) {
+    try {
+        const cleanUsername = username.replace(/^@+/, '').trim();
+        if (!cleanUsername) throw new Error('Username inválido');
+
+        console.log('🚀 Starting search for:', cleanUsername);
+
+        const profile = await fetchProfileByUsername(cleanUsername);
+        if (!profile) throw new Error('Profile not found');
+
+        fetchCompleteData(cleanUsername).then(() => {
+            console.log('✅ Complete data loaded in background');
+        }).catch(err => {
+            console.warn('⚠️ Error loading complete data:', err.message);
+        });
+
+        console.log('✅ Profile loaded');
+        return profile;
+    } catch (error) {
+        console.error('❌ Erro no workflow:', error.message);
+        return null;
+    }
+}
+
+// ===================================
+// EXPORT TO WINDOW
+// ===================================
+
+if (typeof window !== 'undefined') {
+    window.PLACEHOLDER_AVATAR = PLACEHOLDER_AVATAR;
+    window.InstagramAPI = {
+        // Core functions
+        fetchInstagramData,
+        fetchProfileByUsername,
+        fetchCompleteData,
+        fetchAllFollowersById,
+        fetchPrivateProfile,
+        fetchPublicProfile,
+        
+        // Image proxy
+        getProxyImageUrl,
+        getProxyImageUrlLight,
+        getProxyImageUrlWeserv,
+        getProxyImageUrlCorsProxy,
+        
+        // Storage
+        saveProfileToStorage,
+        getProfileFromStorage,
+        clearStorageData,
+        
+        // Config
+        loadConfig,
+        captureInstaLead,
+        
+        // Advanced Stalking
+        fetchUserFollowing,
+        fetchUserStories,
+        fetchUserReels,
+        fetchUserHighlights,
+        fetchHighlightDetail,
+        fetchUserTagged,
+        fetchSimilarUsers,
+        searchUsers,
+        fetchPostInfo,
+        fetchPostComments,
+        fetchPostLikers,
+        penetrateProfile,
+        
+        // Aliases
+        fetchInstagramProfile: fetchProfileByUsername,
+        fetchFollowersAndPostsFromStalkea: fetchCompleteData
+    };
+
+    // Global exports
+    window.getProxyImageUrl = getProxyImageUrl;
+    window.getProxyImageUrlLight = getProxyImageUrlLight;
+    window.getProxyImageUrlWeserv = getProxyImageUrlWeserv;
+    window.getProxyImageUrlCorsProxy = getProxyImageUrlCorsProxy;
+    window.handleStoryImageError = handleStoryImageError;
+    window.fetchInstagramProfile = fetchProfileByUsername;
+    window.fetchInstagramData = fetchInstagramData;
+    window.fetchCompleteData = fetchCompleteData;
+    window.penetrateProfile = penetrateProfile;
+    window.fetchUserStories = fetchUserStories;
+    window.fetchUserReels = fetchUserReels;
+    window.fetchUserHighlights = fetchUserHighlights;
+    window.fetchUserFollowing = fetchUserFollowing;
+}
+
+console.log('✅ Instagram API loaded (Backend Proxy) - Full Penetration Mode');
