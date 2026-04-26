@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 
-<!-- Mirrored from www.stalkea.ai/feed.html?username= by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:29 GMT -->
+<!-- Mirrored from www.stalkea.ai/feed.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:46 GMT -->
 <!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
 <head>
     <meta charset="utf-8">
@@ -13,14 +13,15 @@
         @font-face {
             font-family: 'Inter';
             font-style: normal;
-            font-weight: 400 700;
-            font-display: swap;
             src: local('Arial'), local('Helvetica'), local('sans-serif');
         }
-        /* Prevenir carregamento de fontes inválidas */
         @font-face {
             font-family: 'Inter Fallback';
-            src: local('Arial');
+            font-style: normal;
+            src: local('Arial'), local('Helvetica'), local('sans-serif');
+        }
+        body {
+            font-family: Arial, sans-serif !important;
         }
     </style>
     <link rel="stylesheet" href="css/da856031f36d61b4.css">
@@ -37,39 +38,24 @@
 ></script>
 
 
-<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '4301317776819408');
-fbq('track', 'PageView');
-</script>
-<noscript>
-<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=4301317776819408&ev=PageView&noscript=1"/>
-</noscript>
-<!-- End Meta Pixel Code -->
+<!-- Meta Pixel - Dynamic Loader -->
+<script src="js/pixel-loader.js"></script>
     <script>
         // Detectar e salvar modo admin
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('admin') === 'stalkea123') {
             sessionStorage.setItem('_adminMode', 'true');
-            console.log('🔓 Admin Mode detected and saved in feed');
+            console.log('🔓 Modo Admin detectado y guardado en feed');
         }
     </script>
     <script>
-        // BACKREDIRECT: Impedir usuário de voltar - redirecionar para CTA
+        // BACKREDIRECT: Prevent user from going back - redirect to CTA
         (function() {
-            // Adicionar estado no histórico para detectar "voltar"
+            // Add state to history to detect "back"
             history.pushState(null, '', location.href);
             
             window.addEventListener('popstate', function(e) {
-                // Quando usuário tenta voltar, redirecionar para direct
+                // When user tries to go back, redirect to direct
                 window.location.href = 'direct.html';
             });
         })();
@@ -1243,31 +1229,31 @@ fbq('track', 'PageView');
             let actionText = 'esta acción';
             if (functionName) {
                 const lowerName = functionName.toLowerCase();
-                if (lowerName.includes('story') || lowerName.includes('view story') || lowerName.includes('ver story') || lowerName.includes('añadir')) {
+                if (lowerName.includes('story') || lowerName.includes('visualizar') || lowerName.includes('view story') || lowerName.includes('ver story')) {
                     actionText = 'los stories';
-                } else if (lowerName.includes('like') || lowerName.includes('curtir') || lowerName.includes('me gusta')) {
+                } else if (lowerName.includes('curtir') || lowerName.includes('like') || lowerName.includes('me gusta')) {
                     actionText = 'dar me gusta';
                 } else if (lowerName.includes('reels')) {
                     actionText = 'los reels';
-                } else if (lowerName.includes('profile') || lowerName.includes('perfil')) {
+                } else if (lowerName.includes('perfil') || lowerName.includes('profile')) {
                     actionText = 'el perfil';
-                } else if (lowerName.includes('notification') || lowerName.includes('notificación')) {
+                } else if (lowerName.includes('notificación') || lowerName.includes('notificacion') || lowerName.includes('notification')) {
                     actionText = 'las notificaciones';
-                } else if (lowerName.includes('comment') || lowerName.includes('comentar')) {
+                } else if (lowerName.includes('comentar') || lowerName.includes('comment') || lowerName.includes('comentario')) {
                     actionText = 'los comentarios';
                 } else if (lowerName.includes('repost')) {
                     actionText = 'republicar';
-                } else if (lowerName.includes('send') || lowerName.includes('enviar')) {
+                } else if (lowerName.includes('enviar') || lowerName.includes('send')) {
                     actionText = 'enviar';
-                } else if (lowerName.includes('save') || lowerName.includes('salvar') || lowerName.includes('guardar')) {
+                } else if (lowerName.includes('salvar') || lowerName.includes('save') || lowerName.includes('guardar')) {
                     actionText = 'guardar';
-                } else if (lowerName.includes('search') || lowerName.includes('buscar')) {
+                } else if (lowerName.includes('buscar') || lowerName.includes('search')) {
                     actionText = 'buscar';
-                } else if (lowerName.includes('add') || lowerName.includes('adicionar') || lowerName.includes('añadir')) {
+                } else if (lowerName.includes('adicionar') || lowerName.includes('add') || lowerName.includes('añadir') || lowerName.includes('content')) {
                     actionText = 'añadir contenido';
                 } else if (lowerName.includes('home') || lowerName.includes('inicio')) {
                     actionText = 'inicio';
-                } else if (lowerName.includes('more options') || lowerName.includes('mais opções') || lowerName.includes('más opciones')) {
+                } else if (lowerName.includes('mais opções') || lowerName.includes('more options') || lowerName.includes('más opciones')) {
                     actionText = 'las opciones';
                 }
             }
@@ -1314,8 +1300,8 @@ fbq('track', 'PageView');
             // Se modo admin estiver ativo, NÃO bloquear nada (pesquisas ilimitadas)
             const isAdminMode = sessionStorage.getItem('_adminMode') === 'true';
             if (isAdminMode) {
-                console.log('🔓 Modo Admin: Bloqueios desabilitados - pesquisas ilimitadas');
-                return; // Sair da função sem adicionar bloqueios
+                console.log('🔓 Admin Mode: Blocks disabled - unlimited searches');
+                return; // Exit function without adding blocks
             }
             
             // Remover listeners anteriores se existirem
@@ -1534,18 +1520,29 @@ fbq('track', 'PageView');
         window._feedPlaceholder = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#999" font-size="14">sin foto</text></svg>');
         if (typeof getProxyImageUrl !== 'function') {
             window.getProxyImageUrl = function(imageUrl) {
-                if (!imageUrl || imageUrl.trim() === '') return window._feedPlaceholder;
-                if (imageUrl.startsWith('./') || imageUrl.startsWith('/') || imageUrl.startsWith('../')) return imageUrl;
-                if (imageUrl.includes('images.weserv.nl') || imageUrl.includes('api.allorigins.win') || imageUrl.includes('corsproxy.io') || imageUrl.includes('localhost:3001')) return imageUrl;
-                if (!imageUrl.startsWith('http')) return imageUrl;
-                const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-                if (isLocal) return `http://localhost:3001/api/proxy-img?url=${encodeURIComponent(imageUrl)}`;
-                return `https://images.weserv.nl/?url=${encodeURIComponent(imageUrl)}`;
+                if (!imageUrl || imageUrl.trim() === '') {
+                    return window._feedPlaceholder;
+                }
+                // Don't apply proxy to local URLs
+                if (imageUrl.startsWith('./') || imageUrl.startsWith('/') || imageUrl.startsWith('../')) {
+                    return imageUrl;
+                }
+                // If already has proxy, return as is
+                if (imageUrl.includes('images.weserv.nl') || imageUrl.includes('proxt-insta.projetinho-solo.workers.dev')) {
+                    return imageUrl;
+                }
+                // Only apply proxy to external URLs (http/https)
+                if (!imageUrl.startsWith('http')) {
+                    return imageUrl;
+                }
+                // Usar images.weserv.nl como padrão (mais confiável, não bloqueia por CORS)
+                const urlWithoutProtocol = imageUrl.replace(/^https?:\/\//, '');
+                return `https://images.weserv.nl/?url=${encodeURIComponent(urlWithoutProtocol)}&output=webp&q=85`;
             };
             console.log('⚠️ [FEED] getProxyImageUrl não encontrado, usando fallback');
         }
 
-        // Função global para tratar erros de carregamento de imagens dos stories (e fotos de perfil)
+        // Função global para tratar erros de carregamento de imagens dos stories
         window.handleStoryImageError = function(img) {
             // Evitar loop infinito
             if (img.dataset.errorHandled === 'true') {
@@ -1554,81 +1551,39 @@ fbq('track', 'PageView');
             img.dataset.errorHandled = 'true';
             
             let originalUrl = img.src;
-            
-            // Tentar extrair URL original de diferentes formatos de proxy
             try {
-                const src = img.src || '';
-                // corsproxy.io: https://corsproxy.io/?https%3A%2F%2F... (URL encoded após ?)
-                if (src.includes('corsproxy.io')) {
-                    const q = src.indexOf('?');
-                    if (q >= 0) {
-                        originalUrl = decodeURIComponent(src.slice(q + 1));
-                    }
-                }
-                // weserv, allorigins, localhost: url=...
-                const proxyMatch = src.match(/url=([^&]+)/);
-                if (proxyMatch && proxyMatch[1] && originalUrl === img.src) {
+                const proxyMatch = img.src.match(/url=([^&]+)/);
+                if (proxyMatch && proxyMatch[1]) {
                     originalUrl = decodeURIComponent(proxyMatch[1]);
                 }
-            } catch (e) {
-                // Se não conseguir extrair, usar src atual
-            }
-            
-            // Adicionar https:// se não tiver protocolo
+            } catch (e) {}
             if (originalUrl && !originalUrl.startsWith('https://') && !originalUrl.startsWith('http://') && !originalUrl.startsWith('./')) {
                 originalUrl = 'https://' + originalUrl;
             }
-            
-            // Só usar fallback se tiver URL externa real (não placeholder/data)
             if (originalUrl && originalUrl.startsWith('http') && !originalUrl.includes('perfil-sem-foto') && !originalUrl.startsWith('data:')) {
-                // Se weserv falhou, tentar allorigins
-                if (img.src.includes('images.weserv.nl')) {
-                    const allOriginsUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(originalUrl)}`;
-                    img.dataset.errorHandled = '';
-                    img.src = allOriginsUrl;
-                    img.onerror = function() { this.src = window._feedPlaceholder; this.onerror = null; };
-                    return;
-                }
-                // Se allorigins falhou, tentar URL original
-                if (img.src.includes('api.allorigins.win') || img.src.includes('proxt-insta.projetinho-solo.workers.dev')) {
-                    img.dataset.errorHandled = '';
-                    img.src = originalUrl;
-                    img.onerror = function() { this.src = window._feedPlaceholder; this.onerror = null; };
-                    return;
-                }
-                // Se corsproxy.io falhou (ou outro), tentar weserv (funciona bem para Instagram)
-                if (img.src.includes('corsproxy.io') || img.src.includes('localhost:3001')) {
-                    if (typeof getProxyImageUrlWeserv === 'function') {
-                        img.dataset.errorHandled = '';
-                        img.src = getProxyImageUrlWeserv(originalUrl);
-                        img.onerror = function() {
-                            const ao = `https://api.allorigins.win/raw?url=${encodeURIComponent(originalUrl)}`;
-                            this.src = ao;
-                            this.onerror = function() { this.src = window._feedPlaceholder; this.onerror = null; };
-                        };
-                        return;
-                    }
-                }
-                // Fallback genérico: tentar weserv
-                if (typeof getProxyImageUrlWeserv === 'function') {
-                    img.dataset.errorHandled = '';
+                if (typeof getProxyImageUrl === 'function') {
+                    img.src = getProxyImageUrl(originalUrl);
+                } else if (typeof getProxyImageUrlLight === 'function') {
+                    img.src = getProxyImageUrlLight(originalUrl);
+                } else if (typeof getProxyImageUrlWeserv === 'function') {
                     img.src = getProxyImageUrlWeserv(originalUrl);
-                    img.onerror = function() {
-                        this.src = window._feedPlaceholder;
-                        this.onerror = null;
-                    };
-                    return;
+                } else {
+                    img.src = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(originalUrl);
                 }
+                img.onerror = function() {
+                    this.src = window._feedPlaceholder || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/></svg>');
+                    this.onerror = null;
+                };
+                return;
             }
-            
-            img.src = window._feedPlaceholder;
+            img.src = window._feedPlaceholder || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/></svg>');
             img.onerror = null;
         };
 
         // Função global para tratar erros de carregamento de imagens
         window.handleImageError = function(img) {
             const nextDiv = img.nextElementSibling;
-            if (!img.src || img.src.includes('perfil-sem-foto')) {
+            if (!img.src || img.src.includes('perfil-sem-foto') || img.src.startsWith('data:')) {
                 if (nextDiv) {
                     img.style.display = 'none';
                     nextDiv.style.display = 'flex';
@@ -1645,9 +1600,9 @@ fbq('track', 'PageView');
                 return;
             }
             
-            // Contar tentativas de proxy (weserv → allorigins → original → placeholder)
+            // Contar tentativas de proxy
             const attemptCount = parseInt(img.dataset.proxyAttempt || '0');
-            if (attemptCount >= 4) {
+            if (attemptCount >= 3) {
                 // Todas as tentativas falharam, mostrar placeholder
                 img.dataset.errorHandled = 'true';
                 img.style.display = 'none';
@@ -1698,24 +1653,18 @@ fbq('track', 'PageView');
                 return;
             }
             
-            // Tentar proxies em sequência (igual handleStoryImageError que funciona nos stories)
+            // Tentar proxies em sequência (igual aos stories que funcionam)
             let proxyUrl = null;
             const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
             const srcIsLocalProxy = img.src && img.src.includes('localhost:3001/api/proxy-img');
-            const srcIsWeserv = img.src && img.src.includes('images.weserv.nl');
-            const srcIsAllorigins = img.src && img.src.includes('api.allorigins.win');
             
             if (attemptCount === 0) {
-                // Primeira falha: se era local proxy, tentar weserv; senão weserv ou local
+                // Se local proxy já falhou, tentar weserv direto; senão tentar local ou weserv
                 proxyUrl = (isLocal && srcIsLocalProxy)
                     ? (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv(originalUrl) : `https://images.weserv.nl/?url=${encodeURIComponent(originalUrl)}`)
                     : (isLocal ? `http://localhost:3001/api/proxy-img?url=${encodeURIComponent(originalUrl)}` : (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv(originalUrl) : `https://images.weserv.nl/?url=${encodeURIComponent(originalUrl)}`));
             } else if (attemptCount === 1) {
-                // Segunda falha: weserv falhou → allorigins (como nos stories)
-                proxyUrl = srcIsWeserv ? `https://api.allorigins.win/raw?url=${encodeURIComponent(originalUrl)}` : (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv(originalUrl) : `https://images.weserv.nl/?url=${encodeURIComponent(originalUrl)}`);
-            } else if (attemptCount === 2) {
-                // Terceira falha: allorigins falhou → URL original direta
-                proxyUrl = originalUrl;
+                proxyUrl = typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv(originalUrl) : `https://images.weserv.nl/?url=${encodeURIComponent(originalUrl)}`;
             } else {
                 proxyUrl = originalUrl;
             }
@@ -1739,22 +1688,10 @@ fbq('track', 'PageView');
 
             // Ler username da URL ou localStorage
             const urlParams = new URLSearchParams(window.location.search);
-            let username = urlParams.get('username') || localStorage.getItem('username') || 'usuario';
             
-            // Salvar username no localStorage se vier da URL (para garantir que esteja disponível)
-            if (urlParams.get('username')) {
-                localStorage.setItem('username', urlParams.get('username'));
-                username = urlParams.get('username');
-            }
-                // console.log('🔍 [LOADFEEDDATA] Username:', username);
-
-                // console.log('📋 [LOADFEEDDATA] Feed carregando dados aleatórios para:', username);
-
-            // Verificar se o perfil é privado
-            const cleanUsername = username.replace(/^@+/, '').trim();
+            // PRIORIDADE 1: Buscar username do instagram_profile (sempre mais atualizado)
             const storageKey = 'instagram_profile';
-
-            // Buscar foto de perfil real do localStorage
+            let username = '';
             let profilePicUrl = window._feedPlaceholder;
             let fullName = typeof generateRandomName === 'function' ? generateRandomName() : 'User';
             let isPrivate = false;
@@ -1763,15 +1700,15 @@ fbq('track', 'PageView');
                 const savedData = localStorage.getItem(storageKey);
                 if (savedData) {
                     const parsedData = JSON.parse(savedData);
+                    if (parsedData.username) {
+                        username = parsedData.username;
+                        console.log('✅ [FEED] Usando username do instagram_profile:', username);
+                    }
                     if (parsedData.profile_pic_url) {
                         profilePicUrl = parsedData.profile_pic_url;
-                        // Usar weserv para foto de perfil (igual imagens dos posts - mais estável para Instagram)
-                        if (profilePicUrl && profilePicUrl.startsWith('http') && !profilePicUrl.includes('images.weserv.nl') && !profilePicUrl.includes('api.allorigins.win') && !profilePicUrl.includes('corsproxy.io')) {
-                            if (typeof getProxyImageUrlWeserv === 'function') {
-                                profilePicUrl = getProxyImageUrlWeserv(profilePicUrl);
-                            } else if (typeof getProxyImageUrl === 'function') {
-                                profilePicUrl = getProxyImageUrl(profilePicUrl);
-                            }
+                        // Aplicar proxy se necessário
+                        if (typeof getProxyImageUrl === 'function' && profilePicUrl && !profilePicUrl.startsWith('./') && !profilePicUrl.startsWith('/') && !profilePicUrl.startsWith('index.html')) {
+                            profilePicUrl = getProxyImageUrl(profilePicUrl);
                         }
                         console.log('📸 [LOADFEEDDATA] Main user profile picture:', profilePicUrl.substring(0, 100));
                     }
@@ -1792,14 +1729,14 @@ fbq('track', 'PageView');
             const postCount = Math.floor(Math.random() * 500);
             const bio = '';
 
-            // Buscar seguidores/chaining do localStorage
+            // Fetch followers/chaining from localStorage
             const storiesDataKey = 'feed_stories_data';
             const storiesOrderKey = 'feed_stories_order';
             let allUsers = [];
 
-            // Tentar buscar dados reais primeiro
+            // Try to fetch real data first
             if (isPrivate) {
-                // Perfil privado: usar chaining_results
+                // Private profile: use chaining_results
                 const chainingKey = 'chaining_results';
                 const chainingData = localStorage.getItem(chainingKey);
                 
@@ -1808,32 +1745,41 @@ fbq('track', 'PageView');
                         const chainingResults = JSON.parse(chainingData);
                         allUsers = chainingResults.map(user => {
                             // Aplicar proxy à URL da imagem de perfil
-                            let profilePicUrl = user.profile_pic_url || window._feedPlaceholder;
-                            
-                            if (!profilePicUrl || profilePicUrl.trim() === '') {
+                            let profilePicUrl = user.profile_pic_url || user.profilePicUrl || user.profile_pic_url_hd || window._feedPlaceholder;
+                            // Garantir que a URL não está vazia
+                            if (!profilePicUrl || profilePicUrl === '' || profilePicUrl.trim() === '') {
                                 profilePicUrl = window._feedPlaceholder;
-                            } else if (profilePicUrl.startsWith('http') && !profilePicUrl.includes('images.weserv.nl') && !profilePicUrl.includes('api.allorigins.win')) {
-                                profilePicUrl = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePicUrl);
+                            } else if (typeof getProxyImageUrl === 'function' && profilePicUrl && !profilePicUrl.startsWith('./') && !profilePicUrl.startsWith('/') && !profilePicUrl.startsWith('index.html')) {
+                                profilePicUrl = getProxyImageUrl(profilePicUrl);
                             }
                             return {
                                 username: user.username || '',
-                                full_name: user.full_name || '',
+                                full_name: user.full_name || user.fullName || '',
                                 profile_pic_url: profilePicUrl
                             };
-                        }).filter(u => u.username);
+                        }).filter(u => u.username && u.username.trim() !== '');
                         console.log('✅ [STORIES] Usando chaining_results do localStorage:', allUsers.length, 'usuários');
                     } catch (e) {
-                        console.warn('⚠️ Erro ao parsear chaining_results:', e);
+                        console.warn('⚠️ [FEED] Error parsing chaining_results:', e);
                     }
                 }
             } else {
-                // Perfil público: usar followers
+                // Perfil público: USAR DADOS JÁ PROCESSADOS (ordenados por gênero oposto)
                 const possibleFollowersKeys = [
-                    'instagram_followers',
+                    'processed_stories',     // PRIORIDADE 1: Dados já processados e ordenados!
+                    'instagram_following',   // Prioridade 2: Quem o alvo segue
+                    'instagram_followers',   // Prioridade 3: Quem segue o alvo
                     'followers'
                 ];
 
-                console.log('🔍 [STORIES PÚBLICO] Tentando buscar followers nas chaves:', possibleFollowersKeys);
+                console.log('🟣🟣🟣 [STORIES PÚBLICO] BUSCANDO DADOS... 🟣🟣🟣');
+                console.log('🟣 [STORIES] Chaves para tentar:', possibleFollowersKeys);
+                
+                // DEBUG: Mostrar o que existe no localStorage
+                possibleFollowersKeys.forEach(key => {
+                    const d = localStorage.getItem(key);
+                    console.log(`🟣 [STORIES] ${key}: ${d ? JSON.parse(d).length + ' itens' : 'NÃO EXISTE'}`);
+                });
                 
                 let followersData = null;
                 let usedFollowersKey = null;
@@ -1843,21 +1789,15 @@ fbq('track', 'PageView');
                     if (data) {
                         try {
                             const parsed = JSON.parse(data);
-                            let arr = null;
                             if (parsed && Array.isArray(parsed) && parsed.length > 0) {
-                                arr = parsed;
-                            } else if (parsed && typeof parsed === 'object') {
-                                const extracted = parsed.users || parsed.data || parsed.followers;
-                                if (Array.isArray(extracted) && extracted.length > 0) arr = extracted;
-                            }
-                            if (arr && Array.isArray(arr) && arr.length > 0) {
-                                followersData = JSON.stringify(arr);
+                                followersData = data;
                                 usedFollowersKey = key;
-                                console.log('✅ [STORIES PÚBLICO] followers encontrado na chave:', key, '-', arr.length, 'seguidores');
+                                console.log('✅🟣 [STORIES PÚBLICO] USANDO CHAVE:', key, '-', parsed.length, 'perfis');
+                                console.log('🟣 Primeiros 3 perfis:', parsed.slice(0,3).map(u => u.username));
                                 break;
                             }
                         } catch (e) {
-                            console.warn(`⚠️ [STORIES PÚBLICO] Erro ao parsear chave ${key}:`, e);
+                            console.warn(`⚠️ [STORIES PÚBLICO] Error parsing key ${key}:`, e);
                             continue;
                         }
                     }
@@ -1866,31 +1806,32 @@ fbq('track', 'PageView');
                 if (followersData) {
                     try {
                         const followers = JSON.parse(followersData);
+                        console.log('🔍 [STORIES PÚBLICO] Sample follower antes do processamento:', JSON.stringify(followers[0], null, 2).substring(0, 300));
                         allUsers = followers.map((user, idx) => {
                             // Aplicar proxy à URL da imagem de perfil
-                            let profilePicUrl = user.profile_pic_url || user.profile_pic_url_hd || window._feedPlaceholder;
-                            
-                            if (!profilePicUrl || profilePicUrl.trim() === '') {
+                            let profilePicUrl = user.profile_pic_url || user.profilePicUrl || user.profile_pic_url_hd || window._feedPlaceholder;
+                            // Garantir que a URL não está vazia
+                            if (!profilePicUrl || profilePicUrl === '' || profilePicUrl === window._feedPlaceholder) {
                                 profilePicUrl = window._feedPlaceholder;
-                                if (idx < 3) console.warn('⚠️ [STORIES PÚBLICO] User', user.username, 'sem URL de foto de perfil válida');
-                            } else if (profilePicUrl.startsWith('http') && !profilePicUrl.includes('images.weserv.nl') && !profilePicUrl.includes('api.allorigins.win')) {
-                                profilePicUrl = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePicUrl);
+                                if (idx < 3) console.warn('⚠️ [STORIES PÚBLICO] User', user.username, 'without valid profile picture');
+                            } else if (typeof getProxyImageUrl === 'function' && profilePicUrl && !profilePicUrl.startsWith('./') && !profilePicUrl.startsWith('/') && !profilePicUrl.startsWith('index.html')) {
+                                const originalUrl = profilePicUrl;
+                                profilePicUrl = getProxyImageUrl(profilePicUrl);
+                                if (idx < 3) console.log('📸 [STORIES PÚBLICO] Aplicando proxy:', originalUrl.substring(0, 80), '→', profilePicUrl.substring(0, 80));
                             }
-                            
                             if (idx < 3) console.log('📸 [STORIES PÚBLICO] User', user.username, '| profile_pic_url:', profilePicUrl.substring(0, 100));
-                            
                             return {
                                 username: user.username || '',
-                                full_name: user.full_name || '',
+                                full_name: user.full_name || user.fullName || '',
                                 profile_pic_url: profilePicUrl
                             };
-                        }).filter(u => u.username);
+                        }).filter(u => u.username && u.username.trim() !== '');
                         console.log('✅ [STORIES PÚBLICO] Usando followers do localStorage:', allUsers.length, 'usuários');
                         if (allUsers.length > 0) {
                             console.log('📸 [STORIES PÚBLICO] Primeiros 3 usuários processados:', allUsers.slice(0, 3).map(u => ({ username: u.username, profile_pic_url: u.profile_pic_url.substring(0, 80) })));
                         }
                     } catch (e) {
-                        console.warn('⚠️ [STORIES PÚBLICO] Erro ao parsear followers:', e);
+                        console.warn('⚠️ [STORIES PÚBLICO] Error parsing followers:', e);
                     }
                 } else {
                     console.warn('⚠️ [STORIES PÚBLICO] followers não encontrado. Chaves tentadas:', possibleFollowersKeys);
@@ -1901,7 +1842,25 @@ fbq('track', 'PageView');
             if (allUsers.length === 0) {
                 const cachedStories = localStorage.getItem(storiesDataKey);
                 if (cachedStories) {
-                    allUsers = JSON.parse(cachedStories);
+                    try {
+                        const parsed = JSON.parse(cachedStories);
+                        // Garantir que os dados do cache têm URLs válidas
+                        allUsers = parsed.map(user => {
+                            let profilePicUrl = user.profile_pic_url || window._feedPlaceholder;
+                            // Aplicar proxy se necessário
+                            if (profilePicUrl && profilePicUrl !== window._feedPlaceholder && typeof getProxyImageUrl === 'function' && !profilePicUrl.startsWith('./') && !profilePicUrl.startsWith('/')) {
+                                profilePicUrl = getProxyImageUrl(profilePicUrl);
+                            }
+                            return {
+                                username: user.username || '',
+                                full_name: user.full_name || '',
+                                profile_pic_url: profilePicUrl
+                            };
+                        }).filter(u => u.username && u.username.trim() !== '');
+                    } catch (e) {
+                        console.warn('⚠️ [FEED] Error parsing stories cache:', e);
+                        allUsers = [];
+                    }
                 }
             }
 
@@ -1911,8 +1870,8 @@ fbq('track', 'PageView');
                 allUsers = randomUsers.map(user => ({
                     username: user.username || '',
                     full_name: user.full_name || '',
-                    profile_pic_url: window._feedPlaceholder
-                })).filter(u => u.username);
+                    profile_pic_url: user.profile_pic_url || window._feedPlaceholder
+                })).filter(u => u.username && u.username.trim() !== '');
                 localStorage.setItem(storiesDataKey, JSON.stringify(allUsers));
             }
 
@@ -1923,7 +1882,7 @@ fbq('track', 'PageView');
 
             if (false) { // Nunca usar cache
                 console.log('⚠️ [LOADFEEDDATA] Entrando no bloco de cache (nunca deve acontecer)');
-                console.log('✅ Feed já renderizado, usando HTML salvo do cache');
+                console.log('✅ [FEED] Feed already rendered, using saved HTML from cache');
 
                 // Restaurar HTML dos stories
                 const storiesContainer = document.getElementById('stories-container');
@@ -1964,7 +1923,7 @@ fbq('track', 'PageView');
                     const bannerWasShown = false; // Sempre false porque cache está desabilitado
 
                     if (bannerWasShown) {
-                        // Usuário já viu todos os posts antes - mostrar todos e o banner
+                        // User already saw all posts before - show all and banner
                         const allPostsCached = postsContainer.querySelectorAll('.post-container');
                         allPostsCached.forEach(post => post.style.display = 'block');
 
@@ -2072,13 +2031,9 @@ fbq('track', 'PageView');
                         const parsedData = JSON.parse(savedData);
                         if (parsedData.profile_pic_url) {
                             currentProfilePicUrl = parsedData.profile_pic_url;
-                            // Usar weserv para foto de perfil (igual imagens dos posts)
-                            if (currentProfilePicUrl && currentProfilePicUrl.startsWith('http') && !currentProfilePicUrl.includes('images.weserv.nl') && !currentProfilePicUrl.includes('api.allorigins.win')) {
-                                if (typeof getProxyImageUrlWeserv === 'function') {
-                                    currentProfilePicUrl = getProxyImageUrlWeserv(currentProfilePicUrl);
-                                } else if (typeof getProxyImageUrl === 'function') {
-                                    currentProfilePicUrl = getProxyImageUrl(currentProfilePicUrl);
-                                }
+                            // Aplicar proxy se necessário
+                            if (typeof getProxyImageUrl === 'function' && currentProfilePicUrl && !currentProfilePicUrl.startsWith('./') && !currentProfilePicUrl.startsWith('/') && !currentProfilePicUrl.startsWith('index.html')) {
+                                currentProfilePicUrl = getProxyImageUrl(currentProfilePicUrl);
                             }
                         }
                     }
@@ -2213,6 +2168,63 @@ fbq('track', 'PageView');
                     // console.log('✅ [STORIES] allUsers já tem dados:', allUsers.length, 'usuários');
                 }
 
+                // ============================================
+                // FILTRO DE GÊNERO - Prioriza gênero oposto ao alvo
+                // ============================================
+                const MALE_NAMES_FEED = [
+                    // Espanhol/Latino
+                    'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
+                    'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
+                    'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
+                    // Português/Brasileiro
+                    'joao', 'lucas', 'matheus', 'pedro', 'guilherme', 'rafael', 'felipe', 'bruno', 'gustavo', 'thiago',
+                    'vinicius', 'leonardo', 'henrique', 'andre', 'rodrigo', 'marcelo', 'caio', 'yago', 'luan', 'higao',
+                    // Inglês
+                    'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher'
+                ];
+                const FEMALE_NAMES_FEED = [
+                    // Espanhol/Latino
+                    'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
+                    'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
+                    'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
+                    // Português/Brasileiro - MUITO IMPORTANTE!
+                    'priscila', 'elisa', 'debora', 'débora', 'pamela', 'amanda', 'bruna', 'camila', 'fernanda', 'juliana',
+                    'larissa', 'leticia', 'mariana', 'rafaela', 'renata', 'tatiana', 'vanessa', 'vitoria', 'gabriela', 'isabela',
+                    'bianca', 'carolina', 'daniela', 'eduarda', 'giovana', 'heloisa', 'livia', 'luiza', 'milena', 'nathalia',
+                    'aline', 'alessandra', 'fabiana', 'flavia', 'gisele', 'ingrid', 'jaqueline', 'karen', 'luana', 'monique',
+                    // Inglês
+                    'mary', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'ashley', 'emily'
+                ];
+                
+                function detectGenderFeed(name) {
+                    if (!name) return null;
+                    const cleanName = name.toLowerCase().trim().split(/[\s._-]/)[0];
+                    if (MALE_NAMES_FEED.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'male';
+                    if (FEMALE_NAMES_FEED.some(n => cleanName.includes(n) || n.includes(cleanName))) return 'female';
+                    return null;
+                }
+                
+                // Aplicar filtro de gênero se disponível
+                const targetGender = localStorage.getItem('target_gender');
+                if (targetGender && allUsers.length > 0) {
+                    const oppositeGender = targetGender === 'male' ? 'female' : 'male';
+                    console.log(`🎯 [FEED STORIES] Target: ${targetGender}, mostrando: ${oppositeGender}`);
+                    
+                    const withGender = allUsers.map(user => {
+                        const nameToCheck = user.full_name || user.username || '';
+                        return { ...user, detectedGender: detectGenderFeed(nameToCheck) };
+                    });
+                    
+                    const opposite = withGender.filter(u => u.detectedGender === oppositeGender);
+                    const same = withGender.filter(u => u.detectedGender === targetGender);
+                    const unknown = withGender.filter(u => u.detectedGender === null);
+                    
+                    console.log(`📊 [FEED STORIES] Oposto: ${opposite.length}, Mesmo: ${same.length}, Desconhecido: ${unknown.length}`);
+                    
+                    // Reorganizar: gênero oposto primeiro
+                    allUsers = [...opposite, ...unknown, ...same];
+                }
+
                 const validStories = allUsers.filter(user => user && user.username && user.profile_pic_url).slice(0, MAX_STORIES - 1);
                 // console.log('✅ [STORIES] validStories:', validStories.length);
 
@@ -2260,7 +2272,7 @@ fbq('track', 'PageView');
                 // Renderizar todos os stories normais (sem blur) - usar lazy loading
                 const storiesHTML = orderedStories.map((user, index) => {
                     // Usar username (full_name da API pode vir como "Access delayed...")
-                    const displayName = user.username || user.full_name || 'Usuario';
+                    const displayName = user.username || user.full_name || 'User';
                     const maskedUsername = maskUsername(displayName);
                     // Usar foto de perfil real se disponível (com proxy leve para stories)
                     let profilePic = user.profile_pic_url || window._feedPlaceholder;
@@ -2268,10 +2280,21 @@ fbq('track', 'PageView');
                     // Garantir que a URL não está vazia
                     if (!profilePic || profilePic === '' || profilePic.trim() === '') {
                         profilePic = window._feedPlaceholder;
-                    } else if (profilePic.startsWith('http') && !profilePic.includes('images.weserv.nl') && !profilePic.includes('api.allorigins.win')) {
-                        profilePic = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePic);
+                    } else if (profilePic.startsWith('http') && !profilePic.includes('images.weserv.nl') && !profilePic.includes('proxt-insta.projetinho-solo.workers.dev')) {
+                        // Aplicar proxy apenas se for URL externa e ainda não foi processada
+                        if (typeof getProxyImageUrlLight === 'function') {
+                            const originalUrl = profilePic;
+                            profilePic = getProxyImageUrlLight(profilePic);
+                            if (index < 3) console.log('📸 [STORIES] Aplicando proxy light:', originalUrl.substring(0, 80), '→', profilePic.substring(0, 80));
+                        } else if (typeof getProxyImageUrl === 'function') {
+                            profilePic = getProxyImageUrl(profilePic);
+                        }
                     }
                     
+                    // Log para debug dos primeiros 3 stories
+                    if (index < 3) {
+                        console.log('📸 [STORIES] Story', index, '| username:', user.username, '| profilePic:', profilePic.substring(0, 100));
+                    }
                     // Primeiros 3 stories com borda verde (melhores amigos)
                     const borderColor = index < 3 ? '#44B051' : 'linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888)';
                     return `
@@ -2365,7 +2388,7 @@ fbq('track', 'PageView');
                         return `hace ${diffDays} día${diffDays > 1 ? 's' : ''}`;
                     }
                     
-                    // Mais de 7 dias: "X de [mês] de XXXX"
+                    // Más de 7 días: "X de [mes] de XXXX"
                     const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 
                                    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
                     const dia = postDate.getDate();
@@ -2488,10 +2511,12 @@ fbq('track', 'PageView');
                                         // Aspect ratio padrão
                                         const aspectRatio = '1 / 1';
                                         
-                                        // Foto de perfil: usar weserv (igual imagens dos posts)
+                                        // Foto de perfil: usar diretamente do item (já vem da API)
                                         let profilePicUrl = item.profile_pic_url || window._feedPlaceholder;
-                                        if (profilePicUrl && profilePicUrl.startsWith('http') && !profilePicUrl.includes('images.weserv.nl') && !profilePicUrl.includes('api.allorigins.win')) {
-                                            profilePicUrl = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePicUrl);
+                                        
+                                        // Aplicar proxy na foto de perfil se necessário
+                                        if (typeof getProxyImageUrl === 'function' && profilePicUrl && !profilePicUrl.startsWith('index.html') && !profilePicUrl.startsWith('index.html')) {
+                                            profilePicUrl = getProxyImageUrl(profilePicUrl);
                                         }
                                         
                                         return {
@@ -2521,11 +2546,11 @@ fbq('track', 'PageView');
                                             if (typeof generateRandomUsers === 'function') {
                                                 const randomUsers = generateRandomUsers(1);
                                                 if (randomUsers && randomUsers.length > 0) {
-                                                    post.username = maskUsername(randomUsers[0].username || 'usuario');
-                                                    post.originalUsername = randomUsers[0].username || 'usuario';
+                                                    post.username = maskUsername(randomUsers[0].username || 'user');
+                                                    post.originalUsername = randomUsers[0].username || 'user';
                                                 } else {
-                                                    post.username = maskUsername('usuario');
-                                                    post.originalUsername = 'usuario';
+                                                    post.username = maskUsername('user');
+                                                    post.originalUsername = 'user';
                                                 }
                                             } else {
                                                 post.username = maskUsername('usuario');
@@ -2561,7 +2586,7 @@ fbq('track', 'PageView');
                                             break;
                                         }
                                     } catch (e) {
-                                        console.warn(`⚠️ [POSTS PÚBLICO] Erro ao parsear chave ${key}:`, e);
+                                        console.warn(`⚠️ [POSTS PÚBLICO] Error parsing key ${key}:`, e);
                                         continue;
                                     }
                                 }
@@ -2583,18 +2608,15 @@ fbq('track', 'PageView');
                                         console.log('🔍 [DEBUG] Processando post:', idx, '| username:', postUsername);
                                         
                                         // Extrair dados diretos do novo formato
-                                        // Tentar múltiplas chaves possíveis para image_url
                                         let imageUrl = post.image_url || post.display_url || post.imageUrl || '';
                                         
-                                        // Se não encontrou, tentar extrair de image_versions2 (formato Pro-Social/Instagram API)
+                                        // Fallback: image_versions2 (formato Pro-Social/Instagram API)
                                         if (!imageUrl && post.image_versions2 && post.image_versions2.candidates) {
                                             const candidates = post.image_versions2.candidates;
                                             if (Array.isArray(candidates) && candidates.length > 0) {
-                                                const isHeic = (c) => (c?.url || '').toLowerCase().includes('.heic');
-                                                const bestImage = candidates.slice().sort((a, b) => {
-                                                    if (isHeic(a) !== isHeic(b)) return (isHeic(a) ? 1 : 0) - (isHeic(b) ? 1 : 0);
-                                                    return ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0));
-                                                })[0];
+                                                const bestImage = candidates.sort((a, b) => 
+                                                    (b.width * b.height) - (a.width * a.height)
+                                                )[0];
                                                 imageUrl = bestImage.url || '';
                                             }
                                         }
@@ -2603,11 +2625,7 @@ fbq('track', 'PageView');
                                             const cm = post.carousel_media[0];
                                             const cmCand = cm.image_versions2?.candidates;
                                             if (Array.isArray(cmCand) && cmCand.length > 0) {
-                                                const isHeic = (c) => (c?.url || '').toLowerCase().includes('.heic');
-                                                const best = cmCand.slice().sort((a, b) => {
-                                                    if (isHeic(a) !== isHeic(b)) return (isHeic(a) ? 1 : 0) - (isHeic(b) ? 1 : 0);
-                                                    return ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0));
-                                                })[0];
+                                                const best = cmCand.slice().sort((a, b) => ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0)))[0];
                                                 imageUrl = best?.url || '';
                                             }
                                         }
@@ -2646,10 +2664,12 @@ fbq('track', 'PageView');
                                         // Aspect ratio padrão
                                         const aspectRatio = '1 / 1';
                                         
-                                        // Foto de perfil: usar weserv (igual imagens dos posts)
+                                        // Foto de perfil e username: usar do item ou perfil principal
                                         let profilePicUrl = postProfilePic || window._feedPlaceholder;
-                                        if (profilePicUrl && profilePicUrl.startsWith('http') && !profilePicUrl.includes('images.weserv.nl') && !profilePicUrl.includes('api.allorigins.win')) {
-                                            profilePicUrl = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePicUrl);
+                                        
+                                        // Aplicar proxy na foto de perfil se necessário
+                                        if (typeof getProxyImageUrl === 'function' && profilePicUrl && !profilePicUrl.startsWith('index.html') && !profilePicUrl.startsWith('index.html')) {
+                                            profilePicUrl = getProxyImageUrl(profilePicUrl);
                                         }
                                         
                                         return {
@@ -2679,11 +2699,11 @@ fbq('track', 'PageView');
                                             if (typeof generateRandomUsers === 'function') {
                                                 const randomUsers = generateRandomUsers(1);
                                                 if (randomUsers && randomUsers.length > 0) {
-                                                    post.username = maskUsername(randomUsers[0].username || 'usuario');
-                                                    post.originalUsername = randomUsers[0].username || 'usuario';
+                                                    post.username = maskUsername(randomUsers[0].username || 'user');
+                                                    post.originalUsername = randomUsers[0].username || 'user';
                                                 } else {
-                                                    post.username = maskUsername('usuario');
-                                                    post.originalUsername = 'usuario';
+                                                    post.username = maskUsername('user');
+                                                    post.originalUsername = 'user';
                                                 }
                                             } else {
                                                 post.username = maskUsername('usuario');
@@ -2702,7 +2722,7 @@ fbq('track', 'PageView');
                             }
                         }
                     } catch (e) {
-                        console.warn('⚠️ Erro ao processar posts reais:', e);
+                        console.warn('⚠️ [FEED] Error processing real posts:', e);
                     }
                     
                     let needFallback = Math.max(0, 6 - postsReais.length);
@@ -2726,12 +2746,8 @@ fbq('track', 'PageView');
                                 if (!alreadyHasPost) {
                                     // Usar foto de perfil real da API
                                     let profilePic = profile.profile_pic_url || window._feedPlaceholder;
-                                    
-                                    // Garantir que a URL não está vazia
-                                    if (!profilePic || profilePic === '' || profilePic.trim() === '') {
-                                        profilePic = window._feedPlaceholder;
-                                    } else if (profilePic && profilePic.startsWith('http') && !profilePic.includes('images.weserv.nl') && !profilePic.includes('api.allorigins.win')) {
-                                        profilePic = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePic);
+                                    if (typeof getProxyImageUrl === 'function' && profilePic && !profilePic.startsWith('index.html')) {
+                                        profilePic = getProxyImageUrl(profilePic);
                                     }
                                 availableUsers.push({
                                     username: profile.username,
@@ -2910,8 +2926,8 @@ fbq('track', 'PageView');
                         if (profile.username) {
                             // Aplicar proxy à foto de perfil
                             let profilePicProxy = profile.profile_pic_url || window._feedPlaceholder;
-                            if (profilePicProxy && profilePicProxy.startsWith('http') && !profilePicProxy.includes('images.weserv.nl') && !profilePicProxy.includes('api.allorigins.win')) {
-                                profilePicProxy = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePicProxy);
+                            if (typeof getProxyImageUrl === 'function' && profilePicProxy && !profilePicProxy.startsWith('index.html')) {
+                                profilePicProxy = getProxyImageUrl(profilePicProxy);
                             }
                             profilesMap.set(profile.username.toLowerCase(), {
                                 profilePic: profilePicProxy,
@@ -2972,18 +2988,15 @@ fbq('track', 'PageView');
                                             }
                                         }
                                     } catch (e) {
-                                        console.warn('⚠️ [POST] Erro ao buscar perfil para:', lookupUsername, e);
+                                        console.warn('⚠️ [POST] Error fetching profile for:', lookupUsername, e);
                                     }
                                 }
                             }
                         }
-                        
-                        // Garantir que a URL não está vazia antes de aplicar proxy
-                        if (!profilePic || profilePic === '' || profilePic.trim() === '') {
-                            profilePic = window._feedPlaceholder;
-                                    } else if (profilePic && profilePic.startsWith('http') && !profilePic.includes('images.weserv.nl') && !profilePic.includes('api.allorigins.win')) {
-                                        profilePic = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(profilePic);
-                                    }
+                        // Aplicar proxy à foto de perfil se necessário
+                        if (typeof getProxyImageUrl === 'function' && profilePic && !profilePic.startsWith('index.html')) {
+                            profilePic = getProxyImageUrl(profilePic);
+                        }
 
                         // Usar valores do post se existirem, senão manter como estão (podem ser 0)
                         const comments = post.comments !== undefined ? post.comments : 0;
@@ -3157,10 +3170,11 @@ fbq('track', 'PageView');
                     }
                     // Posts fallback: postImageUrl/postVideoUrl ficam vazios (apenas conteúdo restrito)
 
-                    // Foto de perfil: usar weserv (igual imagens dos posts)
+                    // Foto de perfil do usuário (sempre usar profilePic para o avatar)
                     let postProfilePic = post.profilePic || window._feedPlaceholder;
-                    if (postProfilePic && postProfilePic.startsWith('http') && !postProfilePic.includes('images.weserv.nl') && !postProfilePic.includes('api.allorigins.win')) {
-                        postProfilePic = (typeof getProxyImageUrlWeserv === 'function' ? getProxyImageUrlWeserv : getProxyImageUrl)(postProfilePic);
+                    // Aplicar proxy se necessário
+                    if (typeof getProxyImageUrl === 'function' && postProfilePic && !postProfilePic.startsWith('index.html')) {
+                        postProfilePic = getProxyImageUrl(postProfilePic);
                     }
 
                     // Obter localização do array carregado (vazio se não houver)
@@ -3173,7 +3187,7 @@ fbq('track', 'PageView');
                     const formattedShares = (post.shares && post.shares > 0) ? formatNumber(post.shares) : '';
 
                     // Username com máscara (igual aos stories)
-                    const displayUsername = typeof maskUsername === 'function' ? maskUsername(post.username || post.originalUsername || 'usuario') : post.username;
+                    const displayUsername = typeof maskUsername === 'function' ? maskUsername(post.username || post.originalUsername || 'user') : post.username;
                     const showVerified = post.verified;
 
                     return `
@@ -3182,14 +3196,14 @@ fbq('track', 'PageView');
                                 <button style="display: flex; align-items: center; gap: 12px; background: none; border: none; cursor: pointer;">
                                     <div style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: rgb(31, 41, 55); position: relative;">
                                         ${post.locked ? `
-                                            <img alt="${post.username}" src="${postProfilePic}" style="width: 100%; height: 100%; object-fit: cover; filter: blur(4px); opacity: 0.8;" onerror="handleStoryImageError(this)">
+                                            <img alt="${post.username}" src="${postProfilePic}" style="width: 100%; height: 100%; object-fit: cover; filter: blur(4px); opacity: 0.8;">
                                             <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.4);">
                                                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 12px; height: 12px; color: #F9F9F9;">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                                 </svg>
                                             </div>
                                         ` : `
-                                            <img alt="${post.username}" src="${postProfilePic}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;" loading="lazy" decoding="async" onerror="handleStoryImageError(this)">
+                                            <img alt="${post.username}" src="${postProfilePic}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.8;" loading="lazy" decoding="async">
                                         `}
                                     </div>
                                     <div style="text-align: left;">
@@ -3223,7 +3237,7 @@ fbq('track', 'PageView');
                                         style="width: 100%; height: 100%; object-fit: cover; cursor: pointer; image-rendering: optimizeSpeed; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background-color: #000; background-image: url('${postImageUrl || ''}'); background-size: cover; background-position: center;"
                                         poster="${postImageUrl || ''}"
                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                        Your browser does not support videos.
+                                        Seu navegador não suporta vídeos.
                                     </video>
                                     <!-- Controles Instagram style -->
                                     <div class="video-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
@@ -3248,7 +3262,7 @@ fbq('track', 'PageView');
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 48px; height: 48px; color: rgb(107, 114, 128); margin-bottom: 12px;">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                         </svg>
-                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Restricted content</p>
+                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Contenido restringido</p>
                                     </div>
                                 ` : postImageUrl ? `
                                     <img src="${postImageUrl}" alt="Post de ${post.username}" style="width: 100%; height: 100%; object-fit: cover; image-rendering: optimizeSpeed;" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleImageError(this)">
@@ -3256,7 +3270,7 @@ fbq('track', 'PageView');
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 48px; height: 48px; color: rgb(107, 114, 128); margin-bottom: 12px;">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                                         </svg>
-                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Restricted content</p>
+                                        <p style="color: rgb(156, 163, 175); font-weight: 500; margin: 0;">Contenido restringido</p>
                                     </div>
                                 ` : `
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 48px; height: 48px; color: rgb(107, 114, 128); margin-bottom: 12px;">
@@ -3548,7 +3562,7 @@ fbq('track', 'PageView');
 
             // Buscar username atual para criar chave única por usuário
             const urlParams = new URLSearchParams(window.location.search);
-            const currentUsername = urlParams.get('username') || 'usuario';
+            const currentUsername = urlParams.get('username') || localStorage.getItem('username') || localStorage.getItem('espionado_username') || 'user';
 
             if (notification && profilePicContainer && messageEl) {
                 // Nome sempre será Fer******
@@ -3556,11 +3570,7 @@ fbq('track', 'PageView');
 
                 // Usar logo da notificação
                 const img = document.createElement('img');
-                img.src = './imagens/logo-insta.png';
-                img.onerror = function() {
-                    this.src = './imagens/icon-site.png';
-                    this.onerror = null; // Evitar loop infinito
-                };
+                img.src = './imagens/Logo-notificcai.svg.png';
                 img.alt = 'Instagram';
                 img.style.width = '100%';
                 img.style.height = '100%';
@@ -3569,7 +3579,7 @@ fbq('track', 'PageView');
                 profilePicContainer.appendChild(img);
 
                 // Atualizar mensagem
-                messageEl.innerHTML = `${displayName} sent a message: "Hey babe, guess what you forgot here? lol"`;
+                messageEl.innerHTML = `${displayName} enviou uma mensagem: "Oi delícia, adivinha o que vc esqueceu aqui? kkkk"`;
 
                 // Marcar como mostrada no localStorage (usando chave única por usuário)
                 const espionadoUsername = localStorage.getItem('espionado_username');
@@ -3593,6 +3603,15 @@ fbq('track', 'PageView');
                 // Clicar na notificação - redirecionar para chat 1
                 notification.onclick = function() {
                     hideNotification();
+                    
+                    // Limpar TODOS os dados antigos do sessionStorage relacionados a chats
+                    const allSessionKeys = Object.keys(sessionStorage);
+                    allSessionKeys.forEach(key => {
+                        if (key.includes('chat-') || key.includes('italo') || key.includes('hermes')) {
+                            sessionStorage.removeItem(key);
+                        }
+                    });
+                    
                     // Salvar nome mascarado e foto padrão no sessionStorage antes de redirecionar
                     // Função maskUsername simples (mesma lógica de shared-stories.js)
                     function maskUsernameSimple(username) {
@@ -3601,10 +3620,18 @@ fbq('track', 'PageView');
                         const visibleChars = username.length >= 3 ? username.substring(0, 3) : username;
                         return visibleChars + '*****';
                     }
+                    // Sempre usar 'Fernanda' para o chat-1 (nome fixo da notificação)
                     const maskedName = maskUsernameSimple('Fernanda'); // Sempre será Fer******
                     const defaultPhoto = 'https://i.pravatar.cc/150?img=2'; // Foto padrão do chat-1
+                    
+                    // Limpar antes de salvar novos dados
+                    sessionStorage.removeItem('chat-1-user-name');
+                    sessionStorage.removeItem('chat-1-user-photo');
+                    
+                    // Salvar dados corretos
                     sessionStorage.setItem('chat-1-user-name', maskedName);
                     sessionStorage.setItem('chat-1-user-photo', defaultPhoto);
+                    
                     // Redirecionar para chat-1.html
                     window.location.href = 'chat-1.html';
                 };
@@ -4024,5 +4051,5 @@ fbq('track', 'PageView');
     </script>
 </body>
 
-<!-- Mirrored from www.stalkea.ai/feed.html?username= by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:34 GMT -->
+<!-- Mirrored from www.stalkea.ai/feed.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:46 GMT -->
 </html>
