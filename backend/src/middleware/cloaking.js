@@ -518,12 +518,16 @@ function createCloakingMiddleware() {
         if (!blockReason && (filterVPN || filterDatacenter)) {
             try {
                 const vpnInfo = await checkVPNProxy(ip);
+                console.log(`🔍 VPN check for ${ip}: proxy=${vpnInfo.proxy}, hosting=${vpnInfo.hosting}, source=${vpnInfo.source}`);
                 if (filterVPN && vpnInfo.proxy) {
                     blockReason = 'vpn';
+                    console.log(`🚫 Blocking ${ip} - VPN/Proxy detected`);
                 } else if (filterDatacenter && vpnInfo.hosting) {
                     blockReason = 'datacenter';
+                    console.log(`🚫 Blocking ${ip} - Datacenter detected`);
                 }
             } catch (e) {
+                console.log(`⚠️ VPN check failed for ${ip}: ${e.message}`);
                 // Silently fail - don't block if API fails
             }
         }

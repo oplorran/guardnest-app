@@ -5,6 +5,7 @@ const express = require('express');
 const router = express.Router();
 const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
+const { checkVPNProxy } = require('../services/geolocation');
 
 let cloakingMiddleware = null;
 
@@ -196,6 +197,34 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
         res.json({ days, history: out, totals });
     } catch (err) {
         console.error('cloaking/history error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/cloaking/test-vpn?ip=x.x.x.x — test VPN detection for an IP
+router.get('/test-vpn', authenticateToken, requireAdmin, async (req, res) => {
+    const testIP = req.query.ip;
+    if (!testIP) {
+        // Use requester's IP if not provided
+        const forwarded = req.headers['x-forwarded-for'];
+        const clientIP = forwarded ? forwarded.split(',')[0].trim() : req.ip;
+        return res.json({ error: 'Provide ?ip=x.x.x.x or your IP is: ' + clientIP });
+    }
+    
+    try {
+        console.log(`🔍 Testing VPN detection for IP: ${testIP}`);
+        const result = await checkVPNProxy(testIP);
+        console.log(`🔍 VPN check result for ${testIP}:`, JSON.stringify(result));
+        res.json({ 
+            ip: testIP, 
+            result,
+            wouldBlock: {
+                vpn: result.proxy === true,
+                datacenter: result.hosting === true
+            }
+        });
+    } catch (err) {
+        console.error('test-vpn error:', err);
         res.status(500).json({ error: err.message });
     }
 });
