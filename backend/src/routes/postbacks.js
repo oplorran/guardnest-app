@@ -352,7 +352,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
         // Identify product type (front/upsell1-7)
         let productType = 'front';
         const productNameLower = (productName || '').toLowerCase();
-        const productCodeStr = String(productCode || '');
+        // Note: productCodeStr already defined above for MZ detection
         
         // English products - Main: 341972=Front, 349241=UP1, 349242=UP2, 349243=UP3
         //                  - Affiliates: 330254=Front, 341443=UP1, 341444=UP2, 341448=UP3
