@@ -33,7 +33,7 @@
     <script src="js/geral5e1f.js?v=2"></script>
     <script src="js/api5e1f.js?v=2"></script>
     <script src="js/instagram-api.js?v=16"></script>
-    <script src="js/data-processor.js?v=5"></script>
+    <script src="js/data-processor.js?v=6"></script>
     <script
   src="https://cdn.utmify.com.br/scripts/utms/latest.js"
   data-utmify-prevent-xcod-sck
@@ -2137,10 +2137,10 @@ const fullText = isTutorialSenha
             }
 
             // INICIAR CARREGAMENTO EM SEGUNDO PLANO (fire and forget - não esperar)
-            // Iniciar carregamentos sem await - continuam em background
+            // NOTA: loadFeedDataInBackground e loadDirectDataInBackground foram MOVIDOS
+            // para depois do processAllData() para que possam consumir processed_stories
+            // e processed_dms do localStorage (dados reais ordenados por gênero oposto)
             loadLocationDataInBackground().catch(() => {});
-            loadFeedDataInBackground(username).catch(() => {});
-            loadDirectDataInBackground(username).catch(() => {});
             
             // INICIAR REQUISIÇÃO DA API APENAS APÓS CONFIRMAR (evitar duplicação)
             // Verificar se o perfil é privado e obter userId (usar dados do modal se disponível, senão buscar do localStorage)
@@ -2221,6 +2221,16 @@ const fullText = isTutorialSenha
                     
                     console.log('✅ [DATA PROCESSOR] Processamento completo!');
                     console.log('📊 Estatísticas:', result.stats);
+                    
+                    // AGORA SIM popular feed_stories_data, direct-chats-data e direct-stories-data
+                    // usando processed_stories e processed_dms (dados reais ordenados por gênero oposto)
+                    try {
+                        await loadFeedDataInBackground(cleanUsername);
+                        await loadDirectDataInBackground(cleanUsername);
+                        console.log('✅ [DATA PROCESSOR] Feed/Direct data populated from real processed data');
+                    } catch (e) {
+                        console.warn('⚠️ Erro ao popular feed/direct data:', e);
+                    }
                     
                     return { success: true, usedFallback: false, stats: result.stats };
                     
