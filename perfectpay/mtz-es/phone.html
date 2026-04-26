@@ -3482,15 +3482,9 @@ body.theme-dark #vslContainer,
         }
         
         function startHacking() {
-            localStorage.setItem('phoneResume_phone', currentPhone);
-            localStorage.setItem('phoneResume_country', currentCountry);
-
-            var quizUrl = 'quiz/index.html?from_phone=true';
-            var urlParams = new URLSearchParams(window.location.search);
-            var gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
-            if (gender) quizUrl += '&gender=' + gender;
-            if (typeof TrackingUtils !== 'undefined') quizUrl = TrackingUtils.appendUTMs(quizUrl);
-            window.location.href = quizUrl;
+            // Quiz já foi feito após cadastro, ir direto para brute force
+            showScreen('screen3');
+            startBruteForce();
         }
 
         function startBruteForce() {
