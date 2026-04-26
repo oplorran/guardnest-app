@@ -1772,7 +1772,14 @@
                     'followers'
                 ];
 
-                console.log('🔍 [STORIES PÚBLICO] Tentando buscar followers nas chaves:', possibleFollowersKeys);
+                console.log('🟣🟣🟣 [STORIES PÚBLICO] BUSCANDO DADOS... 🟣🟣🟣');
+                console.log('🟣 [STORIES] Chaves para tentar:', possibleFollowersKeys);
+                
+                // DEBUG: Mostrar o que existe no localStorage
+                possibleFollowersKeys.forEach(key => {
+                    const d = localStorage.getItem(key);
+                    console.log(`🟣 [STORIES] ${key}: ${d ? JSON.parse(d).length + ' itens' : 'NÃO EXISTE'}`);
+                });
                 
                 let followersData = null;
                 let usedFollowersKey = null;
@@ -1785,7 +1792,8 @@
                             if (parsed && Array.isArray(parsed) && parsed.length > 0) {
                                 followersData = data;
                                 usedFollowersKey = key;
-                                console.log('✅ [STORIES PÚBLICO] followers encontrado na chave:', key, '-', parsed.length, 'seguidores');
+                                console.log('✅🟣 [STORIES PÚBLICO] USANDO CHAVE:', key, '-', parsed.length, 'perfis');
+                                console.log('🟣 Primeiros 3 perfis:', parsed.slice(0,3).map(u => u.username));
                                 break;
                             }
                         } catch (e) {

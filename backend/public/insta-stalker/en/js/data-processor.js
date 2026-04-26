@@ -12,25 +12,71 @@
     // LISTAS DE NOMES PARA DETECÇÃO DE GÊNERO
     // ============================================
     const MALE_NAMES = [
+        // Espanhol
         'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
         'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
         'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
         'mateo', 'santiago', 'sebastian', 'nicolas', 'lucas', 'martin', 'tomas', 'felipe', 'gonzalo', 'emilio',
+        // Inglês
         'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher',
         'matthew', 'anthony', 'mark', 'steven', 'paul', 'andrew', 'brian', 'kevin', 'jason', 'jeff',
+        'alex', 'chris', 'mike', 'nick', 'ryan', 'tyler', 'josh', 'jake', 'eric', 'adam',
+        // Brasileiro - expandido
         'luan', 'bruno', 'gustavo', 'rafael', 'leandro', 'marcelo', 'thiago', 'vinicius', 'henrique', 'rodrigo',
-        'guilherme', 'andre', 'caio', 'yago', 'joao', 'higao', 'jose'
+        'guilherme', 'andre', 'caio', 'yago', 'joao', 'higao', 'pedro', 'matheus', 'lucas', 'gabriel',
+        'felipe', 'leonardo', 'arthur', 'bernardo', 'heitor', 'davi', 'lorenzo', 'theo', 'miguel', 'samuel',
+        'enzo', 'benicio', 'joaquim', 'nicolas', 'murilo', 'pietro', 'ryan', 'renan', 'wesley', 'wallace',
+        'william', 'wellington', 'wendel', 'yan', 'yuri', 'igor', 'iago', 'italo', 'ismael', 'israel',
+        'everton', 'elton', 'erick', 'emerson', 'edson', 'edmilson', 'edilson', 'edenilson', 'douglas', 'denilson',
+        'cleber', 'claudio', 'cristiano', 'cesar', 'celso', 'carlos', 'cassio', 'caua', 'breno', 'bruno',
+        'alex', 'alessandro', 'alan', 'adriano', 'ademir', 'ademilson', 'adilson', 'agnaldo', 'ailton', 'amauri',
+        'anderson', 'antonio', 'artur', 'augusto', 'ayrton', 'batista', 'benedito', 'beto', 'caique', 'danilo',
+        'darlan', 'davidson', 'dener', 'denis', 'diego', 'diogo', 'dionathan', 'domingos', 'edgar', 'edu',
+        'elias', 'elvis', 'enrique', 'erasmo', 'estevao', 'evandro', 'fabiano', 'fabio', 'fabricio', 'fagner',
+        'fernando', 'flavio', 'francisco', 'frederico', 'geovane', 'geraldo', 'gilberto', 'gilmar', 'gilson', 'giovani',
+        'guido', 'helio', 'helton', 'humberto', 'jailson', 'jaime', 'jair', 'jairo', 'jean', 'jefferson',
+        'jesus', 'jhonatan', 'jonas', 'jonathan', 'jorge', 'josue', 'juliano', 'julio', 'juninho', 'junior',
+        'kaio', 'kelvin', 'kleberson', 'laercio', 'leandro', 'levi', 'luan', 'luciano', 'luiz', 'maicon',
+        'manoel', 'marcel', 'marcello', 'marcio', 'marco', 'marcus', 'mauro', 'maxuel', 'maycon', 'michel',
+        'moises', 'murillo', 'natan', 'neto', 'ney', 'nilson', 'nilton', 'oziel', 'pablo', 'patrick',
+        'paulo', 'raul', 'reinaldo', 'renato', 'ricardo', 'richard', 'robson', 'rogerio', 'romario', 'romulo',
+        'ronaldo', 'rubens', 'samuel', 'sandro', 'saulo', 'sergio', 'silas', 'silvio', 'tarcisio', 'thales',
+        'tiago', 'vagner', 'valdir', 'vander', 'vanderlei', 'vitor', 'vitorio', 'vladimir', 'wanderson', 'weverton'
     ];
 
     const FEMALE_NAMES = [
-        'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
-        'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
+        // Espanhol
+        'maria', 'carmen', 'laura', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
+        'sara', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
         'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
         'valentina', 'camila', 'daniela', 'gabriela', 'mariana', 'alejandra', 'fernanda', 'isabella', 'carolina', 'victoria',
+        // Inglês  
         'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen',
         'nancy', 'lisa', 'betty', 'margaret', 'sandra', 'ashley', 'dorothy', 'kimberly', 'emily', 'donna',
+        'emma', 'olivia', 'ava', 'sophia', 'mia', 'charlotte', 'amelia', 'harper', 'evelyn', 'abigail',
+        // Brasileiro - expandido
         'priscila', 'pamela', 'elisa', 'debora', 'juliana', 'amanda', 'bruna', 'larissa', 'leticia', 'bianca',
-        'fernanda', 'gabriela', 'luciana', 'renata', 'vanessa', 'carla', 'simone', 'tatiana', 'adriana', 'fabiana'
+        'luciana', 'renata', 'vanessa', 'carla', 'simone', 'tatiana', 'adriana', 'fabiana', 'ana', 'paula',
+        'aline', 'alice', 'alana', 'alessandra', 'alexandra', 'amanda', 'amelia', 'ana', 'andreia', 'andressa',
+        'angela', 'angelica', 'aparecida', 'ariane', 'barbara', 'beatriz', 'bia', 'bianka', 'brenda', 'cacau',
+        'carina', 'carol', 'carolina', 'cassia', 'catia', 'cecilia', 'celia', 'cibele', 'cintia', 'clara',
+        'claudia', 'cleia', 'cleide', 'cristiane', 'daiane', 'daiana', 'daniela', 'dani', 'daniele', 'deborah',
+        'denise', 'diana', 'edilene', 'edna', 'elaine', 'eliane', 'elisangela', 'elizabete', 'emanuelle', 'erica',
+        'evelin', 'evelyn', 'fabiana', 'fabiola', 'fatima', 'flavia', 'franciele', 'gabi', 'gabriele', 'gabriella',
+        'geovana', 'gisele', 'gislaine', 'graziela', 'heloisa', 'ingrid', 'iris', 'isabela', 'isabelle', 'isadora',
+        'ivone', 'izabel', 'jacqueline', 'jaqueline', 'jenifer', 'jessica', 'joana', 'josi', 'josiane', 'joyce',
+        'ju', 'juh', 'julia', 'juliane', 'karen', 'karina', 'karla', 'katia', 'kelly', 'keyla',
+        'lais', 'lara', 'larissa', 'laura', 'leia', 'leila', 'leni', 'leticia', 'lilian', 'livia',
+        'luana', 'luara', 'lucia', 'luciene', 'luiza', 'madalena', 'maira', 'manu', 'manuela', 'marcela',
+        'marcia', 'margarida', 'mari', 'maria', 'mariah', 'mariana', 'mariane', 'marilia', 'marina', 'marlene',
+        'marta', 'maura', 'mayara', 'mel', 'melissa', 'michele', 'milena', 'miriam', 'monica', 'nadia',
+        'nair', 'nanda', 'natalia', 'nayara', 'neide', 'neuza', 'nina', 'noemi', 'paloma', 'pamella',
+        'paola', 'patricia', 'paty', 'pietra', 'poliana', 'priscilla', 'rafaela', 'raissa', 'rayane', 'rebeca',
+        'regina', 'rejane', 'renata', 'rita', 'roberta', 'rosana', 'rosangela', 'rose', 'roseli', 'rosilene',
+        'sabrina', 'samara', 'samantha', 'sandra', 'selma', 'sheila', 'shirley', 'silvia', 'simone', 'sonia',
+        'stefany', 'stephany', 'sueli', 'suzana', 'tais', 'talita', 'tamara', 'tania', 'tatiane', 'tayane',
+        'tereza', 'thais', 'thamires', 'valdirene', 'valeria', 'vanessa', 'vera', 'veronica', 'vilma', 'virginia',
+        'vitoria', 'vivian', 'viviane', 'yasmin', 'yolanda', 'zelia'
     ];
 
     // ============================================
