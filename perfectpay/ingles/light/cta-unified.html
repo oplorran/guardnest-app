@@ -1070,19 +1070,24 @@
             display: block;
             width: 100%;
             margin-top: 18px;
-            padding: 14px 16px;
+            padding: 16px 20px;
             border: none;
             border-radius: 12px;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 700;
             cursor: pointer;
             text-align: center;
             transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
-            background: #f3f4f6;
-            color: #1f2937;
-            border: 1px solid #d1d5db;
+            background: linear-gradient(135deg, #374151, #1f2937);
+            color: #ffffff;
+            border: none;
+            box-shadow: 0 4px 12px rgba(31, 41, 55, 0.25);
         }
-        .tier-cta:hover { transform: translateY(-1px); background: #e5e7eb; }
+        .tier-cta:hover { 
+            transform: translateY(-2px); 
+            background: linear-gradient(135deg, #4b5563, #374151);
+            box-shadow: 0 6px 16px rgba(31, 41, 55, 0.35);
+        }
         .tier-card.recommended .tier-cta {
             background: linear-gradient(135deg,#22c55e,#16a34a);
             color: #fff;
@@ -1386,11 +1391,15 @@
             }
         }
         .tier-card:not(.recommended) .tier-cta {
-            background: rgba(255,255,255,0.08);
-            border: 1px solid rgba(255,255,255,0.2);
+            background: linear-gradient(135deg, #475569, #334155);
+            color: #ffffff;
+            border: none;
+            box-shadow: 0 4px 14px rgba(71, 85, 105, 0.3);
         }
         .tier-card:not(.recommended) .tier-cta:hover {
-            background: rgba(255,255,255,0.15);
+            background: linear-gradient(135deg, #64748b, #475569);
+            box-shadow: 0 6px 18px rgba(71, 85, 105, 0.4);
+            transform: translateY(-2px);
         }
         .tier-card:not(.recommended) .tier-save {
             background: rgba(255,255,255,0.1);
