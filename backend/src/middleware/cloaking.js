@@ -387,8 +387,8 @@ function createCloakingMiddleware() {
     let filterAdSpy = true;      // Block AdSpy tools (ZERO risk - always on by default)
     let filterReferrer = true;   // Block suspicious referrers (ZERO risk - always on by default)
     let filterRateLimit = true;  // Block rate-limited IPs (LOW risk - on by default)
-    let filterDatacenter = false; // Block datacenter IPs (MEDIUM risk - off by default)
-    let filterVPN = false;        // Block VPN/Proxy (MEDIUM risk - off by default)
+    let filterDatacenter = true;  // Block datacenter IPs (MEDIUM risk - NOW ON by default)
+    let filterVPN = true;         // Block VPN/Proxy (MEDIUM risk - NOW ON by default)
 
     // ── Bypass config (lets developer test funnels without tripping the cloaker) ──
     const bypassToken = (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
