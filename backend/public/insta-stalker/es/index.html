@@ -687,10 +687,6 @@
 
                         usernameInput.focus();
 
-                        // Buscar elementos diretamente do container criado (sem esperar nada)
-                        const usernameInput = inputContainer.querySelector('#usernameInput');
-                        const confirmInputBtn = inputContainer.querySelector('#confirmInputBtn');
-
                         // Função global para remover acentos e converter para minúsculas
                         if (!window.removeAccentsAndLowercase) {
                             window.removeAccentsAndLowercase = function(str) {
