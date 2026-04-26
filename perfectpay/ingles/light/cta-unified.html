@@ -104,7 +104,7 @@
     <script>document.addEventListener('DOMContentLoaded',function(){try{if(typeof GoogleAdsLoader!=='undefined'&&GoogleAdsLoader.load)GoogleAdsLoader.load();}catch(e){}});</script>
     <script>
         // Default product value
-        window.productValue = 37;
+        window.productValue = 97;
         window.checkoutCode = 'PPU38CQ7KHI';
         
         document.addEventListener('DOMContentLoaded', async function() {
@@ -1377,6 +1377,31 @@
         .closure-guarantee h4 { color: #047857; font-size: 15px; margin: 0 0 4px; font-weight: 800; }
         .closure-guarantee p { font-size: 13px; color: #4b5563; line-height: 1.5; margin: 0; }
         .loss-microcopy { text-align: center; font-size: 13px; color: rgba(255,255,255,0.5); font-style: italic; margin: 14px 0 22px; }
+        
+        /* 2-TIER PRICING LAYOUT */
+        @media (max-width: 700px) {
+            .tier-grid[data-tier-grid] {
+                grid-template-columns: 1fr !important;
+                gap: 20px !important;
+            }
+        }
+        .tier-card:not(.recommended) .tier-cta {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .tier-card:not(.recommended) .tier-cta:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        .tier-card:not(.recommended) .tier-save {
+            background: rgba(255,255,255,0.1);
+            color: #9ca3af;
+        }
+        .tier-card:not(.recommended) .tier-icon-wrap {
+            background: rgba(255,255,255,0.08);
+            box-shadow: none;
+        }
+        /* /2-TIER PRICING LAYOUT */
+
         /* === END 3-TIER === */
 
         .pricing-section {
@@ -3226,43 +3251,64 @@ body.theme-light .ca-microcopy { color: #b45309; }
             <h2 class="tiers-title">Get instant access</h2>
             <p class="tiers-sub">Everything you need to know — for life. <strong>One payment, lifetime access.</strong></p>
 
-                        <div class="tier-grid" data-tier-grid>
-                <!-- SINGLE_PLAN_V1: single $37 card with all Complete bonuses -->
-                <div class="tier-card recommended selected" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0" style="max-width:420px;margin:0 auto;">
-                    <div class="tier-badge">★ BEST DEAL · 75% OFF</div>
+                        <div class="tier-grid" data-tier-grid style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:800px;margin:0 auto;">
+                <!-- BASIC PLAN $27 -->
+                <div class="tier-card" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0">
+                    <div class="tier-icon-wrap">📱</div>
+                    <h3 class="tier-name">Essentials</h3>
+                    <p class="tier-tagline">Quick answers, basic access</p>
+                    <div class="tier-anchor-wrap">
+                        <span class="tier-anchor">$67</span>
+                        <div class="tier-price"><span class="tier-currency">$</span>27</div>
+                    </div>
+                    <div style="text-align:center;"><span class="tier-save">Save $40 · 60% off</span></div>
+                    <div class="tier-tag">30 days · 1 number</div>
+                    <ul class="tier-features">
+                        <li><span class="ico ico-ok">✅</span><span>Real-time conversations</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Deleted messages <span class="dim">(<strong>30 days</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Real-time alerts</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Email support</span></li>
+                        <li><span class="ico ico-neutral">🛡️</span><span><strong>7-day guarantee</strong></span></li>
+                    </ul>
+                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Get Essentials — $27 →</button>
+                </div>
+
+                <!-- COMPLETE PLAN $97 -->
+                <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
+                    <div class="tier-badge">★ MOST POPULAR · 75% OFF</div>
                     <span class="tier-stamp popular">Best value</span>
                     <div class="tier-icon-wrap">⚡</div>
-                    <h3 class="tier-name">VIP Access</h3>
-                    <p class="tier-tagline">Everything you need — for life.</p>
+                    <h3 class="tier-name">Complete</h3>
+                    <p class="tier-tagline">Everything you need — for life</p>
                     <div class="tier-anchor-wrap">
-                        <span class="tier-anchor">$147</span>
-                        <div class="tier-price"><span class="tier-currency">$</span>37</div>
+                        <span class="tier-anchor">$397</span>
+                        <div class="tier-price"><span class="tier-currency">$</span>97</div>
                     </div>
-                    <div style="text-align:center;"><span class="tier-save">Save $110 · 75% off</span></div>
+                    <div style="text-align:center;"><span class="tier-save">Save $300 · 75% off</span></div>
                     <div class="tier-tag">Lifetime · 1 number</div>
-                    <p class="tier-perday" style="text-align:center;font-size:11px;color:rgba(34,197,94,0.85);margin:6px 0 0;"><strong>Just $37 once</strong> · Lifetime access</p>
                     <ul class="tier-features">
-                        <li><span class="ico ico-ok">✅</span><span>Deleted messages <span class="dim">(<strong>Lifetime</strong>)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Photo & video history <span class="dim">(<strong>Lifetime</strong>)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Hear what they actually said in <strong>private voice notes</strong></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Real-time push alerts</span></li>
-                        <li><span class="ico ico-ok">✅</span><span>GPS history <span class="dim">(<strong>Lifetime</strong>)</span></span></li>
-                        <li><span class="ico ico-ok">✅</span><span><strong>PDF Evidence Report — Notarized</strong></span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Priority chat support <span class="dim">(&lt;4h)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Real-time conversations</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Deleted messages <span class="dim">(<strong>LIFETIME</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Photo & video history <span class="dim">(<strong>LIFETIME</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Voice notes access</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>GPS history <span class="dim">(<strong>LIFETIME</strong>)</span></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Real-time alerts</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>PDF Evidence Report (Notarized)</span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Priority support <span class="dim">(&lt;4h)</span></span></li>
                         <li><span class="ico ico-ok">✅</span><span>1:1 call with case analyst</span></li>
-                        <li><span class="ico ico-ok">✅</span><span>Lawyer-referral network access</span></li>
-                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> Truth Toolkit (templates &amp; scripts)</span></li>
-                        <li class="bonus"><span class="ico">📷</span><span><strong>BONUS:</strong> Instagram Spy <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($97 value)</span></span></li>
-                        <li class="bonus"><span class="ico">🎵</span><span><strong>BONUS:</strong> TikTok Spy <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($87 value)</span></span></li>
-                        <li class="bonus"><span class="ico">👻</span><span><strong>BONUS:</strong> Snapchat Spy <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 value)</span></span></li>
-                        <li class="bonus"><span class="ico">📍</span><span><strong>BONUS:</strong> Real-Time GPS Tracker <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($67 value)</span></span></li>
-                        <li class="bonus"><span class="ico">🔐</span><span><strong>BONUS:</strong> Encrypted evidence vault</span></li>
-                        <li class="bonus"><span class="ico">🏆</span><span><strong>BONUS:</strong> VIP lifetime updates</span></li>
-                        <li class="bonus"><span class="ico">🔔</span><span><strong>BONUS:</strong> Instant Alerts <span style="color:#22c55e;font-weight:700;font-size:11px;white-space:nowrap;">($47 value)</span></span></li>
-                        <li><span class="ico ico-neutral">🛡️</span><span><strong>60-day "Find proof or 100% refund" guarantee</strong></span></li>
+                        <li><span class="ico ico-ok">✅</span><span>Lawyer-referral network</span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> Instagram Spy <span style="color:#22c55e;font-weight:700;font-size:11px;">($97)</span></span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> TikTok Spy <span style="color:#22c55e;font-weight:700;font-size:11px;">($87)</span></span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> Snapchat Spy <span style="color:#22c55e;font-weight:700;font-size:11px;">($67)</span></span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> GPS Tracker <span style="color:#22c55e;font-weight:700;font-size:11px;">($67)</span></span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> Encrypted vault</span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> VIP lifetime updates</span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> Instant Alerts <span style="color:#22c55e;font-weight:700;font-size:11px;">($47)</span></span></li>
+                        <li class="bonus"><span class="ico">🎁</span><span><strong>BONUS:</strong> Truth Toolkit</span></li>
+                        <li><span class="ico ico-neutral">🛡️</span><span><strong>60-day "Find proof or refund" guarantee</strong></span></li>
                     </ul>
                     <p class="tier-spots"><span class="dot"></span>Limited offer · ends today</p>
-                    <button class="tier-cta" onclick="purchaseTier('basic', event)">Unlock Full Access — $37 →</button>
+                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Get Complete Access — $97 →</button>
                 </div>
             </div>
 
@@ -3421,7 +3467,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 <span style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;">Last Chance</span>
             </div>
             <div class="exit-timer" id="exitTimer">04:59</div>
-            <button class="exit-cta" onclick="document.getElementById('exitOverlay').classList.remove('show');document.body.style.overflow='';try{window.checkoutLocked=false;}catch(e){}if(typeof selectTier==='function'){selectTier('basic');}proceedToCheckout();">🔓 Unlock Full Access — $37</button>
+            <button class="exit-cta" onclick="document.getElementById('exitOverlay').classList.remove('show');document.body.style.overflow='';try{window.checkoutLocked=false;}catch(e){}if(typeof selectTier==='function'){selectTier('basic');}proceedToCheckout();">🔓 Unlock Full Access — $97</button>
             <button class="exit-dismiss" id="exitDismiss">No thanks, I'll lose the data</button>
         </div>
     </div>
@@ -3914,14 +3960,14 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
         
         // === selectTier (added by apply_3tier_cta.py) ===
-        window.checkoutCodeMap = { basic: 'PPU38CQ7KHI' };
-        window.priceMap = { basic: 37 };
-        window.selectedTier = 'basic';
-        window.productValue = 37;
+        window.checkoutCodeMap = { basic: 'PPU38CQ7KHI', complete: 'PPU38CQAMBB' };
+        window.priceMap = { basic: 27, complete: 97 };
+        window.selectedTier = 'complete';
+        window.productValue = 97;
         window.checkoutCode = window.checkoutCodeMap.basic;
 
         // Localized floating-CTA labels (per-tier)
-        window.fctaLabels = { basic: 'Unlock Full Access — $37' };
+        window.fctaLabels = { basic: 'Unlock Full Access — $97' };
         window.fctaGuaranteeTxt = 'one-time • 60-day guarantee';
         // Tier metadata for sticky CTA & modal sync (i18n-friendly)
         window.tierMeta = {
