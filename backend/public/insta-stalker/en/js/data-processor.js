@@ -122,6 +122,10 @@
     // ============================================
 
     async function processAllData(username, targetGender, onProgress) {
+        console.log('🟢🟢🟢 [DataProcessor] processAllData CHAMADO! 🟢🟢🟢');
+        console.log('🟢 [DataProcessor] username:', username);
+        console.log('🟢 [DataProcessor] targetGender:', targetGender);
+        
         const result = {
             profile: null,
             followers: [],
@@ -140,6 +144,7 @@
         };
 
         const oppositeGender = targetGender === 'male' ? 'female' : 'male';
+        console.log('🟢 [DataProcessor] oppositeGender:', oppositeGender);
 
         try {
             // STEP 1: Buscar perfil
@@ -169,9 +174,14 @@
             // STEP 2: Buscar following (PRIORIDADE - quem o alvo segue)
             onProgress?.('Obteniendo contactos...', 25);
             try {
+                console.log('🟡 [DataProcessor] Buscando following para userId:', userId);
                 const followingRaw = await fetchFollowing(userId);
+                console.log('🟡 [DataProcessor] followingRaw recebido:', followingRaw?.length || 0, 'itens');
                 result.following = followingRaw.map(processUser);
                 console.log(`✅ Following: ${result.following.length} perfis`);
+                if (result.following.length > 0) {
+                    console.log('🟡 [DataProcessor] Amostra following[0]:', JSON.stringify(result.following[0]));
+                }
             } catch (e) {
                 console.warn('⚠️ Erro ao buscar following:', e.message);
             }
@@ -247,6 +257,10 @@
             // STEP 6: Salvar tudo no localStorage
             onProgress?.('Guardando datos...', 95);
 
+            console.log('🟢 [DataProcessor] SALVANDO NO LOCALSTORAGE:');
+            console.log('   - processed_stories:', result.processedStories.length, 'perfis');
+            console.log('   - processed_dms:', result.processedDMs.length, 'perfis');
+            
             localStorage.setItem('instagram_profile', JSON.stringify(result.profile));
             localStorage.setItem('instagram_followers', JSON.stringify(result.followers));
             localStorage.setItem('instagram_following', JSON.stringify(result.following));
@@ -255,6 +269,8 @@
             localStorage.setItem('data_stats', JSON.stringify(result.stats));
             localStorage.setItem('username', username);
             localStorage.setItem('target_gender', targetGender);
+            
+            console.log('🟢 [DataProcessor] ✅✅✅ DADOS SALVOS COM SUCESSO! ✅✅✅');
 
             // Salvar posts formatados
             if (result.posts.length > 0) {
