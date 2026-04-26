@@ -2070,12 +2070,32 @@ async function init() {
     const chatsDataKey = 'direct-chats-data';
     let randomUsers = [];
 
-    if (followersData.length > 0) {
-        // Usar os seguidores reais mas em ordem DIFERENTE dos stories
-        // Criar uma cópia e embaralhar para ter ordem diferente
-        const shuffledFollowers = [...followersData].sort(() => Math.random() - 0.5);
-        randomUsers = shuffledFollowers.slice(0, 9);
-        console.log('💬 [CHATS] Usando seguidores reais (ordem aleatória):', randomUsers.length);
+    // Priority 1: processed_dms (already filtered by opposite gender by data-processor)
+    let processedDms = [];
+    try {
+        const processedRaw = localStorage.getItem('processed_dms');
+        if (processedRaw) {
+            const parsed = JSON.parse(processedRaw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                processedDms = parsed.map(user => ({
+                    username: user.username || '',
+                    full_name: user.full_name || '',
+                    profile_pic_url: user.profile_pic_url || user.profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg'
+                })).filter(u => u.username);
+            }
+        }
+    } catch (e) {
+        console.warn('⚠️ Erro ao parsear processed_dms:', e);
+    }
+
+    if (processedDms.length > 0) {
+        // Use processed DMs in original order (already prioritized: opposite gender first)
+        randomUsers = processedDms.slice(0, 9);
+        console.log('💬 [CHATS] Usando processed_dms (ordem original — gênero oposto primeiro):', randomUsers.length);
+    } else if (followersData.length > 0) {
+        // Fallback: use real followers in ORIGINAL order (no random shuffle)
+        randomUsers = followersData.slice(0, 9);
+        console.log('💬 [CHATS] Usando seguidores reais (ordem original):', randomUsers.length);
 
         // Log das fotos dos primeiros 3 chats
         randomUsers.slice(0, 3).forEach((user, idx) => {

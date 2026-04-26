@@ -491,35 +491,79 @@ router.get('/postlikers', async (req, res) => {
 
 /**
  * GET /api/insta/proxy-img
- * Proxy images to avoid CORS
+ * Proxy images to avoid CORS, with weserv.nl fallback and transparent GIF as last resort
  */
+
+// 1x1 transparent GIF as final fallback (avoids broken image icons)
+const TRANSPARENT_GIF = Buffer.from(
+    'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    'base64'
+);
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        return response;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 router.get('/proxy-img', async (req, res) => {
     const { url } = req.query;
     if (!url) {
         return res.status(400).send('URL required');
     }
 
+    // Browser-like headers to avoid Instagram CDN blocks
+    const browserHeaders = {
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+        'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'Sec-Fetch-Dest': 'image',
+        'Sec-Fetch-Mode': 'no-cors',
+        'Sec-Fetch-Site': 'cross-site',
+        'Referer': 'https://www.instagram.com/'
+    };
+
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+
+    // Attempt 1: direct fetch from Instagram CDN
     try {
-        const response = await fetch(url, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15'
-            },
-            timeout: 10000
-        });
-
-        if (!response.ok) {
-            return res.status(response.status).send('Image fetch failed');
+        const response = await fetchWithTimeout(url, { headers: browserHeaders }, 6000);
+        if (response.ok) {
+            const contentType = response.headers.get('content-type') || 'image/jpeg';
+            res.setHeader('Content-Type', contentType);
+            return response.body.pipe(res);
         }
-
-        const contentType = response.headers.get('content-type');
-        res.setHeader('Content-Type', contentType || 'image/jpeg');
-        res.setHeader('Cache-Control', 'public, max-age=86400');
-        
-        response.body.pipe(res);
-    } catch (error) {
-        console.error('Image proxy error:', error.message);
-        res.status(500).send('Proxy error');
+        console.warn(`[proxy-img] Direct fetch returned ${response.status} for ${url.substring(0, 80)}`);
+    } catch (err) {
+        console.warn(`[proxy-img] Direct fetch failed: ${err.message}`);
     }
+
+    // Attempt 2: fallback to images.weserv.nl
+    try {
+        const cleanUrl = url.replace(/^https?:\/\//, '');
+        const weservUrl = `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}`;
+        const response = await fetchWithTimeout(weservUrl, {}, 8000);
+        if (response.ok) {
+            const contentType = response.headers.get('content-type') || 'image/jpeg';
+            res.setHeader('Content-Type', contentType);
+            res.setHeader('X-Image-Source', 'weserv-fallback');
+            return response.body.pipe(res);
+        }
+        console.warn(`[proxy-img] Weserv fallback returned ${response.status}`);
+    } catch (err) {
+        console.warn(`[proxy-img] Weserv fallback failed: ${err.message}`);
+    }
+
+    // Attempt 3: serve transparent GIF (no broken image icon)
+    res.setHeader('Content-Type', 'image/gif');
+    res.setHeader('X-Image-Source', 'transparent-fallback');
+    return res.status(200).end(TRANSPARENT_GIF);
 });
 
 /**

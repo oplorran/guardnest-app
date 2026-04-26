@@ -75,7 +75,10 @@ function getProxyImageUrl(imageUrl) {
         return imageUrl;
     }
     if (!imageUrl.startsWith('http')) return imageUrl;
-    return `${API_BASE}/proxy-img?url=${encodeURIComponent(imageUrl)}`;
+    // Use weserv.nl directly — faster and more reliable than our proxy
+    const cleanUrl = imageUrl.replace(/^https?:\/\//, '');
+    const heicFix = imageUrl.toLowerCase().includes('.heic') ? '&output=jpg' : '';
+    return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}${heicFix}`;
 }
 
 function getProxyImageUrlWeserv(imageUrl) {
