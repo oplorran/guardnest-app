@@ -82,6 +82,46 @@ router.post('/reset', authenticateToken, requireAdmin, (req, res) => {
     res.json({ success: true, message: 'Session stats reset' });
 });
 
+// GET /api/admin/cloaking/filters — get current filter states
+router.get('/filters', authenticateToken, requireAdmin, (req, res) => {
+    if (!cloakingMiddleware || !cloakingMiddleware.getFilters) {
+        return res.json({ error: 'Cloaking filters not initialized' });
+    }
+    res.json({ filters: cloakingMiddleware.getFilters() });
+});
+
+// POST /api/admin/cloaking/filters — toggle individual filters
+// Body: { filter: 'adspy'|'referrer'|'ratelimit'|'datacenter'|'vpn', enabled: true|false }
+router.post('/filters', authenticateToken, requireAdmin, (req, res) => {
+    if (!cloakingMiddleware || !cloakingMiddleware.setFilter) {
+        return res.json({ error: 'Cloaking filters not initialized' });
+    }
+
+    const { filter, enabled } = req.body;
+    const validFilters = ['adspy', 'referrer', 'ratelimit', 'datacenter', 'vpn'];
+    
+    if (!filter || !validFilters.includes(filter)) {
+        return res.status(400).json({ 
+            error: `Invalid filter. Must be one of: ${validFilters.join(', ')}` 
+        });
+    }
+    if (typeof enabled !== 'boolean') {
+        return res.status(400).json({ error: 'enabled must be a boolean' });
+    }
+
+    const success = cloakingMiddleware.setFilter(filter, enabled);
+    if (success) {
+        res.json({ 
+            success: true, 
+            filter, 
+            enabled, 
+            filters: cloakingMiddleware.getFilters() 
+        });
+    } else {
+        res.status(400).json({ error: 'Failed to set filter' });
+    }
+});
+
 // POST /api/admin/cloaking/reset-all — reset ALL stats (session + database history)
 router.post('/reset-all', authenticateToken, requireAdmin, async (req, res) => {
     try {

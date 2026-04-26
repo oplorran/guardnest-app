@@ -5428,35 +5428,63 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>
 
                 <div class="chart-card" style="margin-bottom:20px;">
-                    <div class="chart-header"><span class="chart-title">📊 Motivos de bloqueio (sessão atual)</span></div>
-                    <div style="padding:18px 22px;">
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
-                            <div style="padding:14px 16px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:10px;">
-                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🤖 Bots</div>
-                                <div style="font-size:28px; font-weight:700; color:#ef4444; margin-top:4px;">${_cloakFmt(reasons.bot || 0)}</div>
-                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.bot || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
-                            </div>
-                            <div style="padding:14px 16px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:10px;">
-                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🖥️ Desktop</div>
-                                <div style="font-size:28px; font-weight:700; color:#f59e0b; margin-top:4px;">${_cloakFmt(reasons.desktop || 0)}</div>
-                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.desktop || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
-                            </div>
-                            <div style="padding:14px 16px; background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.2); border-radius:10px;">
-                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🌎 País bloqueado</div>
-                                <div style="font-size:28px; font-weight:700; color:#22c55e; margin-top:4px;">${_cloakFmt(reasons.country || 0)}</div>
-                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${data.blocked > 0 ? (((reasons.country || 0) / data.blocked) * 100).toFixed(1) : 0}% dos bloqueios</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="chart-card" style="margin-bottom:20px;">
                     <div class="chart-header"><span class="chart-title">⚙️ Configuração atual</span></div>
                     <div style="padding:14px 22px;">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; font-size:13px;">
                             <div><strong style="color:var(--text-muted);">White URL:</strong><br><code style="font-size:11px; color:#06b6d4; word-break:break-all;">${_cloakEscape(data.whiteURL || '(não configurado)')}</code></div>
                             <div><strong style="color:var(--text-muted);">Países bloqueados:</strong><br><code style="font-size:12px; color:#f59e0b;">${(data.blockedCountries || []).join(', ') || '-'}</code></div>
                             <div><strong style="color:var(--text-muted);">Bloquear desktop:</strong><br><code style="font-size:12px; color:${data.blockDesktop ? '#10b981' : '#94a3b8'};">${data.blockDesktop ? 'SIM' : 'NÃO'}</code></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card" style="margin-bottom:20px;">
+                    <div class="chart-header"><span class="chart-title">🔧 Filtros Anti-Spy (Avançado)</span></div>
+                    <div style="padding:18px 22px;">
+                        <div style="margin-bottom:14px; font-size:12px; color:var(--text-muted);">
+                            Filtros adicionais para bloquear plagiadores e ferramentas de espionagem. Os filtros de "risco zero" não afetam usuários reais.
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
+                            ${renderCloakingFilterToggle('adspy', 'AdSpy Tools', 'Bloqueia User-Agents de ferramentas como BigSpy, PowerAdSpy, etc.', 'ZERO', data.filters)}
+                            ${renderCloakingFilterToggle('referrer', 'Referrers Suspeitos', 'Bloqueia tráfego vindo de sites como adspy.com, bigspy.com', 'ZERO', data.filters)}
+                            ${renderCloakingFilterToggle('ratelimit', 'Rate Limiting', 'Bloqueia IPs que fazem mais de 30 requisições por minuto', 'BAIXO', data.filters)}
+                            ${renderCloakingFilterToggle('datacenter', 'IPs de Datacenter', 'Bloqueia IPs de AWS, Google Cloud, DigitalOcean, etc.', 'MÉDIO', data.filters)}
+                            ${renderCloakingFilterToggle('vpn', 'VPN/Proxy', 'Bloqueia usuários usando VPN ou proxy (alguns legítimos usam)', 'MÉDIO', data.filters)}
+                        </div>
+                        <div style="margin-top:14px; padding:10px 14px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); border-radius:8px; font-size:11px; color:var(--text-muted);">
+                            <strong style="color:#818cf8;">ℹ️ Dica:</strong> Filtros de "risco ZERO" podem ficar sempre ligados. Filtros de "risco MÉDIO" podem bloquear alguns usuários legítimos que usam VPN por privacidade.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card" style="margin-bottom:20px;">
+                    <div class="chart-header"><span class="chart-title">📊 Motivos de bloqueio (sessão atual)</span></div>
+                    <div style="padding:18px 22px;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:14px;">
+                            <div style="padding:14px 16px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🤖 Bots</div>
+                                <div style="font-size:24px; font-weight:700; color:#ef4444; margin-top:4px;">${_cloakFmt(reasons.bot || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🖥️ Desktop</div>
+                                <div style="font-size:24px; font-weight:700; color:#f59e0b; margin-top:4px;">${_cloakFmt(reasons.desktop || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🌎 País</div>
+                                <div style="font-size:24px; font-weight:700; color:#22c55e; margin-top:4px;">${_cloakFmt(reasons.country || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🔍 AdSpy</div>
+                                <div style="font-size:24px; font-weight:700; color:#a855f7; margin-top:4px;">${_cloakFmt(reasons.adspy || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(236,72,153,0.08); border:1px solid rgba(236,72,153,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🔗 Referrer</div>
+                                <div style="font-size:24px; font-weight:700; color:#ec4899; margin-top:4px;">${_cloakFmt(reasons.referrer || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(6,182,212,0.08); border:1px solid rgba(6,182,212,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">⏱️ Rate Limit</div>
+                                <div style="font-size:24px; font-weight:700; color:#06b6d4; margin-top:4px;">${_cloakFmt(reasons.ratelimit || 0)}</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -5488,6 +5516,54 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
+        function renderCloakingFilterToggle(filterId, title, desc, riskLevel, filters) {
+            const isOn = filters && filters[filterId];
+            const riskColors = {
+                'ZERO': { bg: 'rgba(16,185,129,0.1)', border: 'rgba(16,185,129,0.3)', text: '#10b981' },
+                'BAIXO': { bg: 'rgba(99,102,241,0.1)', border: 'rgba(99,102,241,0.3)', text: '#818cf8' },
+                'MÉDIO': { bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.3)', text: '#f59e0b' }
+            };
+            const rc = riskColors[riskLevel] || riskColors['BAIXO'];
+            return `
+                <div style="padding:14px 16px; background:var(--card-bg); border:1px solid var(--border); border-radius:10px; display:flex; align-items:flex-start; gap:12px;">
+                    <div style="flex:1;">
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+                            <strong style="font-size:13px;">${title}</strong>
+                            <span style="background:${rc.bg}; border:1px solid ${rc.border}; color:${rc.text}; padding:1px 6px; border-radius:4px; font-size:9px; font-weight:600;">Risco ${riskLevel}</span>
+                        </div>
+                        <div style="font-size:11px; color:var(--text-muted);">${desc}</div>
+                    </div>
+                    <button onclick="toggleCloakingFilter('${filterId}', ${!isOn})" 
+                        style="min-width:60px; padding:6px 12px; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; transition:all 0.2s;
+                        ${isOn 
+                            ? 'background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.4); color:#10b981;' 
+                            : 'background:rgba(148,163,184,0.1); border:1px solid rgba(148,163,184,0.3); color:#94a3b8;'}">
+                        ${isOn ? 'ON' : 'OFF'}
+                    </button>
+                </div>
+            `;
+        }
+
+        async function toggleCloakingFilter(filterId, enabled) {
+            try {
+                const token = getAdminToken();
+                const resp = await fetch('/api/admin/cloaking/filters', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ filter: filterId, enabled })
+                });
+                const data = await resp.json();
+                if (data.error) {
+                    showToast('Erro: ' + data.error, 'error');
+                    return;
+                }
+                showToast(`Filtro "${filterId}" ${enabled ? 'ATIVADO' : 'DESATIVADO'}`, enabled ? 'success' : 'warning');
+                loadCloakingStats();
+            } catch (e) {
+                showToast('Erro ao alterar filtro: ' + e.message, 'error');
+            }
+        }
+
         function renderCloakingTable(rows, kind) {
             if (!rows.length) {
                 return '<div style="padding:40px 22px; text-align:center; color:var(--text-muted); font-size:13px;">Nenhum registro ainda. Aguarde tráfego ou clique em 🔄.</div>';
@@ -5496,7 +5572,12 @@ Estou aqui para esclarecer tudo! 😊`
                 const map = {
                     bot: '<span style="background:rgba(239,68,68,0.15); color:#ef4444; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">BOT</span>',
                     desktop: '<span style="background:rgba(245,158,11,0.15); color:#f59e0b; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">DESKTOP</span>',
-                    country: '<span style="background:rgba(34,197,94,0.15); color:#22c55e; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">PAÍS</span>'
+                    country: '<span style="background:rgba(34,197,94,0.15); color:#22c55e; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">PAÍS</span>',
+                    adspy: '<span style="background:rgba(168,85,247,0.15); color:#a855f7; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">ADSPY</span>',
+                    referrer: '<span style="background:rgba(236,72,153,0.15); color:#ec4899; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">REFERRER</span>',
+                    ratelimit: '<span style="background:rgba(6,182,212,0.15); color:#06b6d4; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">RATE LIMIT</span>',
+                    datacenter: '<span style="background:rgba(251,146,60,0.15); color:#fb923c; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">DATACENTER</span>',
+                    vpn: '<span style="background:rgba(139,92,246,0.15); color:#8b5cf6; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">VPN</span>'
                 };
                 return map[r] || `<span style="color:var(--text-muted);font-size:10px;">${_cloakEscape(r || '-')}</span>`;
             };

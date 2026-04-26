@@ -378,6 +378,13 @@ function createCloakingMiddleware() {
     const cloakDomains = (process.env.CLOAKING_DOMAINS || '')
         .split(',').map(d => d.trim().toLowerCase()).filter(Boolean);
 
+    // ── Advanced filter toggles (can be changed at runtime via admin panel) ──
+    let filterAdSpy = true;      // Block AdSpy tools (ZERO risk - always on by default)
+    let filterReferrer = true;   // Block suspicious referrers (ZERO risk - always on by default)
+    let filterRateLimit = true;  // Block rate-limited IPs (LOW risk - on by default)
+    let filterDatacenter = false; // Block datacenter IPs (MEDIUM risk - off by default)
+    let filterVPN = false;        // Block VPN/Proxy (MEDIUM risk - off by default)
+
     // ── Bypass config (lets developer test funnels without tripping the cloaker) ──
     const bypassToken = (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
     const allowedIps = (process.env.CLOAKING_ALLOWED_IPS || '')
@@ -480,12 +487,12 @@ function createCloakingMiddleware() {
         }
 
         // 2) AdSpy tool detection (ZERO risk - these are spy tool UAs)
-        if (!blockReason && isAdSpyTool(ua)) {
+        if (!blockReason && filterAdSpy && isAdSpyTool(ua)) {
             blockReason = 'adspy';
         }
 
         // 3) Suspicious referrer (ZERO risk - coming from spy sites)
-        if (!blockReason && isSuspiciousReferrer(referrer)) {
+        if (!blockReason && filterReferrer && isSuspiciousReferrer(referrer)) {
             blockReason = 'referrer';
         }
 
@@ -503,7 +510,7 @@ function createCloakingMiddleware() {
         }
 
         // 6) Rate limiting (LOW risk - blocks aggressive scrapers)
-        if (!blockReason && checkRateLimit(ip)) {
+        if (!blockReason && filterRateLimit && checkRateLimit(ip)) {
             blockReason = 'ratelimit';
         }
 
@@ -557,6 +564,13 @@ function createCloakingMiddleware() {
             tokenConfigured: Boolean(bypassToken),
             allowedIpCount: allowedIps.length
         },
+        filters: {
+            adspy: filterAdSpy,
+            referrer: filterReferrer,
+            ratelimit: filterRateLimit,
+            datacenter: filterDatacenter,
+            vpn: filterVPN
+        },
         ...stats
     });
     middleware.resetStats = () => {
@@ -572,6 +586,27 @@ function createCloakingMiddleware() {
         rateLimitCache.clear();
     };
     middleware.flushNow = flushPendingToDb;
+    
+    // ── Advanced filter controls ──
+    middleware.getFilters = () => ({
+        adspy: filterAdSpy,
+        referrer: filterReferrer,
+        ratelimit: filterRateLimit,
+        datacenter: filterDatacenter,
+        vpn: filterVPN
+    });
+    middleware.setFilter = (filterName, state) => {
+        switch (filterName) {
+            case 'adspy': filterAdSpy = Boolean(state); break;
+            case 'referrer': filterReferrer = Boolean(state); break;
+            case 'ratelimit': filterRateLimit = Boolean(state); break;
+            case 'datacenter': filterDatacenter = Boolean(state); break;
+            case 'vpn': filterVPN = Boolean(state); break;
+            default: return false;
+        }
+        console.log(`🛡️ Cloaking filter "${filterName}" ${state ? 'ENABLED' : 'DISABLED'}`);
+        return true;
+    };
 
     return middleware;
 }
