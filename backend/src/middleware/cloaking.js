@@ -130,6 +130,136 @@ const BOT_PATTERNS = [
     /scraper/i
 ];
 
+// ── AdSpy Tools detection (ZERO risk - these are spy tool User-Agents) ──
+const ADSPY_PATTERNS = [
+    /adspy/i,
+    /bigspy/i,
+    /poweradspy/i,
+    /dropispy/i,
+    /pipiads/i,
+    /adplexity/i,
+    /spyfu/i,
+    /socialadscout/i,
+    /adbeat/i,
+    /whatrunswhere/i,
+    /adsector/i,
+    /anstrex/i,
+    /adsviser/i,
+    /adheart/i,
+    /minea/i,
+    /droppoint/i,
+    /ecomhunt/i,
+    /niche\s*scraper/i,
+    /commerce\s*inspector/i,
+    /intelligynce/i,
+    /sell\s*the\s*trend/i,
+    /pexda/i,
+    /thieve/i,
+    /spypush/i,
+    /mobidea/i,
+    /adplexity/i
+];
+
+// ── Suspicious Referrers (spy/scraper sites - ZERO risk to block) ──
+const SUSPICIOUS_REFERRERS = [
+    'adspy.com',
+    'bigspy.com',
+    'poweradspy.com',
+    'dropispy.com',
+    'pipiads.com',
+    'adplexity.com',
+    'spyfu.com',
+    'socialadscout.com',
+    'anstrex.com',
+    'adheart.me',
+    'minea.com',
+    'droppoint.io',
+    'ecomhunt.com',
+    'nichescraper.com',
+    'commerceinspector.com',
+    'pexda.com',
+    'thieve.co',
+    'spypush.com',
+    'similarweb.com',
+    'builtwith.com',
+    'wappalyzer.com'
+];
+
+// ── Datacenter/Cloud Provider ASN names (scrapers often run on these) ──
+const DATACENTER_PATTERNS = [
+    /amazon/i,
+    /aws/i,
+    /google\s*cloud/i,
+    /microsoft\s*azure/i,
+    /digitalocean/i,
+    /linode/i,
+    /vultr/i,
+    /ovh/i,
+    /hetzner/i,
+    /contabo/i,
+    /hostinger/i,
+    /cloudflare/i,
+    /oracle\s*cloud/i,
+    /ibm\s*cloud/i,
+    /alibaba\s*cloud/i,
+    /tencent\s*cloud/i,
+    /scaleway/i,
+    /upcloud/i
+];
+
+// ── Rate limiting cache (IP -> { count, firstRequestTime }) ──
+const rateLimitCache = new Map();
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute window
+const RATE_LIMIT_MAX_REQUESTS = 30; // max 30 page requests per minute (very generous)
+const RATE_LIMIT_CLEANUP_INTERVAL = 5 * 60 * 1000; // cleanup every 5 min
+
+// Cleanup old rate limit entries periodically
+setInterval(() => {
+    const now = Date.now();
+    for (const [ip, data] of rateLimitCache) {
+        if (now - data.firstRequestTime > RATE_LIMIT_WINDOW_MS * 2) {
+            rateLimitCache.delete(ip);
+        }
+    }
+}, RATE_LIMIT_CLEANUP_INTERVAL).unref?.();
+
+function checkRateLimit(ip) {
+    if (!ip) return false; // can't rate limit without IP
+    
+    const now = Date.now();
+    const data = rateLimitCache.get(ip);
+    
+    if (!data) {
+        rateLimitCache.set(ip, { count: 1, firstRequestTime: now });
+        return false; // not rate limited
+    }
+    
+    // Reset window if expired
+    if (now - data.firstRequestTime > RATE_LIMIT_WINDOW_MS) {
+        rateLimitCache.set(ip, { count: 1, firstRequestTime: now });
+        return false;
+    }
+    
+    // Increment and check
+    data.count++;
+    if (data.count > RATE_LIMIT_MAX_REQUESTS) {
+        return true; // RATE LIMITED
+    }
+    
+    return false;
+}
+
+function isAdSpyTool(ua) {
+    if (!ua) return false;
+    return ADSPY_PATTERNS.some(p => p.test(ua));
+}
+
+function isSuspiciousReferrer(referrer) {
+    if (!referrer) return false;
+    const lower = referrer.toLowerCase();
+    return SUSPICIOUS_REFERRERS.some(domain => lower.includes(domain));
+}
+
 // ── Mobile detection via User-Agent ──
 const MOBILE_PATTERNS = [
     /Android/i,
@@ -342,23 +472,39 @@ function createCloakingMiddleware() {
         }
 
         let blockReason = null;
+        const referrer = req.headers['referer'] || req.headers['referrer'] || '';
 
         // 1) Bot check (fastest, no async)
         if (isBot(ua)) {
             blockReason = 'bot';
         }
 
-        // 2) Desktop check (fast, no async)
+        // 2) AdSpy tool detection (ZERO risk - these are spy tool UAs)
+        if (!blockReason && isAdSpyTool(ua)) {
+            blockReason = 'adspy';
+        }
+
+        // 3) Suspicious referrer (ZERO risk - coming from spy sites)
+        if (!blockReason && isSuspiciousReferrer(referrer)) {
+            blockReason = 'referrer';
+        }
+
+        // 4) Desktop check (fast, no async)
         if (!blockReason && blockDesktop && !isMobile(ua)) {
             blockReason = 'desktop';
         }
 
-        // 3) Country check (async geo lookup)
+        // 5) Country check (async geo lookup)
         if (!blockReason && blockedCountries.length > 0) {
             const country = await getCountryCached(ip);
             if (country && blockedCountries.includes(country)) {
                 blockReason = 'country';
             }
+        }
+
+        // 6) Rate limiting (LOW risk - blocks aggressive scrapers)
+        if (!blockReason && checkRateLimit(ip)) {
+            blockReason = 'ratelimit';
         }
 
         if (blockReason) {
@@ -368,12 +514,16 @@ function createCloakingMiddleware() {
             if (blockReason === 'bot') pendingDelta.bot++;
             else if (blockReason === 'desktop') pendingDelta.desktop++;
             else if (blockReason === 'country') pendingDelta.country++;
+            else if (blockReason === 'adspy') pendingDelta.adspy = (pendingDelta.adspy || 0) + 1;
+            else if (blockReason === 'referrer') pendingDelta.referrer = (pendingDelta.referrer || 0) + 1;
+            else if (blockReason === 'ratelimit') pendingDelta.ratelimit = (pendingDelta.ratelimit || 0) + 1;
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
                 reason: blockReason,
                 ua: ua.substring(0, 80),
-                path: req.path
+                path: req.path,
+                ref: referrer ? referrer.substring(0, 60) : ''
             });
 
             return res.redirect(302, whiteURL);
@@ -413,12 +563,13 @@ function createCloakingMiddleware() {
         stats.blocked = 0;
         stats.allowed = 0;
         stats.bypassed = 0;
-        stats.byReason = { country: 0, desktop: 0, bot: 0 };
+        stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0 };
         stats.byBypass = { ip: 0, token: 0 };
         stats.recentBlocked = [];
         stats.recentAllowed = [];
         stats.recentBypassed = [];
         stats.startedAt = new Date().toISOString();
+        rateLimitCache.clear();
     };
     middleware.flushNow = flushPendingToDb;
 
