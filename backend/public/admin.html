@@ -5507,6 +5507,14 @@ Estou aqui para esclarecer tudo! 😊`
                                 <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">⏱️ Rate Limit</div>
                                 <div style="font-size:24px; font-weight:700; color:#06b6d4; margin-top:4px;">${_cloakFmt(reasons.ratelimit || 0)}</div>
                             </div>
+                            <div style="padding:14px 16px; background:rgba(251,146,60,0.08); border:1px solid rgba(251,146,60,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🏢 Datacenter</div>
+                                <div style="font-size:24px; font-weight:700; color:#fb923c; margin-top:4px;">${_cloakFmt(reasons.datacenter || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🔐 VPN/Proxy</div>
+                                <div style="font-size:24px; font-weight:700; color:#8b5cf6; margin-top:4px;">${_cloakFmt(reasons.vpn || 0)}</div>
+                            </div>
                         </div>
                     </div>
                 </div>

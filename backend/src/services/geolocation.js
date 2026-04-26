@@ -58,6 +58,73 @@ async function getCountryFromIP(ip) {
     });
 }
 
+// Cache for VPN/Proxy detection (separate from geo cache to avoid repeated API calls)
+const vpnCache = new Map();
+const VPN_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+
+/**
+ * Check if IP is VPN/Proxy/Datacenter
+ * Uses ip-api.com with proxy and hosting fields
+ * @returns { proxy: boolean, hosting: boolean, mobile: boolean, isp: string, org: string }
+ */
+async function checkVPNProxy(ip) {
+    return new Promise((resolve) => {
+        try {
+            if (isPrivateIP(ip)) {
+                return resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+            }
+            const cleanIP = cleanIPAddress(ip);
+            
+            // Check cache first
+            const cached = vpnCache.get(cleanIP);
+            if (cached && Date.now() - cached.ts < VPN_CACHE_TTL) {
+                return resolve(cached.data);
+            }
+            
+            // ip-api.com fields: proxy (VPN/Proxy), hosting (datacenter), mobile, isp, org
+            const url = `http://ip-api.com/json/${cleanIP}?fields=status,proxy,hosting,mobile,isp,org`;
+            
+            http.get(url, (res) => {
+                let data = '';
+                res.on('data', (chunk) => { data += chunk; });
+                res.on('end', () => {
+                    try {
+                        const json = JSON.parse(data);
+                        if (json.status === 'success') {
+                            const result = {
+                                proxy: json.proxy === true,      // VPN/Proxy
+                                hosting: json.hosting === true,  // Datacenter/Cloud
+                                mobile: json.mobile === true,    // Mobile carrier
+                                isp: json.isp || null,
+                                org: json.org || null
+                            };
+                            vpnCache.set(cleanIP, { data: result, ts: Date.now() });
+                            
+                            // Cleanup old cache entries
+                            if (vpnCache.size > 2000) {
+                                const now = Date.now();
+                                for (const [k, v] of vpnCache) {
+                                    if (now - v.ts > VPN_CACHE_TTL) vpnCache.delete(k);
+                                }
+                            }
+                            
+                            resolve(result);
+                        } else {
+                            resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+                        }
+                    } catch (e) {
+                        resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+                    }
+                });
+            }).on('error', () => {
+                resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+            });
+        } catch (e) {
+            resolve({ proxy: false, hosting: false, mobile: false, isp: null, org: null });
+        }
+    });
+}
+
 async function getDetailedGeoFromIP(ip) {
     const cleanIP = cleanIPAddress(ip);
     if (isPrivateIP(cleanIP)) return null;
@@ -182,4 +249,4 @@ function generateSuspiciousLocations(city, state, lang) {
     return locations;
 }
 
-module.exports = { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations };
+module.exports = { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations, checkVPNProxy };

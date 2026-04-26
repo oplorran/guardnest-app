@@ -9,7 +9,7 @@
  *  - Periodic flush to cloaking_daily_stats table (every FLUSH_INTERVAL_MS)
  *  - Survives restarts; provides historic chart in admin panel
  */
-const { getCountryFromIP } = require('../services/geolocation');
+const { getCountryFromIP, checkVPNProxy } = require('../services/geolocation');
 const pool = require('../database');
 
 // ── Cache for geo results per IP (avoid repeated lookups) ──
@@ -514,6 +514,20 @@ function createCloakingMiddleware() {
             blockReason = 'ratelimit';
         }
 
+        // 7) VPN/Proxy and Datacenter detection (MEDIUM risk - async API call)
+        if (!blockReason && (filterVPN || filterDatacenter)) {
+            try {
+                const vpnInfo = await checkVPNProxy(ip);
+                if (filterVPN && vpnInfo.proxy) {
+                    blockReason = 'vpn';
+                } else if (filterDatacenter && vpnInfo.hosting) {
+                    blockReason = 'datacenter';
+                }
+            } catch (e) {
+                // Silently fail - don't block if API fails
+            }
+        }
+
         if (blockReason) {
             stats.blocked++;
             stats.byReason[blockReason] = (stats.byReason[blockReason] || 0) + 1;
@@ -524,6 +538,8 @@ function createCloakingMiddleware() {
             else if (blockReason === 'adspy') pendingDelta.adspy = (pendingDelta.adspy || 0) + 1;
             else if (blockReason === 'referrer') pendingDelta.referrer = (pendingDelta.referrer || 0) + 1;
             else if (blockReason === 'ratelimit') pendingDelta.ratelimit = (pendingDelta.ratelimit || 0) + 1;
+            else if (blockReason === 'vpn') pendingDelta.vpn = (pendingDelta.vpn || 0) + 1;
+            else if (blockReason === 'datacenter') pendingDelta.datacenter = (pendingDelta.datacenter || 0) + 1;
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -577,7 +593,7 @@ function createCloakingMiddleware() {
         stats.blocked = 0;
         stats.allowed = 0;
         stats.bypassed = 0;
-        stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0 };
+        stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0, vpn: 0, datacenter: 0 };
         stats.byBypass = { ip: 0, token: 0 };
         stats.recentBlocked = [];
         stats.recentAllowed = [];
