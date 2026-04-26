@@ -62,10 +62,18 @@ async function acApiV1Post(action, formData) {
 
 // ==================== EMAIL HTML TEMPLATES ====================
 
-function buildRecoveryUrl(language, emailNum = 1) {
-  const base = language === 'en'
-    ? 'https://go.zappdetect.com/ingles/recovery/'
-    : 'https://go.zappdetect.com/espanhol/recovery/';
+function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
+  // Route mtz leads to Monetizze recovery, ingles leads to PerfectPay recovery
+  let base;
+  if (language === 'es') {
+    base = funnelSource === 'mtz'
+      ? 'https://go.zappdetect.com/mtz-es/recovery/'
+      : 'https://go.zappdetect.com/espanhol/recovery/';
+  } else {
+    base = funnelSource === 'mtz'
+      ? 'https://go.zappdetect.com/mtz-en/recovery/'
+      : 'https://go.zappdetect.com/ingles/recovery/';
+  }
   const params = new URLSearchParams({
     email: '%EMAIL%',
     utm_source: `email_blast_${language}`,
@@ -81,8 +89,8 @@ function trackedClick(rawUrl, language, emailNum = 1) {
   return `${TRACKING_BASE}/t/click?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}&url=${encodeURIComponent(rawUrl)}`;
 }
 
-function buildEmailHtml(language) {
-  const recoveryUrl = buildRecoveryUrl(language, 1);
+function buildEmailHtml(language, funnelSource = 'main') {
+  const recoveryUrl = buildRecoveryUrl(language, 1, funnelSource);
   const ctaHref = trackedClick(recoveryUrl, language, 1);
   const pixelUrl = `${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=1`;
 
@@ -264,7 +272,9 @@ async function createBlastAssetsForLanguage(language) {
   out.listId = parseInt(listId, 10);
 
   // 2) Create the message via v1 API (same approach as the existing scripts)
-  const html = buildEmailHtml(language);
+  // Determine funnel source for URL routing (mtz = Monetizze, main = PerfectPay)
+  const funnelSrc = language === 'en' ? 'mtz' : 'main'; // default to mtz-en for EN campaigns
+  const html = buildEmailHtml(language, funnelSrc);
   const subject = SUBJECTS[language];
 
   const messagePayload = {
@@ -406,7 +416,8 @@ async function getBlastAudience(language, limit = null) {
   const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
   const sql = `
     WITH non_buyers AS (
-      SELECT DISTINCT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone
+      SELECT DISTINCT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone,
+             MAX(l.funnel_source) AS funnel_source
       FROM leads l
       WHERE l.email IS NOT NULL AND l.email <> ''
         AND l.funnel_language = $1
