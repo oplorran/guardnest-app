@@ -85,6 +85,8 @@
 
     /**
      * Main function to populate the DM list with locked previews.
+     * Uses polling because direct-stories-data is saved asynchronously by direct.html's
+     * init() function (which awaits API calls) — a fixed setTimeout is unreliable.
      */
     function generateDynamicDMs() {
         const messagesList = document.getElementById('messagesList');
@@ -97,43 +99,48 @@
         const oppositeGender = targetGender === 'male' ? 'female' : 'male';
         console.log(`🎯 Target gender: ${targetGender}, prioritizing: ${oppositeGender}`);
 
-        // PRIORITY 1: reuse the exact users already rendered in the stories above
-        // (direct-stories-data is the canonical list shown in the Stories strip).
-        // This guarantees DMs and Stories show the SAME people.
-        let uniqueUsers = [];
-        try {
-            const storiesUsers = JSON.parse(localStorage.getItem('direct-stories-data') || '[]');
-            if (Array.isArray(storiesUsers) && storiesUsers.length >= 3) {
-                uniqueUsers = storiesUsers
-                    .filter(u => u && u.username && u.profile_pic_url)
-                    .slice(0, 12);
-                console.log(`✅ [DMS] Using ${uniqueUsers.length} users from direct-stories-data (matches Stories strip)`);
+        const POLL_INTERVAL = 200;
+        const MAX_ATTEMPTS = 40; // 40 × 200ms = 8s max wait
+        let attempts = 0;
+
+        function readStoriesUsers() {
+            try {
+                const arr = JSON.parse(localStorage.getItem('direct-stories-data') || '[]');
+                if (!Array.isArray(arr)) return [];
+                return arr.filter(u => u && u.username && u.profile_pic_url);
+            } catch (e) {
+                console.warn('Error parsing direct-stories-data:', e);
+                return [];
             }
-        } catch (e) {
-            console.warn('Error parsing direct-stories-data:', e);
         }
 
-        // PRIORITY 2 (fallback): processed_dms (already gender-filtered by DataProcessor)
-        if (uniqueUsers.length < 3) {
-            let processedDMs = [];
+        function renderUsers(users, source) {
+            const existingChats = messagesList.querySelectorAll('.chat-item');
+            existingChats.forEach(chat => chat.remove());
+            let html = '';
+            users.forEach((user, index) => {
+                html += generateLockedDMHtml(user, index + 15);
+            });
+            messagesList.insertAdjacentHTML('afterbegin', html);
+            console.log(`✅ Generated ${users.length} locked DM previews from ${source}`);
+        }
+
+        function renderWithFallback() {
+            // PRIORITY 2: processed_dms
             try {
-                processedDMs = JSON.parse(localStorage.getItem('processed_dms') || '[]');
-                console.log(`✅ [DMS] Fallback to processed_dms: ${processedDMs.length} profiles`);
+                const processedDMs = JSON.parse(localStorage.getItem('processed_dms') || '[]');
+                if (processedDMs.length >= 3) {
+                    renderUsers(processedDMs.slice(0, 12), 'processed_dms (fallback)');
+                    return;
+                }
             } catch (e) {
                 console.warn('Error parsing processed_dms:', e);
             }
-            if (processedDMs.length >= 3) {
-                uniqueUsers = processedDMs.slice(0, 12);
-            }
-        }
 
-        // PRIORITY 3 (last resort): manually process followers/following
-        if (uniqueUsers.length < 3) {
+            // PRIORITY 3: manually process followers/following
             console.log('⚠️ [DMS] Falling through to manual followers/following processing...');
-
             let followers = [];
             let following = [];
-
             try {
                 followers = JSON.parse(localStorage.getItem('instagram_followers') || '[]');
                 following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
@@ -141,14 +148,11 @@
                 console.warn('Error parsing followers/following:', e);
             }
 
-            console.log(`📊 Following: ${following.length}, Followers: ${followers.length}`);
-
             const followingWithGender = following.map(user => ({
                 ...user,
                 detectedGender: detectGenderFromName(user.full_name),
                 source: 'following'
             }));
-
             const followersWithGender = followers.map(user => ({
                 ...user,
                 detectedGender: detectGenderFromName(user.full_name),
@@ -167,37 +171,40 @@
                 ...followersUnknown.slice(0, 2)
             ].slice(0, 12);
 
-            uniqueUsers = sortedUsers.filter((user, index, self) =>
+            const uniqueUsers = sortedUsers.filter((user, index, self) =>
                 index === self.findIndex(u => u.username === user.username)
             );
+
+            if (uniqueUsers.length < 3) {
+                console.log('Not enough users in any source, keeping static');
+                return;
+            }
+            renderUsers(uniqueUsers, 'manual followers/following');
         }
 
-        if (uniqueUsers.length < 3) {
-            console.log('Not enough filtered users, keeping static');
-            return;
+        function tryRender() {
+            attempts++;
+            const storiesUsers = readStoriesUsers();
+            if (storiesUsers.length >= 3) {
+                renderUsers(storiesUsers.slice(0, 12), `direct-stories-data (after ${attempts} polls = ${attempts * POLL_INTERVAL}ms)`);
+                return;
+            }
+            if (attempts < MAX_ATTEMPTS) {
+                setTimeout(tryRender, POLL_INTERVAL);
+            } else {
+                console.warn(`⚠️ [DMS] direct-stories-data did not populate in ${MAX_ATTEMPTS * POLL_INTERVAL}ms — using fallback`);
+                renderWithFallback();
+            }
         }
 
-        // Remove existing static chat items
-        const existingChats = messagesList.querySelectorAll('.chat-item');
-        existingChats.forEach(chat => chat.remove());
-
-        // Generate locked DM previews — all locked, no fabricated message text
-        let html = '';
-        uniqueUsers.forEach((user, index) => {
-            html += generateLockedDMHtml(user, index + 15);
-        });
-
-        messagesList.insertAdjacentHTML('afterbegin', html);
-        console.log(`✅ Generated ${uniqueUsers.length} locked DM previews (paywalled, photo + name only)`);
+        tryRender();
     }
 
     // Initialize when DOM is ready
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function() {
-            setTimeout(generateDynamicDMs, 500);
-        });
+        document.addEventListener('DOMContentLoaded', generateDynamicDMs);
     } else {
-        setTimeout(generateDynamicDMs, 500);
+        generateDynamicDMs();
     }
 
     // Export for manual testing
