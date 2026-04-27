@@ -26,21 +26,55 @@ function applyImageProxy(url) {
 // ============================================
 
 const MALE_NAMES_STORIES = [
+    // Original ES/EN names
     'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
     'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
     'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
     'mateo', 'santiago', 'sebastian', 'nicolas', 'lucas', 'martin', 'tomas', 'felipe', 'gonzalo', 'emilio',
-    'john', 'michael', 'william', 'james', 'robert', 'david', 'richard', 'joseph', 'thomas', 'charles',
-    'christopher', 'matthew', 'anthony', 'mark', 'steven', 'paul', 'andrew', 'brian', 'kevin', 'jason'
+    'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles',
+    'christopher', 'matthew', 'anthony', 'mark', 'steven', 'paul', 'andrew', 'brian', 'kevin', 'jason',
+    // Brazilian names + common nicknames
+    'guilherme', 'gui', 'douglas', 'doug', 'rafael', 'rafa', 'rodrigo', 'rod', 'gustavo', 'gus',
+    'thiago', 'tiago', 'tigao', 'marcelo', 'marcao', 'marcio', 'leonardo', 'leo', 'henrique', 'henri',
+    'vitor', 'vinicius', 'vini', 'arthur', 'lorenzo', 'bento', 'enzo', 'davi', 'levi', 'noah',
+    'bruno', 'ze', 'igor', 'andre', 'fabio', 'flavio', 'samuel', 'samu', 'caio', 'cesar',
+    'eric', 'erick', 'evandro', 'wesley', 'wallace', 'kaio', 'gleison', 'gledson', 'edson', 'denis',
+    'joao', 'jp', 'matheus', 'mateus', 'theo', 'heitor', 'benicio', 'murilo', 'gael', 'ravi',
+    'luiz', 'luan', 'luiz felipe', 'lf', 'ze felipe', 'kayky', 'kaique', 'cauã', 'caua', 'yuri',
+    'pietro', 'gustavo', 'natan', 'lucca', 'enrique', 'erickson', 'ronaldo', 'ronaldinho',
+    'silvio', 'walter', 'wagner', 'wilson', 'alan', 'alexandre', 'alex', 'amaro', 'beto',
+    'cristiano', 'cris', 'denilson', 'douglas', 'edinho', 'edu', 'fabiano', 'fred', 'guto',
+    'hugo', 'ivan', 'jeferson', 'jefferson', 'julinho', 'julio', 'luciano', 'lucio', 'marcio',
+    'mauricio', 'mauro', 'nelson', 'nilson', 'paulo', 'paulinho', 'pp', 'reinaldo', 'renan',
+    'renato', 'romario', 'romulo', 'sandro', 'tadeu', 'thales', 'valdir', 'vando', 'wanderson'
 ];
 
 const FEMALE_NAMES_STORIES = [
+    // Original ES/EN names
     'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
     'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
     'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
     'valentina', 'camila', 'daniela', 'gabriela', 'mariana', 'alejandra', 'fernanda', 'isabella', 'carolina', 'victoria',
     'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen',
-    'nancy', 'lisa', 'betty', 'margaret', 'sandra', 'ashley', 'dorothy', 'kimberly', 'emily', 'donna'
+    'nancy', 'lisa', 'betty', 'margaret', 'sandra', 'ashley', 'dorothy', 'kimberly', 'emily', 'donna',
+    // Brazilian names + common nicknames
+    'beatriz', 'bia', 'biel', 'gabriela', 'gabi', 'fernanda', 'fer', 'fernandinha', 'mariana', 'mari',
+    'juliana', 'ju', 'jujuba', 'larissa', 'lari', 'lalá', 'lala', 'vanessa', 'vane', 'caroline', 'carol',
+    'karolina', 'karol', 'karoline', 'jessica', 'jess', 'amanda', 'manda', 'thais', 'tata', 'priscila', 'pri',
+    'isabela', 'isa', 'isabel', 'manuela', 'manu', 'manuella', 'helena', 'lena', 'sophie', 'soph',
+    'alice', 'alicia', 'aline', 'allana', 'amelia', 'antonella', 'aurora', 'ayla', 'bruna', 'bru',
+    'cecilia', 'cici', 'celina', 'chloe', 'cris', 'cristiane', 'cristhiane', 'debora', 'deby', 'denise',
+    'eliana', 'ester', 'eduarda', 'duda', 'emanuelly', 'emily', 'evelyn', 'esther', 'flavia', 'flavinha',
+    'francisca', 'gisele', 'gi', 'graziela', 'grazi', 'hanna', 'helen', 'iasmin', 'ingrid',
+    'isadora', 'iza', 'janaina', 'jana', 'joana', 'jojo', 'josiane', 'jociane', 'kamila', 'kati',
+    'katia', 'lais', 'leticia', 'leti', 'lia', 'liana', 'liane', 'liz', 'livia', 'lorena',
+    'louise', 'lu', 'luana', 'lulu', 'lucia', 'luciana', 'lucinha', 'luiza', 'luísa', 'luisa',
+    'maira', 'malu', 'marcela', 'marcia', 'marta', 'martha', 'melissa', 'mel', 'milena', 'mi',
+    'monique', 'natalia', 'naty', 'nayara', 'nicole', 'nicoly', 'olivia', 'rafaela', 'rafa', 'raissa',
+    'rebeca', 'regina', 'renata', 'rita', 'roberta', 'rosana', 'sabrina', 'sa', 'sabrina', 'samara',
+    'simone', 'sissi', 'stephanie', 'tania', 'tati', 'tatiana', 'tayane', 'thaina', 'thay',
+    'valeria', 'vera', 'veronica', 'violeta', 'vitoria', 'vivi', 'viviane', 'yasmin', 'yara',
+    'eli', 'eliza', 'elisa', 'elisabete', 'erika', 'erica', 'esmeralda', 'estela', 'eunice'
 ];
 
 function detectGenderFromNameStories(name) {
