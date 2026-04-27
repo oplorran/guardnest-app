@@ -624,7 +624,7 @@
                         const parsed = JSON.parse(profileData);
                         if (parsed) {
                             username = parsed.username || '';
-                            fullName = parsed.full_name || '';
+                            fullName = sanitizeFullName(parsed.full_name);
                         }
                     }
                     
@@ -697,6 +697,32 @@
         // Carregar dados do perfil do localStorage e preencher a página
         (function() {
             const profileCard = document.querySelector('.profile-card');
+            
+            // Sanitize full_name to reject UI text that may have leaked into the field
+            // (e.g., 'Access', 'Spy now', 'Buy', 'VIP') from a stale/corrupted localStorage
+            function sanitizeFullName(name) {
+                if (!name || typeof name !== 'string') return '';
+                const trimmed = name.trim();
+                if (!trimmed) return '';
+                
+                // Block known UI strings that should never be a real person's name
+                const blocklist = [
+                    'access', 'spy', 'spy now', 'buy', 'vip', 'click', 'subscribe',
+                    'access now', 'unlock', 'continue', 'next', 'submit', 'login',
+                    'sign in', 'sign up', 'register', 'investigated person', 'ele(a)',
+                    'persona investigada', 'partner', 'pareja', 'username'
+                ];
+                const lowered = trimmed.toLowerCase();
+                if (blocklist.includes(lowered)) {
+                    console.warn('⚠️ [CTA] sanitizeFullName: blocked UI text:', name);
+                    return '';
+                }
+                
+                // Block names that are pure punctuation/symbols
+                if (!/[a-zA-ZÀ-ÿ]/.test(trimmed)) return '';
+                
+                return trimmed;
+            }
             
             function loadProfileData() {
                 try {
@@ -771,9 +797,9 @@
                     const timerUsername = document.getElementById('timer-username');
                     if (timerUsername) {
                         let displayName = '';
-                        if (parsed.full_name && parsed.full_name.trim()) {
+                        if (sanitizeFullName(parsed.full_name)) {
                             // Pegar primeiro nome
-                            displayName = parsed.full_name.trim().split(' ')[0];
+                            displayName = sanitizeFullName(parsed.full_name).split(' ')[0];
                         } else if (cleanUsername) {
                             // Usar username como fallback
                             displayName = cleanUsername;
@@ -941,7 +967,7 @@
                     
                     // Preencher todos os lugares onde aparece o nome
                     // Se tiver full_name, usar o primeiro nome; senão usar username como fallback
-                    const displayName = (parsed && parsed.full_name) || cleanUsername || '';
+                    const displayName = (parsed && sanitizeFullName(parsed.full_name)) || cleanUsername || '';
                     const firstName = displayName ? displayName.split(' ')[0].trim() : '';
                     
                     // Preencher elementos que usam o nome
@@ -1147,7 +1173,7 @@
                     }
                     
                     const cleanUsername = username ? username.replace(/^@+/, '').trim() : '';
-                    const displayName = (parsed && parsed.full_name) || cleanUsername || '';
+                    const displayName = (parsed && sanitizeFullName(parsed.full_name)) || cleanUsername || '';
                     const firstName = displayName ? displayName.split(' ')[0].trim() : '';
                     
                     let nameToDisplay = '';
@@ -1464,8 +1490,8 @@
                             if (parsed && parsed.username) {
                                 username = parsed.username;
                             }
-                            if (parsed && parsed.full_name) {
-                                displayName = parsed.full_name.split(' ')[0];
+                            if (parsed && sanitizeFullName(parsed.full_name)) {
+                                displayName = sanitizeFullName(parsed.full_name).split(' ')[0];
                             }
                         }
                     } catch (e) {
@@ -1631,7 +1657,7 @@
                         const parsed = JSON.parse(profileData);
                         if (parsed) {
                             username = parsed.username || '';
-                            fullName = parsed.full_name || '';
+                            fullName = sanitizeFullName(parsed.full_name);
                         }
                     }
                     
@@ -1766,6 +1792,21 @@
         };
     </script>
 
+
+<!-- Footer legal -->
+<div style="text-align:center;padding:24px 16px;font-size:12px;color:#666;background:#0a0a0a;border-top:1px solid #1a1a1a;margin-top:32px;">
+    <p style="margin-bottom:8px;">© 2026 Stalkea.ai · Todos los derechos reservados</p>
+    <p>
+        <a href="/insta-stalker/shared/legal/terms-es.html" style="color:#888;text-decoration:none;margin:0 8px;">Términos de Servicio</a>
+        ·
+        <a href="/insta-stalker/shared/legal/privacy-es.html" style="color:#888;text-decoration:none;margin:0 8px;">Política de Privacidad</a>
+        ·
+        <a href="mailto:soporte@stalkea.ai" style="color:#888;text-decoration:none;margin:0 8px;">Contacto</a>
+    </p>
+    <p style="margin-top:8px;font-size:11px;color:#555;">
+        Stalkea.ai no está afiliado, respaldado ni patrocinado por Instagram ni Meta Platforms, Inc.
+    </p>
+</div>
 </body>
 
 <!-- Mirrored from www.stalkea.ai/cta.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:45 GMT -->
