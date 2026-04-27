@@ -74,6 +74,7 @@
                 <div class="chat-content">
                     <div class="chat-header">
                         <h3 class="chat-name">${name}</h3>
+                        <span class="chat-premium-badge">🔒 Premium</span>
                     </div>
                 </div>
                 <div class="chat-actions">
@@ -97,7 +98,8 @@
 
         const targetGender = localStorage.getItem('target_gender') || 'male';
         const oppositeGender = targetGender === 'male' ? 'female' : 'male';
-        console.log(`🎯 Target gender: ${targetGender}, prioritizing: ${oppositeGender}`);
+        const TARGET_COUNT = 20;
+        console.log(`🎯 Target gender: ${targetGender}, prioritizing: ${oppositeGender}, target=${TARGET_COUNT}`);
 
         const POLL_INTERVAL = 200;
         const MAX_ATTEMPTS = 40; // 40 × 200ms = 8s max wait
@@ -125,75 +127,74 @@
             console.log(`✅ Generated ${users.length} locked DM previews from ${source}`);
         }
 
-        function renderWithFallback() {
-            // PRIORITY 2: processed_dms
+        function readProcessedDMs() {
             try {
-                const processedDMs = JSON.parse(localStorage.getItem('processed_dms') || '[]');
-                if (processedDMs.length >= 3) {
-                    renderUsers(processedDMs.slice(0, 12), 'processed_dms (fallback)');
-                    return;
+                const arr = JSON.parse(localStorage.getItem('processed_dms') || '[]');
+                if (!Array.isArray(arr)) return [];
+                return arr.filter(u => u && u.username && u.profile_pic_url);
+            } catch (e) { return []; }
+        }
+
+        function readManualFollows() {
+            try {
+                const followers = JSON.parse(localStorage.getItem('instagram_followers') || '[]');
+                const following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+                return [...following, ...followers].filter(u => u && u.username && u.profile_pic_url);
+            } catch (e) { return []; }
+        }
+
+        // Combine sources: stories users first (preserves visual match with strip above),
+        // then opposite-gender extras until we hit TARGET_COUNT.
+        function buildFullList() {
+            const seen = new Set();
+            const result = [];
+
+            // Source 1: users from the Stories strip (sync visual match)
+            for (const u of readStoriesUsers()) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
                 }
-            } catch (e) {
-                console.warn('Error parsing processed_dms:', e);
+                if (result.length >= TARGET_COUNT) return result;
             }
 
-            // PRIORITY 3: manually process followers/following
-            console.log('⚠️ [DMS] Falling through to manual followers/following processing...');
-            let followers = [];
-            let following = [];
-            try {
-                followers = JSON.parse(localStorage.getItem('instagram_followers') || '[]');
-                following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
-            } catch (e) {
-                console.warn('Error parsing followers/following:', e);
+            // Source 2: processed_dms (already gender-filtered by data-processor)
+            for (const u of readProcessedDMs()) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
+                if (result.length >= TARGET_COUNT) return result;
             }
 
-            const followingWithGender = following.map(user => ({
-                ...user,
-                detectedGender: detectGenderFromName(user.full_name),
-                source: 'following'
-            }));
-            const followersWithGender = followers.map(user => ({
-                ...user,
-                detectedGender: detectGenderFromName(user.full_name),
-                source: 'followers'
-            }));
+            // Source 3: opposite-gender from raw followers/following
+            const manual = readManualFollows();
+            const withGender = manual.map(u => ({...u, detectedGender: detectGenderFromName(u.full_name)}));
+            const oppositeFirst = withGender.filter(u => u.detectedGender === oppositeGender);
+            const unknownNext = withGender.filter(u => u.detectedGender === 'unknown');
 
-            const followingOpposite = followingWithGender.filter(u => u.detectedGender === oppositeGender);
-            const followingUnknown = followingWithGender.filter(u => u.detectedGender === 'unknown');
-            const followersOpposite = followersWithGender.filter(u => u.detectedGender === oppositeGender);
-            const followersUnknown = followersWithGender.filter(u => u.detectedGender === 'unknown');
-
-            const sortedUsers = [
-                ...followingOpposite.slice(0, 6),
-                ...followingUnknown.slice(0, 3),
-                ...followersOpposite.slice(0, 3),
-                ...followersUnknown.slice(0, 2)
-            ].slice(0, 12);
-
-            const uniqueUsers = sortedUsers.filter((user, index, self) =>
-                index === self.findIndex(u => u.username === user.username)
-            );
-
-            if (uniqueUsers.length < 3) {
-                console.log('Not enough users in any source, keeping static');
-                return;
+            for (const u of [...oppositeFirst, ...unknownNext]) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
+                if (result.length >= TARGET_COUNT) return result;
             }
-            renderUsers(uniqueUsers, 'manual followers/following');
+
+            return result;
         }
 
         function tryRender() {
             attempts++;
-            const storiesUsers = readStoriesUsers();
-            if (storiesUsers.length >= 3) {
-                renderUsers(storiesUsers.slice(0, 12), `direct-stories-data (after ${attempts} polls = ${attempts * POLL_INTERVAL}ms)`);
+            const list = buildFullList();
+            if (list.length >= 3) {
+                renderUsers(list, `combined sources (${list.length} users), attempts=${attempts}`);
                 return;
             }
             if (attempts < MAX_ATTEMPTS) {
                 setTimeout(tryRender, POLL_INTERVAL);
             } else {
-                console.warn(`⚠️ [DMS] direct-stories-data did not populate in ${MAX_ATTEMPTS * POLL_INTERVAL}ms — using fallback`);
-                renderWithFallback();
+                console.warn(`⚠️ [DMS] No source had enough data after ${MAX_ATTEMPTS * POLL_INTERVAL}ms`);
             }
         }
 
