@@ -2225,6 +2225,17 @@
                     allUsers = [...opposite, ...unknown, ...same];
                 }
 
+                // Dedup by username (case-insensitive) — prevents same person appearing twice
+                // when chaining_results and followers/instagram_followers contain duplicates
+                const _seenUsers = new Set();
+                allUsers = allUsers.filter(u => {
+                    if (!u || !u.username) return false;
+                    const key = u.username.toLowerCase();
+                    if (_seenUsers.has(key)) return false;
+                    _seenUsers.add(key);
+                    return true;
+                });
+
                 const validStories = allUsers.filter(user => user && user.username && user.profile_pic_url).slice(0, MAX_STORIES - 1);
                 // console.log('✅ [STORIES] validStories:', validStories.length);
 
@@ -2308,7 +2319,7 @@
                                         </div>
                                     </div>
                                 </button>
-                                <span class="story-username">${maskedUsername}</span>
+                                <span class="story-username">${displayName}</span>
                             </div>
                         `;
                 }).join('');
@@ -2339,7 +2350,7 @@
                                         </div>
                                     </div>
                                 </button>
-                                <span class="story-username">${maskedUsername}</span>
+                                <span class="story-username">${displayName}</span>
                             </div>
                         `;
                 }).join('');
