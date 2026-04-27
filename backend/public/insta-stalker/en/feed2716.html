@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 
 <!-- Mirrored from www.stalkea.ai/feed.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:46 GMT -->
 <!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
@@ -805,7 +805,7 @@
                 <span style="position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; background: red; border-radius: 50%;"></span>
             </button>
             <a href="direct.html" style="position: relative; background: none; border: none; cursor: pointer; text-decoration: none; display: inline-block;">
-                <img alt="Mensajes" src="svg/enviar.svg" style="width: 24px; height: 24px;">
+                <img alt="Messages" src="svg/enviar.svg" style="width: 24px; height: 24px;">
                 <span id="unread-messages-count" style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; background: red; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #F9F9F9; font-size: 10px; font-weight: bold; padding: 0 4px;">2</span>
             </a>
         </div>
@@ -839,7 +839,7 @@
                 </svg>
             </div>
             <div class="all-posts-seen-text">
-                Has visto todos los posts disponibles en la vista previa gratis, hazte miembro VIP para ver todos los posts. <a href="cta.html" class="saiba-mais-link">Ser VIP</a>
+                Has visto todos los posts disponibles en la vista previa gratis, hazte VIP member para ver todos los posts. <a href="cta.html" class="saiba-mais-link">Become VIP</a>
             </div>
         </div>
 
@@ -851,7 +851,7 @@
     <!-- Bottom Navigation -->
     <div style="position: fixed; bottom: 0; left: 0; right: 0; z-index: 1001; padding: 16px 24px; background: rgb(11, 16, 20); border-top: 1px solid rgb(38, 38, 38); display: flex; align-items: center; justify-content: space-between;">
         <button type="button"><img alt="Inicio" src="svg/casa.svg" style="width: 24px; height: 24px; opacity: 1;"></button>
-        <button type="button" class="blocked-action"><img alt="Buscar" src="svg/lupa.svg" style="width: 24px; height: 24px;"></button>
+        <button type="button" class="blocked-action"><img alt="Search" src="svg/lupa.svg" style="width: 24px; height: 24px;"></button>
         <button type="button" class="blocked-action"><img alt="Añadir" src="svg/adicionar%20conteudo.svg" style="width: 24px; height: 24px;"></button>
         <button type="button" class="blocked-action"><img alt="Reels" src="svg/reels.svg" style="width: 24px; height: 24px;"></button>
         <button style="position: relative;" class="blocked-action">
@@ -873,12 +873,12 @@
             <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: transparent; color: rgba(249,249,249,0.3); font-size: 20px; font-weight: 600;">?</div>
         </div>
         <div class="notification-content">
-            <span class="notification-time">Ahora</span>
+            <span class="notification-time">Ahour</span>
             <p class="notification-text-line" style="margin: 0; margin-bottom: 2px; font-weight: 600; line-height: 1.2; padding-right: 10px;">
                 Instagram
             </p>
             <p class="notification-text-line" id="notification-message" style="margin: 0; line-height: 1.2; padding-right: 10px;">
-                Fer****** envió un mensaje: "Hola bombón, ¿adivina qué olvidaste aquí? jaja"
+                Fer****** envió un message: "Hola bombón, guess what you forgot here? lol"
             </p>
         </div>
     </div>
@@ -888,7 +888,7 @@
         <div class="preview-banner-content">
             <div class="preview-banner-text">
                 <p class="preview-banner-title">
-                    ⚡ Vista previa disponible por
+                    ⚡ Preview available for
                     <span class="preview-timer-inline" id="preview-timer">
                         <span id="timer-text">10:00</span>
                         <svg class="preview-timer-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -896,10 +896,10 @@
                         </svg>
                     </span>
                 </p>
-                <p class="preview-banner-description">Has ganado 10 minutos para probar nuestra herramienta gratis, pero para desbloquear todas las funciones y tener acceso permanente necesitas ser miembro VIP.</p>
+                <p class="preview-banner-description">You've earned 10 minutes to try our tool for free, but to unlock all features and have permanent access you need to be a VIP member.</p>
             </div>
         </div>
-        <button class="preview-banner-button" onclick="goToCTA()">Ser VIP</button>
+        <button class="preview-banner-button" onclick="goToCTA()">Become VIP</button>
     </div>
 
     <!-- Script compartilhado de stories -->
@@ -1166,7 +1166,7 @@
                 }
             }
 
-            // Se nenhuma API funcionou, retornar null para não mostrar cidade
+            // Se nenhuma API funcionou, retornar null para não show cidade
             console.error('❌ Não foi possível obter localização de nenhuma API');
             return null;
         }
@@ -1183,7 +1183,7 @@
                 if (data && data.address) {
                     const currentCity = data.address.city || data.address.town || data.address.village || userCity;
 
-                    // Buscar cidade vizinha usando função do api.js
+                    // Search cidade vizinha usando função do api.js
                     const nearbyCity = await getNeighborCity(lat, lon);
                     const nearbyData = nearbyCity ? [{ address: { city: nearbyCity } }] : [];
 
@@ -1193,7 +1193,7 @@
                         if (nearbyCity.toLowerCase() !== userCity.toLowerCase()) {
                             cities.push(nearbyCity);
                         }
-                        console.log('✅ Cidades próximas encontradas:', cities);
+                        console.log('✅ Cidades próximas found:', cities);
                         return cities;
                     }
                 }
@@ -1208,7 +1208,7 @@
         // Função para gerar lista de cidades (cidade do usuário + cidades próximas via API)
         async function generateNearbyCities(userCity, userRegion, lat, lon) {
             if (lat && lon) {
-                // Buscar cidades próximas usando coordenadas
+                // Search cidades próximas usando coordenadas
                 const nearbyCities = await getNearbyCities(lat, lon, userCity);
                 return nearbyCities;
             }
@@ -1220,7 +1220,7 @@
 
         // Funções getProxyUrl e maskUsername agora estão em shared-stories.js
 
-        // Função para mostrar pop-up vermelho de bloqueio
+        // Função para show pop-up vermelho de bloqueio
         function showBlockedPopup(functionName) {
             const popup = document.getElementById('blocked-popup');
             const overlay = document.getElementById('blocked-popup-overlay');
@@ -1262,13 +1262,13 @@
                 // Criar conteúdo do pop-up estilo iOS glassmorphism
                 popup.innerHTML = `
                     <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 10px 0; letter-spacing: -0.1px; opacity: 0.95;">
-                        ⚠︎ Acción bloqueada
+                        ⚠︎ Action blocked
                     </h3>
                     <p style="font-size: 13px; opacity: 0.85; margin: 0 0 20px 0; line-height: 1.4; font-weight: 400;">
-                        Hazte miembro VIP de Stalkea.ai<br>para acceder a ${actionText}
+                        Become a VIP member of Stalkea.ai<br>para acceder a ${actionText}
                     </p>
                     <button onclick="goToCTA()" style="background: rgba(249, 249, 249, 0.3); color: #F9F9F9; padding: 10px 20px; border-radius: 10px; font-weight: 500; font-size: 13px; border: 1px solid rgba(249, 249, 249, 0.3); cursor: pointer; width: 100%; transition: all 0.2s; backdrop-filter: blur(10px);" onmouseover="this.style.background='rgba(249, 249, 249, 0.4)'; this.style.borderColor='rgba(249, 249, 249, 0.4)'" onmouseout="this.style.background='rgba(249, 249, 249, 0.3)'; this.style.borderColor='rgba(249, 249, 249, 0.3)'">
-                        Obtener acceso VIP
+                        Get VIP access
                     </button>
                 `;
 
@@ -1281,7 +1281,7 @@
                     overlay.classList.remove('show');
                 };
 
-                // Fechar após 5 segundos
+                // Fechar após 5 sundos
                 setTimeout(() => {
                     popup.classList.remove('show');
                     overlay.classList.remove('show');
@@ -1304,7 +1304,7 @@
                 return; // Exit function without adding blocks
             }
             
-            // Remover listeners anteriores se existirem
+            // Remover listeners previouses se existirem
             if (blockedActionsHandler) {
                 document.removeEventListener('click', blockedActionsHandler, true);
             }
@@ -1335,7 +1335,7 @@
                         else if (alt.includes('Repost')) functionName = 'Repostar';
                         else if (alt.includes('Enviar')) functionName = 'Enviar';
                         else if (alt.includes('Salvar') || alt.includes('Guardar')) functionName = 'Guardar';
-                        else if (alt.includes('Buscar')) functionName = 'Buscar';
+                        else if (alt.includes('Search')) functionName = 'Search';
                         else if (alt.includes('Añadir') || alt.includes('Adicionar')) functionName = 'Añadir contenido';
                         else if (alt.includes('Reels')) functionName = 'Reels';
                         else if (alt.includes('Inicio') || alt.includes('Home')) functionName = 'Inicio';
@@ -1358,7 +1358,7 @@
                 addStoryButton.addEventListener('click', function(e) {
                     e.preventDefault();
                     e.stopPropagation();
-                    showBlockedPopup('Añadir historia');
+                    showBlockedPopup('Añadir story');
                 });
             }
 
@@ -1369,7 +1369,7 @@
                 if (addStoryBtn) {
                     e.preventDefault();
                     e.stopPropagation();
-                    showBlockedPopup('Añadir historia');
+                    showBlockedPopup('Añadir story');
                     return false;
                 }
 
@@ -1383,10 +1383,10 @@
                     if (storyButton || storyDiv) {
                         // Verificar se não é o story do próprio usuário
                         const storyText = storyDiv?.querySelector('span')?.textContent;
-                        if (storyText && storyText !== 'Tu historia') {
+                        if (storyText && storyText !== 'Your story') {
                             e.preventDefault();
                             e.stopPropagation();
-                            showBlockedPopup('Ver historia');
+                            showBlockedPopup('Ver story');
                             return false;
                         }
                     }
@@ -1603,7 +1603,7 @@
             // Contar tentativas de proxy
             const attemptCount = parseInt(img.dataset.proxyAttempt || '0');
             if (attemptCount >= 3) {
-                // Todas as tentativas falharam, mostrar placeholder
+                // Todas as tentativas falharam, show placeholder
                 img.dataset.errorHandled = 'true';
                 img.style.display = 'none';
                 if (nextDiv) nextDiv.style.display = 'flex';
@@ -1632,7 +1632,7 @@
                     }
                 }
                 
-                // Se não conseguiu extrair, tentar remover prefixos conhecidos
+                // Se não consuiu extrair, tentar remover prefixos conhecidos
                 if (!originalUrl.startsWith('http')) {
                     originalUrl = img.src
                         .replace(/^https?:\/\/localhost:3001\/api\/proxy-img\?url=/, '')
@@ -1689,7 +1689,7 @@
             // Ler username da URL ou localStorage
             const urlParams = new URLSearchParams(window.location.search);
             
-            // PRIORIDADE 1: Buscar username do instagram_profile (sempre mais atualizado)
+            // PRIORIDADE 1: Search username do instagram_profile (sempre mais atualizado)
             const storageKey = 'instagram_profile';
             let username = '';
             let profilePicUrl = window._feedPlaceholder;
@@ -1767,8 +1767,8 @@
                 // Perfil público: USAR DADOS JÁ PROCESSADOS (ordenados por gênero oposto)
                 const possibleFollowersKeys = [
                     'processed_stories',     // PRIORIDADE 1: Dados já processados e ordenados!
-                    'instagram_following',   // Prioridade 2: Quem o alvo segue
-                    'instagram_followers',   // Prioridade 3: Quem segue o alvo
+                    'instagram_following',   // Prioridade 2: Quem o alvo sue
+                    'instagram_followers',   // Prioridade 3: Quem sue o alvo
                     'followers'
                 ];
 
@@ -2023,7 +2023,7 @@
                 const storiesContainer = document.getElementById('stories-container');
                 if (!storiesContainer || !username) return;
                 
-                // Buscar profilePicUrl novamente do localStorage (pode ter sido atualizado)
+                // Search profilePicUrl novamente do localStorage (pode ter sido atualizado)
                 let currentProfilePicUrl = profilePicUrl;
                 try {
                     const savedData = localStorage.getItem(storageKey);
@@ -2072,7 +2072,7 @@
                                     </div>
                                 </div>
                             </button>
-                            <span class="story-username">Tu historia</span>
+                            <span class="story-username">Your story</span>
                         </div>
                     `;
                     storiesContainer.insertAdjacentHTML('afterbegin', firstStoryHTML);
@@ -2112,7 +2112,7 @@
                                 </div>
                             </div>
                         </button>
-                        <span class="story-username">Tu historia</span>
+                        <span class="story-username">Your story</span>
                     </div>
                 `;
                 storiesContainer.innerHTML = firstStoryHTML;
@@ -2137,7 +2137,7 @@
                         addStoryButton.addEventListener('click', function(e) {
                             e.preventDefault();
                             e.stopPropagation();
-                            showBlockedPopup('Añadir historia');
+                            showBlockedPopup('Añadir story');
                         });
                     }
                 }, 100);
@@ -2375,20 +2375,20 @@
                     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
                     const diffYears = Math.floor(diffDays / 365);
 
-                    if (diffYears >= 1) return null; // Não mostrar posts > 1 ano (conforme solicitado)
+                    if (diffYears >= 1) return null; // Não show posts > 1 ano (conforme solicitado)
                     
-                    // Menos de 24 horas: "hace X horas"
+                    // Menos de 24 hours: "ago X hours"
                     if (diffHours < 24) {
-                        if (diffHours === 0) return 'Ahora';
-                        return `hace ${diffHours} hora${diffHours > 1 ? 's' : ''}`;
+                        if (diffHours === 0) return 'Ahour';
+                        return `ago ${diffHours} hour${diffHours > 1 ? 's' : ''}`;
                     }
                     
-                    // Entre 1 y 7 días: "hace X días"
+                    // Entre 1 y 7 days: "ago X days"
                     if (diffDays >= 1 && diffDays <= 7) {
-                        return `hace ${diffDays} día${diffDays > 1 ? 's' : ''}`;
+                        return `ago ${diffDays} day${diffDays > 1 ? 's' : ''}`;
                     }
                     
-                    // Más de 7 días: "X de [mes] de XXXX"
+                    // Más de 7 days: "X de [mes] de XXXX"
                     const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 
                                    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
                     const dia = postDate.getDate();
@@ -2426,9 +2426,9 @@
                 const defaultPosts = [
                     { likes: 46, comments: 9, reposts: 3, shares: 1, liked: true, saved: false, date: '18 de noviembre', caption: '🩷 perfecta como siempre', aspectRatio: '1 / 1', locationType: 'neighbor_city' },
                     { likes: 28, comments: 1, reposts: 1, shares: 0, liked: false, saved: true, date: '19 de noviembre', caption: 'Por fin funcionó', aspectRatio: '3 / 2', locationType: 'neighbor_city' },
-                    { likes: 51, comments: 7, reposts: 4, shares: 0, liked: true, saved: false, date: '18 de noviembre', caption: '¿Alguien ahí?', aspectRatio: '1 / 1', locationType: 'none' },
+                    { likes: 51, comments: 7, reposts: 4, shares: 0, liked: true, saved: false, date: '18 de noviembre', caption: 'Anyone there?', aspectRatio: '1 / 1', locationType: 'none' },
                     { likes: 34, comments: 1, reposts: 3, shares: 3, liked: false, saved: false, date: '20 de noviembre', caption: 'No sé ni por dónde empezar 💕', aspectRatio: '1 / 1', locationType: 'famous_place' },
-                    { likes: 42, comments: 2, reposts: 3, shares: 0, liked: true, saved: true, date: '19 de noviembre', caption: 'Un día más, una conquista más 🎉', aspectRatio: '3 / 2', locationType: 'none' },
+                    { likes: 42, comments: 2, reposts: 3, shares: 0, liked: true, saved: true, date: '19 de noviembre', caption: 'Un day más, una conquista más 🎉', aspectRatio: '3 / 2', locationType: 'none' },
                     { likes: 69, comments: 3, reposts: 1, shares: 3, liked: true, saved: false, date: '21 de noviembre', caption: 'Las mejores cosas de la vida son gratis', aspectRatio: '1 / 1', locationType: 'ip_city' },
                     { likes: 38, comments: 0, reposts: 1, shares: 0, liked: true, saved: false, date: '19 de noviembre', caption: 'Tarde perfecta', aspectRatio: '1 / 1', locationType: 'none' },
                     { likes: 72, comments: 2, reposts: 0, shares: 1, liked: false, saved: true, date: '16 de noviembre', caption: 'Siempre creemos que sabemos todo 😊', aspectRatio: '3 / 2', locationType: 'none' }
@@ -2452,12 +2452,12 @@
 
                 // Se não há posts em cache, gerar novos
                 if (!postsData || postsData.length === 0) {
-                    // Buscar posts reais do localStorage primeiro
+                    // Search posts reais do localStorage primeiro
                     let postsReais = [];
                     
                     try {
                         if (isPrivate) {
-                            // PERFIL PRIVADO: Buscar posts de instagram_posts (mesmo formato)
+                            // PERFIL PRIVADO: Search posts de instagram_posts (mesmo formato)
                             const possiblePostKeys = ['instagram_posts', 'feed_real_posts'];
                             
                             let realPostsData = null;
@@ -2566,7 +2566,7 @@
                                 }
                             }
                         } else {
-                            // PERFIL PÚBLICO: Buscar posts de feed_real_posts
+                            // PERFIL PÚBLICO: Search posts de feed_real_posts
                             const possiblePostKeys = ['instagram_posts', 'feed_real_posts'];
 
                             console.log('🔍 [POSTS PÚBLICO] Tentando buscar posts nas chaves:', possiblePostKeys);
@@ -2938,16 +2938,16 @@
 
                     // console.log('🔄 [POSTS] Mapeando allPosts para postsData...');
                     postsData = allPosts.map(post => {
-                        // Buscar dados do perfil se for post real
+                        // Search dados do perfil se for post real
                         let profilePic = post.profilePic || window._feedPlaceholder;
                         let fullName = post.fullName || '';
                         if (post.isReal) {
-                            // Buscar dados do perfil nos seguidores/chaining
+                            // Search dados do perfil nos followers/chaining
                             const lookupUsername = (post.originalUsername || post.username || '').toLowerCase();
                             console.log('🔍 [DEBUG] Buscando perfil para:', lookupUsername, '| allUsers:', allUsers.length);
                             console.log('🔍 [DEBUG] Primeiros 3 allUsers:', allUsers.slice(0, 3).map(u => u.username));
                             
-                            // 1. Primeiro tentar buscar em allUsers (seguidores/chaining) - PRIORIDADE
+                            // 1. Primeiro tentar buscar em allUsers (followers/chaining) - PRIORIDADE
                             const userData = allUsers.find(u => (u.username || '').toLowerCase() === lookupUsername);
                             if (userData) {
                                 profilePic = userData.profile_pic_url || window._feedPlaceholder;
@@ -3056,7 +3056,7 @@
                 let locations = [];
                 const cityData = await detectCityByIPWithCache();
                 if (!cityData) {
-                    // Se não conseguir pegar dados da API, todas as localizações serão vazias
+                    // Se não consuir pegar dados da API, todas as localizações serão vazias
                     locations = postsData.map(() => '');
                 } else {
                     // Carregar listas de localizações salvas
@@ -3123,9 +3123,9 @@
                     console.log('✅ Feed carregado:', postsData.length, 'posts');
                 }
                 
-                // Constante: 1 ano em segundos
-                const now = Date.now() / 1000; // timestamp atual em segundos
-                const oneYearInSeconds = 365 * 86400; // 365 dias em segundos
+                // Constante: 1 ano em sundos
+                const now = Date.now() / 1000; // timestamp atual em sundos
+                const oneYearInSeconds = 365 * 86400; // 365 dias em sundos
                 
                 postsContainer.innerHTML = postsData.map((post, index) => {
                     // Mostrar data apenas para posts com menos de 1 ano
@@ -3133,10 +3133,10 @@
                     if (post.timestamp) {
                         const postAge = now - post.timestamp;
                         if (postAge < oneYearInSeconds) {
-                            relativeTime = post.date || 'Ahora';
+                            relativeTime = post.date || 'Ahour';
                         }
                     } else {
-                        relativeTime = post.date || 'Ahora';
+                        relativeTime = post.date || 'Ahour';
                     }
 
                     // Calcular horário baseado no timestamp (se disponível)
@@ -3150,7 +3150,7 @@
 
                     const formattedDate = post.date || '';
 
-                    // Se for post REAL, usar imageUrl/videoUrl da API; se FALLBACK, não mostrar mídia
+                    // Se for post REAL, usar imageUrl/videoUrl da API; se FALLBACK, não show mídia
                     let postImageUrl = '';
                     let postVideoUrl = '';
                     const postMediaType = post.mediaType || post.media_type;
@@ -3180,7 +3180,7 @@
                     // Obter localização do array carregado (vazio se não houver)
                     const locationText = locations[index] || '';
 
-                    // Formatar números (sempre mostrar, exceto se for 0)
+                    // Formatar números (sempre show, exceto se for 0)
                     const formattedLikes = (post.likes && post.likes > 0) ? formatNumber(post.likes) : '';
                     const formattedComments = (post.comments && post.comments > 0) ? formatNumber(post.comments) : '';
                     const formattedReposts = (post.reposts && post.reposts > 0) ? formatNumber(post.reposts) : '';
@@ -3388,7 +3388,7 @@
                 // Função para carregar mais posts com loading
                 function loadMorePosts() {
                     if (visiblePosts >= allPostElements.length) {
-                        // Todos os posts carregados - mostrar banner
+                        // Todos os posts carregados - show banner
                         allPostsLoaded = true;
                         const banner = document.getElementById('all-posts-seen-banner');
                         if (banner) {
@@ -3409,7 +3409,7 @@
                     const skeleton = createLoadingSkeleton();
                     postsContainer.appendChild(skeleton);
 
-                    // Após 800ms, remover skeleton e mostrar posts reais
+                    // Após 800ms, remover skeleton e show posts reais
                     setTimeout(() => {
                         skeleton.remove();
 
@@ -3423,7 +3423,7 @@
                             }
                         }
 
-                        // Se carregou todos, mostrar banner
+                        // Se carregou todos, show banner
                         if (visiblePosts >= allPostElements.length) {
                             allPostsLoaded = true;
                             const banner = document.getElementById('all-posts-seen-banner');
@@ -3518,7 +3518,7 @@
                     header.classList.add('hidden');
                 }
             } else if (scrollTop < lastScrollTop) {
-                // Scroll para cima - mostrar header
+                // Scroll para cima - show header
                 if (header && header.classList.contains('hidden')) {
                     header.classList.remove('hidden');
                 }
@@ -3535,14 +3535,14 @@
             scrollTimeout = setTimeout(handleScroll, 10);
         }, { passive: true });
 
-        // Mostrar notificação Instagram iOS após 5 segundos e deixar fixa (apenas uma vez)
+        // Mostrar notificação Instagram iOS após 5 sundos e deixar fixa (apenas uma vez)
         function showIOSNotification() {
             // Verificar se a notificação já foi mostrada antes para este usuário
             const espionadoUsername = localStorage.getItem('espionado_username');
             const notificationKey = `ios-notification-shown-${espionadoUsername || 'default'}`;
             
             if (localStorage.getItem(notificationKey) === 'true') {
-                return; // Não mostrar novamente para este usuário
+                return; // Não show novamente para este usuário
             }
 
             // Garantir que o DOM está pronto antes de verificar os elementos
@@ -3560,7 +3560,7 @@
                 return;
             }
 
-            // Buscar username atual para criar chave única por usuário
+            // Search username atual para criar chave única por usuário
             const urlParams = new URLSearchParams(window.location.search);
             const currentUsername = urlParams.get('username') || localStorage.getItem('username') || localStorage.getItem('espionado_username') || 'user';
 
@@ -3586,7 +3586,7 @@
                 const notificationKey = `ios-notification-shown-${espionadoUsername || 'default'}`;
                 localStorage.setItem(notificationKey, 'true');
 
-                // Aguardar 10 segundos antes de mostrar a notificação
+                // Aguardar 10 sundos antes de show a notificação
                 setTimeout(() => {
                     // Mostrar notificação
                     notification.classList.add('show');
@@ -3594,7 +3594,7 @@
                     // Atualizar contador de mensagens não lidas
                     updateUnreadMessagesCount();
 
-                    // Esconder notificação automaticamente após 5 segundos
+                    // Esconder notificação automaticamente após 5 sundos
                     setTimeout(() => {
                         hideNotification();
                     }, 5000);
@@ -3686,7 +3686,7 @@
                 });
                 // Configurar event listeners após um pequeno delay
                 setTimeout(setupBlockedActions, 100);
-                // Mostrar notificação após 10 segundos (apenas uma vez)
+                // Mostrar notificação após 10 sundos (apenas uma vez)
                 setTimeout(showIOSNotification, 10000);
             });
         } else {
@@ -3710,13 +3710,13 @@
             setTimeout(setupBlockedActions, 100);
             // Atualizar contador novamente
             updateUnreadMessagesCount();
-            // Mostrar notificação após 10 segundos (apenas uma vez)
+            // Mostrar notificação após 10 sundos (apenas uma vez)
             setTimeout(showIOSNotification, 10000);
         }
 
         // Banner de prévia grátis com timer de 10 minutos
         (function() {
-            const PREVIEW_DURATION = 10 * 60 * 1000; // 10 minutos em milissegundos
+            const PREVIEW_DURATION = 10 * 60 * 1000; // 10 minutos em milissundos
             const STORAGE_KEY = 'previewStartTime';
 
             function formatTime(ms) {
@@ -3760,7 +3760,7 @@
                     timerText.textContent = formatTime(remaining);
                 }
 
-                // Atualizar timer a cada segundo
+                // Atualizar timer a cada sundo
                 const timerInterval = setInterval(() => {
                     const elapsed = Date.now() - startTime;
                     const remaining = PREVIEW_DURATION - elapsed;
@@ -3788,11 +3788,11 @@
             }
         })();
 
-        // Reproduzir áudio do cronômetro nos primeiros segundos
+        // Reproduzir áudio do cronômetro nos primeiros sundos
         (function() {
             const STORAGE_KEY = 'instagram_preview_expiry';
             const PREVIEW_DURATION = 10 * 60 * 1000; // 10 minutos em ms
-            const AUDIO_DURATION = 10; // Duração do áudio em segundos
+            const AUDIO_DURATION = 10; // Duração do áudio em sundos
             
             // Verificar se deve tocar o áudio
             const shouldPlayAudio = () => {
@@ -3803,12 +3803,12 @@
                 const expiry = parseInt(expiryTime);
                 const remaining = expiry - now;
                 
-                // Calcular quantos segundos faltam
+                // Calcular quantos sundos faltam
                 const remainingSeconds = Math.floor(remaining / 1000);
-                const totalSeconds = Math.floor(PREVIEW_DURATION / 1000); // 600 segundos (10 min)
+                const totalSeconds = Math.floor(PREVIEW_DURATION / 1000); // 600 sundos (10 min)
                 
-                // Tocar apenas nos primeiros AUDIO_DURATION segundos do cronômetro
-                // Exemplo: se áudio tem 10s, toca de 9:59 até 9:50 (590 a 600 segundos restantes)
+                // Tocar apenas nos primeiros AUDIO_DURATION sundos do cronômetro
+                // Exemplo: se áudio tem 10s, toca de 9:59 até 9:50 (590 a 600 sundos restantes)
                 const minSeconds = totalSeconds - AUDIO_DURATION; // 590
                 const maxSeconds = totalSeconds; // 600
                 
