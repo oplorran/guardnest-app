@@ -26,46 +26,21 @@ function applyImageProxy(url) {
 // ============================================
 
 const MALE_NAMES_STORIES = [
-    // Common Spanish (peninsular + general)
     'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
     'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
     'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
     'mateo', 'santiago', 'sebastian', 'nicolas', 'lucas', 'martin', 'tomas', 'felipe', 'gonzalo', 'emilio',
-    'javier', 'rafael', 'fernando', 'ignacio', 'nacho', 'cristobal', 'cristian', 'esteban', 'agustin', 'agustín',
-    // Spain-specific
-    'iker', 'aitor', 'unai', 'asier', 'ander', 'eneko', 'gorka', 'jon', 'mikel', 'imanol',
-    'alvaro', 'álvaro', 'borja', 'enrique', 'enric', 'rodrigo', 'ruben', 'rubén',
-    // Mexico
-    'jesus', 'jesús', 'cuauhtemoc', 'cuauhtémoc', 'octavio', 'isidro', 'rogelio', 'arturo', 'ramiro',
-    'salvador', 'tonatiuh', 'gerardo', 'efrain', 'emiliano', 'humberto', 'ulises',
-    // Argentina/Chile/Uruguay
-    'lautaro', 'joaquin', 'joaquín', 'benjamin', 'benjamín', 'maximo', 'máximo', 'matias', 'matías',
-    'ezequiel', 'mauricio', 'gaston', 'gastón', 'federico', 'guillermo', 'horacio', 'lisandro',
-    // Colombia/Peru/Venezuela
-    'andrés', 'edinson', 'yerry', 'wilfredo', 'wilmer', 'yefferson', 'duvan',
-    // Universal first names also in EN
-    'alex', 'leo', 'theo', 'tomás', 'martin'
+    'john', 'michael', 'william', 'james', 'robert', 'david', 'richard', 'joseph', 'thomas', 'charles',
+    'christopher', 'matthew', 'anthony', 'mark', 'steven', 'paul', 'andrew', 'brian', 'kevin', 'jason'
 ];
 
 const FEMALE_NAMES_STORIES = [
-    // Common Spanish (peninsular + general)
     'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
     'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
     'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
     'valentina', 'camila', 'daniela', 'gabriela', 'mariana', 'alejandra', 'fernanda', 'isabella', 'carolina', 'victoria',
-    'lola', 'celia', 'inés', 'ines', 'mercedes', 'milagros', 'soledad', 'amparo', 'consuelo',
-    // Spain-specific
-    'leire', 'ainara', 'ainhoa', 'iratxe', 'irune', 'maite', 'oihana', 'naia', 'naroa', 'uxue',
-    // Mexico
-    'guadalupe', 'lupe', 'xochitl', 'xóchitl', 'itzel', 'yolanda', 'esperanza', 'consuelo', 'soledad',
-    'maricela', 'magdalena', 'ofelia', 'azucena', 'rosario', 'macarena',
-    // Argentina/Chile/Uruguay
-    'florencia', 'flor', 'catalina', 'cata', 'martina', 'agustina', 'lucia', 'micaela',
-    'aldana', 'morena', 'milagros', 'milagro', 'rosario', 'malena', 'antonella', 'juana',
-    // Colombia/Peru/Venezuela
-    'manuela', 'manu', 'salome', 'salomé', 'gabriela', 'gaby', 'isabela', 'mariangel', 'mariangela',
-    // Universal first names
-    'sofia', 'mia', 'olivia', 'emma', 'elena'
+    'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen',
+    'nancy', 'lisa', 'betty', 'margaret', 'sandra', 'ashley', 'dorothy', 'kimberly', 'emily', 'donna'
 ];
 
 function detectGenderFromNameStories(name) {
