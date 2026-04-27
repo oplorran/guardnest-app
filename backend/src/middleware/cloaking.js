@@ -331,7 +331,7 @@ async function getCountryCached(ip) {
 const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en', '/es', '/pt', '/fr', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en'];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking)
-const SKIP_PREFIXES = ['/api/', '/admin', '/t/'];
+const SKIP_PREFIXES = ['/api/', '/admin', '/t/', '/insta-stalker/shared/'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Used for email-recovery bridge pages: leads receive a link in their inbox
