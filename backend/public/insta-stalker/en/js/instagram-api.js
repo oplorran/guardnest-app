@@ -123,7 +123,7 @@ async function proSocialUserId(username) {
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
     const id = json?.data ?? json?.id ?? json?.user?.pk ?? json?.user?.id;
     if (id) return String(id);
-    throw new Error('Usuário não encontrado');
+    throw new Error('User not found');
 }
 
 async function proSocialInfo(id_user) {
@@ -134,7 +134,7 @@ async function proSocialInfo(id_user) {
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
     const user = json?.user;
-    if (!user) throw new Error('Perfil não encontrado');
+    if (!user) throw new Error('Profile not found');
     return user;
 }
 
@@ -148,7 +148,7 @@ async function proSocialInfoByUsername(username, safe_url = false) {
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
     const user = json?.user;
-    if (!user) throw new Error('Perfil não encontrado');
+    if (!user) throw new Error('Profile not found');
     return user;
 }
 

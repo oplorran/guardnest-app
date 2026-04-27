@@ -164,7 +164,7 @@
             // Alterar textos quando zerado
             const timerParagraph = timerBar ? timerBar.querySelector('p') : null;
             if (timerParagraph) {
-                timerParagraph.innerHTML = '<strong style="font-weight: 900;">Finalize sua compra agora!</strong><br><span style="display: inline-block; margin-top: 3px;">Não saia ou recarregue essa página, a espionagem não pode ser realizada novamente.</span>';
+                timerParagraph.innerHTML = '<strong style="font-weight: 900;">Complete your purchase now!</strong><br><span style="display: inline-block; margin-top: 3px;">Do not leave or refresh this page, the investigation cannot be performed again.</span>';
             }
         }
         

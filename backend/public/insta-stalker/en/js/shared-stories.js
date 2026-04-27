@@ -177,7 +177,7 @@ function renderStories(containerId, username, profilePicUrl, options = {}) {
         : document.getElementById(containerId);
     
     if (!container) {
-        console.error('Container não encontrado:', containerId);
+        console.error('Container not found:', containerId);
         return;
     }
 

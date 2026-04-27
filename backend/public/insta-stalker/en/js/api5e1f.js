@@ -327,7 +327,7 @@ async function getAddressFromCoords(lat, lon, zoom = 18) {
  * Busca lugares usando Nominatim (OpenStreetMap)
  * @param {string} keyword - Palavra-chave de busca (ex: "restaurante são paulo")
  * @param {number} limit - Limite de resultados (padrão: 5)
- * @returns {Promise<Array>} - Array de lugares encontrados
+ * @returns {Promise<Array>} - Array of locations found
  */
 async function searchPlaces(keyword, limit = 5) {
     if (!keyword) return [];

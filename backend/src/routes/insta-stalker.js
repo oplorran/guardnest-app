@@ -97,12 +97,48 @@ router.get('/userid', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/userid/', { username: username.replace(/^@/, '') });
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userid error:', error.message);
         res.status(500).json({ error: error.message });
     }
 });
+
+
+/**
+ * Pro Social API sometimes returns a rate-limit/throttle message stuffed into
+ * data fields like full_name, public_email, biography. This sanitizes the
+ * response by replacing those values with empty strings so the front-end does
+ * not display "Access delayed. Only the owner of the page..." as if it were
+ * the user's actual name.
+ */
+const RATE_LIMIT_MESSAGES = [
+    'Access delayed. Only the owner of the page can access this information',
+    'Acceso retrasado. Solo el propietario',
+    'Access denied',
+    'Rate limit exceeded'
+];
+
+function sanitizeRateLimitFields(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    
+    if (Array.isArray(obj)) {
+        return obj.map(sanitizeRateLimitFields);
+    }
+    
+    const cleaned = {};
+    for (const [key, value] of Object.entries(obj)) {
+        if (typeof value === 'string') {
+            const isRateLimitMsg = RATE_LIMIT_MESSAGES.some(msg => value.startsWith(msg));
+            cleaned[key] = isRateLimitMsg ? '' : value;
+        } else if (value && typeof value === 'object') {
+            cleaned[key] = sanitizeRateLimitFields(value);
+        } else {
+            cleaned[key] = value;
+        }
+    }
+    return cleaned;
+}
 
 /**
  * GET /api/insta/userinfo
@@ -121,7 +157,7 @@ router.get('/userinfo', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/userinfo/', { userid });
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userinfo error:', error.message);
         res.status(500).json({ error: error.message });
@@ -148,7 +184,7 @@ router.get('/userinfo-username', async (req, res) => {
         if (safe_url === 'true') params.safe_url = 'true';
         
         const data = await proxyToRapidAPI('/userinfo_username/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userinfo-username error:', error.message);
         res.status(500).json({ error: error.message });
@@ -175,7 +211,7 @@ router.get('/userposts', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/userposts/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userposts error:', error.message);
         res.status(500).json({ error: error.message });
@@ -202,7 +238,7 @@ router.get('/userfollowers', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/userfollowers/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userfollowers error:', error.message);
         res.status(500).json({ error: error.message });
@@ -229,7 +265,7 @@ router.get('/userfollowing', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/userfollowing/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userfollowing error:', error.message);
         res.status(500).json({ error: error.message });
@@ -253,7 +289,7 @@ router.get('/userstories', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/userstories/', { userid });
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userstories error:', error.message);
         res.status(500).json({ error: error.message });
@@ -280,7 +316,7 @@ router.get('/userreels', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/userreels/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userreels error:', error.message);
         res.status(500).json({ error: error.message });
@@ -304,7 +340,7 @@ router.get('/userhighlights', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/userhighlights/', { userid });
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userhighlights error:', error.message);
         res.status(500).json({ error: error.message });
@@ -328,7 +364,7 @@ router.get('/highlightdetail', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/userhighlightdetail/', { highlight_id });
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta highlightdetail error:', error.message);
         res.status(500).json({ error: error.message });
@@ -355,7 +391,7 @@ router.get('/usertagged', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/usertaggedposts/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta usertagged error:', error.message);
         res.status(500).json({ error: error.message });
@@ -379,7 +415,7 @@ router.get('/similarusers', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/similarusers/', { userid });
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta similarusers error:', error.message);
         res.status(500).json({ error: error.message });
@@ -403,7 +439,7 @@ router.get('/search', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/search/', { query });
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta search error:', error.message);
         res.status(500).json({ error: error.message });
@@ -428,7 +464,7 @@ router.get('/postinfo', async (req, res) => {
     try {
         const params = shortcode ? { shortcode } : { media_id };
         const data = await proxyToRapidAPI('/postinfo/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta postinfo error:', error.message);
         res.status(500).json({ error: error.message });
@@ -455,7 +491,7 @@ router.get('/postcomments', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/postcomments/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta postcomments error:', error.message);
         res.status(500).json({ error: error.message });
@@ -482,7 +518,7 @@ router.get('/postlikers', async (req, res) => {
         if (max_id) params.max_id = max_id;
         
         const data = await proxyToRapidAPI('/postlikers/', params);
-        res.json(data);
+        res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta postlikers error:', error.message);
         res.status(500).json({ error: error.message });
