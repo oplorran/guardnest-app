@@ -74,7 +74,7 @@
                 <div class="chat-content">
                     <div class="chat-header">
                         <h3 class="chat-name">${name}</h3>
-                        <span class="chat-premium-badge">🔒 Premium</span>
+                        <span class="chat-premium-badge">\${['🔒 Premium','⭐ VIP','🔐 Exclusive'][index % 3]}</span>
                     </div>
                 </div>
                 <div class="chat-actions">
@@ -98,7 +98,7 @@
 
         const targetGender = localStorage.getItem('target_gender') || 'male';
         const oppositeGender = targetGender === 'male' ? 'female' : 'male';
-        const TARGET_COUNT = 20;
+        const TARGET_COUNT = 30;
         console.log(`🎯 Target gender: ${targetGender}, prioritizing: ${oppositeGender}, target=${TARGET_COUNT}`);
 
         const POLL_INTERVAL = 200;
