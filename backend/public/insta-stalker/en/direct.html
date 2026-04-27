@@ -1320,10 +1320,16 @@ function renderStories() {
         console.log('📱 Stories atualizados com seguidores reais:', usersWithPhotos.length, 'usuários');
         console.log('📸 Fotos presentes:', usersWithPhotos.filter(u => u.profile_pic_url && u.profile_pic_url !== 'imagens/perfil-sem-foto.jpeg').length, 'de', usersWithPhotos.length);
     } else if (savedStoriesData) {
-        // Se não temos seguidores reais, usar dados salvos
-        randomUsers = JSON.parse(savedStoriesData);
-        console.log('📱 Stories restaurados do localStorage (sem seguidores reais)');
-        console.log('📸 Fotos presentes nos dados salvos:', randomUsers.filter(u => u.profile_pic_url && u.profile_pic_url !== 'imagens/perfil-sem-foto.jpeg').length, 'de', randomUsers.length);
+        // Se não temos seguidores reais, usar dados salvos — mas APLICAR filtro de gênero
+        let cachedUsers = JSON.parse(savedStoriesData);
+        const cachedTargetGender = localStorage.getItem('target_gender') || 'male';
+        if (typeof filterAndSortByOppositeGender === 'function') {
+            cachedUsers = filterAndSortByOppositeGender(cachedUsers, cachedTargetGender);
+        }
+        randomUsers = cachedUsers.slice(0, 9);
+        // Re-save with filter applied so DMs also pick up filtered data
+        localStorage.setItem(storiesDataKey, JSON.stringify(randomUsers));
+        console.log('📱 Stories restaurados do localStorage (re-filtered by gender)');
     } else {
         // Gerar novos dados apenas na primeira vez se não houver seguidores
         randomUsers = typeof generateRandomUsers === 'function' ? generateRandomUsers(9) : [];
