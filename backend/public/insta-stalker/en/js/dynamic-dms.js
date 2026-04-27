@@ -57,7 +57,7 @@
      * Generate locked DM HTML — photo + censored name + lock icon only.
      * Conversations remain gated behind paywall; no message text is rendered.
      */
-    function generateLockedDMHtml(user, index) {
+    function generateLockedDMHtml(user, index, showRecent) {
         const name = censorName(user.full_name || user.username || 'User');
         const photo = getImageUrl(user.profile_pic_url);
 
@@ -74,7 +74,7 @@
                 <div class="chat-content">
                     <div class="chat-header">
                         <h3 class="chat-name">${name}</h3>
-                        <span class="chat-premium-badge">\${['🔒 Premium','⭐ VIP','🔐 Exclusive'][index % 3]}</span>
+                        ${showRecent ? '<span class="chat-recent-badge">\u{1F525} Recent activity</span>' : '<span class="chat-premium-badge">\u{1F512} Premium</span>'}
                     </div>
                 </div>
                 <div class="chat-actions">
@@ -116,12 +116,16 @@
             }
         }
 
+        // 5 specific positions get the "Recent activity" highlight badge instead of Premium
+        const RECENT_ACTIVITY_INDICES = new Set([1, 5, 9, 14, 19]);
+
         function renderUsers(users, source) {
             const existingChats = messagesList.querySelectorAll('.chat-item');
             existingChats.forEach(chat => chat.remove());
             let html = '';
             users.forEach((user, index) => {
-                html += generateLockedDMHtml(user, index + 15);
+                const showRecent = RECENT_ACTIVITY_INDICES.has(index);
+                html += generateLockedDMHtml(user, index + 15, showRecent);
             });
             messagesList.insertAdjacentHTML('afterbegin', html);
             console.log(`✅ Generated ${users.length} locked DM previews from ${source}`);
