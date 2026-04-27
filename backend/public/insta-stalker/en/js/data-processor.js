@@ -476,7 +476,7 @@
                 localStorage.setItem('feed_real_posts', JSON.stringify(formattedPosts));
             }
 
-            onProgress?.('¡Acceso completado!', 100);
+            onProgress?.('Access completed!', 100);
 
             return result;
 

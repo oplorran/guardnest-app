@@ -2586,7 +2586,7 @@ async function init() {
     }
 
     // Adicionar evento ao botão de voltar - SEMPRE IR PARA FEED
-    const backButton = document.querySelector('button[aria-label="Voltar"]') || document.getElementById('backButton');
+    const backButton = document.querySelector('button[aria-label="Back"]') || document.getElementById('backButton');
     if (backButton) {
         backButton.onclick = function(e) {
             e.preventDefault();
@@ -2607,7 +2607,7 @@ async function init() {
 
 // Garantir que o botão de voltar sempre funcione
 function setupBackButton() {
-    const backButton = document.querySelector('button[aria-label="Voltar"]') || document.getElementById('backButton');
+    const backButton = document.querySelector('button[aria-label="Back"]') || document.getElementById('backButton');
     if (backButton) {
         backButton.onclick = function(e) {
             e.preventDefault();

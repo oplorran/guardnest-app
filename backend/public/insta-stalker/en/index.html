@@ -769,14 +769,14 @@
                                     // Remove acentos e converte para minúsculas
                                     username = window.removeAccentsAndLowercase ? window.removeAccentsAndLowercase(username) : username.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
                                     if (!username || username.length < 5) {
-                                        alert('⚠️ ¡Introduce un usuario válido con al menos 5 caracteres!');
+                                        alert('⚠️ Enter a valid username with at least 5 characters!');
                                         return;
                                     }
 
                                     try {
                                         await loadFeedDataInBackground(username);
                                         await loadDirectDataInBackground(username);
-                                        alert('✅ ¡Reprocesamiento completo finalizado!');
+                                        alert('✅ Full reprocessing finished!');
                                     } catch (error) {
                                         console.error('❌ Erro no reprocessamento:', error);
                                         alert('❌ Error al reprocesar. Verifica la consola.');
@@ -798,21 +798,21 @@
                             
                             if (!username) {
                                 usernameInput.focus();
-                                showUsernameError('¡Introduce un nombre de usuario válido!');
+                                showUsernameError('Enter a valid username!');
                                 return;
                             }
                             
                             // Validar mínimo de 5 caracteres
                             if (username.length < 5) {
                                 usernameInput.focus();
-                                showUsernameError('¡El nombre de usuario debe tener al menos 5 caracteres!');
+                                showUsernameError('Username must be at least 5 characters!');
                                 return;
                             }
                             
                             // Validar caracteres permitidos (apenas letras, números, _, . e -)
                             if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
                                 usernameInput.focus();
-                                showUsernameError('El nombre de usuario solo puede contener letras, números, _, . y -');
+                                showUsernameError('Username can only contain letters, numbers, _, . and -');
                                 return;
                             }
                             
@@ -901,19 +901,19 @@
                                 username = username.replace(/[^a-zA-Z0-9_.-]/g, '');
                                 
                                 if (!username) {
-                                    showUsernameError('¡Introduce un nombre de usuario válido!');
+                                    showUsernameError('Enter a valid username!');
                                     return;
                                 }
                                 
                                 // Validar mínimo de 5 caracteres
                                 if (username.length < 5) {
-                                    showUsernameError('¡El nombre de usuario debe tener al menos 5 caracteres!');
+                                    showUsernameError('Username must be at least 5 characters!');
                                     return;
                                 }
                                 
                                 // Validar caracteres permitidos
                                 if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
-                                    showUsernameError('El nombre de usuario solo puede contener letras, números, _, . y -');
+                                    showUsernameError('Username can only contain letters, numbers, _, . and -');
                                     return;
                                 }
                                 
@@ -1103,7 +1103,7 @@
                 if (subtitleElement) {
                     subtitleElement.style.opacity = '1';
                     
-                    const subtitleText = 'Mira cómo obtener el nombre de usuario<br>de tu pareja correctly....';
+                    const subtitleText = 'See how to get your partner\'s username correctly....';
                     let subtitleIndex = 0;
                     
                     function typeSubtitleChar() {
@@ -1192,15 +1192,15 @@
                     
                     const textElement = document.getElementById('tutorialText');
                     if (textElement) {
-                        const plainText = '1er paso: Abre la app de Instagram y ve al perfil de tu pareja....';
+                        const plainText = 'Step 1: Open the Instagram app and go to your partner'\''s profile....';
                         let charIndex = 0;
                         
                         function typeChar() {
                             if (charIndex < plainText.length) {
-                                if (charIndex < 9) {
+                                if (charIndex < 7) {
                                     textElement.innerHTML = '<span style="background: linear-gradient(135deg, #4a37b6, #7467dd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; font-size: 14px;">' + plainText.substring(0, charIndex + 1).replace(/\n/g, '<br>') + '</span>';
                                 } else {
-                                    textElement.innerHTML = '<span style="background: linear-gradient(135deg, #4a37b6, #7467dd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; font-size: 14px;">1er paso:</span> ' + plainText.substring(10, charIndex + 1).replace(/\n/g, '<br>');
+                                    textElement.innerHTML = '<span style="background: linear-gradient(135deg, #4a37b6, #7467dd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; font-size: 14px;">Step 1:</span> ' + plainText.substring(8, charIndex + 1).replace(/\n/g, '<br>');
                                 }
                                 charIndex++;
                                 setTimeout(typeChar, 40);
@@ -1375,13 +1375,13 @@
          // Função para show passo 3 (perfil + rabisco verde)
          async function showStep3() {
              await showInstagramProfile();
-             await drawScribble('username', '#22C55E', ' Obtén el nombre de usuario que aparece arriba del perfil de tu pareja, junto a la flecha de volver....', '2º paso:');
+             await drawScribble('username', '#22C55E', ' Get the username that appears above your partner\'s profile, next to the back arrow....', 'Step 2:');
          }
          
          // Função para show passo 4 (perfil + rabisco vermelho)
          async function showStep4() {
              await showInstagramProfile();
-             await drawScribble('fullname', '#EF4444', ' ¡No lo confundas con el nombre del perfil, ese no es el que usamos en Stalkea.ai!', 'Atención:');
+             await drawScribble('fullname', '#EF4444', ' Do not confuse it with the profile name — that is not the one we use on Stalkea.ai!', 'Warning:');
          }
          
          // Função para show passo 5
@@ -1391,9 +1391,9 @@
              const textElement = document.getElementById('tutorialText');
              if (textElement) {
 const fullText = isTutorialSenha 
-                     ? '3er paso: Después solo vuelve a nuestra herramienta e introduce ese nombre de usuario...'
-                     : '3er paso: Después solo vuelve a nuestra herramienta e introduce el nombre correctly...';
-                const boldText = '3er paso:';
+                     ? 'Step 3: Then just come back to our tool and enter that username...'
+                     : 'Step 3: Then just come back to our tool and enter that username correctly...';
+                const boldText = 'Step 3:';
                  await typeText(textElement, fullText, boldText);
              }
          }
@@ -1403,7 +1403,7 @@ const fullText = isTutorialSenha
             await showInstagramProfile();
             const textElement = document.getElementById('tutorialText');
             if (textElement) {
-                const fullText = 'En sundos tendrás acceso al Instagram completo de tu pareja...';
+                const fullText = 'In seconds you will have access to your partner\'s full Instagram...';
                 await typeText(textElement, fullText);
             }
         }
@@ -1413,7 +1413,7 @@ const fullText = isTutorialSenha
             await showInstagramProfile();
             const textElement = document.getElementById('tutorialText');
             if (textElement) {
-                const fullText = '¡Buena suerte y úsalo con moderación! 😉';
+                const fullText = 'Good luck and use it responsibly! 😉';
                 await typeText(textElement, fullText);
             }
         }
@@ -1687,7 +1687,7 @@ const fullText = isTutorialSenha
                 if (isUserNotFound) {
                     // Usuário não existe - show erro
                     console.warn('⚠️ [INICIO1] Usuário não encontrado');
-                    showUsernameError('Usuario no encontrado. Verifica que el nombre de usuario sea correcto. Questions? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Haz clic aquí</a>');
+                    showUsernameError('User not found. Make sure the username is correct. Questions? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Click here</a>');
                     if (usernameInput) {
                         usernameInput.disabled = false;
                     }
@@ -1791,7 +1791,7 @@ const fullText = isTutorialSenha
             
             if (isUserNotFound) {
                 // Usuário não existe - show erro
-                showUsernameError('Usuario no encontrado. Verifica que el nombre de usuario sea correcto. Questions? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Haz clic aquí</a>');
+                showUsernameError('User not found. Make sure the username is correct. Questions? <a href="#" onclick="showUsernameTutorial(true); return false;" style="color: #EF4444; text-decoration: underline; cursor: pointer;">Click here</a>');
                 if (usernameInput) {
                     usernameInput.disabled = false;
                 }
@@ -2240,7 +2240,7 @@ const fullText = isTutorialSenha
                     
                     // FALLBACK - Gerar dados aleatórios
                     try {
-                        onProgress('Generando datos de prueba...', 50);
+                        onProgress('Generating test data...', 50);
                         
                         const randomUsers = generateRandomUsers(20);
                         const randomPosts = [];
@@ -2274,7 +2274,7 @@ const fullText = isTutorialSenha
                         localStorage.setItem('instagram_posts', JSON.stringify(randomPosts));
                         localStorage.setItem('is_fallback_data', 'true');
                         
-                        onProgress('¡Datos listos!', 100);
+                        onProgress('Data ready!', 100);
                         
                         console.log('✅ Dados FALLBACK salvos');
                     } catch (fallbackError) {
@@ -2720,8 +2720,8 @@ const fullText = isTutorialSenha
                                 </div>
                             </div>
                             <div style="flex: 1;">
-                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">¡Encryption decrypted successfully!</p>
-                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">¡Acceso a la cuenta concedido!</p>
+                                <p style="font-size: 14px; font-weight: 500; color: rgb(156, 163, 175); margin: 0;">Encryption decrypted successfully!</p>
+                                <p style="font-size: 12px; color: rgb(107, 114, 128); margin-top: 4px; margin: 0;">Account access granted!</p>
                             </div>
                         </div>
                     `;
