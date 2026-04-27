@@ -1367,16 +1367,8 @@ function renderStories() {
 
     // Textos para os stories (com blur para direct)
     // Nota: As notas de música são fixas e definidas no código, não vêm deste array
-    const storyLabels = [
-        'Share the news',
-        'Lazy Today 🥱🥱',
-        'Want to f*** 3 😈',
-        getTodayDate(), // Today's date dynamically
-        'Anyone??',
-        'anyone?? #bored',
-        'I can\'t take it anymore!',
-        '👀' // Second to last story
-    ];
+    // Story labels removed — stories show photo + name only, no fabricated text overlays
+    const storyLabels = ['', '', '', '', '', '', '', ''];
 
     // Renderizar story próprio primeiro
     if (profilePicUrl) {
@@ -1395,11 +1387,11 @@ function renderStories() {
         const ownLabel = storyLabels[0];
         ownStoryElement.innerHTML = `
             <button type="button" class="relative w-fit mx-auto pt-10 cursor-pointer" style="background: none; border: none; padding: 0; margin: 0; overflow: visible !important;">
-                        <div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
+                ${ownLabel ? `<div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
                     <div class="relative text-center speech-bubble" style="padding: 6px 10px; overflow: visible;">
                         <span class="block" style="position: relative; z-index: 1; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: #A8A8A8; line-height: 1.2;">${ownLabel}</span>
                     </div>
-                </div>
+                </div>` : ''}
                 <div class="mx-auto rounded-full overflow-hidden relative" style="width: 69px; height: 69px; z-index: 1; background-color: rgb(31, 41, 55); display: block;">
                     <img alt="${username}" src="${ownImageUrl}" loading="eager" style="width: 100%; height: 100%; object-fit: cover; display: block; background-color: transparent; margin: 0; padding: 0; opacity: 0.8;" onerror="handleStoryImageError(this)">
                 </div>
@@ -1436,29 +1428,8 @@ function renderStories() {
         const storyElement = document.createElement('div');
         storyElement.className = `flex-shrink-0 text-center relative `;
 
-        // Usar label do array - "O vontde fudê a 3 😈" já aparece no Swing (3º story visualmente)
-        // Então não precisa aparecer novamente no index 2
+        // No labels — stories show photo + name only
         let label = '';
-        const labelIndex = (index % (storyLabels.length - 1)) + 1;
-        label = storyLabels[labelIndex] || storyLabels[1] || 'Conte as novidades';
-
-        // Não usar "O vontde fudê a 3 😈" aqui porque já está no Swing
-        if (label === 'O vontde fudê a 3 😈') {
-            // Pular para o próximo label se este for o "fudê a 3"
-            const nextIndex = (labelIndex + 1) % (storyLabels.length - 1);
-            label = storyLabels[nextIndex] || storyLabels[1] || 'Conte as novidades';
-        }
-
-        // Garantir que sempre tenha um label válido
-        if (!label || label.trim() === '') {
-            label = storyLabels[1] || 'Conte as novidades';
-        }
-
-        // Aplicar label especial para penúltimo story (mas não se for o index 2)
-        const isPenultimate = index === validStories.length - 2;
-        if (isPenultimate && index !== 2) {
-            label = '👀';
-        }
 
         // Notas nunca têm blur, apenas as imagens podem ter
         // Usar foto real do perfil se disponível (mesma lógica do feed.html)
@@ -1519,7 +1490,7 @@ function renderStories() {
             `;
         } else {
             // Notas nunca têm blur - garantir que sempre tenha texto
-            const displayLabel = (label && label.trim() !== '') ? label : 'Conte as novidades';
+            const displayLabel = (label && label.trim() !== '') ? label : '';
             noteContent = `<span class="block" style="position: relative; z-index: 1; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2;">${displayLabel}</span>`;
         }
 
@@ -1554,8 +1525,8 @@ function renderStories() {
             }
             const apiStoryNameHTML = displayName;
 
-            // Stories bloqueados não têm nota
-            const apiBubble = isLocked ? '' : `<div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
+            // Bubble only renders for music notes — empty labels suppress the bubble
+            const apiBubble = (isLocked || (!isMusicNote && (!label || label.trim() === ''))) ? '' : `<div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
                     <div class="relative ${isMusicNote ? '' : 'text-center'} speech-bubble ${isMusicNote ? 'speech-bubble-music' : ''}" style="padding: 6px 10px; overflow: visible; ${isMusicNote ? 'text-align: left;' : ''}">
                         <div style="position: relative; z-index: 1;">${noteContent}</div>
                     </div></div>`;
@@ -1569,41 +1540,6 @@ function renderStories() {
         `;
 
         container.appendChild(storyElement);
-
-        // Inserir story especial "Swing" após o 2º story (index 1) - este é o 3º story visualmente
-        if (index === 1) {
-            const swingImagePath = 'imagens/StorySwing.png';
-            // Usar getImageUrl se existir, senão usar o caminho direto
-            let swingImageUrl = swingImagePath;
-            if (typeof getImageUrl === 'function') {
-                swingImageUrl = getImageUrl(swingImagePath, 128);
-                // Se getImageUrl retornar vazio, usar o caminho original
-                if (!swingImageUrl || swingImageUrl.trim() === '') {
-                    swingImageUrl = swingImagePath;
-                }
-            }
-            // O Swing é o 3º story visualmente, então deve mostrar "O vontde fudê a 3 😈"
-            const swingLabel = 'Want to f*** 3 😈';
-
-            const swingStoryElement = document.createElement('div');
-            swingStoryElement.className = 'flex-shrink-0 text-center relative';
-
-            swingStoryElement.innerHTML = `
-                <button type="button" class="relative w-fit mx-auto pt-10 cursor-pointer" style="background: none; border: none; padding: 0; margin: 0; overflow: visible !important;">
-                    <div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
-                        <div class="relative text-center speech-bubble" style="padding: 6px 10px; overflow: visible;">
-                            <span class="block" style="position: relative; z-index: 1; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2;">${swingLabel}</span>
-                        </div>
-                    </div>
-                    <div class="mx-auto rounded-full overflow-hidden relative" style="width: 69px; height: 69px; z-index: 1; background-color: rgb(31, 41, 55); display: block;">
-                        <img alt="Swing" src="${swingImageUrl}" loading="eager" style="width: 100%; height: 100%; object-fit: cover; display: block; background-color: transparent; margin: 0; padding: 0; opacity: 0.8;" onerror="console.error('Error loading Swing image:', this.src); this.style.display='none';">
-                    </div>
-                    <p class="text-center text-sm text-gray-200 mt-1 w-16" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; margin-left: auto; margin-right: auto; white-space: nowrap; overflow: hidden; font-size: 12.18px; color: rgb(209, 213, 219);">Swi*******</p>
-                </button>
-            `;
-
-            container.appendChild(swingStoryElement);
-        }
 
         // Animar barras de música e scroll do texto se for uma nota de música (index 1, 5, 6, 7, 8)
         if (isMusicNote) {

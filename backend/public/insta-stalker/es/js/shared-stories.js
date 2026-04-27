@@ -302,6 +302,7 @@ function renderStories(containerId, username, profilePicUrl, options = {}) {
     const blurredStoriesHTML = blurredStories.map((user, index) => {
         const randomLetter = usernameLetters[index % usernameLetters.length] || usernameLetters[Math.floor(Math.random() * usernameLetters.length)];
         const maskedUsername = randomLetter + '******';
+        const proxyPicUrl = applyImageProxy(user.profile_pic_url);
         const labelIndex = showLabels ? ((index % (storyLabels.length - 1)) + 1) : -1;
         const label = labelIndex >= 0 ? storyLabels[labelIndex] : '';
         const labelBlur = labelsWithBlur ? 'filter: blur(3px); user-select: none;' : '';
@@ -318,13 +319,8 @@ function renderStories(containerId, username, profilePicUrl, options = {}) {
                 <button class="story-button">
                     <div style="width: 100%; height: 100%; border-radius: 50%; padding: 2px; background: linear-gradient(135deg, rgb(74, 55, 182), rgb(171, 88, 244));">
                         <div style="width: 100%; height: 100%; border-radius: 50%; background: rgb(11, 16, 20); padding: 2px;">
-                            <div style="width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: rgb(55, 65, 81); position: relative; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
-                                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; z-index: 10;">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                                    </svg>
-                                </div>
+                            <div style="width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: rgb(31, 41, 55); position: relative;">
+                                <img alt="${maskedUsername}" src="${proxyPicUrl}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">
                             </div>
                         </div>
                     </div>
