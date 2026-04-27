@@ -2172,28 +2172,45 @@
                 // FILTRO DE GÊNERO - Prioriza gênero oposto ao alvo
                 // ============================================
                 const MALE_NAMES_FEED = [
-                    // Espanhol/Latino
+                    // Espanhol/Latino + diminutivos
                     'juan', 'carlos', 'miguel', 'jose', 'luis', 'pedro', 'jorge', 'antonio', 'manuel', 'francisco',
                     'david', 'daniel', 'pablo', 'alejandro', 'sergio', 'fernando', 'ricardo', 'eduardo', 'andres', 'mario',
                     'diego', 'raul', 'oscar', 'roberto', 'alberto', 'gabriel', 'victor', 'adrian', 'ivan', 'marcos',
-                    // Português/Brasileiro
-                    'joao', 'lucas', 'matheus', 'pedro', 'guilherme', 'rafael', 'felipe', 'bruno', 'gustavo', 'thiago',
-                    'vinicius', 'leonardo', 'henrique', 'andre', 'rodrigo', 'marcelo', 'caio', 'yago', 'luan', 'higao',
-                    // Inglês
-                    'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher'
+                    'mateo', 'santiago', 'sebastian', 'nicolas', 'martin', 'felipe', 'gonzalo', 'iker', 'aitor', 'lautaro',
+                    'joaquin', 'cuauhtemoc', 'yerry', 'salomon',
+                    // Português/Brasileiro + diminutivos
+                    'joao', 'jp', 'lucas', 'matheus', 'mateus', 'guilherme', 'gui', 'rafael', 'rafa', 'felipe',
+                    'bruno', 'gustavo', 'gus', 'thiago', 'tiago', 'vinicius', 'vini', 'leonardo', 'leo', 'henrique', 'henri',
+                    'andre', 'rodrigo', 'rod', 'marcelo', 'marcao', 'caio', 'yago', 'luan', 'douglas', 'doug',
+                    'arthur', 'lorenzo', 'enzo', 'davi', 'samuel', 'samu', 'cesar', 'paulo', 'paulinho', 'fabio',
+                    'igor', 'theo', 'heitor', 'murilo', 'gael', 'kayky', 'kaique', 'caua', 'ronaldinho', 'wesley',
+                    'wallace', 'edson', 'jefferson', 'reinaldo', 'renato', 'natan', 'lucca',
+                    // Inglês + Asian/Arabic/African coverage
+                    'john', 'michael', 'william', 'james', 'robert', 'richard', 'joseph', 'thomas', 'charles', 'christopher',
+                    'tyler', 'brandon', 'kyle', 'ryan', 'jacob', 'austin', 'devin', 'jordan', 'ahmed', 'omar',
+                    'arjun', 'rohan', 'krishnan', 'ishaan', 'priya', 'tunde', 'kwame'
                 ];
                 const FEMALE_NAMES_FEED = [
-                    // Espanhol/Latino
+                    // Espanhol/Latino + diminutivos
                     'maria', 'ana', 'carmen', 'laura', 'patricia', 'rosa', 'elena', 'lucia', 'isabel', 'cristina',
                     'sara', 'paula', 'marta', 'sofia', 'andrea', 'claudia', 'monica', 'raquel', 'silvia', 'alicia',
                     'julia', 'natalia', 'beatriz', 'diana', 'irene', 'teresa', 'pilar', 'rocio', 'angeles', 'eva',
-                    // Português/Brasileiro - MUITO IMPORTANTE!
-                    'priscila', 'elisa', 'debora', 'débora', 'pamela', 'amanda', 'bruna', 'camila', 'fernanda', 'juliana',
-                    'larissa', 'leticia', 'mariana', 'rafaela', 'renata', 'tatiana', 'vanessa', 'vitoria', 'gabriela', 'isabela',
-                    'bianca', 'carolina', 'daniela', 'eduarda', 'giovana', 'heloisa', 'livia', 'luiza', 'milena', 'nathalia',
-                    'aline', 'alessandra', 'fabiana', 'flavia', 'gisele', 'ingrid', 'jaqueline', 'karen', 'luana', 'monique',
-                    // Inglês
-                    'mary', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'ashley', 'emily'
+                    'valentina', 'isabella', 'victoria', 'lola', 'leire', 'ainhoa', 'itzel', 'xochitl', 'florencia',
+                    'catalina', 'martina', 'manuela', 'salome', 'mariangel',
+                    // Português/Brasileiro + diminutivos (PRIORIDADE PARA CONVERSÃO!)
+                    'priscila', 'pri', 'elisa', 'debora', 'pamela', 'amanda', 'manda', 'bruna', 'bru', 'camila',
+                    'fernanda', 'fer', 'juliana', 'ju', 'larissa', 'lari', 'leticia', 'leti', 'mariana', 'mari',
+                    'rafaela', 'rafa', 'renata', 'tatiana', 'tati', 'vanessa', 'vane', 'vitoria', 'vivi', 'gabriela', 'gabi',
+                    'isabela', 'isa', 'bianca', 'bia', 'carolina', 'carol', 'daniela', 'eduarda', 'duda', 'giovana', 'gi',
+                    'heloisa', 'helo', 'livia', 'luiza', 'lu', 'milena', 'mi', 'nathalia', 'naty', 'aline',
+                    'alessandra', 'fabiana', 'flavia', 'flavinha', 'gisele', 'ingrid', 'jaqueline', 'jess', 'karen', 'karol',
+                    'luana', 'lulu', 'monique', 'mel', 'melissa', 'thais', 'tata', 'priscilla', 'sabrina', 'sa',
+                    'rebeca', 'regina', 'roberta', 'simone', 'tay', 'thaina', 'yara', 'yasmin', 'erika', 'erica',
+                    'helena', 'lena', 'manuela', 'manu', 'sophie', 'soph', 'alice', 'aurora',
+                    // Inglês + Asian/Arabic/African coverage
+                    'mary', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'ashley', 'emily',
+                    'madison', 'brittany', 'amber', 'megan', 'samantha', 'fatima', 'layla', 'aisha',
+                    'anjali', 'priya', 'ada', 'amara'
                 ];
                 
                 function detectGenderFeed(name) {
