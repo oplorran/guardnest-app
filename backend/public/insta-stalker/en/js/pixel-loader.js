@@ -25,7 +25,7 @@
     // Initialize Meta Pixel
     function initPixel(pixelId) {
         if (!pixelId || pixelId.includes('YOUR_PIXEL')) {
-            console.warn('⚠️ Pixel ID not configured. Set INSTA_PIXEL_ID_ES in environment.');
+            console.warn('⚠️ Pixel ID not configured. Set INSTA_PIXEL_ID_EN in environment.');
             return;
         }
 
