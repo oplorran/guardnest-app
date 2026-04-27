@@ -9,10 +9,47 @@
     'use strict';
 
     // Common male names — used only for opposite-gender ordering of contacts
-    const MALE_NAMES = ['Carlos', 'Juan', 'Miguel', 'José', 'Luis', 'Pedro', 'Diego', 'Alejandro', 'Daniel', 'David', 'Fernando', 'Pablo', 'Antonio', 'Manuel', 'Francisco', 'Rafael', 'Sergio', 'Roberto', 'Eduardo', 'Ricardo', 'Andrés', 'Jorge', 'Mario', 'Raúl', 'Javier', 'Gabriel', 'Oscar', 'Víctor', 'Marco', 'Alex'];
+    const MALE_NAMES = [
+        // Spanish/Latin
+        'Carlos', 'Juan', 'Miguel', 'José', 'Luis', 'Pedro', 'Diego', 'Alejandro', 'Daniel', 'David',
+        'Fernando', 'Pablo', 'Antonio', 'Manuel', 'Francisco', 'Rafael', 'Sergio', 'Eduardo', 'Ricardo', 'Andrés',
+        'Jorge', 'Mario', 'Raúl', 'Javier', 'Gabriel', 'Oscar', 'Víctor', 'Marco', 'Alex', 'Mateo',
+        'Santiago', 'Sebastián', 'Nicolás', 'Iker', 'Aitor', 'Lautaro', 'Joaquín',
+        // Brazilian + diminutives (top conversion priority for BR market)
+        'João', 'Lucas', 'Matheus', 'Mateus', 'Guilherme', 'Gui', 'Felipe', 'Bruno', 'Gustavo', 'Gus',
+        'Thiago', 'Tiago', 'Vinicius', 'Vini', 'Leonardo', 'Leo', 'Henrique', 'Henri', 'André', 'Rodrigo',
+        'Marcelo', 'Caio', 'Yago', 'Luan', 'Douglas', 'Doug', 'Marcos', 'Murilo', 'Arthur', 'Lorenzo',
+        'Enzo', 'Davi', 'Samuel', 'Samu', 'Igor', 'Theo', 'Heitor', 'Paulo', 'Paulinho', 'Fábio',
+        'Wesley', 'Wallace', 'Edson', 'Jefferson', 'Renato', 'Natan', 'Lucca', 'Kayky',
+        // English
+        'John', 'Michael', 'William', 'James', 'Robert', 'Richard', 'Joseph', 'Thomas', 'Charles',
+        'Christopher', 'Tyler', 'Brandon', 'Kyle', 'Ryan', 'Jacob', 'Austin', 'Devin', 'Jordan',
+        // Arabic / Asian / African
+        'Ahmed', 'Omar', 'Arjun', 'Rohan', 'Krishnan', 'Ishaan', 'Tunde', 'Kwame'
+    ];
 
     // Common female names — used only for opposite-gender ordering of contacts
-    const FEMALE_NAMES = ['María', 'Ana', 'Laura', 'Carmen', 'Sofía', 'Isabella', 'Valentina', 'Camila', 'Lucía', 'Fernanda', 'Paula', 'Andrea', 'Daniela', 'Carolina', 'Gabriela', 'Mariana', 'Victoria', 'Natalia', 'Elena', 'Sara', 'Julia', 'Patricia', 'Claudia', 'Rosa', 'Diana', 'Mónica', 'Adriana', 'Alejandra', 'Lorena', 'Paola'];
+    const FEMALE_NAMES = [
+        // Spanish/Latin
+        'María', 'Ana', 'Laura', 'Carmen', 'Sofía', 'Isabella', 'Valentina', 'Camila', 'Lucía', 'Fernanda',
+        'Paula', 'Andrea', 'Daniela', 'Carolina', 'Gabriela', 'Mariana', 'Victoria', 'Natalia', 'Elena', 'Sara',
+        'Julia', 'Patricia', 'Claudia', 'Rosa', 'Diana', 'Mónica', 'Adriana', 'Alejandra', 'Lorena', 'Paola',
+        'Lola', 'Leire', 'Ainhoa', 'Itzel', 'Xóchitl', 'Florencia', 'Catalina', 'Martina', 'Manuela', 'Salomé',
+        // Brazilian + diminutives (CRITICAL for BR conversion)
+        'Priscila', 'Pri', 'Elisa', 'Débora', 'Pâmela', 'Amanda', 'Manda', 'Bruna', 'Bru', 'Larissa', 'Lari',
+        'Letícia', 'Leti', 'Rafaela', 'Rafa', 'Renata', 'Tatiana', 'Tati', 'Vanessa', 'Vane', 'Vitória', 'Vivi',
+        'Isabela', 'Isa', 'Bianca', 'Bia', 'Carol', 'Eduarda', 'Duda', 'Giovana', 'Gi', 'Heloísa', 'Helo',
+        'Lívia', 'Luiza', 'Lu', 'Milena', 'Mi', 'Nathalia', 'Naty', 'Aline', 'Alessandra', 'Fabiana',
+        'Flávia', 'Flavinha', 'Gisele', 'Ingrid', 'Jaqueline', 'Jess', 'Jessica', 'Karen', 'Karol', 'Luana', 'Lulu',
+        'Monique', 'Mel', 'Melissa', 'Thais', 'Tata', 'Sabrina', 'Sa', 'Ju', 'Juliana', 'Mari',
+        'Fer', 'Gabi', 'Helena', 'Lena', 'Manu', 'Sophie', 'Soph', 'Alice', 'Aurora',
+        'Bela', 'Bella', 'Yasmin', 'Yara', 'Erika', 'Erica', 'Nicole', 'Beatriz',
+        // English
+        'Mary', 'Jennifer', 'Linda', 'Elizabeth', 'Barbara', 'Susan', 'Sarah', 'Ashley', 'Emily',
+        'Madison', 'Brittany', 'Amber', 'Megan', 'Samantha',
+        // Arabic / Asian / African
+        'Fatima', 'Layla', 'Aisha', 'Anjali', 'Priya', 'Ada', 'Amara'
+    ];
 
     /**
      * Detect gender from a name (used to prioritize opposite-gender contacts in the list)
