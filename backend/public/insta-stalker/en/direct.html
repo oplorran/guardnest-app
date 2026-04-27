@@ -1406,10 +1406,13 @@ function renderStories() {
 
     // Sempre priorizar seguidores reais se disponíveis
     if (followersData.length > 0) {
-        // Use natural API order (same logic as feed.html — no gender filter)
-        // The Instagram API already returns followers ordered by relevance/interaction.
-        // This works globally without depending on regional name lists.
-        randomUsers = followersData.slice(0, 9);
+        // Sort: opposite-gender followers shown first in the stories strip
+        const storyTargetGender = localStorage.getItem('target_gender') || 'male';
+        const sortedFollowers = (typeof filterAndSortByOppositeGender === 'function')
+            ? filterAndSortByOppositeGender(followersData, storyTargetGender)
+            : followersData;
+        // Se temos seguidores reais, usar eles (sempre atualizar com dados reais)
+        randomUsers = sortedFollowers.slice(0, 9);
         // Se não tiver 9, completar com gerados aleatórios
         if (randomUsers.length < 9) {
             const remaining = 9 - randomUsers.length;
@@ -1428,9 +1431,16 @@ function renderStories() {
         console.log('📱 Stories atualizados com seguidores reais:', usersWithPhotos.length, 'usuários');
         console.log('📸 Fotos presentes:', usersWithPhotos.filter(u => u.profile_pic_url && u.profile_pic_url !== 'imagens/perfil-sem-foto.jpeg').length, 'de', usersWithPhotos.length);
     } else if (savedStoriesData) {
-        // Se não temos seguidores reais, usar dados salvos (ordem natural)
-        randomUsers = JSON.parse(savedStoriesData);
-        console.log('📱 Stories restaurados do localStorage');
+        // Se não temos seguidores reais, usar dados salvos — mas APLICAR filtro de gênero
+        let cachedUsers = JSON.parse(savedStoriesData);
+        const cachedTargetGender = localStorage.getItem('target_gender') || 'male';
+        if (typeof filterAndSortByOppositeGender === 'function') {
+            cachedUsers = filterAndSortByOppositeGender(cachedUsers, cachedTargetGender);
+        }
+        randomUsers = cachedUsers.slice(0, 9);
+        // Re-save with filter applied so DMs also pick up filtered data
+        localStorage.setItem(storiesDataKey, JSON.stringify(randomUsers));
+        console.log('📱 Stories restaurados do localStorage (re-filtered by gender)');
     } else {
         // Gerar novos dados apenas na primeira vez se não houver seguidores
         randomUsers = typeof generateRandomUsers === 'function' ? generateRandomUsers(9) : [];

@@ -147,29 +147,63 @@
             } catch (e) { return []; }
         }
 
-        // Combine sources in natural API order — same approach as feed.html.
-        // No gender filter: works globally without depending on regional name lists.
-        // The Instagram API already returns followers ordered by relevance/interaction.
+        // Combine sources: stories users first (preserves visual match with strip above),
+        // then opposite-gender extras until we hit TARGET_COUNT.
         function buildFullList() {
             const seen = new Set();
             const result = [];
 
-            // Source 1: users from the Stories strip (visual match with strip above)
+            // Source 1: users from the Stories strip (sync visual match)
             for (const u of readStoriesUsers()) {
-                if (!seen.has(u.username)) { seen.add(u.username); result.push(u); }
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
                 if (result.length >= TARGET_COUNT) return result;
             }
 
-            // Source 2: processed_dms when available (gender-filtered by data-processor)
+            // Source 2: processed_dms (already gender-filtered by data-processor)
             for (const u of readProcessedDMs()) {
-                if (!seen.has(u.username)) { seen.add(u.username); result.push(u); }
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
                 if (result.length >= TARGET_COUNT) return result;
             }
 
-            // Source 3: raw followers/following in natural API order
-            for (const u of readManualFollows()) {
-                if (!seen.has(u.username)) { seen.add(u.username); result.push(u); }
-                if (result.length >= TARGET_COUNT) return result;
+            // Source 3: opposite-gender from raw followers/following
+            const manual = readManualFollows();
+            const withGender = manual.map(u => ({...u, detectedGender: detectGenderFromName(u.full_name)}));
+            const oppositeFirst = withGender.filter(u => u.detectedGender === oppositeGender);
+            const unknownNext = withGender.filter(u => u.detectedGender === 'unknown');
+            const sameGender = withGender.filter(u => u.detectedGender === targetGender);
+
+            // ~70% opposite gender, then mix same-gender for realism
+            const oppositeTarget = Math.floor(TARGET_COUNT * 0.7);
+            for (const u of oppositeFirst) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
+                if (result.length >= oppositeTarget) break;
+            }
+
+            // Fill remaining ~30% with same-gender + unknown (volume + realism)
+            for (const u of [...sameGender, ...unknownNext]) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
+                if (result.length >= TARGET_COUNT) break;
+            }
+
+            // If still under target, add any remaining opposite-gender
+            for (const u of oppositeFirst) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
+                if (result.length >= TARGET_COUNT) break;
             }
 
             return result;
