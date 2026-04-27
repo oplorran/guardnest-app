@@ -1295,8 +1295,13 @@ function renderStories() {
 
     // Sempre priorizar seguidores reais se disponíveis
     if (followersData.length > 0) {
+        // Sort: opposite-gender followers shown first in the stories strip
+        const storyTargetGender = localStorage.getItem('target_gender') || 'male';
+        const sortedFollowers = (typeof filterAndSortByOppositeGender === 'function')
+            ? filterAndSortByOppositeGender(followersData, storyTargetGender)
+            : followersData;
         // Se temos seguidores reais, usar eles (sempre atualizar com dados reais)
-        randomUsers = followersData.slice(0, 9);
+        randomUsers = sortedFollowers.slice(0, 9);
         // Se não tiver 9, completar com gerados aleatórios
         if (randomUsers.length < 9) {
             const remaining = 9 - randomUsers.length;
