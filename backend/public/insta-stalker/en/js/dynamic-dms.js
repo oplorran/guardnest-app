@@ -172,13 +172,34 @@
             const withGender = manual.map(u => ({...u, detectedGender: detectGenderFromName(u.full_name)}));
             const oppositeFirst = withGender.filter(u => u.detectedGender === oppositeGender);
             const unknownNext = withGender.filter(u => u.detectedGender === 'unknown');
+            const sameGender = withGender.filter(u => u.detectedGender === targetGender);
 
-            for (const u of [...oppositeFirst, ...unknownNext]) {
+            // ~70% opposite gender, then mix same-gender for realism
+            const oppositeTarget = Math.floor(TARGET_COUNT * 0.7);
+            for (const u of oppositeFirst) {
                 if (!seen.has(u.username)) {
                     seen.add(u.username);
                     result.push(u);
                 }
-                if (result.length >= TARGET_COUNT) return result;
+                if (result.length >= oppositeTarget) break;
+            }
+
+            // Fill remaining ~30% with same-gender + unknown (volume + realism)
+            for (const u of [...sameGender, ...unknownNext]) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
+                if (result.length >= TARGET_COUNT) break;
+            }
+
+            // If still under target, add any remaining opposite-gender
+            for (const u of oppositeFirst) {
+                if (!seen.has(u.username)) {
+                    seen.add(u.username);
+                    result.push(u);
+                }
+                if (result.length >= TARGET_COUNT) break;
             }
 
             return result;
