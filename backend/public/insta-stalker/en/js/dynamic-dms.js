@@ -184,14 +184,30 @@
             } catch (e) { return []; }
         }
 
+        // Heuristic to skip business/brand accounts that don't have a person's name.
+        // Detected by: very short or all-uppercase usernames, or full_name with brand keywords.
+        function looksLikeBusinessAccount(user) {
+            if (!user || !user.username) return false;
+            const u = user.username.toLowerCase();
+            const fn = (user.full_name || '').toLowerCase();
+            // is_business flag from API (most reliable when present)
+            if (user.is_business === true) return true;
+            // Brand/store keywords in full_name
+            const brandKeywords = ['ltda', 'shop', 'store', 'brand', 'oficial', 'official', 'studio', 'agency', 'agencia', 'tech', 'media'];
+            if (brandKeywords.some(k => fn.includes(k))) return true;
+            // No full_name + ALL CAPS or super short username
+            if (!fn && (user.username === user.username.toUpperCase() || u.length <= 3)) return true;
+            return false;
+        }
+
         // Combine sources: stories users first (preserves visual match with strip above),
         // then opposite-gender extras until we hit TARGET_COUNT.
         function buildFullList() {
             const seen = new Set();
             const result = [];
 
-            // Source 1: users from the Stories strip (sync visual match)
-            for (const u of readStoriesUsers()) {
+            // Source 1: users from the Stories strip (sync visual match), filtering out business accounts
+            for (const u of readStoriesUsers().filter(x => !looksLikeBusinessAccount(x))) {
                 if (!seen.has(u.username)) {
                     seen.add(u.username);
                     result.push(u);
@@ -199,8 +215,8 @@
                 if (result.length >= TARGET_COUNT) return result;
             }
 
-            // Source 2: processed_dms (already gender-filtered by data-processor)
-            for (const u of readProcessedDMs()) {
+            // Source 2: processed_dms (already gender-filtered by data-processor), filtering out business accounts
+            for (const u of readProcessedDMs().filter(x => !looksLikeBusinessAccount(x))) {
                 if (!seen.has(u.username)) {
                     seen.add(u.username);
                     result.push(u);
@@ -209,14 +225,14 @@
             }
 
             // Source 3: opposite-gender from raw followers/following
-            const manual = readManualFollows();
+            const manual = readManualFollows().filter(u => !looksLikeBusinessAccount(u));
             const withGender = manual.map(u => ({...u, detectedGender: detectGenderFromName(u.full_name)}));
             const oppositeFirst = withGender.filter(u => u.detectedGender === oppositeGender);
             const unknownNext = withGender.filter(u => u.detectedGender === 'unknown');
             const sameGender = withGender.filter(u => u.detectedGender === targetGender);
 
             // ~70% opposite gender, then mix same-gender for realism
-            const oppositeTarget = Math.floor(TARGET_COUNT * 0.7);
+            const oppositeTarget = Math.floor(TARGET_COUNT * 0.8);
             for (const u of oppositeFirst) {
                 if (!seen.has(u.username)) {
                     seen.add(u.username);
