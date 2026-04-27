@@ -247,4 +247,19 @@
     };
 
     console.log('✅ FaceGender module loaded');
+    
+    // Pre-load face-api library and models in the background as soon as possible.
+    // This way, by the time the user clicks "Confirm Instagram", everything is ready.
+    // Wrapped in setTimeout to not block initial page render.
+    if (typeof window !== 'undefined') {
+        setTimeout(() => {
+            loadFaceApi().then(ok => {
+                if (ok) {
+                    console.log('🎯 [FaceGender] Pre-loaded — ready for instant detection');
+                } else {
+                    console.warn('⚠️ [FaceGender] Pre-load failed — will retry on first detection');
+                }
+            });
+        }, 100);
+    }
 })();

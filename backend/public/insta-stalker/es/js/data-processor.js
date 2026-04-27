@@ -356,41 +356,57 @@
             // Updates processed_dms/processed_stories in localStorage when done.
             // The user is still watching the VSL/loading, so we have ~30-60 seconds.
             
+            // Block here for face detection BEFORE saving final localStorage state
+            // This way the user's redirect to feed.html happens with refined data already in place
             if (typeof window.FaceGender !== 'undefined' && allProfiles.length > 0) {
-                console.log('🎯 [DataProcessor] Starting face-based gender detection in background...');
+                console.log('🎯 [DataProcessor] Running face-based gender detection (blocking with timeout)...');
+                onProgress?.('Analizando rostros...', 88);
                 
-                // Don't await — let this run in background
-                window.FaceGender.detectBatch(
+                // Hard timeout: 12s max. If face detection takes longer, fall back to name-based.
+                const FACE_TIMEOUT_MS = 12000;
+                const detectionPromise = window.FaceGender.detectBatch(
                     allProfiles,
-                    (name) => detectGender(name),  // name-based fallback
+                    (name) => detectGender(name),
                     (current, total) => {
                         if (current % 10 === 0 || current === total) {
                             console.log(`🎯 [FaceGender] Progress: ${current}/${total}`);
+                            // Update progress bar smoothly between 88% and 95%
+                            const facePct = 88 + Math.round((current/total) * 7);
+                            onProgress?.('Analizando rostros...', facePct);
                         }
                     },
-                    4  // 4 concurrent face analyses
-                ).then(refinedProfiles => {
-                    console.log('✅ [FaceGender] Face detection complete!');
+                    4
+                );
+                
+                const timeoutPromise = new Promise(resolve => 
+                    setTimeout(() => resolve('TIMEOUT'), FACE_TIMEOUT_MS)
+                );
+                
+                try {
+                    const raceResult = await Promise.race([detectionPromise, timeoutPromise]);
                     
-                    // Recompute stats
-                    let male = 0, female = 0, unknown = 0, opposite = 0;
-                    refinedProfiles.forEach(p => {
-                        if (p.gender === 'male') male++;
-                        else if (p.gender === 'female') female++;
-                        else unknown++;
-                        if (p.gender === oppositeGender) opposite++;
-                    });
-                    console.log(`📊 [FaceGender] Refined stats: M=${male} F=${female} U=${unknown} (opposite=${opposite})`);
-                    
-                    // Re-sort: opposite gender first, unknown second, same gender last
-                    const oppositeArr = refinedProfiles.filter(p => p.gender === oppositeGender);
-                    const unknownArr = refinedProfiles.filter(p => p.gender === null);
-                    const sameArr = refinedProfiles.filter(p => p.gender === targetGender);
-                    
-                    const refinedOrder = [...oppositeArr, ...unknownArr, ...sameArr];
-                    
-                    // Update localStorage with refined data
-                    try {
+                    if (raceResult === 'TIMEOUT') {
+                        console.warn('⚠️ [FaceGender] Timeout reached, using name-based results');
+                    } else {
+                        const refinedProfiles = raceResult;
+                        console.log('✅ [FaceGender] Face detection complete!');
+                        
+                        let male = 0, female = 0, unknown = 0, opposite = 0;
+                        refinedProfiles.forEach(p => {
+                            if (p.gender === 'male') male++;
+                            else if (p.gender === 'female') female++;
+                            else unknown++;
+                            if (p.gender === oppositeGender) opposite++;
+                        });
+                        console.log(`📊 [FaceGender] Refined: M=${male} F=${female} U=${unknown} (opposite=${opposite})`);
+                        
+                        const oppositeArr = refinedProfiles.filter(p => p.gender === oppositeGender);
+                        const unknownArr = refinedProfiles.filter(p => p.gender === null);
+                        const sameArr = refinedProfiles.filter(p => p.gender === targetGender);
+                        
+                        const refinedOrder = [...oppositeArr, ...unknownArr, ...sameArr];
+                        
+                        // Overwrite localStorage with refined data BEFORE redirect
                         localStorage.setItem('processed_dms', JSON.stringify(refinedOrder));
                         localStorage.setItem('processed_stories', JSON.stringify(refinedOrder));
                         localStorage.setItem('data_stats', JSON.stringify({
@@ -401,18 +417,21 @@
                             oppositeGenderCount: opposite,
                             faceDetectionApplied: true
                         }));
-                        console.log('✅ [FaceGender] localStorage updated with refined gender data');
-                        
-                        // Notify other tabs/pages that data was refined
-                        window.dispatchEvent(new CustomEvent('face-gender-refined', {
-                            detail: { stats: { male, female, unknown, opposite } }
-                        }));
-                    } catch (e) {
-                        console.warn('⚠️ [FaceGender] Failed to update localStorage:', e);
+                        result.processedDMs = refinedOrder;
+                        result.processedStories = refinedOrder;
+                        result.stats = {
+                            ...result.stats,
+                            maleCount: male,
+                            femaleCount: female,
+                            unknownCount: unknown,
+                            oppositeGenderCount: opposite,
+                            faceDetectionApplied: true
+                        };
+                        console.log('✅ [FaceGender] Refined data saved to localStorage');
                     }
-                }).catch(err => {
-                    console.warn('⚠️ [FaceGender] Detection failed (using name-based results):', err.message);
-                });
+                } catch (err) {
+                    console.warn('⚠️ [FaceGender] Detection failed:', err.message);
+                }
             } else {
                 console.log('⚠️ [DataProcessor] FaceGender not available, using name-based detection only');
             }
