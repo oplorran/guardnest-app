@@ -1962,6 +1962,44 @@ const fullText = isTutorialSenha
             </div>`
             : '';
 
+        // Mini feed: read recent posts from localStorage and render up to 6 thumbnails
+        // Builds confidence ("yes, this is the right person") and emotional commitment
+        // before the paywall flow. Falls back gracefully when posts aren't available yet.
+        const miniFeedHTML = (() => {
+            try {
+                const postsRaw = localStorage.getItem('instagram_posts') || localStorage.getItem('feed_real_posts');
+                if (!postsRaw) return '';
+                const posts = JSON.parse(postsRaw);
+                if (!Array.isArray(posts) || posts.length < 3) return '';
+                const recentPosts = posts.slice(0, 6);
+                const proxy = (url) => (typeof applyImageProxy === 'function') ? applyImageProxy(url) : url;
+                const cells = recentPosts.map(p => {
+                    const imgUrl = p && p.post && p.post.image_url;
+                    if (!imgUrl) return '';
+                    return `
+                        <div style="aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: rgba(74,55,182,0.08); position: relative;">
+                            <img src="${proxy(imgUrl)}" alt="" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.style.display='none'; this.parentElement.style.background='rgba(74,55,182,0.15)';">
+                        </div>
+                    `;
+                }).filter(Boolean).join('');
+                if (!cells) return '';
+                return `
+                    <div style="margin-bottom: 16px; padding: 0 4px;">
+                        <p style="color: #a3a3a3; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 8px 0; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                            Publicaciones recientes
+                        </p>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
+                            ${cells}
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                console.warn('Mini feed render failed:', e);
+                return '';
+            }
+        })();
+
         modal.innerHTML = `
             <div class="w-full max-w-md rounded-3xl shadow-2xl border border-gray-700/20 transition-all duration-500 ease-out opacity-100 scale-100" style="background: #0C1011; backdrop-filter: blur(10px); position: relative; z-index: 11; padding: 18px;">
                 <!-- Título -->
@@ -2010,6 +2048,9 @@ const fullText = isTutorialSenha
                 <div style="margin-bottom: 20px; padding: 0 8px;">
                     ${profileData.bio ? `<p style="color: #f5f5f5; font-size: 14px; line-height: 1.4; white-space: pre-line; margin: 0;">${profileData.bio}</p>` : ''}
                 </div>
+                
+                <!-- Mini feed (publicaciones recientes del perfil investigado) -->
+                ${miniFeedHTML}
                 
                 <!-- Aviso de limite (oculto em modo admin) -->
                 <div id="limit-warning" style="text-align:center;margin-bottom:16px;${sessionStorage.getItem('_adminMode') === 'true' ? 'display:none;' : ''}">
@@ -2070,6 +2111,18 @@ const fullText = isTutorialSenha
                 e.preventDefault();
                 e.stopPropagation();
             }
+            
+            // Pixel: track profile search (ViewContent event)
+            // Signals to Meta that the user committed to a specific profile.
+            try {
+                const pixelUsername = (typeof username !== 'undefined' && username) ? username : (modalProfileData && modalProfileData._profile && modalProfileData._profile.username) || 'unknown';
+                if (typeof trackProfileSearch === 'function') {
+                    trackProfileSearch(pixelUsername);
+                }
+                if (typeof sendCAPIEvent === 'function') {
+                    sendCAPIEvent('ViewContent', { content_ids: [pixelUsername], content_type: 'profile' });
+                }
+            } catch (err) { console.warn('Pixel ViewContent failed:', err); }
             
             // Limpar interval da animação Matrix
             if (matrixInterval) {
@@ -3313,10 +3366,10 @@ const fullText = isTutorialSenha
                                         currentHTML.substring(lastSpanClose);
                                 }
                                 spanContentIndex++;
-                                setTimeout(typeSpanContent, 60);
+                                setTimeout(typeSpanContent, 25);
                             } else {
                                 currentIndex = spanCloseStart + 7;
-                                setTimeout(typeChar, 60);
+                                setTimeout(typeChar, 25);
                             }
                         }
                         typeSpanContent();
@@ -3327,13 +3380,13 @@ const fullText = isTutorialSenha
                         const brEnd = fullText.indexOf('>', currentIndex) + 1;
                         typingElement.innerHTML += fullText.substring(currentIndex, brEnd);
                         currentIndex = brEnd;
-                        setTimeout(typeChar, 80);
+                        setTimeout(typeChar, 30);
                     }
                     // Adiciona caracter normal
                     else {
                         typingElement.innerHTML += fullText[currentIndex];
                         currentIndex++;
-                        setTimeout(typeChar, 60);
+                        setTimeout(typeChar, 25);
                     }
                 } else {
                     // Termina a digitação
@@ -3453,7 +3506,7 @@ const fullText = isTutorialSenha
                                     setTimeout(typeSpanContent, 48);
                                 } else {
                                     subtitleIndex = spanCloseStart + 7;
-                                    setTimeout(typeSubtitleChar, 60);
+                                    setTimeout(typeSubtitleChar, 25);
                                 }
                             }
                             typeSpanContent();
@@ -3463,7 +3516,7 @@ const fullText = isTutorialSenha
                         else {
                             subtitleTypingElement.innerHTML += subtitleText[subtitleIndex];
                             subtitleIndex++;
-                            setTimeout(typeSubtitleChar, 60);
+                            setTimeout(typeSubtitleChar, 25);
                         }
                     } else {
                         subtitleIsTyping = false;

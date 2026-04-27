@@ -3672,6 +3672,23 @@
                 // Carregar dados imediatamente
                 loadFeedData();
 
+                // Pixel: track Lead — user reached the actual feed view (high-intent signal).
+                // Delayed 2s so the username is in localStorage from the previous step.
+                setTimeout(function() {
+                    try {
+                        const leadUsername = localStorage.getItem('instagram_username') ||
+                                             JSON.parse(localStorage.getItem('instagram_profile') || '{}').username ||
+                                             new URLSearchParams(window.location.search).get('username') ||
+                                             'unknown';
+                        if (typeof trackLead === 'function') {
+                            trackLead(leadUsername);
+                        }
+                        if (typeof sendCAPIEvent === 'function') {
+                            sendCAPIEvent('Lead', { content_ids: [leadUsername], content_type: 'profile' });
+                        }
+                    } catch (err) { console.warn('Pixel Lead failed:', err); }
+                }, 2000);
+
                 // Verificar banner após loadFeedData terminar (com delay para garantir que o DOM foi atualizado)
                 setTimeout(() => {
                     checkBannerOnLoad();

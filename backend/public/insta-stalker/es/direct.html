@@ -1459,7 +1459,10 @@ function renderStories() {
         // Conteúdo especial para notas de música (index 1, 4, 6, 7, último - stories 2, 5, 7, 8, último)
         let noteContent = '';
         const isLastStory = index === validStories.length - 1;
-        const isMusicNote = index === 1 || index === 4 || index === 6 || index === 7 || isLastStory;
+        // Music notes disabled: fabricated song attribution on real people's photos
+        // (same category as the locked DM message text we removed). The musicData
+        // array below is kept for reference but never used.
+        const isMusicNote = false;
 
         // Array de músicas para cada story de música
         const musicData = [
