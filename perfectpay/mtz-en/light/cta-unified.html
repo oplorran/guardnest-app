@@ -4286,11 +4286,11 @@ body.theme-light .ca-microcopy { color: #b45309; }
             if (!overlay) return;
             let shown = false;
             var DURATION = 15 * 60 * 1000;
-            var stored = parseInt(localStorage.getItem('accessExpiresAt'), 10);
+            var stored = parseInt(localStorage.getItem('accessExpiresAt:mtz-en'), 10);
             // Reset if missing or already expired so returning users see a fresh window.
             if (!stored || isNaN(stored) || stored <= Date.now()) {
                 stored = Date.now() + DURATION;
-                localStorage.setItem('accessExpiresAt', String(stored));
+                localStorage.setItem('accessExpiresAt:mtz-en', String(stored));
             }
             var expiresAt = stored;
 

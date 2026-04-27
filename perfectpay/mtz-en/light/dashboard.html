@@ -789,7 +789,7 @@ img,video,iframe{max-width:100%;height:auto;}
         document.getElementById('userAvatar').textContent = initials;
 
         (function() {
-            var expiresAt = localStorage.getItem('accessExpiresAt');
+            var expiresAt = localStorage.getItem('accessExpiresAt:mtz-en');
             if (!expiresAt) return;
             expiresAt = parseInt(expiresAt);
             if (isNaN(expiresAt) || expiresAt - Date.now() <= 0) return;

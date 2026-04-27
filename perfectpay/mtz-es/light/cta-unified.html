@@ -2590,9 +2590,23 @@ body.theme-light .ca-microcopy { color: #b45309; }
         </div>
         <script>
         (function(){
-            var dm = localStorage.getItem('deletedMsgs') || '47';
-            var sc = localStorage.getItem('suspiciousCount') || '12';
-            var ln = localStorage.getItem('lateNightCount') || '28';
+            // Generate dynamic random values consistent with EN variant
+            // Cache in localStorage so the user sees the same numbers across pages
+            var dm = localStorage.getItem('deletedMsgs');
+            var sc = localStorage.getItem('suspiciousCount');
+            var ln = localStorage.getItem('lateNightCount');
+            if (!dm) {
+                dm = String(247 + Math.floor(Math.random() * 60));
+                localStorage.setItem('deletedMsgs', dm);
+            }
+            if (!sc) {
+                sc = String(8 + Math.floor(Math.random() * 22));
+                localStorage.setItem('suspiciousCount', sc);
+            }
+            if (!ln) {
+                ln = String(6 + Math.floor(Math.random() * 14));
+                localStorage.setItem('lateNightCount', ln);
+            }
             var el1 = document.getElementById('statDeleted');
             var el2 = document.getElementById('statSuspicious');
             var el3 = document.getElementById('statNight');
@@ -4212,11 +4226,11 @@ body.theme-light .ca-microcopy { color: #b45309; }
             if (!overlay) return;
             let shown = false;
             var DURATION = 15 * 60 * 1000;
-            var stored = parseInt(localStorage.getItem('accessExpiresAt'), 10);
+            var stored = parseInt(localStorage.getItem('accessExpiresAt:mtz-es'), 10);
             // Reset if missing or already expired so returning users see a fresh window.
             if (!stored || isNaN(stored) || stored <= Date.now()) {
                 stored = Date.now() + DURATION;
-                localStorage.setItem('accessExpiresAt', String(stored));
+                localStorage.setItem('accessExpiresAt:mtz-es', String(stored));
             }
             var expiresAt = stored;
 
