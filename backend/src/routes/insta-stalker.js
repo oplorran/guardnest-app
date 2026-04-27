@@ -530,6 +530,17 @@ router.get('/proxy-img', async (req, res) => {
     };
 
     res.setHeader('Cache-Control', 'public, max-age=86400');
+    // CORS headers REQUIRED for face-api.js to read pixels via canvas
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    // Cross-Origin Resource Policy must allow cross-origin reads from canvas
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+
+    // Handle preflight
+    if (req.method === 'OPTIONS') {
+        return res.status(204).end();
+    }
 
     // Attempt 1: direct fetch from Instagram CDN
     try {

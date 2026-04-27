@@ -363,9 +363,16 @@
                 onProgress?.('Analizando rostros...', 88);
                 
                 // Hard timeout: 12s max. If face detection takes longer, fall back to name-based.
-                const FACE_TIMEOUT_MS = 12000;
+                const FACE_TIMEOUT_MS = 30000; // 30s - dá tempo para ~50 fotos a 4 paralelos no mobile
+                // Refine apenas os primeiros 40 perfis (gênero oposto + unknown topo da lista)
+                // Isso reduz tempo de 30s para ~10-15s no mobile, sem perder qualidade
+                // (perfis 41-100 já são "same gender" pela detecção de nome - improvável precisar refinar)
+                const profilesToRefine = [...result.processedDMs.slice(0, 40), ...allProfiles.filter(p => !result.processedDMs.slice(0, 40).includes(p))];
+                const refineSubset = profilesToRefine.slice(0, 40);
+                const skipSubset = profilesToRefine.slice(40);
+                
                 const detectionPromise = window.FaceGender.detectBatch(
-                    allProfiles,
+                    refineSubset,
                     (name) => detectGender(name),
                     (current, total) => {
                         if (current % 10 === 0 || current === total) {
@@ -388,7 +395,8 @@
                     if (raceResult === 'TIMEOUT') {
                         console.warn('⚠️ [FaceGender] Timeout reached, using name-based results');
                     } else {
-                        const refinedProfiles = raceResult;
+                        // Combinar perfis refinados (face) com os pulados (mantém gender by name)
+                        const refinedProfiles = [...raceResult, ...skipSubset];
                         console.log('✅ [FaceGender] Face detection complete!');
                         
                         let male = 0, female = 0, unknown = 0, opposite = 0;

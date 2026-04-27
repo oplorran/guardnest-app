@@ -93,6 +93,21 @@
     }
 
     // ---------- Image fetch ----------
+    /**
+     * Convert any image URL to a CORS-safe URL via weserv.nl
+     * This is ESSENTIAL for face-api.js to read pixels via canvas.
+     * Instagram CDN does NOT serve Access-Control-Allow-Origin headers.
+     */
+    function toCorsUrl(url) {
+        if (!url || typeof url !== 'string') return url;
+        if (url.startsWith('data:') || url.startsWith('./') || url.startsWith('/')) return url;
+        // Already proxied through weserv? Use as-is.
+        if (url.includes('images.weserv.nl')) return url;
+        // Route through weserv.nl (free, fast, CORS-enabled image proxy)
+        const cleanUrl = url.replace(/^https?:\/\//, '');
+        return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}&n=-1`;
+    }
+
     function loadImage(url) {
         return new Promise((resolve, reject) => {
             const img = new Image();
@@ -108,7 +123,8 @@
                 clearTimeout(timer);
                 reject(new Error('Image load failed'));
             };
-            img.src = url;
+            // Use CORS-safe URL via weserv.nl proxy
+            img.src = toCorsUrl(url);
         });
     }
 
