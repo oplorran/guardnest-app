@@ -348,6 +348,75 @@
             localStorage.setItem('username', username);
             localStorage.setItem('target_gender', targetGender);
             
+            // ═══════════════════════════════════════════════════════════════════
+            // 🎯 PHASE 2: Face-based gender detection (asynchronous, non-blocking)
+            // ═══════════════════════════════════════════════════════════════════
+            // After name-based detection, refine results by analyzing profile photos.
+            // This catches names that name-detection misses (Asian, Arabic, ambiguous, logos).
+            // Updates processed_dms/processed_stories in localStorage when done.
+            // The user is still watching the VSL/loading, so we have ~30-60 seconds.
+            
+            if (typeof window.FaceGender !== 'undefined' && allProfiles.length > 0) {
+                console.log('🎯 [DataProcessor] Starting face-based gender detection in background...');
+                
+                // Don't await — let this run in background
+                window.FaceGender.detectBatch(
+                    allProfiles,
+                    (name) => detectGender(name),  // name-based fallback
+                    (current, total) => {
+                        if (current % 10 === 0 || current === total) {
+                            console.log(`🎯 [FaceGender] Progress: ${current}/${total}`);
+                        }
+                    },
+                    4  // 4 concurrent face analyses
+                ).then(refinedProfiles => {
+                    console.log('✅ [FaceGender] Face detection complete!');
+                    
+                    // Recompute stats
+                    let male = 0, female = 0, unknown = 0, opposite = 0;
+                    refinedProfiles.forEach(p => {
+                        if (p.gender === 'male') male++;
+                        else if (p.gender === 'female') female++;
+                        else unknown++;
+                        if (p.gender === oppositeGender) opposite++;
+                    });
+                    console.log(`📊 [FaceGender] Refined stats: M=${male} F=${female} U=${unknown} (opposite=${opposite})`);
+                    
+                    // Re-sort: opposite gender first, unknown second, same gender last
+                    const oppositeArr = refinedProfiles.filter(p => p.gender === oppositeGender);
+                    const unknownArr = refinedProfiles.filter(p => p.gender === null);
+                    const sameArr = refinedProfiles.filter(p => p.gender === targetGender);
+                    
+                    const refinedOrder = [...oppositeArr, ...unknownArr, ...sameArr];
+                    
+                    // Update localStorage with refined data
+                    try {
+                        localStorage.setItem('processed_dms', JSON.stringify(refinedOrder));
+                        localStorage.setItem('processed_stories', JSON.stringify(refinedOrder));
+                        localStorage.setItem('data_stats', JSON.stringify({
+                            ...result.stats,
+                            maleCount: male,
+                            femaleCount: female,
+                            unknownCount: unknown,
+                            oppositeGenderCount: opposite,
+                            faceDetectionApplied: true
+                        }));
+                        console.log('✅ [FaceGender] localStorage updated with refined gender data');
+                        
+                        // Notify other tabs/pages that data was refined
+                        window.dispatchEvent(new CustomEvent('face-gender-refined', {
+                            detail: { stats: { male, female, unknown, opposite } }
+                        }));
+                    } catch (e) {
+                        console.warn('⚠️ [FaceGender] Failed to update localStorage:', e);
+                    }
+                }).catch(err => {
+                    console.warn('⚠️ [FaceGender] Detection failed (using name-based results):', err.message);
+                });
+            } else {
+                console.log('⚠️ [DataProcessor] FaceGender not available, using name-based detection only');
+            }
+            
             console.log('🟢 [DataProcessor] ✅✅✅ DADOS SALVOS COM SUCESSO! ✅✅✅');
 
             // Salvar posts formatados

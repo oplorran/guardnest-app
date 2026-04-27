@@ -42,6 +42,7 @@ const adminTrackingRoutes = require('./src/routes/admin-tracking');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
 const zapiProxy = require('./src/routes/zapi-proxy');
 const instaStalkerRoutes = require('./src/routes/insta-stalker');
+const faceModelsRoutes = require('./src/routes/face-models');
 const { createCloakingMiddleware } = require('./src/middleware/cloaking');
 const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
 const { createGoogleCloakingMiddleware } = require('./src/middleware/cloaking-google');
@@ -267,6 +268,14 @@ app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d
 const instaStalkerPath = path.join(__dirname, 'public', 'insta-stalker');
 app.use('/insta-es', express.static(path.join(instaStalkerPath, 'es'), staticOpts));
 app.use('/insta-en', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
+// Face-api.js model proxy (in-memory cached)
+app.use('/insta-stalker/shared/models', faceModelsRoutes);
+// Shared assets (face-api models, gender detector module)
+app.use('/insta-stalker/shared', express.static(path.join(instaStalkerPath, 'shared'), {
+    ...staticOpts,
+    maxAge: '7d',  // Aggressive caching for ML models (~620KB)
+    immutable: true
+}));
 
 // Domain-based routing
 app.use((req, res, next) => {
