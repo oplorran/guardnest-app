@@ -97,23 +97,39 @@
         const oppositeGender = targetGender === 'male' ? 'female' : 'male';
         console.log(`🎯 Target gender: ${targetGender}, prioritizing: ${oppositeGender}`);
 
-        // Use processed_dms (already gender-filtered by DataProcessor) when available
-        let processedDMs = [];
+        // PRIORITY 1: reuse the exact users already rendered in the stories above
+        // (direct-stories-data is the canonical list shown in the Stories strip).
+        // This guarantees DMs and Stories show the SAME people.
+        let uniqueUsers = [];
         try {
-            processedDMs = JSON.parse(localStorage.getItem('processed_dms') || '[]');
-            console.log(`✅ [DMS] Using processed_dms: ${processedDMs.length} profiles`);
+            const storiesUsers = JSON.parse(localStorage.getItem('direct-stories-data') || '[]');
+            if (Array.isArray(storiesUsers) && storiesUsers.length >= 3) {
+                uniqueUsers = storiesUsers
+                    .filter(u => u && u.username && u.profile_pic_url)
+                    .slice(0, 12);
+                console.log(`✅ [DMS] Using ${uniqueUsers.length} users from direct-stories-data (matches Stories strip)`);
+            }
         } catch (e) {
-            console.warn('Error parsing processed_dms:', e);
+            console.warn('Error parsing direct-stories-data:', e);
         }
 
-        let uniqueUsers = [];
+        // PRIORITY 2 (fallback): processed_dms (already gender-filtered by DataProcessor)
+        if (uniqueUsers.length < 3) {
+            let processedDMs = [];
+            try {
+                processedDMs = JSON.parse(localStorage.getItem('processed_dms') || '[]');
+                console.log(`✅ [DMS] Fallback to processed_dms: ${processedDMs.length} profiles`);
+            } catch (e) {
+                console.warn('Error parsing processed_dms:', e);
+            }
+            if (processedDMs.length >= 3) {
+                uniqueUsers = processedDMs.slice(0, 12);
+            }
+        }
 
-        if (processedDMs.length >= 3) {
-            uniqueUsers = processedDMs.slice(0, 12);
-            console.log(`✅ [DMS] Using ${uniqueUsers.length} users from processed_dms`);
-        } else {
-            // Fallback: process manually
-            console.log('⚠️ [DMS] processed_dms empty, processing manually...');
+        // PRIORITY 3 (last resort): manually process followers/following
+        if (uniqueUsers.length < 3) {
+            console.log('⚠️ [DMS] Falling through to manual followers/following processing...');
 
             let followers = [];
             let following = [];
