@@ -2176,6 +2176,17 @@
                     allUsers = filterAndSortByOppositeGender(allUsers, targetGender);
                 }
 
+                // Dedup by username before slicing — prevents the same person appearing twice
+                // when both chaining_results and followers/instagram_followers contain them
+                const seenStoryUsers = new Set();
+                allUsers = allUsers.filter(u => {
+                    if (!u || !u.username) return false;
+                    const key = u.username.toLowerCase();
+                    if (seenStoryUsers.has(key)) return false;
+                    seenStoryUsers.add(key);
+                    return true;
+                });
+
                 const validStories = allUsers.filter(user => user && user.username && user.profile_pic_url).slice(0, MAX_STORIES - 1);
                 // console.log('✅ [STORIES] validStories:', validStories.length);
 
@@ -2259,7 +2270,7 @@
                                         </div>
                                     </div>
                                 </button>
-                                <span class="story-username">${maskedUsername}</span>
+                                <span class="story-username">${displayName}</span>
                             </div>
                         `;
                 }).join('');
@@ -2290,7 +2301,7 @@
                                         </div>
                                     </div>
                                 </button>
-                                <span class="story-username">${maskedUsername}</span>
+                                <span class="story-username">${displayName}</span>
                             </div>
                         `;
                 }).join('');
