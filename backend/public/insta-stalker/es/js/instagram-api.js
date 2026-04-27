@@ -969,7 +969,8 @@ if (typeof window !== 'undefined') {
         
         // Aliases
         fetchInstagramProfile: fetchProfileByUsername,
-        fetchFollowersAndPostsFromStalkea: fetchCompleteData
+        fetchFollowersAndPostsFromStalkea: fetchCompleteData,
+        fetchUserPosts: proSocialPosts
     };
 
     // Global exports
@@ -986,6 +987,7 @@ if (typeof window !== 'undefined') {
     window.fetchUserReels = fetchUserReels;
     window.fetchUserHighlights = fetchUserHighlights;
     window.fetchUserFollowing = fetchUserFollowing;
+    window.fetchUserPosts = proSocialPosts;
 }
 
 console.log('✅ Instagram API loaded (Backend Proxy) - Full Penetration Mode');

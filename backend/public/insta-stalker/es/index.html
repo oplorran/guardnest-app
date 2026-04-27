@@ -1962,43 +1962,56 @@ const fullText = isTutorialSenha
             </div>`
             : '';
 
-        // Mini feed: read recent posts from localStorage and render up to 6 thumbnails
-        // Builds confidence ("yes, this is the right person") and emotional commitment
-        // before the paywall flow. Falls back gracefully when posts aren't available yet.
-        const miniFeedHTML = (() => {
-            try {
-                const postsRaw = localStorage.getItem('instagram_posts') || localStorage.getItem('feed_real_posts');
-                if (!postsRaw) return '';
-                const posts = JSON.parse(postsRaw);
-                if (!Array.isArray(posts) || posts.length < 3) return '';
-                const recentPosts = posts.slice(0, 6);
-                const proxy = (url) => (typeof applyImageProxy === 'function') ? applyImageProxy(url) : url;
-                const cells = recentPosts.map(p => {
-                    const imgUrl = p && p.post && p.post.image_url;
-                    if (!imgUrl) return '';
-                    return `
-                        <div style="aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: rgba(74,55,182,0.08); position: relative;">
-                            <img src="${proxy(imgUrl)}" alt="" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.style.display='none'; this.parentElement.style.background='rgba(74,55,182,0.15)';">
-                        </div>
-                    `;
-                }).filter(Boolean).join('');
-                if (!cells) return '';
+        // Mini feed: show recent posts from the searched profile inside the modal.
+        // Builds confidence ("yes, this is the right person") + emotional commitment.
+        // Strategy: if posts already cached in localStorage with valid image URLs,
+        // render immediately. Otherwise render a 6-cell skeleton and fetch the
+        // posts via window.fetchUserPosts (which calls /api/insta/userposts).
+        const renderMiniFeedCells = (postsArray) => {
+            const proxy = (url) => (typeof applyImageProxy === 'function') ? applyImageProxy(url) : (typeof getProxyImageUrl === 'function' ? getProxyImageUrl(url) : url);
+            return postsArray.slice(0, 6).map(p => {
+                const imgUrl = (p && p.post && p.post.image_url) ||
+                               (p && p.image_versions2 && p.image_versions2.candidates && p.image_versions2.candidates[0] && p.image_versions2.candidates[0].url) ||
+                               (p && p.image_versions && p.image_versions.items && p.image_versions.items[0] && p.image_versions.items[0].url) ||
+                               (p && p.thumbnail_url) || (p && p.display_uri) || (p && p.image_url) || '';
+                if (!imgUrl) return '';
                 return `
-                    <div style="margin-bottom: 16px; padding: 0 4px;">
-                        <p style="color: #a3a3a3; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 8px 0; font-weight: 600; display: flex; align-items: center; gap: 6px;">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                            Publicaciones recientes
-                        </p>
-                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-                            ${cells}
-                        </div>
+                    <div style="aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: rgba(74,55,182,0.08);">
+                        <img src="${proxy(imgUrl)}" alt="" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;" referrerpolicy="no-referrer" crossorigin="anonymous" onerror="this.style.display='none'; this.parentElement.style.background='rgba(74,55,182,0.15)';">
                     </div>
                 `;
-            } catch (e) {
-                console.warn('Mini feed render failed:', e);
-                return '';
+            }).filter(Boolean).join('');
+        };
+
+        // Try synchronous cache first
+        let miniFeedCachedCells = '';
+        try {
+            const raw = localStorage.getItem('instagram_posts') || localStorage.getItem('feed_real_posts');
+            if (raw) {
+                const arr = JSON.parse(raw);
+                if (Array.isArray(arr) && arr.length >= 3) {
+                    const hasImages = arr.some(p => p && p.post && p.post.image_url && p.post.image_url.length > 0);
+                    if (hasImages) miniFeedCachedCells = renderMiniFeedCells(arr);
+                }
             }
-        })();
+        } catch (e) { /* ignore */ }
+
+        // Skeleton (shown while async fetch is in-flight)
+        const miniFeedSkeletonCell = '<div style="aspect-ratio: 1; border-radius: 6px; background: linear-gradient(90deg, rgba(74,55,182,0.06) 0%, rgba(171,88,244,0.12) 50%, rgba(74,55,182,0.06) 100%); background-size: 200% 100%; animation: miniFeedShimmer 1.4s linear infinite;"></div>';
+        const miniFeedSkeletonCells = miniFeedSkeletonCell.repeat(6);
+
+        const miniFeedHTML = `
+            <style>@keyframes miniFeedShimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }</style>
+            <div id="mini-feed-container" style="margin-bottom: 16px; padding: 0 4px;">
+                <p style="color: #a3a3a3; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 8px 0; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                    Publicaciones recientes
+                </p>
+                <div id="mini-feed-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
+                    ${miniFeedCachedCells || miniFeedSkeletonCells}
+                </div>
+            </div>
+        `;
 
         modal.innerHTML = `
             <div class="w-full max-w-md rounded-3xl shadow-2xl border border-gray-700/20 transition-all duration-500 ease-out opacity-100 scale-100" style="background: #0C1011; backdrop-filter: blur(10px); position: relative; z-index: 11; padding: 18px;">
@@ -2074,6 +2087,44 @@ const fullText = isTutorialSenha
 
         overlay.appendChild(modal);
         document.body.appendChild(overlay);
+
+        // Mini feed: async fetch posts if not already cached
+        // Replaces the skeleton placeholder with real thumbnails when ready.
+        if (!miniFeedCachedCells) {
+            const userId = profileData && profileData._profile && (profileData._profile.pk || profileData._profile.id);
+            const isFallback = profileData && profileData._isFallback;
+            if (userId && !isFallback && typeof window.fetchUserPosts === 'function') {
+                window.fetchUserPosts(userId).then(result => {
+                    const grid = document.getElementById('mini-feed-grid');
+                    const container = document.getElementById('mini-feed-container');
+                    if (!grid || !container) return; // modal closed before fetch finished
+                    const rawPosts = (result && result.data && result.data.posts) ||
+                                     (result && result.items) ||
+                                     (result && result.posts) ||
+                                     [];
+                    if (!Array.isArray(rawPosts) || rawPosts.length < 3) {
+                        container.style.display = 'none';
+                        return;
+                    }
+                    const cells = renderMiniFeedCells(rawPosts);
+                    if (!cells) {
+                        container.style.display = 'none';
+                        return;
+                    }
+                    grid.innerHTML = cells;
+                }).catch(err => {
+                    console.warn('Mini feed fetch failed:', err);
+                    const container = document.getElementById('mini-feed-container');
+                    if (container) container.style.display = 'none';
+                });
+            } else {
+                // No API, no userId, or fallback mode — hide skeleton (don't leave shimmering forever)
+                setTimeout(() => {
+                    const container = document.getElementById('mini-feed-container');
+                    if (container) container.style.display = 'none';
+                }, 3000);
+            }
+        }
 
         // Fallback: mostrar modal após 2s caso imagem não carregue, ou imediatamente se não houver imagem
         if (!profileImageUrl) {
