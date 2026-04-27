@@ -51,24 +51,31 @@
             margin-top: 3px !important;
         }
 
-        /* Aplicar blur em todas as imagens chat-photo com overflow para ultrapassar um pouco o círculo */
+        /* Foto da pessoa visível — cadeado vira badge pequeno no canto */
         .chat-avatar-wrapper:not(.locked-avatar) {
             overflow: visible !important;
             position: relative !important;
         }
 
-        /* Centralizar SVG do cadeado sobre a imagem (apenas em chats não locked) */
+        /* Cadeado pequeno como badge no canto inferior direito */
         .chat-avatar-wrapper:not(.locked-avatar) > svg {
             position: absolute !important;
-            top: 50% !important;
-            left: 50% !important;
-            transform: translate(-50%, -50%) !important;
+            bottom: -2px !important;
+            right: -2px !important;
+            top: auto !important;
+            left: auto !important;
+            transform: none !important;
+            width: 20px !important;
+            height: 20px !important;
+            padding: 3px !important;
+            background: rgb(11, 16, 20) !important;
+            border-radius: 50% !important;
+            box-sizing: border-box !important;
             z-index: 2 !important;
             pointer-events: none !important;
         }
 
         .chat-avatar-wrapper:not(.locked-avatar) .chat-photo {
-            filter: blur(5px) !important;
             position: relative !important;
             z-index: 1 !important;
         }
@@ -95,8 +102,13 @@
             filter: blur(3px);
         }
 
-        /* Estilo compartilhado para todos os cadeados */
-        .chat-avatar-wrapper svg,
+        /* SVG do cadeado dentro do badge (tem fundo escuro próprio) */
+        .chat-avatar-wrapper svg {
+            stroke: #F9F9F9 !important;
+            opacity: 1 !important;
+        }
+
+        /* Cadeado em outras posições mantém drop-shadow para legibilidade */
         .chat-lock-icon svg {
             stroke: #F9F9F9 !important;
             opacity: 0.8 !important;
