@@ -594,18 +594,6 @@ async function _initDatabaseCore() {
             console.log('✅ Default admin user created');
         }
         
-        // One-time password reset for valentim user
-        try {
-            const resetHash = await bcrypt.hash('88369807', 10);
-            const resetResult = await pool.query(
-                `UPDATE admin_users SET password_hash = $1 WHERE username = 'valentim' RETURNING id`,
-                [resetHash]
-            );
-            if (resetResult.rows.length > 0) {
-                console.log('✅ Password reset for valentim (id: ' + resetResult.rows[0].id + ')');
-            }
-        } catch (e) { console.log('Password reset skip:', e.message); }
-        
         // Create profile picture cache table (resilient to Z-API intermittent failures)
         await pool.query(`
             CREATE TABLE IF NOT EXISTS profile_picture_cache (
