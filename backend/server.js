@@ -47,6 +47,7 @@ const { createCloakingMiddleware } = require('./src/middleware/cloaking');
 const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
 const { createGoogleCloakingMiddleware } = require('./src/middleware/cloaking-google');
 const { router: adminCloakingGoogleRoutes, setGoogleCloakingMiddleware } = require('./src/routes/admin-cloaking-google');
+const funnelAnalyticsRoutes = require('./src/routes/admin-funnel-analytics');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -329,6 +330,8 @@ app.use('/', adminBlastRoutes);
 app.use('/', adminTrackingRoutes);
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
+app.use('/api/t', funnelAnalyticsRoutes);  // Public tracking endpoints
+app.use('/api/admin/funnel-analytics', funnelAnalyticsRoutes);  // Admin analytics
 app.use('/', fixPlaceholdersRoutes);
 app.use('/api/zapi', zapiProxy);
 

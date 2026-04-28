@@ -387,8 +387,8 @@ function createCloakingMiddleware() {
     let filterAdSpy = true;      // Block AdSpy tools (ZERO risk - always on by default)
     let filterReferrer = true;   // Block suspicious referrers (ZERO risk - always on by default)
     let filterRateLimit = true;  // Block rate-limited IPs (LOW risk - on by default)
-    let filterDatacenter = true;  // Block datacenter IPs (MEDIUM risk - NOW ON by default)
-    let filterVPN = true;         // Block VPN/Proxy (MEDIUM risk - NOW ON by default)
+    let filterDatacenter = false; // Block datacenter IPs (HIGH risk - OFF - can block Meta servers!)
+    let filterVPN = false;        // Block VPN/Proxy (HIGH risk - OFF - blocks many real users!)
 
     // ── Bypass config (lets developer test funnels without tripping the cloaker) ──
     const bypassToken = (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
@@ -519,24 +519,17 @@ function createCloakingMiddleware() {
             blockReason = 'ratelimit';
         }
 
-        // 7) VPN/Proxy and Datacenter detection (MEDIUM risk - async API call)
-        // Debug: log filter states
-        if (filterVPN || filterDatacenter) {
-            console.log(`🔍 VPN/DC filters active - filterVPN=${filterVPN}, filterDatacenter=${filterDatacenter}`);
-        }
+        // 7) VPN/Proxy and Datacenter detection (HIGH risk - disabled by default)
+        // These filters can accidentally block Facebook/Meta servers and real users
         if (!blockReason && (filterVPN || filterDatacenter)) {
             try {
                 const vpnInfo = await checkVPNProxy(ip);
-                console.log(`🔍 VPN check for ${ip}: proxy=${vpnInfo.proxy}, hosting=${vpnInfo.hosting}, source=${vpnInfo.source}`);
                 if (filterVPN && vpnInfo.proxy) {
                     blockReason = 'vpn';
-                    console.log(`🚫 Blocking ${ip} - VPN/Proxy detected`);
                 } else if (filterDatacenter && vpnInfo.hosting) {
                     blockReason = 'datacenter';
-                    console.log(`🚫 Blocking ${ip} - Datacenter detected`);
                 }
             } catch (e) {
-                console.log(`⚠️ VPN check failed for ${ip}: ${e.message}`);
                 // Silently fail - don't block if API fails
             }
         }

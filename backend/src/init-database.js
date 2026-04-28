@@ -111,6 +111,25 @@ async function _initDatabaseCore() {
             );
         `);
         
+        // Add new columns for enhanced funnel tracking
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS event_type VARCHAR(50);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS funnel VARCHAR(50);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS step VARCHAR(100);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS session_id VARCHAR(100);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS page_url TEXT;`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS referrer TEXT;`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS utm_source VARCHAR(100);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS utm_medium VARCHAR(100);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS utm_campaign VARCHAR(255);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS utm_content VARCHAR(255);`);
+        await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS utm_term VARCHAR(255);`);
+        
+        // Create indexes for funnel analytics queries
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_created_at ON funnel_events(created_at);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_funnel ON funnel_events(funnel);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_event_type ON funnel_events(event_type);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_visitor_id ON funnel_events(visitor_id);`);
+        
         // Create postback_logs table for debugging
         await pool.query(`
             CREATE TABLE IF NOT EXISTS postback_logs (

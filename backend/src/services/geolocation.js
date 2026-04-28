@@ -76,21 +76,17 @@ async function checkVPNProxy(ip) {
     // Check cache first
     const cached = vpnCache.get(cleanIP);
     if (cached && Date.now() - cached.ts < VPN_CACHE_TTL) {
-        console.log(`🔍 VPN cache hit for ${cleanIP}: proxy=${cached.data.proxy}, hosting=${cached.data.hosting}`);
         return cached.data;
     }
     
     // Use ip-api.com (reliable and has proxy/hosting detection)
     try {
-        console.log(`🔍 Checking VPN/Proxy for IP: ${cleanIP}`);
         const result = await checkVPNProxyFree(cleanIP);
         result.source = 'ip-api';
-        console.log(`🔍 VPN check result for ${cleanIP}: proxy=${result.proxy}, hosting=${result.hosting}, isp=${result.isp}`);
         vpnCache.set(cleanIP, { data: result, ts: Date.now() });
         cleanupVpnCache();
         return result;
     } catch (e) {
-        console.log(`⚠️ VPN check error for ${cleanIP}: ${e.message}`);
         return { proxy: false, hosting: false, mobile: false, isp: null, org: null, source: 'error' };
     }
 }
