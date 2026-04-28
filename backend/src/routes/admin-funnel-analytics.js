@@ -99,12 +99,21 @@ router.post('/event', async (req, res) => {
         const userAgent = req.headers['user-agent'] || '';
         const vid = visitor_id || `anon_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
+        // Events that should not update currentStep (auxiliary tracking events)
+        const auxiliaryEvents = ['time_on_page', 'scroll_depth', 'heartbeat', 'exit_intent', 'page_view'];
+        
+        // Extract clean page name from URL
+        const cleanPage = page_url ? page_url.split('?')[0].split('/').filter(Boolean).pop() || 'index' : '-';
+
         // Update active users (real-time tracking)
+        const existingUser = activeUsers.get(vid);
         activeUsers.set(vid, {
             lastSeen: Date.now(),
+            firstSeen: existingUser?.firstSeen || Date.now(),
             funnel,
-            currentStep: event,
-            page: page_url,
+            // Only update currentStep if it's a real funnel event
+            currentStep: auxiliaryEvents.includes(event) ? (existingUser?.currentStep || event) : event,
+            page: cleanPage,
             ip: clientIP.replace(/\d+$/, 'xxx'), // Anonymize last octet
             ua: userAgent.substring(0, 100)
         });
