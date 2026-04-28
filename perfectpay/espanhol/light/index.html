@@ -502,7 +502,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 var btn = document.getElementById('loginBtn');
                 btn.classList.add('loading');
                 btn.textContent = 'Autenticando...';
-                setTimeout(function() { var dashUrl = 'quiz/index.html'; window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(dashUrl) : dashUrl; }, 800);
+                setTimeout(function() { var dashUrl = 'dashboard.html'; window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(dashUrl) : dashUrl; }, 800);
                 return;
             }
 
@@ -607,7 +607,7 @@ img,video,iframe{max-width:100%;height:auto;}
             btn.textContent = 'Autenticando...';
 
             setTimeout(function() {
-                var dashUrl = 'quiz/index.html';
+                var dashUrl = 'dashboard.html';
                 window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(dashUrl) : dashUrl;
             }, 1200);
         }

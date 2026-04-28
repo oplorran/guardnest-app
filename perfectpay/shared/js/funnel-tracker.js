@@ -74,8 +74,6 @@
         // Map pages to events (exact names expected by Drop-off)
         if (page === 'index' || page === '' || page === 'login') {
             sendEvent('page_view_cadastro');
-        } else if (path.includes('/quiz')) {
-            sendEvent('page_view_quiz');
         } else if (page === 'dashboard') {
             sendEvent('page_view_dashboard');
         } else if (page === 'phone') {
@@ -111,8 +109,6 @@
         trackEmailCaptured: () => sendEvent('email_captured'),
         trackGenderSelected: (gender) => sendEvent('gender_selected', { gender }),
         trackPhoneSubmitted: (phone) => sendEvent('phone_submitted', { phone_prefix: phone?.substring(0, 4) }),
-        trackQuizStarted: () => sendEvent('quiz_started'),
-        trackQuizCompleted: (score) => sendEvent('quiz_completed', { score }),
         trackCheckoutClicked: (plan) => sendEvent('checkout_clicked', { plan }),
         trackThankYou: () => sendEvent('thankyou_view'),
         

@@ -3677,7 +3677,7 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
         }
 
         // 3) Sequencia canonica (label, key, count) - ORDEM REAL do funil WhatsApp Spy:
-        //    Landing -> Email -> Quiz -> Dashboard -> Gender -> Phone -> Conversas -> CTA -> Checkout -> Compra
+        //    Landing -> Email -> Dashboard -> Gender -> Phone -> Conversas -> CTA -> Checkout -> Compra
         const top = Math.max(
             counts['page_view_cadastro'] || 0,
             counts['page_view_landing'] || 0
@@ -3686,17 +3686,14 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             { key: 'top',                  label: '1. Entrada no funil',              count: top },
             { key: 'page_view_cadastro',   label: '2. Pagina de cadastro',            count: counts['page_view_cadastro'] || 0 },
             { key: 'email_captured',       label: '3. Email capturado',               count: counts['email_captured'] || 0 },
-            { key: 'page_view_quiz',       label: '4. Abriu quiz',                    count: counts['page_view_quiz'] || 0 },
-            { key: 'quiz_started',         label: '5. Iniciou quiz',                  count: counts['quiz_started'] || 0 },
-            { key: 'quiz_completed',       label: '6. Completou quiz',                count: counts['quiz_completed'] || 0 },
-            { key: 'page_view_dashboard',  label: '7. Dashboard',                     count: counts['page_view_dashboard'] || 0 },
-            { key: 'gender_selected',      label: '8. Selecionou genero',             count: counts['gender_selected'] || 0 },
-            { key: 'page_view_phone',      label: '9. Pagina do telefone',            count: counts['page_view_phone'] || 0 },
-            { key: 'phone_submitted',      label: '10. Enviou telefone',              count: counts['phone_submitted'] || 0 },
-            { key: 'page_view_conversas',  label: '11. Viu conversas',                count: counts['page_view_conversas'] || 0 },
-            { key: 'page_view_cta',        label: '12. Chegou na CTA',                count: counts['page_view_cta'] || 0 },
-            { key: 'checkout_clicked',     label: '13. Clicou checkout',              count: counts['checkout_clicked'] || 0 },
-            { key: 'sales_approved',       label: '14. Compra aprovada',              count: approvedSales }
+            { key: 'page_view_dashboard',  label: '4. Dashboard',                     count: counts['page_view_dashboard'] || 0 },
+            { key: 'gender_selected',      label: '5. Selecionou genero',             count: counts['gender_selected'] || 0 },
+            { key: 'page_view_phone',      label: '6. Pagina do telefone',            count: counts['page_view_phone'] || 0 },
+            { key: 'phone_submitted',      label: '7. Enviou telefone',               count: counts['phone_submitted'] || 0 },
+            { key: 'page_view_conversas',  label: '8. Viu conversas',                 count: counts['page_view_conversas'] || 0 },
+            { key: 'page_view_cta',        label: '9. Chegou na CTA',                 count: counts['page_view_cta'] || 0 },
+            { key: 'checkout_clicked',     label: '10. Clicou checkout',              count: counts['checkout_clicked'] || 0 },
+            { key: 'sales_approved',       label: '11. Compra aprovada',              count: approvedSales }
         ];
 
         // 4) Calcula % do step anterior (conv) e % do topo (retencao acumulada) e drop
