@@ -625,7 +625,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="user-avatar" id="userAvatar">P</div>
                 <div class="header-info">
                     <span class="header-greeting">Bienvenido</span>
-                    <span class="header-name" id="headerName">User</span>
+                    <span class="header-name" id="headerName">Usuario</span>
                 </div>
             </div>
             <div class="header-right">
@@ -716,10 +716,10 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="feature-card-name">Micrófono</div>
             </div>
 
-            <div class="feature-card locked fade-card" style="animation-delay:0.9s" onclick="showLocked('GPS Tracker', '📍')">
+            <div class="feature-card locked fade-card" style="animation-delay:0.9s" onclick="showLocked('Rastreador GPS', '📍')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="../imagens/icon-gps.png" alt="GPS" loading="lazy" decoding="async"></div>
-                <div class="feature-card-name">GPS Tracker</div>
+                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="../imagens/icon-gps.png" alt="Rastreador GPS" loading="lazy" decoding="async"></div>
+                <div class="feature-card-name">Rastreador GPS</div>
             </div>
         </div>
 
@@ -728,7 +728,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <div class="bottom-nav">
             <a class="nav-item active" href="#">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-                <span>Dashboard</span>
+                <span>Inicio</span>
             </a>
             <a class="nav-item" href="#">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -781,7 +781,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
         document.getElementById('batteryPct').textContent = Math.floor(Math.random() * 30) + 70;
 
-        var userName = localStorage.getItem('userName') || 'User';
+        var userName = localStorage.getItem('userName') || 'Usuario';
         var firstName = userName.split(' ')[0];
         document.getElementById('headerName').textContent = firstName;
 

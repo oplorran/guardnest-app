@@ -2326,7 +2326,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
             // Suspicious - hidden contacts
             { name: 'No Contestar', avatar: '../imagens/spy-female-5.jpg', message: '¿Por qué no me respon***?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
-            { name: 'Ale** (Gym)', avatar: '../imagens/spy-male-1.jpg', message: '🎤 Audio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious', 'hidden'] },
+            { name: 'Ale** (Gimnasio)', avatar: '../imagens/spy-male-1.jpg', message: '🎤 Audio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious', 'hidden'] },
 
             // Normal
             { name: 'Jes**', avatar: '../imagens/spy-female-4.jpg', message: 'No vas a cre***...', time: '13:20', blur: 'full', unread: 5, tags: [] },
@@ -2353,7 +2353,7 @@ img,video,iframe{max-width:100%;height:auto;}
             { name: 'Amigos', avatar: null, message: '~ Sarah: ¡Este sába*** en mi ca***!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
 
             // Suspicious - nicknames
-            { name: 'Babe', avatar: '../imagens/spy-female-2.jpg', message: '¿Mismo lug** que la última v***?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
+            { name: 'Cariño', avatar: '../imagens/spy-female-2.jpg', message: '¿Mismo lug** que la última v***?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
 
             // Normal
             { name: 'Clínica', avatar: '../imagens/spy-female-4.jpg', message: 'Cita confir*** para...', time: 'Ayer', blur: 'full', tags: [] },
@@ -2384,7 +2384,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 const avatarPath = conv.avatar || '';
 
                 if (conv.deleted || conv.tags?.includes('suspicious') || conv.tags?.includes('evidence')) {
-                    if (conv.name && !conv.name.startsWith('+') && conv.name.length > 2 && !['Contacto Bloqueado','Contacto Eliminado','No Contestar','Número Privado','Desconocido','Nuevo Contacto','Reserva de Hotel','Uber Trip','(Bloqueado)','(Eliminado)','Babe','Ex - No Contest***'].includes(conv.name) && !conv.name.startsWith('fakePhone') && !/^[A-Z]$/.test(conv.name) && !conv.isGroup && !/^[\u2764\uFE0F\u{1F525}\u{1F48B}]$/u.test(conv.name)) {
+                    if (conv.name && !conv.name.startsWith('+') && conv.name.length > 2 && !['Contacto Bloqueado','Contacto Eliminado','No Contestar','Número Privado','Desconocido','Nuevo Contacto','Reserva de Hotel','Uber Trip','(Bloqueado)','(Eliminado)','Cariño','Ex - No Contest***'].includes(conv.name) && !conv.name.startsWith('fakePhone') && !/^[A-Z]$/.test(conv.name) && !conv.isGroup && !/^[\u2764\uFE0F\u{1F525}\u{1F48B}]$/u.test(conv.name)) {
                         var names = suspiciousGender === 'female' ? femaleNames : maleNames;
                         newConv.name = names[nameIndex % names.length];
                         nameIndex++;
@@ -2845,14 +2845,14 @@ img,video,iframe{max-width:100%;height:auto;}
                     </div>
                     <div class="conversation-content">
                         <div class="conversation-header">
-                            <span class="conversation-name blurred">🔴 NEW: Sec*****</span>
-                            <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">now</span>
+                            <span class="conversation-name blurred">🔴 NUEVO: Sec*****</span>
+                            <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">ahora</span>
                         </div>
                         <div class="conversation-preview">
                             <span class="conversation-text" style="color:#e91e63;font-style:italic;">escribiendo...</span>
                         </div>
                         <div class="conversation-tags">
-                            <span class="tag evidence">🔴 NEW ACTIVITY</span>
+                            <span class="tag evidence">🔴 NUEVA ACTIVIDAD</span>
                             <span class="tag deleted">RECUPERADO</span>
                         </div>
                     </div>
