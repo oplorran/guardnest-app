@@ -112,13 +112,14 @@ router.post('/event', async (req, res) => {
         // Insert event into database
         await pool.query(`
             INSERT INTO funnel_events (
-                event_type, funnel, step, visitor_id, session_id,
+                event, event_type, funnel, step, visitor_id, session_id,
                 page_url, referrer, ip_address, user_agent,
                 utm_source, utm_medium, utm_campaign, utm_content, utm_term,
                 metadata, created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW())
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW())
         `, [
-            event,
+            event,  // event column (NOT NULL)
+            event,  // event_type column
             funnel,
             step || null,
             vid,
