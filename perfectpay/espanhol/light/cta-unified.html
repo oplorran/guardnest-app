@@ -3811,6 +3811,8 @@ body.theme-light .ca-microcopy { color: #b45309; }
             ];
 
             if (lang === 'es') {
+                convsFemale[2].name = 'Contacto Bloqueado'; convsFemale[4].name = 'Contacto Eliminado';
+                convsMale[2].name = 'Contacto Bloqueado'; convsMale[4].name = 'Contacto Eliminado';
                 convsFemale[0].msg = 'Borra esto después de le***...'; convsFemale[1].msg = 'Todavía pien** en nosotr**...';
                 convsFemale[2].msg = 'Te extrañ** much**...'; convsFemale[4].msg = 'Nadie tiene que sab***...';
                 convsMale[0].msg = 'Borra esto después de le***...'; convsMale[1].msg = 'Todavía pien** en nosotr**...';
@@ -3881,7 +3883,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 return '<div class="dating-profile-card">' +
                     '<div class="dp-icon ' + d.cls + '">' + d.icon + '</div>' +
                     '<div class="dp-info">' +
-                        '<div class="dp-name">' + d.name + ' <span class="dp-badge ' + (d.found ? 'dp-found' : 'dp-not-found') + '">' + (d.found ? 'SCANNED' : 'NOT FOUND') + '</span></div>' +
+                        '<div class="dp-name">' + d.name + ' <span class="dp-badge ' + (d.found ? 'dp-found' : 'dp-not-found') + '">' + (d.found ? 'ESCANEADO' : 'NO ENCONTRADO') + '</span></div>' +
                         '<div class="dp-detail blurred">' + d.lines[0] + '</div>' +
                         '<div class="dp-detail blurred">' + d.lines[1] + '</div>' +
                     '</div>' +
@@ -3926,7 +3928,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var needsFetch = !savedCity || savedCity === 'null' || savedCity === 'undefined' || savedCity === 'Unknown' || savedCity === 'Desconocida' || savedCity === 'Inconnue' || savedCity === 'Desconhecida' || savedCity === 'Desconhecido' || savedCity.trim() === '';
             if (!needsFetch || !locEl || !locText) return;
             var apiBase = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
-            fetch(apiBase + '/api/geo?lang=en').then(function(r){ return r.ok ? r.json() : null; }).then(function(d) {
+            fetch(apiBase + '/api/geo?lang=es').then(function(r){ return r.ok ? r.json() : null; }).then(function(d) {
                 if (d && d.success && d.city) {
                     var label = d.city + (d.state ? ', ' + d.state : '');
                     locText.textContent = label;
