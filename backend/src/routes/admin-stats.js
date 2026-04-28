@@ -3676,31 +3676,27 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             approvedSales = 0;
         }
 
-        // 3) Sequencia canonica (label, key, count) - reflete o fluxo REAL do funil:
-        //    cadastro -> dashboard -> phone -> quiz -> brute force -> conversas -> chat -> cta -> checkout -> compra
-        // top = entrada no funil. Hoje a entrada e o cadastro (index/login).
-        // Mantem fallback pra landing/phone caso algum trafego antigo ainda passe por la.
+        // 3) Sequencia canonica (label, key, count) - ORDEM REAL do funil WhatsApp Spy:
+        //    Landing -> Email -> Quiz -> Dashboard -> Gender -> Phone -> Conversas -> CTA -> Checkout -> Compra
         const top = Math.max(
             counts['page_view_cadastro'] || 0,
-            counts['page_view_landing'] || 0,
-            counts['page_view_phone'] || 0
+            counts['page_view_landing'] || 0
         );
         const steps = [
-            { key: 'top',                  label: '1. Entrada no funil',                    count: top },
-            { key: 'page_view_cadastro',   label: '2. Visitou pagina de cadastro',          count: counts['page_view_cadastro'] || 0 },
-            { key: 'email_captured',       label: '3. Cadastrou conta (email capturado)',   count: counts['email_captured'] || 0 },
-            { key: 'page_view_dashboard',  label: '4. Abriu o dashboard',                   count: counts['page_view_dashboard'] || 0 },
-            { key: 'gender_selected',      label: '5. Escolheu genero alvo (modal)',        count: counts['gender_selected'] || 0 },
-            { key: 'page_view_phone',      label: '6. Abriu pagina do telefone',            count: counts['page_view_phone'] || 0 },
-            { key: 'phone_submitted',      label: '7. Submeteu numero alvo',                count: counts['phone_submitted'] || 0 },
-            { key: 'page_view_quiz',       label: '8. Abriu o quiz',                        count: counts['page_view_quiz'] || 0 },
-            { key: 'quiz_started',         label: '9. Comecou o quiz',                      count: counts['quiz_started'] || 0 },
-            { key: 'quiz_completed',       label: '10. Completou o quiz',                   count: counts['quiz_completed'] || 0 },
-            { key: 'page_view_conversas',  label: '11. Viu as conversas (preview)',         count: counts['page_view_conversas'] || 0 },
-            { key: 'page_view_chat',       label: '12. Abriu uma conversa (chat)',          count: counts['page_view_chat'] || 0 },
-            { key: 'page_view_cta',        label: '13. Chegou na CTA (oferta)',             count: counts['page_view_cta'] || 0 },
-            { key: 'checkout_clicked',     label: '14. Clicou no checkout',                 count: counts['checkout_clicked'] || 0 },
-            { key: 'sales_approved',       label: '15. Compra aprovada',                    count: approvedSales }
+            { key: 'top',                  label: '1. Entrada no funil',              count: top },
+            { key: 'page_view_cadastro',   label: '2. Pagina de cadastro',            count: counts['page_view_cadastro'] || 0 },
+            { key: 'email_captured',       label: '3. Email capturado',               count: counts['email_captured'] || 0 },
+            { key: 'page_view_quiz',       label: '4. Abriu quiz',                    count: counts['page_view_quiz'] || 0 },
+            { key: 'quiz_started',         label: '5. Iniciou quiz',                  count: counts['quiz_started'] || 0 },
+            { key: 'quiz_completed',       label: '6. Completou quiz',                count: counts['quiz_completed'] || 0 },
+            { key: 'page_view_dashboard',  label: '7. Dashboard',                     count: counts['page_view_dashboard'] || 0 },
+            { key: 'gender_selected',      label: '8. Selecionou genero',             count: counts['gender_selected'] || 0 },
+            { key: 'page_view_phone',      label: '9. Pagina do telefone',            count: counts['page_view_phone'] || 0 },
+            { key: 'phone_submitted',      label: '10. Enviou telefone',              count: counts['phone_submitted'] || 0 },
+            { key: 'page_view_conversas',  label: '11. Viu conversas',                count: counts['page_view_conversas'] || 0 },
+            { key: 'page_view_cta',        label: '12. Chegou na CTA',                count: counts['page_view_cta'] || 0 },
+            { key: 'checkout_clicked',     label: '13. Clicou checkout',              count: counts['checkout_clicked'] || 0 },
+            { key: 'sales_approved',       label: '14. Compra aprovada',              count: approvedSales }
         ];
 
         // 4) Calcula % do step anterior (conv) e % do topo (retencao acumulada) e drop

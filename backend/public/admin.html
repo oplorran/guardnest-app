@@ -1949,27 +1949,15 @@
                         <p style="color: var(--text-muted); margin: 0;">Visualize a jornada dos visitantes em tempo real</p>
                     </div>
                     
-                    <!-- Real-time Users Section -->
-                    <div class="funnel-card" style="margin-bottom: 24px; border-left: 4px solid #10b981;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                            <div>
-                                <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
-                                    <span style="display: inline-block; width: 10px; height: 10px; background: #10b981; border-radius: 50%; animation: pulse 2s infinite;"></span>
-                                    Usuários Online Agora
-                                </h3>
-                                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Atualizado a cada 10 segundos</div>
+                    <!-- Real-time Users Section (simplified) -->
+                    <div class="funnel-card" style="margin-bottom: 24px; border-left: 4px solid #10b981; padding: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <span style="display: inline-block; width: 10px; height: 10px; background: #10b981; border-radius: 50%; animation: pulse 2s infinite;"></span>
+                                <span style="font-weight: 600;">Online Agora:</span>
+                                <span id="realtimeTotal" style="font-size: 24px; font-weight: 700; color: #10b981;">0</span>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 16px;">
-                                <div style="text-align: center;">
-                                    <div id="realtimeTotal" style="font-size: 32px; font-weight: 700; color: #10b981;">0</div>
-                                    <div style="font-size: 11px; color: var(--text-muted);">Total Online</div>
-                                </div>
-                                <button onclick="loadRealtimeUsers()" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">🔄</button>
-                            </div>
-                        </div>
-                        <div id="realtimeByFunnel" style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;"></div>
-                        <div id="realtimeUsers" style="max-height: 200px; overflow-y: auto; font-size: 12px;">
-                            <div class="loading"><div class="spinner"></div>Carregando...</div>
+                            <div id="realtimeByFunnel" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
                         </div>
                     </div>
                     
@@ -9140,79 +9128,17 @@ Estou aqui para esclarecer tudo! 😊`
                 const totalEl = document.getElementById('realtimeTotal');
                 if (totalEl) totalEl.textContent = data.total_active || 0;
                 
-                // Update by funnel badges
+                // Update by funnel badges (simplified)
                 const byFunnelEl = document.getElementById('realtimeByFunnel');
                 if (byFunnelEl && data.by_funnel) {
-                    const funnelColors = {
-                        'whatsapp-en': '#25D366',
-                        'whatsapp-es': '#25D366',
-                        'whatsapp-en-light': '#128C7E',
-                        'whatsapp-es-light': '#128C7E',
-                        'insta-es': '#E1306C',
-                        'insta-en': '#E1306C',
-                        'unknown': '#6b7280'
-                    };
                     let html = '';
                     for (const [funnel, users] of Object.entries(data.by_funnel)) {
-                        const color = funnelColors[funnel] || '#6b7280';
-                        html += `<div style="background: ${color}22; color: ${color}; padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 12px;">
-                            ${funnel}: ${users.length}
+                        const label = funnel.replace('whatsapp-', '').replace('-light', ' Light').toUpperCase();
+                        html += `<div style="background: #25D36622; color: #25D366; padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 11px;">
+                            ${label}: ${users.length}
                         </div>`;
                     }
-                    byFunnelEl.innerHTML = html || '<div style="color: var(--text-muted); font-size: 12px;">Nenhum usuário online</div>';
-                }
-                
-                // Update users list
-                const usersEl = document.getElementById('realtimeUsers');
-                if (usersEl && data.users) {
-                    if (data.users.length === 0) {
-                        usersEl.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 20px;">Nenhum usuário online no momento</div>';
-                    } else {
-                        // Step name mapping
-                        const stepNames = {
-                            'landing_view': 'Landing',
-                            'email_submit': 'Email OK',
-                            'quiz_start': 'Quiz',
-                            'quiz_complete': 'Quiz OK',
-                            'dashboard_view': 'Dashboard',
-                            'gender_select': 'Gênero',
-                            'phone_view': 'Phone',
-                            'phone_submit': 'Phone OK',
-                            'hacking_start': 'Hacking',
-                            'hacking_complete': 'Hacking OK',
-                            'conversas_view': 'Conversas',
-                            'conversas_unlock_click': 'Unlock',
-                            'cta_view': 'CTA',
-                            'checkout_click': 'Checkout'
-                        };
-                        // Clean page from URL
-                        function cleanPageName(page) {
-                            if (!page) return '-';
-                            try {
-                                const url = page.includes('://') ? new URL(page) : { pathname: page };
-                                const path = url.pathname || page;
-                                const parts = path.split('/').filter(Boolean);
-                                let name = parts.pop() || 'index';
-                                name = name.replace('.html', '');
-                                return name || 'index';
-                            } catch(e) {
-                                return page.split('/').pop()?.split('?')[0]?.replace('.html', '') || '-';
-                            }
-                        }
-                        let html = '<div style="display: flex; flex-wrap: wrap; gap: 8px;">';
-                        for (const user of data.users.slice(0, 15)) {
-                            const step = stepNames[user.current_step] || user.current_step || '-';
-                            const page = cleanPageName(user.page);
-                            const funnelShort = (user.funnel || '').replace('whatsapp-', '').replace('-light', 'L');
-                            html += `<div style="background: #1a1a2e; border: 1px solid #333; border-radius: 8px; padding: 8px 12px; min-width: 140px;">
-                                <div style="font-size: 10px; color: #888; margin-bottom: 4px;">${funnelShort}</div>
-                                <div style="font-size: 13px; font-weight: 600; color: #10b981;">${step}</div>
-                                <div style="font-size: 10px; color: #666; margin-top: 2px;">${page} • ${user.last_activity}s</div>
-                            </div>`;
-                        }
-                        html += '</div>';
-                        usersEl.innerHTML = html;
-                    }
+                    byFunnelEl.innerHTML = html;
                 }
             } catch (error) {
                 console.error('Error loading realtime users:', error);
