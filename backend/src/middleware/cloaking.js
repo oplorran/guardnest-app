@@ -340,7 +340,8 @@ const SKIP_PREFIXES = ['/api/', '/admin', '/t/', '/insta-stalker/shared/'];
 // Recovery URLs are not exposed to ad reviewers (they only live in emails),
 // so whitelisting them here does not weaken cloaking for paid traffic.
 const SKIP_SUFFIX_PATTERNS = [
-    /\/recovery(\/|$)/i
+    /\/recovery(\/|$)/i,
+    /\/frances\/upsell(\/|$)/i  // French upsells excluded so manager can review pages
 ];
 
 // ── Asset extensions that should NOT be counted in cloaking stats ──
