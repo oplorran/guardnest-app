@@ -414,7 +414,7 @@
                     <circle cx="12" cy="7" r="4"/>
                 </svg>
                 <input type="text" class="login-input" id="loginName" placeholder="Nombre completo" autocomplete="name">
-                <div class="input-error" id="nameError">Please enter your name</div>
+                <div class="input-error" id="nameError">Por favor ingresa tu nombre</div>
             </div>
 
             <div class="input-group">
@@ -423,7 +423,7 @@
                     <polyline points="22,6 12,13 2,6"/>
                 </svg>
                 <input type="email" class="login-input" id="loginEmail" placeholder="Correo electrónico" autocomplete="email">
-                <div class="input-error" id="emailError">Please enter a valid email</div>
+                <div class="input-error" id="emailError">Por favor ingresa un correo válido</div>
             </div>
 
             <div class="input-group has-toggle">
@@ -435,7 +435,7 @@
                 <button type="button" class="toggle-password" onclick="togglePwd('loginPassword', this)" aria-label="Mostrar contraseña">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
-                <div class="input-error" id="passwordError">Password must be at least 6 characters</div>
+                <div class="input-error" id="passwordError">La contraseña debe tener al menos 6 caracteres</div>
             </div>
 
             <div class="input-group has-toggle">
@@ -447,7 +447,7 @@
                 <button type="button" class="toggle-password" onclick="togglePwd('loginConfirmPassword', this)" aria-label="Mostrar contraseña">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
-                <div class="input-error" id="confirmError">Passwords do not match</div>
+                <div class="input-error" id="confirmError">Las contraseñas no coinciden</div>
             </div>
 
             <button class="login-btn" id="loginBtn" onclick="handleLogin()">
@@ -470,7 +470,7 @@
                     <line x1="2" y1="12" x2="22" y2="12"/>
                     <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                 </svg>
-                <span>2.4M+ Users Worldwide</span>
+                <span>2.4M+ Usuarios en Todo el Mundo</span>
             </div>
         </div>
     </div>
@@ -505,7 +505,7 @@
             if (window._isReturningUser) {
                 var btn = document.getElementById('loginBtn');
                 btn.classList.add('loading');
-                btn.textContent = 'Authenticating...';
+                btn.textContent = 'Autenticando...';
                 setTimeout(function() { window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('dashboard.html') : 'dashboard.html'; }, 800);
                 return;
             }
@@ -577,7 +577,7 @@
                 city: localStorage.getItem('userCity') || '',
                 state: localStorage.getItem('userState') || '',
                 pageUrl: window.location.href,
-                funnelLanguage: 'en',
+                funnelLanguage: 'es',
                 funnelSource: 'login',
                 timestamp: new Date().toISOString(),
                 userAgent: navigator.userAgent,
@@ -620,7 +620,7 @@
 
             var btn = document.getElementById('loginBtn');
             btn.classList.add('loading');
-            btn.textContent = 'Authenticating...';
+            btn.textContent = 'Autenticando...';
 
             setTimeout(function() {
                 window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs('dashboard.html') : 'dashboard.html';
