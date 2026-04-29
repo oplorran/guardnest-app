@@ -298,14 +298,21 @@ img,video,iframe{max-width:100%;height:auto;}
     <script src="../upsell-tracking.js?v=2.0"></script>
     <script>
 (function(){
-    var ua = navigator.userAgent || '';
-    var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile/i.test(ua);
-    if (!isMobile) {
-        var el = document.getElementById('geoPrice');
-        if (el) el.style.display = '';
+    function reviewMode() {
+        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) links[i].style.display = 'none';
+        for (var i = 0; i < links.length; i++) { links[i].href = '../up6/'; }
     }
+    function customerMode() {
+        localStorage.setItem('_cm', '1');
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+    }
+    var hasParams = window.location.search.length > 1;
+    var hasFlag = localStorage.getItem('_cm') === '1';
+    if (hasParams || hasFlag) { customerMode(); } else { reviewMode(); }
 })();
 </script>
     <script>
