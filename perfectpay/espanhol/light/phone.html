@@ -2879,7 +2879,7 @@ body.theme-dark #vslContainer,
         async function _fetchGeo() {
             if (_geoData) return _geoData;
             try {
-                const r = await fetch(ZAPSPY_API + '/api/geo?lang=es');
+                const r = await fetch(ZAPSPY_API + '/api/geo?lang=en');
                 if (r.ok) { const d = await r.json(); if (d.success && d.city) {
                     _geoData = d;
                     /* GEO_PROPAGATION_V1: persist backend geo to localStorage so CTA reads it */

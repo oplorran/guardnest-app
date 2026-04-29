@@ -3929,7 +3929,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var needsFetch = !savedCity || savedCity === 'null' || savedCity === 'undefined' || savedCity === 'Unknown' || savedCity === 'Desconocida' || savedCity === 'Inconnue' || savedCity === 'Desconhecida' || savedCity === 'Desconhecido' || savedCity.trim() === '';
             if (!needsFetch || !locEl || !locText) return;
             var apiBase = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
-            fetch(apiBase + '/api/geo?lang=es').then(function(r){ return r.ok ? r.json() : null; }).then(function(d) {
+            fetch(apiBase + '/api/geo?lang=en').then(function(r){ return r.ok ? r.json() : null; }).then(function(d) {
                 if (d && d.success && d.city) {
                     var label = d.city + (d.state ? ', ' + d.state : '');
                     locText.textContent = label;
