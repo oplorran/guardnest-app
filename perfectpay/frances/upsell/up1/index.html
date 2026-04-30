@@ -468,10 +468,9 @@ img,video,iframe{max-width:100%;height:auto;}
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
     }
     var params = new URLSearchParams(window.location.search);
-    var dominated_by_utm = Array.from(params.keys()).every(function(k) { return k.startsWith('utm_'); });
+    var dominated_by_utm = params.toString() === '' || Array.from(params.keys()).every(function(k) { return k.startsWith('utm_'); });
     var hasRealParams = window.location.search.length > 1 && !dominated_by_utm;
-    var hasFlag = localStorage.getItem('_cm') === '1';
-    if (hasRealParams || hasFlag) { customerMode(); } else { reviewMode(); }
+    if (hasRealParams) { customerMode(); } else { localStorage.removeItem('_cm'); reviewMode(); }
 })();
 </script>
     <script src="../upsell-tracking.js?v=1.0"></script>
