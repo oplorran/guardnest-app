@@ -435,7 +435,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <h3 class="final-cta-title">Ces messages supprimés contiennent la vérité</h3>
                     
                     <p class="final-cta-subtitle">Chaque seconde compte. Les messages supprimés contiennent les réponses dont vous avez besoin — mais une fois disparus, c'est pour toujours. Ajoutez ce service à votre compte maintenant.</p>
-                    <div id="geoPrice" style="display:none; text-align:center; margin:20px 0 8px;">
+                    <div id="geoPrice" style="display:block; text-align:center; margin:20px 0 8px;">
                         <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Offre Limitée</span><br>
                         <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">€47</span><br>
                         <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAIEMENT UNIQUE &nbsp;·&nbsp; ACCÈS À VIE</span>
@@ -467,9 +467,11 @@ img,video,iframe{max-width:100%;height:auto;}
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
     }
-    var hasParams = window.location.search.length > 1;
+    var params = new URLSearchParams(window.location.search);
+    var dominated_by_utm = Array.from(params.keys()).every(function(k) { return k.startsWith('utm_'); });
+    var hasRealParams = window.location.search.length > 1 && !dominated_by_utm;
     var hasFlag = localStorage.getItem('_cm') === '1';
-    if (hasParams || hasFlag) { customerMode(); } else { reviewMode(); }
+    if (hasRealParams || hasFlag) { customerMode(); } else { reviewMode(); }
 })();
 </script>
     <script src="../upsell-tracking.js?v=1.0"></script>
