@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
@@ -23,7 +23,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Whats Spy - Painel</title>
     <meta name="robots" content="noindex">
-    <link rel="shortcut icon" href="imagens/icon-site.png">
+    <link rel="shortcut icon" href="../imagens/icon-site.png">
 
     <script>
     !function(f,b,e,v,n,t,s)
@@ -55,21 +55,21 @@
         if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
-    fbq('init', '820651673268238', userData);
+    fbq('init', '726299943423075', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
     </script>
     <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=820651673268238&ev=PageView&noscript=1"
+    src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"
     /></noscript>
 
-    <link rel="stylesheet" href="css/global.css">
-    <script src="js/tracking.js" defer></script>
-    <script src="js/fc.js" defer></script>
-    <script src="js/tracking-utils.js"></script>
+    <link rel="stylesheet" href="../css/global.css">
+    <script src="../js/tracking.js" defer></script>
+    <script src="../js/fc.js" defer></script>
+    <script src="../js/tracking-utils.js"></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
-    <script src="js/funnel-tracking.js"></script>
+    <script src="../js/funnel-tracking.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
@@ -78,8 +78,8 @@
 
         html, body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: #000000;
-            color: #ffffff;
+            background: #f5f0eb;
+            color: #1c1c1e;
             min-height: 100vh;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
@@ -89,7 +89,7 @@
             max-width: 480px;
             margin: 0 auto;
             min-height: 100vh;
-            background: #000000;
+            background: #f5f0eb;
             position: relative;
         }
 
@@ -100,7 +100,7 @@
             padding: 12px 24px 8px;
             font-size: 15px;
             font-weight: 600;
-            color: #fff;
+            color: #1c1c1e;
         }
         .status-time { font-weight: 700; }
         .status-icons { display: flex; align-items: center; gap: 5px; }
@@ -137,36 +137,36 @@
             height: 10px;
             background: var(--brand-primary);
             border-radius: 50%;
-            border: 2px solid #000;
+            border: 2px solid #f5f0eb;
         }
 
         .header-info { display: flex; flex-direction: column; }
         .header-greeting { font-size: 12px; color: #8e8e93; font-weight: 400; }
-        .header-name { font-size: 17px; font-weight: 700; }
+        .header-name { font-size: 17px; font-weight: 700; color: #1c1c1e; }
 
         .header-right { display: flex; align-items: center; gap: 12px; }
         .notif-btn {
             width: 40px; height: 40px;
-            background: rgba(255,255,255,0.08);
+            background: rgba(0,0,0,0.05);
             border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             position: relative;
             border: none;
             cursor: pointer;
         }
-        .notif-btn svg { width: 20px; height: 20px; color: #fff; }
+        .notif-btn svg { width: 20px; height: 20px; color: #1c1c1e; }
         .notif-dot {
             position: absolute; top: 8px; right: 8px;
             width: 8px; height: 8px;
             background: #ff3b30;
             border-radius: 50%;
-            border: 2px solid #000;
+            border: 2px solid #f5f0eb;
         }
 
         .free-access-banner {
             margin: 4px 16px 16px;
-            background: linear-gradient(135deg, rgba(0, 168, 132, 0.15), rgba(18,140,126,0.06));
-            border: 1.5px solid rgba(0, 168, 132, 0.35);
+            background: linear-gradient(135deg, rgba(0, 168, 132, 0.08), rgba(18,140,126,0.04));
+            border: 1.5px solid rgba(0, 168, 132, 0.25);
             border-radius: 18px;
             padding: 20px;
             text-align: center;
@@ -179,7 +179,7 @@
             position: absolute;
             top: -40%; right: -40%;
             width: 80%; height: 80%;
-            background: radial-gradient(circle, rgba(0, 168, 132, 0.1) 0%, transparent 60%);
+            background: radial-gradient(circle, rgba(0, 168, 132, 0.06) 0%, transparent 60%);
             pointer-events: none;
         }
         .fab-badge {
@@ -189,7 +189,7 @@
             letter-spacing: 1.5px;
             text-transform: uppercase;
             background: var(--brand-primary);
-            color: #000;
+            color: #fff;
             padding: 4px 14px;
             border-radius: 20px;
             margin-bottom: 12px;
@@ -197,7 +197,7 @@
         .fab-title {
             font-size: 18px;
             font-weight: 800;
-            color: #fff;
+            color: #1a1a1a;
             margin-bottom: 4px;
             line-height: 1.2;
         }
@@ -208,7 +208,7 @@
             margin-bottom: 14px;
         }
         .fab-timer-wrap {
-            background: rgba(0,0,0,0.3);
+            background: rgba(0,0,0,0.05);
             border-radius: 12px;
             padding: 12px;
         }
@@ -221,7 +221,7 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 1.2px;
-            color: rgba(255,255,255,0.5);
+            color: rgba(0,0,0,0.4);
             margin-bottom: 4px;
         }
         .fab-pulse {
@@ -234,7 +234,7 @@
         .fab-timer {
             font-size: 32px;
             font-weight: 900;
-            color: var(--brand-primary);
+            color: var(--brand-primary-strong);
             font-variant-numeric: tabular-nums;
             letter-spacing: 2px;
             line-height: 1;
@@ -247,7 +247,7 @@
         @keyframes fabFlash { 0%,100%{opacity:1} 50%{opacity:.6} }
         .fab-slots {
             font-size: 11px;
-            color: rgba(255,255,255,0.45);
+            color: rgba(0,0,0,0.4);
         }
         .fab-slots strong {
             color: #ef4444;
@@ -275,7 +275,7 @@
 
         .main-feature {
             margin: 0 16px 20px;
-            background: linear-gradient(135deg, #12060d, #1a0a12);
+            background: #ffffff;
             border: 1.5px solid rgba(0, 168, 132, 0.4);
             border-radius: 20px;
             padding: 22px 20px;
@@ -292,7 +292,7 @@
             position: absolute;
             top: -50%; right: -50%;
             width: 100%; height: 100%;
-            background: radial-gradient(circle, rgba(0, 168, 132, 0.08) 0%, transparent 60%);
+            background: radial-gradient(circle, rgba(0, 168, 132, 0.04) 0%, transparent 60%);
             pointer-events: none;
         }
         .main-feature-top {
@@ -308,12 +308,13 @@
             border-radius: 14px;
             display: flex; align-items: center; justify-content: center;
             font-size: 26px;
-            box-shadow: 0 4px 20px rgba(0, 168, 132, 0.3);
+            box-shadow: 0 4px 16px var(--brand-primary-ring);
         }
         .main-feature-info {}
         .main-feature-name {
             font-size: 18px;
             font-weight: 700;
+            color: #1c1c1e;
             display: flex;
             align-items: center;
             gap: 8px;
@@ -322,7 +323,7 @@
             font-size: 11px;
             font-weight: 700;
             background: var(--brand-primary);
-            color: #000;
+            color: #fff;
             padding: 3px 8px;
             border-radius: 5px;
             text-transform: uppercase;
@@ -339,7 +340,7 @@
             padding-top: 12px;
             font-size: 13px;
             font-weight: 600;
-            color: var(--brand-primary);
+            color: var(--brand-primary-strong);
             letter-spacing: 0.3px;
         }
         .main-feature-cta span {
@@ -363,7 +364,7 @@
         }
         .main-feature-arrow {
             width: 36px; height: 36px;
-            background: rgba(0, 168, 132, 0.15);
+            background: var(--brand-primary-soft);
             border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
         }
@@ -378,8 +379,8 @@
         }
 
         .feature-card {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.08);
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
             border-radius: 16px;
             padding: 16px 10px 14px;
             text-align: center;
@@ -387,10 +388,11 @@
             cursor: pointer;
             transition: all 0.3s ease;
             overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
         }
-        .feature-card:active { transform: scale(0.95); background: rgba(255,255,255,0.1); }
+        .feature-card:active { transform: scale(0.95); background: #f3f4f6; }
 
         .feature-card.locked {
             opacity: 0.7;
@@ -416,6 +418,7 @@
         .feature-card-name {
             font-size: 11px;
             font-weight: 600;
+            color: #1c1c1e;
             margin-bottom: 2px;
             white-space: nowrap;
             overflow: hidden;
@@ -442,10 +445,10 @@
             transform: translateX(-50%);
             width: 100%;
             max-width: 480px;
-            background: rgba(15,15,15,0.95);
+            background: rgba(255,255,255,0.95);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            border-top: 1px solid rgba(255,255,255,0.08);
+            border-top: 1px solid rgba(0,0,0,0.08);
             display: flex;
             justify-content: space-around;
             padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
@@ -456,7 +459,7 @@
             align-items: center;
             gap: 3px;
             font-size: 11px;
-            color: #555;
+            color: #8e8e93;
             text-decoration: none;
             padding: 4px 12px;
             transition: color 0.2s;
@@ -468,7 +471,7 @@
             display: none;
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.7);
+            background: rgba(0,0,0,0.4);
             z-index: 100;
             align-items: center;
             justify-content: center;
@@ -479,14 +482,15 @@
         .locked-overlay.show { display: flex; }
 
         .locked-modal {
-            background: #1c1c1e;
-            border: 1px solid rgba(255,255,255,0.1);
+            background: #ffffff;
+            border: 1px solid rgba(0,0,0,0.08);
             border-radius: 24px;
             padding: 32px 24px 24px;
             max-width: 340px;
             width: 100%;
             text-align: center;
             animation: modalIn 0.3s ease-out;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
         }
 
         @keyframes modalIn {
@@ -503,7 +507,7 @@
             font-size: 20px;
             font-weight: 700;
             margin-bottom: 8px;
-            color: #fff;
+            color: #1c1c1e;
         }
 
         .locked-modal p {
@@ -522,12 +526,12 @@
             align-items: center;
             gap: 12px;
             padding: 10px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
         }
         .locked-step:last-child { border-bottom: none; }
         .locked-step-num {
             width: 28px; height: 28px;
-            background: rgba(0, 168, 132, 0.15);
+            background: var(--brand-primary-soft);
             border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             font-size: 12px; font-weight: 700; color: var(--brand-primary);
@@ -535,10 +539,10 @@
         }
         .locked-step-num.done {
             background: var(--brand-primary);
-            color: #000;
+            color: #fff;
         }
-        .locked-step-text { font-size: 13px; color: #ccc; }
-        .locked-step-text.done { color: #666; text-decoration: line-through; }
+        .locked-step-text { font-size: 13px; color: #3a3a3c; }
+        .locked-step-text.done { color: #aeaeb2; text-decoration: line-through; }
 
         .locked-modal-btn {
             width: 100%;
@@ -552,7 +556,7 @@
             font-family: inherit;
             cursor: pointer;
             transition: transform 0.2s;
-            box-shadow: 0 4px 20px rgba(0, 168, 132, 0.3);
+            box-shadow: 0 4px 16px rgba(0, 168, 132, 0.25);
         }
         .locked-modal-btn:active { transform: scale(0.97); }
 
@@ -561,7 +565,7 @@
             padding: 14px;
             background: none;
             border: none;
-            color: #555;
+            color: #aeaeb2;
             font-size: 14px;
             font-family: inherit;
             cursor: pointer;
@@ -601,11 +605,11 @@ html,body{max-width:100vw;overflow-x:hidden;}
 }
 img,video,iframe{max-width:100%;height:auto;}
 </style>
-<link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
-<link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
-<link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
 </head>
-<body class="theme-dark">
+<body class="theme-light">
     <div class="app-container">
         <div class="status-bar">
             <span class="status-time" id="statusTime">9:41</span>
@@ -620,8 +624,8 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="dash-header-left">
                 <div class="user-avatar" id="userAvatar">P</div>
                 <div class="header-info">
-                    <span class="header-greeting">Bem-vindo</span>
-                    <span class="header-name" id="headerName">User</span>
+                    <span class="header-greeting">Bem-vindo de volta</span>
+                    <span class="header-name" id="headerName">Usuário</span>
                 </div>
             </div>
             <div class="header-right">
@@ -633,9 +637,9 @@ img,video,iframe{max-width:100%;height:auto;}
         </div>
 
         <div class="free-access-banner">
-            <div class="fab-badge">1 Acesso Gratuito</div>
-            <div class="fab-title">Seu acesso foi liberado</div>
-            <div class="fab-desc">Verificação aprovada. Use seu acesso gratuito antes que expire.</div>
+            <div class="fab-badge">1 Acesso Grátis</div>
+            <div class="fab-title">Seu acesso foi concedido</div>
+            <div class="fab-desc">Verificação aprovada. Use seu acesso grátis antes que expire.</div>
             <div class="fab-timer-wrap" id="fabTimerWrap" style="display:none">
                 <div class="fab-timer-label"><span class="fab-pulse"></span> Expira em</div>
                 <div class="fab-timer" id="dashTimer">--:--</div>
@@ -648,7 +652,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="main-feature-left">
                     <div class="main-feature-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></div>
                     <div class="main-feature-info">
-                        <div class="main-feature-name">WhatsApp Spy <span class="badge-active">Active</span></div>
+                        <div class="main-feature-name">WhatsApp Spy <span class="badge-active">Ativo</span></div>
                         <div class="main-feature-desc">Mensagens, fotos, conteúdo excluído e chamadas</div>
                     </div>
                 </div>
@@ -657,64 +661,64 @@ img,video,iframe{max-width:100%;height:auto;}
                 </div>
             </div>
             <div class="main-feature-cta">
-                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Iniciar Acesso Gratuito</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Iniciar Acesso Grátis Agora</span>
             </div>
         </div>
 
-        <div class="section-label" style="margin-top: 4px;">Funções Premium</div>
+        <div class="section-label" style="margin-top: 4px;">Recursos Premium</div>
 
         <div class="features-grid">
-            <div class="feature-card locked fade-card" style="animation-delay:0.5s" onclick="showLocked('Espião do Telegram', '📨')">
+            <div class="feature-card locked fade-card" style="animation-delay:0.5s" onclick="showLocked('Telegram Spy', '📨')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(0,136,204,0.12);"><img src="imagens/icon-telegram.png" alt="Telegram" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(0,136,204,0.12);"><img src="../imagens/icon-telegram.png" alt="Telegram" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Telegram</div>
             </div>
 
-            <div class="feature-card locked fade-card" style="animation-delay:0.55s" onclick="showLocked('Espião do TikTok', '🎵')">
+            <div class="feature-card locked fade-card" style="animation-delay:0.55s" onclick="showLocked('TikTok Spy', '🎵')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(254,44,85,0.12);"><img src="imagens/icon-tiktok.png" alt="TikTok" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(254,44,85,0.12);"><img src="../imagens/icon-tiktok.png" alt="TikTok" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">TikTok</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.6s" onclick="showLocked('Twitter / X', '🐦')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(29,155,240,0.12);"><img src="imagens/icon-twitter.png" alt="Twitter" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(29,155,240,0.12);"><img src="../imagens/icon-twitter.png" alt="Twitter" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Twitter / X</div>
             </div>
 
-            <div class="feature-card locked fade-card" style="animation-delay:0.65s" onclick="showLocked('Espião do Snapchat', '👻')">
+            <div class="feature-card locked fade-card" style="animation-delay:0.65s" onclick="showLocked('Snapchat Spy', '👻')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(255,252,0,0.1);"><img src="imagens/icon-snapchat.png" alt="Snapchat" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(255,252,0,0.1);"><img src="../imagens/icon-snapchat.png" alt="Snapchat" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Snapchat</div>
             </div>
 
-            <div class="feature-card locked fade-card" style="animation-delay:0.7s" onclick="showLocked('Espião do Messenger', '💬')">
+            <div class="feature-card locked fade-card" style="animation-delay:0.7s" onclick="showLocked('Messenger Spy', '💬')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(0,132,255,0.12);"><img src="imagens/icon-messenger.png" alt="Messenger" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(0,132,255,0.12);"><img src="../imagens/icon-messenger.png" alt="Messenger" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Messenger</div>
             </div>
 
-            <div class="feature-card locked fade-card" style="animation-delay:0.75s" onclick="showLocked('Espião do iMessage', '🍎')">
+            <div class="feature-card locked fade-card" style="animation-delay:0.75s" onclick="showLocked('iMessage Spy', '🍎')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(52,199,89,0.12);"><img src="imagens/icon-imessage.png" alt="iMessage" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(52,199,89,0.12);"><img src="../imagens/icon-imessage.png" alt="iMessage" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">iMessage</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.8s" onclick="showLocked('Câmera Remota', '📷')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(255,59,48,0.12);"><img src="imagens/icon-camera.png" alt="Câmera" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(255,59,48,0.12);"><img src="../imagens/icon-camera.png" alt="Camera" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Câmera</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.85s" onclick="showLocked('Microfone Remoto', '🎙️')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(255,149,0,0.12);"><img src="imagens/icon-microphone.png" alt="Microfone" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(255,149,0,0.12);"><img src="../imagens/icon-microphone.png" alt="Microphone" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Microfone</div>
             </div>
 
             <div class="feature-card locked fade-card" style="animation-delay:0.9s" onclick="showLocked('Rastreador GPS', '📍')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="imagens/icon-gps.png" alt="GPS" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="../imagens/icon-gps.png" alt="GPS" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Rastreador GPS</div>
             </div>
         </div>
@@ -736,7 +740,7 @@ img,video,iframe{max-width:100%;height:auto;}
             </a>
             <a class="nav-item" href="#">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                <span>Ajustes</span>
+                <span>Configurações</span>
             </a>
         </div>
     </div>
@@ -744,8 +748,8 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="locked-overlay" id="lockedOverlay" onclick="closeLocked(event)">
         <div class="locked-modal">
             <div class="locked-modal-emoji" id="lockedEmoji">🔒</div>
-            <h3 id="lockedTitle">Função Bloqueada</h3>
-            <p id="lockedDesc">Complete a configuração do WhatsApp Spy para desbloquear todas as funções premium.</p>
+            <h3 id="lockedTitle">Recurso Bloqueado</h3>
+            <p id="lockedDesc">Complete a configuração do WhatsApp Spy para desbloquear todos os recursos premium.</p>
             <div class="locked-modal-steps">
                 <div class="locked-step">
                     <div class="locked-step-num done">✓</div>
@@ -757,7 +761,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 </div>
                 <div class="locked-step">
                     <div class="locked-step-num">3</div>
-                    <span class="locked-step-text">Desbloquear as 10 funções</span>
+                    <span class="locked-step-text">Desbloquear todos os 10 recursos</span>
                 </div>
             </div>
             <button class="locked-modal-btn" onclick="openWhatsApp()">Continuar com WhatsApp Spy</button>
@@ -777,7 +781,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
         document.getElementById('batteryPct').textContent = Math.floor(Math.random() * 30) + 70;
 
-        var userName = localStorage.getItem('userName') || 'User';
+        var userName = localStorage.getItem('userName') || 'Usuário';
         var firstName = userName.split(' ')[0];
         document.getElementById('headerName').textContent = firstName;
 
@@ -820,8 +824,8 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function showLocked(featureName, emoji) {
             document.getElementById('lockedEmoji').textContent = emoji;
-            document.getElementById('lockedTitle').textContent = featureName + ' — Bloqueada';
-            document.getElementById('lockedDesc').textContent = 'Complete a configuração do WhatsApp Spy primeiro para desbloquear ' + featureName + '. Todas as funções premium ficam disponíveis após a ativação.';
+            document.getElementById('lockedTitle').textContent = featureName + ' — Bloqueado';
+            document.getElementById('lockedDesc').textContent = 'Complete a configuração do WhatsApp Spy primeiro para desbloquear ' + featureName + '. Todos os recursos premium ficam disponíveis após a ativação.';
             document.getElementById('lockedOverlay').classList.add('show');
         }
 
@@ -839,7 +843,7 @@ img,video,iframe{max-width:100%;height:auto;}
         }
     });
     </script>
-    <script src="js/urgency-bar.js" defer></script>
+    <script src="../js/urgency-bar.js" defer></script>
 
 <!-- GENDER_PICKER_V1 - inserted by _scripts/inject_gender_modal_v1.py -->
 <style id="ws-gp-style">
@@ -884,9 +888,9 @@ img,video,iframe{max-width:100%;height:auto;}
 </style>
 <div id="wsGpOverlay" role="dialog" aria-modal="true" aria-labelledby="wsGpTitle">
   <div id="wsGpCard">
-    <h2 id="wsGpTitle">Quem você quer espionar?</h2>
+    <h2 id="wsGpTitle">Quem você quer verificar?</h2>
     <p id="wsGpSub">Vamos mostrar contatos suspeitos do sexo oposto.</p>
-    <button type="button" class="ws-gp-btn" data-gender="male" aria-label="Espionar o WhatsApp de um homem">
+    <button type="button" class="ws-gp-btn" data-gender="male" aria-label="Verificar WhatsApp de um homem">
       <span class="ws-gp-ico" aria-hidden="true">👨</span>
       <span class="ws-gp-text">
         <span class="ws-gp-name">Um Homem</span>
@@ -894,7 +898,7 @@ img,video,iframe{max-width:100%;height:auto;}
       </span>
       <svg class="ws-gp-arr" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </button>
-    <button type="button" class="ws-gp-btn" data-gender="female" aria-label="Espionar o WhatsApp de uma mulher">
+    <button type="button" class="ws-gp-btn" data-gender="female" aria-label="Verificar WhatsApp de uma mulher">
       <span class="ws-gp-ico" aria-hidden="true">👩</span>
       <span class="ws-gp-text">
         <span class="ws-gp-name">Uma Mulher</span>
@@ -945,5 +949,6 @@ img,video,iframe{max-width:100%;height:auto;}
 </script>
 <!-- /GENDER_PICKER_V1 -->
 
+<script src="/shared/js/funnel-tracker.js"></script>
 </body>
 </html>

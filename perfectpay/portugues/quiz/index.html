@@ -1,6 +1,6 @@
 <!-- GENDER_Q1_REMOVED_V1 -->
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
@@ -22,11 +22,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#000000">
-    <title>Seu Relacionamento Está em Risco?</title>
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff">
+    <title>Is Your Relationship at Risk?</title>
     <meta name="robots" content="noindex, nofollow">
-    <link rel="shortcut icon" href="../imagens/icon-site.png">
+    <link rel="shortcut icon" href="../../imagens/icon-site.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -53,20 +53,20 @@
         if (fn) { var names = fn.trim().split(' '); userData.fn = names[0].toLowerCase(); if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase(); }
         if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
     } catch(e) {}
-    fbq('init', '820651673268238', userData);
+    fbq('init', '726299943423075', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
     </script>
-    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=820651673268238&ev=PageView&noscript=1"/></noscript>
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"/></noscript>
     <!-- End Meta Pixel Code -->
 
-    <script src="../js/tracking-utils.js"></script>
+    <script src="../../js/tracking-utils.js"></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
-    <script src="../js/tracking.js" defer></script>
-    <script src="../js/fc.js" defer></script>
-    <script src="../js/funnel-tracking.js"></script>
-    <script src="../js/sentry-init.js" defer></script>
+    <script src="../../js/tracking.js" defer></script>
+    <script src="../../js/funnel-tracking.js"></script>
+    <script src="../../js/fc.js" defer></script>
+    <script src="../../js/sentry-init.js" defer></script>
 
 
 <style id="mobile-safety">
@@ -88,9 +88,12 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
+<link rel="stylesheet" href="../../../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../../../shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="../../../shared/css/funnel-polish.css?v=20260419190100">
 </head>
 <!-- QUIZ_REDUCED_3Q_V1 -->
-<body>
+<body class="theme-light">
 
     <div class="noise"></div>
     <div class="vignette"></div>
@@ -103,305 +106,193 @@ img,video,iframe{max-width:100%;height:auto;}
 
     <main class="stage">
 
-        <!-- ====== CENA 0: HOOK ====== -->
         <section class="scene active" data-scene="0">
             <div class="scene-body scene-body--center">
                 <h1 class="hook-title" id="hookTitle" style="display:none"></h1>
                 <p class="hook-greeting" id="hookGreeting" style="display:none"></p>
                 <div class="hook-warning">
                     <svg class="hook-warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                    <div><strong>ACESSO RESTRITO</strong><br>Esta ferramenta revela mensagens apagadas, conversas ocultas e localização em tempo real. Devido ao seu poder, <strong>o acesso é extremamente limitado</strong>. Restam poucas vagas hoje.<br><br>Para prosseguir, precisamos <strong>verificar sua intenção</strong>. Suas respostas determinam se o acesso será aprovado.</div>
+                    <div><strong>RESTRICTED ACCESS</strong><br>This tool reveals deleted messages, hidden conversations, and real-time location. Due to its power, <strong>access is extremely limited</strong>. Only a few slots remain today.<br><br>To proceed, we need to <strong>verify your intent</strong>. Your answers determine whether access will be approved.</div>
                 </div>
                 <button class="btn-main" id="btnStart">
-                    <span class="btn-main-text">Iniciar Verificação de Acesso</span>
+                    <span class="btn-main-text">Begin Access Verification</span>
                     <span class="btn-main-arrow">→</span>
                 </button>
                 <div class="hook-trust">
-                    <div class="trust-pill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Criptografado</div>
-                    <div class="trust-pill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Anônimo</div>
+                    <div class="trust-pill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Encrypted</div>
+                    <div class="trust-pill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Anonymous</div>
                     <div class="trust-pill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 2 Min</div>
                 </div>
             </div>
         </section>
 
-        <!-- ====== P1: GÊNERO ====== -->
         <section class="scene" data-scene="1" style="display:none">
             <div class="scene-body">
-                <div class="scene-step">Passo 1 de 8</div>
-                <h2 class="scene-title">Primeiro, nos diga:</h2>
-                <p class="scene-desc">Isso muda completamente a análise. Homens e mulheres traem de formas <strong>muito diferentes</strong>.</p>
+                <div class="scene-step">Step 1 of 4</div>
+                <h2 class="scene-title">First, tell us:</h2>
+                <p class="scene-desc">This completely changes the analysis. Men and women cheat in <strong>very different ways</strong>.</p>
                 <div class="opts opts--gender">
-                    <button class="opt opt--lg" data-q="1" data-v="male" data-p="0">
-                        <span class="opt-emoji">👨</span>
-                        <span class="opt-main">Sou Homem</span>
-                        <span class="opt-sub">Quero verificar uma mulher</span>
-                    </button>
-                    <button class="opt opt--lg" data-q="1" data-v="female" data-p="0">
-                        <span class="opt-emoji">👩</span>
-                        <span class="opt-main">Sou Mulher</span>
-                        <span class="opt-sub">Quero verificar um homem</span>
-                    </button>
+                    <button class="opt opt--lg" data-q="1" data-v="male" data-p="0"><span class="opt-emoji">👨</span><span class="opt-main">I'm a Man</span><span class="opt-sub">I want to check on a woman</span></button>
+                    <button class="opt opt--lg" data-q="1" data-v="female" data-p="0"><span class="opt-emoji">👩</span><span class="opt-main">I'm a Woman</span><span class="opt-sub">I want to check on a man</span></button>
                 </div>
-                <button class="opt opt--alt" data-q="1" data-v="other" data-p="0" style="margin-top:12px;width:100%;padding:14px 16px;background:rgba(255,255,255,0.04);border:1px dashed rgba(255,255,255,0.15);border-radius:14px;color:#cbd5e1;text-align:center;font-size:13px;line-height:1.4;cursor:pointer;transition:all .18s ease;">
-                    <span style="display:block;font-weight:600;color:#fff;font-size:14px;">Outra pessoa</span>
-                    <span style="display:block;color:#9ca3af;font-size:12px;margin-top:2px;">Filho, funcionário, familiar ou amigo</span>
+                <button class="opt opt--alt" data-q="1" data-v="other" data-p="0" style="margin-top:12px;width:100%;padding:14px 16px;background:rgba(0,0,0,0.03);border:1px dashed rgba(0,0,0,0.15);border-radius:14px;color:#374151;text-align:center;font-size:13px;line-height:1.4;cursor:pointer;transition:all .18s ease;">
+                    <span style="display:block;font-weight:600;color:#111827;font-size:14px;">Someone else</span>
+                    <span style="display:block;color:#6b7280;font-size:12px;margin-top:2px;">A child, employee, family member or friend</span>
                 </button>
             </div>
         </section>
 
-        <!-- ====== P2: MOTIVAÇÃO ====== -->
+        <!-- ====== Q2: MOTIVATION ====== -->
         <section class="scene" data-scene="2">
             <div class="scene-body">
-                <div class="scene-step">Passo 1 de 7</div>
-                <h2 class="scene-title">Qual o seu principal motivo para querer acesso a esta <em>ferramenta</em>?</h2>
-                <p class="scene-desc">Precisamos entender sua situação. O uso indevido pode gerar <strong>consequências legais graves</strong>.</p>
+                <div class="scene-step">Step 1 of 3</div>
+                <h2 class="scene-title">What is your main reason for wanting access to this <em>tool</em>?</h2>
+                <p class="scene-desc">We need to understand your situation. Misuse can result in <strong>serious legal consequences</strong>.</p>
                 <div class="opts">
                     <button class="opt" data-q="2" data-v="a" data-p="15">
                         <div class="opt-left"><span class="opt-emoji-sm">🔍</span><div>
-                            <span class="opt-main">"Tenho fortes motivos para acreditar que estou sendo traído(a)."</span>
-                            <span class="opt-sub">Preciso de provas concretas para me proteger. A situação já passou dos limites e eu não posso mais ignorar.</span>
+                            <span class="opt-main">"I have strong reasons to believe I'm being cheated on."</span>
+                            <span class="opt-sub">I need concrete proof to protect myself. The situation has gone too far to ignore.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--green">Aprovado</span>
+                        <span class="opt-tag opt-tag--green">Approved</span>
                     </button>
                     <button class="opt" data-q="2" data-v="b" data-p="10">
                         <div class="opt-left"><span class="opt-emoji-sm">🤔</span><div>
-                            <span class="opt-main">"Tenho dúvidas e quero esclarecê-las."</span>
-                            <span class="opt-sub">A situação está piorando e eu preciso de respostas antes que seja tarde demais.</span>
+                            <span class="opt-main">"I have doubts and want to clear them."</span>
+                            <span class="opt-sub">The situation is getting worse and I need answers before it's too late.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--yellow">Em Análise</span>
+                        <span class="opt-tag opt-tag--yellow">Under Review</span>
                     </button>
                     <button class="opt" data-q="2" data-v="c" data-p="0">
                         <div class="opt-left"><span class="opt-emoji-sm">👀</span><div>
-                            <span class="opt-main">"Apenas curiosidade."</span>
-                            <span class="opt-sub">Quero ver o que a ferramenta faz.</span>
+                            <span class="opt-main">"Just curiosity."</span>
+                            <span class="opt-sub">I want to see what the tool can do.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--red">Requer Justificativa</span>
+                        <span class="opt-tag opt-tag--red">Requires Justification</span>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- ====== P3: PREPARO EMOCIONAL ====== -->
+        <!-- ====== Q3: EMOTIONAL READINESS ====== -->
         <section class="scene" data-scene="3">
             <div class="scene-body">
-                <div class="scene-step">Passo 2 de 7</div>
-                <h2 class="scene-title">Esta ferramenta revela <em>mensagens apagadas</em>, conversas ocultas e localização em tempo real. Você está preparado(a)?</h2>
-                <p class="scene-desc">Muitas pessoas não estão prontas para o que descobrem. <strong>Precisamos ter certeza de que você está.</strong></p>
+                <div class="scene-step">Step 2 of 3</div>
+                <h2 class="scene-title">This tool reveals <em>deleted messages</em>, hidden conversations, and real-time location. Are you prepared?</h2>
+                <p class="scene-desc">Many people aren't ready for what they discover. <strong>We need to make sure you are.</strong></p>
                 <div class="opts">
                     <button class="opt" data-q="3" data-v="a" data-p="15">
                         <div class="opt-left"><span class="opt-emoji-sm">💪</span><div>
-                            <span class="opt-main">"Sim. Prefiro uma verdade dolorosa do que uma dúvida confortável."</span>
-                            <span class="opt-sub">Estou pronto(a) para enfrentar o que vier. Preciso saber a verdade para tomar uma decisão.</span>
+                            <span class="opt-main">"Yes. I'd rather face a painful truth than live in comfortable doubt."</span>
+                            <span class="opt-sub">I'm ready to face whatever comes. I need the truth to make a decision.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--green">Aprovado</span>
+                        <span class="opt-tag opt-tag--green">Approved</span>
                     </button>
                     <button class="opt" data-q="3" data-v="b" data-p="10">
                         <div class="opt-left"><span class="opt-emoji-sm">😰</span><div>
-                            <span class="opt-main">"Acho que sim, mas tenho medo do que posso descobrir."</span>
-                            <span class="opt-sub">A incerteza me consome, mas confrontar a realidade me assusta.</span>
+                            <span class="opt-main">"I think so, but I'm scared of what I might find."</span>
+                            <span class="opt-sub">The uncertainty is consuming me, but confronting reality is frightening.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--yellow">Em Análise</span>
+                        <span class="opt-tag opt-tag--yellow">Under Review</span>
                     </button>
                     <button class="opt" data-q="3" data-v="c" data-p="0">
                         <div class="opt-left"><span class="opt-emoji-sm">🤷</span><div>
-                            <span class="opt-main">"Não tenho certeza — não pensei nisso a fundo."</span>
-                            <span class="opt-sub">Ainda não refleti sobre as consequências.</span>
+                            <span class="opt-main">"I'm not sure — I haven't thought about it deeply."</span>
+                            <span class="opt-sub">I haven't reflected on the consequences yet.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--red">Requer Justificativa</span>
+                        <span class="opt-tag opt-tag--red">Requires Justification</span>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- ====== P4: TEMPO DE SOFRIMENTO ====== -->
+        <!-- ====== Q4: DURATION OF SUFFERING ====== -->
         <section class="scene" data-scene="4">
             <div class="scene-body">
-                <div class="scene-step">Passo 3 de 7</div>
-                <h2 class="scene-title">Há quanto tempo essa situação afeta sua <em>saúde mental</em>?</h2>
-                <p class="scene-desc">O tempo de exposição ao estresse emocional é um <strong>fator crítico</strong> na nossa avaliação.</p>
+                <div class="scene-step">Step 3 of 3</div>
+                <h2 class="scene-title">How long has this situation been affecting your <em>mental health</em>?</h2>
+                <p class="scene-desc">The duration of emotional stress exposure is a <strong>critical factor</strong> in our assessment.</p>
                 <div class="opts">
                     <button class="opt" data-q="4" data-v="a" data-p="15">
                         <div class="opt-left"><span class="opt-emoji-sm">😩</span><div>
-                            <span class="opt-main">"Semanas ou meses. Está me destruindo."</span>
-                            <span class="opt-sub">Não consigo dormir, comer ou me concentrar. A dúvida consome cada segundo do meu dia.</span>
+                            <span class="opt-main">"Weeks or months. It's destroying me."</span>
+                            <span class="opt-sub">I can't sleep, eat, or focus. The doubt consumes every second of my day.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--green">Aprovado</span>
+                        <span class="opt-tag opt-tag--green">Approved</span>
                     </button>
                     <button class="opt" data-q="4" data-v="b" data-p="10">
                         <div class="opt-left"><span class="opt-emoji-sm">📈</span><div>
-                            <span class="opt-main">"Começou recentemente, mas está piorando a cada dia."</span>
-                            <span class="opt-sub">Sinto que a situação está escalando e preciso agir antes que piore.</span>
+                            <span class="opt-main">"It started recently, but it's getting worse each day."</span>
+                            <span class="opt-sub">I feel the situation escalating and need to act before it gets worse.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--yellow">Em Análise</span>
+                        <span class="opt-tag opt-tag--yellow">Under Review</span>
                     </button>
                     <button class="opt" data-q="4" data-v="c" data-p="0">
                         <div class="opt-left"><span class="opt-emoji-sm">😐</span><div>
-                            <span class="opt-main">"Não me afeta tanto assim."</span>
-                            <span class="opt-sub">Consigo lidar com a situação normalmente.</span>
+                            <span class="opt-main">"It doesn't really affect me that much."</span>
+                            <span class="opt-sub">I can deal with the situation normally.</span>
                         </div></div>
-                        <span class="opt-tag opt-tag--red">Requer Justificativa</span>
+                        <span class="opt-tag opt-tag--red">Requires Justification</span>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- ====== P7: VERIFICAÇÃO DE CONEXÃO ====== -->
-        <section class="scene" data-scene="7">
-            <div class="scene-body">
-                <div class="scene-step">Passo 6 de 7</div>
-                <h2 class="scene-title">Nossa tecnologia usa o <em>vínculo emocional</em> entre duas pessoas para desbloquear dados ocultos. Sua conexão é forte o suficiente?</h2>
-                <p class="scene-desc">Isso não é apenas software — ele <strong>lê o fio invisível</strong> entre vocês. Sem uma conexão real, o sistema não consegue funcionar.</p>
-                <div class="opts">
-                    <button class="opt" data-q="7" data-v="a" data-p="15">
-                        <div class="opt-left"><span class="opt-emoji-sm">🔥</span><div>
-                            <span class="opt-main">"Com certeza. Apesar de tudo, o vínculo entre nós é real."</span>
-                            <span class="opt-sub">É exatamente por isso que dói tanto — a conexão é genuína e profunda.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--green">Conexão Confirmada</span>
-                    </button>
-                    <button class="opt" data-q="7" data-v="b" data-p="10">
-                        <div class="opt-left"><span class="opt-emoji-sm">🤔</span><div>
-                            <span class="opt-main">"Acho que sim, mas as coisas têm mudado ultimamente."</span>
-                            <span class="opt-sub">A conexão sempre foi forte, mas as mudanças recentes me fazem duvidar de tudo.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--yellow">Conexão Parcial</span>
-                    </button>
-                    <button class="opt" data-q="7" data-v="c" data-p="0">
-                        <div class="opt-left"><span class="opt-emoji-sm">❓</span><div>
-                            <span class="opt-main">"Não tenho mais certeza."</span>
-                            <span class="opt-sub">Sinto que nos distanciamos e não sei mais o que é real.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--red">Conexão Incerta</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ====== P8: COMPROMISSO FINAL ====== -->
-        <section class="scene" data-scene="8">
-            <div class="scene-body">
-                <div class="scene-step">Última verificação</div>
-                <h2 class="scene-title">Você compreende que este acesso é <em>limitado, monitorado e irreversível</em> após ativado?</h2>
-                <p class="scene-desc">Ao prosseguir, você aceita <strong>total responsabilidade</strong> pelo uso das informações reveladas.</p>
-                <div class="opts">
-                    <button class="opt" data-q="8" data-v="a" data-p="15">
-                        <div class="opt-left"><span class="opt-emoji-sm">✅</span><div>
-                            <span class="opt-main">"Sim. Aceito total responsabilidade e estou pronto(a)."</span>
-                            <span class="opt-sub">Compreendo os termos e estou preparado(a) para prosseguir com a ativação do acesso.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--green">Aprovado</span>
-                    </button>
-                    <button class="opt" data-q="8" data-v="b" data-p="10">
-                        <div class="opt-left"><span class="opt-emoji-sm">⚖️</span><div>
-                            <span class="opt-main">"Entendo, mas ainda tenho um pouco de hesitação."</span>
-                            <span class="opt-sub">Aceito os termos, porém a decisão não é fácil.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--yellow">Em Análise</span>
-                    </button>
-                    <button class="opt" data-q="8" data-v="c" data-p="0">
-                        <div class="opt-left"><span class="opt-emoji-sm">⏸️</span><div>
-                            <span class="opt-main">"Preciso de mais tempo para pensar."</span>
-                            <span class="opt-sub">Não me sinto pronto(a) para tomar essa decisão agora.</span>
-                        </div></div>
-                        <span class="opt-tag opt-tag--red">Requer Justificativa</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ====== ANÁLISE ====== -->
         <section class="scene" data-scene="analysis">
             <div class="scene-body scene-body--center analysis-wrap">
-                <div class="scan-visual">
-                    <div class="scan-ring"></div>
-                    <div class="scan-ring scan-ring--2"></div>
-                    <div class="scan-core"><span id="scanPct">0</span>%</div>
-                </div>
-                <h2 class="analysis-headline" id="analysisHeadline">Processando suas respostas...</h2>
-                <p class="analysis-sub" id="analysisSub">Cruzando dados com 127.493 análises anteriores</p>
+                <div class="scan-visual"><div class="scan-ring"></div><div class="scan-ring scan-ring--2"></div><div class="scan-core"><span id="scanPct">0</span>%</div></div>
+                <h2 class="analysis-headline" id="analysisHeadline">Processing your answers...</h2>
+                <p class="analysis-sub" id="analysisSub">Cross-referencing data with 127,493 previous analyses</p>
                 <div class="analysis-log" id="analysisLog"></div>
             </div>
         </section>
 
-        <!-- ====== RESULTADO ====== -->
         <section class="scene" data-scene="result">
             <div class="scene-body">
-
                 <div class="res-score-wrap">
-                    <div class="res-circle">
-                        <svg viewBox="0 0 100 100">
-                            <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="6"/>
-                            <circle cx="50" cy="50" r="44" fill="none" stroke-width="6" stroke-linecap="round" id="resArc" class="res-arc"/>
-                        </svg>
-                        <div class="res-number-wrap"><span class="res-number" id="resNumber">0</span><span class="res-pct">%</span></div>
-                    </div>
-                    <div class="res-level" id="resLevel">ALTO RISCO</div>
+                    <div class="res-circle"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(0,0,0,0.04)" stroke-width="6"/><circle cx="50" cy="50" r="44" fill="none" stroke-width="6" stroke-linecap="round" id="resArc" class="res-arc"/></svg><div class="res-number-wrap"><span class="res-number" id="resNumber">0</span><span class="res-pct">%</span></div></div>
+                    <div class="res-level" id="resLevel">HIGH RISK</div>
                 </div>
 
-                <h2 class="res-headline" id="resHeadline">Resultado da análise</h2>
+                <h2 class="res-headline" id="resHeadline">Analysis result</h2>
 
-                <!-- Diagnóstico pessoal -->
                 <div class="res-diagnosis" id="resDiagnosis">
-                    <div class="diag-header">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
-                        Resultado da Verificação
-                    </div>
+                    <div class="diag-header"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>Verification Result</div>
                     <p id="diagText"></p>
                 </div>
 
-                <!-- Sinais detectados -->
                 <div class="res-signals" id="resSignals">
-                    <div class="signals-header">Critérios Atendidos:</div>
+                    <div class="signals-header">Criteria Met:</div>
                     <div class="signals-list" id="signalsList"></div>
                 </div>
 
-                <!-- O que está em jogo -->
                 <div class="res-stakes">
-                    <div class="stakes-title">⏳ O Que Está em Jogo</div>
+                    <div class="stakes-title">⏳ What's at Stake</div>
                     <div class="stakes-timeline">
-                        <div class="stake-item">
-                            <div class="stake-time">Agora</div>
-                            <div class="stake-text">Mensagens estão sendo trocadas e <strong>apagadas</strong> neste momento.</div>
-                        </div>
-                        <div class="stake-item">
-                            <div class="stake-time">1 semana</div>
-                            <div class="stake-text">Fotos, áudios e conversas deletadas <strong>se tornam irrecuperáveis</strong>.</div>
-                        </div>
-                        <div class="stake-item">
-                            <div class="stake-time">1 mês</div>
-                            <div class="stake-text">A situação se consolida. <strong>Fica mais difícil agir</strong> e mais fácil de ser enganado(a).</div>
-                        </div>
+                        <div class="stake-item"><div class="stake-time">Right Now</div><div class="stake-text">Messages are being exchanged and <strong>deleted</strong> at this very moment.</div></div>
+                        <div class="stake-item"><div class="stake-time">1 Week</div><div class="stake-text">Photos, voice messages, and deleted chats <strong>become unrecoverable</strong>.</div></div>
+                        <div class="stake-item"><div class="stake-time">1 Month</div><div class="stake-text">The situation solidifies. <strong>It gets harder to act</strong> and easier to be deceived.</div></div>
                     </div>
                 </div>
 
-                <!-- CTA Principal -->
                 <a href="#" class="cta-final" id="ctaFinal">
-                    <div class="cta-icon">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                    </div>
-                    <div class="cta-text"><strong>Acessar a Ferramenta Agora</strong><span>Verificação 100% anônima e invisível</span></div>
+                    <div class="cta-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></div>
+                    <div class="cta-text"><strong>Access the Tool Now</strong><span>100% anonymous and invisible verification</span></div>
                     <span class="cta-arrow">→</span>
                 </a>
 
-                <!-- Countdown de acesso -->
                 <div class="res-countdown-box" id="resCountdownBox" style="display:none">
                     <div class="countdown-header">
                         <span class="countdown-pulse"></span>
-                        <span>Seu acesso expira em:</span>
+                        <span>Your access expires in:</span>
                     </div>
                     <div class="countdown-timer" id="countdownTimer">14:59</div>
-                    <div class="countdown-slots">Restam apenas <strong id="countdownSlots">3</strong> vagas disponíveis</div>
+                    <div class="countdown-slots">Only <strong id="countdownSlots">3</strong> slots remaining</div>
                 </div>
 
-                <!-- Urgência -->
-                <div class="res-urgency">
-                    <span class="urgency-dot"></span>
-                    <strong>Atenção:</strong> Seu acesso foi aprovado, mas é temporário. Após o tempo expirar, sua vaga será liberada para a próxima pessoa da fila.
-                </div>
+                <div class="res-urgency"><span class="urgency-dot"></span><strong>Warning:</strong> Your access has been approved, but it's temporary. After the timer expires, your slot will be released to the next person in line.</div>
 
-                <!-- CTA secundário -->
-                <a href="#" class="cta-secondary" id="ctaSecondary">Garantir Meu Acesso Agora →</a>
-
+                <a href="#" class="cta-secondary" id="ctaSecondary">Secure My Access Now →</a>
             </div>
         </section>
 
@@ -419,6 +310,7 @@ img,video,iframe{max-width:100%;height:auto;}
         }
     });
     </script>
-    <script src="../js/urgency-bar.js" defer></script>
+    <script src="../../js/urgency-bar.js" defer></script>
+    <script src="/shared/js/funnel-tracker.js"></script>
 </body>
 </html>

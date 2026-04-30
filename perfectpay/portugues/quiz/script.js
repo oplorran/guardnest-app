@@ -3,50 +3,48 @@
 
     var DEST = (window.location.pathname.indexOf('/quiz/') !== -1) ? '../dashboard.html' : 'dashboard.html';
     var _fromPhone = (window.location.search.indexOf('from_phone=true') !== -1);
-    var TOTAL = 8;
+    var TOTAL = 4; /* QUIZ_REDUCED_3Q_V1 */
     var ACTIVE = TOTAL - 1; /* GENDER_Q1_REMOVED_V1 */
-    var ANALYSIS_MS = 10000;
+    var ANALYSIS_MS = 6000;
 
     var LOGS = [
-        'Processando padrões de comportamento digital...',
-        'Analisando indicadores de proteção do celular...',
-        'Medindo nível de conexão emocional...',
-        'Cruzando profundidade do vínculo com nível de acesso...',
-        'Avaliando padrões emocionais e de intimidade...',
-        'Detectando sinais de compensação por culpa...',
-        'Comparando com 127.493 análises anteriores...',
-        'Verificando limiar de conexão...',
-        'Gerando diagnóstico personalizado...'
+        'Processing digital behavior patterns...',
+        'Analyzing phone protection indicators...',
+        'Cross-referencing social media activity...',
+        'Mapping routine changes...',
+        'Evaluating emotional and intimacy patterns...',
+        'Detecting guilt compensation signals...',
+        'Comparing with 127,493 previous analyses...',
+        'Identifying risk level...',
+        'Generating personalized diagnosis...'
     ];
 
     var SIGNAL_MAP = {
-        2: { a: 'Motivo legítimo: suspeita fundamentada que requer investigação', b: 'Dúvidas iniciais que requerem esclarecimento' },
-        3: { a: 'Preparo emocional confirmado para receber informações sensíveis', b: 'Preparo parcial — necessita acompanhamento' },
-        4: { a: 'Exposição prolongada a estresse emocional — caso prioritário', b: 'Impacto recente mas crescente na saúde mental' },
-7: { a: 'Vínculo emocional verificado — força de conexão suficiente para acesso total', b: 'Vínculo parcial detectado — força de conexão abaixo do limiar' },
-        8: { a: 'Aceitação completa dos termos e responsabilidades', b: 'Aceitação com ressalvas — perfil cauteloso' }
-    };
+        2: { a: 'Legitimate motive: well-founded suspicion requiring investigation', b: 'Initial doubts requiring clarification' },
+        3: { a: 'Emotional readiness confirmed for receiving sensitive information', b: 'Partial readiness — monitoring recommended' },
+        4: { a: 'Prolonged exposure to emotional stress — priority case', b: 'Recent but growing impact on mental health' }
+};
 
     var LEVELS = {
         high: {
-            label: 'ACESSO IMEDIATO APROVADO',
+            label: 'IMMEDIATE ACCESS APPROVED',
             color: '#22c55e',
-            headline: 'Verificação concluída. Você foi aprovado(a) para acesso imediato.',
-            diag: 'Suas respostas demonstram <strong>necessidade genuína e maturidade emocional</strong> para utilizar esta ferramenta. Seu perfil atende a todos os critérios de segurança. <strong>Acesso liberado sem restrições</strong> — aproveite enquanto sua vaga está reservada.',
+            headline: 'Verification complete. You have been approved for immediate access.',
+            diag: 'Your answers demonstrate <strong>genuine need and emotional maturity</strong> to use this tool. Your profile meets all security criteria. <strong>Access granted without restrictions</strong> — proceed while your slot is reserved.',
             stat: '97%'
         },
         moderate: {
-            label: 'ACESSO APROVADO',
+            label: 'ACCESS APPROVED',
             color: '#f59e0b',
-            headline: 'Verificação concluída. Seu acesso foi liberado.',
-            diag: 'Seu perfil atende aos <strong>critérios mínimos de segurança</strong>. Embora algumas respostas indiquem hesitação, identificamos necessidade real. <strong>Seu acesso foi aprovado</strong> — mas é limitado e pode expirar a qualquer momento.',
+            headline: 'Verification complete. Your access has been granted.',
+            diag: 'Your profile meets the <strong>minimum security criteria</strong>. Although some answers indicate hesitation, we identified genuine need. <strong>Your access has been approved</strong> — but it is limited and may expire at any time.',
             stat: '83%'
         },
         low: {
-            label: 'ACESSO CONDICIONAL',
+            label: 'CONDITIONAL ACCESS',
             color: '#f59e0b',
-            headline: 'Verificação concluída. Acesso liberado com restrições.',
-            diag: 'Embora suas respostas indiquem menor urgência, o fato de ter chegado até aqui demonstra uma <strong>necessidade que não pode ser ignorada</strong>. Seu acesso foi liberado condicionalmente — <strong>aja agora antes que expire</strong>.',
+            headline: 'Verification complete. Access granted with restrictions.',
+            diag: 'Although your answers indicate lower urgency, the fact that you got this far demonstrates a <strong>need that cannot be ignored</strong>. Your access has been granted conditionally — <strong>act now before it expires</strong>.',
             stat: '64%'
         }
     };
@@ -103,21 +101,20 @@
         var first = (name || '').trim().split(' ')[0];
         if (first) {
             first = first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
-            el.innerHTML = '<span>' + first + '</span>, precisamos verificar seu acesso.';
+            el.innerHTML = '<span>' + first + '</span>, we need to verify your access.';
         } else {
-            el.innerHTML = 'Olá, precisamos verificar seu acesso.';
+            el.innerHTML = 'Hey, we need to verify your access.';
         }
         el.style.display = '';
     }
 
-    // ── Typewriter ──
     function typewriteHook() {
         var el = document.getElementById('hookTitle');
         var segments = [
-            { text: 'Ele(a) está ', cls: '' },
-            { text: 'escondendo', cls: 'word-green' },
+            { text: 'Are they ', cls: '' },
+            { text: 'hiding', cls: 'word-green' },
             { text: '\n', cls: '' },
-            { text: 'algo de você', cls: '' },
+            { text: 'something from you', cls: '' },
             { text: '?', cls: '' }
         ];
 
@@ -160,7 +157,6 @@
         setTimeout(tick, 700);
     }
 
-    // ── Bind ──
     function bindAll() {
         document.getElementById('btnStart').addEventListener('click', function() {
             /* GENDER_Q1_REMOVED_V1: gender já vem do modal de dashboard.html */
@@ -179,6 +175,9 @@
             } else if (typeof fbq === 'function') {
                 fbq('trackCustom', 'QuizStarted');
             }
+            if (typeof FunnelTracker !== 'undefined') {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_STARTED, { from_phone: _fromPhone });
+            }
         });
 
         document.querySelectorAll('.opt[data-q]').forEach(function(btn) {
@@ -186,7 +185,6 @@
         });
     }
 
-    // ── Selection ──
     function onSelect(btn) {
         var q = parseInt(btn.dataset.q);
         var v = btn.dataset.v;
@@ -195,6 +193,10 @@
         state.answers[q] = { value: v, points: p };
         state.score = Object.values(state.answers).reduce(function(s, a) { return s + a.points; }, 0);
         /* GENDER_Q1_REMOVED_V1: Q1 desativada — não sobrescrever targetGender aqui */
+
+        if (typeof FunnelTracker !== 'undefined') {
+            FunnelTracker.track(FunnelTracker.events.QUIZ_QUESTION_ANSWERED, { question: q, value: v, points: p, score: state.score });
+        }
 
         (btn.closest('.opts') ? btn.closest('.opts').querySelectorAll('.opt') : document.querySelectorAll('.opt[data-q="' + q + '"]')).forEach(function(o) { o.classList.remove('selected'); });
         btn.classList.add('selected');
@@ -210,7 +212,6 @@
         }, 450);
     }
 
-    // ── Navigation ──
     function goToScene(id) {
         var cur = document.querySelector('.scene.active');
         var next = document.querySelector('[data-scene="' + id + '"]');
@@ -239,14 +240,13 @@
         var bar = document.getElementById('topbar');
         bar.classList.add('visible');
         document.getElementById('topbarFill').style.width = (((q - 1) / ACTIVE) * 100) + '%';
-        document.getElementById('topbarLabel').textContent = (q - 1) + ' de ' + ACTIVE;
+        document.getElementById('topbarLabel').textContent = (q - 1) + ' of ' + ACTIVE;
     }
 
     function hideProgress() {
         document.getElementById('topbar').classList.remove('visible');
     }
 
-    // ── Analysis ──
     function runAnalysis() {
         var pctEl = document.getElementById('scanPct');
         var logEl = document.getElementById('analysisLog');
@@ -282,8 +282,8 @@
             headEl.style.opacity = '0';
             subEl.style.opacity = '0';
             setTimeout(function() {
-                headEl.textContent = 'Diagnóstico quase pronto...';
-                subEl.textContent = 'Finalizando o resultado';
+                headEl.textContent = 'Diagnosis almost ready...';
+                subEl.textContent = 'Finalizing the result';
                 headEl.style.opacity = '1';
                 subEl.style.opacity = '1';
             }, 300);
@@ -293,15 +293,13 @@
             headEl.style.opacity = '0';
             subEl.style.opacity = '0';
             setTimeout(function() {
-                headEl.textContent = 'Resultado pronto.';
+                headEl.textContent = 'Result ready.';
                 subEl.textContent = '';
                 headEl.style.opacity = '1';
             }, 300);
         }, ANALYSIS_MS * 0.88);
 
-        setTimeout(function() {
-            try { showResult(); } catch(e) { console.error('showResult error:', e); goToScene('result'); }
-        }, ANALYSIS_MS + 1000);
+        setTimeout(showResult, ANALYSIS_MS + 1000);
     }
 
     function showResult() {
@@ -313,56 +311,47 @@
         var level = LEVELS[key];
         var c = level.color;
 
-        var el;
-        el = document.getElementById('resLevel');
-        if (el) { el.textContent = level.label; el.style.color = c; }
-        el = document.getElementById('resHeadline');
-        if (el) el.textContent = level.headline;
-        el = document.getElementById('resStat');
-        if (el) el.textContent = level.stat;
-        el = document.getElementById('resNumber');
-        if (el) el.style.color = c;
-        el = document.querySelector('.res-pct');
-        if (el) el.style.color = c;
+        document.getElementById('resLevel').textContent = level.label;
+        document.getElementById('resLevel').style.color = c;
+        document.getElementById('resHeadline').textContent = level.headline;
+        var resStatEl = document.getElementById('resStat');
+        if (resStatEl) resStatEl.textContent = level.stat;
+        document.getElementById('resNumber').style.color = c;
+        document.querySelector('.res-pct').style.color = c;
 
         var diagBox = document.getElementById('resDiagnosis');
-        if (diagBox) {
-            diagBox.style.borderLeftColor = c;
-            var svgEl = diagBox.querySelector('.diag-header svg');
-            if (svgEl) svgEl.style.stroke = c;
-        }
-        el = document.getElementById('diagText');
-        if (el) el.innerHTML = level.diag;
+        diagBox.style.borderLeftColor = c;
+        diagBox.querySelector('.diag-header svg').style.stroke = c;
+        document.getElementById('diagText').innerHTML = level.diag;
 
         var signalsList = document.getElementById('signalsList');
-        if (signalsList) {
-            signalsList.innerHTML = '';
-            var delay = 0;
-            for (var q = 2; q <= TOTAL; q++) {
-                var ans = state.answers[q];
-                if (!ans) continue;
-                var map = SIGNAL_MAP[q];
-                if (!map) continue;
-                var signalText = map[ans.value];
-                if (!signalText) continue;
+        signalsList.innerHTML = '';
+        var delay = 0;
+        for (var q = 2; q <= TOTAL; q++) {
+            var ans = state.answers[q];
+            if (!ans) continue;
+            var map = SIGNAL_MAP[q];
+            if (!map) continue;
+            var signalText = map[ans.value];
+            if (!signalText) continue;
 
-                var isYellow = ans.value === 'b';
-                var div = document.createElement('div');
-                div.className = 'signal-item' + (isYellow ? ' yellow' : '');
-                div.style.animationDelay = (delay * 0.1) + 's';
-                div.innerHTML = '<span class="signal-dot"></span>' + signalText;
-                signalsList.appendChild(div);
-                delay++;
-            }
+            var isYellow = ans.value === 'b';
+            var div = document.createElement('div');
+            div.className = 'signal-item' + (isYellow ? ' yellow' : '');
+            div.style.animationDelay = (delay * 0.1) + 's';
+            div.innerHTML = '<span class="signal-dot"></span>' + signalText;
+            signalsList.appendChild(div);
+            delay++;
         }
 
         var arc = document.getElementById('resArc');
+        arc.style.stroke = c;
         var circumference = 276.46;
         var offset = circumference - (circumference * displayPct / 100);
 
+        var params = window.location.search;
         var url = DEST + '?from_quiz=true&score=' + displayPct;
         try {
-            var params = window.location.search;
             if (typeof TrackingUtils !== 'undefined') {
                 var baseUrl = DEST + (params || '') + (params ? '&' : '?') + 'from_quiz=true&score=' + displayPct;
                 url = TrackingUtils.appendUTMs(baseUrl);
@@ -393,28 +382,31 @@
         startAccessCountdown();
 
         setTimeout(function() {
-            if (arc) {
-                arc.style.stroke = c;
-                arc.style.strokeDashoffset = offset;
-            }
+            arc.style.strokeDashoffset = offset;
             countUp('resNumber', 0, displayPct, 2500);
         }, 500);
 
-        try {
-            var quizData = {
-                score: displayPct,
-                level: level.label,
-                gender: state.gender || 'unknown',
-                signals: Object.keys(state.answers).filter(function(k) {
-                    return state.answers[k].value === 'a';
-                }).length
+        var quizData = {
+            score: displayPct,
+            level: level.label,
+            gender: state.gender || 'unknown',
+            signals: Object.keys(state.answers).filter(function(k) {
+                return state.answers[k].value === 'a';
+            }).length
+        };
+        if (typeof FacebookCAPI !== 'undefined') {
+            FacebookCAPI.trackEvent('QuizCompleted', Object.assign({ content_name: 'Quiz' }, quizData));
+        } else if (typeof fbq === 'function') {
+            fbq('trackCustom', 'QuizCompleted', quizData);
+        }
+        if (typeof FunnelTracker !== 'undefined') {
+            FunnelTracker.track(FunnelTracker.events.QUIZ_COMPLETED, quizData);
+            var fireCtaTrack = function(label) {
+                FunnelTracker.track(FunnelTracker.events.QUIZ_CTA_CLICKED, { cta: label, score: displayPct });
             };
-            if (typeof FacebookCAPI !== 'undefined') {
-                FacebookCAPI.trackEvent('QuizCompleted', Object.assign({ content_name: 'Quiz' }, quizData));
-            } else if (typeof fbq === 'function') {
-                fbq('trackCustom', 'QuizCompleted', quizData);
-            }
-        } catch(e) { console.error('Quiz tracking error:', e); }
+            if (ctaF) ctaF.addEventListener('click', function(){ fireCtaTrack('primary'); }, { once: true });
+            if (ctaS) ctaS.addEventListener('click', function(){ fireCtaTrack('secondary'); }, { once: true });
+        }
     }
 
     function startAccessCountdown() {
@@ -449,7 +441,15 @@
             if (mins < 5) timerEl.classList.add('urgent');
             else timerEl.classList.remove('urgent');
 
-            if (remaining > 0) setTimeout(tick, 1000);
+            if (remaining > 0) {
+                setTimeout(tick, 1000);
+            } else if (!document.getElementById('quizExpiredBanner')) {
+                var banner = document.createElement('div');
+                banner.id = 'quizExpiredBanner';
+                banner.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:linear-gradient(135deg,#ef4444,#dc2626);padding:12px 16px;text-align:center;animation:ub-slide .4s ease;';
+                banner.innerHTML = '<p style="margin:0;color:#fff;font-size:13px;font-weight:600;">⚠️ Your access slot is expiring — <a href="javascript:void(0)" onclick="var c=document.querySelector(\'.cta-final,#ctaFinal,.cta-primary,.cta-button,[data-cta]\');if(c)c.click();" style="color:#fff;text-decoration:underline;font-weight:700;">Secure it now</a></p>';
+                document.body.appendChild(banner);
+            }
         }
         tick();
     }

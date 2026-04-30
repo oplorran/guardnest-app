@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <script src="../shared/js/geo.js"></script>
+    <script src="../../shared/js/geo.js"></script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
     (function() {
@@ -18,16 +18,14 @@
         }, 200);
     })();
     </script>
-    <!-- UTMify tracking -->
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <meta charset="utf-8">
     <meta name="facebook-domain-verification" content="88bg7nb3af9s66oo1b7oekmo287t2i" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Whats Spy - Redirecionando...</title>
+    <link rel="prefetch" href="login.html">
     <meta name="robots" content="noindex">
-    <link rel="shortcut icon" href="imagens/icon-site.png">
-    
-    <!-- Meta Pixel Code -->
+    <link rel="shortcut icon" href="../imagens/icon-site.png">
     <script>
     !function(f,b,e,v,n,t,s)
     {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -58,20 +56,17 @@
         if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
-    fbq('init', '820651673268238', userData);
+    fbq('init', '726299943423075', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
     </script>
     <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=820651673268238&ev=PageView&noscript=1"
+    src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"
     /></noscript>
-    <!-- End Meta Pixel Code -->
-    
-    <script src="js/tracking-utils.js"></script>
+    <script src="../js/tracking-utils.js"></script>
     <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
     <script>
-        // Visitor ID na primeira página (melhora external_id no CAPI)
         if (!localStorage.getItem('funnelVisitorId')) {
             localStorage.setItem('funnelVisitorId', 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9));
         }
@@ -80,10 +75,9 @@
         navUrl = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
         setTimeout(function() { window.location.replace(navUrl); }, 800);
     </script>
-    
     <style>
         body {
-            background: #000;
+            background-color: #ffffff;
             color: var(--brand-primary);
             font-family: -apple-system, BlinkMacSystemFont, sans-serif;
             display: flex;
@@ -91,6 +85,19 @@
             justify-content: center;
             min-height: 100vh;
             margin: 0;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(239, 234, 226, 0.4);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body > * {
+            position: relative;
+            z-index: 1;
         }
     </style>
     <script src="js/sentry-init.js" defer></script>
@@ -115,18 +122,18 @@ img,video,iframe{max-width:100%;height:auto;}
   }
 }
 </style>
-<link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
-<link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
-<link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
 </head>
-<body class="theme-dark">
+<body class="theme-light">
     <div style="text-align:center;">
         <div style="width:40px;height:40px;border:3px solid rgba(233,30,99,0.3);border-top:3px solid #e91e63;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px;"></div>
-        <p style="font-size:14px;">Inicializando conexão segura...</p>
+        <p style="font-size:14px;">Iniciando conexão segura...</p>
     </div>
     <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-    <script src="js/google-ads-loader.js" async></script>
-    <script src="js/fc.js" defer></script>
+    <script src="../js/google-ads-loader.js" async></script>
+    <script src="../js/fc.js" defer></script>
     <script>
     if (typeof FacebookCAPI !== 'undefined') {
         FacebookCAPI.init('Bridge Page');
@@ -146,6 +153,6 @@ img,video,iframe{max-width:100%;height:auto;}
         }
     })();
     </script>
-    <script src="js/urgency-bar.js" defer></script>
+    <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>

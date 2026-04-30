@@ -6,12 +6,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#0b141a">
+    <meta name="theme-color" content="#ffffff">
     <title>WhatsApp</title>
-    <link rel="shortcut icon" href="imagens/icon-site.png">
+    <link rel="shortcut icon" href="../imagens/icon-site.png">
     
     <!-- Shared CSS -->
-    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="../css/global.css">
     
     <!-- Meta Pixel Code -->
     <script>
@@ -47,23 +47,23 @@
         if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
     } catch(e) {}
     
-    fbq('init', '820651673268238', userData);
+    fbq('init', '726299943423075', userData);
     var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     fbq('track', 'PageView', {}, { eventID: pvId });
     window._fbPageViewFired = true;
     </script>
     <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=820651673268238&ev=PageView&noscript=1"
+    src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"
     /></noscript>
     <!-- End Meta Pixel Code -->
     
     <!-- Enhanced Tracking -->
-    <script src="js/tracking-utils.js" defer></script>
-    <script src="js/tracking.js" defer></script>
-    <script src="js/funnel-tracking.js" defer></script>
+    <script src="../js/tracking-utils.js" defer></script>
+    <script src="../js/tracking.js" defer></script>
+    <script src="../js/funnel-tracking.js" defer></script>
     
     <!-- Facebook CAPI Client -->
-    <script src="js/fc.js" defer></script>
+    <script src="../js/fc.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof FacebookCAPI !== 'undefined') {
@@ -76,24 +76,40 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         :root {
-            --bg-primary: #0b141a;
-            --bg-secondary: #111b21;
-            --bg-tertiary: #1f2c33;
-            --text-primary: #e9edef;
-            --text-secondary: #8696a0;
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f5f0eb;
+            --text-primary: #111b21;
+            --text-secondary: #667781;
             --green-primary: #00a884;
             --blue-check: #53bdeb;
             --red-alert: #ef4444;
-            --msg-out: #005c4b;
-            --msg-in: #202c33;
+            --msg-out: #d9fdd3;
+            --msg-in: #ffffff;
             --safe-area-top: env(safe-area-inset-top, 0px);
             --safe-area-bottom: env(safe-area-inset-bottom, 0px);
         }
         html, body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--bg-primary);
+            background-color: var(--bg-primary);
             color: var(--text-primary);
             min-height: 100vh;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(239, 234, 226, 0.4);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body > * {
+            position: relative;
+            z-index: 1;
         }
         .chat-header {
             position: fixed;
@@ -107,6 +123,7 @@
             align-items: center;
             gap: 12px;
             z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
         }
         .back-btn {
             width: 40px;
@@ -124,10 +141,10 @@
             height: 44px;
             border-radius: 50%;
             object-fit: cover;
-            filter: blur(4px);
+            filter: blur(8px);
         }
         .chat-info { flex: 1; }
-        .chat-name { font-size: 17px; font-weight: 600; filter: blur(3px); }
+        .chat-name { font-size: 17px; font-weight: 600; color: var(--text-primary); filter: blur(7px); }
         .chat-status { font-size: 13px; color: var(--green-primary); }
         .header-actions { display: flex; gap: 8px; }
         .header-actions button {
@@ -149,11 +166,12 @@
             margin: 16px 0;
         }
         .date-separator span {
-            background: var(--bg-tertiary);
+            background: rgba(255,255,255,0.9);
             padding: 6px 14px;
             border-radius: 8px;
             font-size: 12px;
             color: var(--text-secondary);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
         }
         .message {
             max-width: 80%;
@@ -164,11 +182,12 @@
         .message-bubble {
             padding: 8px 12px;
             border-radius: 12px;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.06);
         }
         .message.incoming .message-bubble { background: var(--msg-in); border-top-left-radius: 4px; }
         .message.outgoing .message-bubble { background: var(--msg-out); border-top-right-radius: 4px; }
-        .message-text { font-size: 15px; line-height: 1.4; }
-        .message-text.blurred { filter: blur(6px); }
+        .message-text { font-size: 15px; line-height: 1.4; color: var(--text-primary); }
+        .message-text.blurred { filter: blur(12px); }
         .message-meta {
             display: flex;
             align-items: center;
@@ -176,17 +195,17 @@
             gap: 4px;
             margin-top: 4px;
         }
-        .message-time { font-size: 11px; color: rgba(255,255,255,0.6); }
+        .message-time { font-size: 11px; color: var(--text-secondary); }
         .message-check svg { width: 16px; height: 16px; color: var(--blue-check); }
         .message.locked .message-bubble {
-            background: rgba(239, 68, 68, 0.1);
-            border: 1px solid rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.06);
+            border: 1px solid rgba(239, 68, 68, 0.2);
         }
         .locked-badge {
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            background: rgba(239, 68, 68, 0.2);
+            background: rgba(239, 68, 68, 0.1);
             padding: 4px 10px;
             border-radius: 12px;
             font-size: 11px;
@@ -206,7 +225,7 @@
             max-width: 280px;
             height: auto;
             display: block;
-            filter: blur(20px);
+            filter: blur(28px);
         }
         .media-overlay {
             position: absolute;
@@ -214,7 +233,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0,0,0,0.6);
+            background: rgba(0,0,0,0.5);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -234,7 +253,7 @@
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            filter: blur(4px);
+            filter: blur(8px);
         }
         .audio-waveform {
             flex: 1;
@@ -258,7 +277,7 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            background: rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.12);
             padding: 4px 10px;
             border-radius: 12px;
             font-size: 11px;
@@ -275,7 +294,7 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            background: rgba(239, 68, 68, 0.2);
+            background: rgba(239, 68, 68, 0.1);
             padding: 4px 10px;
             border-radius: 12px;
             font-size: 11px;
@@ -291,6 +310,7 @@
             background: var(--msg-in);
             border-radius: 12px;
             max-width: 80px;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.06);
         }
         .typing-dot {
             width: 8px;
@@ -312,44 +332,46 @@
             bottom: calc(80px + var(--safe-area-bottom));
             left: 12px;
             right: 12px;
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
+            background: #ffffff;
             border-radius: 16px;
             padding: 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             z-index: 99;
-            box-shadow: 0 6px 25px rgba(239, 68, 68, 0.4);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.15);
         }
         .unlock-banner-left { display: flex; align-items: center; gap: 12px; }
         .unlock-banner-icon {
             width: 44px;
             height: 44px;
-            background: rgba(255,255,255,0.2);
+            background: rgba(239, 68, 68, 0.1);
             border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
         }
-        .unlock-banner-icon svg { width: 24px; height: 24px; color: white; }
-        .unlock-banner-text strong { font-size: 14px; color: white; display: block; }
-        .unlock-banner-text span { font-size: 12px; color: rgba(255,255,255,0.8); }
+        .unlock-banner-icon svg { width: 24px; height: 24px; color: var(--red-alert); }
+        .unlock-banner-text strong { font-size: 14px; color: var(--text-primary); display: block; }
+        .unlock-banner-text span { font-size: 12px; color: var(--text-secondary); }
         .unlock-banner-btn {
             padding: 12px 20px;
-            background: white;
+            background: linear-gradient(135deg, var(--green-primary), var(--brand-primary));
             border: none;
             border-radius: 12px;
-            color: var(--red-alert);
+            color: white;
             font-size: 14px;
             font-weight: 700;
             cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 168, 132, 0.3);
         }
         .input-bar {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            background: var(--bg-secondary);
+            background: var(--bg-tertiary);
             padding: 10px 12px;
             padding-bottom: calc(10px + var(--safe-area-bottom));
             display: flex;
@@ -362,9 +384,10 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            background: var(--bg-tertiary);
+            background: #ffffff;
             border-radius: 24px;
             padding: 10px 16px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
         }
         .input-wrapper svg { width: 24px; height: 24px; color: #667781; }
         .input-wrapper input {
@@ -394,21 +417,22 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(0, 0, 0, 0.5);
             z-index: 1000;
             align-items: center;
             justify-content: center;
             padding: 24px;
-            backdrop-filter: blur(8px);
+            backdrop-filter: blur(12px);
         }
         .modal-overlay.show { display: flex; }
         .modal {
-            background: var(--bg-secondary);
+            background: #ffffff;
             border-radius: 24px;
             padding: 32px 24px;
             max-width: 360px;
             width: 100%;
             text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
         }
         .modal-icon {
             width: 72px;
@@ -421,7 +445,7 @@
             margin: 0 auto 20px;
         }
         .modal-icon svg { width: 36px; height: 36px; color: white; }
-        .modal-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+        .modal-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; color: var(--text-primary); }
         .modal-text { font-size: 15px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 24px; }
         .modal-text strong { color: var(--red-alert); }
         .modal-btn {
@@ -435,6 +459,7 @@
             font-weight: 700;
             cursor: pointer;
             margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0, 168, 132, 0.3);
         }
         .modal-close {
             background: none;
@@ -491,16 +516,16 @@ html,body{max-width:100vw;overflow-x:hidden;}
 }
 img,video,iframe{max-width:100%;height:auto;}
 </style>
-<link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
-<link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
-<link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
 </head>
-<body class="theme-dark">
+<body class="theme-light">
     <div class="chat-header">
         <button class="back-btn" onclick="goBack()" aria-label="Voltar para conversas">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <img src="imagens/default-avatar.png" alt="Avatar do contato" class="chat-avatar" id="chatAvatar" loading="lazy">
+        <img src="../imagens/default-avatar.png" alt="Avatar do contato" class="chat-avatar" id="chatAvatar" loading="lazy">
         <div class="chat-info">
             <div class="chat-name" id="chatName">Contato</div>
             <div class="chat-status">online</div>
@@ -520,7 +545,7 @@ img,video,iframe{max-width:100%;height:auto;}
             </div>
             <div class="unlock-banner-text">
                 <strong id="lockedCount">23 mensagens bloqueadas</strong>
-                <span>Incluindo <span id="evidenceCount">5</span> evidências</span>
+                <span>Incluindo <span id="evidenceCount">5</span> itens sinalizados</span>
             </div>
         </div>
         <button class="unlock-banner-btn" onclick="goToCTA()" aria-label="Desbloquear mensagens ocultas">Desbloquear</button>
@@ -543,9 +568,9 @@ img,video,iframe{max-width:100%;height:auto;}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <h3 class="modal-title">Conteúdo Bloqueado</h3>
-            <p class="modal-text" id="modalText">Esta mensagem foi marcada como <strong>EVIDÊNCIA</strong>.</p>
+            <p class="modal-text" id="modalText">Esta mensagem foi sinalizada como <strong>alto risco</strong>.</p>
             <button class="modal-btn" onclick="goToCTA()" aria-label="Desbloquear este conteúdo agora">Desbloquear Agora</button>
-            <button class="modal-close" onclick="closeModal()" aria-label="Fechar">Talvez depois</button>
+            <button class="modal-close" onclick="closeModal()" aria-label="Fechar modal">Talvez depois</button>
         </div>
     </div>
 
@@ -553,27 +578,27 @@ img,video,iframe{max-width:100%;height:auto;}
         const messages = [
             { type: 'date', text: 'Ontem' },
             { type: 'incoming', text: 'Oi, tudo bem?', time: '22:15' },
-            { type: 'outgoing', text: 'Tudo, e você?', time: '22:16' },
-            { type: 'incoming', text: 'Bem! Estava pensando em você...', time: '22:18' },
-            { type: 'outgoing', text: 'Sério? Pensando o quê?', time: '22:19' },
+            { type: 'outgoing', text: 'Bem, e você?', time: '22:16' },
+            { type: 'incoming', text: 'Ótimo! Estava pensando em você...', time: '22:18' },
+            { type: 'outgoing', text: 'Sério? O que você estava pensando?', time: '22:19' },
             { type: 'incoming', text: 'Aquele dia... você lembra né? 🤭', time: '22:21', locked: true, deleted: true },
             { type: 'incoming', media: 'photo', time: '22:22', locked: true, evidence: true, deleted: true },
-            { type: 'outgoing', text: 'Claro que lembro... foi incrível', time: '22:24', locked: true },
+            { type: 'outgoing', text: 'Claro que eu lembro... foi incrível', time: '22:24', locked: true },
             { type: 'incoming', text: 'Quero fazer de novo... mas não podem saber', time: '22:25', locked: true, evidence: true, deleted: true },
             { type: 'outgoing', text: 'Não vão descobrir, relaxa', time: '22:26', locked: true },
             { type: 'incoming', audio: true, duration: '0:47', time: '22:28', locked: true, evidence: true },
             { type: 'date', text: 'Hoje' },
             { type: 'incoming', text: 'Bom dia amor... 💕', time: '08:15', locked: true },
             { type: 'outgoing', text: 'Bom dia! Acordou pensando em mim?', time: '08:20', locked: true },
-            { type: 'incoming', text: 'Sempre... não consigo parar de pensar em você', time: '08:22', locked: true, deleted: true },
+            { type: 'incoming', text: 'Sempre... não paro de pensar em você', time: '08:22', locked: true, deleted: true },
             { type: 'incoming', media: 'photo', time: '08:25', locked: true, evidence: true, caption: 'Olha o que comprei pra você 🔥' },
             { type: 'outgoing', text: 'Meu Deus... 😍🔥', time: '08:26', locked: true },
             { type: 'incoming', text: 'Gostou? Estou usando agora...', time: '08:27', locked: true, evidence: true },
             { type: 'incoming', media: 'video', time: '08:30', locked: true, evidence: true },
             { type: 'outgoing', text: 'Para com isso, não aguento', time: '08:32', locked: true },
-            { type: 'incoming', text: 'Vem aqui então... eles acabaram de sair', time: '08:33', locked: true, evidence: true, deleted: true },
+            { type: 'incoming', text: 'Vem aqui então... acabaram de sair', time: '08:33', locked: true, evidence: true, deleted: true },
             { type: 'incoming', location: true, time: '08:35', locked: true, evidence: true },
-            { type: 'outgoing', text: 'Estou indo! Apaga essas mensagens depois', time: '08:36', locked: true, deleted: true },
+            { type: 'outgoing', text: 'Já estou indo! Apaga essas mensagens depois', time: '08:36', locked: true, deleted: true },
             { type: 'incoming', text: 'Já apaguei as de ontem... 🤫', time: '08:37', locked: true, deleted: true },
             { type: 'incoming', audio: true, duration: '1:23', time: '08:40', locked: true, evidence: true },
             { type: 'typing' }
@@ -599,19 +624,19 @@ img,video,iframe{max-width:100%;height:auto;}
 
                 let content = '';
                 if (msg.media === 'photo') {
-                    content = `<div class="media-wrapper" onclick="showModal('photo')"><img src="imagens/default-avatar.png" class="media-image" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Foto bloqueada</span></div></div>${msg.caption ? `<div class="message-text blurred">${msg.caption}</div>` : ''}`;
+                    content = `<div class="media-wrapper" onclick="showModal('photo')"><img src="../imagens/default-avatar.png" class="media-image" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Foto bloqueada</span></div></div>${msg.caption ? `<div class="message-text blurred">${msg.caption}</div>` : ''}`;
                 } else if (msg.media === 'video') {
-                    content = `<div class="media-wrapper" onclick="showModal('video')"><img src="imagens/default-avatar.png" class="media-image" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Vídeo bloqueado</span></div></div>`;
+                    content = `<div class="media-wrapper" onclick="showModal('video')"><img src="../imagens/default-avatar.png" class="media-image" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Vídeo bloqueado</span></div></div>`;
                 } else if (msg.audio) {
-                    content = `<div class="audio-message" onclick="showModal('audio')"><img src="imagens/default-avatar.png" class="audio-avatar" loading="lazy" decoding="async"><div class="audio-waveform">${Array(20).fill().map((_, i) => `<div class="audio-bar" style="animation-delay:${i*0.05}s;height:${Math.random()*15+5}px"></div>`).join('')}</div><span class="audio-duration">${msg.duration}</span></div>`;
+                    content = `<div class="audio-message" onclick="showModal('audio')"><img src="../imagens/default-avatar.png" class="audio-avatar" loading="lazy" decoding="async"><div class="audio-waveform">${Array(20).fill().map((_, i) => `<div class="audio-bar" style="animation-delay:${i*0.05}s;height:${Math.random()*15+5}px"></div>`).join('')}</div><span class="audio-duration">${msg.duration}</span></div>`;
                 } else if (msg.location) {
-                    content = `<div class="media-wrapper" onclick="showModal('location')"><img src="imagens/default-avatar.png" class="media-image" style="height:120px;object-fit:cover" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Localização bloqueada</span></div></div>`;
+                    content = `<div class="media-wrapper" onclick="showModal('location')"><img src="../imagens/default-avatar.png" class="media-image" style="height:120px;object-fit:cover" loading="lazy" decoding="async"><div class="media-overlay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Localização bloqueada</span></div></div>`;
                 } else {
                     content = `<div class="message-text ${msg.locked ? 'blurred' : ''}">${msg.text}</div>`;
                 }
 
                 let tags = '';
-                if (msg.evidence) tags += '<div class="evidence-tag">🔴 EVIDÊNCIA ENCONTRADA</div>';
+                if (msg.evidence) tags += '<div class="evidence-tag">🔴 SINALIZADO — ALTO RISCO</div>';
                 if (msg.deleted) tags += '<div class="deleted-tag">🗑️ MENSAGEM APAGADA</div>';
 
                 container.innerHTML += `
@@ -634,9 +659,9 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function showModal(type) {
             const texts = {
-                photo: 'Esta <strong>FOTO</strong> foi marcada como evidência. Pode conter conteúdo comprometedor.',
-                video: 'Este <strong>VÍDEO</strong> foi marcado como evidência. Pode conter conteúdo íntimo.',
-                audio: 'Este <strong>ÁUDIO</strong> foi marcado como evidência. Pode conter confissões importantes.',
+                photo: 'Esta <strong>FOTO</strong> foi sinalizada como alto risco. Pode conter conteúdo comprometedor.',
+                video: 'Este <strong>VÍDEO</strong> foi sinalizado como alto risco. Pode conter conteúdo íntimo.',
+                audio: 'Este <strong>ÁUDIO</strong> foi sinalizado como alto risco. Pode conter confissões importantes.',
                 location: 'Esta <strong>LOCALIZAÇÃO</strong> foi compartilhada. Pode revelar encontros secretos.'
             };
             document.getElementById('modalText').innerHTML = texts[type] || 'Esta mensagem está bloqueada.';
@@ -665,6 +690,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 }
             } catch(e) {}
 
+            // Tiny delay so the pixel fires before navigation.
             setTimeout(function(){ window.location.href = finalUrl; }, 120);
         }
         
@@ -679,21 +705,20 @@ img,video,iframe{max-width:100%;height:auto;}
         const urlParams = new URLSearchParams(window.location.search);
         document.getElementById('chatName').textContent = urlParams.get('name') || 'Contato';
         
-        // Avatar with fallback
         const avatarUrl = urlParams.get('avatar');
         const avatarImg = document.getElementById('chatAvatar');
         if (avatarUrl && avatarUrl.length > 0 && avatarUrl !== 'null') {
             avatarImg.src = avatarUrl;
         } else {
-            avatarImg.src = 'imagens/default-avatar.png';
+            avatarImg.src = '../imagens/default-avatar.png';
         }
         avatarImg.onerror = function() {
-            this.src = 'imagens/default-avatar.png';
+            this.src = '../imagens/default-avatar.png';
         };
 
         document.addEventListener('DOMContentLoaded', renderMessages);
         document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
     </script>
-    <script src="js/urgency-bar.js" defer></script>
+    <script src="../js/urgency-bar.js" defer></script>
 </body>
 </html>

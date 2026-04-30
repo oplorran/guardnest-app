@@ -37,12 +37,12 @@ try {
     if (em) __ud.em = em.toLowerCase().trim();
     if (ph) __ud.ph = ph.replace(/\D/g, '');
 } catch (e) {}
-fbq('init', '820651673268238', __ud);
+fbq('init', '726299943423075', __ud);
 var __pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
 fbq('track', 'PageView', {}, { eventID: __pvId });
 window._fbPageViewFired = true;
 </script>
-<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=820651673268238&ev=PageView&noscript=1"/></noscript>
+<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"/></noscript>
 
 <script src="../js/sentry-init.js" defer></script>
 <script src="../js/tracking-utils.js" defer></script>
@@ -350,12 +350,12 @@ img, video, iframe { max-width: 100%; height: auto; }
     <div class="alert">
         <div class="alert-dot"></div>
         <div class="alert-text">
-            <strong>Guardamos seu lugar!</strong> Seus resultados de investigação continuam disponíveis. Continue de onde parou.
+            <strong>Guardamos sua vaga!</strong> Os resultados da sua investigação ainda estão disponíveis. Continue de onde parou.
         </div>
     </div>
 
     <div class="hero">
-        <h1 id="heroHeadline">Continuamos sua <span class="accent">investigação</span></h1>
+        <h1 id="heroHeadline">Vamos continuar sua <span class="accent">investigação</span></h1>
         <p id="heroSub">Encontramos informações importantes sobre o número que você investigou. Escolha seu nível de acesso para desbloquear tudo agora.</p>
     </div>
 
@@ -364,7 +364,7 @@ img, video, iframe { max-width: 100%; height: auto; }
         <div class="target-info">
             <div class="target-label">Número investigado</div>
             <div class="target-phone" id="targetPhone">—</div>
-            <div class="target-status">● Dados garantidos · Aguardando desbloqueio</div>
+            <div class="target-status">● Dados protegidos · Aguardando liberação</div>
         </div>
     </div>
 
@@ -376,7 +376,7 @@ img, video, iframe { max-width: 100%; height: auto; }
         <div class="recap-stats">
             <div class="recap-stat">
                 <div class="recap-stat-val">23</div>
-                <div class="recap-stat-label">Chats ocultos</div>
+                <div class="recap-stat-label">Conversas ocultas</div>
             </div>
             <div class="recap-stat">
                 <div class="recap-stat-val">147</div>
@@ -394,88 +394,49 @@ img, video, iframe { max-width: 100%; height: auto; }
         <div class="timer-value" id="countdown">15:00</div>
     </div>
 
-    <div class="section-title">Escolha seu nível de acesso</div>
-    <div class="section-sub">3 planos, 1 resultado: <strong style="color:#f5f5f7;">a verdade</strong>. Escolha o que melhor te atende.</div>
+    <div class="section-title">Obtenha acesso imediato</div>
+    <div class="section-sub">Tudo o que encontramos, todos os bônus, um único preço.</div>
 
     <div class="tier-trust-bar">
         <span class="ttb-dot"></span>
-        <span><strong>73%</strong> dos usuários escolhem o <strong>Completo</strong> — o melhor equilíbrio entre preço e respostas.</span>
+        <span><strong>Mais escolhido por todos</strong> que querem respostas reais — todos os bônus, todas as funcionalidades, um preço.</span>
     </div>
 
-    <div class="tier-grid">
+    <div class="tier-grid" style="grid-template-columns: minmax(0, 1fr); max-width: 480px; margin-left:auto; margin-right:auto;">
 
-        <div class="tier-card" data-tier="basic">
-            <div class="tier-icon">🔍</div>
-            <div class="tier-name">Básico</div>
-            <div class="tier-tagline">Para sua tranquilidade.</div>
-            <div class="tier-price-row">
-                <div class="tier-anchor">$97</div>
-                <div class="tier-price"><span class="cur">$</span>47</div>
-                <div><span class="tier-save">Economize 50%</span></div>
-            </div>
-            <div class="tier-tag">30 dias de acesso · 1 número</div>
-            <ul class="tier-features">
-                <li><span class="ok">✓</span><span>Mensagens apagadas <span style="color:var(--dim)">(últimos 30 dias)</span></span></li>
-                <li><span class="ok">✓</span><span>Fotos e histórico de mídia</span></li>
-                <li><span class="ok">✓</span><span>Suporte por email <span style="color:var(--dim)">(24-48h)</span></span></li>
-                <li class="dim"><span class="no">×</span><span>Notas de voz</span></li>
-                <li class="dim"><span class="no">×</span><span>Alertas em tempo real</span></li>
-                <li class="dim"><span class="no">×</span><span>Histórico GPS</span></li>
-                <li class="dim"><span class="no">×</span><span>Relatório PDF de evidências</span></li>
-                <li><span class="ok">🛡️</span><span>Garantia de 7 dias</span></li>
-            </ul>
-            <button class="tier-cta" data-purchase="basic">Quero o Básico — $47 →</button>
-        </div>
-
-        <div class="tier-card recommended" data-tier="complete">
-            <div class="tier-badge">★ MAIS ESCOLHIDO • 73%</div>
+        <div class="tier-card recommended selected" data-tier="basic">
+            <div class="tier-badge">★ ACESSO COMPLETO</div>
             <div class="tier-icon">⚡</div>
-            <div class="tier-name">Completo</div>
-            <div class="tier-tagline">Para respostas reais — para sempre.</div>
+            <div class="tier-name">Acesso VIP Completo</div>
+            <div class="tier-tagline">Tudo o que você precisa. Um único preço.</div>
             <div class="tier-price-row">
-                <div class="tier-anchor">$197</div>
-                <div class="tier-price"><span class="cur">$</span>97</div>
-                <div><span class="tier-save">Economize $100 · 50% off</span></div>
+                <div class="tier-anchor">$147</div>
+                <div class="tier-price"><span class="cur">$</span>37</div>
+                <div><span class="tier-save">Economize $110 · 75% off</span></div>
             </div>
-            <div class="tier-tag">Vitalício · 3 números</div>
+            <div class="tier-tag">Vitalício · números ilimitados</div>
             <ul class="tier-features">
-                <li><span class="ok">✓</span><span>Tudo do Básico, <strong>mais:</strong></span></li>
-                <li><span class="ok">✓</span><span>Mensagens apagadas <strong>vitalício</strong></span></li>
-                <li><span class="ok">✓</span><span>Recuperação de notas de voz</span></li>
-                <li><span class="ok">✓</span><span>Alertas push em tempo real</span></li>
-                <li><span class="ok">✓</span><span>Histórico GPS <span style="color:var(--dim)">(30 dias)</span></span></li>
+                <li><span class="ok">✓</span><span>Recuperação <strong>vitalícia</strong> de mensagens apagadas</span></li>
+                <li><span class="ok">✓</span><span>Histórico de fotos, vídeos e áudios (24/7)</span></li>
+                <li><span class="ok">✓</span><span>Alertas push em <strong>tempo real</strong></span></li>
+                <li><span class="ok">✓</span><span>Histórico GPS <strong>vitalício</strong></span></li>
+                <li><span class="ok">✓</span><span>Recuperação de <strong>áudios</strong></span></li>
                 <li><span class="ok">✓</span><span><strong>Relatório PDF de evidências</strong></span></li>
-                <li><span class="ok">✓</span><span>Suporte prioritário no chat <span style="color:var(--dim)">(&lt;4h)</span></span></li>
-                <li class="bonus"><span>🎁</span><span><strong>BÔNUS:</strong> Kit da Verdade (modelos)</span></li>
+                <li><span class="ok">✓</span><span>Suporte prioritário por chat <span style="color:var(--dim)">(&lt;4h)</span></span></li>
+                <li><span class="ok">✓</span><span><strong>Números ilimitados</strong> rastreados</span></li>
+                <li><span class="ok">✓</span><span>Ligação 1:1 com analista de caso</span></li>
+                <li><span class="ok">✓</span><span>Acesso à rede de advogados</span></li>
+                <li class="bonus"><span>🎁</span><span><strong>BÔNUS:</strong> Kit da Verdade (modelos e roteiros)</span></li>
+                <li class="bonus"><span>📷</span><span><strong>BÔNUS:</strong> Instagram Spy (valor $97)</span></li>
+                <li class="bonus"><span>🎬</span><span><strong>BÔNUS:</strong> TikTok Spy (valor $97)</span></li>
+                <li class="bonus"><span>👻</span><span><strong>BÔNUS:</strong> Snapchat Spy (valor $97)</span></li>
+                <li class="bonus"><span>💬</span><span><strong>BÔNUS:</strong> Telegram Spy (valor $97)</span></li>
+                <li class="bonus"><span>📍</span><span><strong>BÔNUS:</strong> Rastreador GPS vitalício</span></li>
+                <li class="bonus"><span>🔐</span><span><strong>BÔNUS:</strong> Cofre de evidências criptografado</span></li>
+                <li class="bonus"><span>🏆</span><span><strong>BÔNUS:</strong> Atualizações VIP vitalícias</span></li>
                 <li><span class="ok">🛡️</span><span><strong>Garantia de 60 dias</strong></span></li>
             </ul>
-            <button class="tier-cta" data-purchase="complete">Quero o Completo — $97 →</button>
-        </div>
-
-        <div class="tier-card" data-tier="forensic">
-            <div class="tier-badge pro">NÍVEL FORENSE</div>
-            <div class="tier-icon">⚖️</div>
-            <div class="tier-name">Forense</div>
-            <div class="tier-tagline">Quando você precisa de provas.</div>
-            <div class="tier-price-row">
-                <div class="tier-anchor">$297</div>
-                <div class="tier-price"><span class="cur">$</span>147</div>
-                <div><span class="tier-save">Economize $150 · 50% off</span></div>
-            </div>
-            <div class="tier-tag">Ilimitado · Fila VIP</div>
-            <ul class="tier-features">
-                <li><span class="ok">✓</span><span>Tudo do Completo, <strong>mais:</strong></span></li>
-                <li><span class="ok">✓</span><span><strong>Números ilimitados</strong></span></li>
-                <li><span class="ok">✓</span><span>Histórico GPS <strong>vitalício</strong></span></li>
-                <li><span class="ok">✓</span><span>Relatórios PDF notarizados</span></li>
-                <li><span class="ok">✓</span><span>Chamada 1:1 com analista</span></li>
-                <li><span class="ok">✓</span><span>Acesso a rede de advogados</span></li>
-                <li class="bonus"><span>🔐</span><span><strong>BÔNUS:</strong> Cofre cifrado de evidências</span></li>
-                <li class="bonus"><span>🏆</span><span><strong>BÔNUS:</strong> Atualizações VIP vitalícias</span></li>
-                <li><span class="ok">🛡️</span><span><strong>Garantia de 90 dias</strong></span></li>
-            </ul>
-            <p class="tier-spots"><span class="dot"></span>Restam apenas 47 vagas esta semana</p>
-            <button class="tier-cta" data-purchase="forensic">Quero o Forense — $147 →</button>
+            <button class="tier-cta" data-purchase="basic">Desbloquear Acesso Completo — $37 →</button>
         </div>
 
     </div>
@@ -491,7 +452,7 @@ img, video, iframe { max-width: 100%; height: auto; }
     <div class="guarantee">
         <div class="guarantee-icon">🛡️</div>
         <div class="guarantee-text">
-            <strong>Garantia de devolução incondicional.</strong> Se não estiver satisfeito, devolvemos 100% do dinheiro. Sem perguntas. Sem pegadinhas.
+            <strong>Garantia incondicional de 60 dias.</strong> Se você não estiver satisfeito, devolvemos 100%. Sem perguntas. Sem truques.
         </div>
     </div>
 
@@ -502,26 +463,23 @@ img, video, iframe { max-width: 100%; height: auto; }
 
     <div class="footer">
         Whats Spy · Plataforma de Inteligência Segura<br>
-        Pagamento processado com segurança por PerfectPay.<br>
+        Pagamento processado com segurança pela PerfectPay.<br>
         © 2026 Whats Spy. Todos os direitos reservados.
     </div>
 
 </div>
 
 <div class="sticky-footer">
-    <button class="tier-cta" data-purchase="complete">DESBLOQUEAR ACESSO COMPLETO — $97 →</button>
+    <button class="tier-cta" data-purchase="basic">DESBLOQUEAR ACESSO VIP COMPLETO — $37 →</button>
 </div>
 
 <script>
 (function () {
     var TIER_CONFIG = {
-        basic:    { code: 'PPU38CQ7KHI', value: 47,  name: 'Whats Spy Basic'    },
-        complete: { code: 'PPU38CQAMBB', value: 97,  name: 'Whats Spy Complete' },
-        forensic: { code: 'PPU38CQAMBC', value: 147, name: 'Whats Spy Forensic' }
+        basic: { code: 'PPU38CQ7KHI', value: 37, name: 'Whats Spy VIP Access' }
     };
 
     function $(sel) { return document.querySelector(sel); }
-    function $$(sel) { return document.querySelectorAll(sel); }
 
     function startTimer(elId, totalSeconds, onExpire) {
         var el = document.getElementById(elId);
@@ -552,7 +510,7 @@ img, video, iframe { max-width: 100%; height: auto; }
             var name = (localStorage.getItem('userName') || '').trim();
             if (name) {
                 var firstName = name.split(' ')[0];
-                $('#heroHeadline').innerHTML = 'Continuamos sua <span class="accent">investigação</span>, ' + escapeHtml(firstName);
+                $('#heroHeadline').innerHTML = 'Vamos continuar sua <span class="accent">investigação</span>, ' + escapeHtml(firstName);
             }
             var phone = (localStorage.getItem('userWhatsApp') || localStorage.getItem('userPhoneNumber') || '').trim();
             if (phone) {
@@ -574,7 +532,7 @@ img, video, iframe { max-width: 100%; height: auto; }
         if (viewContentFired) return;
         viewContentFired = true;
         if (typeof FacebookCAPI !== 'undefined') {
-            FacebookCAPI.trackViewContent('Recovery Page', 'Funnel - Email Recovery', 97);
+            FacebookCAPI.trackViewContent('Recovery Page', 'Funnel - Email Recovery', 37);
         }
         if (typeof FunnelTracker !== 'undefined') {
             try { FunnelTracker.track('recovery_view'); } catch (e) {}
@@ -590,16 +548,16 @@ img, video, iframe { max-width: 100%; height: auto; }
     }
 
     function buildCheckoutUrl(tier) {
-        var cfg = TIER_CONFIG[tier] || TIER_CONFIG.complete;
+        var cfg = TIER_CONFIG[tier] || TIER_CONFIG.basic;
         var url = 'https://go.centerpag.com/' + cfg.code;
         var params = [];
 
-        params.push('utm_source=email_recovery_pt');
+        params.push('utm_source=email_recovery_en');
         params.push('utm_medium=email');
-        params.push('utm_campaign=recovery_pt_' + tier);
+        params.push('utm_campaign=recovery_en_' + tier);
         params.push('utm_content=' + tier);
         params.push('zs_source=email_recovery');
-        params.push('zs_funnel=recovery_pt');
+        params.push('zs_funnel=recovery_en');
         params.push('zs_tier=' + tier);
 
         try {
@@ -630,7 +588,7 @@ img, video, iframe { max-width: 100%; height: auto; }
         ov.id = 'rcvOverlay';
         ov.className = 'checkout-overlay';
         ov.innerHTML = '<div class="spinner"></div>' +
-            '<div style="color:#fff;font-size:18px;font-weight:700;">Redirecionando para checkout seguro…</div>' +
+            '<div style="color:#fff;font-size:18px;font-weight:700;">Redirecionando para o checkout seguro…</div>' +
             '<div style="color:rgba(255,255,255,0.5);font-size:13px;">Por favor aguarde, não feche esta página.</div>';
         document.body.appendChild(ov);
     }
@@ -639,7 +597,7 @@ img, video, iframe { max-width: 100%; height: auto; }
     function purchase(tier) {
         if (checkoutLocked) return;
         checkoutLocked = true;
-        var cfg = TIER_CONFIG[tier] || TIER_CONFIG.complete;
+        var cfg = TIER_CONFIG[tier] || TIER_CONFIG.basic;
 
         if (typeof FacebookCAPI !== 'undefined') {
             FacebookCAPI.trackInitiateCheckout(cfg.value, cfg.name);
@@ -658,7 +616,7 @@ img, video, iframe { max-width: 100%; height: auto; }
         if (!btn) return;
         ev.preventDefault();
         var tier = btn.getAttribute('data-purchase');
-        var cfg = TIER_CONFIG[tier] || TIER_CONFIG.complete;
+        var cfg = TIER_CONFIG[tier] || TIER_CONFIG.basic;
         fireAddToCart(cfg.value, cfg.name);
         setTimeout(function () { purchase(tier); }, 60);
     });
