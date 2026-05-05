@@ -87,27 +87,65 @@ router.get('/api/admin/dispatch/stats', authenticateToken, async (req, res) => {
 });
 
 // GET /api/admin/dispatch/metrics - Get real-time metrics for dashboard
+// Query params: period = today | yesterday | 7d | 15d | 30d | all
 router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) => {
     try {
         const pool = require('../database');
+        const period = req.query.period || 'today';
         
-        // Emails sent in last 24h
+        // Calculate date range based on period
+        let dateFilter = '';
+        let dateFilterSched = '';
+        const now = new Date();
+        
+        if (period === 'today') {
+            const today = new Date(now);
+            today.setUTCHours(0, 0, 0, 0);
+            dateFilter = `AND sent_at >= '${today.toISOString()}'`;
+            dateFilterSched = `AND dispatched_at >= '${today.toISOString()}'`;
+        } else if (period === 'yesterday') {
+            const yesterday = new Date(now);
+            yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+            yesterday.setUTCHours(0, 0, 0, 0);
+            const today = new Date(now);
+            today.setUTCHours(0, 0, 0, 0);
+            dateFilter = `AND sent_at >= '${yesterday.toISOString()}' AND sent_at < '${today.toISOString()}'`;
+            dateFilterSched = `AND dispatched_at >= '${yesterday.toISOString()}' AND dispatched_at < '${today.toISOString()}'`;
+        } else if (period === '7d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 7);
+            dateFilter = `AND sent_at >= '${d.toISOString()}'`;
+            dateFilterSched = `AND dispatched_at >= '${d.toISOString()}'`;
+        } else if (period === '15d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 15);
+            dateFilter = `AND sent_at >= '${d.toISOString()}'`;
+            dateFilterSched = `AND dispatched_at >= '${d.toISOString()}'`;
+        } else if (period === '30d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 30);
+            dateFilter = `AND sent_at >= '${d.toISOString()}'`;
+            dateFilterSched = `AND dispatched_at >= '${d.toISOString()}'`;
+        }
+        // 'all' = no filter
+        
+        // Emails sent in period
         const sentResult = await pool.queryRetry(`
             SELECT category, language, COUNT(*) as count
             FROM email_dispatch_log
-            WHERE status = 'sent' AND sent_at > NOW() - INTERVAL '24 hours'
+            WHERE status = 'sent' ${dateFilter}
             GROUP BY category, language
         `);
         
-        // Emails scheduled for future
+        // Emails scheduled in period
         const scheduledResult = await pool.queryRetry(`
             SELECT category, language, COUNT(*) as count
             FROM email_dispatch_log
-            WHERE status = 'scheduled'
+            WHERE status = 'scheduled' ${dateFilterSched}
             GROUP BY category, language
         `);
         
-        // Total leads not yet processed (no dispatch log entry)
+        // Total leads not yet processed
         const remainingResult = await pool.queryRetry(`
             SELECT l.funnel_language as language, COUNT(DISTINCT l.email) as count
             FROM leads l
@@ -127,6 +165,43 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
             FROM leads
             WHERE status = 'new' AND funnel_language IN ('en', 'es')
             GROUP BY funnel_language
+        `);
+        
+        // Email tracking stats for period
+        let trackingFilter = '';
+        if (period === 'today') {
+            const today = new Date(now);
+            today.setUTCHours(0, 0, 0, 0);
+            trackingFilter = `WHERE created_at >= '${today.toISOString()}'`;
+        } else if (period === 'yesterday') {
+            const yesterday = new Date(now);
+            yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+            yesterday.setUTCHours(0, 0, 0, 0);
+            const today = new Date(now);
+            today.setUTCHours(0, 0, 0, 0);
+            trackingFilter = `WHERE created_at >= '${yesterday.toISOString()}' AND created_at < '${today.toISOString()}'`;
+        } else if (period === '7d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 7);
+            trackingFilter = `WHERE created_at >= '${d.toISOString()}'`;
+        } else if (period === '15d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 15);
+            trackingFilter = `WHERE created_at >= '${d.toISOString()}'`;
+        } else if (period === '30d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 30);
+            trackingFilter = `WHERE created_at >= '${d.toISOString()}'`;
+        }
+        
+        const trackingResult = await pool.queryRetry(`
+            SELECT 
+                COUNT(*) FILTER (WHERE event_type = 'open') as opens,
+                COUNT(*) FILTER (WHERE event_type = 'click') as clicks,
+                COUNT(DISTINCT track_id) FILTER (WHERE event_type = 'open') as unique_opens,
+                COUNT(DISTINCT track_id) FILTER (WHERE event_type = 'click') as unique_clicks
+            FROM email_tracking_events
+            ${trackingFilter}
         `);
         
         // Build response
@@ -158,12 +233,21 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
             total[r.language] = parseInt(r.count);
         });
         
+        const tracking = trackingResult.rows[0] || {};
+        
         res.json({
             success: true,
+            period,
             sent: { en: sent.en, es: sent.es, total: totalSent },
             scheduled: { en: scheduled.en, es: scheduled.es, total: totalScheduled },
             remaining: { en: remaining.en, es: remaining.es, total: remaining.en + remaining.es },
-            totalLeads: { en: total.en, es: total.es, total: total.en + total.es }
+            totalLeads: { en: total.en, es: total.es, total: total.en + total.es },
+            tracking: {
+                opens: parseInt(tracking.opens) || 0,
+                clicks: parseInt(tracking.clicks) || 0,
+                uniqueOpens: parseInt(tracking.unique_opens) || 0,
+                uniqueClicks: parseInt(tracking.unique_clicks) || 0
+            }
         });
     } catch (error) {
         console.error('Error getting metrics:', error);

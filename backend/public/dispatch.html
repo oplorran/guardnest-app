@@ -142,30 +142,60 @@
 
   <!-- MÉTRICAS EM TEMPO REAL -->
   <div class="card" style="border:1px solid #60a5fa; margin-bottom:24px;">
-    <h3 style="color:#60a5fa;">📊 Métricas de Envio (Últimas 24h)</h3>
-    <div class="grid" style="margin-top:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 style="color:#60a5fa; margin:0;">📊 Métricas de Envio</h3>
+      <select id="metricsPeriod" onchange="loadMetrics()" style="padding:8px 12px; border-radius:6px; background:#1a1a2e; border:1px solid #60a5fa; color:#fff; font-size:0.85rem;">
+        <option value="today">Hoje</option>
+        <option value="yesterday">Ontem</option>
+        <option value="7d">Últimos 7 dias</option>
+        <option value="15d">Últimos 15 dias</option>
+        <option value="30d">Últimos 30 dias</option>
+        <option value="all">Todo período</option>
+      </select>
+    </div>
+    
+    <!-- Métricas principais -->
+    <div class="grid" style="margin-bottom:16px;">
       <div style="background:#0f1a2e; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#60a5fa; text-transform:uppercase; letter-spacing:1px;">Enviados</div>
+        <div style="font-size:0.7rem; color:#4ade80; text-transform:uppercase; letter-spacing:1px;">✉️ Enviados</div>
         <div style="font-size:2.2rem; font-weight:700; color:#4ade80;" id="metricSent">-</div>
-        <div style="font-size:0.75rem; color:#888;">emails entregues</div>
       </div>
       <div style="background:#1a1a0f; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#fbbf24; text-transform:uppercase; letter-spacing:1px;">Agendados</div>
+        <div style="font-size:0.7rem; color:#fbbf24; text-transform:uppercase; letter-spacing:1px;">📅 Agendados</div>
         <div style="font-size:2.2rem; font-weight:700; color:#fbbf24;" id="metricScheduled">-</div>
-        <div style="font-size:0.75rem; color:#888;">próximos dias</div>
       </div>
-      <div style="background:#1a0f1a; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#a855f7; text-transform:uppercase; letter-spacing:1px;">Faltam</div>
-        <div style="font-size:2.2rem; font-weight:700; color:#a855f7;" id="metricRemaining">-</div>
-        <div style="font-size:0.75rem; color:#888;">leads não processados</div>
+      <div style="background:#0f2a1a; padding:20px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#22d3ee; text-transform:uppercase; letter-spacing:1px;">📬 Aberturas</div>
+        <div style="font-size:2.2rem; font-weight:700; color:#22d3ee;" id="metricOpens">-</div>
       </div>
-      <div style="background:#0f1a1a; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#14b8a6; text-transform:uppercase; letter-spacing:1px;">Total Leads</div>
-        <div style="font-size:2.2rem; font-weight:700; color:#14b8a6;" id="metricTotal">-</div>
-        <div style="font-size:0.75rem; color:#888;">EN + ES</div>
+      <div style="background:#1a0f2a; padding:20px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#a855f7; text-transform:uppercase; letter-spacing:1px;">🔗 Cliques</div>
+        <div style="font-size:2.2rem; font-weight:700; color:#a855f7;" id="metricClicks">-</div>
       </div>
     </div>
-    <div style="margin-top:16px; padding:12px; background:#111; border-radius:8px;">
+    
+    <!-- Taxas -->
+    <div style="display:flex; gap:16px; margin-bottom:16px;">
+      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.75rem; color:#888;">Taxa de Abertura</div>
+        <div style="font-size:1.5rem; font-weight:700; color:#22d3ee;" id="openRate">-</div>
+      </div>
+      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.75rem; color:#888;">Taxa de Clique</div>
+        <div style="font-size:1.5rem; font-weight:700; color:#a855f7;" id="clickRate">-</div>
+      </div>
+      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.75rem; color:#888;">Faltam Processar</div>
+        <div style="font-size:1.5rem; font-weight:700; color:#f87171;" id="metricRemaining">-</div>
+      </div>
+      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.75rem; color:#888;">Total Leads (EN+ES)</div>
+        <div style="font-size:1.5rem; font-weight:700; color:#14b8a6;" id="metricTotal">-</div>
+      </div>
+    </div>
+    
+    <!-- Tabela detalhada -->
+    <div style="padding:12px; background:#111; border-radius:8px;">
       <div style="font-size:0.8rem; color:#888; margin-bottom:8px;">Detalhes por categoria:</div>
       <table style="width:100%; font-size:0.85rem;">
         <thead><tr><th style="text-align:left;">Categoria</th><th>EN Enviados</th><th>ES Enviados</th><th>EN Agendados</th><th>ES Agendados</th></tr></thead>
@@ -275,6 +305,7 @@ async function init() {
 
 async function refresh() {
   try {
+    const period = document.getElementById('metricsPeriod')?.value || 'today';
     const [progress, counts, status, history, blast, blastAssets, audEn, audEs, metrics] = await Promise.all([
       api('/api/admin/dispatch/redispatch-progress'),
       api('/api/admin/dispatch/counts'),
@@ -284,7 +315,7 @@ async function refresh() {
       api('/api/admin/dispatch/blast/assets').catch(() => null),
       api('/api/admin/dispatch/blast/audience-count?language=en').catch(e => { console.error('audEn error:', e); return null; }),
       api('/api/admin/dispatch/blast/audience-count?language=es').catch(e => { console.error('audEs error:', e); return null; }),
-      api('/api/admin/dispatch/metrics').catch(() => null)
+      api('/api/admin/dispatch/metrics?period=' + period).catch(() => null)
     ]);
 
     updateProgress(progress, status);
@@ -565,14 +596,40 @@ function updateHistory(data) {
   `).join('');
 }
 
+let currentMetricsPeriod = 'today';
+
+async function loadMetrics() {
+  const period = document.getElementById('metricsPeriod')?.value || 'today';
+  currentMetricsPeriod = period;
+  try {
+    const data = await api('/api/admin/dispatch/metrics?period=' + period);
+    updateMetrics(data);
+  } catch (e) {
+    console.error('Error loading metrics:', e);
+  }
+}
+
 function updateMetrics(data) {
   if (!data) return;
   
+  const sent = data.sent?.total || 0;
+  const scheduled = data.scheduled?.total || 0;
+  const opens = data.tracking?.uniqueOpens || 0;
+  const clicks = data.tracking?.uniqueClicks || 0;
+  
   // Update big numbers
-  document.getElementById('metricSent').textContent = (data.sent?.total || 0).toLocaleString();
-  document.getElementById('metricScheduled').textContent = (data.scheduled?.total || 0).toLocaleString();
+  document.getElementById('metricSent').textContent = sent.toLocaleString();
+  document.getElementById('metricScheduled').textContent = scheduled.toLocaleString();
+  document.getElementById('metricOpens').textContent = opens.toLocaleString();
+  document.getElementById('metricClicks').textContent = clicks.toLocaleString();
   document.getElementById('metricRemaining').textContent = (data.remaining?.total || 0).toLocaleString();
   document.getElementById('metricTotal').textContent = (data.totalLeads?.total || 0).toLocaleString();
+  
+  // Calculate rates
+  const openRate = sent > 0 ? ((opens / sent) * 100).toFixed(1) + '%' : '-';
+  const clickRate = sent > 0 ? ((clicks / sent) * 100).toFixed(1) + '%' : '-';
+  document.getElementById('openRate').textContent = openRate;
+  document.getElementById('clickRate').textContent = clickRate;
   
   // Update table
   const cats = ['funnel_abandon', 'checkout_abandon', 'sale_cancelled'];
