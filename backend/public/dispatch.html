@@ -248,8 +248,8 @@ async function refresh() {
       api('/api/admin/dispatch/history?limit=10'),
       api('/api/admin/dispatch/blast/status').catch(() => null),
       api('/api/admin/dispatch/blast/assets').catch(() => null),
-      api('/api/admin/dispatch/blast/audience-count?language=en').catch(() => null),
-      api('/api/admin/dispatch/blast/audience-count?language=es').catch(() => null)
+      api('/api/admin/dispatch/blast/audience-count?language=en').catch(e => { console.error('audEn error:', e); return null; }),
+      api('/api/admin/dispatch/blast/audience-count?language=es').catch(e => { console.error('audEs error:', e); return null; })
     ]);
 
     updateProgress(progress, status);
@@ -306,8 +306,10 @@ function updateBlast(blast, assets, audEn, audEs) {
     }
   }
   // Update lead counts (independent of assets)
+  console.log('audEn:', audEn, 'audEs:', audEs);
   const audEnCount = audEn?.audience ?? '?';
   const audEsCount = audEs?.audience ?? '?';
+  console.log('audEnCount:', audEnCount, 'audEsCount:', audEsCount);
   const leadsEN = document.getElementById('leadsEN');
   const leadsES = document.getElementById('leadsES');
   if (leadsEN) leadsEN.textContent = typeof audEnCount === 'number' ? audEnCount.toLocaleString() : audEnCount;
