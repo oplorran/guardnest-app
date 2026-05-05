@@ -522,7 +522,7 @@ async function getBlastAudience(language, limit = null) {
     )
     ${limitClause}
   `;
-  const r = await pool.queryRetry(sql, [...variants, ...variants]);
+  const r = await pool.queryRetry(sql, variants);
   return r.rows;
 }
 
@@ -546,7 +546,7 @@ router.get('/api/admin/dispatch/blast/audience-count', authenticateToken, async 
       SELECT COUNT(*)::int AS count FROM non_buyers nb
       WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE LOWER(t.email) = nb.email AND t.status = 'approved')
       AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE LOWER(d.email) = nb.email AND d.category = '${BLAST_CATEGORY}' AND d.language = '${language}')
-    `, [...variants, ...variants]);
+    `, variants);
     res.json({ success: true, language, audience: r.rows[0]?.count ?? 0 });
   } catch (e) {
     console.error('audience-count error:', e);
