@@ -481,23 +481,33 @@ router.post('/api/admin/dispatch/blast/test', authenticateToken, async (req, res
 
 // ==================== STEP 3: AUDIENCE QUERY ====================
 
+// Map language code to all possible funnel_language values
+function getLanguageVariants(lang) {
+  if (lang === 'en') return ['en', 'ingles', 'english', 'mtz-en'];
+  if (lang === 'es') return ['es', 'espanhol', 'spanish', 'mtz-es'];
+  return [lang];
+}
+
 // Get every distinct non-buyer email for a given language across all sources.
 // Excludes anyone who already received THIS blast (idempotent).
 async function getBlastAudience(language, limit = null) {
   const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+  const variants = getLanguageVariants(language);
+  const placeholders = variants.map((_, i) => `$${i + 1}`).join(', ');
+  
   const sql = `
     WITH non_buyers AS (
       SELECT DISTINCT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone,
              MAX(l.funnel_source) AS funnel_source
       FROM leads l
       WHERE l.email IS NOT NULL AND l.email <> ''
-        AND l.funnel_language = $1
+        AND l.funnel_language IN (${placeholders})
       GROUP BY LOWER(l.email)
       UNION
-      SELECT DISTINCT LOWER(t.email) AS email, MAX(t.name) AS name, MAX(t.phone) AS phone
+      SELECT DISTINCT LOWER(t.email) AS email, MAX(t.name) AS name, MAX(t.phone) AS phone, NULL
       FROM transactions t
       WHERE t.email IS NOT NULL AND t.email <> ''
-        AND t.funnel_language = $1
+        AND t.funnel_language IN (${placeholders})
         AND t.status IN ('refunded','cancelled','chargeback','pending_payment','abandoned_checkout')
       GROUP BY LOWER(t.email)
     )
@@ -508,11 +518,11 @@ async function getBlastAudience(language, limit = null) {
     )
     AND NOT EXISTS (
       SELECT 1 FROM email_dispatch_log d
-      WHERE LOWER(d.email) = nb.email AND d.category = '${BLAST_CATEGORY}' AND d.language = $1
+      WHERE LOWER(d.email) = nb.email AND d.category = '${BLAST_CATEGORY}' AND d.language = '${language}'
     )
     ${limitClause}
   `;
-  const r = await pool.queryRetry(sql, [language]);
+  const r = await pool.queryRetry(sql, [...variants, ...variants]);
   return r.rows;
 }
 
@@ -520,21 +530,26 @@ router.get('/api/admin/dispatch/blast/audience-count', authenticateToken, async 
   try {
     const language = req.query.language;
     if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
+    
+    const variants = getLanguageVariants(language);
+    const placeholders = variants.map((_, i) => `$${i + 1}`).join(', ');
+    
     const r = await pool.queryRetry(`
       WITH non_buyers AS (
         SELECT DISTINCT LOWER(l.email) AS email FROM leads l
-        WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language = $1
+        WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${placeholders})
         UNION
         SELECT DISTINCT LOWER(t.email) AS email FROM transactions t
-        WHERE t.email IS NOT NULL AND t.email <> '' AND t.funnel_language = $1
+        WHERE t.email IS NOT NULL AND t.email <> '' AND t.funnel_language IN (${placeholders})
           AND t.status IN ('refunded','cancelled','chargeback','pending_payment','abandoned_checkout')
       )
       SELECT COUNT(*)::int AS count FROM non_buyers nb
       WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE LOWER(t.email) = nb.email AND t.status = 'approved')
-      AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE LOWER(d.email) = nb.email AND d.category = '${BLAST_CATEGORY}' AND d.language = $1)
-    `, [language]);
+      AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE LOWER(d.email) = nb.email AND d.category = '${BLAST_CATEGORY}' AND d.language = '${language}')
+    `, [...variants, ...variants]);
     res.json({ success: true, language, audience: r.rows[0]?.count ?? 0 });
   } catch (e) {
+    console.error('audience-count error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
