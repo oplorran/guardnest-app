@@ -416,39 +416,63 @@ router.get('/api/admin/dispatch/blast/assets', authenticateToken, async (_req, r
 // Inspect the rendered email HTML for QA
 router.get('/api/admin/dispatch/blast/preview/:language', authenticateToken, (req, res) => {
   const lang = req.params.language;
+  const emailNum = parseInt(req.query.emailNum || '1', 10);
   if (!['en', 'es'].includes(lang)) return res.status(400).send('Invalid language');
+  if (![1, 2, 3].includes(emailNum)) return res.status(400).send('emailNum must be 1, 2, or 3');
   res.set('Content-Type', 'text/html; charset=utf-8');
-  res.send(buildEmailHtml(lang));
+  res.send(buildEmailHtml(lang, emailNum));
 });
 
 // ==================== STEP 2: TEST SEND ====================
 
 router.post('/api/admin/dispatch/blast/test', authenticateToken, async (req, res) => {
   try {
-    const { email, language } = req.body || {};
+    const { email, language, emailNum = 1 } = req.body || {};
     if (!email || !language) return res.status(400).json({ error: 'email and language are required' });
     if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
-    await loadAssetsFromDb();
-    const a = BLAST_ASSETS[language];
-    if (!a.campaignId) return res.status(400).json({ error: `Assets not created yet for ${language}. Call /blast/create-assets first.` });
+    if (![1, 2, 3].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, or 3' });
 
-    // Sync contact + subscribe + send + cleanup so the test path is exactly
-    // the same as the production blast.
+    // Send test email directly via API v3
+    const subject = SUBJECTS[language][emailNum];
+    const html = buildEmailHtml(language, emailNum).replace(/%EMAIL%/g, email);
+    
+    // Use the transactional campaign endpoint for testing
+    const sendPayload = {
+      contactEmail: email,
+      subject: subject,
+      htmlContent: html,
+      fromEmail: 'noreply@zappdetect.com',
+      fromName: 'ZapSpy',
+    };
+    
+    // Using campaign_send with a transactional message
     const contactId = await acService.syncContact(email);
     if (!contactId) throw new Error('syncContact failed');
-    if (a.listId) await acService.subscribeToList(contactId, a.listId);
-    const sendRes = await acApiV1Get('campaign_send', {
-      email,
-      campaignid: a.campaignId,
-      messageid: 0,
-      type: 'mime',
-      action: 'send',
+    
+    // Send via message_add for transactional
+    const msgRes = await acApiV1Post('message_add', {
+      'p[1]': '1', // list 1 as placeholder
+      format: 'mime',
+      htmlconstructor: 'editor',
+      fromemail: 'noreply@zappdetect.com',
+      fromname: 'ZapSpy',
+      subject: subject,
+      'html': html,
     });
-    if (sendRes.result_code !== 1) throw new Error(`campaign_send failed: ${sendRes.result_message || JSON.stringify(sendRes)}`);
-    // best-effort cleanup
-    acService.fullCleanupByEmail(email).catch(() => {});
-
-    res.json({ success: true, sentTo: email, language, campaignId: a.campaignId });
+    
+    if (msgRes.id) {
+      const sendRes = await acApiV1Get('campaign_send', {
+        email,
+        messageid: msgRes.id,
+        type: 'mime',
+        action: 'send',
+      });
+      // Best-effort cleanup
+      acService.fullCleanupByEmail(email).catch(() => {});
+      res.json({ success: true, sentTo: email, language, emailNum, subject, messageId: msgRes.id });
+    } else {
+      throw new Error('message_add failed: ' + JSON.stringify(msgRes));
+    }
   } catch (error) {
     console.error('blast/test error:', error);
     res.status(500).json({ success: false, error: error.message });
@@ -531,31 +555,31 @@ router.get('/api/admin/dispatch/blast/status', authenticateToken, (_req, res) =>
 
 router.post('/api/admin/dispatch/blast/start', authenticateToken, async (req, res) => {
   try {
-    const { language, dryRun = false, limit = null } = req.body || {};
+    const { language, dryRun = false, limit = null, emailNum = 1 } = req.body || {};
     if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
+    if (![1, 2, 3].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, or 3' });
     if (blastStatus[language].running) return res.status(409).json({ error: `Blast for ${language} already running`, status: blastStatus[language] });
 
     await loadAssetsFromDb();
-    const a = BLAST_ASSETS[language];
-    if (!a.campaignId) return res.status(400).json({ error: `Assets not created yet for ${language}. Call /blast/create-assets first.` });
 
     const audience = await getBlastAudience(language, limit);
     if (audience.length === 0) return res.json({ success: true, message: 'No leads to send', audience: 0 });
 
-    const batchId = `blast_${Date.now()}_${language}`;
+    const batchId = `blast_email${emailNum}_${Date.now()}_${language}`;
     blastStatus[language] = {
       ...emptyStatus(),
       running: true,
       language,
+      emailNum,
       total: audience.length,
       startedAt: new Date().toISOString(),
       lastUpdate: new Date().toISOString(),
       batchId,
     };
 
-    res.json({ success: true, started: true, language, audience: audience.length, batchId, dryRun });
+    res.json({ success: true, started: true, language, emailNum, audience: audience.length, batchId, dryRun });
 
-    runBlast(language, audience, a, batchId, dryRun).catch(err => {
+    runBlast(language, audience, emailNum, batchId, dryRun).catch(err => {
       console.error('runBlast error:', err);
       blastStatus[language].errors.push(err.message);
       blastStatus[language].running = false;
@@ -581,11 +605,15 @@ router.post('/api/admin/dispatch/blast/stop', authenticateToken, (req, res) => {
   res.json({ success: true, result: out });
 });
 
-async function runBlast(language, audience, assets, batchId, dryRun) {
-  console.log(`[blast] start lang=${language} audience=${audience.length} dryRun=${dryRun}`);
+async function runBlast(language, audience, emailNum, batchId, dryRun) {
+  console.log(`[blast] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun}`);
   const status = blastStatus[language];
   const CONCURRENCY = 4; // 4 parallel * 250ms = 16/sec per language
   let i = 0;
+
+  // Get the subject and HTML template for this email
+  const subject = SUBJECTS[language][emailNum];
+  const htmlTemplate = buildEmailHtml(language, emailNum);
 
   async function worker() {
     while (status.running && i < audience.length) {
@@ -595,26 +623,43 @@ async function runBlast(language, audience, assets, batchId, dryRun) {
         if (dryRun) {
           await new Promise(r => setTimeout(r, 50));
         } else {
+          // Personalize the email HTML with lead's email
+          const html = htmlTemplate.replace(/%EMAIL%/g, encodeURIComponent(lead.email));
+          
+          // Sync contact first
           const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
           if (!contactId) throw new Error('syncContact returned no id');
-          if (assets.listId) await acService.subscribeToList(contactId, assets.listId);
+          
+          // Create a transactional message and send it
+          const msgRes = await acApiV1Post('message_add', {
+            'p[1]': '1',
+            format: 'mime',
+            htmlconstructor: 'editor',
+            fromemail: 'noreply@zappdetect.com',
+            fromname: 'ZapSpy',
+            subject: subject,
+            'html': html,
+          });
+          
+          if (!msgRes.id) throw new Error('message_add failed');
+          
           const sendRes = await acApiV1Get('campaign_send', {
             email: lead.email,
-            campaignid: assets.campaignId,
-            messageid: 0,
+            messageid: msgRes.id,
             type: 'mime',
             action: 'send',
           });
+          
           if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
           acService.fullCleanupByEmail(lead.email).catch(() => {});
         }
 
         await pool.queryRetry(`
           INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)
-          VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'sent', $3, NOW(), NOW())
+          VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'sent', $3, NOW(), NOW())
           ON CONFLICT (email, category, language, email_num) DO UPDATE
           SET status='sent', batch_id=$3, sent_at=NOW()
-        `, [lead.email, language, batchId]).catch(() => {});
+        `, [lead.email, language, batchId, emailNum]).catch(() => {});
 
         status.success++;
       } catch (err) {
@@ -622,9 +667,9 @@ async function runBlast(language, audience, assets, batchId, dryRun) {
         if (status.errors.length < 50) status.errors.push(`${lead.email}: ${err.message}`);
         await pool.queryRetry(`
           INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
-          VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'error', $3, NOW())
+          VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'error', $3, NOW())
           ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='error', batch_id=$3
-        `, [lead.email, language, batchId]).catch(() => {});
+        `, [lead.email, language, batchId, emailNum]).catch(() => {});
       } finally {
         status.processed++;
         status.lastUpdate = new Date().toISOString();
@@ -638,7 +683,7 @@ async function runBlast(language, audience, assets, batchId, dryRun) {
 
   status.running = false;
   status.finishedAt = new Date().toISOString();
-  console.log(`[blast] done lang=${language} sent=${status.success} failed=${status.failed}`);
+  console.log(`[blast] done lang=${language} emailNum=${emailNum} sent=${status.success} failed=${status.failed}`);
 }
 
 module.exports = router;

@@ -68,22 +68,75 @@
   </div>
 
   <div class="card" style="border:1px solid #4ade80; margin-bottom:24px;">
-    <h3 style="color:#4ade80;">Blast Recovery (one-shot, novidade dos 3 planos)</h3>
-    <div id="blastAssetsInfo" style="font-size:0.85rem; color:#888; margin-bottom:12px;">Carregando assets...</div>
-    <div class="actions" style="margin-bottom:12px;">
-      <button class="btn btn-primary" onclick="createBlastAssets()">1. Criar/Atualizar Assets no AC</button>
-      <button class="btn btn-primary" onclick="previewBlast('en')">Preview EN</button>
-      <button class="btn btn-primary" onclick="previewBlast('es')">Preview ES</button>
+    <h3 style="color:#4ade80;">🚀 Campanha Recovery 3 Emails</h3>
+    <p style="font-size:0.85rem; color:#888; margin-bottom:16px;">
+      Sequência de 3 emails agressivos com preços decrescentes. Cada email aponta para uma página de remarketing específica.
+    </p>
+    
+    <!-- Leads Summary -->
+    <div class="grid" style="margin-bottom:16px;">
+      <div style="background:#1a2e1a; padding:16px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.75rem; color:#4ade80; text-transform:uppercase; letter-spacing:1px;">Leads EN</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#fff;" id="leadsEN">-</div>
+        <div style="font-size:0.75rem; color:#888;">$37 → $27 → $17</div>
+      </div>
+      <div style="background:#2e1a1a; padding:16px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.75rem; color:#f87171; text-transform:uppercase; letter-spacing:1px;">Leads ES</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#fff;" id="leadsES">-</div>
+        <div style="font-size:0.75rem; color:#888;">$27 → $18 → $9</div>
+      </div>
     </div>
-    <div class="actions" style="margin-bottom:12px;">
-      <button class="btn btn-primary" onclick="testBlast('en')">2. Teste EN para admin@zapspy.ai</button>
-      <button class="btn btn-primary" onclick="testBlast('es')">2. Teste ES para admin@zapspy.ai</button>
+
+    <!-- Email Sequence Cards -->
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-bottom:16px;">
+      <div style="background:#0f1a14; padding:14px; border-radius:8px; border-left:3px solid #22c55e;">
+        <div style="font-size:0.7rem; color:#22c55e; text-transform:uppercase; letter-spacing:1px;">Email 1 - Oferta</div>
+        <div style="font-size:1.1rem; font-weight:700; color:#fff; margin:4px 0;">EN: $37 | ES: $27</div>
+        <div style="font-size:0.75rem; color:#888;">/remarketing/offer/</div>
+      </div>
+      <div style="background:#1a170f; padding:14px; border-radius:8px; border-left:3px solid #f59e0b;">
+        <div style="font-size:0.7rem; color:#f59e0b; text-transform:uppercase; letter-spacing:1px;">Email 2 - Last Chance</div>
+        <div style="font-size:1.1rem; font-weight:700; color:#fff; margin:4px 0;">EN: $27 | ES: $18</div>
+        <div style="font-size:0.75rem; color:#888;">/remarketing/lastchance/</div>
+      </div>
+      <div style="background:#1a0f0f; padding:14px; border-radius:8px; border-left:3px solid #dc2626;">
+        <div style="font-size:0.7rem; color:#dc2626; text-transform:uppercase; letter-spacing:1px;">Email 3 - Final</div>
+        <div style="font-size:1.1rem; font-weight:700; color:#fff; margin:4px 0;">EN: $17 | ES: $9</div>
+        <div style="font-size:0.75rem; color:#888;">/remarketing/expired/</div>
+      </div>
     </div>
-    <div class="actions">
-      <button class="btn btn-danger" onclick="startBlast('en')">3. DISPARAR EN para todos n\u00e3o-compradores</button>
-      <button class="btn btn-danger" onclick="startBlast('es')">3. DISPARAR ES para todos n\u00e3o-compradores</button>
-      <button class="btn btn-danger" onclick="stopBlast()">PARAR</button>
+
+    <!-- Preview & Test -->
+    <div style="margin-bottom:16px;">
+      <div style="font-size:0.8rem; color:#888; margin-bottom:8px;">📧 Preview & Teste (selecione o email):</div>
+      <div class="actions" style="flex-wrap:wrap; gap:8px;">
+        <select id="emailNumSelect" style="padding:8px 12px; border-radius:6px; background:#1a1a2e; border:1px solid #2a2a3e; color:#fff; font-size:0.85rem;">
+          <option value="1">Email 1 - Oferta</option>
+          <option value="2">Email 2 - Last Chance</option>
+          <option value="3">Email 3 - Final</option>
+        </select>
+        <button class="btn btn-primary" onclick="previewBlast('en', document.getElementById('emailNumSelect').value)">Preview EN</button>
+        <button class="btn btn-primary" onclick="previewBlast('es', document.getElementById('emailNumSelect').value)">Preview ES</button>
+        <button class="btn btn-primary" onclick="testBlast('en', document.getElementById('emailNumSelect').value)">Teste EN</button>
+        <button class="btn btn-primary" onclick="testBlast('es', document.getElementById('emailNumSelect').value)">Teste ES</button>
+      </div>
     </div>
+
+    <!-- Dispatch Controls -->
+    <div style="border-top:1px solid #2a2a3e; padding-top:16px;">
+      <div style="font-size:0.8rem; color:#888; margin-bottom:8px;">🚀 Disparo em Massa (CUIDADO!):</div>
+      <div class="actions" style="flex-wrap:wrap; gap:8px;">
+        <select id="dispatchEmailNum" style="padding:8px 12px; border-radius:6px; background:#1a1a2e; border:1px solid #2a2a3e; color:#fff; font-size:0.85rem;">
+          <option value="1">Email 1</option>
+          <option value="2">Email 2</option>
+          <option value="3">Email 3</option>
+        </select>
+        <button class="btn btn-danger" onclick="startBlast('en', document.getElementById('dispatchEmailNum').value)">DISPARAR EN</button>
+        <button class="btn btn-danger" onclick="startBlast('es', document.getElementById('dispatchEmailNum').value)">DISPARAR ES</button>
+        <button class="btn btn-danger" onclick="stopBlast()" style="background:#666;">⏹ PARAR</button>
+      </div>
+    </div>
+
     <div id="blastStatusBox" style="margin-top:14px; padding:12px; background:#0f1a14; border-radius:8px; font-family:'SF Mono',monospace; font-size:0.85rem; line-height:1.6;">Sem blast ativo.</div>
   </div>
 
@@ -260,6 +313,11 @@ function updateBlast(blast, assets, audEn, audEs) {
     info.innerHTML =
       `EN \u2192 list=${en.listId || '-'} msg=${en.messageId || '-'} camp=${en.campaignId || '-'} | <b>audi\u00eancia: ${typeof audEnCount === 'number' ? audEnCount.toLocaleString() : audEnCount}</b><br>` +
       `ES \u2192 list=${es.listId || '-'} msg=${es.messageId || '-'} camp=${es.campaignId || '-'} | <b>audi\u00eancia: ${typeof audEsCount === 'number' ? audEsCount.toLocaleString() : audEsCount}</b>`;
+    // Update lead counts in the new UI
+    const leadsEN = document.getElementById('leadsEN');
+    const leadsES = document.getElementById('leadsES');
+    if (leadsEN) leadsEN.textContent = typeof audEnCount === 'number' ? audEnCount.toLocaleString() : audEnCount;
+    if (leadsES) leadsES.textContent = typeof audEsCount === 'number' ? audEsCount.toLocaleString() : audEsCount;
   }
   if (blast && blast.status) {
     const renderOne = (lang, s) => {
@@ -292,10 +350,8 @@ async function createBlastAssets() {
   } catch (e) { alert('Erro: ' + e.message); }
 }
 
-function previewBlast(lang) {
-  const url = '/api/admin/dispatch/blast/preview/' + lang + '?token=' + encodeURIComponent(token);
-  // GET endpoints can't easily take Authorization headers in a new tab; open authenticated via fetch + blob
-  fetch('/api/admin/dispatch/blast/preview/' + lang, { headers: { 'Authorization': 'Bearer ' + token } })
+function previewBlast(lang, emailNum = 1) {
+  fetch('/api/admin/dispatch/blast/preview/' + lang + '?emailNum=' + emailNum, { headers: { 'Authorization': 'Bearer ' + token } })
     .then(r => r.text())
     .then(html => {
       const w = window.open('', '_blank');
@@ -303,23 +359,38 @@ function previewBlast(lang) {
     });
 }
 
-async function testBlast(lang) {
+async function testBlast(lang, emailNum = 1) {
   const email = prompt('Email para teste:', 'admin@zapspy.ai');
   if (!email) return;
   try {
-    const r = await api('/api/admin/dispatch/blast/test', { method: 'POST', body: JSON.stringify({ email, language: lang }) });
+    const r = await api('/api/admin/dispatch/blast/test', { method: 'POST', body: JSON.stringify({ email, language: lang, emailNum: parseInt(emailNum) }) });
     alert('Teste enviado:\n' + JSON.stringify(r, null, 2));
   } catch (e) { alert('Erro: ' + e.message); }
 }
 
-async function startBlast(lang) {
-  if (!confirm(`ATEN\u00c7\u00c3O: vai disparar o blast pra TODOS os n\u00e3o-compradores em ${lang.toUpperCase()}.\n\nIsso pode mandar dezenas de milhares de emails. Continuar?`)) return;
-  if (!confirm(`Confirma\u00e7\u00e3o final: blast ${lang.toUpperCase()}?`)) return;
+async function startBlast(lang, emailNum = 1) {
+  const prices = { en: { 1: '$37', 2: '$27', 3: '$17' }, es: { 1: '$27', 2: '$18', 3: '$9' } };
+  const price = prices[lang][emailNum];
+  const pages = { 1: 'offer', 2: 'lastchance', 3: 'expired' };
+  
+  if (!confirm(`⚠️ ATENÇÃO: Disparo do Email ${emailNum} (${pages[emailNum]}) para TODOS os não-compradores em ${lang.toUpperCase()}.\n\nPreço: ${price}\nIsso pode mandar dezenas de milhares de emails.\n\nContinuar?`)) return;
+  if (!confirm(`✅ Confirmação final: Email ${emailNum} para ${lang.toUpperCase()} (${price})?`)) return;
   try {
-    const r = await api('/api/admin/dispatch/blast/start', { method: 'POST', body: JSON.stringify({ language: lang }) });
+    const r = await api('/api/admin/dispatch/blast/start', { method: 'POST', body: JSON.stringify({ language: lang, emailNum: parseInt(emailNum) }) });
     alert('Blast iniciado:\n' + JSON.stringify(r, null, 2));
     refresh();
   } catch (e) { alert('Erro: ' + e.message); }
+}
+
+async function loadLeadCounts() {
+  try {
+    const r = await api('/api/admin/dispatch/blast/lead-counts');
+    document.getElementById('leadsEN').textContent = (r.en || 0).toLocaleString();
+    document.getElementById('leadsES').textContent = (r.es || 0).toLocaleString();
+  } catch (e) {
+    document.getElementById('leadsEN').textContent = 'Erro';
+    document.getElementById('leadsES').textContent = 'Erro';
+  }
 }
 
 async function stopBlast() {
