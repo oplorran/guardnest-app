@@ -86,6 +86,91 @@ router.get('/api/admin/dispatch/stats', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/admin/dispatch/metrics - Get real-time metrics for dashboard
+router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) => {
+    try {
+        const pool = require('../database');
+        
+        // Emails sent in last 24h
+        const sentResult = await pool.queryRetry(`
+            SELECT category, language, COUNT(*) as count
+            FROM email_dispatch_log
+            WHERE status = 'sent' AND sent_at > NOW() - INTERVAL '24 hours'
+            GROUP BY category, language
+        `);
+        
+        // Emails scheduled for future
+        const scheduledResult = await pool.queryRetry(`
+            SELECT category, language, COUNT(*) as count
+            FROM email_dispatch_log
+            WHERE status = 'scheduled'
+            GROUP BY category, language
+        `);
+        
+        // Total leads not yet processed (no dispatch log entry)
+        const remainingResult = await pool.queryRetry(`
+            SELECT l.funnel_language as language, COUNT(DISTINCT l.email) as count
+            FROM leads l
+            WHERE l.status = 'new'
+              AND l.funnel_language IN ('en', 'es')
+              AND NOT EXISTS (
+                SELECT 1 FROM email_dispatch_log d 
+                WHERE LOWER(d.email) = LOWER(l.email) 
+                  AND d.category = 'funnel_abandon'
+              )
+            GROUP BY l.funnel_language
+        `);
+        
+        // Total leads
+        const totalResult = await pool.queryRetry(`
+            SELECT funnel_language as language, COUNT(*) as count
+            FROM leads
+            WHERE status = 'new' AND funnel_language IN ('en', 'es')
+            GROUP BY funnel_language
+        `);
+        
+        // Build response
+        const sent = { en: {}, es: {} };
+        const scheduled = { en: {}, es: {} };
+        let totalSent = 0, totalScheduled = 0;
+        
+        sentResult.rows.forEach(r => {
+            if (sent[r.language]) {
+                sent[r.language][r.category] = parseInt(r.count);
+                totalSent += parseInt(r.count);
+            }
+        });
+        
+        scheduledResult.rows.forEach(r => {
+            if (scheduled[r.language]) {
+                scheduled[r.language][r.category] = parseInt(r.count);
+                totalScheduled += parseInt(r.count);
+            }
+        });
+        
+        const remaining = { en: 0, es: 0 };
+        remainingResult.rows.forEach(r => {
+            remaining[r.language] = parseInt(r.count);
+        });
+        
+        const total = { en: 0, es: 0 };
+        totalResult.rows.forEach(r => {
+            total[r.language] = parseInt(r.count);
+        });
+        
+        res.json({
+            success: true,
+            sent: { en: sent.en, es: sent.es, total: totalSent },
+            scheduled: { en: scheduled.en, es: scheduled.es, total: totalScheduled },
+            remaining: { en: remaining.en, es: remaining.es, total: remaining.en + remaining.es },
+            totalLeads: { en: total.en, es: total.es, total: total.en + total.es }
+        });
+    } catch (error) {
+        console.error('Error getting metrics:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== SCHEDULED EMAILS ====================
 
 // POST /api/admin/dispatch/process-scheduled - Process due scheduled emails

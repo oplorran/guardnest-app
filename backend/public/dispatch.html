@@ -140,6 +140,40 @@
     <div id="blastStatusBox" style="margin-top:14px; padding:12px; background:#0f1a14; border-radius:8px; font-family:'SF Mono',monospace; font-size:0.85rem; line-height:1.6;">Sem blast ativo.</div>
   </div>
 
+  <!-- MÉTRICAS EM TEMPO REAL -->
+  <div class="card" style="border:1px solid #60a5fa; margin-bottom:24px;">
+    <h3 style="color:#60a5fa;">📊 Métricas de Envio (Últimas 24h)</h3>
+    <div class="grid" style="margin-top:16px;">
+      <div style="background:#0f1a2e; padding:20px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#60a5fa; text-transform:uppercase; letter-spacing:1px;">Enviados</div>
+        <div style="font-size:2.2rem; font-weight:700; color:#4ade80;" id="metricSent">-</div>
+        <div style="font-size:0.75rem; color:#888;">emails entregues</div>
+      </div>
+      <div style="background:#1a1a0f; padding:20px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#fbbf24; text-transform:uppercase; letter-spacing:1px;">Agendados</div>
+        <div style="font-size:2.2rem; font-weight:700; color:#fbbf24;" id="metricScheduled">-</div>
+        <div style="font-size:0.75rem; color:#888;">próximos dias</div>
+      </div>
+      <div style="background:#1a0f1a; padding:20px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#a855f7; text-transform:uppercase; letter-spacing:1px;">Faltam</div>
+        <div style="font-size:2.2rem; font-weight:700; color:#a855f7;" id="metricRemaining">-</div>
+        <div style="font-size:0.75rem; color:#888;">leads não processados</div>
+      </div>
+      <div style="background:#0f1a1a; padding:20px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#14b8a6; text-transform:uppercase; letter-spacing:1px;">Total Leads</div>
+        <div style="font-size:2.2rem; font-weight:700; color:#14b8a6;" id="metricTotal">-</div>
+        <div style="font-size:0.75rem; color:#888;">EN + ES</div>
+      </div>
+    </div>
+    <div style="margin-top:16px; padding:12px; background:#111; border-radius:8px;">
+      <div style="font-size:0.8rem; color:#888; margin-bottom:8px;">Detalhes por categoria:</div>
+      <table style="width:100%; font-size:0.85rem;">
+        <thead><tr><th style="text-align:left;">Categoria</th><th>EN Enviados</th><th>ES Enviados</th><th>EN Agendados</th><th>ES Agendados</th></tr></thead>
+        <tbody id="metricsTable"><tr><td colspan="5">Carregando...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
   <div class="grid">
     <div class="card">
       <h3>Status</h3>
@@ -241,7 +275,7 @@ async function init() {
 
 async function refresh() {
   try {
-    const [progress, counts, status, history, blast, blastAssets, audEn, audEs] = await Promise.all([
+    const [progress, counts, status, history, blast, blastAssets, audEn, audEs, metrics] = await Promise.all([
       api('/api/admin/dispatch/redispatch-progress'),
       api('/api/admin/dispatch/counts'),
       api('/api/admin/dispatch/status'),
@@ -249,12 +283,14 @@ async function refresh() {
       api('/api/admin/dispatch/blast/status').catch(() => null),
       api('/api/admin/dispatch/blast/assets').catch(() => null),
       api('/api/admin/dispatch/blast/audience-count?language=en').catch(e => { console.error('audEn error:', e); return null; }),
-      api('/api/admin/dispatch/blast/audience-count?language=es').catch(e => { console.error('audEs error:', e); return null; })
+      api('/api/admin/dispatch/blast/audience-count?language=es').catch(e => { console.error('audEs error:', e); return null; }),
+      api('/api/admin/dispatch/metrics').catch(() => null)
     ]);
 
     updateProgress(progress, status);
     updateCounts(counts);
     updateHistory(history);
+    updateMetrics(metrics);
     updateBlast(blast, blastAssets, audEn, audEs);
   } catch (e) {
     if (e.message !== 'Unauthorized') console.error('Refresh error:', e);
@@ -527,6 +563,50 @@ function updateHistory(data) {
       <td>${parseInt(h.cleaned).toLocaleString()}</td>
     </tr>
   `).join('');
+}
+
+function updateMetrics(data) {
+  if (!data) return;
+  
+  // Update big numbers
+  document.getElementById('metricSent').textContent = (data.sent?.total || 0).toLocaleString();
+  document.getElementById('metricScheduled').textContent = (data.scheduled?.total || 0).toLocaleString();
+  document.getElementById('metricRemaining').textContent = (data.remaining?.total || 0).toLocaleString();
+  document.getElementById('metricTotal').textContent = (data.totalLeads?.total || 0).toLocaleString();
+  
+  // Update table
+  const cats = ['funnel_abandon', 'checkout_abandon', 'sale_cancelled'];
+  const labels = { funnel_abandon: 'Funnel Abandon', checkout_abandon: 'Checkout Abandon', sale_cancelled: 'Sale Cancelled' };
+  
+  let html = '';
+  for (const cat of cats) {
+    const enSent = data.sent?.en?.[cat] || 0;
+    const esSent = data.sent?.es?.[cat] || 0;
+    const enSched = data.scheduled?.en?.[cat] || 0;
+    const esSched = data.scheduled?.es?.[cat] || 0;
+    html += `<tr>
+      <td>${labels[cat]}</td>
+      <td style="color:#4ade80">${enSent.toLocaleString()}</td>
+      <td style="color:#4ade80">${esSent.toLocaleString()}</td>
+      <td style="color:#fbbf24">${enSched.toLocaleString()}</td>
+      <td style="color:#fbbf24">${esSched.toLocaleString()}</td>
+    </tr>`;
+  }
+  
+  // Totals row
+  const totalEnSent = Object.values(data.sent?.en || {}).reduce((a, b) => a + b, 0);
+  const totalEsSent = Object.values(data.sent?.es || {}).reduce((a, b) => a + b, 0);
+  const totalEnSched = Object.values(data.scheduled?.en || {}).reduce((a, b) => a + b, 0);
+  const totalEsSched = Object.values(data.scheduled?.es || {}).reduce((a, b) => a + b, 0);
+  html += `<tr style="border-top:2px solid #60a5fa">
+    <td><strong>TOTAL</strong></td>
+    <td style="color:#4ade80"><strong>${totalEnSent.toLocaleString()}</strong></td>
+    <td style="color:#4ade80"><strong>${totalEsSent.toLocaleString()}</strong></td>
+    <td style="color:#fbbf24"><strong>${totalEnSched.toLocaleString()}</strong></td>
+    <td style="color:#fbbf24"><strong>${totalEsSched.toLocaleString()}</strong></td>
+  </tr>`;
+  
+  document.getElementById('metricsTable').innerHTML = html;
 }
 
 async function startRedispatch() {
