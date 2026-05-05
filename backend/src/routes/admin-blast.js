@@ -63,23 +63,29 @@ async function acApiV1Post(action, formData) {
 // ==================== EMAIL HTML TEMPLATES ====================
 
 function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
-  // Route mtz leads to Monetizze recovery, ingles leads to PerfectPay recovery
+  // Route to different remarketing pages based on email number
+  // Email 1 → /remarketing/offer/ (EN: $37, ES: $27)
+  // Email 2 → /remarketing/lastchance/ (EN: $27, ES: $18)
+  // Email 3 → /remarketing/expired/ (EN: $17, ES: $9)
+  const pages = { 1: 'offer', 2: 'lastchance', 3: 'expired' };
+  const page = pages[emailNum] || 'offer';
+  
   let base;
   if (language === 'es') {
     base = funnelSource === 'mtz'
-      ? 'https://go.zappdetect.com/mtz-es/recovery/'
-      : 'https://go.zappdetect.com/espanhol/recovery/';
+      ? `https://go.zappdetect.com/mtz-es/remarketing/${page}/`
+      : `https://go.zappdetect.com/espanhol/remarketing/${page}/`;
   } else {
     base = funnelSource === 'mtz'
-      ? 'https://go.zappdetect.com/mtz-en/recovery/'
-      : 'https://go.zappdetect.com/ingles/recovery/';
+      ? `https://go.zappdetect.com/mtz-en/remarketing/${page}/`
+      : `https://go.zappdetect.com/ingles/remarketing/${page}/`;
   }
   const params = new URLSearchParams({
     email: '%EMAIL%',
     utm_source: `email_blast_${language}`,
     utm_medium: 'email',
     utm_campaign: BLAST_CATEGORY,
-    utm_content: `blast_${emailNum}`,
+    utm_content: `blast_email${emailNum}`,
     src: 'ac_blast',
   });
   return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
@@ -89,100 +95,132 @@ function trackedClick(rawUrl, language, emailNum = 1) {
   return `${TRACKING_BASE}/t/click?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}&url=${encodeURIComponent(rawUrl)}`;
 }
 
-function buildEmailHtml(language, funnelSource = 'main') {
-  const recoveryUrl = buildRecoveryUrl(language, 1, funnelSource);
-  const ctaHref = trackedClick(recoveryUrl, language, 1);
-  const pixelUrl = `${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=1`;
+function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
+  const recoveryUrl = buildRecoveryUrl(language, emailNum, funnelSource);
+  const ctaHref = trackedClick(recoveryUrl, language, emailNum);
+  const pixelUrl = `${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}`;
 
-  if (language === 'en') {
-    return `<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1a1a2e;">
-<center style="width:100%;background:#f4f5f7;padding:24px 0;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6e8ec;">
-    <tr><td style="padding:28px 28px 12px 28px;text-align:center;">
-      <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;color:#22c55e;text-transform:uppercase;">ZapSpy update</div>
-      <h1 style="font-size:24px;line-height:1.3;margin:8px 0 0 0;color:#0f172a;">We rebuilt the report system &mdash; now you choose the depth</h1>
-    </td></tr>
-    <tr><td style="padding:8px 28px 0 28px;font-size:16px;line-height:1.55;color:#334155;">
-      <p style="margin:18px 0;">Hi,</p>
-      <p style="margin:18px 0;">A while back you ran a check on a phone number through ZapSpy and stopped before unlocking the full report. We just shipped a big update that changes how the report works &mdash; and we wanted you to be the first to know.</p>
-      <p style="margin:18px 0;font-weight:600;color:#0f172a;">Instead of one fixed plan, you now pick the level of detail that fits what you actually want to find out:</p>
-    </td></tr>
-    <tr><td style="padding:8px 28px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
-        <tr><td style="padding:14px 16px;border:1px solid #e6e8ec;border-radius:10px;background:#f8fafc;">
-          <div style="font-size:13px;font-weight:700;color:#22c55e;letter-spacing:1px;text-transform:uppercase;">Basic &mdash; $47</div>
-          <div style="font-size:14px;color:#475569;margin-top:6px;">Activity from the last 7 days, online status &amp; profile picture history.</div>
-        </td></tr>
-        <tr><td style="height:10px;line-height:10px;">&nbsp;</td></tr>
-        <tr><td style="padding:14px 16px;border:1px solid #fbbf24;border-radius:10px;background:#fffbeb;">
-          <div style="font-size:13px;font-weight:700;color:#b45309;letter-spacing:1px;text-transform:uppercase;">Complete &mdash; $97 &middot; most picked</div>
-          <div style="font-size:14px;color:#475569;margin-top:6px;">Last 30 days, hidden chats, contact list and deep behavior pattern.</div>
-        </td></tr>
-        <tr><td style="height:10px;line-height:10px;">&nbsp;</td></tr>
-        <tr><td style="padding:14px 16px;border:1px solid #ef4444;border-radius:10px;background:#fef2f2;">
-          <div style="font-size:13px;font-weight:700;color:#b91c1c;letter-spacing:1px;text-transform:uppercase;">Forensic &mdash; $147</div>
-          <div style="font-size:14px;color:#475569;margin-top:6px;">Everything in Complete + location history, deleted messages and full forensic export.</div>
-        </td></tr>
-      </table>
-    </td></tr>
-    <tr><td style="padding:24px 28px 8px 28px;text-align:center;">
-      <a href="${ctaHref}" style="display:inline-block;background:#22c55e;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:999px;">See my 3 options</a>
-      <div style="font-size:12px;color:#94a3b8;margin-top:10px;">Your previous scan results are still saved &mdash; you don&rsquo;t need to start over.</div>
-    </td></tr>
-    <tr><td style="padding:18px 28px 28px 28px;font-size:13px;color:#94a3b8;text-align:center;line-height:1.6;border-top:1px solid #f1f5f9;margin-top:18px;">
-      You&rsquo;re receiving this because you used the ZapSpy phone-number checker. <br>
-      <a href="%UNSUBSCRIBELINK%" style="color:#94a3b8;text-decoration:underline;">Unsubscribe</a> &middot;
-      <a href="https://xaimonitor.com/privacy" style="color:#94a3b8;text-decoration:underline;">Privacy</a>
-    </td></tr>
-  </table>
-</center>
-<img src="${pixelUrl}" width="1" height="1" style="display:none;border:0;" alt="" />
-</body></html>`;
-  }
+  // Price configurations
+  const prices = {
+    en: { 1: '$37', 2: '$27', 3: '$17' },
+    es: { 1: '$27', 2: '$18', 3: '$9' },
+  };
+  const price = prices[language][emailNum] || prices[language][1];
 
-  // ES
+  // Email templates by number
+  const templates = {
+    en: {
+      1: { // Offer - $37
+        badge: 'SPECIAL OFFER',
+        title: `Unlock your full report for just ${price}`,
+        body: `<p style="margin:18px 0;">Hi,</p>
+<p style="margin:18px 0;">We noticed you started a scan but didn't unlock the full report. <strong>For a limited time</strong>, you can access everything for just <span style="color:#22c55e;font-weight:700;">${price}</span>.</p>
+<p style="margin:18px 0;">This includes:</p>
+<ul style="margin:12px 0;padding-left:20px;color:#334155;">
+<li>All deleted messages recovered</li>
+<li>Hidden conversations revealed</li>
+<li>Real-time monitoring access</li>
+<li>Full contact list analysis</li>
+</ul>`,
+        cta: `UNLOCK NOW - ${price}`,
+        urgency: 'This offer expires soon.',
+      },
+      2: { // Last Chance - $27
+        badge: '⚠️ LAST CHANCE',
+        title: `Price dropping to ${price} - Don't miss this`,
+        body: `<p style="margin:18px 0;">Hi,</p>
+<p style="margin:18px 0;">This is your <strong>last chance</strong> to unlock your report at our lowest price yet: <span style="color:#f59e0b;font-weight:700;">${price}</span>.</p>
+<p style="margin:18px 0;">The data from your scan is still saved, but <strong>we can't hold it much longer</strong>. Once it's gone, you'll need to start over.</p>
+<p style="margin:18px 0;color:#dc2626;font-weight:600;">⏰ This price expires in 24 hours.</p>`,
+        cta: `LAST CHANCE - ${price}`,
+        urgency: 'After this, the price goes back up.',
+      },
+      3: { // Expired/Final - $17
+        badge: '🚨 FINAL WARNING',
+        title: `${price} - Your data expires in 24 hours`,
+        body: `<p style="margin:18px 0;">Hi,</p>
+<p style="margin:18px 0;">This is it. <strong>Your scan data will be permanently deleted in 24 hours.</strong></p>
+<p style="margin:18px 0;">We're giving you one final chance to unlock everything for just <span style="color:#dc2626;font-weight:700;">${price}</span> - our absolute lowest price ever.</p>
+<p style="margin:18px 0;background:#fef2f2;padding:12px;border-radius:8px;border-left:4px solid #dc2626;">
+<strong>What you'll lose:</strong><br>
+• 23+ hidden conversations<br>
+• 147+ deleted messages<br>
+• All profile changes tracked<br>
+• Location history data
+</p>`,
+        cta: `SAVE MY DATA - ${price}`,
+        urgency: 'This is your FINAL chance.',
+      },
+    },
+    es: {
+      1: { // Oferta - $27
+        badge: 'OFERTA ESPECIAL',
+        title: `Desbloquea tu informe por solo ${price}`,
+        body: `<p style="margin:18px 0;">Hola,</p>
+<p style="margin:18px 0;">Notamos que comenzaste un escaneo pero no desbloqueaste el informe completo. <strong>Por tiempo limitado</strong>, puedes acceder a todo por solo <span style="color:#22c55e;font-weight:700;">${price}</span>.</p>
+<p style="margin:18px 0;">Esto incluye:</p>
+<ul style="margin:12px 0;padding-left:20px;color:#334155;">
+<li>Todos los mensajes eliminados recuperados</li>
+<li>Conversaciones ocultas reveladas</li>
+<li>Acceso a monitoreo en tiempo real</li>
+<li>Análisis completo de contactos</li>
+</ul>`,
+        cta: `DESBLOQUEAR - ${price}`,
+        urgency: 'Esta oferta expira pronto.',
+      },
+      2: { // Última Oportunidad - $18
+        badge: '⚠️ ÚLTIMA OPORTUNIDAD',
+        title: `Precio bajando a ${price} - No te lo pierdas`,
+        body: `<p style="margin:18px 0;">Hola,</p>
+<p style="margin:18px 0;">Esta es tu <strong>última oportunidad</strong> para desbloquear tu informe al precio más bajo: <span style="color:#f59e0b;font-weight:700;">${price}</span>.</p>
+<p style="margin:18px 0;">Los datos de tu escaneo aún están guardados, pero <strong>no podemos mantenerlos por mucho más tiempo</strong>. Una vez que se borren, tendrás que empezar de nuevo.</p>
+<p style="margin:18px 0;color:#dc2626;font-weight:600;">⏰ Este precio expira en 24 horas.</p>`,
+        cta: `ÚLTIMA CHANCE - ${price}`,
+        urgency: 'Después de esto, el precio sube.',
+      },
+      3: { // Final - $9
+        badge: '🚨 AVISO FINAL',
+        title: `${price} - Tus datos expiran en 24 horas`,
+        body: `<p style="margin:18px 0;">Hola,</p>
+<p style="margin:18px 0;">Esto es todo. <strong>Los datos de tu escaneo serán eliminados permanentemente en 24 horas.</strong></p>
+<p style="margin:18px 0;">Te damos una última oportunidad de desbloquear todo por solo <span style="color:#dc2626;font-weight:700;">${price}</span> - nuestro precio más bajo de la historia.</p>
+<p style="margin:18px 0;background:#fef2f2;padding:12px;border-radius:8px;border-left:4px solid #dc2626;">
+<strong>Lo que perderás:</strong><br>
+• 23+ conversaciones ocultas<br>
+• 147+ mensajes eliminados<br>
+• Todos los cambios de perfil rastreados<br>
+• Datos del historial de ubicación
+</p>`,
+        cta: `GUARDAR MIS DATOS - ${price}`,
+        urgency: 'Esta es tu ÚLTIMA oportunidad.',
+      },
+    },
+  };
+
+  const t = templates[language][emailNum] || templates[language][1];
+  const badgeColor = emailNum === 3 ? '#dc2626' : emailNum === 2 ? '#f59e0b' : '#22c55e';
+  const ctaColor = emailNum === 3 ? '#dc2626' : emailNum === 2 ? '#f59e0b' : '#22c55e';
+
   return `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1a1a2e;">
 <center style="width:100%;background:#f4f5f7;padding:24px 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6e8ec;">
     <tr><td style="padding:28px 28px 12px 28px;text-align:center;">
-      <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;color:#22c55e;text-transform:uppercase;">Actualizaci&oacute;n ZapSpy</div>
-      <h1 style="font-size:24px;line-height:1.3;margin:8px 0 0 0;color:#0f172a;">Reconstruimos el informe &mdash; ahora t&uacute; eliges qu&eacute; tan profundo investigar</h1>
+      <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;color:${badgeColor};text-transform:uppercase;">${t.badge}</div>
+      <h1 style="font-size:24px;line-height:1.3;margin:8px 0 0 0;color:#0f172a;">${t.title}</h1>
     </td></tr>
     <tr><td style="padding:8px 28px 0 28px;font-size:16px;line-height:1.55;color:#334155;">
-      <p style="margin:18px 0;">Hola,</p>
-      <p style="margin:18px 0;">Hace un tiempo verificaste un n&uacute;mero de tel&eacute;fono en ZapSpy y no llegaste a desbloquear el informe completo. Acabamos de lanzar una actualizaci&oacute;n importante que cambia c&oacute;mo funciona el informe &mdash; y quer&iacute;amos que fueras de los primeros en enterarte.</p>
-      <p style="margin:18px 0;font-weight:600;color:#0f172a;">En lugar de un &uacute;nico plan fijo, ahora eliges el nivel de detalle que realmente necesitas:</p>
-    </td></tr>
-    <tr><td style="padding:8px 28px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
-        <tr><td style="padding:14px 16px;border:1px solid #e6e8ec;border-radius:10px;background:#f8fafc;">
-          <div style="font-size:13px;font-weight:700;color:#22c55e;letter-spacing:1px;text-transform:uppercase;">B&aacute;sico &mdash; $47</div>
-          <div style="font-size:14px;color:#475569;margin-top:6px;">Actividad de los &uacute;ltimos 7 d&iacute;as, estado en l&iacute;nea y cambios de foto.</div>
-        </td></tr>
-        <tr><td style="height:10px;line-height:10px;">&nbsp;</td></tr>
-        <tr><td style="padding:14px 16px;border:1px solid #fbbf24;border-radius:10px;background:#fffbeb;">
-          <div style="font-size:13px;font-weight:700;color:#b45309;letter-spacing:1px;text-transform:uppercase;">Completo &mdash; $97 &middot; el m&aacute;s elegido</div>
-          <div style="font-size:14px;color:#475569;margin-top:6px;">&Uacute;ltimos 30 d&iacute;as, chats ocultos, lista de contactos y patr&oacute;n de comportamiento.</div>
-        </td></tr>
-        <tr><td style="height:10px;line-height:10px;">&nbsp;</td></tr>
-        <tr><td style="padding:14px 16px;border:1px solid #ef4444;border-radius:10px;background:#fef2f2;">
-          <div style="font-size:13px;font-weight:700;color:#b91c1c;letter-spacing:1px;text-transform:uppercase;">Forense &mdash; $147</div>
-          <div style="font-size:14px;color:#475569;margin-top:6px;">Todo lo de Completo + historial de ubicaci&oacute;n, mensajes borrados y exportaci&oacute;n forense.</div>
-        </td></tr>
-      </table>
+      ${t.body}
     </td></tr>
     <tr><td style="padding:24px 28px 8px 28px;text-align:center;">
-      <a href="${ctaHref}" style="display:inline-block;background:#22c55e;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:999px;">Ver mis 3 opciones</a>
-      <div style="font-size:12px;color:#94a3b8;margin-top:10px;">Los resultados de tu verificaci&oacute;n anterior siguen guardados &mdash; no tienes que empezar de cero.</div>
+      <a href="${ctaHref}" style="display:inline-block;background:${ctaColor};color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:999px;">${t.cta}</a>
+      <div style="font-size:12px;color:#94a3b8;margin-top:10px;">${t.urgency}</div>
     </td></tr>
     <tr><td style="padding:18px 28px 28px 28px;font-size:13px;color:#94a3b8;text-align:center;line-height:1.6;border-top:1px solid #f1f5f9;margin-top:18px;">
-      Recibes este correo porque usaste el verificador de n&uacute;meros ZapSpy. <br>
-      <a href="%UNSUBSCRIBELINK%" style="color:#94a3b8;text-decoration:underline;">Cancelar suscripci&oacute;n</a> &middot;
-      <a href="https://xaimonitor.com/privacy" style="color:#94a3b8;text-decoration:underline;">Privacidad</a>
+      ${language === 'en' ? 'You\'re receiving this because you used the ZapSpy phone-number checker.' : 'Recibes este correo porque usaste el verificador de números ZapSpy.'}<br>
+      <a href="%UNSUBSCRIBELINK%" style="color:#94a3b8;text-decoration:underline;">${language === 'en' ? 'Unsubscribe' : 'Cancelar suscripción'}</a> &middot;
+      <a href="https://xaimonitor.com/privacy" style="color:#94a3b8;text-decoration:underline;">${language === 'en' ? 'Privacy' : 'Privacidad'}</a>
     </td></tr>
   </table>
 </center>
@@ -190,18 +228,27 @@ function buildEmailHtml(language, funnelSource = 'main') {
 </body></html>`;
 }
 
+// Subjects for 3-email sequence
 const SUBJECTS = {
-  en: 'Important update on your ZapSpy report (now in 3 options)',
-  es: 'Actualizaci\u00f3n importante sobre tu informe de ZapSpy (ahora en 3 opciones)',
+  en: {
+    1: '🔓 Special offer: Unlock your ZapSpy report for just $37',
+    2: '⚠️ Last chance: Your report access drops to $27 today',
+    3: '🚨 FINAL: $17 - Your data expires in 24 hours',
+  },
+  es: {
+    1: '🔓 Oferta especial: Desbloquea tu informe por solo $27',
+    2: '⚠️ Última oportunidad: Tu acceso baja a $18 hoy',
+    3: '🚨 FINAL: $9 - Tus datos expiran en 24 horas',
+  },
 };
 
 const LIST_NAMES = {
-  en: 'ZapSpy - Blast Recovery EN',
-  es: 'ZapSpy - Blast Recovery ES',
+  en: 'ZapSpy - Recovery Blast EN',
+  es: 'ZapSpy - Recovery Blast ES',
 };
 
 const CAMPAIGN_NAMES = {
-  en: 'Blast Recovery v1 EN',
+  en: 'Recovery Blast v2 EN',
   es: 'Blast Recovery v1 ES',
 };
 
