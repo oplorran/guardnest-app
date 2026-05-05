@@ -305,19 +305,20 @@ function updateBlast(blast, assets, audEn, audEs) {
       failedEl.textContent = totalFailed.toLocaleString();
     }
   }
+  // Update lead counts (independent of assets)
+  const audEnCount = audEn?.audience ?? '?';
+  const audEsCount = audEs?.audience ?? '?';
+  const leadsEN = document.getElementById('leadsEN');
+  const leadsES = document.getElementById('leadsES');
+  if (leadsEN) leadsEN.textContent = typeof audEnCount === 'number' ? audEnCount.toLocaleString() : audEnCount;
+  if (leadsES) leadsES.textContent = typeof audEsCount === 'number' ? audEsCount.toLocaleString() : audEsCount;
+  
   if (assets && assets.assets) {
     const en = assets.assets.en || {};
     const es = assets.assets.es || {};
-    const audEnCount = audEn?.audience ?? '?';
-    const audEsCount = audEs?.audience ?? '?';
     info.innerHTML =
       `EN \u2192 list=${en.listId || '-'} msg=${en.messageId || '-'} camp=${en.campaignId || '-'} | <b>audi\u00eancia: ${typeof audEnCount === 'number' ? audEnCount.toLocaleString() : audEnCount}</b><br>` +
       `ES \u2192 list=${es.listId || '-'} msg=${es.messageId || '-'} camp=${es.campaignId || '-'} | <b>audi\u00eancia: ${typeof audEsCount === 'number' ? audEsCount.toLocaleString() : audEsCount}</b>`;
-    // Update lead counts in the new UI
-    const leadsEN = document.getElementById('leadsEN');
-    const leadsES = document.getElementById('leadsES');
-    if (leadsEN) leadsEN.textContent = typeof audEnCount === 'number' ? audEnCount.toLocaleString() : audEnCount;
-    if (leadsES) leadsES.textContent = typeof audEsCount === 'number' ? audEsCount.toLocaleString() : audEsCount;
   }
   if (blast && blast.status) {
     const renderOne = (lang, s) => {
