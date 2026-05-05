@@ -282,19 +282,9 @@ img,video,iframe{max-width:100%;height:auto;}
 })();
 
 function handleCTA() {
-    var target = RmkTracking.getTargetData();
-    RmkTracking.trackEvent('Lead', {
-        content_name: 'Remarketing Expired CTA',
-        value: 47,
-        currency: 'USD'
-    });
-    if (target.phone) {
-        var url = '../../cta-unified.html?gender=' + target.gender + '&returning=1';
-        window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(url) : url;
-    } else {
-        var url = '../../landing.html';
-        window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(url) : url;
-    }
+    RmkTracking.trackInitiateCheckout(17, 'Whats Spy VIP - Remarketing Email 3');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQ85IH', 17);
+    window.location.href = url;
 }
 </script>
 
