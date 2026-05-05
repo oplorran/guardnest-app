@@ -235,6 +235,55 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
         
         const tracking = trackingResult.rows[0] || {};
         
+        // Sales/conversions in period
+        let salesFilter = '';
+        if (period === 'today') {
+            const today = new Date(now);
+            today.setUTCHours(0, 0, 0, 0);
+            salesFilter = `AND created_at >= '${today.toISOString()}'`;
+        } else if (period === 'yesterday') {
+            const yesterday = new Date(now);
+            yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+            yesterday.setUTCHours(0, 0, 0, 0);
+            const today = new Date(now);
+            today.setUTCHours(0, 0, 0, 0);
+            salesFilter = `AND created_at >= '${yesterday.toISOString()}' AND created_at < '${today.toISOString()}'`;
+        } else if (period === '7d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 7);
+            salesFilter = `AND created_at >= '${d.toISOString()}'`;
+        } else if (period === '15d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 15);
+            salesFilter = `AND created_at >= '${d.toISOString()}'`;
+        } else if (period === '30d') {
+            const d = new Date(now);
+            d.setUTCDate(d.getUTCDate() - 30);
+            salesFilter = `AND created_at >= '${d.toISOString()}'`;
+        }
+        
+        const salesResult = await pool.queryRetry(`
+            SELECT 
+                funnel_language as language,
+                COUNT(*) as count,
+                SUM(CAST(NULLIF(value, '') AS DECIMAL(10,2))) as revenue
+            FROM transactions
+            WHERE status = 'approved' ${salesFilter}
+            GROUP BY funnel_language
+        `);
+        
+        const sales = { en: 0, es: 0, total: 0 };
+        const revenue = { en: 0, es: 0, total: 0 };
+        salesResult.rows.forEach(r => {
+            const lang = r.language || 'en';
+            if (sales[lang] !== undefined) {
+                sales[lang] = parseInt(r.count) || 0;
+                revenue[lang] = parseFloat(r.revenue) || 0;
+                sales.total += sales[lang];
+                revenue.total += revenue[lang];
+            }
+        });
+        
         res.json({
             success: true,
             period,
@@ -247,7 +296,9 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
                 clicks: parseInt(tracking.clicks) || 0,
                 uniqueOpens: parseInt(tracking.unique_opens) || 0,
                 uniqueClicks: parseInt(tracking.unique_clicks) || 0
-            }
+            },
+            sales: sales,
+            revenue: revenue
         });
     } catch (error) {
         console.error('Error getting metrics:', error);

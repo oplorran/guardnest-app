@@ -155,42 +155,58 @@
     </div>
     
     <!-- Métricas principais -->
-    <div class="grid" style="margin-bottom:16px;">
-      <div style="background:#0f1a2e; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#4ade80; text-transform:uppercase; letter-spacing:1px;">✉️ Enviados</div>
-        <div style="font-size:2.2rem; font-weight:700; color:#4ade80;" id="metricSent">-</div>
+    <div style="display:grid; grid-template-columns: repeat(6, 1fr); gap:12px; margin-bottom:16px;">
+      <div style="background:#0f1a2e; padding:16px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.65rem; color:#4ade80; text-transform:uppercase; letter-spacing:1px;">✉️ Enviados</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#4ade80;" id="metricSent">-</div>
       </div>
-      <div style="background:#1a1a0f; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#fbbf24; text-transform:uppercase; letter-spacing:1px;">📅 Agendados</div>
-        <div style="font-size:2.2rem; font-weight:700; color:#fbbf24;" id="metricScheduled">-</div>
+      <div style="background:#1a1a0f; padding:16px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.65rem; color:#fbbf24; text-transform:uppercase; letter-spacing:1px;">📅 Agendados</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#fbbf24;" id="metricScheduled">-</div>
       </div>
-      <div style="background:#0f2a1a; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#22d3ee; text-transform:uppercase; letter-spacing:1px;">📬 Aberturas</div>
-        <div style="font-size:2.2rem; font-weight:700; color:#22d3ee;" id="metricOpens">-</div>
+      <div style="background:#0f2a1a; padding:16px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.65rem; color:#22d3ee; text-transform:uppercase; letter-spacing:1px;">📬 Aberturas</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#22d3ee;" id="metricOpens">-</div>
       </div>
-      <div style="background:#1a0f2a; padding:20px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.7rem; color:#a855f7; text-transform:uppercase; letter-spacing:1px;">🔗 Cliques</div>
-        <div style="font-size:2.2rem; font-weight:700; color:#a855f7;" id="metricClicks">-</div>
+      <div style="background:#1a0f2a; padding:16px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.65rem; color:#a855f7; text-transform:uppercase; letter-spacing:1px;">🔗 Cliques</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#a855f7;" id="metricClicks">-</div>
+      </div>
+      <div style="background:#0f2a0f; padding:16px; border-radius:8px; text-align:center; border:1px solid #22c55e;">
+        <div style="font-size:0.65rem; color:#22c55e; text-transform:uppercase; letter-spacing:1px;">💰 Vendas</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#22c55e;" id="metricSales">-</div>
+      </div>
+      <div style="background:#0a2a0a; padding:16px; border-radius:8px; text-align:center; border:1px solid #16a34a;">
+        <div style="font-size:0.65rem; color:#16a34a; text-transform:uppercase; letter-spacing:1px;">💵 Receita</div>
+        <div style="font-size:1.8rem; font-weight:700; color:#16a34a;" id="metricRevenue">-</div>
       </div>
     </div>
     
-    <!-- Taxas -->
-    <div style="display:flex; gap:16px; margin-bottom:16px;">
-      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.75rem; color:#888;">Taxa de Abertura</div>
-        <div style="font-size:1.5rem; font-weight:700; color:#22d3ee;" id="openRate">-</div>
+    <!-- Taxas e métricas secundárias -->
+    <div style="display:grid; grid-template-columns: repeat(6, 1fr); gap:12px; margin-bottom:16px;">
+      <div style="background:#111; padding:10px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#888;">Taxa Abertura</div>
+        <div style="font-size:1.2rem; font-weight:700; color:#22d3ee;" id="openRate">-</div>
       </div>
-      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.75rem; color:#888;">Taxa de Clique</div>
-        <div style="font-size:1.5rem; font-weight:700; color:#a855f7;" id="clickRate">-</div>
+      <div style="background:#111; padding:10px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#888;">Taxa Clique</div>
+        <div style="font-size:1.2rem; font-weight:700; color:#a855f7;" id="clickRate">-</div>
       </div>
-      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.75rem; color:#888;">Faltam Processar</div>
-        <div style="font-size:1.5rem; font-weight:700; color:#f87171;" id="metricRemaining">-</div>
+      <div style="background:#111; padding:10px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#888;">Taxa Conversão</div>
+        <div style="font-size:1.2rem; font-weight:700; color:#22c55e;" id="conversionRate">-</div>
       </div>
-      <div style="flex:1; background:#111; padding:12px; border-radius:8px; text-align:center;">
-        <div style="font-size:0.75rem; color:#888;">Total Leads (EN+ES)</div>
-        <div style="font-size:1.5rem; font-weight:700; color:#14b8a6;" id="metricTotal">-</div>
+      <div style="background:#111; padding:10px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#888;">Ticket Médio</div>
+        <div style="font-size:1.2rem; font-weight:700; color:#16a34a;" id="avgTicket">-</div>
+      </div>
+      <div style="background:#111; padding:10px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#888;">Faltam</div>
+        <div style="font-size:1.2rem; font-weight:700; color:#f87171;" id="metricRemaining">-</div>
+      </div>
+      <div style="background:#111; padding:10px; border-radius:8px; text-align:center;">
+        <div style="font-size:0.7rem; color:#888;">Total Leads</div>
+        <div style="font-size:1.2rem; font-weight:700; color:#14b8a6;" id="metricTotal">-</div>
       </div>
     </div>
     
@@ -616,20 +632,29 @@ function updateMetrics(data) {
   const scheduled = data.scheduled?.total || 0;
   const opens = data.tracking?.uniqueOpens || 0;
   const clicks = data.tracking?.uniqueClicks || 0;
+  const sales = data.sales?.total || 0;
+  const revenue = data.revenue?.total || 0;
   
   // Update big numbers
   document.getElementById('metricSent').textContent = sent.toLocaleString();
   document.getElementById('metricScheduled').textContent = scheduled.toLocaleString();
   document.getElementById('metricOpens').textContent = opens.toLocaleString();
   document.getElementById('metricClicks').textContent = clicks.toLocaleString();
+  document.getElementById('metricSales').textContent = sales.toLocaleString();
+  document.getElementById('metricRevenue').textContent = '$' + revenue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
   document.getElementById('metricRemaining').textContent = (data.remaining?.total || 0).toLocaleString();
   document.getElementById('metricTotal').textContent = (data.totalLeads?.total || 0).toLocaleString();
   
   // Calculate rates
   const openRate = sent > 0 ? ((opens / sent) * 100).toFixed(1) + '%' : '-';
   const clickRate = sent > 0 ? ((clicks / sent) * 100).toFixed(1) + '%' : '-';
+  const conversionRate = clicks > 0 ? ((sales / clicks) * 100).toFixed(1) + '%' : '-';
+  const avgTicket = sales > 0 ? '$' + (revenue / sales).toFixed(2) : '-';
+  
   document.getElementById('openRate').textContent = openRate;
   document.getElementById('clickRate').textContent = clickRate;
+  document.getElementById('conversionRate').textContent = conversionRate;
+  document.getElementById('avgTicket').textContent = avgTicket;
   
   // Update table
   const cats = ['funnel_abandon', 'checkout_abandon', 'sale_cancelled'];
