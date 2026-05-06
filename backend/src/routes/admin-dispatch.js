@@ -265,14 +265,30 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
             salesFilter = `AND created_at >= '${d.toISOString()}'`;
         }
         
+        // Sales ONLY from email dispatches (via UTM tracking or email match)
         const salesResult = await pool.queryRetry(`
             SELECT 
-                funnel_language as language,
+                t.funnel_language as language,
                 COUNT(*) as count,
-                SUM(CAST(NULLIF(value, '') AS DECIMAL(10,2))) as revenue
-            FROM transactions
-            WHERE status = 'approved' ${salesFilter}
-            GROUP BY funnel_language
+                SUM(CAST(NULLIF(t.value, '') AS DECIMAL(10,2))) as revenue
+            FROM transactions t
+            WHERE t.status = 'approved' ${salesFilter}
+            AND (
+                -- Via UTM parameters
+                t.raw_data->'venda'->>'utm_source' LIKE '%email_blast%'
+                OR t.raw_data->'venda'->>'utm_source' LIKE '%ac_blast%'
+                OR t.raw_data->'venda'->>'src' = 'ac_blast'
+                OR t.raw_data->'venda'->>'utm_medium' = 'email'
+                OR t.raw_data->'venda'->>'utm_campaign' LIKE '%blast%'
+                -- Or email was in dispatch log
+                OR EXISTS (
+                    SELECT 1 FROM email_dispatch_log d 
+                    WHERE LOWER(d.email) = LOWER(t.email) 
+                    AND d.status = 'sent'
+                    AND d.sent_at < t.created_at
+                )
+            )
+            GROUP BY t.funnel_language
         `);
         
         const sales = { en: 0, es: 0, total: 0 };
