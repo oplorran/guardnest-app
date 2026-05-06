@@ -93,36 +93,45 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
         const pool = require('../database');
         const period = req.query.period || 'today';
         
-        // Calculate date range based on period
+        // Calculate date range based on period (using Brazil timezone UTC-3)
         let dateFilter = '';
         let dateFilterSched = '';
         const now = new Date();
         
+        // Helper to get start of day in Brazil timezone (UTC-3)
+        function getBrazilMidnight(date) {
+            const d = new Date(date);
+            // Brazil is UTC-3, so midnight in Brazil = 03:00 UTC
+            d.setUTCHours(3, 0, 0, 0);
+            // If current time is before 03:00 UTC, we're still in "yesterday" for Brazil
+            if (now.getUTCHours() < 3) {
+                d.setUTCDate(d.getUTCDate() - 1);
+            }
+            return d;
+        }
+        
         if (period === 'today') {
-            const today = new Date(now);
-            today.setUTCHours(0, 0, 0, 0);
+            const today = getBrazilMidnight(now);
             dateFilter = `AND sent_at >= '${today.toISOString()}'`;
             dateFilterSched = `AND dispatched_at >= '${today.toISOString()}'`;
         } else if (period === 'yesterday') {
-            const yesterday = new Date(now);
+            const today = getBrazilMidnight(now);
+            const yesterday = new Date(today);
             yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-            yesterday.setUTCHours(0, 0, 0, 0);
-            const today = new Date(now);
-            today.setUTCHours(0, 0, 0, 0);
             dateFilter = `AND sent_at >= '${yesterday.toISOString()}' AND sent_at < '${today.toISOString()}'`;
             dateFilterSched = `AND dispatched_at >= '${yesterday.toISOString()}' AND dispatched_at < '${today.toISOString()}'`;
         } else if (period === '7d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 7);
             dateFilter = `AND sent_at >= '${d.toISOString()}'`;
             dateFilterSched = `AND dispatched_at >= '${d.toISOString()}'`;
         } else if (period === '15d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 15);
             dateFilter = `AND sent_at >= '${d.toISOString()}'`;
             dateFilterSched = `AND dispatched_at >= '${d.toISOString()}'`;
         } else if (period === '30d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 30);
             dateFilter = `AND sent_at >= '${d.toISOString()}'`;
             dateFilterSched = `AND dispatched_at >= '${d.toISOString()}'`;
@@ -167,29 +176,26 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
             GROUP BY funnel_language
         `);
         
-        // Email tracking stats for period
+        // Email tracking stats for period (using Brazil timezone)
         let trackingFilter = '';
         if (period === 'today') {
-            const today = new Date(now);
-            today.setUTCHours(0, 0, 0, 0);
+            const today = getBrazilMidnight(now);
             trackingFilter = `WHERE created_at >= '${today.toISOString()}'`;
         } else if (period === 'yesterday') {
-            const yesterday = new Date(now);
+            const today = getBrazilMidnight(now);
+            const yesterday = new Date(today);
             yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-            yesterday.setUTCHours(0, 0, 0, 0);
-            const today = new Date(now);
-            today.setUTCHours(0, 0, 0, 0);
             trackingFilter = `WHERE created_at >= '${yesterday.toISOString()}' AND created_at < '${today.toISOString()}'`;
         } else if (period === '7d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 7);
             trackingFilter = `WHERE created_at >= '${d.toISOString()}'`;
         } else if (period === '15d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 15);
             trackingFilter = `WHERE created_at >= '${d.toISOString()}'`;
         } else if (period === '30d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 30);
             trackingFilter = `WHERE created_at >= '${d.toISOString()}'`;
         }
@@ -235,29 +241,26 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
         
         const tracking = trackingResult.rows[0] || {};
         
-        // Sales/conversions in period
+        // Sales/conversions in period (using Brazil timezone)
         let salesFilter = '';
         if (period === 'today') {
-            const today = new Date(now);
-            today.setUTCHours(0, 0, 0, 0);
+            const today = getBrazilMidnight(now);
             salesFilter = `AND created_at >= '${today.toISOString()}'`;
         } else if (period === 'yesterday') {
-            const yesterday = new Date(now);
+            const today = getBrazilMidnight(now);
+            const yesterday = new Date(today);
             yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-            yesterday.setUTCHours(0, 0, 0, 0);
-            const today = new Date(now);
-            today.setUTCHours(0, 0, 0, 0);
             salesFilter = `AND created_at >= '${yesterday.toISOString()}' AND created_at < '${today.toISOString()}'`;
         } else if (period === '7d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 7);
             salesFilter = `AND created_at >= '${d.toISOString()}'`;
         } else if (period === '15d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 15);
             salesFilter = `AND created_at >= '${d.toISOString()}'`;
         } else if (period === '30d') {
-            const d = new Date(now);
+            const d = getBrazilMidnight(now);
             d.setUTCDate(d.getUTCDate() - 30);
             salesFilter = `AND created_at >= '${d.toISOString()}'`;
         }
