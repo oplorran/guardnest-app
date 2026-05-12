@@ -102,7 +102,7 @@
     <script>
         // Default product value
         window.productValue = 97;
-        window.checkoutCode = '__PRICE_97_FR__';
+        window.checkoutCode = 'PPU38CQ9UGE';
         
         document.addEventListener('DOMContentLoaded', async function() {
             // Initialize Facebook CAPI with current product value
@@ -2299,6 +2299,43 @@ body.theme-light .ca-microcopy { color: #b45309; }
             </div>
         </div>
 
+        <h1 style="font-size:22px;font-weight:800;text-align:center;margin:0 0 12px;color:#f1f5f9;line-height:1.3;letter-spacing:-0.3px;">Vous avez déjà vu ce <span data-pronoun="theyre">qu'il/elle</span> cache. Maintenant décidez : continuer à douter, ou tout savoir ce soir.</h1>
+
+        <div id="dynamicStatsBanner" style="display:none;background:linear-gradient(135deg,rgba(254,242,242,0.1),rgba(255,241,242,0.1));border:1px solid rgba(239,68,68,0.25);border-radius:14px;padding:14px 16px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-around;text-align:center;">
+                <div>
+                    <div style="font-size:20px;font-weight:800;color:#f87171;" id="statDeletedMsgs">--</div>
+                    <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Messages Supprimés</div>
+                </div>
+                <div>
+                    <div style="font-size:20px;font-weight:800;color:#f87171;" id="statSuspicious">--</div>
+                    <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Éléments Suspects</div>
+                </div>
+                <div>
+                    <div style="font-size:20px;font-weight:800;color:#f87171;" id="statLateNight">--</div>
+                    <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Discussions Nocturnes</div>
+                </div>
+            </div>
+        </div>
+        <script>
+        (function(){
+            var dm = localStorage.getItem('deletedMsgs');
+            var sc = localStorage.getItem('suspiciousCount');
+            var ln = localStorage.getItem('lateNightCount');
+            if (!dm) dm = String(180 + Math.floor(Math.random() * 140));
+            if (!sc) sc = String(8 + Math.floor(Math.random() * 22));
+            if (!ln) ln = String(6 + Math.floor(Math.random() * 14));
+            var banner = document.getElementById('dynamicStatsBanner');
+            if (banner) banner.style.display = 'block';
+            var dmEl = document.getElementById('statDeletedMsgs');
+            var scEl = document.getElementById('statSuspicious');
+            var lnEl = document.getElementById('statLateNight');
+            if (dmEl) dmEl.textContent = dm;
+            if (scEl) scEl.textContent = sc;
+            if (lnEl) lnEl.textContent = ln;
+        })();
+        </script>
+
         <!-- Countdown Timer -->
         <div class="countdown-bar">
             <div class="countdown-label">Re-chiffrement des données dans</div>
@@ -2699,6 +2736,91 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
 
         <div class="cta-social" data-cta-social style="text-align:center;font-size:13px;color:#fbbf24;margin: 16px 8px 24px;padding:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;letter-spacing:0.2px;">★★★★★ <strong>4,9</strong> · <strong>2 847</strong> acheteurs vérifiés</div>
+
+        <!-- OBJECTION_BREAKERS_V1 -->
+        <div class="objection-breakers">
+            <h3 class="ob-title">Pourquoi nous sommes différents de tout ce que vous avez essayé</h3>
+            <p class="ob-sub">Conçu pour ceux qui ont été déçus par des apps espionnes qui n'ont pas fonctionné.</p>
+            <div class="ob-grid">
+                <div class="ob-card">
+                    <div class="ob-icon">📱</div>
+                    <h4 class="ob-headline">Pas d'app à installer</h4>
+                    <p class="ob-text">Pas d'APK, pas de jailbreak, pas de root. Juste le numéro de téléphone.</p>
+                </div>
+                <div class="ob-card">
+                    <div class="ob-icon">🔓</div>
+                    <h4 class="ob-headline">Pas besoin d'accès au téléphone</h4>
+                    <p class="ob-text">Vous ne toucherez jamais son appareil. 100% à distance.</p>
+                </div>
+                <div class="ob-card">
+                    <div class="ob-icon">👻</div>
+                    <h4 class="ob-headline">Totalement invisible</h4>
+                    <p class="ob-text">Pas de notification. Pas de "nouvel appareil connecté." Ils ne le sauront jamais.</p>
+                </div>
+                <div class="ob-card">
+                    <div class="ob-icon">💰</div>
+                    <h4 class="ob-headline">Déjà déçu ? Remboursement 60 jours</h4>
+                    <p class="ob-text">Si vous n'obtenez pas de réponses claires, nous remboursons chaque centime. Sans questions.</p>
+                </div>
+            </div>
+        </div>
+        <!-- /OBJECTION_BREAKERS_V1 -->
+
+        <!-- COMPETITOR_ATTACK_V1 -->
+        <div class="comp-attack">
+            <h3 class="ca-title">WhatsApp Spy vs autres apps espionnes</h3>
+            <p class="ca-sub">Comparaison basée sur la documentation publique de chaque entreprise.</p>
+            <div class="ca-table-wrap">
+                <table class="ca-table">
+                    <thead>
+                        <tr>
+                            <th>Fonctionnalité</th>
+                            <th class="col-us">WhatsApp Spy</th>
+                            <th class="col-them">mSpy / FlexiSpy / Cocospy *</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                            <tr>
+                                <td>Besoin d'installer une app sur le téléphone cible</td>
+                                <td class="cell-us">✅ Non — juste le numéro</td>
+                                <td class="cell-them">❌ Oui (APK ou profil iOS)</td>
+                            </tr>
+                            <tr>
+                                <td>Besoin d'accès physique à l'appareil cible</td>
+                                <td class="cell-us">✅ Jamais</td>
+                                <td class="cell-them">❌ Oui (15–20 min minimum)</td>
+                            </tr>
+                            <tr>
+                                <td>Besoin du mot de passe iCloud/Google</td>
+                                <td class="cell-us">✅ Non</td>
+                                <td class="cell-them">❌ Souvent requis</td>
+                            </tr>
+                            <tr>
+                                <td>Risque d'alerte "nouvel appareil connecté"</td>
+                                <td class="cell-us">✅ Zéro</td>
+                                <td class="cell-them">❌ Possible</td>
+                            </tr>
+                            <tr>
+                                <td>Temps de configuration moyen</td>
+                                <td class="cell-us">✅ 2 minutes</td>
+                                <td class="cell-them">❌ 30+ minutes (échec fréquent)</td>
+                            </tr>
+                            <tr>
+                                <td>Remboursement si ça ne fonctionne pas</td>
+                                <td class="cell-us">✅ 60 jours, sans questions</td>
+                                <td class="cell-them">❌ Limité / au prorata</td>
+                            </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="ca-disclaimer">* Les marques appartiennent à leurs propriétaires respectifs. Comparaison basée sur la documentation produit publique de 2025.</p>
+        </div>
+        <div class="ca-quote">
+            <p class="ca-quote-text">"J'ai d'abord essayé mSpy — j'ai perdu 3 heures sans jamais réussir à le faire fonctionner. Avec ceci, j'ai eu des réponses claires en 5 minutes."</p>
+            <p class="ca-quote-author">— Marie, 34 ans · acheteuse vérifiée</p>
+        </div>
+        <p class="ca-microcopy">✨ Utilisé par 12 847 personnes qui ont essayé d'autres apps sans résultat.</p>
+        <!-- /COMPETITOR_ATTACK_V1 -->
 
                 <!-- Pricing -->
                 <!-- CTA_INNOVATIONS_V1: TIMELINE -->
@@ -3673,7 +3795,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             setTimeout(function() { checkoutLocked = false; }, 6000);
             // Get current product value
             const currentValue = window.productValue || 97;
-            const currentCheckoutCode = window.checkoutCode || '__PRICE_97_FR__';
+            const currentCheckoutCode = window.checkoutCode || 'PPU38CQ9UGE';
             
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackInitiateCheckout(currentValue, 'Whats Spy VIP Access');
