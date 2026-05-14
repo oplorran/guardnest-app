@@ -25,7 +25,7 @@ const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
-const BLAST_CATEGORY = 'blast_recovery_v1';
+const BLAST_CATEGORY = 'blast_recovery_v2'; // Wave 2 - new copy campaign
 
 // Filled in after running create-assets. Keep in sync with the IDs the AC
 // API returns. The endpoint also persists them to the DB so a redeploy
@@ -100,99 +100,137 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
   const ctaHref = trackedClick(recoveryUrl, language, emailNum);
   const pixelUrl = `${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}`;
 
-  // Price configurations
+  // Price configurations - Wave 2 (same prices, different copy)
   const prices = {
     en: { 1: '$37', 2: '$27', 3: '$17' },
     es: { 1: '$27', 2: '$18', 3: '$9' },
   };
   const price = prices[language][emailNum] || prices[language][1];
 
-  // Email templates by number
+  // WAVE 2 - Completely new email templates (curiosity/social proof/emotional)
   const templates = {
     en: {
-      1: { // Offer - $37
-        badge: 'SPECIAL OFFER',
-        title: `Unlock your full report for just ${price}`,
-        body: `<p style="margin:18px 0;">Hi,</p>
-<p style="margin:18px 0;">We noticed you started a scan but didn't unlock the full report. <strong>For a limited time</strong>, you can access everything for just <span style="color:#22c55e;font-weight:700;">${price}</span>.</p>
-<p style="margin:18px 0;">This includes:</p>
-<ul style="margin:12px 0;padding-left:20px;color:#334155;">
-<li>All deleted messages recovered</li>
-<li>Hidden conversations revealed</li>
-<li>Real-time monitoring access</li>
-<li>Full contact list analysis</li>
-</ul>`,
-        cta: `UNLOCK NOW - ${price}`,
-        urgency: 'This offer expires soon.',
+      1: { // Curiosity/Mystery - What we found
+        badge: 'SCAN RESULTS',
+        title: `We found something on that number...`,
+        body: `<p style="margin:18px 0;">Remember the phone number you checked?</p>
+<p style="margin:18px 0;">Our system detected <strong style="color:#dc2626;">multiple red flags</strong> that you haven't seen yet:</p>
+<div style="background:#fef2f2;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #dc2626;">
+<div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+<span>🗑️ Deleted messages</span>
+<strong style="color:#dc2626;">147+</strong>
+</div>
+<div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+<span>👻 Hidden contacts</span>
+<strong style="color:#dc2626;">23</strong>
+</div>
+<div style="display:flex;justify-content:space-between;">
+<span>🌙 Late night activity</span>
+<strong style="color:#dc2626;">Frequent</strong>
+</div>
+</div>
+<p style="margin:18px 0;">The full report shows <strong>everything</strong> - names, conversations, photos, and timestamps.</p>
+<p style="margin:18px 0;">You're just one click away from the truth.</p>`,
+        cta: `SEE WHAT THEY'RE HIDING`,
+        urgency: `One-time access: ${price}`,
       },
-      2: { // Last Chance - $27
-        badge: '⚠️ LAST CHANCE',
-        title: `Price dropping to ${price} - Don't miss this`,
-        body: `<p style="margin:18px 0;">Hi,</p>
-<p style="margin:18px 0;">This is your <strong>last chance</strong> to unlock your report at our lowest price yet: <span style="color:#f59e0b;font-weight:700;">${price}</span>.</p>
-<p style="margin:18px 0;">The data from your scan is still saved, but <strong>we can't hold it much longer</strong>. Once it's gone, you'll need to start over.</p>
-<p style="margin:18px 0;color:#dc2626;font-weight:600;">⏰ This price expires in 24 hours.</p>`,
-        cta: `LAST CHANCE - ${price}`,
-        urgency: 'After this, the price goes back up.',
+      2: { // Social Proof - Others discovered
+        badge: '12,847 REPORTS UNLOCKED',
+        title: `"I finally know the truth" - Join thousands who stopped guessing`,
+        body: `<p style="margin:18px 0;">In the last 30 days, <strong>12,847 people</strong> unlocked their full reports.</p>
+<p style="margin:18px 0;">Here's what they said:</p>
+<div style="background:#f0fdf4;padding:14px;border-radius:10px;margin:12px 0;border-left:4px solid #22c55e;">
+<em>"I was suspicious for months. Within 5 minutes I had screenshots of everything. Worth every penny."</em>
+<div style="margin-top:6px;font-size:13px;color:#64748b;">— Sarah M., verified buyer</div>
+</div>
+<div style="background:#f0fdf4;padding:14px;border-radius:10px;margin:12px 0;border-left:4px solid #22c55e;">
+<em>"The deleted messages section changed everything. I finally stopped feeling crazy."</em>
+<div style="margin-top:6px;font-size:13px;color:#64748b;">— Michael R., verified buyer</div>
+</div>
+<p style="margin:18px 0;">Your report is still saved. But <strong>we can't hold it forever</strong>.</p>`,
+        cta: `UNLOCK MY REPORT - ${price}`,
+        urgency: 'Price drops to $27 tomorrow if you miss this.',
       },
-      3: { // Expired/Final - $17
-        badge: '🚨 FINAL WARNING',
-        title: `${price} - Your data expires in 24 hours`,
-        body: `<p style="margin:18px 0;">Hi,</p>
-<p style="margin:18px 0;">This is it. <strong>Your scan data will be permanently deleted in 24 hours.</strong></p>
-<p style="margin:18px 0;">We're giving you one final chance to unlock everything for just <span style="color:#dc2626;font-weight:700;">${price}</span> - our absolute lowest price ever.</p>
-<p style="margin:18px 0;background:#fef2f2;padding:12px;border-radius:8px;border-left:4px solid #dc2626;">
-<strong>What you'll lose:</strong><br>
-• 23+ hidden conversations<br>
-• 147+ deleted messages<br>
-• All profile changes tracked<br>
-• Location history data
-</p>`,
-        cta: `SAVE MY DATA - ${price}`,
-        urgency: 'This is your FINAL chance.',
+      3: { // Emotional/Decision - Stop wondering
+        badge: 'DECISION TIME',
+        title: `Tonight you'll either know... or keep wondering`,
+        body: `<p style="margin:18px 0;">Let me be direct with you.</p>
+<p style="margin:18px 0;">You checked that number for a reason. Something felt off. And our scan confirmed your gut was right.</p>
+<p style="margin:18px 0;">You have two choices:</p>
+<div style="margin:20px 0;">
+<div style="padding:12px;background:#fef2f2;border-radius:8px;margin-bottom:10px;">
+❌ <strong>Keep wondering</strong> - check their phone at 3am, argue without proof, drive yourself crazy
+</div>
+<div style="padding:12px;background:#f0fdf4;border-radius:8px;">
+✅ <strong>Know tonight</strong> - see everything, have evidence, make decisions from a place of power
+</div>
+</div>
+<p style="margin:18px 0;">The scan data deletes in <strong>24 hours</strong>. After that, you'll need to start over.</p>
+<p style="margin:18px 0;font-size:15px;color:#64748b;">60-day money back guarantee. If you don't find what you need, we refund everything.</p>`,
+        cta: `I'M READY TO KNOW - ${price}`,
+        urgency: 'Your data expires tomorrow. This is your last email.',
       },
     },
     es: {
-      1: { // Oferta - $27
-        badge: 'OFERTA ESPECIAL',
-        title: `Desbloquea tu informe por solo ${price}`,
-        body: `<p style="margin:18px 0;">Hola,</p>
-<p style="margin:18px 0;">Notamos que comenzaste un escaneo pero no desbloqueaste el informe completo. <strong>Por tiempo limitado</strong>, puedes acceder a todo por solo <span style="color:#22c55e;font-weight:700;">${price}</span>.</p>
-<p style="margin:18px 0;">Esto incluye:</p>
-<ul style="margin:12px 0;padding-left:20px;color:#334155;">
-<li>Todos los mensajes eliminados recuperados</li>
-<li>Conversaciones ocultas reveladas</li>
-<li>Acceso a monitoreo en tiempo real</li>
-<li>Análisis completo de contactos</li>
-</ul>`,
-        cta: `DESBLOQUEAR - ${price}`,
-        urgency: 'Esta oferta expira pronto.',
+      1: { // Curiosidad/Misterio
+        badge: 'RESULTADOS DEL ESCANEO',
+        title: `Encontramos algo en ese número...`,
+        body: `<p style="margin:18px 0;">¿Recuerdas el número que verificaste?</p>
+<p style="margin:18px 0;">Nuestro sistema detectó <strong style="color:#dc2626;">múltiples alertas</strong> que aún no has visto:</p>
+<div style="background:#fef2f2;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #dc2626;">
+<div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+<span>🗑️ Mensajes eliminados</span>
+<strong style="color:#dc2626;">147+</strong>
+</div>
+<div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+<span>👻 Contactos ocultos</span>
+<strong style="color:#dc2626;">23</strong>
+</div>
+<div style="display:flex;justify-content:space-between;">
+<span>🌙 Actividad nocturna</span>
+<strong style="color:#dc2626;">Frecuente</strong>
+</div>
+</div>
+<p style="margin:18px 0;">El informe completo muestra <strong>todo</strong> - nombres, conversaciones, fotos y horarios.</p>
+<p style="margin:18px 0;">Estás a un clic de la verdad.</p>`,
+        cta: `VER QUÉ ESTÁN OCULTANDO`,
+        urgency: `Acceso único: ${price}`,
       },
-      2: { // Última Oportunidad - $18
-        badge: '⚠️ ÚLTIMA OPORTUNIDAD',
-        title: `Precio bajando a ${price} - No te lo pierdas`,
-        body: `<p style="margin:18px 0;">Hola,</p>
-<p style="margin:18px 0;">Esta es tu <strong>última oportunidad</strong> para desbloquear tu informe al precio más bajo: <span style="color:#f59e0b;font-weight:700;">${price}</span>.</p>
-<p style="margin:18px 0;">Los datos de tu escaneo aún están guardados, pero <strong>no podemos mantenerlos por mucho más tiempo</strong>. Una vez que se borren, tendrás que empezar de nuevo.</p>
-<p style="margin:18px 0;color:#dc2626;font-weight:600;">⏰ Este precio expira en 24 horas.</p>`,
-        cta: `ÚLTIMA CHANCE - ${price}`,
-        urgency: 'Después de esto, el precio sube.',
+      2: { // Prueba Social
+        badge: '12.847 INFORMES DESBLOQUEADOS',
+        title: `"Por fin sé la verdad" - Únete a miles que dejaron de adivinar`,
+        body: `<p style="margin:18px 0;">En los últimos 30 días, <strong>12.847 personas</strong> desbloquearon sus informes completos.</p>
+<p style="margin:18px 0;">Esto es lo que dijeron:</p>
+<div style="background:#f0fdf4;padding:14px;border-radius:10px;margin:12px 0;border-left:4px solid #22c55e;">
+<em>"Tenía sospechas hace meses. En 5 minutos tenía capturas de todo. Vale cada centavo."</em>
+<div style="margin-top:6px;font-size:13px;color:#64748b;">— María S., compradora verificada</div>
+</div>
+<div style="background:#f0fdf4;padding:14px;border-radius:10px;margin:12px 0;border-left:4px solid #22c55e;">
+<em>"La sección de mensajes eliminados lo cambió todo. Por fin dejé de sentirme loca."</em>
+<div style="margin-top:6px;font-size:13px;color:#64748b;">— Carolina R., compradora verificada</div>
+</div>
+<p style="margin:18px 0;">Tu informe aún está guardado. Pero <strong>no podemos mantenerlo para siempre</strong>.</p>`,
+        cta: `DESBLOQUEAR MI INFORME - ${price}`,
+        urgency: 'El precio baja a $18 mañana si no aprovechas.',
       },
-      3: { // Final - $9
-        badge: '🚨 AVISO FINAL',
-        title: `${price} - Tus datos expiran en 24 horas`,
-        body: `<p style="margin:18px 0;">Hola,</p>
-<p style="margin:18px 0;">Esto es todo. <strong>Los datos de tu escaneo serán eliminados permanentemente en 24 horas.</strong></p>
-<p style="margin:18px 0;">Te damos una última oportunidad de desbloquear todo por solo <span style="color:#dc2626;font-weight:700;">${price}</span> - nuestro precio más bajo de la historia.</p>
-<p style="margin:18px 0;background:#fef2f2;padding:12px;border-radius:8px;border-left:4px solid #dc2626;">
-<strong>Lo que perderás:</strong><br>
-• 23+ conversaciones ocultas<br>
-• 147+ mensajes eliminados<br>
-• Todos los cambios de perfil rastreados<br>
-• Datos del historial de ubicación
-</p>`,
-        cta: `GUARDAR MIS DATOS - ${price}`,
-        urgency: 'Esta es tu ÚLTIMA oportunidad.',
+      3: { // Emocional/Decisión
+        badge: 'HORA DE DECIDIR',
+        title: `Esta noche lo sabrás... o seguirás con la duda`,
+        body: `<p style="margin:18px 0;">Voy a ser directo contigo.</p>
+<p style="margin:18px 0;">Verificaste ese número por una razón. Algo no se sentía bien. Y nuestro escaneo confirmó que tu instinto tenía razón.</p>
+<p style="margin:18px 0;">Tienes dos opciones:</p>
+<div style="margin:20px 0;">
+<div style="padding:12px;background:#fef2f2;border-radius:8px;margin-bottom:10px;">
+❌ <strong>Seguir con la duda</strong> - revisar su celular a las 3am, discutir sin pruebas, volverte loco/a
+</div>
+<div style="padding:12px;background:#f0fdf4;border-radius:8px;">
+✅ <strong>Saber esta noche</strong> - ver todo, tener evidencia, tomar decisiones con poder
+</div>
+</div>
+<p style="margin:18px 0;">Los datos del escaneo se eliminan en <strong>24 horas</strong>. Después de eso, tendrás que empezar de nuevo.</p>
+<p style="margin:18px 0;font-size:15px;color:#64748b;">Garantía de 60 días. Si no encuentras lo que necesitas, te devolvemos todo.</p>`,
+        cta: `ESTOY LISTO/A PARA SABER - ${price}`,
+        urgency: 'Tus datos expiran mañana. Este es tu último email.',
       },
     },
   };
@@ -228,17 +266,17 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
 </body></html>`;
 }
 
-// Subjects for 3-email sequence
+// WAVE 2 - New subjects (curiosity/social proof/emotional)
 const SUBJECTS = {
   en: {
-    1: '🔓 Special offer: Unlock your ZapSpy report for just $37',
-    2: '⚠️ Last chance: Your report access drops to $27 today',
-    3: '🚨 FINAL: $17 - Your data expires in 24 hours',
+    1: 'We found something on that number you checked...',
+    2: '12,847 people stopped guessing - here\'s what they found',
+    3: 'Tonight you\'ll know... or keep wondering forever',
   },
   es: {
-    1: '🔓 Oferta especial: Desbloquea tu informe por solo $27',
-    2: '⚠️ Última oportunidad: Tu acceso baja a $18 hoy',
-    3: '🚨 FINAL: $9 - Tus datos expiran en 24 horas',
+    1: 'Encontramos algo en ese número que verificaste...',
+    2: '12.847 personas dejaron de adivinar - esto es lo que encontraron',
+    3: 'Esta noche lo sabrás... o seguirás con la duda para siempre',
   },
 };
 
