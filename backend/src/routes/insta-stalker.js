@@ -7,6 +7,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../database');
+const { getDetailedGeoFromIP } = require('../services/geolocation');
 
 // RapidAPI Config - usa mesma key do ZapSpy ou key separada
 const PRO_SOCIAL_HOST = 'pro-social.p.rapidapi.com';
@@ -809,6 +810,163 @@ router.get('/stats', async (req, res) => {
         });
     } catch (error) {
         console.error('Insta stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * GET /api/insta/geo-locations
+ * Generate suspicious locations near the visitor's real city.
+ *
+ * Each location has a plausible name (hotel/bar/lounge/motel) localized to the
+ * user's language and a lat/lon offset within ~1-12 km of the visitor's IP geo,
+ * so a real map can render pins near them. The set is deterministic per
+ * (city + searched_username) so reloads show the same pins.
+ *
+ * Query params:
+ *   - lang        : 'en' | 'es' (defaults to 'en')
+ *   - target      : Instagram @ being investigated (used as deterministic seed)
+ *   - count       : 4-12 (default 7)
+ *   - target_gender : 'male' | 'female' (optional, biases place vibe)
+ */
+router.get('/geo-locations', async (req, res) => {
+    try {
+        const ip = getClientIP(req);
+        const lang = (req.query.lang || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+        const target = String(req.query.target || '').replace(/[^\w._-]/g, '').slice(0, 50) || 'anon';
+        const count = Math.max(4, Math.min(12, parseInt(req.query.count, 10) || 7));
+
+        const geo = await getDetailedGeoFromIP(ip);
+        const fallbackCity = lang === 'es' ? 'Tu ciudad' : 'Your area';
+        const city = (geo && geo.city) || fallbackCity;
+        const state = (geo && geo.state) || '';
+        const country = (geo && geo.country_code) || '';
+        const userLat = (geo && geo.latitude) || null;
+        const userLon = (geo && geo.longitude) || null;
+        const tz = (geo && geo.timezone) || null;
+
+        // ── Deterministic PRNG (mulberry32) seeded by city + target ──
+        const seedStr = `${city}|${target}|${country}`;
+        let seed = 0;
+        for (let i = 0; i < seedStr.length; i++) seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+        function rand() {
+            seed = (seed + 0x6D2B79F5) >>> 0;
+            let t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        }
+        const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+
+        const PLACE_TEMPLATES = {
+            en: [
+                { type: 'hotel', icons: ['🏨'], names: ['Royal {city} Hotel', 'Sunset Plaza Hotel', '{city} Boutique Hotel', 'Grand Imperial Suites', 'Crystal {city} Inn'] },
+                { type: 'motel', icons: ['🏩'], names: ['{city} Motor Inn', 'Roadside Express Motel', 'Sunset Motel', 'Downtown Motor Lodge'] },
+                { type: 'bar', icons: ['🍸'], names: ['Sunset Lounge', 'Midnight Bar', 'The Velvet Room', '{city} Speakeasy', 'Skyline Rooftop'] },
+                { type: 'restaurant', icons: ['🍽️'], names: ['The Hidden Bistro', 'Downtown Grill', 'Riverside Kitchen', 'Old Harbor Tavern'] },
+                { type: 'club', icons: ['🎶'], names: ['Club Eclipse', 'Neon Nightclub', 'Pulse {city}', 'After Hours Lounge'] },
+                { type: 'address', icons: ['📍'], names: ['Unknown Address', 'Private Residence', 'Apt. Building'] }
+            ],
+            es: [
+                { type: 'hotel', icons: ['🏨'], names: ['Hotel Real {city}', 'Hotel Plaza Sol', 'Hotel Boutique {city}', 'Suites Imperiales', 'Hotel Crystal {city}'] },
+                { type: 'motel', icons: ['🏩'], names: ['Auto Hotel {city}', 'Motel Express', 'Motel Sol', 'Motel del Centro'] },
+                { type: 'bar', icons: ['🍸'], names: ['Lounge Sol', 'Bar Medianoche', 'La Sala Privada', 'Speakeasy {city}', 'Terraza Skyline'] },
+                { type: 'restaurant', icons: ['🍽️'], names: ['Bistró Secreto', 'Parrilla del Centro', 'Cocina del Río', 'Taberna del Puerto'] },
+                { type: 'club', icons: ['🎶'], names: ['Club Eclipse', 'Discoteca Neón', 'Pulse {city}', 'Lounge After Hours'] },
+                { type: 'address', icons: ['📍'], names: ['Dirección Desconocida', 'Residencia Privada', 'Edificio Apt.'] }
+            ]
+        };
+
+        const TAGS = {
+            en: { latenight: '🌙 LATE NIGHT', frequent: '🔥 FREQUENT', hidden: '👻 HIDDEN', weekend: '🍷 WEEKEND', recent: '⚡ TODAY' },
+            es: { latenight: '🌙 NOCHE', frequent: '🔥 FRECUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIN DE SEMANA', recent: '⚡ HOY' }
+        };
+        const LAST_SEEN = {
+            en: ['Last seen today', 'Last seen yesterday', 'Last seen 2 days ago', 'Last seen 3 days ago', 'Last seen this week', 'Last seen last weekend'],
+            es: ['Visto hoy', 'Visto ayer', 'Visto hace 2 días', 'Visto hace 3 días', 'Visto esta semana', 'Visto el fin de semana pasado']
+        };
+
+        const templates = PLACE_TEMPLATES[lang];
+        const tagSet = TAGS[lang];
+        const lastSeenSet = LAST_SEEN[lang];
+
+        // Distribution: 1 hotel, 1 motel, 1 bar, 1 club, 1 restaurant, 1 address, then random
+        const distribution = ['hotel', 'motel', 'bar', 'club', 'restaurant', 'address'];
+        const usedNames = new Set();
+        const locations = [];
+
+        for (let i = 0; i < count; i++) {
+            const typeWanted = distribution[i] || pick(distribution);
+            const tpl = templates.find(t => t.type === typeWanted) || pick(templates);
+
+            let name;
+            for (let attempt = 0; attempt < 5; attempt++) {
+                name = pick(tpl.names).replace('{city}', city);
+                if (!usedNames.has(name)) break;
+            }
+            usedNames.add(name);
+
+            // Random angle (0-2π) and distance (0.4 km - 12 km)
+            const angle = rand() * Math.PI * 2;
+            const distanceKm = 0.4 + rand() * 11.6;
+            let lat = null, lon = null, distanceLabel = null;
+            if (userLat != null && userLon != null) {
+                const dLat = (distanceKm / 111) * Math.sin(angle);
+                const dLon = (distanceKm / (111 * Math.cos(userLat * Math.PI / 180))) * Math.cos(angle);
+                lat = +(userLat + dLat).toFixed(6);
+                lon = +(userLon + dLon).toFixed(6);
+                distanceLabel = distanceKm < 1
+                    ? `${Math.round(distanceKm * 1000)}m`
+                    : `${distanceKm.toFixed(1)} km`;
+            }
+
+            // Visit hour: 60% late-night (00-04), 25% evening (21-23), 15% afternoon
+            const r = rand();
+            let hour;
+            if (r < 0.60) hour = Math.floor(rand() * 5);
+            else if (r < 0.85) hour = 21 + Math.floor(rand() * 3);
+            else hour = 14 + Math.floor(rand() * 6);
+            const minute = Math.floor(rand() * 60);
+            const timeLabel = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+
+            const visits = 1 + Math.floor(rand() * 11);
+            const tagPool = [];
+            if (hour < 5) tagPool.push(tagSet.latenight);
+            if (visits >= 6) tagPool.push(tagSet.frequent);
+            if (typeWanted === 'address') tagPool.push(tagSet.hidden);
+            if (rand() < 0.20) tagPool.push(tagSet.weekend);
+            if (lastSeenSet[0] && rand() < 0.15) tagPool.push(tagSet.recent);
+
+            locations.push({
+                id: `loc_${i}_${Math.floor(rand() * 100000)}`,
+                type: typeWanted,
+                icon: pick(tpl.icons),
+                name,
+                lat, lon,
+                visits,
+                last_seen: pick(lastSeenSet),
+                time_seen: timeLabel,
+                distance_label: distanceLabel,
+                tags: tagPool,
+                blurred: i >= 2
+            });
+        }
+
+        res.json({
+            success: true,
+            geo: {
+                city,
+                state,
+                country_code: country,
+                lat: userLat,
+                lon: userLon,
+                timezone: tz,
+                has_real_geo: userLat != null && userLon != null
+            },
+            locations
+        });
+    } catch (error) {
+        console.error('Insta geo-locations error:', error.message);
         res.status(500).json({ error: error.message });
     }
 });

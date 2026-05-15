@@ -904,6 +904,7 @@
 
     <!-- Script compartilhado de stories -->
     <script src="js/shared-stories.js"></script>
+    <script src="/insta-stalker/shared/js/notifications-feed.js?v=1"></script>
     <script>
         // BLOQUEAR QUALQUER TENTATIVA DE VOLTAR - MANTER USUÁRIO PRESO NA PÁGINA
         (function() {
@@ -3745,8 +3746,8 @@
                 });
                 // Configurar event listeners após um pequeno delay
                 setTimeout(setupBlockedActions, 100);
-                // Mostrar notificação após 10 segundos (apenas uma vez)
-                setTimeout(showIOSNotification, 10000);
+                // Notificação legada — desativada quando o sistema multi-notificações está ativo
+                if (!window.__MULTI_NOTIFICATIONS_ACTIVE__) setTimeout(showIOSNotification, 10000);
             });
         } else {
             // DOM já está pronto
@@ -3769,8 +3770,8 @@
             setTimeout(setupBlockedActions, 100);
             // Atualizar contador novamente
             updateUnreadMessagesCount();
-            // Mostrar notificação após 10 segundos (apenas uma vez)
-            setTimeout(showIOSNotification, 10000);
+            // Notificação legada — desativada quando o sistema multi-notificações está ativo
+            if (!window.__MULTI_NOTIFICATIONS_ACTIVE__) setTimeout(showIOSNotification, 10000);
         }
 
         // Banner de prévia grátis com timer de 10 minutos
