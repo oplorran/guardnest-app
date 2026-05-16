@@ -59,6 +59,17 @@ const TrackingUtils = {
                 localStorage.setItem('pp_ref', _av);
                 localStorage.setItem('affiliateRef', _av);
                 localStorage.setItem('affiliateRefName', _affNames[_ai]);
+                // sessionStorage = same-tab journey only. Upsell pages use
+                // ONLY this signal to propagate the ref. localStorage is
+                // kept for legacy code but never used for propagation, so
+                // future producer-attributed sales (no ref in URL) are
+                // never contaminated by an old affiliate visit.
+                try {
+                    sessionStorage.setItem('aff_ref_session', JSON.stringify({
+                        value: _av,
+                        paramName: _affNames[_ai]
+                    }));
+                } catch (_e) { /* noop */ }
                 console.log('[TrackingUtils] Captured affiliate ref:', _affNames[_ai] + '=' + _av);
                 break;
             }

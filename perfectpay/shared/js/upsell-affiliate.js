@@ -2,33 +2,34 @@
  * Upsell Affiliate Passthrough
  *
  * Garante que o parâmetro de afiliado (PerfectPay/Centerpag = ?ref=AFID)
- * seja propagado para os links de checkout dos upsells. Sem isso a comissão
- * fica apenas no front e os afiliados perdem dinheiro nas vendas de OTO.
+ * seja propagado para os links de checkout dos upsells, SEM contaminar
+ * vendas do produtor que vêm sem ref.
  *
- * Como funciona:
- *  1. Captura o afiliado de:
- *     a) Query string atual (?ref=, ?src=, ?aff=, ?afiliado=, ?afil=)
- *     b) localStorage (gravado pelo tracking-utils do front)
- *     c) Cookie (fallback p/ o caso de o localStorage estar vazio)
- *  2. Persiste o valor em todas as fontes acima para os próximos upsells.
- *  3. Reescreve TODOS os links que apontam para go.centerpag.com /
- *     pay.perfectpay.com.br adicionando o parâmetro de afiliado.
- *  4. Reaplica a reescrita em qualquer clique para cobrir links criados
- *     dinamicamente (ex.: troca em modo cliente vs gerente).
- *  5. Reage a mudanças do DOM (MutationObserver) para cobrir injeções
- *     posteriores.
+ * Fontes consideradas (somente "mesma jornada de compra"):
+ *   1. Query string da URL atual (?ref=, ?src=, ?aff=, ?afiliado=, ?afil=)
+ *   2. sessionStorage (gravado pelo tracking-utils na landing — vivo
+ *      apenas enquanto a aba estiver aberta).
  *
- * Idempotente: se o link já tem ?ref= não é sobrescrito.
+ * NÃO usamos localStorage nem cookies persistentes propositalmente:
+ *   - Vendas do produtor (sem ref na URL) NUNCA recebem ref antigo de
+ *     uma jornada anterior do mesmo browser.
+ *   - sessionStorage zera ao fechar a aba → impossível contaminar
+ *     futuras compras.
+ *
+ * Comportamento:
+ *   - Se houver ref na sessão atual → reescreve todos os <a href> que
+ *     apontam para centerpag.com / perfectpay.com.br adicionando &ref=.
+ *   - Se NÃO houver ref → não faz absolutamente nada. Os links seguem
+ *     intactos e a venda é atribuída ao produtor pelos pixels e UTMs
+ *     normais da PerfectPay.
+ *
+ * Idempotente: se o link já tem qualquer dos parâmetros aceitos, não
+ * sobrescreve.
  */
 (function () {
     'use strict';
 
-    var STORAGE_KEYS = {
-        VALUE: 'affiliateRef',
-        NAME: 'affiliateRefName',
-        LEGACY: 'pp_ref'
-    };
-    var COOKIE_NAME = 'aff_ref';
+    var SESSION_KEY = 'aff_ref_session';
     var ACCEPTED_PARAMS = ['ref', 'src', 'aff', 'afiliado', 'afil'];
     var TARGET_HOSTS = [
         'go.centerpag.com',
@@ -36,25 +37,6 @@
         'pay.perfectpay.com.br',
         'go.perfectpay.com.br'
     ];
-
-    function readCookie(name) {
-        try {
-            var match = document.cookie.match(
-                new RegExp('(?:^|; )' + name + '=([^;]*)')
-            );
-            return match ? decodeURIComponent(match[1]) : null;
-        } catch (_e) { return null; }
-    }
-
-    function writeCookie(name, value, days) {
-        try {
-            var expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
-            document.cookie =
-                name + '=' + encodeURIComponent(value) +
-                '; expires=' + expires +
-                '; path=/; SameSite=Lax';
-        } catch (_e) { /* noop */ }
-    }
 
     function getFromUrl() {
         try {
@@ -68,40 +50,28 @@
         return null;
     }
 
-    function getFromStorage() {
+    function getFromSession() {
         try {
-            var value =
-                localStorage.getItem(STORAGE_KEYS.VALUE) ||
-                localStorage.getItem(STORAGE_KEYS.LEGACY);
-            if (!value) return null;
-            var name = localStorage.getItem(STORAGE_KEYS.NAME) || 'ref';
-            return { value: value, paramName: name };
+            var raw = sessionStorage.getItem(SESSION_KEY);
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            if (!parsed || !parsed.value) return null;
+            return { value: parsed.value, paramName: parsed.paramName || 'ref' };
         } catch (_e) { return null; }
-    }
-
-    function getFromCookie() {
-        var raw = readCookie(COOKIE_NAME);
-        if (!raw) return null;
-        // Cookie format: "<paramName>:<value>" or just "<value>"
-        var parts = raw.split(':');
-        if (parts.length === 2) {
-            return { value: parts[1], paramName: parts[0] };
-        }
-        return { value: raw, paramName: 'ref' };
     }
 
     function persist(ref) {
         if (!ref || !ref.value) return;
         try {
-            localStorage.setItem(STORAGE_KEYS.VALUE, ref.value);
-            localStorage.setItem(STORAGE_KEYS.LEGACY, ref.value);
-            localStorage.setItem(STORAGE_KEYS.NAME, ref.paramName || 'ref');
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                value: ref.value,
+                paramName: ref.paramName || 'ref'
+            }));
         } catch (_e) { /* noop */ }
-        writeCookie(COOKIE_NAME, (ref.paramName || 'ref') + ':' + ref.value, 60);
     }
 
     function resolveRef() {
-        return getFromUrl() || getFromStorage() || getFromCookie();
+        return getFromUrl() || getFromSession();
     }
 
     function isCheckoutLink(href) {
@@ -117,19 +87,14 @@
         if (!ref || !ref.value) return url;
         try {
             var paramName = ref.paramName || 'ref';
-            var alreadyHasParam = false;
             for (var i = 0; i < ACCEPTED_PARAMS.length; i++) {
-                var p = ACCEPTED_PARAMS[i];
-                var rx = new RegExp('[?&]' + p + '=', 'i');
-                if (rx.test(url)) { alreadyHasParam = true; break; }
+                var rx = new RegExp('[?&]' + ACCEPTED_PARAMS[i] + '=', 'i');
+                if (rx.test(url)) return url;
             }
-            if (alreadyHasParam) return url;
             var sep = url.indexOf('?') === -1 ? '?' : '&';
             return url + sep + paramName + '=' + encodeURIComponent(ref.value);
         } catch (_e) { return url; }
     }
-
-    var lastSignature = '';
 
     function rewriteAllLinks(ref) {
         if (!ref || !ref.value) return;
@@ -144,7 +109,6 @@
             if (newHref !== href) a.setAttribute('href', newHref);
             a.setAttribute('data-aff-applied', signature);
         }
-        lastSignature = signature;
     }
 
     function handleClickFallback(event) {
@@ -185,8 +149,12 @@
                 console.log(
                     '[UpsellAffiliate] propagating',
                     ref.paramName + '=' + ref.value,
-                    'to centerpag.com / perfectpay links'
+                    '→ centerpag.com / perfectpay links'
                 );
+            } catch (_e) { /* noop */ }
+        } else {
+            try {
+                console.log('[UpsellAffiliate] no affiliate ref in this session — links untouched (producer attribution)');
             } catch (_e) { /* noop */ }
         }
         document.addEventListener('click', handleClickFallback, true);
