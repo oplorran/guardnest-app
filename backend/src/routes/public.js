@@ -144,6 +144,10 @@ function _rapidSkippedWhenPhotoCached() {
 
 // Cross-API photo cache: save RapidAPI photos to Z-API's DB cache for future reuse
 async function _savePhotoToZapiCache(phone, url) {
+    // data: URLs (binário inlined da Rapid v2) não devem ser persistidos em
+    // `picture_url` — explodiriam a coluna. O binário já é gravado em
+    // `picture_data` por `_downloadAndCacheAvatar` logo em seguida.
+    if (!url || (typeof url === 'string' && url.startsWith('data:'))) return;
     try {
         await pool.query(`
             INSERT INTO profile_picture_cache (phone, picture_url, fetched_at)
@@ -169,21 +173,50 @@ function _evictOldestAvatar() {
 
 async function _downloadAndCacheAvatar(phone, url) {
     try {
-        const ac = new AbortController();
-        const timer = setTimeout(() => ac.abort(), 10000);
-        const r = await fetch(url, { signal: ac.signal });
-        clearTimeout(timer);
-        if (!r.ok) return false;
-        const buffer = Buffer.from(await r.arrayBuffer());
-        if (buffer.length < 100) return false;
-        const contentType = r.headers.get('content-type') || 'image/jpeg';
+        let buffer;
+        let contentType;
+
+        // Suporte a data URLs (Rapid v2 /picture/{phone} já entrega binário inline).
+        // Evita um fetch extra contra `data:image/...;base64,...` que `undici` rejeitaria.
+        if (typeof url === 'string' && url.startsWith('data:')) {
+            const m = url.match(/^data:([^;,]+)(?:;[^,]*)?,(.*)$/);
+            if (!m) return false;
+            const mime = m[1] || 'image/jpeg';
+            const isBase64 = /;base64/i.test(url);
+            try {
+                buffer = isBase64
+                    ? Buffer.from(m[2], 'base64')
+                    : Buffer.from(decodeURIComponent(m[2]), 'binary');
+            } catch (_e) { return false; }
+            contentType = mime;
+        } else {
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), 10000);
+            const r = await fetch(url, { signal: ac.signal });
+            clearTimeout(timer);
+            if (!r.ok) return false;
+            buffer = Buffer.from(await r.arrayBuffer());
+            contentType = r.headers.get('content-type') || 'image/jpeg';
+        }
+
+        if (!buffer || buffer.length < 100) return false;
+
         _evictOldestAvatar();
         _avatarCache.set(phone, { buffer, contentType, cachedAt: Date.now(), expiresAt: Date.now() + AVATAR_CACHE_TTL });
-        // Persist to DB (non-blocking)
+        // Persist to DB (non-blocking) — UPSERT garante que rows criados via
+        // data URL (Rapid v2) também são gravados, já que `picture_url` é NOT NULL
+        // mas para fotos inline binárias não existe URL pública para guardar.
         const b64 = buffer.toString('base64');
+        const isDataUrl = typeof url === 'string' && url.startsWith('data:');
+        const urlForRow = isDataUrl ? 'data:rapid-binary' : url;
         pool.query(
-            `UPDATE profile_picture_cache SET picture_data = $2, content_type = $3, fetched_at = NOW() WHERE phone = $1`,
-            [phone, b64, contentType]
+            `INSERT INTO profile_picture_cache (phone, picture_url, picture_data, content_type, fetched_at)
+             VALUES ($1, $4, $2, $3, NOW())
+             ON CONFLICT (phone) DO UPDATE
+                 SET picture_data = EXCLUDED.picture_data,
+                     content_type = EXCLUDED.content_type,
+                     fetched_at = NOW()`,
+            [phone, b64, contentType, urlForRow]
         ).catch(() => {});
         return true;
     } catch (e) {

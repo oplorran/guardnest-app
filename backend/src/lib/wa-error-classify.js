@@ -20,11 +20,14 @@ function negativeCacheTtlMs(rapidErr, scraperErr, rapidHadServerError, scraperHa
         (/\bhttp_404\b/.test(r) && !/\b503\b|timeout|circuit/.test(r));
 
     if (definitiveNotFound && !rapidHadServerError && !scraperHadError) {
-        return 12 * 60 * 60 * 1000; // 12h — número muito provavelmente sem WA no provedor
+        // 24h — observação Mai/2026: 1/3 dos lookups confirmam http_404 (número não tem WA).
+        // Subir de 12h→24h reduz quase pela metade as requests "wasted" com mesmos números fake.
+        return 24 * 60 * 60 * 1000;
     }
 
     if (/http_400|invalid_phone/.test(r)) {
-        return 8 * 60 * 60 * 1000; // 8h — formato inválido não muda em minutos
+        // 24h — número malformado/sanitizer reject não muda em horas. Mesma lógica do 404.
+        return 24 * 60 * 60 * 1000;
     }
 
     if (rapidHadServerError && scraperHadError) {

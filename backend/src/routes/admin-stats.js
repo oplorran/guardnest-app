@@ -3090,8 +3090,26 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
                      THEN 1 ELSE 0 END) as rapid_real_errors,
                 SUM(CASE WHEN NOT has_picture AND NOT COALESCE(zapi_found, false) AND NOT COALESCE(rapid_found, false) THEN 1 ELSE 0 END) as no_photo,
                 ROUND(100.0 * SUM(CASE WHEN zapi_found THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) as zapi_rate,
+                /* rapid_rate (honest): denominador exclui números que a API confirmou que não estão
+                 * no WhatsApp (http_404), telefones malformados (http_400/invalid_phone) e janelas em
+                 * que o circuit breaker estava aberto. Isso reflete a taxa de sucesso da Rapid SOMENTE
+                 * em números viáveis — não pune a métrica por garbage input do funil. */
                 ROUND(100.0 * SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) / NULLIF(
-                    SUM(CASE WHEN rapid_attempted AND (rapid_error IS NULL OR rapid_error NOT LIKE '%circuit_breaker%') THEN 1 ELSE 0 END), 0), 1) as rapid_rate,
+                    SUM(CASE WHEN rapid_attempted
+                             AND COALESCE(rapid_error, '') NOT LIKE '%circuit_breaker%'
+                             AND COALESCE(rapid_error, '') NOT LIKE '%http_404%'
+                             AND COALESCE(rapid_error, '') NOT LIKE '%http_400%'
+                             AND COALESCE(rapid_error, '') NOT LIKE '%invalid_phone%'
+                        THEN 1 ELSE 0 END), 0), 1) as rapid_rate,
+                /* rapid_rate_raw: denominador antigo, mantido para auditoria. */
+                ROUND(100.0 * SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) / NULLIF(
+                    SUM(CASE WHEN rapid_attempted AND (rapid_error IS NULL OR rapid_error NOT LIKE '%circuit_breaker%') THEN 1 ELSE 0 END), 0), 1) as rapid_rate_raw,
+                /* invalidos_no_wa: total de lookups onde a API ou nosso sanitizer confirmaram
+                 * que não há WhatsApp válido para tentar foto. */
+                SUM(CASE WHEN COALESCE(rapid_error, '') LIKE '%http_404%'
+                          OR COALESCE(rapid_error, '') LIKE '%http_400%'
+                          OR COALESCE(rapid_error, '') LIKE '%invalid_phone%'
+                    THEN 1 ELSE 0 END) as rapid_no_wa_count,
                 ROUND(AVG(CASE WHEN rapid_attempted THEN rapid_duration_ms ELSE NULL END)) as avg_rapid_ms,
                 SUM(CASE WHEN COALESCE(scraper_attempted, false) THEN 1 ELSE 0 END) as scraper_attempted,
                 SUM(CASE WHEN COALESCE(scraper_found, false) THEN 1 ELSE 0 END) as scraper_found,
