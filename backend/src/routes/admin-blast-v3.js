@@ -653,7 +653,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
                     });
 
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    acService.fullCleanupByEmail(lead.email).catch(() => {});
+                    acService.unsubscribeOnlyByEmail(lead.email).catch(() => {});
                 }
 
                 await pool.queryRetry(`

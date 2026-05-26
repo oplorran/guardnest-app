@@ -392,10 +392,22 @@ async function modeSend() {
         console.log(`▶ Wave 3 ${language.toUpperCase()} #${emailNum} → ${audience.length} leads · batch=${batchId} · dryRun=${dryRun}`);
         console.log(`  campaign_id=${asset.campaignId} · subject="${SUBJECTS[language][emailNum]}"`);
 
+        // Contadores de envio + cleanup (unsubscribe-only — sem DELETE pra evitar limite do AC)
         let sent = 0, failed = 0;
+        let cleanupOk = 0, cleanupFail = 0, cleanupInflight = 0;
+        const sentEmails = [];
         const t0 = Date.now();
         const CONCURRENCY = 4;
         let i = 0;
+
+        function fireCleanup(email) {
+            cleanupInflight++;
+            acService.unsubscribeOnlyByEmail(email)
+                .then(ok => { ok ? cleanupOk++ : cleanupFail++; })
+                .catch(() => { cleanupFail++; })
+                .finally(() => { cleanupInflight--; });
+        }
+
         async function worker() {
             while (i < audience.length) {
                 const idx = i++;
@@ -411,9 +423,10 @@ async function modeSend() {
                             action: 'send',
                         });
                         if (result.result_code !== 1) throw new Error(result.result_message || 'campaign_send failed');
-                        acService.fullCleanupByEmail(lead.email).catch(() => {});
+                        fireCleanup(lead.email);
                     }
                     await logSent(c, lead.email, language, emailNum, batchId, true);
+                    sentEmails.push(lead.email);
                     sent++;
                 } catch (e) {
                     failed++;
@@ -423,15 +436,27 @@ async function modeSend() {
                 if ((sent + failed) % 100 === 0) {
                     const elapsed = (Date.now() - t0) / 1000;
                     const rate = ((sent + failed) / elapsed).toFixed(1);
-                    console.log(`    progress: ${sent}/${audience.length} sent · ${failed} fail · ${rate}/s`);
+                    const remaining = audience.length - (sent + failed);
+                    const etaMin = rate > 0 ? Math.round(remaining / rate / 60) : '?';
+                    console.log(`    progress: ${sent}/${audience.length} sent · ${failed} fail · ${rate}/s · ETA ~${etaMin}min · cleanup ${cleanupOk}✓/${cleanupFail}✗`);
                 }
                 await new Promise(r => setTimeout(r, 250));
             }
         }
         await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
 
+        // Aguarda cleanups in-flight terminarem (max 90s pra nao travar)
+        console.log(`\n  → Aguardando ${cleanupInflight} cleanups em voo...`);
+        const cleanupT0 = Date.now();
+        while (cleanupInflight > 0 && Date.now() - cleanupT0 < 90000) {
+            await new Promise(r => setTimeout(r, 1000));
+        }
+
         const totalMs = Date.now() - t0;
-        console.log(`\n✓ ${language.toUpperCase()} #${emailNum} done · sent=${sent} · failed=${failed} · ${(totalMs / 1000).toFixed(0)}s`);
+        const finalRate = (sent / (totalMs / 1000)).toFixed(1);
+        console.log(`\n✓ ${language.toUpperCase()} #${emailNum} done`);
+        console.log(`  sent=${sent} · failed=${failed} · time=${(totalMs / 1000).toFixed(0)}s · rate=${finalRate}/s`);
+        console.log(`  cleanup (unsubscribe-only): ${cleanupOk}✓ / ${cleanupFail}✗ (de ${sentEmails.length} envios)`);
     });
 }
 

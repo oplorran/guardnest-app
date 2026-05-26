@@ -342,6 +342,20 @@ async function unsubscribeFromAllLists(contactId) {
  * Full cleanup: find contact by email → unsubscribe from all lists → delete.
  * Returns true if the contact was successfully removed.
  */
+/**
+ * Lightweight cleanup: only unsubscribe from all lists (status=2).
+ * Useful when the AC plan delete-quota is exhausted and we just need
+ * to free the lead from active lists (which is what counts for billing).
+ * Returns true if at least one list was unsubscribed (or there was nothing to do).
+ */
+async function unsubscribeOnlyByEmail(email) {
+    if (!email) return false;
+    const contact = await findContactByEmail(email);
+    if (!contact) return true;
+    await unsubscribeFromAllLists(contact.id);
+    return true;
+}
+
 async function fullCleanupByEmail(email) {
     if (!email) return false;
 
@@ -515,6 +529,7 @@ module.exports = {
     deleteContact,
     findContactByEmail,
     unsubscribeFromAllLists,
+    unsubscribeOnlyByEmail,
     fullCleanupByEmail,
     getOrCreateTag,
     getOrCreateList,
