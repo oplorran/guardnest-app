@@ -104,8 +104,8 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
     const templates = {
         en: {
             1: {
-                badge: 'REVERSE SEARCH ALERT',
-                title: `Someone searched for YOUR number this week`,
+                badge: 'heads up',
+                title: `Someone looked up your number this week`,
                 body: `<p style="margin:18px 0;">We need to let you know something.</p>
 <p style="margin:18px 0;">In the past 7 days, <strong style="color:#dc2626;">3 different people</strong> looked up <strong>your phone number</strong> on platforms like ours.</p>
 <div style="background:#fef2f2;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #dc2626;">
@@ -119,8 +119,8 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
                 urgency: `Reverse-lookup access: ${price}`,
             },
             2: {
-                badge: 'ACTION REQUIRED',
-                title: `Your scan report is incomplete — 1 step left`,
+                badge: 'almost there',
+                title: `Your scan is almost ready — 1 step left`,
                 body: `<p style="margin:18px 0;">Hi,</p>
 <p style="margin:18px 0;">This is a system notification regarding the scan you started.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:16px 0;">
@@ -135,8 +135,8 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
                 urgency: 'Auto-purge in 48h. Activation cannot be reversed once data is gone.',
             },
             3: {
-                badge: 'FINAL NOTICE',
-                title: `We are deleting your report data in 24 hours`,
+                badge: 'heads up',
+                title: `We're cleaning up old report data tomorrow`,
                 body: `<p style="margin:18px 0;">This is the last automatic email you will receive about this report.</p>
 <p style="margin:18px 0;">Your scan results have been on hold in our servers since you ran the search. Storage policy forces us to <strong style="color:#dc2626;">permanently erase</strong> all unclaimed data after a set window.</p>
 <div style="background:#fff7ed;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #f97316;">
@@ -151,8 +151,8 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
         },
         es: {
             1: {
-                badge: 'ALERTA DE BÚSQUEDA INVERSA',
-                title: `Alguien buscó TU número esta semana`,
+                badge: 'aviso',
+                title: `Alguien buscó tu número esta semana`,
                 body: `<p style="margin:18px 0;">Necesitamos avisarte algo.</p>
 <p style="margin:18px 0;">En los últimos 7 días, <strong style="color:#dc2626;">3 personas distintas</strong> buscaron <strong>tu número de teléfono</strong> en plataformas como la nuestra.</p>
 <div style="background:#fef2f2;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #dc2626;">
@@ -166,8 +166,8 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
                 urgency: `Acceso a búsqueda inversa: ${price}`,
             },
             2: {
-                badge: 'ACCIÓN REQUERIDA',
-                title: `Tu reporte está incompleto — falta 1 paso`,
+                badge: 'casi listo',
+                title: `Tu reporte está casi listo — falta 1 paso`,
                 body: `<p style="margin:18px 0;">Hola,</p>
 <p style="margin:18px 0;">Esta es una notificación del sistema sobre el escaneo que iniciaste.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:16px 0;">
@@ -182,8 +182,8 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
                 urgency: 'Eliminación automática en 48h. Una vez borrado, no se puede recuperar.',
             },
             3: {
-                badge: 'AVISO FINAL',
-                title: `Eliminamos los datos de tu reporte en 24 horas`,
+                badge: 'aviso',
+                title: `Vamos a limpiar reportes antiguos mañana`,
                 body: `<p style="margin:18px 0;">Este es el último correo automático que recibirás sobre este reporte.</p>
 <p style="margin:18px 0;">Los resultados del escaneo han estado en espera en nuestros servidores desde que hiciste la búsqueda. Nuestra política de almacenamiento nos obliga a <strong style="color:#dc2626;">borrar permanentemente</strong> todos los datos no reclamados después de un periodo determinado.</p>
 <div style="background:#fff7ed;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #f97316;">
@@ -229,17 +229,17 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
 </body></html>`;
 }
 
-// ==== WAVE 3 SUBJECTS ====
+// ==== WAVE 3 SUBJECTS — versao 3.1 (humanizados, anti-spam) ====
 const SUBJECTS = {
     en: {
-        1: '🚨 Someone searched for YOUR number this week',
-        2: '[Action Required] Your scan report is incomplete - 1 step left',
-        3: 'Final notice: deleting your report data in 24h',
+        1: 'quick heads up about your number search',
+        2: 'your scan — 1 thing missing',
+        3: 'cleaning up old reports tomorrow (yours included)',
     },
     es: {
-        1: '🚨 Alguien buscó TU número esta semana',
-        2: '[Acción requerida] Tu reporte está incompleto - falta 1 paso',
-        3: 'Aviso final: eliminamos tus datos en 24h',
+        1: 'aviso rápido sobre tu búsqueda',
+        2: 'tu reporte — falta 1 paso',
+        3: 'vamos a limpiar reportes antiguos mañana',
     },
 };
 
