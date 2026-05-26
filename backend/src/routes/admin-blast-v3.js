@@ -617,8 +617,26 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
     const CONCURRENCY = 4;
     let i = 0;
 
-    const subject = SUBJECTS[language][emailNum];
-    const htmlTemplate = buildEmailHtml(language, emailNum);
+    // Carrega campaignId pre-criado (assets do blast_assets_v3_full).
+    // O padrao correto e: nao criar 1 message por envio (lento + spam-prone),
+    // mas usar campaignid + messageid:0 do asset que ja foi criado.
+    let campaignId = null;
+    try {
+        const r = await pool.queryRetry(
+            `SELECT campaign_id FROM blast_assets_v3_full WHERE language=$1 AND email_num=$2 LIMIT 1`,
+            [language, emailNum]
+        );
+        campaignId = r.rows?.[0]?.campaign_id || null;
+    } catch (e) {
+        console.error('[blast-v3] failed loading campaignId:', e.message);
+    }
+    if (!campaignId && !dryRun) {
+        status.errors.push(`No campaign_id found for ${language}/email${emailNum} in blast_assets_v3_full. Run create-assets first.`);
+        status.running = false;
+        status.finishedAt = new Date().toISOString();
+        return;
+    }
+    console.log(`[blast-v3] using pre-created campaign_id=${campaignId} for ${language}#${emailNum}`);
 
     async function worker() {
         while (status.running && i < audience.length) {
@@ -628,26 +646,13 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
                 if (dryRun) {
                     await new Promise(r => setTimeout(r, 50));
                 } else {
-                    const html = htmlTemplate.replace(/%EMAIL%/g, encodeURIComponent(lead.email));
-
                     const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
                     if (!contactId) throw new Error('syncContact returned no id');
 
-                    const msgRes = await acApiV1Post('message_add', {
-                        'p[1]': '1',
-                        format: 'mime',
-                        htmlconstructor: 'editor',
-                        fromemail: 'noreply@xaimonitor.com',
-                        fromname: 'ZapSpy.ai',
-                        subject,
-                        html,
-                    });
-
-                    if (!msgRes.id) throw new Error('message_add failed');
-
                     const sendRes = await acApiV1Get('campaign_send', {
                         email: lead.email,
-                        messageid: msgRes.id,
+                        campaignid: campaignId,
+                        messageid: 0,
                         type: 'mime',
                         action: 'send',
                     });
