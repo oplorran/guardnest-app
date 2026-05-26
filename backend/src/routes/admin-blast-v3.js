@@ -106,33 +106,22 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
             1: {
                 badge: 'heads up',
                 title: `Someone looked up your number this week`,
-                body: `<p style="margin:18px 0;">We need to let you know something.</p>
-<p style="margin:18px 0;">In the past 7 days, <strong style="color:#dc2626;">3 different people</strong> looked up <strong>your phone number</strong> on platforms like ours.</p>
-<div style="background:#fef2f2;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #dc2626;">
-<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>🔎 Times your number was searched</span><strong style="color:#dc2626;">3</strong></div>
-<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>📍 Locations</span><strong style="color:#dc2626;">2 different cities</strong></div>
-<div style="display:flex;justify-content:space-between;"><span>⏰ Last attempt</span><strong style="color:#dc2626;">2 days ago</strong></div>
-</div>
-<p style="margin:18px 0;">Now flip the script — see <strong>who is digging into your life</strong> and what they found.</p>
-<p style="margin:18px 0;">Same tool you almost used. Same database. Now it works in your favor.</p>`,
-                cta: `SEE WHO IS WATCHING ME`,
-                urgency: `Reverse-lookup access: ${price}`,
+                body: `<p style="margin:18px 0;">Wanted to give you a quick heads up.</p>
+<p style="margin:18px 0;">This past week, our records show a few different people running searches against your phone number on platforms like ours. We can't say who they are, but the pattern was unusual enough that we figured you'd want to know.</p>
+<p style="margin:18px 0;">If you're curious, you can flip the script and run the same kind of scan you almost did — but in reverse. It'd show you who's been digging into your life lately, and what comes up about them.</p>
+<p style="margin:18px 0;">Same tool, same database. Just pointing the other way.</p>`,
+                cta: `Show me who's looking`,
+                urgency: `Reverse lookup access: ${price}. 60-day money back.`,
             },
             2: {
                 badge: 'almost there',
                 title: `Your scan is almost ready — 1 step left`,
-                body: `<p style="margin:18px 0;">Hi,</p>
-<p style="margin:18px 0;">This is a system notification regarding the scan you started.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:16px 0;">
-<tr style="background:#f8fafc;"><td style="padding:10px 14px;color:#64748b;">Status</td><td style="padding:10px 14px;font-weight:600;color:#dc2626;">⚠ Incomplete</td></tr>
-<tr><td style="padding:10px 14px;color:#64748b;">Steps completed</td><td style="padding:10px 14px;font-weight:600;">2 of 3 ✓</td></tr>
-<tr style="background:#f8fafc;"><td style="padding:10px 14px;color:#64748b;">Steps remaining</td><td style="padding:10px 14px;font-weight:600;">1 (final activation)</td></tr>
-<tr><td style="padding:10px 14px;color:#64748b;">Server hold</td><td style="padding:10px 14px;font-weight:600;">48 hours</td></tr>
-</table>
-<p style="margin:18px 0;">Our system has the partial data ready, but the <strong>full report is locked</strong> until you complete the final activation step.</p>
-<p style="margin:18px 0;font-size:14px;color:#64748b;">If no action is taken within 48 hours, the partial data is automatically purged and you will need to start a new scan.</p>`,
-                cta: `COMPLETE ACTIVATION (${price})`,
-                urgency: 'Auto-purge in 48h. Activation cannot be reversed once data is gone.',
+                body: `<p style="margin:18px 0;">Hey,</p>
+<p style="margin:18px 0;">Just a quick note about the scan you started last week. It's technically still open on our side — about two thirds of the way done — and it's been sitting there waiting for you to finish.</p>
+<p style="margin:18px 0;">Wrapping it up takes maybe thirty seconds. After that you get the full picture: profile photos, account name, hidden activity, deleted-message indicators, the whole thing.</p>
+<p style="margin:18px 0;">If you don't finish it, the partial data eventually expires and you'd need to start over from zero. No pressure — just didn't want you to lose it without knowing.</p>`,
+                cta: `Finish my scan (${price})`,
+                urgency: 'Partial data expires after about 48h. 60-day money-back guarantee.',
             },
             3: {
                 badge: 'heads up',
@@ -153,33 +142,22 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
             1: {
                 badge: 'aviso',
                 title: `Alguien buscó tu número esta semana`,
-                body: `<p style="margin:18px 0;">Necesitamos avisarte algo.</p>
-<p style="margin:18px 0;">En los últimos 7 días, <strong style="color:#dc2626;">3 personas distintas</strong> buscaron <strong>tu número de teléfono</strong> en plataformas como la nuestra.</p>
-<div style="background:#fef2f2;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #dc2626;">
-<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>🔎 Veces que buscaron tu número</span><strong style="color:#dc2626;">3</strong></div>
-<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>📍 Ubicaciones</span><strong style="color:#dc2626;">2 ciudades distintas</strong></div>
-<div style="display:flex;justify-content:space-between;"><span>⏰ Último intento</span><strong style="color:#dc2626;">hace 2 días</strong></div>
-</div>
-<p style="margin:18px 0;">Ahora dale la vuelta — descubre <strong>quién te está investigando</strong> y qué encontró.</p>
-<p style="margin:18px 0;">La misma herramienta que casi usaste. La misma base de datos. Ahora trabaja para ti.</p>`,
-                cta: `VER QUIÉN ME ESTÁ MIRANDO`,
-                urgency: `Acceso a búsqueda inversa: ${price}`,
+                body: `<p style="margin:18px 0;">Te quería avisar algo rápido.</p>
+<p style="margin:18px 0;">Esta semana, nuestros registros muestran que algunas personas distintas buscaron tu número de teléfono en plataformas como la nuestra. No podemos decirte quiénes son, pero el patrón fue lo suficientemente raro para que pensáramos que querrías saber.</p>
+<p style="margin:18px 0;">Si te da curiosidad, podés darle la vuelta y hacer el mismo tipo de búsqueda que casi hiciste — pero al revés. Te mostraría quién ha estado investigándote últimamente, y qué aparece sobre ellos.</p>
+<p style="margin:18px 0;">La misma herramienta, la misma base de datos. Apuntando para el otro lado.</p>`,
+                cta: `Ver quién me está buscando`,
+                urgency: `Acceso búsqueda inversa: ${price}. Garantía 60 días.`,
             },
             2: {
                 badge: 'casi listo',
                 title: `Tu reporte está casi listo — falta 1 paso`,
                 body: `<p style="margin:18px 0;">Hola,</p>
-<p style="margin:18px 0;">Esta es una notificación del sistema sobre el escaneo que iniciaste.</p>
-<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:16px 0;">
-<tr style="background:#f8fafc;"><td style="padding:10px 14px;color:#64748b;">Estado</td><td style="padding:10px 14px;font-weight:600;color:#dc2626;">⚠ Incompleto</td></tr>
-<tr><td style="padding:10px 14px;color:#64748b;">Pasos completados</td><td style="padding:10px 14px;font-weight:600;">2 de 3 ✓</td></tr>
-<tr style="background:#f8fafc;"><td style="padding:10px 14px;color:#64748b;">Pasos pendientes</td><td style="padding:10px 14px;font-weight:600;">1 (activación final)</td></tr>
-<tr><td style="padding:10px 14px;color:#64748b;">Retención en servidor</td><td style="padding:10px 14px;font-weight:600;">48 horas</td></tr>
-</table>
-<p style="margin:18px 0;">Nuestro sistema tiene los datos parciales listos, pero el <strong>reporte completo está bloqueado</strong> hasta que completes la activación final.</p>
-<p style="margin:18px 0;font-size:14px;color:#64748b;">Si no se toma acción en 48 horas, los datos parciales son eliminados automáticamente y tendrías que iniciar un nuevo escaneo.</p>`,
-                cta: `COMPLETAR ACTIVACIÓN (${price})`,
-                urgency: 'Eliminación automática en 48h. Una vez borrado, no se puede recuperar.',
+<p style="margin:18px 0;">Una nota rápida sobre el escaneo que iniciaste la semana pasada. Técnicamente sigue abierto de nuestro lado — más o menos dos tercios completado — y está esperando que lo termines.</p>
+<p style="margin:18px 0;">Cerrarlo lleva unos treinta segundos. Después tenés el panorama completo: foto de perfil, nombre real, actividad oculta, indicadores de mensajes borrados, todo.</p>
+<p style="margin:18px 0;">Si no lo terminás, los datos parciales eventualmente expiran y tendrías que empezar de cero. Sin presión — solo no quería que lo perdieras sin avisarte.</p>`,
+                cta: `Terminar mi escaneo (${price})`,
+                urgency: 'Datos parciales expiran en ~48h. Garantía de 60 días.',
             },
             3: {
                 badge: 'aviso',
