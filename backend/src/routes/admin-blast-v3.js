@@ -82,142 +82,161 @@ function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
     return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 
-function trackedClick(rawUrl, language, emailNum = 1) {
-    return `${TRACKING_BASE}/t/click?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}&url=${encodeURIComponent(rawUrl)}`;
-}
+// ==== WAVE 3.2 — Promotional offer style (mimetiza email do dia 26 que chegou em Promocoes) ====
+// Mudancas chave vs v3.1:
+//   - Sem URL masking (CTA aponta direto pro funil sem /t/click)
+//   - Sem pixel customizado (so tracking nativo do AC via tracklinks/trackreads)
+//   - HTML simples (single table Arial, sem badges/gradients)
+//   - Tom promocional (50% off, $X), nao "alguem te observou"
+//   - Saudacao com %FIRSTNAME% (merge tag nativa AC)
 
 function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
-    const recoveryUrl = buildRecoveryUrl(language, emailNum, funnelSource);
-    const ctaHref = trackedClick(recoveryUrl, language, emailNum);
-    const pixelUrl = `${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}`;
+    const ctaHref = buildRecoveryUrl(language, emailNum, funnelSource);
 
     const prices = {
-        en: { 1: '$37', 2: '$27', 3: '$17' },
-        es: { 1: '$27', 2: '$18', 3: '$9' },
+        en: { 1: { now: '$37', orig: '$47', off: '20% off' },
+              2: { now: '$27', orig: '$47', off: '40% off' },
+              3: { now: '$23', orig: '$47', off: '50% off' } },
+        es: { 1: { now: '$27', orig: '$47', off: '40% off' },
+              2: { now: '$18', orig: '$47', off: '60% off' },
+              3: { now: '$9',  orig: '$47', off: '80% off' } },
     };
-    const price = prices[language][emailNum] || prices[language][1];
+    const p = prices[language][emailNum] || prices[language][1];
 
-    // ==== WAVE 3 — angulos novos ====
-    // 1) Reverse search ("alguem procurou VOCE")
-    // 2) System notification ("scan incompleto, falta 1 etapa")
-    // 3) Final notice ("apagamos seus dados em 24h")
-    const templates = {
+    const copy = {
         en: {
             1: {
-                badge: 'heads up',
-                title: `Someone looked up your number this week`,
-                body: `<p style="margin:18px 0;">Wanted to give you a quick heads up.</p>
-<p style="margin:18px 0;">This past week, our records show a few different people running searches against your phone number on platforms like ours. We can't say who they are, but the pattern was unusual enough that we figured you'd want to know.</p>
-<p style="margin:18px 0;">If you're curious, you can flip the script and run the same kind of scan you almost did — but in reverse. It'd show you who's been digging into your life lately, and what comes up about them.</p>
-<p style="margin:18px 0;">Same tool, same database. Just pointing the other way.</p>`,
-                cta: `Show me who's looking`,
-                urgency: `Reverse lookup access: ${price}. 60-day money back.`,
+                greeting: `Hi %FIRSTNAME%,`,
+                paragraphs: [
+                    `Quick note about the phone-number search you started with us. Your report is still saved on our side, but the checkout is unfinished.`,
+                    `To help you wrap it up, we're applying a discount: get your complete report for just <strong>${p.now}</strong> — that's <strong>${p.off}</strong> the original price of ${p.orig}.`,
+                    `Everything is covered by our 30-day money-back guarantee.`,
+                    `Click below to access your report:`,
+                ],
+                cta: `GET MY REPORT — ${p.now}`,
+                signoff: `Thanks for your trust.<br>The ZapSpy.ai Team`,
             },
             2: {
-                badge: 'almost there',
-                title: `Your scan is almost ready — 1 step left`,
-                body: `<p style="margin:18px 0;">Hey,</p>
-<p style="margin:18px 0;">Just a quick note about the scan you started last week. It's technically still open on our side — about two thirds of the way done — and it's been sitting there waiting for you to finish.</p>
-<p style="margin:18px 0;">Wrapping it up takes maybe thirty seconds. After that you get the full picture: profile photos, account name, hidden activity, deleted-message indicators, the whole thing.</p>
-<p style="margin:18px 0;">If you don't finish it, the partial data eventually expires and you'd need to start over from zero. No pressure — just didn't want you to lose it without knowing.</p>`,
-                cta: `Finish my scan (${price})`,
-                urgency: 'Partial data expires after about 48h. 60-day money-back guarantee.',
+                greeting: `Hi %FIRSTNAME%,`,
+                paragraphs: [
+                    `Following up on your unfinished report. We don't want you to miss it, so we improved the offer: <strong>${p.now}</strong> — that's <strong>${p.off}</strong> the original ${p.orig}.`,
+                    `Your data is still on hold, ready to unlock the moment you check out. The same 30-day money-back guarantee still applies.`,
+                    `Click below to access your report:`,
+                ],
+                cta: `GET MY REPORT — ${p.now}`,
+                signoff: `Best,<br>The ZapSpy.ai Team`,
             },
             3: {
-                badge: 'heads up',
-                title: `We're cleaning up old report data tomorrow`,
-                body: `<p style="margin:18px 0;">This is the last automatic email you will receive about this report.</p>
-<p style="margin:18px 0;">Your scan results have been on hold in our servers since you ran the search. Storage policy forces us to <strong style="color:#dc2626;">permanently erase</strong> all unclaimed data after a set window.</p>
-<div style="background:#fff7ed;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #f97316;">
-<strong style="color:#9a3412;">⏰ 24 hours left</strong>
-<p style="margin:8px 0 0 0;font-size:14px;color:#7c2d12;">After that, the data is gone for good. We cannot restore it. You would have to run a brand-new scan from zero.</p>
-</div>
-<p style="margin:18px 0;">If you still want to know what we found, this is your moment.</p>
-<p style="margin:18px 0;font-size:15px;color:#64748b;">60-day money-back guarantee. If the report does not show what you need, we refund 100%.</p>`,
-                cta: `CLAIM MY REPORT — ${price}`,
-                urgency: 'Final reminder. Data purges in 24h.',
+                greeting: `Hi %FIRSTNAME%,`,
+                paragraphs: [
+                    `This is our last message and we wanted to make it count. We're offering you our best deal ever.`,
+                    `Get your complete report for just <strong>${p.now}</strong> — that's <strong>${p.off}</strong> the original price of ${p.orig}.`,
+                    `Everything is covered by our 30-day money-back guarantee.`,
+                    `Click below to access your report:`,
+                ],
+                cta: `GET MY REPORT — ${p.now}`,
+                signoff: `Thanks for your time and trust.<br>Best regards,<br>The ZapSpy.ai Team`,
             },
         },
         es: {
             1: {
-                badge: 'aviso',
-                title: `Alguien buscó tu número esta semana`,
-                body: `<p style="margin:18px 0;">Te quería avisar algo rápido.</p>
-<p style="margin:18px 0;">Esta semana, nuestros registros muestran que algunas personas distintas buscaron tu número de teléfono en plataformas como la nuestra. No podemos decirte quiénes son, pero el patrón fue lo suficientemente raro para que pensáramos que querrías saber.</p>
-<p style="margin:18px 0;">Si te da curiosidad, podés darle la vuelta y hacer el mismo tipo de búsqueda que casi hiciste — pero al revés. Te mostraría quién ha estado investigándote últimamente, y qué aparece sobre ellos.</p>
-<p style="margin:18px 0;">La misma herramienta, la misma base de datos. Apuntando para el otro lado.</p>`,
-                cta: `Ver quién me está buscando`,
-                urgency: `Acceso búsqueda inversa: ${price}. Garantía 60 días.`,
+                greeting: `Hola %FIRSTNAME%,`,
+                paragraphs: [
+                    `Nota rápida sobre la búsqueda de número que iniciaste con nosotros. Tu reporte sigue guardado, pero el pago quedó sin terminar.`,
+                    `Para ayudarte a cerrarlo, te aplicamos un descuento: tenés tu reporte completo por solo <strong>${p.now}</strong> — eso es <strong>${p.off}</strong> el precio original de ${p.orig}.`,
+                    `Todo está cubierto por nuestra garantía de 30 días.`,
+                    `Haz clic abajo para acceder a tu reporte:`,
+                ],
+                cta: `OBTENER MI REPORTE — ${p.now}`,
+                signoff: `Gracias por tu confianza.<br>El equipo de ZapSpy.ai`,
             },
             2: {
-                badge: 'casi listo',
-                title: `Tu reporte está casi listo — falta 1 paso`,
-                body: `<p style="margin:18px 0;">Hola,</p>
-<p style="margin:18px 0;">Una nota rápida sobre el escaneo que iniciaste la semana pasada. Técnicamente sigue abierto de nuestro lado — más o menos dos tercios completado — y está esperando que lo termines.</p>
-<p style="margin:18px 0;">Cerrarlo lleva unos treinta segundos. Después tenés el panorama completo: foto de perfil, nombre real, actividad oculta, indicadores de mensajes borrados, todo.</p>
-<p style="margin:18px 0;">Si no lo terminás, los datos parciales eventualmente expiran y tendrías que empezar de cero. Sin presión — solo no quería que lo perdieras sin avisarte.</p>`,
-                cta: `Terminar mi escaneo (${price})`,
-                urgency: 'Datos parciales expiran en ~48h. Garantía de 60 días.',
+                greeting: `Hola %FIRSTNAME%,`,
+                paragraphs: [
+                    `Seguimiento sobre tu reporte pendiente. No queremos que lo pierdas, así que mejoramos la oferta: <strong>${p.now}</strong> — eso es <strong>${p.off}</strong> el original ${p.orig}.`,
+                    `Tus datos siguen en espera, listos para desbloquearse en cuanto completes el pago. La misma garantía de 30 días sigue vigente.`,
+                    `Haz clic abajo para acceder a tu reporte:`,
+                ],
+                cta: `OBTENER MI REPORTE — ${p.now}`,
+                signoff: `Saludos,<br>El equipo de ZapSpy.ai`,
             },
             3: {
-                badge: 'aviso',
-                title: `Vamos a limpiar reportes antiguos mañana`,
-                body: `<p style="margin:18px 0;">Este es el último correo automático que recibirás sobre este reporte.</p>
-<p style="margin:18px 0;">Los resultados del escaneo han estado en espera en nuestros servidores desde que hiciste la búsqueda. Nuestra política de almacenamiento nos obliga a <strong style="color:#dc2626;">borrar permanentemente</strong> todos los datos no reclamados después de un periodo determinado.</p>
-<div style="background:#fff7ed;padding:16px;border-radius:10px;margin:16px 0;border-left:4px solid #f97316;">
-<strong style="color:#9a3412;">⏰ 24 horas restantes</strong>
-<p style="margin:8px 0 0 0;font-size:14px;color:#7c2d12;">Después de eso, los datos se pierden para siempre. No los podemos restaurar. Tendrías que hacer un escaneo nuevo desde cero.</p>
-</div>
-<p style="margin:18px 0;">Si todavía quieres saber lo que encontramos, este es tu momento.</p>
-<p style="margin:18px 0;font-size:15px;color:#64748b;">Garantía de 60 días. Si el reporte no muestra lo que necesitas, te devolvemos el 100%.</p>`,
-                cta: `RECLAMAR MI REPORTE — ${price}`,
-                urgency: 'Recordatorio final. Los datos se borran en 24h.',
+                greeting: `Hola %FIRSTNAME%,`,
+                paragraphs: [
+                    `Este es nuestro último mensaje y queríamos que fuera el mejor. Te ofrecemos nuestro mejor precio.`,
+                    `Tu reporte completo por solo <strong>${p.now}</strong> — eso es <strong>${p.off}</strong> el precio original de ${p.orig}.`,
+                    `Todo está cubierto por nuestra garantía de 30 días.`,
+                    `Haz clic abajo para acceder a tu reporte:`,
+                ],
+                cta: `OBTENER MI REPORTE — ${p.now}`,
+                signoff: `Gracias por tu tiempo y confianza.<br>Saludos,<br>El equipo de ZapSpy.ai`,
             },
         },
     };
 
-    const t = templates[language][emailNum] || templates[language][1];
-    const badgeColor = emailNum === 3 ? '#dc2626' : emailNum === 2 ? '#3b82f6' : '#7c3aed';
-    const ctaColor = emailNum === 3 ? '#dc2626' : emailNum === 2 ? '#3b82f6' : '#7c3aed';
+    const t = copy[language][emailNum] || copy[language][1];
+    const paragraphsHtml = t.paragraphs.map(s => `<p>${s}</p>`).join('\n');
+    const supportEmail = 'suportwhatsdetect@gmail.com';
+    const helpLabel = language === 'en' ? 'Need Help?' : '¿Necesitas ayuda?';
+    const helpText = language === 'en'
+        ? `If you have any questions or need assistance, please don't hesitate to contact us:`
+        : `Si tienes alguna pregunta o necesitas ayuda, no dudes en contactarnos:`;
+    const unsubLabel = language === 'en' ? 'Unsubscribe' : 'Cancelar suscripción';
+    const privacyLabel = language === 'en' ? 'Privacy Policy' : 'Política de privacidad';
+    const address = 'ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR';
 
-    return `<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1a1a2e;">
-<center style="width:100%;background:#f4f5f7;padding:24px 0;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6e8ec;">
-    <tr><td style="padding:28px 28px 12px 28px;text-align:center;">
-      <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;color:${badgeColor};text-transform:uppercase;">${t.badge}</div>
-      <h1 style="font-size:24px;line-height:1.3;margin:8px 0 0 0;color:#0f172a;">${t.title}</h1>
-    </td></tr>
-    <tr><td style="padding:8px 28px 0 28px;font-size:16px;line-height:1.55;color:#334155;">
-      ${t.body}
-    </td></tr>
-    <tr><td style="padding:24px 28px 8px 28px;text-align:center;">
-      <a href="${ctaHref}" style="display:inline-block;background:${ctaColor};color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 32px;border-radius:999px;">${t.cta}</a>
-      <div style="font-size:12px;color:#94a3b8;margin-top:10px;">${t.urgency}</div>
-    </td></tr>
-    <tr><td style="padding:18px 28px 28px 28px;font-size:13px;color:#94a3b8;text-align:center;line-height:1.6;border-top:1px solid #f1f5f9;margin-top:18px;">
-      ${language === 'en' ? 'You\'re receiving this because you used the ZapSpy phone-number checker.' : 'Recibes este correo porque usaste el verificador de números ZapSpy.'}<br>
-      <a href="%UNSUBSCRIBELINK%" style="color:#94a3b8;text-decoration:underline;">${language === 'en' ? 'Unsubscribe' : 'Cancelar suscripción'}</a> &middot;
-      <a href="https://xaimonitor.com/privacy" style="color:#94a3b8;text-decoration:underline;">${language === 'en' ? 'Privacy' : 'Privacidad'}</a>
-    </td></tr>
-  </table>
-</center>
-<img src="${pixelUrl}" width="1" height="1" style="display:none;border:0;" alt="" />
-</body></html>`;
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0; padding:0; background-color:#f4f4f4; font-family:Arial, Helvetica, sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f4;">
+<tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff; border-radius:4px;">
+<tr><td style="padding:40px 40px 30px 40px; color:#333333; font-size:15px; line-height:1.6;">
+
+<p>${t.greeting}</p>
+
+${paragraphsHtml}
+
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:25px auto;">
+<tr><td align="center" style="background-color:#1a56db; border-radius:4px;">
+<a href="${ctaHref}" target="_blank" style="display:inline-block; padding:14px 30px; color:#ffffff; text-decoration:none; font-size:14px; font-weight:bold; letter-spacing:0.5px;">${t.cta}</a>
+</td></tr>
+</table>
+
+<p>${t.signoff}</p>
+
+</td></tr>
+<tr><td style="padding:0 40px;"><hr style="border:none; border-top:1px solid #eeeeee;"></td></tr>
+<tr><td style="padding:20px 40px 10px 40px; color:#333333; font-size:13px; line-height:1.5;">
+<p><strong>${helpLabel}</strong></p>
+<p>${helpText} <a href="mailto:${supportEmail}" style="color:#1a56db;">${supportEmail}</a></p>
+</td></tr>
+<tr><td style="padding:20px 40px 30px 40px; color:#999999; font-size:11px; line-height:1.4; text-align:center;">
+<p>${address}</p>
+<p><a href="%UNSUBSCRIBELINK%" style="color:#999999;">${unsubLabel}</a> | <a href="https://zapspy.ai/privacy" style="color:#999999;">${privacyLabel}</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
 }
 
-// ==== WAVE 3 SUBJECTS — versao 3.1 (humanizados, anti-spam) ====
+// ==== WAVE 3.2 SUBJECTS — promocional, simples, sem urgencia/alerta ====
 const SUBJECTS = {
     en: {
-        1: 'quick heads up about your number search',
-        2: 'your scan — 1 thing missing',
-        3: 'cleaning up old reports tomorrow (yours included)',
+        1: 'A special offer for your report',
+        2: '40% off your report — limited time',
+        3: 'Our best offer for you',
     },
     es: {
-        1: 'aviso rápido sobre tu búsqueda',
-        2: 'tu reporte — falta 1 paso',
-        3: 'vamos a limpiar reportes antiguos mañana',
+        1: 'Una oferta especial para tu reporte',
+        2: '60% de descuento en tu reporte',
+        3: 'Nuestra mejor oferta para ti',
     },
 };
 

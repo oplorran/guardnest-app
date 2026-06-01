@@ -46,14 +46,14 @@ const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 
 const SUBJECTS = {
     en: {
-        1: 'quick heads up about your number search',
-        2: 'your scan — 1 thing missing',
-        3: 'cleaning up old reports tomorrow (yours included)',
+        1: 'A special offer for your report',
+        2: '40% off your report — limited time',
+        3: 'Our best offer for you',
     },
     es: {
-        1: 'aviso rápido sobre tu búsqueda',
-        2: 'tu reporte — falta 1 paso',
-        3: 'vamos a limpiar reportes antiguos mañana',
+        1: 'Una oferta especial para tu reporte',
+        2: '60% de descuento en tu reporte',
+        3: 'Nuestra mejor oferta para ti',
     },
 };
 
@@ -156,14 +156,17 @@ async function createListIfMissing(language, existingListId) {
 async function createMessage(language, emailNum, listId) {
     const html = await fetchTemplate(language, emailNum);
     const subject = SUBJECTS[language][emailNum];
+    // Sender domain `minumero.fun` ja esta verificado no AC (DKIM/SPF/DMARC PASS).
+    // Mesmo sender + format=html da campanha "Our best offer for you" do dia 26 que chegou em Promocoes.
+    const FROM_EMAIL = 'astrodestino@minumero.fun';
+    const FROM_NAME = 'ZapSpy.ai';
     const payload = {
-        format: 'mime',
-        htmlconstructor: 'editor',
+        format: 'html',
         subject,
-        fromemail: 'noreply@xaimonitor.com',
-        fromname: 'ZapSpy.ai',
-        reply2: 'noreply@xaimonitor.com',
-        priority: '3',
+        fromemail: FROM_EMAIL,
+        fromname: FROM_NAME,
+        reply2: FROM_EMAIL,
+        priority: '0',
         charset: 'utf-8',
         encoding: 'quoted-printable',
         html,
