@@ -606,20 +606,30 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         // Positive cache: check DB for a previously found photo before calling APIs
         let positiveCacheHit = null;
+        let positiveCacheName = null;
         try {
             const cached = await pool.query(
-                `SELECT picture_url, fetched_at FROM profile_picture_cache WHERE phone = $1`,
+                `SELECT picture_url, cached_name, fetched_at FROM profile_picture_cache WHERE phone = $1`,
                 [phone]
             );
             if (cached.rows.length > 0 && cached.rows[0].picture_url) {
                 const age = Date.now() - new Date(cached.rows[0].fetched_at).getTime();
                 if (age < 12 * 60 * 60 * 1000) { // 12h
                     positiveCacheHit = cached.rows[0].picture_url;
+                    // Nome cacheado junto da foto — serve o nome em re-visitas mesmo
+                    // com Rapid/Scraper pulados (que zerariam o nome).
+                    positiveCacheName = cached.rows[0].cached_name || null;
                 }
             }
         } catch (_) { /* silent */ }
 
-        const skipRapidForEnrichment = !!(positiveCacheHit && skipRapidIfCached);
+        // Só pula o Rapid quando já temos foto E nome em cache (cached_name não
+        // nulo — '' conta como "já checado, sem nome", evita re-rodar à toa). Se
+        // a foto está em cache mas o nome ainda não, rodamos o Rapid só p/ nome
+        // (skipPictureBinary — a foto vem do cache) e gravamos p/ próximas visitas.
+        const haveCachedName = positiveCacheName !== null;
+        const skipRapidForEnrichment = !!(positiveCacheHit && skipRapidIfCached && haveCachedName);
+        const enrichOpts = positiveCacheHit ? { skipPictureBinary: true } : {};
 
         // AbortController: cancela scraper se Rapid/Z-API já encontrou foto
         const scraperAc = new AbortController();
@@ -630,7 +640,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             (async () => {
                 const r = skipRapidForEnrichment
                     ? _rapidSkippedWhenPhotoCached()
-                    : await enrichWhatsappProfileFromRapid(phone);
+                    : await enrichWhatsappProfileFromRapid(phone, enrichOpts);
                 if (r.fallbackImage) scraperAc.abort();
                 return r;
             })(),
@@ -669,7 +679,7 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
 
         // Priority: Rapid photo > Scraper photo > Z-API photo
         let pictureUrl = rapidResult.fallbackImage || scraperResult?.pictureUrl || pictureZapi || null;
-        let name = rapidResult.name || scraperResult?.name || null;
+        let name = rapidResult.name || scraperResult?.name || positiveCacheName || null;
         let pictureSource = 'none';
         if (pictureUrl) {
             if (rapidResult.fallbackImage) pictureSource = 'rapid';
@@ -712,6 +722,24 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
             } else {
                 picture = `${avatarBaseUrl}/api/avatar/${phone}`;
                 console.log(`📸 WA-check: proxy download failed for ${phone} (returning proxy URL anyway, /api/avatar will retry on demand)`);
+            }
+            // Persiste o NOME junto da foto cacheada (a linha já foi criada por
+            // _savePhotoToZapiCache / _downloadAndCacheAvatar acima). Faz o nome
+            // sobreviver às re-visitas em cache (Rapid/Scraper pulados).
+            //  - achou nome  → grava o nome
+            //  - rodou e não achou (positiveCacheName === null) → grava '' como
+            //    marcador "já checado, sem nome" pra não re-rodar o Rapid à toa
+            // Quando o Rapid foi PULADO, positiveCacheName não é null → não mexe.
+            if (name) {
+                pool.query(
+                    `UPDATE profile_picture_cache SET cached_name = $2 WHERE phone = $1`,
+                    [phone, name]
+                ).catch(() => {});
+            } else if (positiveCacheName === null) {
+                pool.query(
+                    `UPDATE profile_picture_cache SET cached_name = '' WHERE phone = $1`,
+                    [phone]
+                ).catch(() => {});
             }
         } else {
             const rapidHadServerError = !!(rapidResult?.diag?.rapid?.error && /503|timeout|circuit/i.test(rapidResult.diag.rapid.error));

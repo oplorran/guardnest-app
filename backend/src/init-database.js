@@ -604,6 +604,10 @@ async function _initDatabaseCore() {
         `);
         await pool.query(`ALTER TABLE profile_picture_cache ADD COLUMN IF NOT EXISTS picture_data TEXT;`);
         await pool.query(`ALTER TABLE profile_picture_cache ADD COLUMN IF NOT EXISTS content_type VARCHAR(50) DEFAULT 'image/jpeg';`);
+        // Nome do perfil junto da foto: em cache-hit (12h) o Rapid/Scraper são
+        // pulados, então sem isto o nome (ex.: leakCheckPro) sumia em re-visitas.
+        // Guardar o nome faz o funil mostrar nome+foto sempre — realismo p/ reduzir chargeback.
+        await pool.query(`ALTER TABLE profile_picture_cache ADD COLUMN IF NOT EXISTS cached_name TEXT;`);
         
         // CAPI event logs for monitoring dashboard
         await pool.query(`
