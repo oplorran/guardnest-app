@@ -618,7 +618,10 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, async (req, res) => {
                     positiveCacheHit = cached.rows[0].picture_url;
                     // Nome cacheado junto da foto — serve o nome em re-visitas mesmo
                     // com Rapid/Scraper pulados (que zerariam o nome).
-                    positiveCacheName = cached.rows[0].cached_name || null;
+                    // PRESERVA '' (marcador "checado, sem nome") vs null (nunca checado):
+                    // NÃO usar `|| null` aqui senão '' colapsa p/ null e o Rapid re-roda à toa.
+                    const cn = cached.rows[0].cached_name;
+                    positiveCacheName = (cn === null || cn === undefined) ? null : cn;
                 }
             }
         } catch (_) { /* silent */ }
