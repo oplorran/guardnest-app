@@ -6,8 +6,18 @@
  */
 
 const util = require('util');
-const { getRapidApiKeyData1 } = require('../lib/rapid-keys');
+const { getWhatsappDataConfig } = require('../lib/rapid-keys');
 const RAPID_HOST = 'whatsapp-data1.p.rapidapi.com';
+
+/**
+ * Monta headers para a API whatsapp-data1 respeitando o canal ativo.
+ * No proxy direto (cfg.host === null) NÃO enviamos `x-rapidapi-host`.
+ */
+function _waHeaders(cfg, extra) {
+    const h = { 'x-rapidapi-key': cfg.key, ...(extra || {}) };
+    if (cfg.host) h['x-rapidapi-host'] = cfg.host;
+    return h;
+}
 const REQUEST_TIMEOUT_MS = 10000;
 // Timeout da 2ª chamada GET /picture/{phone}. Foto média ~5-30KB, raramente
 // passa de 3s mesmo em horário de pico — 5s é suficiente. Era 8s.
@@ -21,17 +31,69 @@ const RAPID_JITTER_MAX_MS = (() => {
     return Number.isFinite(n) && n >= 0 && n <= 1000 ? n : 150;
 })();
 
+// ── Rate Limiter global (min-spacing) ────────────────────────────────────────
+// O plano MEGA do provedor permite ~4 req/s. Sob pico de tráfego pago, 14 slots
+// concorrentes × até 2 chamadas por lookup (/number + /picture) podem disparar
+// ~28 req/s — o provedor então responde 503/timeout EM MASSA (foi exatamente o
+// que derrubou a taxa de foto de >30% para ~9%). Este limiter serializa e espaça
+// TODAS as chamadas RapidAPI (number + picture) no teto configurado, matando o
+// estouro na raiz. Quando a fila fica funda demais, a chamada é PULADA e o caller
+// cai pro fallback (Scraper/Z-API) em vez de esperar e estourar o timeout.
+const RAPID_MAX_RPS = (() => {
+    const n = parseFloat(process.env.WHATSAPP_RAPID_MAX_RPS || '4');
+    return Number.isFinite(n) && n > 0 && n <= 50 ? n : 4;
+})();
+const RAPID_RL_INTERVAL_MS = Math.ceil(1000 / RAPID_MAX_RPS);
+// Espera máxima na fila antes de DESISTIR do Rapid (0 = nunca desiste, sempre enfileira).
+const RAPID_RL_MAX_WAIT_MS = (() => {
+    const n = parseInt(process.env.WHATSAPP_RAPID_RL_MAX_WAIT_MS || '6000', 10);
+    return Number.isFinite(n) && n >= 0 ? n : 6000;
+})();
+const _rateLimiter = { nextSlotAt: 0 };
+
+// Reserva um slot respeitando o teto de req/s. Como o Node é single-thread, o
+// trecho síncrono (ler now → calcular slot → gravar nextSlotAt) é atômico entre
+// chamadas concorrentes, então a reserva é feita ANTES do await (sem corrida).
+// Retorna { ok:true, waitedMs } após aguardar o espaçamento, ou
+//         { ok:false, projectedWaitMs } quando a fila passa do teto de espera.
+async function _rateLimitAcquire() {
+    if (RAPID_MAX_RPS <= 0) return { ok: true, waitedMs: 0 };
+    const now = Date.now();
+    const slot = Math.max(now, _rateLimiter.nextSlotAt);
+    const projectedWaitMs = slot - now;
+    if (RAPID_RL_MAX_WAIT_MS > 0 && projectedWaitMs > RAPID_RL_MAX_WAIT_MS) {
+        return { ok: false, projectedWaitMs };
+    }
+    _rateLimiter.nextSlotAt = slot + RAPID_RL_INTERVAL_MS;
+    if (projectedWaitMs > 0) await new Promise((r) => setTimeout(r, projectedWaitMs));
+    return { ok: true, waitedMs: projectedWaitMs };
+}
+
+function getRateLimiterState() {
+    const now = Date.now();
+    return {
+        maxRps: RAPID_MAX_RPS,
+        intervalMs: RAPID_RL_INTERVAL_MS,
+        maxWaitMs: RAPID_RL_MAX_WAIT_MS,
+        queuedMs: Math.max(0, _rateLimiter.nextSlotAt - now)
+    };
+}
+
 // ── Circuit Breaker ──────────────────────────────────────────────────────────
-// Threshold subido de 15 para 25 porque, no formato novo da API (~Mai/2026),
-// um lookup completo pode disparar 2 requests (/number + /picture). Valor antigo
-// fazia o CB abrir cedo demais quando havia instabilidade na API upstream.
+// Threshold/cooldown configuráveis por env (WHATSAPP_RAPID_CB_THRESHOLD /
+// WHATSAPP_RAPID_CB_COOLDOWN_MS) pra ajuste fino sem redeploy. Com o rate limiter
+// acima evitando o estouro de req/s, o CB praticamente só abre em outage real.
+const _cbEnvInt = (name, def) => {
+    const n = parseInt(process.env[name] || '', 10);
+    return Number.isFinite(n) && n > 0 ? n : def;
+};
 const _circuitBreaker = {
     failures: 0,
     lastFailureAt: 0,
     state: 'closed',       // closed | open | half-open
     openUntil: 0,
-    THRESHOLD: 25,
-    COOLDOWN_MS: 60 * 1000,
+    THRESHOLD: _cbEnvInt('WHATSAPP_RAPID_CB_THRESHOLD', 25),
+    COOLDOWN_MS: _cbEnvInt('WHATSAPP_RAPID_CB_COOLDOWN_MS', 60 * 1000),
     probeInFlight: false
 };
 
@@ -90,17 +152,30 @@ function _isRapidRetryable(result) {
 }
 
 function buildQueryString() {
+    // NOTA sobre flags (doc do provedor, Mai/2026):
+    //  - `base64` foi removida — o /picture/{phone} já devolve JPEG binário; dropada.
+    //  - `includeLeakCheckPro` e `reverseImageSearch` NÃO constam mais na doc pública,
+    //    mas ainda são honradas e alimentam funcionalidades que lemos:
+    //    leakCheckPro = NOSSA fonte de nome (extractDisplayNameFromLeakCheck) e
+    //    reverseImageSearch = osint.reverseImageMatches. Removê-las sem teste ao vivo
+    //    quebraria a extração de nome — por isso ficam até validarmos via probe.
+    // MEDIDO AO VIVO (Jun/2026): o parâmetro `telegram=true` é o que trava o
+    // /number — sozinho leva ~11,6s e combinado com leakCheckPro ~25,7s, sempre
+    // estourando nosso timeout de 10s (vira timeout/503 e a foto se perdia). Sem
+    // ele, o /number responde em ~0,6s já trazendo o nome (leakCheckPro) e o
+    // osint básico. Por isso `telegram` (e os demais enrichments pesados) ficam
+    // SÓ no modo FULL; no caminho rápido do funil o /number é leve e veloz.
     const qs = new URLSearchParams({
-        base64: 'false',
-        telegram: 'true',
+        telegram: 'false',
         google: 'false',
         includeLeakCheckPro: 'true',
-        fullAiReport: 'false',
-        reverseImageSearch: 'true'
+        fullAiReport: 'false'
     });
     if (process.env.WHATSAPP_DATA_RAPID_FULL === '1' || process.env.WHATSAPP_DATA_RAPID_FULL === 'true') {
         qs.set('fullAiReport', 'true');
         qs.set('google', 'true');
+        qs.set('reverseImageSearch', 'true');
+        qs.set('telegram', 'true');
     }
     return qs.toString();
 }
@@ -275,17 +350,20 @@ function pickRapidProfileImage(data) {
  * processa o buffer in-memory sem fazer um segundo HTTP fetch.
  */
 async function _fetchPictureBinaryOnce(phoneDigits) {
-    const url = `https://${RAPID_HOST}/picture/${encodeURIComponent(phoneDigits)}`;
+    const slot = await _rateLimitAcquire();
+    if (!slot.ok) {
+        console.log(`📇 Rapid /picture ${phoneDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
+        return { ok: false, status: null, dataUrl: null, durationMs: 0, error: 'rate_limited' };
+    }
+    const cfg = getWhatsappDataConfig();
+    const url = `${cfg.baseUrl}/picture/${encodeURIComponent(phoneDigits)}`;
     const t0 = Date.now();
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), PICTURE_TIMEOUT_MS);
     try {
         const r = await fetch(url, {
             method: 'GET',
-            headers: {
-                'x-rapidapi-key': getRapidApiKeyData1(),
-                'x-rapidapi-host': RAPID_HOST,
-            },
+            headers: _waHeaders(cfg),
             signal: ac.signal,
         });
         const durationMs = Date.now() - t0;
@@ -393,18 +471,20 @@ function extractOsintData(data, lc) {
 }
 
 async function _fetchRapidJsonOnce(phoneDigits) {
-    const url = `https://${RAPID_HOST}/number/${encodeURIComponent(phoneDigits)}?${buildQueryString()}`;
+    const slot = await _rateLimitAcquire();
+    if (!slot.ok) {
+        console.log(`📇 Rapid /number ${phoneDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
+        return { ok: false, noKey: false, status: null, data: null, durationMs: 0, error: 'rate_limited', snippet: '' };
+    }
+    const cfg = getWhatsappDataConfig();
+    const url = `${cfg.baseUrl}/number/${encodeURIComponent(phoneDigits)}?${buildQueryString()}`;
     const t0 = Date.now();
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), REQUEST_TIMEOUT_MS);
     try {
         const r = await fetch(url, {
             method: 'GET',
-            headers: {
-                'x-rapidapi-key': getRapidApiKeyData1(),
-                'x-rapidapi-host': RAPID_HOST,
-                'Content-Type': 'application/json'
-            },
+            headers: _waHeaders(cfg, { 'Content-Type': 'application/json' }),
             signal: ac.signal
         });
         const durationMs = Date.now() - t0;
@@ -482,7 +562,7 @@ function _jitterDelay(baseMs, spreadMs) {
 }
 
 async function _fetchRapidJson(phoneDigits) {
-    const key = getRapidApiKeyData1();
+    const key = getWhatsappDataConfig().key;
     if (!key) {
         return { ok: false, noKey: true, status: null, data: null, durationMs: 0, error: 'no_rapidapi_key', snippet: '' };
     }
@@ -612,7 +692,45 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
         }
     };
 
-    const fetched = await _fetchRapidJson(phoneDigits);
+    // ── FOTO DESACOPLADA DO LOOKUP PESADO ────────────────────────────────────
+    // O endpoint LEVE /picture/{phone} é o "banco de dados" de fotos do provedor:
+    // rápido (~1s) e confiável mesmo sob carga. O endpoint PESADO /number
+    // (telegram + leakCheckPro) é lento (~8s) e, no pico, responde 503/timeout em
+    // massa. Antes a foto só era buscada DEPOIS do /number dar certo — então
+    // quando o /number 503-ava (a maioria), a foto se perdia mesmo o número tendo
+    // foto. Agora disparamos /picture EM PARALELO com /number: a foto vem do
+    // /picture (autoridade), e o /number entra só com nome/osint (best-effort,
+    // pode falhar sem derrubar a foto). É isto que faz a taxa de foto do Rapid
+    // acompanhar a Z-API. Desliga via WHATSAPP_DATA_RAPID_PICTURE_FETCH=0.
+    const sanitizedForPic = _sanitizePhoneForRapid(phoneDigits);
+    const wantPicture = !skipPictureBinary && !!sanitizedForPic;
+    const picturePromise = wantPicture
+        ? _fetchPictureBinaryOnce(sanitizedForPic)
+        : Promise.resolve(null);
+
+    const [fetched, picBinRaw] = await Promise.all([
+        _fetchRapidJson(phoneDigits),
+        picturePromise
+    ]);
+
+    if (skipPictureBinary) {
+        diag.rapid.pictureFetchAttempted = false;
+        diag.rapid.pictureFetchError = 'skipped_by_caller';
+    } else if (!sanitizedForPic) {
+        diag.rapid.pictureFetchError = 'invalid_phone_for_picture';
+    } else if (picBinRaw) {
+        diag.rapid.pictureFetchAttempted = true;
+        diag.rapid.pictureFetchOk = picBinRaw.ok;
+        diag.rapid.pictureFetchMs = picBinRaw.durationMs;
+        diag.rapid.pictureFetchStatus = picBinRaw.status;
+        diag.rapid.pictureFetchBytes = picBinRaw.bytes || null;
+        diag.rapid.pictureFetchError = picBinRaw.error;
+    }
+    const picBin = picBinRaw && picBinRaw.ok && picBinRaw.dataUrl ? picBinRaw : null;
+    if (picBin) {
+        console.log(`📇 Rapid /picture OK ${sanitizedForPic} (${picBin.bytes}B em ${picBin.durationMs}ms)`);
+    }
+
     diag.rapid.durationMs = fetched.durationMs;
     diag.rapid.httpStatus = fetched.status;
     diag.rapid.error = fetched.error;
@@ -632,14 +750,35 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
 
     if (!fetched.ok || !fetched.data) {
         console.log(
-            `📇 Rapid ${phoneDigits}: busca executada → falha (${diag.rapid.error || 'unknown'}) em ${diag.rapid.durationMs}ms`
+            `📇 Rapid ${phoneDigits}: /number falhou (${diag.rapid.error || 'unknown'}) em ${diag.rapid.durationMs}ms` +
+            (picBin ? ` — mas /picture trouxe a foto (${picBin.bytes}B)` : '')
         );
+
+        // O /number pesado falhou (503/timeout), mas o /picture LEVE rodou em
+        // paralelo e pode ter trazido a foto mesmo assim. É o ganho principal de
+        // taxa: recupera a foto de quem tem, apesar do /number estar instável.
+        if (picBin) {
+            diag.rapid.fallbackImageUsed = true;
+            diag.rapid.profilePicSignal = 'picture_only';
+            diag.rapid.pictureFallbackReason = String(diag.rapid.error || '');
+            return { name: null, fallbackImage: picBin.dataUrl, about: null, isBusiness: false, face: null, osint: emptyOsint, diag };
+        }
+
         return { name: null, fallbackImage: null, about: null, isBusiness: false, face: null, osint: emptyOsint, diag };
     }
 
     const data = fetched.data;
     diag.rapid.hadJsonBody = true;
     diag.rapid.httpStatus = fetched.status;
+
+    // Flag canônica "este número está no WhatsApp" (provider v2). No proxy
+    // DIRETO um "miss" volta como 200 + isWAContact:false (em vez do http_404
+    // do gateway RapidAPI), então também derivamos noWhatsApp do CORPO — não só
+    // do status HTTP — pra manter negative-cache / skip-scraper corretos.
+    if (data && typeof data === 'object') {
+        const waFlag = data.isWAContact ?? data.isUser ?? data.isWhatsApp;
+        if (waFlag === false) diag.rapid.noWhatsApp = true;
+    }
 
     if (data && typeof data === 'object') {
         diag.rapid.topLevelKeys = Object.keys(data);
@@ -675,34 +814,19 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
     const picSignal = pickRapidProfileImage(data);
     let fallbackImage = null;
 
-    if (typeof picSignal === 'string') {
-        // Formato legado: a API devolveu URL pronta
+    // A foto binária já veio do /picture disparado em PARALELO (picBin). Aqui só
+    // decidimos a fonte final: binário paralelo > URL legada do /number.
+    if (picBin) {
+        fallbackImage = picBin.dataUrl;
+        diag.rapid.profilePicSignal = 'has_picture';
+    } else if (typeof picSignal === 'string') {
+        // Formato legado: a API devolveu URL pronta no corpo do /number.
         fallbackImage = picSignal;
         diag.rapid.profilePicSignal = 'legacy_url';
     } else if (picSignal && picSignal.needsBinary) {
-        // Formato novo: profilePic é objeto com success=true → buscar JPEG via /picture/
-        diag.rapid.profilePicSignal = 'has_picture';
-        if (skipPictureBinary) {
-            diag.rapid.pictureFetchAttempted = false;
-            diag.rapid.pictureFetchError = 'skipped_by_caller';
-        } else {
-            const sanitized = _sanitizePhoneForRapid(phoneDigits);
-            if (!sanitized) {
-                diag.rapid.pictureFetchError = 'invalid_phone_for_picture';
-            } else {
-                diag.rapid.pictureFetchAttempted = true;
-                const bin = await _fetchPictureBinaryOnce(sanitized);
-                diag.rapid.pictureFetchOk = bin.ok;
-                diag.rapid.pictureFetchMs = bin.durationMs;
-                diag.rapid.pictureFetchStatus = bin.status;
-                diag.rapid.pictureFetchBytes = bin.bytes || null;
-                diag.rapid.pictureFetchError = bin.error;
-                if (bin.ok && bin.dataUrl) {
-                    fallbackImage = bin.dataUrl;
-                    console.log(`📇 Rapid /picture OK ${sanitized} (${bin.bytes}B em ${bin.durationMs}ms)`);
-                }
-            }
-        }
+        // /number diz que tem foto, mas o /picture paralelo não trouxe o binário
+        // (404/no_picture_body/erro) — registramos para diagnóstico.
+        diag.rapid.profilePicSignal = skipPictureBinary ? 'has_picture_skipped' : 'has_picture_no_bin';
     } else {
         diag.rapid.profilePicSignal = 'no_picture';
     }
@@ -767,5 +891,6 @@ module.exports = {
     fetchPictureBinary: _fetchPictureBinaryOnce,
     getCircuitBreakerState,
     resetRapidCircuitBreaker,
+    getRateLimiterState,
     isRapidRetryable: _isRapidRetryable
 };

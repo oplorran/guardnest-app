@@ -4,7 +4,7 @@ const pool = require('../database');
 const { authenticateToken, requireAdmin, getCached, setCache, invalidateCache } = require('../middleware');
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
-const { getCircuitBreakerState, enrichWhatsappProfileFromRapid } = require('../services/whatsapp-data-rapid');
+const { getCircuitBreakerState, getRateLimiterState, enrichWhatsappProfileFromRapid } = require('../services/whatsapp-data-rapid');
 const { getScraperCBState, testScraperEndpoints } = require('../services/whatsapp-data-scraper');
 
 // Real-time active users tracking (protected)
@@ -3087,16 +3087,20 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
                      AND rapid_error NOT LIKE '%http_400%'
                      AND rapid_error NOT LIKE '%invalid_phone%'
                      AND rapid_error NOT LIKE '%circuit_breaker%'
+                     AND rapid_error NOT LIKE '%rate_limited%'
                      THEN 1 ELSE 0 END) as rapid_real_errors,
                 SUM(CASE WHEN NOT has_picture AND NOT COALESCE(zapi_found, false) AND NOT COALESCE(rapid_found, false) THEN 1 ELSE 0 END) as no_photo,
                 ROUND(100.0 * SUM(CASE WHEN zapi_found THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 1) as zapi_rate,
                 /* rapid_rate (honest): denominador exclui números que a API confirmou que não estão
-                 * no WhatsApp (http_404), telefones malformados (http_400/invalid_phone) e janelas em
-                 * que o circuit breaker estava aberto. Isso reflete a taxa de sucesso da Rapid SOMENTE
-                 * em números viáveis — não pune a métrica por garbage input do funil. */
+                 * no WhatsApp (http_404), telefones malformados (http_400/invalid_phone), janelas em
+                 * que o circuit breaker estava aberto e skips do rate limiter (rate_limited — nosso
+                 * throttle, não falha da API; o lookup cai pro Scraper/Z-API). Isso reflete a taxa de
+                 * sucesso da Rapid SOMENTE em números viáveis — não pune a métrica por garbage input
+                 * nem pela proteção de req/s. */
                 ROUND(100.0 * SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) / NULLIF(
                     SUM(CASE WHEN rapid_attempted
                              AND COALESCE(rapid_error, '') NOT LIKE '%circuit_breaker%'
+                             AND COALESCE(rapid_error, '') NOT LIKE '%rate_limited%'
                              AND COALESCE(rapid_error, '') NOT LIKE '%http_404%'
                              AND COALESCE(rapid_error, '') NOT LIKE '%http_400%'
                              AND COALESCE(rapid_error, '') NOT LIKE '%invalid_phone%'
@@ -3136,6 +3140,7 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
         const rapidErrorsByCategory = await pool.query(`
             SELECT
                 COUNT(*) FILTER (WHERE rapid_error LIKE '%circuit_breaker%')::int AS circuit_breaker,
+                COUNT(*) FILTER (WHERE rapid_error LIKE '%rate_limited%')::int AS rate_limited,
                 COUNT(*) FILTER (WHERE rapid_error LIKE '%timeout%')::int AS timeout,
                 COUNT(*) FILTER (WHERE rapid_error LIKE '%http_429%' OR rapid_error LIKE '%429%')::int AS http_429,
                 COUNT(*) FILTER (WHERE rapid_error LIKE '%http_503%' OR rapid_error LIKE '%503%')::int AS http_503,
@@ -3215,6 +3220,7 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
             sourceBreakdown: sourceBreakdown.rows,
             periodLabel: tf.label,
             circuitBreaker: getCircuitBreakerState(),
+            rateLimiter: getRateLimiterState(),
             scraperCircuitBreaker: getScraperCBState(),
             alerts,
             alertThresholds: { rapid_rate_min_percent: minRate }
