@@ -18,7 +18,15 @@ function _waHeaders(cfg, extra) {
     if (cfg.host) h['x-rapidapi-host'] = cfg.host;
     return h;
 }
-const REQUEST_TIMEOUT_MS = 10000;
+// Timeout da chamada /number (nome via leakCheckPro + osint). MEDIDO: esse
+// endpoint é variável no provedor (0,5–25s conforme carga). Como a FOTO vem em
+// paralelo do /picture (rápido), um /number lento só atrasa nome/osint — então
+// damos um teto e NÃO retry em timeout (retry de leakCheckPro lento é futil e
+// dobra a latência). Configurável via WHATSAPP_DATA_RAPID_NUMBER_TIMEOUT_MS.
+const REQUEST_TIMEOUT_MS = (() => {
+    const n = parseInt(process.env.WHATSAPP_DATA_RAPID_NUMBER_TIMEOUT_MS || '10000', 10);
+    return Number.isFinite(n) && n >= 2000 && n <= 30000 ? n : 10000;
+})();
 // Timeout da 2ª chamada GET /picture/{phone}. Foto média ~5-30KB, raramente
 // passa de 3s mesmo em horário de pico — 5s é suficiente. Era 8s.
 const PICTURE_TIMEOUT_MS = 5000;
@@ -142,10 +150,15 @@ function resetRapidCircuitBreaker() {
     console.log('🟢 RapidAPI Circuit Breaker reset manual — estado closed');
 }
 
-/** Erros que justificam retry; 429 (rate limit RapidAPI) também. */
+/**
+ * Erros que justificam retry. NOTA: `timeout` NÃO é mais retryável — com a foto
+ * vindo em paralelo do /picture, um /number que estourou o teto é leakCheckPro
+ * lento (provider-side) e retentar quase sempre estoura de novo, só dobrando a
+ * latência do funil sem ganhar nada. Retentamos só 429 (rate limit) e 5xx
+ * (instabilidade transitória), que respondem rápido e costumam passar no retry.
+ */
 function _isRapidRetryable(result) {
     if (!result || result.ok) return false;
-    if (result.error === 'timeout') return true;
     if (result.status === 429) return true;
     if (result.status >= 500) return true;
     return false;
@@ -707,11 +720,36 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
     const picturePromise = wantPicture
         ? _fetchPictureBinaryOnce(sanitizedForPic)
         : Promise.resolve(null);
+    const numberPromise = _fetchRapidJson(phoneDigits);
 
-    const [fetched, picBinRaw] = await Promise.all([
-        _fetchRapidJson(phoneDigits),
-        picturePromise
-    ]);
+    // A foto (/picture) é rápida (~0,8s); o /number (nome/osint) é lento e
+    // variável (provider-side). Esperamos a foto primeiro e, SE já a temos, damos
+    // ao /number apenas uma JANELA (grace) pra entregar nome/osint — passou disso,
+    // devolvemos com a foto e nome best-effort, sem segurar o funil. A foto NUNCA
+    // é perdida pelo grace (só ativa quando a foto já chegou). Default 0 = espera
+    // o /number sempre (mantém o nome). Ative com WHATSAPP_RAPID_NAME_GRACE_MS.
+    const picBinRaw = await picturePromise;
+    const NAME_GRACE_MS = (() => {
+        const n = parseInt(process.env.WHATSAPP_RAPID_NAME_GRACE_MS || '0', 10);
+        return Number.isFinite(n) && n >= 0 && n <= 15000 ? n : 0;
+    })();
+    let fetched;
+    if (NAME_GRACE_MS > 0 && picBinRaw && picBinRaw.ok && picBinRaw.dataUrl) {
+        fetched = await Promise.race([
+            numberPromise,
+            new Promise((resolve) => setTimeout(() => resolve({
+                ok: false, noKey: false, status: null, data: null,
+                durationMs: NAME_GRACE_MS, error: 'name_grace_expired', snippet: '', _graced: true
+            }), NAME_GRACE_MS))
+        ]);
+        if (fetched && fetched._graced) {
+            diag.rapid.nameGraceExpired = true;
+            // /number abandonado: evita unhandled rejection do promise pendente.
+            Promise.resolve(numberPromise).catch(() => {});
+        }
+    } else {
+        fetched = await numberPromise;
+    }
 
     if (skipPictureBinary) {
         diag.rapid.pictureFetchAttempted = false;
