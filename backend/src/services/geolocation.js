@@ -7,6 +7,12 @@
 const http = require('http');
 const https = require('https');
 
+// Local offline GeoIP (MaxMind GeoLite shipped with geoip-lite). Sync, <1ms, no
+// rate limits, no external call — used as the PRIMARY country source for cloaking
+// so Brazilian IPs are never missed because ip-api.com rate-limited/timed out.
+let geoipLite = null;
+try { geoipLite = require('geoip-lite'); } catch (e) { geoipLite = null; }
+
 const geoCache = new Map();
 const GEO_CACHE_TTL = 1800000; // 30 min
 
@@ -14,6 +20,22 @@ function cleanIPAddress(ip) {
     if (!ip) return null;
     if (ip.startsWith('::ffff:')) return ip.substring(7);
     return ip;
+}
+
+/**
+ * Fast, offline country lookup (ISO 2-letter code, uppercase) via geoip-lite.
+ * Returns null if the package is unavailable or the IP is private/unknown.
+ */
+function getCountryLocal(ip) {
+    if (!geoipLite) return null;
+    const cleanIP = cleanIPAddress(ip);
+    if (isPrivateIP(cleanIP)) return null;
+    try {
+        const g = geoipLite.lookup(cleanIP);
+        return g && g.country ? String(g.country).toUpperCase() : null;
+    } catch (e) {
+        return null;
+    }
 }
 
 function isPrivateIP(ip) {
@@ -258,4 +280,4 @@ function generateSuspiciousLocations(city, state, lang) {
     return locations;
 }
 
-module.exports = { getCountryFromIP, getDetailedGeoFromIP, generateSuspiciousLocations, checkVPNProxy };
+module.exports = { getCountryFromIP, getCountryLocal, getDetailedGeoFromIP, generateSuspiciousLocations, checkVPNProxy };

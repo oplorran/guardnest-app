@@ -99,7 +99,7 @@ router.post('/filters', authenticateToken, requireAdmin, (req, res) => {
     }
 
     const { filter, enabled } = req.body;
-    const validFilters = ['adspy', 'referrer', 'ratelimit', 'datacenter', 'vpn'];
+    const validFilters = ['adspy', 'referrer', 'ratelimit', 'datacenter', 'vpn', 'clickid', 'headers'];
     
     if (!filter || !validFilters.includes(filter)) {
         return res.status(400).json({ 

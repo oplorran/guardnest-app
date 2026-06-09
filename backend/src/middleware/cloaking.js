@@ -9,7 +9,7 @@
  *  - Periodic flush to cloaking_daily_stats table (every FLUSH_INTERVAL_MS)
  *  - Survives restarts; provides historic chart in admin panel
  */
-const { getCountryFromIP, checkVPNProxy } = require('../services/geolocation');
+const { getCountryFromIP, getCountryLocal, checkVPNProxy } = require('../services/geolocation');
 const pool = require('../database');
 
 // ── Cache for geo results per IP (avoid repeated lookups) ──
@@ -308,6 +308,15 @@ async function getCountryCached(ip) {
         return cached.code;
     }
 
+    // PRIMARY: offline GeoIP (instant, no rate limit). If it resolves a country
+    // we trust it and skip the network call entirely — this is what stops BR
+    // slipping through when ip-api.com is rate-limited/timing out.
+    const localCode = getCountryLocal(ip);
+    if (localCode) {
+        geoResultCache.set(ip, { code: localCode, ts: Date.now() });
+        return localCode;
+    }
+
     try {
         const geo = await getCountryFromIP(ip);
         const code = geo?.country_code?.toUpperCase() || null;
@@ -395,6 +404,81 @@ function createCloakingMiddleware() {
     let filterRateLimit = true;  // Block rate-limited IPs (LOW risk - on by default)
     let filterDatacenter = false; // Block datacenter IPs (HIGH risk - OFF - can block Meta servers!)
     let filterVPN = false;        // Block VPN/Proxy (HIGH risk - OFF - blocks many real users!)
+    // Allowlist gate: only show the offer to traffic that carries an ad/campaign
+    // signal (fbclid/gclid/paid utm/secret token), persisted via a cookie so
+    // deeper funnel pages stay reachable. MEDIUM risk: organic/direct visits and
+    // campaigns WITHOUT tracking params (some email blasts) would get the white
+    // page, so it ships OFF by default — turn on once you confirm your real
+    // traffic carries params.
+    let filterClickId = (process.env.CLOAKING_REQUIRE_CLICKID || 'false').toLowerCase() === 'true';
+    // Header anomaly: block requests with no Accept-Language AND no Accept on an
+    // HTML GET (a strong headless/bot tell). LOW-MEDIUM risk — OFF by default.
+    let filterHeaders = (process.env.CLOAKING_FILTER_HEADERS || 'false').toLowerCase() === 'true';
+
+    // ── White-page delivery mode ──
+    // 'redirect' (default): 302 to whiteURL (current behaviour).
+    // 'inline': fetch whiteURL and serve it at 200 on the SAME url (no redirect
+    //   signature, stealthier). Falls back to 302 on any fetch error/timeout.
+    const whiteMode = (process.env.CLOAKING_WHITE_MODE || 'redirect').toLowerCase();
+    const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
+    const PASS_COOKIE = 'cloak_pass';
+    const PASS_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+    const CLICK_ID_KEYS = ['fbclid', 'gclid', 'ttclid', 'twclid', 'msclkid', 'wbraid', 'gbraid'];
+    const PAID_UTM_SRC_RE = /(fb|face|ig|insta|meta|google|gads|adwords|tiktok|tt|kwai|bing|cpc|ppc|paid|ads)/i;
+
+    function hasGoodTrafficSignal(req) {
+        // Already-verified visitor (cookie set on a previous funnel page)
+        if (req.cookies && req.cookies[PASS_COOKIE] === '1') return true;
+        const q = req.query || {};
+        for (const k of CLICK_ID_KEYS) { if (q[k]) return true; }
+        const us = (q.utm_source || '').toString();
+        if (us && PAID_UTM_SRC_RE.test(us)) return true;
+        if (adToken) {
+            const blob = [q.utm_source, q.utm_medium, q.utm_campaign, q.utm_content, q.utm_term]
+                .filter(Boolean).join(' ');
+            if (blob.indexOf(adToken) !== -1) return true;
+        }
+        return false;
+    }
+
+    function hasHeaderAnomaly(req) {
+        const al = req.headers['accept-language'];
+        const ac = req.headers['accept'];
+        // Real browsers loading an HTML page send both. Missing BOTH is a bot tell.
+        return !al && !ac;
+    }
+
+    // Serve the white page either as a 302 redirect or inline (200, no redirect).
+    async function deliverWhite(req, res) {
+        if (whiteMode === 'inline' && typeof fetch === 'function') {
+            try {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 3500);
+                const upstream = await fetch(whiteURL, {
+                    redirect: 'follow',
+                    signal: ctrl.signal,
+                    headers: { 'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0' }
+                });
+                clearTimeout(t);
+                if (upstream.ok) {
+                    let html = await upstream.text();
+                    // Inject <base> so the blog's relative assets still resolve.
+                    try {
+                        const origin = new URL(whiteURL).origin + '/';
+                        if (/<head[^>]*>/i.test(html) && !/<base\s/i.test(html)) {
+                            html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${origin}">`);
+                        }
+                    } catch {}
+                    res.set('Content-Type', 'text/html; charset=utf-8');
+                    res.set('Cache-Control', 'no-store');
+                    return res.status(200).send(html);
+                }
+            } catch (e) {
+                // fall through to redirect
+            }
+        }
+        return res.redirect(302, whiteURL);
+    }
 
     // ── Bypass config (lets developer test funnels without tripping the cloaker) ──
     const bypassToken = (process.env.CLOAKING_BYPASS_TOKEN || '').trim();
@@ -501,6 +585,11 @@ function createCloakingMiddleware() {
             blockReason = 'bot';
         }
 
+        // 1b) Header anomaly (no Accept-Language AND no Accept on an HTML GET)
+        if (!blockReason && filterHeaders && hasHeaderAnomaly(req)) {
+            blockReason = 'headers';
+        }
+
         // 2) AdSpy tool detection (ZERO risk - these are spy tool UAs)
         if (!blockReason && filterAdSpy && isAdSpyTool(ua)) {
             blockReason = 'adspy';
@@ -509,6 +598,12 @@ function createCloakingMiddleware() {
         // 3) Suspicious referrer (ZERO risk - coming from spy sites)
         if (!blockReason && filterReferrer && isSuspiciousReferrer(referrer)) {
             blockReason = 'referrer';
+        }
+
+        // 3b) Allowlist gate: require an ad/campaign signal (click id / paid utm /
+        //     token / prior pass cookie). Everything else gets the white page.
+        if (!blockReason && filterClickId && !hasGoodTrafficSignal(req)) {
+            blockReason = 'noclickid';
         }
 
         // 4) Desktop check (fast, no async)
@@ -556,6 +651,8 @@ function createCloakingMiddleware() {
             else if (blockReason === 'ratelimit') pendingDelta.ratelimit = (pendingDelta.ratelimit || 0) + 1;
             else if (blockReason === 'vpn') pendingDelta.vpn = (pendingDelta.vpn || 0) + 1;
             else if (blockReason === 'datacenter') pendingDelta.datacenter = (pendingDelta.datacenter || 0) + 1;
+            else if (blockReason === 'noclickid') pendingDelta.noclickid = (pendingDelta.noclickid || 0) + 1;
+            else if (blockReason === 'headers') pendingDelta.headers = (pendingDelta.headers || 0) + 1;
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -565,10 +662,22 @@ function createCloakingMiddleware() {
                 ref: referrer ? referrer.substring(0, 60) : ''
             });
 
-            return res.redirect(302, whiteURL);
+            return deliverWhite(req, res);
         }
 
-        // Allowed through
+        // Allowed through. Persist a pass cookie so deeper funnel pages remain
+        // reachable even if the click id / utm params drop on internal navigation.
+        if (filterClickId) {
+            try {
+                res.cookie(PASS_COOKIE, '1', {
+                    maxAge: PASS_COOKIE_MAX_AGE_MS,
+                    httpOnly: true,
+                    secure: req.secure || (req.headers['x-forwarded-proto'] === 'https'),
+                    sameSite: 'lax',
+                    path: '/'
+                });
+            } catch {}
+        }
         stats.allowed++;
         pendingDelta.allowed++;
         pushRecent(stats.recentAllowed, {
@@ -596,12 +705,15 @@ function createCloakingMiddleware() {
             tokenConfigured: Boolean(bypassToken),
             allowedIpCount: allowedIps.length
         },
+        whiteMode,
         filters: {
             adspy: filterAdSpy,
             referrer: filterReferrer,
             ratelimit: filterRateLimit,
             datacenter: filterDatacenter,
-            vpn: filterVPN
+            vpn: filterVPN,
+            clickid: filterClickId,
+            headers: filterHeaders
         },
         ...stats
     });
@@ -609,7 +721,7 @@ function createCloakingMiddleware() {
         stats.blocked = 0;
         stats.allowed = 0;
         stats.bypassed = 0;
-        stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0, vpn: 0, datacenter: 0 };
+        stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0, vpn: 0, datacenter: 0, noclickid: 0, headers: 0 };
         stats.byBypass = { ip: 0, token: 0 };
         stats.recentBlocked = [];
         stats.recentAllowed = [];
@@ -625,7 +737,9 @@ function createCloakingMiddleware() {
         referrer: filterReferrer,
         ratelimit: filterRateLimit,
         datacenter: filterDatacenter,
-        vpn: filterVPN
+        vpn: filterVPN,
+        clickid: filterClickId,
+        headers: filterHeaders
     });
     middleware.setFilter = (filterName, state) => {
         switch (filterName) {
@@ -634,6 +748,8 @@ function createCloakingMiddleware() {
             case 'ratelimit': filterRateLimit = Boolean(state); break;
             case 'datacenter': filterDatacenter = Boolean(state); break;
             case 'vpn': filterVPN = Boolean(state); break;
+            case 'clickid': filterClickId = Boolean(state); break;
+            case 'headers': filterHeaders = Boolean(state); break;
             default: return false;
         }
         console.log(`🛡️ Cloaking filter "${filterName}" ${state ? 'ENABLED' : 'DISABLED'}`);
