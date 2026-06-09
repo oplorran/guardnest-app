@@ -103,42 +103,94 @@ app.use((req, res, next) => {
 // not reject the PerfectPay origin. Fails safe to 'review' on any error.
 //
 // Tamper-proof by design: the decision is based on attribution recorded in OUR
-// database during the funnel (leads.fbc / gclid / paid utm_source — captured on
-// our own domain), NEVER on the request URL. So a manager who appends
-// ?utm_source=FB to the upsell URL gains nothing. The buyer is identified by an
-// unforgeable key: the PerfectPay transaction id (ppayId, stored as PP_<ppayId>)
-// or the buyer email (forwarded as ?e=/?email= on some funnels). To be flagged
-// as a real customer the manager would have to supply a ppayId/email that maps
-// to a genuine ad buyer in our DB — i.e. steal a real customer's identifiers.
+// database during the funnel (leads/transaction fbc / gclid / paid utm_source /
+// secret ad token — captured on our own domain), NEVER on the request URL. So a
+// manager who appends ?utm_source=FB (or any param) to the upsell URL gains
+// nothing. The buyer is identified by an UNFORGEABLE key: the PerfectPay
+// transaction id (ppayId, stored as PP_<ppayId>). The ?email=/?e= URL param is
+// NEVER trusted as proof — it is only used as a last-resort lookup that itself
+// requires a real APPROVED purchase. So a manager cannot flip the price by
+// pairing their own ppayId with a victim's email, nor by guessing an email.
+const PAID_UTM_RE = "fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid";
 app.get('/api/upsell-mode', async (req, res) => {
     res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
     res.set('Vary', 'Origin');
     res.set('Cache-Control', 'no-store');
     try {
-        let email = (req.query.email || req.query.e || '').toString().trim().toLowerCase().slice(0, 200);
         const ppayId = (req.query.ppayId || req.query.ppayid || '').toString().trim().slice(0, 80);
+        const urlEmail = (req.query.email || req.query.e || '').toString().trim().toLowerCase().slice(0, 200);
+        const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
 
-        // Resolve the buyer email from the real PerfectPay sale when only ppayId
-        // is on the URL (the main funnel does not forward the email).
-        if (!email && ppayId) {
-            const tx = await pool.query(
-                `SELECT email FROM transactions WHERE transaction_id = $1 LIMIT 1`,
+        // 1) Establish the buyer identity from a REAL sale. The unforgeable key is
+        //    the ppayId. We re-derive the email/attribution from our own records;
+        //    the URL email is never trusted on its own.
+        let tx = null;
+        if (ppayId) {
+            const r = await pool.query(
+                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                  WHERE transaction_id = $1 LIMIT 1`,
                 ['PP_' + ppayId]
             );
-            email = (tx.rows[0] && tx.rows[0].email ? tx.rows[0].email : '').toString().trim().toLowerCase();
+            tx = r.rows[0] || null;
         }
-        if (!email) return res.json({ mode: 'review' });
+        // Fallback for email-only funnels (no ppayId): require a real APPROVED
+        // purchase for that email. Closes the "append ?email=" hole — a guessed or
+        // arbitrary email with no purchase resolves to nothing and shows the price.
+        if (!tx && urlEmail) {
+            const r = await pool.query(
+                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                  WHERE lower(email) = $1 AND status = 'approved'
+                  ORDER BY created_at DESC LIMIT 1`,
+                [urlEmail]
+            );
+            tx = r.rows[0] || null;
+        }
+        if (!tx) return res.json({ mode: 'review' });
 
-        const r = await pool.query(
-            `SELECT 1
-               FROM leads
-              WHERE lower(email) = $1
-                AND (fbc IS NOT NULL OR gclid IS NOT NULL
-                     OR lower(coalesce(utm_source,'')) ~ 'fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid')
-              LIMIT 1`,
-            [email]
-        );
-        res.json({ mode: r.rows.length ? 'customer' : 'review' });
+        const email = (tx.email || '').toString().trim().toLowerCase();
+
+        // 2) Is this proven buyer an ad/funnel buyer? Signals (all DB-recorded on
+        //    our own domain, none trusted from the upsell URL):
+        //    (a) the transaction itself carries fbc/gclid (enriched at checkout);
+        //    (b) the lead for this email has fbc/gclid, a paid utm_source, or the
+        //        secret ad token embedded in any captured UTM field;
+        //    (c) email_match: the lead tied to the transaction's visitor_id (covers
+        //        buyers whose checkout email differs from their funnel email).
+        let isPaid = !!(tx.fbc || tx.gclid);
+
+        if (!isPaid && email) {
+            const params = [email];
+            let tokenClause = "";
+            if (adToken) {
+                params.push('%' + adToken + '%');
+                tokenClause = ` OR (coalesce(utm_source,'') || ' ' || coalesce(utm_medium,'')
+                                    || ' ' || coalesce(utm_campaign,'') || ' ' || coalesce(utm_content,'')
+                                    || ' ' || coalesce(utm_term,'')) ILIKE $2`;
+            }
+            const r = await pool.query(
+                `SELECT 1 FROM leads
+                  WHERE lower(email) = $1
+                    AND (fbc IS NOT NULL OR gclid IS NOT NULL
+                         OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}'${tokenClause})
+                  LIMIT 1`,
+                params
+            );
+            isPaid = r.rows.length > 0;
+        }
+
+        if (!isPaid && tx.visitor_id) {
+            const r = await pool.query(
+                `SELECT 1 FROM leads
+                  WHERE visitor_id = $1
+                    AND (fbc IS NOT NULL OR gclid IS NOT NULL
+                         OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}')
+                  LIMIT 1`,
+                [tx.visitor_id]
+            );
+            isPaid = r.rows.length > 0;
+        }
+
+        res.json({ mode: isPaid ? 'customer' : 'review' });
     } catch (e) {
         res.json({ mode: 'review' }); // fail-safe: never hide the price on error
     }

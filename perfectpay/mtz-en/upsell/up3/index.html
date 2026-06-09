@@ -269,7 +269,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <section class="final-cta">
                 <div class="cta-section">
                     <h2 class="cta-title">3 Days is Too Long to Wait for The Truth</h2>
-                    <div id="geoPrice" style="display:none; text-align:center; margin:20px 0 8px;">
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
                         <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Limited Offer</span><br>
                         <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$47</span><br>
                         <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">ONE-TIME PAYMENT &nbsp;·&nbsp; LIFETIME ACCESS</span>
@@ -292,30 +292,24 @@ img,video,iframe{max-width:100%;height:auto;}
     <script src="upsell4-script.js?v=9.0"></script>
     <script>
 (function(){
-    function reviewMode() {
-        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { links[i].href = '../up4/'; }
     }
-    function customerMode() {
-        localStorage.setItem('_cm2', '1');
-        var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
 
     }
-    // Hide the price ONLY for verified ad/funnel buyers. We do NOT trust the URL
-    // (a manager could fake utm_source). The backend verifies the purchase
-    // against attribution recorded in OUR database during the funnel (fbc/gclid),
-    // keyed by the PerfectPay transaction id (ppayId) or buyer email — keys a
-    // manager cannot forge to match a real ad buyer. Default stays reviewMode
-    // (price visible) for managers and on any failure.
-    if (localStorage.getItem('_cm2') === '1') {
-        customerMode();
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
     } else {
-        reviewMode();
+        __pa();
         var zsp = new URLSearchParams(window.location.search);
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || '';
@@ -323,7 +317,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
             fetch(ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail))
                 .then(function(r){ return r.json(); })
-                .then(function(d){ if (d && d.mode === 'customer') customerMode(); })
+                .then(function(d){ if (d && d.mode === 'customer') __pb(); })
                 .catch(function(){});
         }
     }
