@@ -95,6 +95,46 @@ app.use((req, res, next) => {
     next();
 });
 
+// ── Upsell price-cloaking decision (public, CORS-open) ──
+// The upsell pages render inside PerfectPay's own domain so the 1-click
+// upsell works, which means they cannot reach our strict CORS allowlist.
+// This endpoint returns ONLY { mode: 'customer' | 'review' } (no sensitive
+// data), so exposing it is safe. A buyer is treated as a real ad-driven
+// customer (price hidden on the upsell) only when their lead carries a
+// paid-click signal (fbc / gclid / paid utm_source). Managers who grab the
+// raw checkout link have no such lead → 'review' → the price stays visible.
+// Must be registered BEFORE the global cors() so the allowlist does not
+// reject the PerfectPay origin. Fails safe to 'review' on any error.
+app.get('/api/upsell-mode', async (req, res) => {
+    res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.set('Vary', 'Origin');
+    res.set('Cache-Control', 'no-store');
+    try {
+        const vid = (req.query.vid || req.query.visitorId || '').toString().trim().slice(0, 120);
+        const email = (req.query.email || '').toString().trim().toLowerCase().slice(0, 200);
+        if (!vid && !email) return res.json({ mode: 'review' });
+        const r = await pool.query(
+            `SELECT fbc, gclid, utm_source
+               FROM leads
+              WHERE ($1 <> '' AND visitor_id = $1)
+                 OR ($2 <> '' AND lower(email) = $2)
+              ORDER BY created_at DESC
+              LIMIT 1`,
+            [vid, email]
+        );
+        const row = r.rows[0];
+        let mode = 'review';
+        if (row) {
+            const src = (row.utm_source || '').toLowerCase();
+            const paidUtm = /fb|facebook|ig|instagram|meta|google|gads|tiktok|kwai|cpc|paid/.test(src);
+            if (row.fbc || row.gclid || paidUtm) mode = 'customer';
+        }
+        res.json({ mode });
+    } catch (e) {
+        res.json({ mode: 'review' }); // fail-safe: never hide the price on error
+    }
+});
+
 app.use(cors({
     origin: function(origin, callback) {
         // No origin = server-to-server (webhooks, postbacks, curl) — allowed

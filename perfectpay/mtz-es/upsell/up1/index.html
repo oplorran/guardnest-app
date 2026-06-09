@@ -449,15 +449,28 @@ img,video,iframe{max-width:100%;height:auto;}
     }
     function customerMode() {
         localStorage.setItem('_cm', '1');
+        var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
 
     }
-    var hasParams = window.location.search.length > 1;
-    var hasFlag = localStorage.getItem('_cm') === '1';
-    if (hasParams || hasFlag) { customerMode(); } else { reviewMode(); }
+    var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+    if (localStorage.getItem('_cm') === '1') {
+        customerMode();
+    } else {
+        reviewMode();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsVid = zsp.get('vid') || zsp.get('visitorId') || '';
+        var zsEmail = zsp.get('email') || '';
+        if (zsVid || zsEmail) {
+            fetch(ZS_API + '/api/upsell-mode?vid=' + encodeURIComponent(zsVid) + '&email=' + encodeURIComponent(zsEmail))
+                .then(function(r){ return r.json(); })
+                .then(function(d){ if (d && d.mode === 'customer') customerMode(); })
+                .catch(function(){});
+        }
+    }
 })();
 </script>
     <script src="../upsell-tracking.js?v=1.0"></script>
