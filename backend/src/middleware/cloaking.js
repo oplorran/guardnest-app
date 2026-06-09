@@ -334,14 +334,19 @@ const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en'
 const SKIP_PREFIXES = ['/api/', '/admin', '/t/', '/insta-stalker/shared/'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
-// Used for email-recovery bridge pages: leads receive a link in their inbox
-// and may open it from any device (desktop, mobile) and any country, so the
-// cloaking rules (block desktop / block BR) would lock real customers out.
-// Recovery URLs are not exposed to ad reviewers (they only live in emails),
-// so whitelisting them here does not weaken cloaking for paid traffic.
+// Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.
+// /ingles/light). Post-purchase pages must stay reachable from any device
+// and country, otherwise we lock out real customers and our own reviewers.
+//  - recovery: email-recovery bridges (links live only in inboxes, opened
+//    from any device/country; not exposed to ad reviewers).
+//  - upsell:   post-purchase 1-click upsells. The PerfectPay manager must be
+//    able to open these to review them, and they are rendered on PerfectPay's
+//    domain after checkout. Price visibility for these pages is controlled
+//    separately by /api/upsell-mode, so cloaking here is both wrong and
+//    harmful (it would block the manager and Brazilian/desktop buyers).
 const SKIP_SUFFIX_PATTERNS = [
     /\/recovery(\/|$)/i,
-    /\/frances\/upsell(\/|$)/i  // French upsells excluded so manager can review pages
+    /\/upsell(\/|$)/i
 ];
 
 // ── Asset extensions that should NOT be counted in cloaking stats ──
@@ -415,11 +420,15 @@ function createCloakingMiddleware() {
         const host = (req.hostname || '').toLowerCase();
         const isCloakDomain = cloakDomains.length > 0 && cloakDomains.some(d => host.includes(d));
 
-        // On cloaking domains: cloak everything except API/admin paths
-        // On other domains: only cloak funnel paths
-        if (isCloakDomain) {
-            if (isSkipPath(req.path)) return next();
-        } else {
+        // Never cloak skip paths (API/admin/recovery/upsell) on ANY domain.
+        // Checked first so the upsell/recovery exclusions also apply on
+        // non-cloak domains (where the funnel-path branch below would
+        // otherwise still cloak them, since /ingles/upsell is a funnel path).
+        if (isSkipPath(req.path)) return next();
+
+        // On cloaking domains: cloak everything else.
+        // On other domains: only cloak funnel (front) paths.
+        if (!isCloakDomain) {
             if (!isFunnelPath(req.path)) return next();
         }
 
