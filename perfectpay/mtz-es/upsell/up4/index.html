@@ -306,7 +306,7 @@ img,video,iframe{max-width:100%;height:auto;}
         for (var i = 0; i < links.length; i++) { links[i].href = '../up5/'; }
     }
     function customerMode() {
-        localStorage.setItem('_cm', '1');
+        localStorage.setItem('_cm2', '1');
         var pe = document.getElementById('geoPrice'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
@@ -320,7 +320,7 @@ img,video,iframe{max-width:100%;height:auto;}
     // keyed by the PerfectPay transaction id (ppayId) or buyer email — keys a
     // manager cannot forge to match a real ad buyer. Default stays reviewMode
     // (price visible) for managers and on any failure.
-    if (localStorage.getItem('_cm') === '1') {
+    if (localStorage.getItem('_cm2') === '1') {
         customerMode();
     } else {
         reviewMode();
