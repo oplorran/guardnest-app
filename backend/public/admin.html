@@ -5614,6 +5614,8 @@ Estou aqui para esclarecer tudo! 😊`
                             ${renderCloakingFilterToggle('ratelimit', 'Rate Limiting', 'Bloqueia IPs que fazem mais de 30 requisições por minuto', 'BAIXO', data.filters)}
                             ${renderCloakingFilterToggle('datacenter', 'IPs de Datacenter', 'Bloqueia IPs de AWS, Google Cloud, DigitalOcean, etc.', 'MÉDIO', data.filters)}
                             ${renderCloakingFilterToggle('vpn', 'VPN/Proxy', 'Bloqueia usuários usando VPN ou proxy (alguns legítimos usam)', 'MÉDIO', data.filters)}
+                            ${renderCloakingFilterToggle('clickid', 'Exigir Click ID (allowlist)', 'Só mostra a oferta a quem chega com fbclid/gclid, utm pago ou token de anúncio. ATENÇÃO: tráfego sem parâmetros (alguns e-mails p/ o funil) vai p/ a white.', 'MÉDIO', data.filters)}
+                            ${renderCloakingFilterToggle('headers', 'Anomalia de Headers', 'Bloqueia requisições sem Accept-Language e sem Accept (cara de bot/headless).', 'BAIXO', data.filters)}
                         </div>
                         <div style="margin-top:14px; padding:10px 14px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); border-radius:8px; font-size:11px; color:var(--text-muted);">
                             <strong style="color:#818cf8;">ℹ️ Dica:</strong> Filtros de "risco ZERO" podem ficar sempre ligados. Filtros de "risco MÉDIO" podem bloquear alguns usuários legítimos que usam VPN por privacidade.
@@ -5656,6 +5658,14 @@ Estou aqui para esclarecer tudo! 😊`
                             <div style="padding:14px 16px; background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.2); border-radius:10px;">
                                 <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🔐 VPN/Proxy</div>
                                 <div style="font-size:24px; font-weight:700; color:#8b5cf6; margin-top:4px;">${_cloakFmt(reasons.vpn || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(20,184,166,0.08); border:1px solid rgba(20,184,166,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🎯 Sem Click ID</div>
+                                <div style="font-size:24px; font-weight:700; color:#14b8a6; margin-top:4px;">${_cloakFmt(reasons.noclickid || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">📋 Headers</div>
+                                <div style="font-size:24px; font-weight:700; color:#818cf8; margin-top:4px;">${_cloakFmt(reasons.headers || 0)}</div>
                             </div>
                         </div>
                     </div>
@@ -5748,7 +5758,9 @@ Estou aqui para esclarecer tudo! 😊`
                     referrer: '<span style="background:rgba(236,72,153,0.15); color:#ec4899; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">REFERRER</span>',
                     ratelimit: '<span style="background:rgba(6,182,212,0.15); color:#06b6d4; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">RATE LIMIT</span>',
                     datacenter: '<span style="background:rgba(251,146,60,0.15); color:#fb923c; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">DATACENTER</span>',
-                    vpn: '<span style="background:rgba(139,92,246,0.15); color:#8b5cf6; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">VPN</span>'
+                    vpn: '<span style="background:rgba(139,92,246,0.15); color:#8b5cf6; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">VPN</span>',
+                    noclickid: '<span style="background:rgba(20,184,166,0.15); color:#14b8a6; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">SEM CLICK ID</span>',
+                    headers: '<span style="background:rgba(99,102,241,0.15); color:#818cf8; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">HEADERS</span>'
                 };
                 return map[r] || `<span style="color:var(--text-muted);font-size:10px;">${_cloakEscape(r || '-')}</span>`;
             };

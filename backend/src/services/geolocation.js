@@ -181,6 +181,37 @@ function checkVPNProxyFree(ip) {
     });
 }
 
+// Detailed geo via IPinfo (api.ipinfo.io/lookup) — same source as VPN detection.
+// Returns the rich shape used for CTA personalization, or null.
+async function getDetailedViaIpinfo(cleanIP, token) {
+    if (!token || typeof fetch !== 'function') return null;
+    try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 2500);
+        const r = await fetch(`https://api.ipinfo.io/lookup/${encodeURIComponent(cleanIP)}?token=${encodeURIComponent(token)}`, {
+            signal: ctrl.signal,
+            headers: { 'Accept': 'application/json' }
+        });
+        clearTimeout(t);
+        if (!r.ok) return null;
+        const j = await r.json();
+        const g = j.geo || {};
+        if (!g.city && !g.country_code) return null;
+        return {
+            country: g.country || null,
+            country_code: g.country_code || null,
+            city: g.city || null,
+            state: g.region || null,
+            latitude: (g.latitude != null) ? g.latitude : null,
+            longitude: (g.longitude != null) ? g.longitude : null,
+            timezone: g.timezone || null,
+            isp: (j.as && (j.as.name || j.as.domain)) || null
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
 async function getDetailedGeoFromIP(ip) {
     const cleanIP = cleanIPAddress(ip);
     if (isPrivateIP(cleanIP)) return null;
@@ -188,6 +219,17 @@ async function getDetailedGeoFromIP(ip) {
     const cacheKey = cleanIP;
     const cached = geoCache.get(cacheKey);
     if (cached && (Date.now() - cached.ts < GEO_CACHE_TTL)) return cached.data;
+
+    // PREFERRED: IPinfo (accurate city/region, single source we already pay for).
+    // Replaces the dead "geolocation36" RapidAPI.
+    const ipinfoToken = (process.env.IPINFO_TOKEN || '').trim();
+    if (ipinfoToken) {
+        const viaIpinfo = await getDetailedViaIpinfo(cleanIP, ipinfoToken);
+        if (viaIpinfo) {
+            geoCache.set(cacheKey, { data: viaIpinfo, ts: Date.now() });
+            return viaIpinfo;
+        }
+    }
 
     const rapidApiKey = process.env.RAPIDAPI_KEY;
     if (!rapidApiKey) {
