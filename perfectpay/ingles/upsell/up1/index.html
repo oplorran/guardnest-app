@@ -470,16 +470,22 @@ img,video,iframe{max-width:100%;height:auto;}
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
 
     }
-    var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+    // Hide the price ONLY for verified ad/funnel buyers. We do NOT trust the URL
+    // (a manager could fake utm_source). The backend verifies the purchase
+    // against attribution recorded in OUR database during the funnel (fbc/gclid),
+    // keyed by the PerfectPay transaction id (ppayId) or buyer email — keys a
+    // manager cannot forge to match a real ad buyer. Default stays reviewMode
+    // (price visible) for managers and on any failure.
     if (localStorage.getItem('_cm') === '1') {
         customerMode();
     } else {
         reviewMode();
         var zsp = new URLSearchParams(window.location.search);
-        var zsVid = zsp.get('vid') || zsp.get('visitorId') || '';
-        var zsEmail = zsp.get('email') || '';
-        if (zsVid || zsEmail) {
-            fetch(ZS_API + '/api/upsell-mode?vid=' + encodeURIComponent(zsVid) + '&email=' + encodeURIComponent(zsEmail))
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || '';
+        if (zsPpay || zsEmail) {
+            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            fetch(ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail))
                 .then(function(r){ return r.json(); })
                 .then(function(d){ if (d && d.mode === 'customer') customerMode(); })
                 .catch(function(){});

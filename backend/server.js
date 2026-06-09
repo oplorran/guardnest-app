@@ -96,40 +96,49 @@ app.use((req, res, next) => {
 });
 
 // ── Upsell price-cloaking decision (public, CORS-open) ──
-// The upsell pages render inside PerfectPay's own domain so the 1-click
-// upsell works, which means they cannot reach our strict CORS allowlist.
-// This endpoint returns ONLY { mode: 'customer' | 'review' } (no sensitive
-// data), so exposing it is safe. A buyer is treated as a real ad-driven
-// customer (price hidden on the upsell) only when their lead carries a
-// paid-click signal (fbc / gclid / paid utm_source). Managers who grab the
-// raw checkout link have no such lead → 'review' → the price stays visible.
-// Must be registered BEFORE the global cors() so the allowlist does not
-// reject the PerfectPay origin. Fails safe to 'review' on any error.
+// The upsell pages render inside PerfectPay's own domain so the 1-click upsell
+// works, which means they cannot reach our strict CORS allowlist. This endpoint
+// returns ONLY { mode: 'customer' | 'review' } (no sensitive data), so exposing
+// it is safe. Must be registered BEFORE the global cors() so the allowlist does
+// not reject the PerfectPay origin. Fails safe to 'review' on any error.
+//
+// Tamper-proof by design: the decision is based on attribution recorded in OUR
+// database during the funnel (leads.fbc / gclid / paid utm_source — captured on
+// our own domain), NEVER on the request URL. So a manager who appends
+// ?utm_source=FB to the upsell URL gains nothing. The buyer is identified by an
+// unforgeable key: the PerfectPay transaction id (ppayId, stored as PP_<ppayId>)
+// or the buyer email (forwarded as ?e=/?email= on some funnels). To be flagged
+// as a real customer the manager would have to supply a ppayId/email that maps
+// to a genuine ad buyer in our DB — i.e. steal a real customer's identifiers.
 app.get('/api/upsell-mode', async (req, res) => {
     res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
     res.set('Vary', 'Origin');
     res.set('Cache-Control', 'no-store');
     try {
-        const vid = (req.query.vid || req.query.visitorId || '').toString().trim().slice(0, 120);
-        const email = (req.query.email || '').toString().trim().toLowerCase().slice(0, 200);
-        if (!vid && !email) return res.json({ mode: 'review' });
-        const r = await pool.query(
-            `SELECT fbc, gclid, utm_source
-               FROM leads
-              WHERE ($1 <> '' AND visitor_id = $1)
-                 OR ($2 <> '' AND lower(email) = $2)
-              ORDER BY created_at DESC
-              LIMIT 1`,
-            [vid, email]
-        );
-        const row = r.rows[0];
-        let mode = 'review';
-        if (row) {
-            const src = (row.utm_source || '').toLowerCase();
-            const paidUtm = /fb|facebook|ig|instagram|meta|google|gads|tiktok|kwai|cpc|paid/.test(src);
-            if (row.fbc || row.gclid || paidUtm) mode = 'customer';
+        let email = (req.query.email || req.query.e || '').toString().trim().toLowerCase().slice(0, 200);
+        const ppayId = (req.query.ppayId || req.query.ppayid || '').toString().trim().slice(0, 80);
+
+        // Resolve the buyer email from the real PerfectPay sale when only ppayId
+        // is on the URL (the main funnel does not forward the email).
+        if (!email && ppayId) {
+            const tx = await pool.query(
+                `SELECT email FROM transactions WHERE transaction_id = $1 LIMIT 1`,
+                ['PP_' + ppayId]
+            );
+            email = (tx.rows[0] && tx.rows[0].email ? tx.rows[0].email : '').toString().trim().toLowerCase();
         }
-        res.json({ mode });
+        if (!email) return res.json({ mode: 'review' });
+
+        const r = await pool.query(
+            `SELECT 1
+               FROM leads
+              WHERE lower(email) = $1
+                AND (fbc IS NOT NULL OR gclid IS NOT NULL
+                     OR lower(coalesce(utm_source,'')) ~ 'fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid')
+              LIMIT 1`,
+            [email]
+        );
+        res.json({ mode: r.rows.length ? 'customer' : 'review' });
     } catch (e) {
         res.json({ mode: 'review' }); // fail-safe: never hide the price on error
     }
