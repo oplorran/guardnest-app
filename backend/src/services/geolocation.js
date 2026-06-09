@@ -13,6 +13,10 @@ const https = require('https');
 let geoipLite = null;
 try { geoipLite = require('geoip-lite'); } catch (e) { geoipLite = null; }
 
+// IPinfo offline privacy/VPN database (optional). Loaded lazily by ip-privacy.
+let ipPrivacy = null;
+try { ipPrivacy = require('./ip-privacy'); } catch (e) { ipPrivacy = null; }
+
 const geoCache = new Map();
 const GEO_CACHE_TTL = 1800000; // 30 min
 
@@ -100,8 +104,29 @@ async function checkVPNProxy(ip) {
     if (cached && Date.now() - cached.ts < VPN_CACHE_TTL) {
         return cached.data;
     }
-    
-    // Use ip-api.com (reliable and has proxy/hosting detection)
+
+    // PRIMARY: IPinfo offline DB (instant, accurate, no rate limit, does not
+    // mis-tag mobile carriers). `relay` (Apple Private Relay) is reported but is
+    // NOT a proxy for blocking purposes — the caller decides.
+    if (ipPrivacy && ipPrivacy.isReady()) {
+        const p = ipPrivacy.lookupPrivacy(cleanIP);
+        if (p) {
+            const result = {
+                proxy: p.proxy || p.vpn || p.tor, // VPN/proxy/tor are "anonymizing"
+                hosting: p.hosting,
+                mobile: false,
+                relay: p.relay,
+                isp: p.service || null,
+                org: p.service || null,
+                source: 'ipinfo'
+            };
+            vpnCache.set(cleanIP, { data: result, ts: Date.now() });
+            cleanupVpnCache();
+            return result;
+        }
+    }
+
+    // FALLBACK: ip-api.com (reliable and has proxy/hosting detection)
     try {
         const result = await checkVPNProxyFree(cleanIP);
         result.source = 'ip-api';

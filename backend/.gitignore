@@ -2,3 +2,6 @@ node_modules/
 .env
 *.log
 .DS_Store
+# IPinfo privacy DB (downloaded at runtime; never commit)
+data/*.mmdb
+*.mmdb.tmp

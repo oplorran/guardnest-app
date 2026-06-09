@@ -323,6 +323,10 @@ app.get('/go/:slug', async (req, res) => {
 
 // ==================== CLOAKING ====================
 
+// Load IPinfo privacy DB in the background (for VPN/datacenter cloaking filters).
+// No-op unless IPINFO_TOKEN or IPINFO_MMDB_PATH is configured.
+try { require('./src/services/ip-privacy').init(); } catch (e) { /* optional */ }
+
 // Meta Ads cloaking (existing)
 const cloakingMiddleware = createCloakingMiddleware();
 setCloakingMiddleware(cloakingMiddleware);

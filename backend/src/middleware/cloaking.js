@@ -629,7 +629,9 @@ function createCloakingMiddleware() {
         if (!blockReason && (filterVPN || filterDatacenter)) {
             try {
                 const vpnInfo = await checkVPNProxy(ip);
-                if (filterVPN && vpnInfo.proxy) {
+                // Never block Apple Private Relay (`relay`) — it is used by a huge
+                // share of real iPhone users, which are our main audience.
+                if (filterVPN && vpnInfo.proxy && !vpnInfo.relay) {
                     blockReason = 'vpn';
                 } else if (filterDatacenter && vpnInfo.hosting) {
                     blockReason = 'datacenter';
