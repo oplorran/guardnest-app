@@ -21,6 +21,10 @@ const maxmind = require('maxmind');
 const DEFAULT_PATH = path.resolve(__dirname, '../../data/ipinfo-privacy.mmdb');
 const MMDB_PATH = (process.env.IPINFO_MMDB_PATH || DEFAULT_PATH).trim();
 const TOKEN = (process.env.IPINFO_TOKEN || '').trim();
+// Only attempt the programmatic .mmdb download when explicitly enabled (the
+// consumer Core/Plus plans serve privacy via API, not this download URL — it
+// returns 401). Set IPINFO_DOWNLOAD_DB=true only on an entitled/Enterprise token.
+const DOWNLOAD_DB = (process.env.IPINFO_DOWNLOAD_DB || 'false').toLowerCase() === 'true';
 const REFRESH_MS = 24 * 60 * 60 * 1000; // daily
 const STALE_MS = 7 * 24 * 60 * 60 * 1000; // re-download if file older than 7d
 
@@ -104,8 +108,8 @@ async function ensureLoaded() {
     if (loading) return;
     loading = true;
     try {
-        // Download if we have a token and the file is missing/stale.
-        if (TOKEN && fileIsStale()) {
+        // Download only when explicitly enabled (entitled token).
+        if (DOWNLOAD_DB && TOKEN && fileIsStale()) {
             await downloadDb();
         }
         await openReader();
@@ -114,17 +118,18 @@ async function ensureLoaded() {
     }
 }
 
-// Kick off load in the background; refresh daily. Never blocks startup.
+// Kick off offline-DB load in the background; refresh daily. Never blocks
+// startup. No-op for API-only mode (no local file, no download enabled).
 function init() {
     if (initialized) return;
     initialized = true;
-    if (!TOKEN && !fs.existsSync(MMDB_PATH)) {
-        // Nothing configured — silently no-op.
-        return;
-    }
+    const hasFile = fs.existsSync(MMDB_PATH);
+    if (!hasFile && !DOWNLOAD_DB) return; // API-only (or nothing) — nothing to load
     ensureLoaded();
-    const t = setInterval(ensureLoaded, REFRESH_MS);
-    t.unref?.();
+    if (DOWNLOAD_DB) {
+        const t = setInterval(ensureLoaded, REFRESH_MS);
+        t.unref?.();
+    }
 }
 
 /**
@@ -150,15 +155,19 @@ function lookupPrivacy(ip) {
     }
 }
 
-// ── API mode (IPinfo Core/Plus/Max) ──
-function normalizePrivacy(privacy, service) {
+// ── API mode (IPinfo Core/Plus/Max via api.ipinfo.io/lookup) ──
+// Response schema: { anonymous:{is_vpn,is_proxy,is_tor,is_relay}, is_hosting,
+//                    is_mobile, ... }
+function normalizeApi(json) {
+    const a = (json && json.anonymous) || {};
     return {
-        vpn: asBool(privacy.vpn),
-        proxy: asBool(privacy.proxy),
-        tor: asBool(privacy.tor),
-        relay: asBool(privacy.relay),
-        hosting: asBool(privacy.hosting),
-        service: service || privacy.service || ''
+        vpn: asBool(a.is_vpn),
+        proxy: asBool(a.is_proxy),
+        tor: asBool(a.is_tor),
+        relay: asBool(a.is_relay),
+        hosting: asBool(json && json.is_hosting),
+        mobile: asBool(json && json.is_mobile),
+        service: ''
     };
 }
 
@@ -173,7 +182,7 @@ async function lookupViaApi(ip) {
     try {
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), 2500);
-        const r = await fetch(`https://ipinfo.io/${encodeURIComponent(ipc)}?token=${encodeURIComponent(TOKEN)}`, {
+        const r = await fetch(`https://api.ipinfo.io/lookup/${encodeURIComponent(ipc)}?token=${encodeURIComponent(TOKEN)}`, {
             signal: ctrl.signal,
             headers: { 'Accept': 'application/json' }
         });
@@ -183,10 +192,7 @@ async function lookupViaApi(ip) {
             return null;
         }
         const json = await r.json();
-        // `privacy` only present on plans with privacy detection.
-        const data = json && json.privacy
-            ? normalizePrivacy(json.privacy, json.privacy.service)
-            : null;
+        const data = json && json.anonymous ? normalizeApi(json) : null;
         apiCache.set(ipc, { data, exp: Date.now() + (data ? API_CACHE_TTL : API_NEG_TTL) });
         if (apiCache.size > 5000) {
             const now = Date.now();
