@@ -1,19 +1,17 @@
 /**
- * IP Privacy / VPN detection via IPinfo offline database (.mmdb).
+ * IP Privacy / VPN detection via IPinfo.
  *
- * Why offline: the cloaking decision runs on every funnel request and must be
- * sub-millisecond. A local mmdb lookup is instant and has no per-request cost or
- * rate limit (unlike ip-api free, whose `proxy` flag also wrongly tags mobile
- * carriers). IPinfo's Privacy Detection DB is accurate and does NOT flag legit
- * mobile/CGNAT as VPN.
+ * Two modes, auto-selected:
+ *   - OFFLINE (.mmdb): instant local lookup, no per-request cost/limit. Requires
+ *     IPINFO_MMDB_PATH (a file you provide) or the Enterprise download. PREFERRED
+ *     when available.
+ *   - API (IPINFO_TOKEN): the IPinfo Core/Plus/Max plans expose privacy detection
+ *     via API only (no DB download). We call https://ipinfo.io/{ip} with a local
+ *     cache. In cloaking the VPN check runs LAST (only over already-filtered
+ *     traffic) and results are cached, so API call volume stays low.
  *
- * The database file is obtained one of two ways:
- *   1) IPINFO_MMDB_PATH points to a file you provide (committed/volume-mounted).
- *   2) IPINFO_TOKEN is set → we download it to ./data/ipinfo-privacy.mmdb on
- *      startup (non-blocking) and refresh once a day.
- *
- * If neither is available, lookupPrivacy() returns null and the VPN/datacenter
- * cloaking filters simply have no data (they are OFF by default, so fail-safe).
+ * If neither is available, lookups return null and the VPN/datacenter cloaking
+ * filters simply have no data (they are OFF by default, so fail-safe).
  */
 const fs = require('fs');
 const path = require('path');
@@ -29,6 +27,11 @@ const STALE_MS = 7 * 24 * 60 * 60 * 1000; // re-download if file older than 7d
 let reader = null;       // maxmind Reader instance
 let loading = false;
 let initialized = false;
+
+// ── API-mode response cache ──
+const apiCache = new Map();
+const API_CACHE_TTL = 6 * 60 * 60 * 1000; // 6h (privacy flags are stable)
+const API_NEG_TTL = 30 * 60 * 1000;       // shorter TTL when the call failed
 
 function asBool(v) {
     return v === true || v === 'true' || v === 1 || v === '1';
@@ -146,8 +149,72 @@ function lookupPrivacy(ip) {
     }
 }
 
+// ── API mode (IPinfo Core/Plus/Max) ──
+function normalizePrivacy(privacy, service) {
+    return {
+        vpn: asBool(privacy.vpn),
+        proxy: asBool(privacy.proxy),
+        tor: asBool(privacy.tor),
+        relay: asBool(privacy.relay),
+        hosting: asBool(privacy.hosting),
+        service: service || privacy.service || ''
+    };
+}
+
+async function lookupViaApi(ip) {
+    if (!TOKEN || typeof fetch !== 'function') return null;
+    const ipc = cleanIP(ip);
+    if (!ipc) return null;
+
+    const cached = apiCache.get(ipc);
+    if (cached && Date.now() < cached.exp) return cached.data;
+
+    try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 2500);
+        const r = await fetch(`https://ipinfo.io/${encodeURIComponent(ipc)}?token=${encodeURIComponent(TOKEN)}`, {
+            signal: ctrl.signal,
+            headers: { 'Accept': 'application/json' }
+        });
+        clearTimeout(t);
+        if (!r.ok) {
+            apiCache.set(ipc, { data: null, exp: Date.now() + API_NEG_TTL });
+            return null;
+        }
+        const json = await r.json();
+        // `privacy` only present on plans with privacy detection.
+        const data = json && json.privacy
+            ? normalizePrivacy(json.privacy, json.privacy.service)
+            : null;
+        apiCache.set(ipc, { data, exp: Date.now() + (data ? API_CACHE_TTL : API_NEG_TTL) });
+        if (apiCache.size > 5000) {
+            const now = Date.now();
+            for (const [k, v] of apiCache) { if (now >= v.exp) apiCache.delete(k); }
+        }
+        return data;
+    } catch (e) {
+        apiCache.set(ipc, { data: null, exp: Date.now() + API_NEG_TTL });
+        return null;
+    }
+}
+
+/**
+ * Preferred entry point. Uses the offline DB when loaded, otherwise the API.
+ * @returns {Promise<{vpn,proxy,tor,relay,hosting,service}|null>}
+ */
+async function lookupPrivacyAsync(ip) {
+    const local = lookupPrivacy(ip);
+    if (local) return local;
+    return lookupViaApi(ip);
+}
+
 function isReady() {
     return Boolean(reader);
 }
 
-module.exports = { init, lookupPrivacy, isReady };
+// True when ANY source (offline DB or API token) is available.
+function isConfigured() {
+    return Boolean(reader) || Boolean(TOKEN);
+}
+
+module.exports = { init, lookupPrivacy, lookupPrivacyAsync, isReady, isConfigured };

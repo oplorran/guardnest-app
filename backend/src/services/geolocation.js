@@ -105,11 +105,11 @@ async function checkVPNProxy(ip) {
         return cached.data;
     }
 
-    // PRIMARY: IPinfo offline DB (instant, accurate, no rate limit, does not
-    // mis-tag mobile carriers). `relay` (Apple Private Relay) is reported but is
+    // PRIMARY: IPinfo (offline DB if loaded, else API). Accurate, does not
+    // mis-tag mobile carriers. `relay` (Apple Private Relay) is reported but is
     // NOT a proxy for blocking purposes — the caller decides.
-    if (ipPrivacy && ipPrivacy.isReady()) {
-        const p = ipPrivacy.lookupPrivacy(cleanIP);
+    if (ipPrivacy && ipPrivacy.isConfigured()) {
+        const p = await ipPrivacy.lookupPrivacyAsync(cleanIP);
         if (p) {
             const result = {
                 proxy: p.proxy || p.vpn || p.tor, // VPN/proxy/tor are "anonymizing"
