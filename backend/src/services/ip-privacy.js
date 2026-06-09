@@ -30,8 +30,9 @@ let initialized = false;
 
 // ── API-mode response cache ──
 const apiCache = new Map();
-const API_CACHE_TTL = 6 * 60 * 60 * 1000; // 6h (privacy flags are stable)
-const API_NEG_TTL = 30 * 60 * 1000;       // shorter TTL when the call failed
+const API_CACHE_TTL = 24 * 60 * 60 * 1000; // 24h — privacy flags are stable; keeps
+                                           // API usage to ~1 call per unique IP/day
+const API_NEG_TTL = 30 * 60 * 1000;        // shorter TTL when the call failed
 
 function asBool(v) {
     return v === true || v === 'true' || v === 1 || v === '1';
