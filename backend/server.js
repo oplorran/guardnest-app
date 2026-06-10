@@ -71,6 +71,12 @@ const allowedOrigins = new Set(ALLOWED_ORIGINS);
 if (process.env.FRONTEND_URL) {
     process.env.FRONTEND_URL.split(',').map(s => s.trim()).forEach(u => allowedOrigins.add(u));
 }
+// Extra front/ad domains for rotation (hostnames, comma-separated). Added as
+// both https/http origins so cross-domain XHR works even before selfOrigins
+// auto-detects the host. Same env reused by domainGuard below.
+(process.env.FRONT_DOMAINS || '')
+    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+    .forEach(d => { allowedOrigins.add(`https://${d}`); allowedOrigins.add(`http://${d}`); });
 if (process.env.RAILWAY_PUBLIC_DOMAIN) {
     allowedOrigins.add(`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`);
 }
@@ -248,6 +254,23 @@ app.use(cors({
     credentials: true
 }));
 
+// Allowlist of front domains that may call the paid public APIs. Built from
+// hardcoded defaults + RAILWAY_PUBLIC_DOMAIN + the comma-separated FRONT_DOMAINS
+// env, so new ad/front domains can be rotated in WITHOUT a code deploy — just
+// add the domain in Railway and append it to FRONT_DOMAINS. Hostnames only
+// (e.g. "go2.stalkerspy.com"), no scheme.
+const FRONT_DOMAINS = new Set([
+    'perfect.zappdetect.com',
+    'gbperfect.zappdetect.com',
+    'go.zappdetect.com',
+    'localhost',
+    '127.0.0.1',
+]);
+if (process.env.RAILWAY_PUBLIC_DOMAIN) FRONT_DOMAINS.add(process.env.RAILWAY_PUBLIC_DOMAIN.toLowerCase());
+(process.env.FRONT_DOMAINS || '')
+    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+    .forEach(d => FRONT_DOMAINS.add(d));
+
 // Domain validation middleware for public API routes
 // Blocks requests from unauthorized websites even if they bypass CORS (e.g. via proxy)
 function domainGuard(req, res, next) {
@@ -256,17 +279,11 @@ function domainGuard(req, res, next) {
     // Server-to-server calls (no origin/referer) are handled by other auth
     if (!origin && !referer) return next();
     const checkHost = (url) => {
-        try { return new URL(url).hostname; } catch(e) { return ''; }
+        try { return new URL(url).hostname.toLowerCase(); } catch(e) { return ''; }
     };
     const host = checkHost(origin) || checkHost(referer);
     if (!host) return next();
-    if (host === 'perfect.zappdetect.com' ||
-        host === 'gbperfect.zappdetect.com' ||
-        host === 'go.zappdetect.com' ||
-        host === 'localhost' || host === '127.0.0.1' ||
-        (process.env.RAILWAY_PUBLIC_DOMAIN && host === process.env.RAILWAY_PUBLIC_DOMAIN)) {
-        return next();
-    }
+    if (FRONT_DOMAINS.has(host)) return next();
     console.warn(`🚫 Domain guard blocked: origin=${origin} referer=${referer}`);
     return res.status(403).json({ error: 'Forbidden' });
 }
