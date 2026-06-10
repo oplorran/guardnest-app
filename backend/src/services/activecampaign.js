@@ -113,11 +113,25 @@ async function apiRequest(method, endpoint, body = null) {
 
     try {
         const response = await fetch(url, options);
-        const data = await response.json();
+
+        // Read the body as text first. AC returns an empty (or non-JSON) body on
+        // success for DELETE and some 2xx responses — calling response.json()
+        // blindly throws "Unexpected token ... in JSON" and made us think the
+        // delete failed, triggering useless retries and never freeing the slot.
+        const raw = await response.text();
+        let data = null;
+        if (raw) {
+            try { data = JSON.parse(raw); } catch (_) { data = raw; }
+        }
 
         if (!response.ok) {
-            console.error(`❌ AC API Error [${method} ${endpoint}]:`, data);
+            console.error(`❌ AC API Error [${method} ${endpoint}] (HTTP ${response.status}):`, data || '(empty body)');
             return null;
+        }
+
+        // Empty / non-JSON body on a 2xx (typical for DELETE) = success.
+        if (data === null || typeof data === 'string') {
+            return { ok: true, status: response.status };
         }
 
         return data;
