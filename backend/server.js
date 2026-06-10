@@ -112,6 +112,7 @@ app.use((req, res, next) => {
 // requires a real APPROVED purchase. So a manager cannot flip the price by
 // pairing their own ppayId with a victim's email, nor by guessing an email.
 const PAID_UTM_RE = "fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid";
+const upsellStats = require('./src/services/upsell-stats');
 app.get('/api/upsell-mode', async (req, res) => {
     res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
     res.set('Vary', 'Origin');
@@ -145,7 +146,10 @@ app.get('/api/upsell-mode', async (req, res) => {
             );
             tx = r.rows[0] || null;
         }
-        if (!tx) return res.json({ mode: 'review' });
+        if (!tx) {
+            upsellStats.record({ mode: 'review', reason: 'no_sale', email: urlEmail, ppayId });
+            return res.json({ mode: 'review' });
+        }
 
         const email = (tx.email || '').toString().trim().toLowerCase();
 
@@ -162,12 +166,13 @@ app.get('/api/upsell-mode', async (req, res) => {
         // trivially forged by appending them to the funnel URL before buying.
         // Requires EVERY ad to carry UPSELL_AD_TOKEN inside a utm value, else real
         // buyers see the price. OFF => legacy (fbc/gclid/paid utm/token qualify).
-        const tokenOnly = (process.env.UPSELL_TOKEN_ONLY || 'false').toLowerCase() === 'true' && !!adToken;
+        const tokenOnly = upsellStats.isTokenOnly() && !!adToken;
         const TOKEN_BLOB = `(coalesce(utm_source,'') || ' ' || coalesce(utm_medium,'')
                              || ' ' || coalesce(utm_campaign,'') || ' ' || coalesce(utm_content,'')
                              || ' ' || coalesce(utm_term,''))`;
 
         let isPaid = false;
+        let reason = tokenOnly ? 'no_token' : 'no_signal';
 
         if (tokenOnly) {
             if (email) {
@@ -184,8 +189,10 @@ app.get('/api/upsell-mode', async (req, res) => {
                 );
                 isPaid = r.rows.length > 0;
             }
+            if (isPaid) reason = 'token';
         } else {
             isPaid = !!(tx.fbc || tx.gclid);
+            if (isPaid) reason = 'fbc_tx';
 
             if (!isPaid && email) {
                 const params = [email];
@@ -202,7 +209,7 @@ app.get('/api/upsell-mode', async (req, res) => {
                       LIMIT 1`,
                     params
                 );
-                isPaid = r.rows.length > 0;
+                if (r.rows.length > 0) { isPaid = true; reason = 'lead_paid'; }
             }
 
             if (!isPaid && tx.visitor_id) {
@@ -214,11 +221,13 @@ app.get('/api/upsell-mode', async (req, res) => {
                       LIMIT 1`,
                     [tx.visitor_id]
                 );
-                isPaid = r.rows.length > 0;
+                if (r.rows.length > 0) { isPaid = true; reason = 'lead_paid'; }
             }
         }
 
-        res.json({ mode: isPaid ? 'customer' : 'review' });
+        const mode = isPaid ? 'customer' : 'review';
+        upsellStats.record({ mode, reason, email: email || urlEmail, ppayId });
+        res.json({ mode });
     } catch (e) {
         res.json({ mode: 'review' }); // fail-safe: never hide the price on error
     }
@@ -465,6 +474,7 @@ app.use('/', adminBlastV3Routes);
 app.use('/', adminTrackingRoutes);
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
+app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));
 app.use('/api/t', funnelAnalyticsRoutes);  // Public tracking endpoints
 app.use('/api/admin/funnel-analytics', funnelAnalyticsRoutes);  // Admin analytics
 app.use('/', fixPlaceholdersRoutes);

@@ -128,6 +128,10 @@
                         <span class="nav-item-icon">🎯</span>
                         Cloaking (Google)
                     </div>
+                    <div class="nav-item" onclick="switchTab('upsell')">
+                        <span class="nav-item-icon">💰</span>
+                        Upsell Cloaking
+                    </div>
                     <div class="nav-item" onclick="switchTab('insta-stalker')">
                         <span class="nav-item-icon">📸</span>
                         Insta Stalker
@@ -3763,6 +3767,13 @@
                     </div>
                 </div>
 
+                <!-- Tab: Upsell Cloaking -->
+                <div class="tab-content" id="tab-upsell">
+                    <div id="upsellContainer">
+                        <div class="loading"><div class="spinner"></div>Carregando painel de upsell cloaking...</div>
+                    </div>
+                </div>
+
                 <!-- Tab: Insta Stalker -->
                 <div class="tab-content" id="tab-insta-stalker">
                     <div class="stats-header">
@@ -4810,6 +4821,7 @@ Posso ajudar com alguma dúvida?</textarea>
             'users': { title: 'Usuários', subtitle: 'Gerencie membros da equipe' },
             'emailautomations': { title: 'Email Automations', subtitle: 'Gerencie automações de email do ActiveCampaign' },
             'cloaking': { title: 'Cloaking (Meta)', subtitle: 'Monitore quantos visitantes vêem a offer page vs a safe page' },
+            'upsell': { title: 'Upsell Cloaking', subtitle: 'Quem vê o upsell sem preço (comprador) vs com preço (review)' },
             'cloaking-google': { title: 'Cloaking (Google)', subtitle: 'Sistema avançado de cloaking para campanhas Google Ads' },
             'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' }
         };
@@ -5388,6 +5400,11 @@ Estou aqui para esclarecer tudo! 😊`
                 if (window.__cloakingInterval) clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = setInterval(loadCloakingStats, 30000);
             }
+            else if (tabName === 'upsell') {
+                loadUpsellStats();
+                if (window.__upsellInterval) clearInterval(window.__upsellInterval);
+                window.__upsellInterval = setInterval(loadUpsellStats, 20000);
+            }
             else if (tabName === 'cloaking-google') {
                 loadGoogleCloakingStats();
                 if (window.__googleCloakingInterval) clearInterval(window.__googleCloakingInterval);
@@ -5464,6 +5481,128 @@ Estou aqui para esclarecer tudo! 😊`
         function _cloakFmt(n) {
             const v = Number(n) || 0;
             return v.toLocaleString('pt-BR');
+        }
+
+        // ==================== UPSELL CLOAKING ====================
+        const _UP_REASON = { token:'Token (anúncio)', fbc_tx:'fbc/gclid na venda', lead_paid:'fbc/utm pago no lead', no_sale:'Sem venda', no_token:'Sem token', no_signal:'Sem sinal pago' };
+
+        async function loadUpsellStats() {
+            const container = document.getElementById('upsellContainer');
+            if (!container) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/upsell`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (r.status === 401 || r.status === 403) {
+                    container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores.</p></div>';
+                    return;
+                }
+                const d = await r.json();
+                renderUpsellStats(d);
+            } catch (e) {
+                console.error('loadUpsellStats error:', e);
+                container.innerHTML = `<div class="config-box" style="border-color:var(--danger);"><h3>❌ Erro</h3><p>${_cloakEscape(e.message)}</p></div>`;
+            }
+        }
+
+        function renderUpsellStats(d) {
+            const container = document.getElementById('upsellContainer');
+            if (!container) return;
+            const on = !!d.tokenOnly;
+            const total = d.total || 0, customer = d.customer || 0, review = d.review || 0;
+            const pctC = total ? (customer / total * 100).toFixed(1) : '0.0';
+            const pctR = total ? (review / total * 100).toFixed(1) : '0.0';
+            const br = d.byReason || {};
+            const recentRows = (d.recent || []).map(x => `<tr>
+                <td>${_cloakEscape((x.t || '').replace('T', ' ').slice(0, 19))}</td>
+                <td><span style="font-weight:600;color:${x.mode === 'customer' ? '#22c55e' : '#f59e0b'}">${x.mode === 'customer' ? 'SEM preço' : 'COM preço'}</span></td>
+                <td>${_cloakEscape(_UP_REASON[x.reason] || x.reason || '-')}</td>
+                <td>${_cloakEscape(x.email || '-')}</td>
+                <td>${_cloakEscape(x.ppayId || '-')}</td>
+            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#888">Sem decisões desde o último restart</td></tr>';
+
+            container.innerHTML = `
+            <div class="config-box" style="margin-bottom:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+                    <div>
+                        <h3 style="margin:0">💰 Modo do Upsell Cloaking</h3>
+                        <p style="margin:4px 0 0;color:#888">Token-only: <b style="color:${on ? '#22c55e' : '#f59e0b'}">${on ? 'LIGADO' : 'DESLIGADO (legacy)'}</b> · fonte: ${_cloakEscape(d.tokenOnlySource || 'env')} · token configurado: ${d.adTokenConfigured ? 'sim' : 'NÃO'}</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <button class="btn-secondary" onclick="setUpsellTokenOnly(true)">Ligar token-only</button>
+                        <button class="btn-secondary" onclick="setUpsellTokenOnly(false)">Desligar (legacy)</button>
+                        <button class="btn-secondary" onclick="loadUpsellStats()">🔄</button>
+                    </div>
+                </div>
+                ${on ? '' : '<p style="margin:10px 0 0;color:#f59e0b">⚠️ Legacy: fbc/gclid/utm pago também escondem o preço (gerente pode forjar parâmetros).</p>'}
+                ${on && !d.adTokenConfigured ? '<p style="margin:10px 0 0;color:#ef4444">⚠️ Token-only ligado mas UPSELL_AD_TOKEN vazio — ninguém vê sem preço!</p>' : ''}
+            </div>
+
+            <div class="stats-grid" style="margin-bottom:16px">
+                <div class="stat-card"><div class="stat-label">Decisões (desde restart)</div><div class="stat-value">${_cloakFmt(total)}</div></div>
+                <div class="stat-card"><div class="stat-label">Upsell SEM preço</div><div class="stat-value" style="color:#22c55e">${_cloakFmt(customer)} <small>(${pctC}%)</small></div></div>
+                <div class="stat-card"><div class="stat-label">Upsell COM preço</div><div class="stat-value" style="color:#f59e0b">${_cloakFmt(review)} <small>(${pctR}%)</small></div></div>
+            </div>
+
+            <div class="config-box" style="margin-bottom:16px">
+                <h3 style="margin-top:0">Motivos das decisões</h3>
+                <div style="display:flex;gap:18px;flex-wrap:wrap;color:#ccc">
+                    <span>🟢 Token: <b>${_cloakFmt(br.token)}</b></span>
+                    <span>🟢 fbc/gclid venda: <b>${_cloakFmt(br.fbc_tx)}</b></span>
+                    <span>🟢 fbc/utm lead: <b>${_cloakFmt(br.lead_paid)}</b></span>
+                    <span>🟠 Sem venda: <b>${_cloakFmt(br.no_sale)}</b></span>
+                    <span>🟠 Sem token: <b>${_cloakFmt(br.no_token)}</b></span>
+                    <span>🟠 Sem sinal: <b>${_cloakFmt(br.no_signal)}</b></span>
+                </div>
+            </div>
+
+            <div class="config-box" style="margin-bottom:16px">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                    <h3 style="margin:0">Cobertura do token (vendas reais)</h3>
+                    <div>
+                        <select id="upCovDays" class="btn-secondary"><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select>
+                        <button class="btn-secondary" onclick="loadUpsellCoverage()">Calcular</button>
+                    </div>
+                </div>
+                <div id="upsellCoverage" style="margin-top:12px;color:#888">Clique em "Calcular" para medir a cobertura do token nas compras aprovadas.</div>
+            </div>
+
+            <div class="config-box">
+                <h3 style="margin-top:0">Últimas decisões</h3>
+                <table class="data-table"><thead><tr><th>Quando (UTC)</th><th>Resultado</th><th>Motivo</th><th>Email</th><th>ppayId</th></tr></thead>
+                <tbody>${recentRows}</tbody></table>
+            </div>`;
+        }
+
+        async function setUpsellTokenOnly(v) {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/upsell/toggle`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ tokenOnly: v }) });
+                const d = await r.json();
+                if (d.success) { showToast('Upsell Cloaking', 'Token-only: ' + (d.tokenOnly ? 'LIGADO' : 'DESLIGADO'), 'success'); loadUpsellStats(); }
+                else showToast('Erro', d.error || 'Falha ao alterar', 'error');
+            } catch (e) { showToast('Erro', e.message, 'error'); }
+        }
+
+        async function loadUpsellCoverage() {
+            const box = document.getElementById('upsellCoverage');
+            const days = (document.getElementById('upCovDays') || {}).value || 7;
+            if (box) box.innerHTML = '<div class="spinner"></div> Calculando...';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/upsell/coverage?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (d.error) { if (box) box.innerHTML = '<span style="color:#ef4444">' + _cloakEscape(d.error) + '</span>'; return; }
+                const perDay = (d.perDay || []).map(x => `<tr><td>${_cloakEscape(x.date)}</td><td>${_cloakFmt(x.total)}</td><td>${_cloakFmt(x.token)}</td><td>${x.total ? (x.token / x.total * 100).toFixed(1) : '0.0'}%</td></tr>`).join('');
+                const miss = (d.topMissing || []).map(x => `<tr><td>${_cloakEscape(x.campaign)}</td><td>${_cloakFmt(x.count)}</td></tr>`).join('');
+                box.innerHTML = `
+                    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px">
+                        <span>Compras (${d.days}d): <b>${_cloakFmt(d.total)}</b></span>
+                        <span style="color:#22c55e">Com token: <b>${_cloakFmt(d.tokenCustomer)} (${d.tokenPct}%)</b></span>
+                        <span style="color:#f59e0b">Veriam preço se token-only: <b>${_cloakFmt(d.wouldSeePrice)}</b></span>
+                    </div>
+                    ${d.tokenPct < 95 ? '<p style="color:#f59e0b;margin:0 0 10px">⚠️ Cobertura abaixo de 95% — ainda há campanhas sem o token.</p>' : '<p style="color:#22c55e;margin:0 0 10px">✓ Cobertura alta — seguro manter o token-only ligado.</p>'}
+                    <div style="display:flex;gap:24px;flex-wrap:wrap">
+                        <div><h4 style="margin:0 0 6px">Cobertura por dia</h4><table class="data-table"><thead><tr><th>Dia</th><th>Total</th><th>c/ token</th><th>%</th></tr></thead><tbody>${perDay || '<tr><td colspan="4">-</td></tr>'}</tbody></table></div>
+                        <div><h4 style="margin:0 0 6px">Campanhas SEM token (top)</h4><table class="data-table"><thead><tr><th>Campanha</th><th>Compras</th></tr></thead><tbody>${miss || '<tr><td colspan="2">-</td></tr>'}</tbody></table></div>
+                    </div>`;
+            } catch (e) { if (box) box.innerHTML = '<span style="color:#ef4444">' + _cloakEscape(e.message) + '</span>'; }
         }
 
         async function loadCloakingStats() {
