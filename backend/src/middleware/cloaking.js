@@ -346,8 +346,11 @@ async function getCountryCached(ip) {
 // ── Funnel paths that should be cloaked ──
 const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en', '/es', '/pt', '/fr', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en'];
 
-// Paths that should NEVER be cloaked (API, admin, webhooks, tracking)
-const SKIP_PREFIXES = ['/api/', '/admin', '/t/', '/insta-stalker/shared/'];
+// Paths that should NEVER be cloaked (API, admin, webhooks, tracking).
+// '/white' holds our INTERNAL rotating white pages — they are the safe
+// destination, so they must stay reachable (never re-cloaked) even on ad
+// domains that otherwise cloak everything.
+const SKIP_PREFIXES = ['/api/', '/admin', '/t/', '/insta-stalker/shared/', '/white'];
 
 // Path SUFFIXES that should never be cloaked even when inside a funnel prefix.
 // Cloaking is meant ONLY for the FRONT funnel (landing/quiz/chat/cta, e.g.
