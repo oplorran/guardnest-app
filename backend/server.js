@@ -156,38 +156,66 @@ app.get('/api/upsell-mode', async (req, res) => {
         //        secret ad token embedded in any captured UTM field;
         //    (c) email_match: the lead tied to the transaction's visitor_id (covers
         //        buyers whose checkout email differs from their funnel email).
-        let isPaid = !!(tx.fbc || tx.gclid);
+        // Token-only gate (reversible via env). When UPSELL_TOKEN_ONLY=true the
+        // price is hidden ONLY if the unforgeable ad token is present in the lead's
+        // captured UTMs. A bare fbclid / paid utm_source is NOT enough — both are
+        // trivially forged by appending them to the funnel URL before buying.
+        // Requires EVERY ad to carry UPSELL_AD_TOKEN inside a utm value, else real
+        // buyers see the price. OFF => legacy (fbc/gclid/paid utm/token qualify).
+        const tokenOnly = (process.env.UPSELL_TOKEN_ONLY || 'false').toLowerCase() === 'true' && !!adToken;
+        const TOKEN_BLOB = `(coalesce(utm_source,'') || ' ' || coalesce(utm_medium,'')
+                             || ' ' || coalesce(utm_campaign,'') || ' ' || coalesce(utm_content,'')
+                             || ' ' || coalesce(utm_term,''))`;
 
-        if (!isPaid && email) {
-            const params = [email];
-            let tokenClause = "";
-            if (adToken) {
-                params.push('%' + adToken + '%');
-                tokenClause = ` OR (coalesce(utm_source,'') || ' ' || coalesce(utm_medium,'')
-                                    || ' ' || coalesce(utm_campaign,'') || ' ' || coalesce(utm_content,'')
-                                    || ' ' || coalesce(utm_term,'')) ILIKE $2`;
+        let isPaid = false;
+
+        if (tokenOnly) {
+            if (email) {
+                const r = await pool.query(
+                    `SELECT 1 FROM leads WHERE lower(email) = $1 AND ${TOKEN_BLOB} ILIKE $2 LIMIT 1`,
+                    [email, '%' + adToken + '%']
+                );
+                isPaid = r.rows.length > 0;
             }
-            const r = await pool.query(
-                `SELECT 1 FROM leads
-                  WHERE lower(email) = $1
-                    AND (fbc IS NOT NULL OR gclid IS NOT NULL
-                         OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}'${tokenClause})
-                  LIMIT 1`,
-                params
-            );
-            isPaid = r.rows.length > 0;
-        }
+            if (!isPaid && tx.visitor_id) {
+                const r = await pool.query(
+                    `SELECT 1 FROM leads WHERE visitor_id = $1 AND ${TOKEN_BLOB} ILIKE $2 LIMIT 1`,
+                    [tx.visitor_id, '%' + adToken + '%']
+                );
+                isPaid = r.rows.length > 0;
+            }
+        } else {
+            isPaid = !!(tx.fbc || tx.gclid);
 
-        if (!isPaid && tx.visitor_id) {
-            const r = await pool.query(
-                `SELECT 1 FROM leads
-                  WHERE visitor_id = $1
-                    AND (fbc IS NOT NULL OR gclid IS NOT NULL
-                         OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}')
-                  LIMIT 1`,
-                [tx.visitor_id]
-            );
-            isPaid = r.rows.length > 0;
+            if (!isPaid && email) {
+                const params = [email];
+                let tokenClause = "";
+                if (adToken) {
+                    params.push('%' + adToken + '%');
+                    tokenClause = ` OR ${TOKEN_BLOB} ILIKE $2`;
+                }
+                const r = await pool.query(
+                    `SELECT 1 FROM leads
+                      WHERE lower(email) = $1
+                        AND (fbc IS NOT NULL OR gclid IS NOT NULL
+                             OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}'${tokenClause})
+                      LIMIT 1`,
+                    params
+                );
+                isPaid = r.rows.length > 0;
+            }
+
+            if (!isPaid && tx.visitor_id) {
+                const r = await pool.query(
+                    `SELECT 1 FROM leads
+                      WHERE visitor_id = $1
+                        AND (fbc IS NOT NULL OR gclid IS NOT NULL
+                             OR lower(coalesce(utm_source,'')) ~ '${PAID_UTM_RE}')
+                      LIMIT 1`,
+                    [tx.visitor_id]
+                );
+                isPaid = r.rows.length > 0;
+            }
         }
 
         res.json({ mode: isPaid ? 'customer' : 'review' });
