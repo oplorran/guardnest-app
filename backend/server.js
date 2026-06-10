@@ -18,6 +18,7 @@ const pool = require('./src/database');
 const { ALLOWED_ORIGINS } = require('./src/config');
 const { adminLimiter } = require('./src/middleware');
 const { initDatabase } = require('./src/init-database');
+const appSettings = require('./src/services/app-settings');
 const { startAutoSync } = require('./src/services/monetizze');
 const { errorHandler, notFoundHandler } = require('./src/error-handler');
 const { validateEnv } = require('./src/validate-env');
@@ -247,6 +248,13 @@ app.use(cors({
         if (selfOrigins.has(origin)) return callback(null, true);
         // Explicitly allowed origins only
         if (allowedOrigins.has(origin)) return callback(null, true);
+        // Runtime front domains managed from the admin panel
+        try {
+            const host = new URL(origin).hostname.toLowerCase();
+            if (typeof app.locals.isAllowedFrontHost === 'function' && app.locals.isAllowedFrontHost(host)) {
+                return callback(null, true);
+            }
+        } catch {}
         console.warn(`🚫 CORS blocked: ${origin}`);
         callback(new Error('CORS not allowed'), false);
     },
@@ -271,6 +279,17 @@ if (process.env.RAILWAY_PUBLIC_DOMAIN) FRONT_DOMAINS.add(process.env.RAILWAY_PUB
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
     .forEach(d => FRONT_DOMAINS.add(d));
 
+// Returns true if `host` is an allowed front domain. Combines the static
+// defaults/env (FRONT_DOMAINS) with the runtime list managed from the admin
+// panel (app_settings.front_domains) so domains can be rotated in live.
+function isAllowedFrontHost(host) {
+    if (!host) return false;
+    if (FRONT_DOMAINS.has(host)) return true;
+    return appSettings.getList('front_domains').includes(host);
+}
+app.locals.isAllowedFrontHost = isAllowedFrontHost;
+app.locals.frontDomainDefaults = [...FRONT_DOMAINS];
+
 // Domain validation middleware for public API routes
 // Blocks requests from unauthorized websites even if they bypass CORS (e.g. via proxy)
 function domainGuard(req, res, next) {
@@ -283,7 +302,7 @@ function domainGuard(req, res, next) {
     };
     const host = checkHost(origin) || checkHost(referer);
     if (!host) return next();
-    if (FRONT_DOMAINS.has(host)) return next();
+    if (isAllowedFrontHost(host)) return next();
     console.warn(`🚫 Domain guard blocked: origin=${origin} referer=${referer}`);
     return res.status(403).json({ error: 'Forbidden' });
 }
@@ -520,6 +539,26 @@ app.listen(PORT, async () => {
     
     validateEnv();
     await initDatabase();
+
+    // Load runtime settings and apply any persisted white-page config so the
+    // admin-managed pool/strategy/mode survive restarts (env stays the seed).
+    try {
+        await appSettings.load();
+        const urls = appSettings.getList('cloaking_white_urls');
+        const strategy = appSettings.get('cloaking_white_strategy');
+        const mode = appSettings.get('cloaking_white_mode');
+        if ((urls.length || strategy || mode) && typeof cloakingMiddleware.setWhiteConfig === 'function') {
+            cloakingMiddleware.setWhiteConfig({
+                urls: urls.length ? urls : undefined,
+                strategy: strategy || undefined,
+                mode: mode || undefined,
+            });
+            console.log(`⚙️ Applied persisted white config (${urls.length} url(s))`);
+        }
+    } catch (e) {
+        console.error('⚠️ Failed to apply persisted settings:', e.message);
+    }
+
     startAutoSync();
 
     // Initialize tracking table

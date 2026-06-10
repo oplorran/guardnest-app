@@ -411,7 +411,7 @@ function createCloakingMiddleware() {
     // Selection strategy: 'random' (default) | 'rotate' (round-robin) |
     // 'domain' (deterministic per front domain, so each ad domain keeps its own
     // consistent white page — easier to reason about per-domain reviews).
-    const whiteStrategy = (process.env.CLOAKING_WHITE_STRATEGY || 'random').toLowerCase();
+    let whiteStrategy = (process.env.CLOAKING_WHITE_STRATEGY || 'random').toLowerCase();
     let whiteRotateIdx = 0;
     function pickWhiteURL(req) {
         if (whitePool.length <= 1) return whitePool[0] || whiteURL || '';
@@ -455,7 +455,7 @@ function createCloakingMiddleware() {
     // 'redirect' (default): 302 to whiteURL (current behaviour).
     // 'inline': fetch whiteURL and serve it at 200 on the SAME url (no redirect
     //   signature, stealthier). Falls back to 302 on any fetch error/timeout.
-    const whiteMode = (process.env.CLOAKING_WHITE_MODE || 'redirect').toLowerCase();
+    let whiteMode = (process.env.CLOAKING_WHITE_MODE || 'redirect').toLowerCase();
     const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
     const PASS_COOKIE = 'cloak_pass';
     const PASS_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -797,6 +797,30 @@ function createCloakingMiddleware() {
         }
         console.log(`🛡️ Cloaking filter "${filterName}" ${state ? 'ENABLED' : 'DISABLED'}`);
         return true;
+    };
+
+    // ── White-page pool / strategy / mode (runtime-editable from admin panel) ──
+    middleware.getWhiteConfig = () => ({
+        urls: [...whitePool],
+        strategy: whiteStrategy,
+        mode: whiteMode,
+    });
+    middleware.setWhiteConfig = ({ urls, strategy, mode } = {}) => {
+        if (Array.isArray(urls)) {
+            whitePool.length = 0;
+            urls.map(u => String(u).trim()).filter(Boolean).forEach(u => whitePool.push(u));
+        }
+        if (strategy) {
+            const s = String(strategy).toLowerCase();
+            if (['random', 'rotate', 'domain'].includes(s)) whiteStrategy = s;
+        }
+        if (mode) {
+            const m = String(mode).toLowerCase();
+            if (['redirect', 'inline'].includes(m)) whiteMode = m;
+        }
+        whiteRotateIdx = 0;
+        console.log(`🛡️ White config updated: ${whitePool.length} url(s), strategy=${whiteStrategy}, mode=${whiteMode}`);
+        return middleware.getWhiteConfig();
     };
 
     return middleware;

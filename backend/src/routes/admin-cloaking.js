@@ -6,6 +6,7 @@ const router = express.Router();
 const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
 const { checkVPNProxy } = require('../services/geolocation');
+const appSettings = require('../services/app-settings');
 
 let cloakingMiddleware = null;
 
@@ -225,6 +226,69 @@ router.get('/test-vpn', authenticateToken, requireAdmin, async (req, res) => {
         });
     } catch (err) {
         console.error('test-vpn error:', err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ── White-page pool / strategy / mode (runtime-editable, DB-persisted) ──
+function parseList(input) {
+    if (Array.isArray(input)) return input.map(s => String(s).trim()).filter(Boolean);
+    return String(input || '').split(/[\n,]/).map(s => s.trim()).filter(Boolean);
+}
+
+// GET /api/admin/cloaking/white-config
+router.get('/white-config', authenticateToken, requireAdmin, (req, res) => {
+    if (!cloakingMiddleware || !cloakingMiddleware.getWhiteConfig) {
+        return res.json({ error: 'Cloaking middleware not initialized' });
+    }
+    res.json(cloakingMiddleware.getWhiteConfig());
+});
+
+// POST /api/admin/cloaking/white-config  Body: { urls, strategy, mode }
+router.post('/white-config', authenticateToken, requireAdmin, async (req, res) => {
+    if (!cloakingMiddleware || !cloakingMiddleware.setWhiteConfig) {
+        return res.json({ error: 'Cloaking middleware not initialized' });
+    }
+    const { urls, strategy, mode } = req.body || {};
+    const validStrategies = ['random', 'rotate', 'domain'];
+    const validModes = ['redirect', 'inline'];
+    if (strategy && !validStrategies.includes(String(strategy).toLowerCase())) {
+        return res.status(400).json({ error: `strategy must be one of: ${validStrategies.join(', ')}` });
+    }
+    if (mode && !validModes.includes(String(mode).toLowerCase())) {
+        return res.status(400).json({ error: `mode must be one of: ${validModes.join(', ')}` });
+    }
+    const list = urls !== undefined ? parseList(urls) : undefined;
+    try {
+        const applied = cloakingMiddleware.setWhiteConfig({ urls: list, strategy, mode });
+        if (list !== undefined) await appSettings.set('cloaking_white_urls', list.join('\n'));
+        if (strategy) await appSettings.set('cloaking_white_strategy', String(strategy).toLowerCase());
+        if (mode) await appSettings.set('cloaking_white_mode', String(mode).toLowerCase());
+        console.log(`🛡️ White config saved by admin (${applied.urls.length} url(s), ${applied.strategy}, ${applied.mode})`);
+        res.json({ success: true, ...applied });
+    } catch (err) {
+        console.error('white-config error:', err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// GET /api/admin/cloaking/front-domains
+router.get('/front-domains', authenticateToken, requireAdmin, (req, res) => {
+    res.json({
+        defaults: req.app.locals.frontDomainDefaults || [],
+        runtime: appSettings.getList('front_domains'),
+    });
+});
+
+// POST /api/admin/cloaking/front-domains  Body: { domains }
+router.post('/front-domains', authenticateToken, requireAdmin, async (req, res) => {
+    const list = parseList((req.body || {}).domains).map(s => s.toLowerCase());
+    try {
+        await appSettings.set('front_domains', list.join(','));
+        console.log(`🌐 Front domains saved by admin (${list.length}): ${list.join(', ')}`);
+        res.json({ success: true, runtime: list, defaults: req.app.locals.frontDomainDefaults || [] });
+    } catch (err) {
+        console.error('front-domains error:', err.message);
         res.status(500).json({ error: err.message });
     }
 });

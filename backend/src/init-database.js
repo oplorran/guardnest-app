@@ -261,6 +261,16 @@ async function _initDatabaseCore() {
         `);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_cloaking_daily_date ON cloaking_daily_stats(date DESC);`);
 
+        // Generic key-value store for runtime-editable settings (white-page pool,
+        // strategy/mode, front domains, etc.) managed from the admin panel.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+        `);
+
         // Insta Stalker leads table
         await pool.query(`
             CREATE TABLE IF NOT EXISTS insta_stalker_leads (

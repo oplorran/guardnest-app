@@ -132,6 +132,10 @@
                         <span class="nav-item-icon">💰</span>
                         Upsell Cloaking
                     </div>
+                    <div class="nav-item" onclick="switchTab('domains')">
+                        <span class="nav-item-icon">🌐</span>
+                        Domínios & White
+                    </div>
                     <div class="nav-item" onclick="switchTab('insta-stalker')">
                         <span class="nav-item-icon">📸</span>
                         Insta Stalker
@@ -3774,6 +3778,13 @@
                     </div>
                 </div>
 
+                <!-- Tab: Domínios & White Pages -->
+                <div class="tab-content" id="tab-domains">
+                    <div id="domainsContainer">
+                        <div class="loading"><div class="spinner"></div>Carregando configuração de domínios e white pages...</div>
+                    </div>
+                </div>
+
                 <!-- Tab: Insta Stalker -->
                 <div class="tab-content" id="tab-insta-stalker">
                     <div class="stats-header">
@@ -4822,6 +4833,7 @@ Posso ajudar com alguma dúvida?</textarea>
             'emailautomations': { title: 'Email Automations', subtitle: 'Gerencie automações de email do ActiveCampaign' },
             'cloaking': { title: 'Cloaking (Meta)', subtitle: 'Monitore quantos visitantes vêem a offer page vs a safe page' },
             'upsell': { title: 'Upsell Cloaking', subtitle: 'Quem vê o upsell sem preço (comprador) vs com preço (review)' },
+            'domains': { title: 'Domínios & White Pages', subtitle: 'Gerencie o pool de white pages e os domínios de front (rotação) ao vivo' },
             'cloaking-google': { title: 'Cloaking (Google)', subtitle: 'Sistema avançado de cloaking para campanhas Google Ads' },
             'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' }
         };
@@ -5405,6 +5417,9 @@ Estou aqui para esclarecer tudo! 😊`
                 if (window.__upsellInterval) clearInterval(window.__upsellInterval);
                 window.__upsellInterval = setInterval(loadUpsellStats, 20000);
             }
+            else if (tabName === 'domains') {
+                loadDomainsConfig();
+            }
             else if (tabName === 'cloaking-google') {
                 loadGoogleCloakingStats();
                 if (window.__googleCloakingInterval) clearInterval(window.__googleCloakingInterval);
@@ -5603,6 +5618,98 @@ Estou aqui para esclarecer tudo! 😊`
                         <div><h4 style="margin:0 0 6px">Campanhas SEM token (top)</h4><table class="data-table"><thead><tr><th>Campanha</th><th>Compras</th></tr></thead><tbody>${miss || '<tr><td colspan="2">-</td></tr>'}</tbody></table></div>
                     </div>`;
             } catch (e) { if (box) box.innerHTML = '<span style="color:#ef4444">' + _cloakEscape(e.message) + '</span>'; }
+        }
+
+        // ==================== DOMÍNIOS & WHITE PAGES ====================
+        async function loadDomainsConfig() {
+            const container = document.getElementById('domainsContainer');
+            if (!container) return;
+            try {
+                const [wcR, fdR] = await Promise.all([
+                    fetch(`${API_URL}/api/admin/cloaking/white-config`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_URL}/api/admin/cloaking/front-domains`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                ]);
+                if (wcR.status === 401 || wcR.status === 403) {
+                    container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores.</p></div>';
+                    return;
+                }
+                const wc = await wcR.json();
+                const fd = await fdR.json();
+                renderDomainsConfig(wc, fd);
+            } catch (e) {
+                console.error('loadDomainsConfig error:', e);
+                container.innerHTML = `<div class="config-box" style="border-color:var(--danger);"><h3>❌ Erro</h3><p>${_cloakEscape(e.message)}</p></div>`;
+            }
+        }
+
+        function renderDomainsConfig(wc, fd) {
+            const container = document.getElementById('domainsContainer');
+            if (!container) return;
+            const urls = (wc && wc.urls) || [];
+            const strategy = (wc && wc.strategy) || 'random';
+            const mode = (wc && wc.mode) || 'redirect';
+            const defaults = (fd && fd.defaults) || [];
+            const runtime = (fd && fd.runtime) || [];
+            const opt = (v, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${v}</option>`;
+
+            container.innerHTML = `
+            <div class="config-box" style="margin-bottom:16px">
+                <h3 style="margin-top:0">🛡️ White Pages (pool de rotação)</h3>
+                <p style="color:#888;margin-top:0">Uma URL por linha. Pra onde mandamos bots/espiões. Salvar aplica <b>na hora</b> (sem redeploy) e fica salvo no banco.</p>
+                <textarea id="whiteUrls" rows="6" style="width:100%;font-family:monospace;font-size:13px;padding:10px;border-radius:8px;background:#1a1a1a;color:#eee;border:1px solid #333" placeholder="https://blog.zappdetect.com/&#10;https://kids.whatstalker.com/ingles/">${_cloakEscape(urls.join('\n'))}</textarea>
+                <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:12px">
+                    <label>Estratégia:
+                        <select id="whiteStrategy" class="btn-secondary">${opt('random', strategy)}${opt('rotate', strategy)}${opt('domain', strategy)}</select>
+                    </label>
+                    <label>Modo:
+                        <select id="whiteMode" class="btn-secondary">${opt('redirect', mode)}${opt('inline', mode)}</select>
+                    </label>
+                    <button class="btn-primary" onclick="saveWhiteConfig()">💾 Salvar white pages</button>
+                </div>
+                <p style="color:#666;font-size:12px;margin-bottom:0">random = sorteia · rotate = alterna em ordem · domain = cada domínio sempre na mesma white (bom p/ review) · inline = serve no mesmo URL, sem redirect (mais stealth)</p>
+            </div>
+
+            <div class="config-box">
+                <h3 style="margin-top:0">🌐 Domínios de Front (rotação de anúncio)</h3>
+                <p style="color:#888;margin-top:0">Hostnames liberados pras APIs pagas (foto WhatsApp, leads, tracking). Um por linha. Aponte o domínio no Railway, adicione aqui e já roda — <b>sem redeploy</b>.</p>
+                <textarea id="frontDomains" rows="5" style="width:100%;font-family:monospace;font-size:13px;padding:10px;border-radius:8px;background:#1a1a1a;color:#eee;border:1px solid #333" placeholder="go2.stalkerspy.com&#10;app.outrodominio.com">${_cloakEscape(runtime.join('\n'))}</textarea>
+                <div style="margin-top:12px">
+                    <button class="btn-primary" onclick="saveFrontDomains()">💾 Salvar domínios</button>
+                </div>
+                <p style="color:#666;font-size:12px;margin-bottom:4px">Sempre liberados (fixos no código): ${defaults.map(d => `<code>${_cloakEscape(d)}</code>`).join(' ') || '-'}</p>
+            </div>`;
+        }
+
+        async function saveWhiteConfig() {
+            const urls = (document.getElementById('whiteUrls') || {}).value || '';
+            const strategy = (document.getElementById('whiteStrategy') || {}).value || 'random';
+            const mode = (document.getElementById('whiteMode') || {}).value || 'redirect';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/white-config`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ urls, strategy, mode })
+                });
+                const d = await r.json();
+                if (d.error) { showToast('Erro', d.error, 'error'); return; }
+                showToast('White Pages', `Salvo: ${d.urls.length} URL(s), ${d.strategy}, ${d.mode}`, 'success');
+                loadDomainsConfig();
+            } catch (e) { showToast('Erro', e.message, 'error'); }
+        }
+
+        async function saveFrontDomains() {
+            const domains = (document.getElementById('frontDomains') || {}).value || '';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/cloaking/front-domains`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ domains })
+                });
+                const d = await r.json();
+                if (d.error) { showToast('Erro', d.error, 'error'); return; }
+                showToast('Domínios de Front', `Salvo: ${d.runtime.length} domínio(s)`, 'success');
+                loadDomainsConfig();
+            } catch (e) { showToast('Erro', e.message, 'error'); }
         }
 
         async function loadCloakingStats() {
