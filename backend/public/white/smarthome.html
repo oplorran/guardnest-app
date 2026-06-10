@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeHive — Smart home tips for everyday living</title>
+<meta name="description" content="Honest guides to smart-home gear, energy savings, and simple automations that actually make life easier.">
+<style>
+  :root{--c:#2563eb;--c2:#1d4ed8;--ink:#141c2e;--muted:#5a6679;--bg:#f3f6fc;--dark:#0f1830}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+  header{background:var(--dark)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 0}
+  .logo{font-size:22px;font-weight:800;color:#fff}
+  .logo span{color:#7aa2ff}
+  nav a{color:#cdd7ee;text-decoration:none;margin-left:20px;font-size:14px;font-weight:600}
+  nav a:hover{color:#fff}
+  .hero{background:var(--dark);color:#fff;padding:60px 0 70px;text-align:center}
+  .hero h1{font-size:42px;max-width:740px;margin:0 auto 14px}
+  .hero p{color:#b9c5e0;font-size:18px;max-width:580px;margin:0 auto 24px}
+  .btn{display:inline-block;background:var(--c);color:#fff;text-decoration:none;padding:14px 28px;border-radius:10px;font-weight:700}
+  .btn:hover{background:var(--c2)}
+  .pills{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:24px}
+  .pills span{background:rgba(255,255,255,.1);color:#dbe5fb;padding:7px 14px;border-radius:30px;font-size:13px;font-weight:600}
+  h2{text-align:center;font-size:30px;margin:52px 0 8px}
+  .sub{text-align:center;color:var(--muted);margin-bottom:30px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;padding-bottom:30px}
+  .card{background:#fff;border-radius:14px;padding:24px;border:1px solid #e6ecf8}
+  .card .ic{width:46px;height:46px;border-radius:12px;background:#e6efff;display:flex;align-items:center;justify-content:center;font-size:23px;margin-bottom:14px}
+  .card h3{font-size:18px;margin-bottom:8px}
+  .card p{color:var(--muted);font-size:14px}
+  .cta{background:#fff;border:1px solid #e6ecf8;border-radius:16px;padding:30px;text-align:center;margin:10px 0 54px}
+  .cta h3{font-size:22px;margin-bottom:8px}
+  .cta p{color:var(--muted);margin-bottom:16px}
+  footer{background:var(--dark);color:#aab8d8;padding:34px 0;font-size:13px;text-align:center}
+  footer a{color:#cdd7ee;text-decoration:none;margin:0 8px}
+  @media(max-width:600px){.hero h1{font-size:30px}.topbar nav{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <div class="logo">Home<span>Hive</span></div>
+  <nav><a href="smarthome.html">Reviews</a><a href="smarthome.html">Energy</a><a href="smarthome.html">Automations</a><a href="smarthome.html">Guides</a><a href="smarthome.html">Newsletter</a></nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <h1>A smarter home — minus the complexity</h1>
+  <p>Honest reviews, energy-saving tips, and simple automations that make daily life easier (without needing an engineering degree).</p>
+  <a class="btn" href="smarthome.html">Explore the guides</a>
+  <div class="pills"><span>Lighting</span><span>Thermostats</span><span>Security cams</span><span>Voice assistants</span><span>Energy</span></div>
+</div></section>
+
+<main class="wrap">
+  <h2>Popular guides</h2>
+  <p class="sub">Start with the upgrades that pay off fastest.</p>
+  <div class="grid">
+    <article class="card"><div class="ic">💡</div><h3>Smart lighting that's worth it</h3><p>Which bulbs and switches actually save money — and which are just hype.</p></article>
+    <article class="card"><div class="ic">🌡️</div><h3>Cut your heating bill</h3><p>Set up a smart thermostat schedule that trims costs without freezing the house.</p></article>
+    <article class="card"><div class="ic">🔌</div><h3>Find the energy vampires</h3><p>Use a smart plug to discover which devices quietly inflate your electricity bill.</p></article>
+    <article class="card"><div class="ic">🎬</div><h3>Your first 5 automations</h3><p>Simple routines — lights, locks, and reminders — that you'll use every single day.</p></article>
+    <article class="card"><div class="ic">📷</div><h3>Choosing a home camera</h3><p>What matters (and what doesn't) when picking an indoor or doorbell camera.</p></article>
+    <article class="card"><div class="ic">🔒</div><h3>Keep your devices secure</h3><p>The basic steps that keep smart gadgets from becoming a weak point at home.</p></article>
+  </div>
+
+  <div class="cta">
+    <h3>Get the weekly HomeHive digest</h3>
+    <p>One short email: a new guide, a deal worth knowing about, and a quick tip.</p>
+    <a class="btn" href="smarthome.html">Join the newsletter</a>
+  </div>
+</main>
+
+<footer><div class="wrap">
+  © <span id="y"></span> HomeHive · Independent smart-home guides and reviews.<br>
+  <div style="margin-top:8px"><a href="smarthome.html">About</a>·<a href="smarthome.html">Contact</a>·<a href="smarthome.html">Privacy</a>·<a href="smarthome.html">Terms</a></div>
+</div></footer>
+<script>document.getElementById('y').textContent=new Date().getFullYear();</script>
+</body>
+</html>
