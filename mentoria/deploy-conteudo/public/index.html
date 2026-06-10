@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Por que 30% das suas vendas no Facebook são invisíveis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-soft: #11141b;
+    --bg-card: #161a23;
+    --line: #232938;
+    --text: #e7eaf0;
+    --text-soft: #a4adbe;
+    --text-dim: #6b7488;
+    --accent: #7c5cff;
+    --accent-soft: #5236c4;
+    --accent-light: #b9aaff;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --yellow: #f1c40f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 16px; line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 56px 28px 80px; }
+
+  header.cover {
+    text-align: center;
+    padding: 56px 0 64px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 56px;
+  }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(124,92,255,0.18), rgba(124,92,255,0.06));
+    color: var(--accent-light);
+    border: 1px solid rgba(124,92,255,0.35);
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.2px;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 48px; line-height: 1.1; font-weight: 800;
+    margin: 0 0 18px; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #ffffff 0%, #b9aaff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    font-size: 19px; color: var(--text-soft);
+    max-width: 600px; margin: 0 auto;
+  }
+  h2 {
+    font-size: 30px; font-weight: 700;
+    margin: 64px 0 8px; letter-spacing: -0.01em;
+  }
+  h2 .num {
+    color: var(--accent-light);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500; margin-right: 12px; font-size: 22px;
+  }
+  h2 + .lede {
+    color: var(--text-soft); margin-top: 0;
+    margin-bottom: 24px; font-size: 17px;
+  }
+  h3 {
+    font-size: 20px; font-weight: 600;
+    margin: 28px 0 12px;
+  }
+  p { color: var(--text-soft); margin: 12px 0; }
+  ul, ol { color: var(--text-soft); padding-left: 22px; }
+  ul li, ol li { margin: 6px 0; }
+  strong { color: var(--text); font-weight: 600; }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-soft); border: 1px solid var(--line);
+    padding: 2px 7px; border-radius: 4px;
+    font-size: 13px; color: var(--accent-light);
+  }
+
+  .card {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 26px 28px; margin: 18px 0;
+  }
+  .card.accent { border-left: 3px solid var(--accent); }
+  .card h3 { margin-top: 0; }
+
+  /* Hook number */
+  .hook {
+    text-align: center;
+    padding: 40px 24px;
+    background: linear-gradient(135deg, rgba(124,92,255,0.10), rgba(124,92,255,0.02));
+    border: 1px solid rgba(124,92,255,0.25);
+    border-radius: 16px;
+    margin: 24px 0 36px;
+  }
+  .hook .big {
+    font-size: 96px; font-weight: 900;
+    background: linear-gradient(135deg, #b9aaff 0%, #7c5cff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.04em;
+  }
+  .hook .label {
+    color: var(--text); font-size: 18px;
+    font-weight: 500; margin-top: 12px;
+  }
+
+  /* Buracos */
+  .holes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px; margin: 22px 0;
+  }
+  .hole {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-left: 3px solid var(--red);
+    border-radius: 10px; padding: 18px 20px;
+  }
+  .hole h4 {
+    margin: 0 0 6px; font-size: 16px; font-weight: 600;
+  }
+  .hole p { margin: 0; font-size: 14px; color: var(--text-soft); }
+
+  /* Layers */
+  .layers {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px; margin: 28px 0;
+  }
+  .layer {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 22px 18px; text-align: center;
+  }
+  .layer .num {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    color: var(--accent-light); font-weight: 600; letter-spacing: 1.5px;
+  }
+  .layer h4 {
+    margin: 8px 0 6px; font-size: 16px; font-weight: 600;
+  }
+  .layer p {
+    margin: 0; font-size: 13.5px;
+    color: var(--text-soft); line-height: 1.5;
+  }
+
+  /* Comparativo */
+  table {
+    width: 100%; border-collapse: collapse; margin: 18px 0;
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; font-size: 14.5px;
+  }
+  th, td {
+    padding: 14px 18px; text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    background: var(--bg-soft); color: var(--text); font-weight: 600;
+    font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.6px;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td { color: var(--text-soft); }
+  td strong { color: var(--text); }
+  .tag-bad { color: var(--red); font-weight: 600; }
+  .tag-ok { color: var(--green); font-weight: 600; }
+
+  /* Métricas grandes */
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin: 28px 0;
+  }
+  .metric {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px 14px; text-align: center;
+  }
+  .metric .v {
+    font-size: 26px; font-weight: 700; color: var(--accent-light);
+    font-family: 'JetBrains Mono', monospace; line-height: 1;
+  }
+  .metric .l {
+    font-size: 11px; color: var(--text-dim);
+    margin-top: 8px; text-transform: uppercase; letter-spacing: 0.6px;
+  }
+
+  /* Cálculo prático */
+  .calc {
+    background: linear-gradient(135deg, rgba(46,204,113,0.10), rgba(46,204,113,0.02));
+    border: 1px solid rgba(46,204,113,0.30);
+    border-left: 3px solid var(--green);
+    border-radius: 14px; padding: 28px 30px; margin: 28px 0;
+  }
+  .calc h3 { color: var(--text); margin-top: 0; }
+  .calc .number {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--green); font-weight: 700;
+  }
+
+  /* CTA */
+  .cta {
+    background: linear-gradient(135deg, #5236c4 0%, #7c5cff 100%);
+    border-radius: 18px; padding: 40px 32px; text-align: center;
+    margin: 56px 0 24px;
+  }
+  .cta h2 {
+    margin: 0 0 12px; color: #fff; font-size: 28px;
+    background: none; -webkit-text-fill-color: #fff;
+  }
+  .cta p {
+    color: rgba(255,255,255,0.9); font-size: 16px;
+    margin: 0 0 24px; max-width: 540px; margin-left: auto; margin-right: auto;
+  }
+  .cta .btn {
+    display: inline-block;
+    background: #fff; color: #5236c4;
+    padding: 14px 32px; border-radius: 10px;
+    font-weight: 700; font-size: 16px;
+    text-decoration: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }
+  .cta .small {
+    color: rgba(255,255,255,0.75);
+    font-size: 13px; margin-top: 16px;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    margin-top: 64px; padding-top: 24px;
+    color: var(--text-dim); font-size: 13px; text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 32px 18px 56px; }
+    h1 { font-size: 34px; }
+    h2 { font-size: 24px; }
+    .layers, .holes { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .hook .big { font-size: 72px; }
+  }
+
+  @media print {
+    html, body { background: #fff; color: #111; }
+    .wrap { max-width: none; padding: 0 24px; }
+    h1 {
+      -webkit-text-fill-color: #111; background: none; color: #111;
+    }
+    .hook .big {
+      -webkit-text-fill-color: #5236c4; background: none; color: #5236c4;
+    }
+    h2, h3, p, td, li { color: #222 !important; }
+    .badge, .card, .hole, .layer, .calc, table, .metric {
+      background: #fff !important;
+      border: 1px solid #ccc !important;
+      color: #111 !important;
+      page-break-inside: avoid;
+    }
+    .cta { background: #5236c4 !important; color: #fff !important; page-break-inside: avoid; }
+    .cta .btn { background: #fff !important; color: #5236c4 !important; }
+    .cta h2 { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+    code { color: #5236c4 !important; }
+    h2 { page-break-before: auto; page-break-after: avoid; }
+    h3 { page-break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- COVER -->
+<header class="cover">
+  <span class="badge">Material Gratuito</span>
+  <h1>30% das suas vendas no Facebook são INVISÍVEIS para o algoritmo</h1>
+  <p class="subtitle">
+    E é exatamente por isso que seu CPA está subindo, sua escala não passa de
+    determinado nível, e você sente que "o anúncio que vendia parou de vender".
+    Esse é o guia rápido para entender o problema — e a arquitetura que resolve.
+  </p>
+</header>
+
+<!-- HOOK -->
+<section>
+  <div class="hook">
+    <div class="big">30%</div>
+    <div class="label">das suas vendas o Facebook nunca chega a ver</div>
+  </div>
+
+  <p style="text-align: center; max-width: 620px; margin: 0 auto;">
+    A maior parte dos anunciantes brasileiros opera com tracking incompleto.
+    O resultado é o algoritmo do Facebook tomando decisões com dados pela metade,
+    elevando seu CPA, parando de otimizar campanhas que vendem e marcando contas
+    como suspeitas. Esse documento explica por que isso acontece e como
+    operações profissionais resolvem.
+  </p>
+</section>
+
+<!-- PROBLEMA -->
+<section>
+  <h2><span class="num">01</span> Os 4 buracos invisíveis</h2>
+  <p class="lede">
+    Quando você instala um Pixel na sua landing page e acha que o tracking
+    está pronto, esses são os 4 buracos que silenciosamente destroem sua
+    atribuição:
+  </p>
+
+  <div class="holes">
+    <div class="hole">
+      <h4>iOS / Safari / AdBlocker</h4>
+      <p>Aproximadamente 30% dos visitantes nunca disparam o Pixel. Para o Facebook, eles simplesmente não existem.</p>
+    </div>
+    <div class="hole">
+      <h4>Cross-domain blackout</h4>
+      <p>Quando o lead vai para o domínio do checkout, os cookies <code>_fbc</code> e <code>_fbp</code> evaporam.</p>
+    </div>
+    <div class="hole">
+      <h4>Página de obrigado em outro domínio</h4>
+      <p>O evento de Purchase, o mais importante de todos, não dispara porque o Pixel não está instalado no domínio do gateway.</p>
+    </div>
+    <div class="hole">
+      <h4>Match Quality baixo</h4>
+      <p>Sem dados completos hasheados (e-mail, telefone, IP, UA, fbc, fbp, external_id), o algoritmo não liga o evento a uma conta real.</p>
+    </div>
+  </div>
+
+  <p>
+    O resultado prático é cruel: <strong>você vende, mas o algoritmo não vê</strong>.
+    Ele para de otimizar para os melhores compradores. CPA sobe. Escala não acontece.
+    Em mercados sensíveis, a conta vira alvo da equipe de Trust &amp; Safety da Meta.
+  </p>
+</section>
+
+<!-- ARQUITETURA -->
+<section>
+  <h2><span class="num">02</span> A arquitetura em 3 camadas</h2>
+  <p class="lede">
+    A solução não é "instalar mais um Pixel". É construir um sistema de tracking em
+    três camadas redundantes, onde cada uma cobre o ponto cego da outra.
+  </p>
+
+  <div class="layers">
+    <div class="layer">
+      <div class="num">CAMADA 01</div>
+      <h4>Frontend</h4>
+      <p>Pixel + Visitor ID persistente que sobrevive entre páginas, sessões e domínios</p>
+    </div>
+    <div class="layer">
+      <div class="num">CAMADA 02</div>
+      <h4>Server-Side</h4>
+      <p>Conversions API direta do backend, com 10+ campos de identificação hasheados</p>
+    </div>
+    <div class="layer">
+      <div class="num">CAMADA 03</div>
+      <h4>Webhook</h4>
+      <p>Postback do gateway de pagamento aciona o Purchase com a verdade absoluta</p>
+    </div>
+  </div>
+
+  <p>
+    Quando bem implementadas, essas três camadas garantem que <strong>100%</strong> das
+    suas vendas chegam ao Facebook — incluindo aquelas de iOS, Safari e usuários com
+    AdBlocker que o Pixel sozinho jamais alcançaria.
+  </p>
+
+  <p>
+    Existem 7 técnicas específicas que fazem essa arquitetura funcionar de verdade.
+    Cada uma resolve um buraco silencioso do tracking padrão. Esse material gratuito
+    apresenta o conceito; o conteúdo completo é entregue na mentoria.
+  </p>
+</section>
+
+<!-- RESULTADO -->
+<section>
+  <h2><span class="num">03</span> O que muda quando funciona</h2>
+  <p class="lede">
+    Quando o tracking está correto, esses são os números que aparecem no
+    Events Manager e na sua conta bancária:
+  </p>
+
+  <div class="metrics">
+    <div class="metric"><div class="v">9-10</div><div class="l">Match Quality</div></div>
+    <div class="metric"><div class="v">95%+</div><div class="l">fbc/fbp capturados</div></div>
+    <div class="metric"><div class="v">100%</div><div class="l">Cobertura</div></div>
+    <div class="metric"><div class="v">−40%</div><div class="l">CPA médio</div></div>
+  </div>
+
+  <div class="card">
+    <h3>Vantagens diretas para a operação</h3>
+    <ul>
+      <li><strong>CPA cai entre 30% e 60%.</strong> Mesma campanha, mesmo orçamento, o dobro de vendas.</li>
+      <li><strong>Algoritmo otimiza com a verdade.</strong> Lookalike fica preciso. Audiências de retargeting ficam maiores.</li>
+      <li><strong>ROAS sobe 2x a 4x em escala.</strong> Operações que escalavam até R$ 5 mil/dia conseguem passar de R$ 30 mil/dia mantendo o ROAS.</li>
+      <li><strong>Atribuição correta = decisão correta.</strong> Você para de pausar anúncios que vendiam (mas o Facebook não viu) e parar de manter anúncios que pareciam vender (mas eram orgânico).</li>
+      <li><strong>Retargeting eficiente.</strong> Você exclui automaticamente quem comprou — chega de queimar dinheiro mostrando anúncio para cliente já fechado.</li>
+      <li><strong>Resistência ao ban.</strong> Pixel banido? Domínio bloqueado? A operação continua rodando em segundos, não em semanas.</li>
+      <li><strong>Painel próprio, dados próprios.</strong> Você não depende do Facebook (que muda atribuição todo mês) nem de plataformas terceiras.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- CALC -->
+<section>
+  <h2><span class="num">04</span> Quanto isso vale por mês?</h2>
+  <p class="lede">
+    Vamos pegar uma operação típica e calcular o impacto financeiro real.
+  </p>
+
+  <div class="calc">
+    <h3>Cenário: operação de R$ 30.000/mês em Facebook Ads</h3>
+    <p><strong>Antes da arquitetura completa:</strong></p>
+    <ul>
+      <li>CPA: <span class="number">R$ 80</span></li>
+      <li>Vendas no mês: <span class="number">375</span></li>
+      <li>Ticket médio: <span class="number">R$ 297</span></li>
+      <li>Faturamento mensal: <span class="number">R$ 111.375</span></li>
+    </ul>
+
+    <p style="margin-top: 18px;"><strong>Depois (CPA cai 40% — resultado conservador):</strong></p>
+    <ul>
+      <li>Novo CPA: <span class="number">R$ 48</span></li>
+      <li>Novas vendas no mês: <span class="number">625</span></li>
+      <li>Novo faturamento: <span class="number">R$ 185.625</span></li>
+    </ul>
+
+    <p style="margin-top: 18px; font-size: 18px;">
+      <strong>Receita adicional: <span class="number">+ R$ 74.250 por mês</span></strong>
+      <br />
+      <span style="font-size: 15px; color: var(--text-soft);">
+        ou <strong>+ R$ 891.000 por ano</strong>, com o mesmo investimento em tráfego.
+      </span>
+    </p>
+  </div>
+
+  <p style="text-align: center; max-width: 600px; margin: 24px auto 0;">
+    Sem aumentar criativo, sem mudar oferta, sem contratar ninguém.
+    Apenas o tracking funcionando do jeito certo.
+  </p>
+</section>
+
+<!-- COMPARATIVO -->
+<section>
+  <h2><span class="num">05</span> Como o mercado entrega isso</h2>
+  <p class="lede">
+    Esse tipo de implementação tem um preço claro no mercado brasileiro hoje.
+    Veja quanto custa cada caminho:
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Caminho</th>
+        <th>Custo</th>
+        <th>Resultado</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Plug-in pronto</strong> (GTM básico, soluções no-code)</td>
+        <td>R$ 200-500/mês</td>
+        <td class="tag-bad">Match Quality 4-6</td>
+      </tr>
+      <tr>
+        <td><strong>Programador freelancer</strong> contratado por funil</td>
+        <td>R$ 4.000-8.000 por funil</td>
+        <td>Match Quality 7-9</td>
+      </tr>
+      <tr>
+        <td><strong>Agência especializada</strong> em tracking</td>
+        <td>R$ 8.000-25.000 inicial + mensal</td>
+        <td class="tag-ok">Match Quality 9-10</td>
+      </tr>
+      <tr>
+        <td><strong>Aprender e implementar</strong> você mesmo</td>
+        <td>Tempo + curso/mentoria</td>
+        <td class="tag-ok">Match Quality 9-10 + autonomia</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    O caminho da agência ou do freelancer é o mais comum entre quem quer
+    resultado rápido. <strong>O caminho de aprender é o que paga eternamente</strong> —
+    porque cada novo funil que você lança não exige um cheque novo.
+  </p>
+</section>
+
+<!-- CTA -->
+<section>
+  <div class="cta">
+    <h2>Quer saber EXATAMENTE como implementar isso?</h2>
+    <p>
+      Esse material apresenta o conceito. Na mentoria, eu mostro o código,
+      a configuração de cada camada, os truques que economizam quota da API,
+      como deployar em produção e como evitar ban. É a mesma arquitetura que
+      uso na minha operação rodando em escala.
+    </p>
+    <a href="#" class="btn">Quero saber mais sobre a mentoria</a>
+    <div class="small">
+      Vagas limitadas · Início em breve
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  Material gratuito · Distribuição autorizada nos canais oficiais ·
+  Conteúdo conceitual · Implementação detalhada apenas na mentoria.
+</footer>
+
+</div>
+</body>
+</html>

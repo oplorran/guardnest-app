@@ -16,6 +16,11 @@ const pool = require('../database');
 const geoResultCache = new Map();
 const GEO_RESULT_TTL = 5 * 60 * 1000; // 5 min
 
+// Offline GeoIP (geoip-lite) as the primary country source. Set to 'false' to
+// fall back to the previous ip-api.com-only behavior (exactly how it worked
+// before). Kept as an env lever so we can revert instantly if it ever over-blocks.
+const GEOIP_LOCAL_ENABLED = (process.env.CLOAKING_GEOIP_LOCAL || 'true').toLowerCase() === 'true';
+
 // ── Stats tracking (in-memory, current session) ──
 const stats = {
     blocked: 0,
@@ -311,10 +316,12 @@ async function getCountryCached(ip) {
     // PRIMARY: offline GeoIP (instant, no rate limit). If it resolves a country
     // we trust it and skip the network call entirely — this is what stops BR
     // slipping through when ip-api.com is rate-limited/timing out.
-    const localCode = getCountryLocal(ip);
-    if (localCode) {
-        geoResultCache.set(ip, { code: localCode, ts: Date.now() });
-        return localCode;
+    if (GEOIP_LOCAL_ENABLED) {
+        const localCode = getCountryLocal(ip);
+        if (localCode) {
+            geoResultCache.set(ip, { code: localCode, ts: Date.now() });
+            return localCode;
+        }
     }
 
     try {

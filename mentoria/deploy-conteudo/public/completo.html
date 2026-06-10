@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arquitetura de Tracking de Vendas — Pixel + CAPI + Webhook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0d12;
+    --bg-soft: #11141b;
+    --bg-card: #161a23;
+    --line: #232938;
+    --text: #e7eaf0;
+    --text-soft: #a4adbe;
+    --text-dim: #6b7488;
+    --accent: #7c5cff;
+    --accent-soft: #5236c4;
+    --accent-light: #b9aaff;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --yellow: #f1c40f;
+    --blue: #54a0ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 64px 32px 96px;
+  }
+  header.cover {
+    text-align: center;
+    padding: 64px 0 80px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 64px;
+  }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(124,92,255,0.18), rgba(124,92,255,0.06));
+    color: var(--accent-light);
+    border: 1px solid rgba(124,92,255,0.35);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 44px;
+    line-height: 1.15;
+    font-weight: 800;
+    margin: 0 0 18px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #ffffff 0%, #b9aaff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    font-size: 18px;
+    color: var(--text-soft);
+    max-width: 620px;
+    margin: 0 auto;
+    font-weight: 400;
+  }
+  h2 {
+    font-size: 30px;
+    font-weight: 700;
+    margin: 80px 0 8px;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  h2 .num {
+    color: var(--accent-light);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    margin-right: 12px;
+    font-size: 22px;
+    vertical-align: 1px;
+  }
+  h2 + .lede {
+    color: var(--text-soft);
+    margin-top: 0;
+    margin-bottom: 28px;
+    font-size: 17px;
+  }
+  h3 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 32px 0 12px;
+    color: var(--text);
+  }
+  p { color: var(--text-soft); margin: 12px 0; }
+  ul, ol { color: var(--text-soft); padding-left: 22px; }
+  ul li, ol li { margin: 6px 0; }
+  strong { color: var(--text); font-weight: 600; }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--accent-light);
+  }
+  pre {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text);
+    margin: 16px 0;
+  }
+  pre code { background: none; border: none; padding: 0; color: inherit; }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 30px;
+    margin: 18px 0;
+  }
+  .card.accent {
+    border-left: 3px solid var(--accent);
+  }
+  .card h3 { margin-top: 0; }
+
+  /* Diferenciais grid */
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 24px;
+  }
+  .diff-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 28px;
+    position: relative;
+  }
+  .diff-card .diff-num {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent-light);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .diff-card h3 {
+    margin: 8px 0 12px;
+    font-size: 22px;
+  }
+
+  /* Tabela */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 14.5px;
+  }
+  th, td {
+    padding: 14px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    background: var(--bg-soft);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td { color: var(--text-soft); }
+  td strong { color: var(--text); }
+  .tag-bad { color: var(--red); font-weight: 600; }
+  .tag-ok { color: var(--green); font-weight: 600; }
+
+  /* Diagrama 3-camadas */
+  .layers {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin: 30px 0;
+  }
+  .layer {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 18px;
+    text-align: center;
+  }
+  .layer .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent-light);
+    font-weight: 600;
+    letter-spacing: 1.5px;
+  }
+  .layer h4 {
+    margin: 8px 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .layer p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-soft);
+    line-height: 1.5;
+  }
+
+  /* Flow diagram */
+  .flow {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+    margin: 24px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.85;
+    color: var(--text);
+    overflow-x: auto;
+  }
+  .flow .arrow { color: var(--accent); }
+  .flow .step  { color: var(--text); }
+  .flow .note  { color: var(--text-dim); font-size: 12px; }
+
+  /* Pull quote / pitch */
+  .pitch {
+    background: linear-gradient(135deg, rgba(124,92,255,0.12), rgba(124,92,255,0.03));
+    border: 1px solid rgba(124,92,255,0.35);
+    border-left: 3px solid var(--accent);
+    padding: 28px 32px;
+    border-radius: 14px;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--text);
+    margin: 32px 0;
+    font-style: italic;
+  }
+  .pitch::before {
+    content: '"';
+    display: block;
+    font-size: 56px;
+    line-height: 0.5;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .checklist {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0;
+  }
+  .checklist li {
+    padding: 10px 0 10px 36px;
+    position: relative;
+    color: var(--text-soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before {
+    content: '✓';
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    color: var(--green);
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  /* Metrics row */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin: 28px 0;
+  }
+  .metric {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .metric .v {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent-light);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+  }
+  .metric .l {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    font-weight: 600;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    margin-top: 96px;
+    padding-top: 32px;
+    color: var(--text-dim);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 32px 18px 64px; }
+    h1 { font-size: 32px; }
+    h2 { font-size: 24px; }
+    .layers { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Print-friendly */
+  @media print {
+    html, body { background: #fff; color: #111; }
+    .wrap { max-width: none; padding: 0 24px; }
+    h1 {
+      -webkit-text-fill-color: #111;
+      background: none;
+      color: #111;
+    }
+    h2, h3, p, td, li { color: #222 !important; }
+    .badge, .pitch, .card, .diff-card, .layer, .flow, table, pre, code, .metric {
+      background: #fff !important;
+      border: 1px solid #ccc !important;
+      color: #111 !important;
+      page-break-inside: avoid;
+    }
+    .pitch { font-style: italic; }
+    .diff-card .diff-num, .layer .num, .metric .v { color: #5236c4 !important; }
+    code { color: #5236c4 !important; }
+    pre { color: #111 !important; }
+    footer { color: #555 !important; }
+    h2 { page-break-before: auto; page-break-after: avoid; }
+    h3 { page-break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- COVER -->
+<header class="cover">
+  <span class="badge">Material de Mentoria · Confidencial</span>
+  <h1>Arquitetura de Tracking de Vendas para Facebook Ads</h1>
+  <p class="subtitle">
+    Como construir um sistema de atribuição com Match Quality 9–10/10 combinando
+    Pixel do navegador, Conversions API server-side e webhooks de pagamento.
+  </p>
+</header>
+
+<!-- INTRO -->
+<section>
+  <h2><span class="num">01</span> O problema invisível</h2>
+  <p class="lede">
+    Quando você roda Facebook Ads para vender em um checkout externo, existem 4
+    pontos cegos que o algoritmo do Facebook usa para decidir se sua campanha
+    "converte" ou não. A maioria dos anunciantes nunca enxerga esses pontos cegos.
+  </p>
+
+  <div class="card accent">
+    <h3>Os 4 buracos do tracking padrão</h3>
+    <ol>
+      <li><strong>iOS / Safari / AdBlocker</strong> — aproximadamente 30% dos visitantes nunca disparam o Pixel do navegador. Para o Facebook, esses usuários simplesmente <em>não existem</em>.</li>
+      <li><strong>Cross-domain blackout</strong> — quando o lead vai do seu domínio para o domínio do checkout externo, os cookies <code>_fbc</code> e <code>_fbp</code> evaporam (cookies de terceiros são bloqueados por padrão).</li>
+      <li><strong>Página de obrigado em outro domínio</strong> — o evento de Purchase, que é o mais importante, frequentemente não dispara, porque o Pixel não está instalado no domínio do gateway.</li>
+      <li><strong>Match Quality baixo</strong> — sem <code>fbc</code>, <code>fbp</code>, IP, UA e dados hasheados completos, o Facebook não consegue ligar o usuário a uma conta — e atribui a venda como orgânica.</li>
+    </ol>
+    <p style="margin-top: 16px;">
+      <strong>Resultado prático:</strong> você vende, mas o algoritmo acha que sua campanha tem CPA infinito.
+      Ele para de otimizar para os melhores compradores e, em casos extremos, marca a conta como suspeita.
+    </p>
+  </div>
+</section>
+
+<!-- ARQUITETURA -->
+<section>
+  <h2><span class="num">02</span> Arquitetura em três camadas</h2>
+  <p class="lede">
+    A solução é não depender de uma única fonte. Cada camada cobre o ponto cego da outra,
+    e juntas elas geram um evento de qualidade altíssima para o Facebook.
+  </p>
+
+  <div class="layers">
+    <div class="layer">
+      <div class="num">CAMADA 01</div>
+      <h4>Frontend</h4>
+      <p>Pixel + Visitor ID + funil próprio em <em>localStorage</em></p>
+    </div>
+    <div class="layer">
+      <div class="num">CAMADA 02</div>
+      <h4>Server-Side</h4>
+      <p>Conversions API direta do backend, com 10+ campos hasheados</p>
+    </div>
+    <div class="layer">
+      <div class="num">CAMADA 03</div>
+      <h4>Webhook</h4>
+      <p>Postback do gateway aciona Purchase com a verdade absoluta</p>
+    </div>
+  </div>
+
+  <h3>Camada 01 — Frontend</h3>
+  <p>
+    Em toda página do funil, um script único chamado <code>funnel-tracker.js</code> faz quatro coisas:
+  </p>
+  <ul>
+    <li><strong>Cria um Visitor ID persistente</strong> em <code>localStorage</code> que sobrevive entre páginas, sessões e domínios. Esse ID é a espinha dorsal do tracking.</li>
+    <li><strong>Detecta automaticamente</strong> idioma, fonte de tráfego e tipo do funil olhando hostname e path.</li>
+    <li><strong>Envia eventos para o backend próprio</strong> (page_view por etapa do funil) — gera um funil de drop-off independente do Facebook.</li>
+    <li><strong>Heartbeat de 30 segundos</strong> para identificar usuários online em tempo real no painel administrativo.</li>
+  </ul>
+
+  <pre><code>// Exemplo do Visitor ID gerado
+vid = "v_" + Date.now().toString(36) + "_" + random36()
+// → v_1778901232966_yi3my8uhp</code></pre>
+
+  <h3>Camada 02 — Server-Side (Conversions API)</h3>
+  <p>
+    Eventos críticos não dependem do navegador. O backend manda direto para o Facebook
+    via Conversions API, sempre enriquecidos com o máximo de dados possível para que o
+    Match Quality fique alto.
+  </p>
+
+  <p><strong>Os 10 campos hasheados que sempre vão no <code>user_data</code>:</strong></p>
+  <table>
+    <thead>
+      <tr><th style="width: 22%;">Campo</th><th>Conteúdo</th><th>Tratamento</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>em</code></td><td>E-mail</td><td>Diacríticos removidos · lowercase · trim · SHA-256</td></tr>
+      <tr><td><code>ph</code></td><td>Telefone</td><td>Apenas dígitos · normalização por país · SHA-256</td></tr>
+      <tr><td><code>fn</code> / <code>ln</code></td><td>Nome / sobrenome</td><td>Diacríticos removidos · SHA-256</td></tr>
+      <tr><td><code>ge</code></td><td>Gênero</td><td>Normalizado para <code>m</code> / <code>f</code> · SHA-256</td></tr>
+      <tr><td><code>country</code></td><td>País (ISO)</td><td>SHA-256</td></tr>
+      <tr><td><code>ct</code> / <code>st</code> / <code>zp</code></td><td>Cidade / estado / CEP</td><td>SHA-256</td></tr>
+      <tr><td><code>db</code></td><td>Data de nascimento</td><td>YYYYMMDD · SHA-256</td></tr>
+      <tr><td><code>client_ip_address</code></td><td>IP do cliente</td><td>Não-hasheado (FB hasheia)</td></tr>
+      <tr><td><code>client_user_agent</code></td><td>User-Agent</td><td>Não-hasheado</td></tr>
+      <tr><td><code>fbc</code></td><td>Cookie <code>_fbc</code></td><td>Bruto, formato Facebook</td></tr>
+      <tr><td><code>fbp</code></td><td>Cookie <code>_fbp</code></td><td>Bruto, formato Facebook</td></tr>
+      <tr><td><code>external_id</code></td><td>Múltiplos IDs</td><td>Array com 3 chaves: <code>vid</code>, <code>email_hash</code>, <code>tx_id</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    Cada evento carrega um <code>event_id</code> determinístico. Quando o Pixel do navegador
+    e o backend disparam o mesmo evento, o Facebook usa esse ID para deduplicar
+    automaticamente. Isso é o que a documentação da Meta chama de "redundant tracking" —
+    e é exatamente o que blinda o sistema contra adblockers.
+  </p>
+
+  <h3>Camada 03 — Webhook do gateway</h3>
+  <p>
+    Quando o pagamento é confirmado, o gateway envia um postback HTTP para o backend.
+    Esse evento é a verdade absoluta — independente do navegador, da rede do usuário
+    ou de qualquer bloqueio. É aqui que o Purchase finalmente é acionado.
+  </p>
+
+  <div class="flow">
+<span class="step">Gateway</span> <span class="arrow">→</span> <span class="step">webhook /postback</span>
+<span class="arrow">  ↓</span>
+<span class="note">grava transação · busca lead · resolve fbc/fbp ausentes</span>
+<span class="arrow">  ↓</span>
+<span class="step">aguarda 30 segundos</span>  <span class="note">// janela de enriquecimento</span>
+<span class="arrow">  ↓</span>
+<span class="step">Conversions API · Purchase</span>  <span class="note">// match quality alto</span>
+  </div>
+</section>
+
+<!-- DIFERENCIAIS -->
+<section>
+  <h2><span class="num">03</span> Os sete diferenciais</h2>
+  <p class="lede">
+    Cada um dos pontos abaixo resolve um buraco específico do tracking padrão. Juntos,
+    eles representam a diferença entre Match Quality 3 e Match Quality 9.
+  </p>
+
+  <div class="diff-grid">
+
+    <div class="diff-card">
+      <div class="diff-num">DIFERENCIAL 01</div>
+      <h3>Delayed Purchase + janela de enriquecimento de 30 segundos</h3>
+      <p>
+        O webhook do gateway raramente carrega <code>fbc</code> e <code>fbp</code> — sem eles, o Match Quality cai
+        para a faixa 3-4. A solução é não enviar o Purchase imediatamente. Em vez disso, o backend agenda
+        o envio para 30 segundos depois.
+      </p>
+      <p>
+        Nesse intervalo, o comprador é redirecionado para a página de upsell, onde um script de
+        enriquecimento captura os cookies do navegador, envia para o backend e dispara o
+        Purchase imediatamente — antes mesmo do timer de 30 segundos vencer.
+      </p>
+      <p>
+        <strong>Resultado:</strong> Purchase chega no Facebook com <code>fbc</code>, <code>fbp</code>, IP, UA, e-mail e três <code>external_id</code> diferentes. Match Quality 9-10/10.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">DIFERENCIAL 02</div>
+      <h3>Multi <code>external_id</code> — três chaves de match em paralelo</h3>
+      <p>
+        A maioria dos anunciantes envia apenas o e-mail como identificador. O Facebook tenta dar
+        match e, se o e-mail do checkout for diferente do e-mail cadastrado no Facebook, falha.
+      </p>
+      <p>
+        A arquitetura aqui envia <strong>um array com três chaves</strong>: o Visitor ID
+        (cookie do funil), o hash do e-mail e o ID da transação. O Facebook tenta cada uma
+        independentemente, e basta uma bater para a atribuição funcionar.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">DIFERENCIAL 03</div>
+      <h3>Catch-up automático de eventos perdidos</h3>
+      <p>
+        Uma rotina em background varre o banco em intervalos regulares procurando vendas das últimas
+        24 horas que não tiveram o Purchase enviado para o Facebook (por timeout, falha de rede,
+        restart do servidor) e tenta novamente.
+      </p>
+      <p>
+        <strong>Garantia:</strong> nenhuma venda fica sem CAPI. Se o evento falha pela primeira vez,
+        ele é re-enfileirado e enviado quando a infraestrutura voltar a estar saudável.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">DIFERENCIAL 04</div>
+      <h3>Seis níveis de fallback para encontrar o lead</h3>
+      <p>
+        Quando o webhook chega trazendo apenas e-mail e valor, é preciso ligar essa transação
+        a um Visitor ID, um <code>fbc</code>, um <code>fbp</code>. O backend tenta na seguinte ordem:
+      </p>
+      <ol>
+        <li>Match exato por e-mail.</li>
+        <li>Match por telefone normalizado.</li>
+        <li>Match por nome combinado com IP.</li>
+        <li>Match por nome combinado com cidade.</li>
+        <li>Lookup no <em>sessionStorage</em> da página de upsell (preenchido em tempo real).</li>
+        <li>Criação de um lead mínimo com o que veio do postback — ainda assim envia.</li>
+      </ol>
+      <p>Mesmo no pior cenário, o Purchase é enviado. O sistema nunca fica em silêncio.</p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">DIFERENCIAL 05</div>
+      <h3>Multi-Pixel separado por idioma</h3>
+      <p>
+        Cada idioma de funil opera com seu próprio Pixel ID e seu próprio access token de CAPI,
+        configurados como variáveis de ambiente independentes.
+      </p>
+      <p><strong>Por que isso importa:</strong></p>
+      <ul>
+        <li>Cada Pixel constrói uma audiência segmentada por linguagem — o algoritmo não mistura compradores.</li>
+        <li>Lookalikes ficam mais precisos.</li>
+        <li>Se um Pixel é banido, os outros continuam rodando intactos.</li>
+        <li>A rotação de tokens é trivial — uma variável de ambiente, sem redeploy.</li>
+      </ul>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">DIFERENCIAL 06</div>
+      <h3>Hash com normalização agressiva</h3>
+      <p>
+        Antes de hashear qualquer dado pessoal, o backend remove diacríticos, faz <em>lowercase</em>
+        e <em>trim</em>. Parece detalhe — mas é decisivo em mercados latino e europeu.
+      </p>
+      <pre><code>"José"      → "jose"      → SHA-256
+"São Paulo" → "sao paulo" → SHA-256
+"María"     → "maria"     → SHA-256</code></pre>
+      <p>
+        O Facebook do lado dele aplica a mesma normalização. Se você não fizer isso,
+        os hashes não batem — e o match quality despenca silenciosamente.
+        Plug-ins prontos quase nunca implementam essa etapa.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">DIFERENCIAL 07</div>
+      <h3>Resiliência multi-domínio</h3>
+      <p>
+        O mesmo funil é servido por múltiplos domínios paralelos. O <code>funnel-tracker.js</code>
+        detecta o domínio dinamicamente e tudo continua funcionando sem alterações.
+      </p>
+      <p>
+        Quando um domínio é flagado pelo Facebook, os outros continuam ativos. Não existe
+        ponto único de falha. A migração de tráfego para um novo domínio é uma mudança de
+        DNS e uma variável de ambiente — em horas, não em semanas.
+      </p>
+    </div>
+
+  </div>
+</section>
+
+<!-- COMPARATIVO -->
+<section>
+  <h2><span class="num">04</span> Comparativo: comum vs. profissional</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Capacidade</th>
+        <th>Setup padrão</th>
+        <th>Arquitetura desta aula</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Pixel no navegador</td>
+        <td class="tag-ok">Sim</td>
+        <td class="tag-ok">Sim</td>
+      </tr>
+      <tr>
+        <td>Conversions API server-side</td>
+        <td class="tag-bad">Não / parcial</td>
+        <td class="tag-ok">Completo</td>
+      </tr>
+      <tr>
+        <td>Captura de <code>fbc</code> / <code>fbp</code> pós-checkout</td>
+        <td class="tag-bad">Perdida no cross-domain</td>
+        <td class="tag-ok">Recuperada via página de upsell</td>
+      </tr>
+      <tr>
+        <td>Quantos <code>external_id</code> envia</td>
+        <td>1 (e-mail)</td>
+        <td><strong>3 em paralelo</strong></td>
+      </tr>
+      <tr>
+        <td>Hash com diacríticos removidos</td>
+        <td class="tag-bad">Geralmente não</td>
+        <td class="tag-ok">Sempre</td>
+      </tr>
+      <tr>
+        <td>Catch-up de eventos falhados</td>
+        <td class="tag-bad">Inexistente</td>
+        <td class="tag-ok">Rotativo automático</td>
+      </tr>
+      <tr>
+        <td>Pixel separado por idioma</td>
+        <td class="tag-bad">Único Pixel global</td>
+        <td class="tag-ok">Um por idioma</td>
+      </tr>
+      <tr>
+        <td>Resistência ao ban de domínio</td>
+        <td class="tag-bad">Nenhuma</td>
+        <td class="tag-ok">Multi-domínio com rotação</td>
+      </tr>
+      <tr>
+        <td>Match Quality típico</td>
+        <td>3-5 / 10</td>
+        <td><strong>9-10 / 10</strong></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- METRICS -->
+<section>
+  <h2><span class="num">05</span> Resultado prático esperado</h2>
+  <p class="lede">
+    Quando todas as sete técnicas operam juntas, esses são os números que aparecem
+    no Events Manager:
+  </p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="v">9-10</div>
+      <div class="l">Match Quality</div>
+    </div>
+    <div class="metric">
+      <div class="v">95%+</div>
+      <div class="l">Eventos com fbc/fbp</div>
+    </div>
+    <div class="metric">
+      <div class="v">&lt;30s</div>
+      <div class="l">Latência Purchase</div>
+    </div>
+    <div class="metric">
+      <div class="v">100%</div>
+      <div class="l">Cobertura de venda</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>O que é "Match Quality" e por que importa</h3>
+    <p>
+      Match Quality é o índice (0 a 10) que o Facebook calcula sobre cada evento que você envia.
+      Quanto maior o índice, maior a probabilidade do Facebook conseguir ligar aquele evento a uma
+      conta real de usuário — e portanto otimizar a campanha contra esse perfil.
+    </p>
+    <p>
+      Um Match Quality 3 significa que o Facebook ignora a maior parte dos eventos para fins de
+      otimização. Um Match Quality 9-10 significa que praticamente todo evento é levado em conta,
+      seu CPA cai e seu lookalike fica preciso.
+    </p>
+  </div>
+</section>
+
+<!-- VANTAGENS FINANCEIRAS -->
+<section>
+  <h2><span class="num">06</span> O impacto financeiro real</h2>
+  <p class="lede">
+    Tracking não é despesa, é multiplicador. Cada ponto de Match Quality que você sobe
+    se traduz diretamente em CPA mais baixo, ROAS mais alto e capacidade de escalar
+    sem destruir margem.
+  </p>
+
+  <div class="diff-grid">
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 01</div>
+      <h3>CPA cai entre 30% e 60%</h3>
+      <p>
+        Quando o Facebook recebe eventos completos e identificáveis, ele entende quem
+        é o seu comprador real e para de gastar dinheiro testando perfis errados.
+        A experiência prática mostra redução de 30 a 60% no CPA em campanhas que
+        migram do Pixel-only para a arquitetura completa.
+      </p>
+      <p>
+        <strong>Tradução:</strong> mesma campanha, mesmo orçamento, o dobro de vendas.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 02</div>
+      <h3>Algoritmo otimiza com a verdade absoluta</h3>
+      <p>
+        Sem tracking server-side, o Facebook só "vê" cerca de 60-70% das suas vendas.
+        Com a arquitetura completa, ele recebe 100% dos Purchases — incluindo aqueles
+        de iOS, Safari e usuários com AdBlocker.
+      </p>
+      <p>
+        Quanto mais dados o algoritmo recebe, mais ele aprende sobre seu cliente ideal.
+        Lookalikes ficam mais precisos, audiências de retargeting ficam maiores,
+        custo de conversão despenca.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 03</div>
+      <h3>ROAS 2x a 4x maior em escala</h3>
+      <p>
+        Com CPA mais baixo e otimização precisa, o ROAS sobe na mesma proporção.
+        Operações que escalavam até 5 mil de gasto diário com ROAS 1.8 conseguem
+        passar de 30-50 mil/dia mantendo ROAS 3-4 quando o tracking está correto.
+      </p>
+      <p>
+        Sem tracking de qualidade, escala = morte. O Facebook tenta gastar dinheiro,
+        mas sem feedback ele entrega lixo. CPA dobra ou triplica.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 04</div>
+      <h3>Atribuição correta = decisões corretas</h3>
+      <p>
+        Quando você sabe exatamente quais campanhas, conjuntos e criativos estão
+        gerando vendas reais — e não apenas cliques —, suas decisões de pausa,
+        escala e otimização ficam baseadas em dados confiáveis.
+      </p>
+      <p>
+        Sem isso, você pausa anúncios que estavam vendendo (mas o Facebook não viu)
+        e mantém anúncios que pareciam vender (mas eram orgânico mal atribuído).
+        É o pesadelo silencioso que destrói operações.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 05</div>
+      <h3>Lookalikes que realmente funcionam</h3>
+      <p>
+        Lookalike é tão bom quanto a base de dados que você alimenta. Se o Facebook
+        só recebe 60% dos seus compradores — e ainda por cima sem fbc/fbp —, o LAL
+        é uma sombra do que poderia ser.
+      </p>
+      <p>
+        Com 100% das vendas e Match Quality alto, o LAL 1% atinge perfis que
+        compram de verdade. O custo de aquisição de cliente cai meses antes de
+        outras alavancas (criativo, oferta) se esgotarem.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 06</div>
+      <h3>Retargeting que não desperdiça orçamento</h3>
+      <p>
+        Audiências de retargeting baseadas em <code>view_content</code>,
+        <code>add_to_cart</code> e visitantes do site dependem 100% de tracking
+        funcional. Quem usa apenas Pixel perde cerca de 30% dos visitantes — e
+        muitas vezes o anúncio de retargeting reaparece para quem JÁ comprou,
+        porque o Purchase não foi atribuído.
+      </p>
+      <p>
+        Com a arquitetura completa, o retargeting vê todos os visitantes e
+        exclui automaticamente quem comprou. Nada de gastar para mostrar anúncio
+        para cliente já fechado.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 07</div>
+      <h3>Resistência ao ban e continuidade operacional</h3>
+      <p>
+        Pixel banido? Domínio bloqueado? Sem multi-Pixel e multi-domínio, isso
+        significa parar a operação por dias ou semanas. Com a arquitetura
+        proposta, basta trocar uma variável de ambiente — em horas a operação
+        está rodando em outro Pixel e outro domínio sem perder histórico.
+      </p>
+      <p>
+        Em mercados sensíveis (saúde, finanças, beleza, suplementos), isso pode
+        ser a diferença entre faturar ou ficar parado um mês inteiro.
+      </p>
+    </div>
+
+    <div class="diff-card">
+      <div class="diff-num">VANTAGEM 08</div>
+      <h3>Painel próprio: você manda nos seus dados</h3>
+      <p>
+        Tudo que entra no funil — visualizações por etapa, drop-offs, leads,
+        atribuição UTM, ROAS por anúncio — fica gravado no seu próprio banco.
+        Você não depende do Facebook (que muda atribuição todo mês) nem de
+        plataformas terceiras (que cobram caro e podem cancelar a conta).
+      </p>
+      <p>
+        Pode cruzar dados de múltiplas fontes, exportar quando quiser, integrar
+        com CRM, com automação de e-mail e com qualquer canal de mensagens. Você
+        é o dono da sua infraestrutura de dados.
+      </p>
+    </div>
+
+  </div>
+
+  <div class="card accent" style="margin-top: 32px;">
+    <h3>Cálculo prático: quanto isso vale por mês?</h3>
+    <p>
+      Pegue uma operação que gasta R$ 30.000/mês em Facebook Ads com CPA de R$ 80.
+      Isso são <strong>375 vendas no mês</strong>. Se o ticket médio é R$ 297, o
+      faturamento é <strong>R$ 111.375</strong>.
+    </p>
+    <p>
+      Implementando essa arquitetura e reduzindo o CPA em 40% (resultado conservador),
+      o novo CPA cai para R$ 48. Mantendo o mesmo orçamento de R$ 30.000:
+    </p>
+    <ul>
+      <li>Novas vendas no mês: <strong>625</strong> (ganho de 250 vendas)</li>
+      <li>Novo faturamento: <strong>R$ 185.625</strong></li>
+      <li><strong>Receita adicional mensal: R$ 74.250</strong></li>
+      <li>Receita adicional anual: <strong>R$ 891.000</strong></li>
+    </ul>
+    <p>
+      E isso com o mesmo investimento em tráfego. Sem aumentar criativo, oferta
+      ou time de vendas. Apenas tracking funcionando do jeito certo.
+    </p>
+  </div>
+</section>
+
+<!-- COMPARATIVO DE MERCADO -->
+<section>
+  <h2><span class="num">07</span> Comparativo de mercado</h2>
+  <p class="lede">
+    Esse tipo de implementação é o que separa operações amadoras de operações
+    profissionais. Hoje, no mercado brasileiro, essa arquitetura tem um preço claro.
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Caminho</th>
+        <th>Investimento</th>
+        <th>Tempo</th>
+        <th>Resultado</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Plug-in pronto</strong> (Stape, GTM básico, etc.)</td>
+        <td>R$ 200-500/mês</td>
+        <td>1 hora</td>
+        <td class="tag-bad">Match Quality 4-6 (insuficiente)</td>
+      </tr>
+      <tr>
+        <td><strong>Programador freelancer</strong> contratado por funil</td>
+        <td>R$ 4.000-8.000 por funil</td>
+        <td>2-6 semanas</td>
+        <td>Match Quality 7-9 se o profissional for bom</td>
+      </tr>
+      <tr>
+        <td><strong>Agência especializada</strong> em tracking</td>
+        <td>R$ 8.000-25.000 inicial + mensalidade</td>
+        <td>4-8 semanas</td>
+        <td class="tag-ok">Match Quality 9-10</td>
+      </tr>
+      <tr>
+        <td><strong>Aprender e implementar você mesmo</strong></td>
+        <td>Tempo + curso/mentoria</td>
+        <td>2-4 semanas (com orientação)</td>
+        <td class="tag-ok">Match Quality 9-10 + autonomia total</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h3>Por que aprender em vez de contratar?</h3>
+    <ul>
+      <li><strong>Você paga uma vez e aplica em todos os funis futuros.</strong> Quem contrata paga por funil, todo funil novo é um cheque novo.</li>
+      <li><strong>Você não fica refém de ninguém.</strong> Quando precisa ajustar (e vai precisar — Pixel quebra, gateway muda, ban acontece), responde em horas, não em dias.</li>
+      <li><strong>Você consegue auditar sua própria operação.</strong> Se o tracking está mal calibrado, você descobre olhando logs em 5 minutos.</li>
+      <li><strong>Você consegue diferenciais que freelancer não tem tempo de fazer.</strong> Os 7 diferenciais deste material são frutos de mais de um ano de iteração em produção. Nenhum freelancer vai entregar isso por R$ 4-8 mil.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- PITCH -->
+<section>
+  <h2><span class="num">08</span> Pitch para slide único</h2>
+  <div class="pitch">
+    O sistema combina Pixel do navegador, Conversions API server-side e webhooks de
+    pagamento, com janela estratégica de 30 segundos para enriquecer dados e seis
+    níveis de fallback para nunca perder um lead. Cada Purchase chega no Facebook
+    com 10 campos hasheados, 3 <code>external_ids</code>, IP, User-Agent, e os cookies
+    <code>_fbc</code> e <code>_fbp</code> recuperados após o cross-domain. Match Quality 9–10/10
+    em mais de 95% das vendas.
+  </div>
+</section>
+
+<!-- CHECKLIST -->
+<section>
+  <h2><span class="num">09</span> Checklist para replicar</h2>
+  <p class="lede">
+    Roteiro mínimo viável para um aluno reproduzir a arquitetura do zero.
+  </p>
+
+  <ul class="checklist">
+    <li>Instalar Pixel em todas as páginas do funil — landing, intermediárias, upsell.</li>
+    <li>Criar um <code>Visitor ID</code> persistente em <code>localStorage</code> e propagá-lo entre todas as etapas via query string ou <code>sessionStorage</code>.</li>
+    <li>Implementar endpoint <code>/api/track</code> no backend que aceita eventos do funil e grava em banco.</li>
+    <li>Configurar Conversions API com tokens separados por idioma. Variáveis de ambiente, nunca em código.</li>
+    <li>Aplicar normalização (diacríticos, <em>lowercase</em>, <em>trim</em>) antes de cada SHA-256.</li>
+    <li>Receber webhook do gateway de pagamento e gravar a transação imediatamente.</li>
+    <li>Agendar Purchase para 30 segundos após o webhook chegar.</li>
+    <li>No upsell, capturar <code>_fbc</code> e <code>_fbp</code> e enviar para o backend antes do timer expirar.</li>
+    <li>Implementar fallback de match em pelo menos 4 níveis (e-mail, telefone, nome+IP, nome+cidade).</li>
+    <li>Implementar rotina de catch-up que reenvia Purchases falhados a cada 5 minutos.</li>
+    <li>Servir o funil em pelo menos dois domínios paralelos para resistir a ban.</li>
+    <li>Monitorar Match Quality semanalmente no Events Manager — abaixo de 7, abrir investigação.</li>
+  </ul>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  Material proprietário · Todos os direitos reservados · Não distribuir sem autorização.
+</footer>
+
+</div>
+</body>
+</html>
