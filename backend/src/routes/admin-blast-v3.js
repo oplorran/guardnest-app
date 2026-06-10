@@ -26,6 +26,11 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
 const BLAST_CATEGORY = 'blast_recovery_v3';
+// Secret ad token, mirrored into the recovery link's utm so email traffic clears
+// the front cloaking gate (CLOAKING_REQUIRE_CLICKID) AND is recognised as a real
+// buyer by /api/upsell-mode. Same token as paid ads — by design (a manager would
+// still need a real APPROVED purchase to see a price-less upsell). Empty = no-op.
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 
 const BLAST_ASSETS = {
     en: { listId: null, messageId: null, campaignId: null },
@@ -79,6 +84,9 @@ function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
         utm_content: `blast_email${emailNum}`,
         src: 'ac_blast',
     });
+    // Carry the ad token so this lead clears the click-id cloaking gate and is
+    // treated like a real buyer on the upsell (price hidden).
+    if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
     return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 

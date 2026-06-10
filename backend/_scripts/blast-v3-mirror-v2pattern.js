@@ -19,6 +19,9 @@ const { AC_API_URL, AC_API_KEY } = require('../src/config');
 // pra nao acoplar o script ao Express.
 const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
 const BLAST_CATEGORY = 'blast_recovery_v3';
+// Mirror the secret ad token into the recovery link so email traffic clears the
+// front cloaking gate and is recognised as a buyer by /api/upsell-mode.
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 
 const SUBJECTS = {
     en: {
@@ -47,6 +50,7 @@ function buildRecoveryUrl(language, emailNum) {
         utm_content: `blast_email${emailNum}`,
         src: 'ac_blast',
     });
+    if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
     return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 
