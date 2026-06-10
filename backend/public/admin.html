@@ -5735,6 +5735,8 @@ Estou aqui para esclarecer tudo! 😊`
                     <div style="padding:14px 22px;">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; font-size:13px;">
                             <div><strong style="color:var(--text-muted);">White URL:</strong><br><code style="font-size:11px; color:#06b6d4; word-break:break-all;">${_cloakEscape(data.whiteURL || '(não configurado)')}</code></div>
+                            <div><strong style="color:var(--text-muted);">White pages (pool):</strong><br><code style="font-size:12px; color:#06b6d4;">${_cloakFmt(data.whitePoolCount || 0)} · ${_cloakEscape(data.whiteStrategy || 'random')}</code></div>
+                            <div><strong style="color:var(--text-muted);">Domínios de anúncio:</strong><br><code style="font-size:11px; color:#10b981; word-break:break-all;">${(data.cloakDomains || []).join(', ') || '-'}</code></div>
                             <div><strong style="color:var(--text-muted);">Países bloqueados:</strong><br><code style="font-size:12px; color:#f59e0b;">${(data.blockedCountries || []).join(', ') || '-'}</code></div>
                             <div><strong style="color:var(--text-muted);">Bloquear desktop:</strong><br><code style="font-size:12px; color:${data.blockDesktop ? '#10b981' : '#94a3b8'};">${data.blockDesktop ? 'SIM' : 'NÃO'}</code></div>
                         </div>

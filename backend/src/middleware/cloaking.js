@@ -399,6 +399,32 @@ function isSkipPath(pathname) {
 function createCloakingMiddleware() {
     let enabled = (process.env.CLOAKING_ENABLED || 'true').toLowerCase() === 'true';
     const whiteURL = process.env.CLOAKING_WHITE_URL || '';
+    // Optional POOL of white pages for rotation: reduces fingerprinting of a
+    // single safe page and lets you swap a burned one without downtime. Comma
+    // separated. Falls back to the single CLOAKING_WHITE_URL when empty.
+    const whitePool = (process.env.CLOAKING_WHITE_URLS || '')
+        .split(',').map(s => s.trim()).filter(Boolean);
+    if (whitePool.length === 0 && whiteURL) whitePool.push(whiteURL);
+    // Selection strategy: 'random' (default) | 'rotate' (round-robin) |
+    // 'domain' (deterministic per front domain, so each ad domain keeps its own
+    // consistent white page — easier to reason about per-domain reviews).
+    const whiteStrategy = (process.env.CLOAKING_WHITE_STRATEGY || 'random').toLowerCase();
+    let whiteRotateIdx = 0;
+    function pickWhiteURL(req) {
+        if (whitePool.length <= 1) return whitePool[0] || whiteURL || '';
+        if (whiteStrategy === 'domain') {
+            const host = (req.hostname || '').toLowerCase();
+            let h = 0;
+            for (let i = 0; i < host.length; i++) h = (h * 31 + host.charCodeAt(i)) >>> 0;
+            return whitePool[h % whitePool.length];
+        }
+        if (whiteStrategy === 'rotate') {
+            const u = whitePool[whiteRotateIdx % whitePool.length];
+            whiteRotateIdx = (whiteRotateIdx + 1) % whitePool.length;
+            return u;
+        }
+        return whitePool[Math.floor(Math.random() * whitePool.length)];
+    }
     const blockedCountries = (process.env.CLOAKING_BLOCKED_COUNTRIES || 'BR')
         .split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
     const blockDesktop = (process.env.CLOAKING_BLOCK_DESKTOP || 'true').toLowerCase() === 'true';
@@ -457,11 +483,13 @@ function createCloakingMiddleware() {
 
     // Serve the white page either as a 302 redirect or inline (200, no redirect).
     async function deliverWhite(req, res) {
+        const target = pickWhiteURL(req);
+        if (!target) return res.status(404).end();
         if (whiteMode === 'inline' && typeof fetch === 'function') {
             try {
                 const ctrl = new AbortController();
                 const t = setTimeout(() => ctrl.abort(), 3500);
-                const upstream = await fetch(whiteURL, {
+                const upstream = await fetch(target, {
                     redirect: 'follow',
                     signal: ctrl.signal,
                     headers: { 'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0' }
@@ -471,7 +499,7 @@ function createCloakingMiddleware() {
                     let html = await upstream.text();
                     // Inject <base> so the blog's relative assets still resolve.
                     try {
-                        const origin = new URL(whiteURL).origin + '/';
+                        const origin = new URL(target).origin + '/';
                         if (/<head[^>]*>/i.test(html) && !/<base\s/i.test(html)) {
                             html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${origin}">`);
                         }
@@ -484,7 +512,7 @@ function createCloakingMiddleware() {
                 // fall through to redirect
             }
         }
-        return res.redirect(302, whiteURL);
+        return res.redirect(302, target);
     }
 
     // ── Bypass config (lets developer test funnels without tripping the cloaker) ──
@@ -530,8 +558,8 @@ function createCloakingMiddleware() {
         // Skip if disabled
         if (!enabled) return next();
 
-        // Need a white URL to redirect to
-        if (!whiteURL) return next();
+        // Need at least one white URL to redirect to
+        if (whitePool.length === 0) return next();
 
         // Skip non-GET requests (API calls etc)
         if (req.method !== 'GET') return next();
@@ -707,7 +735,10 @@ function createCloakingMiddleware() {
     middleware.isEnabled = () => enabled;
     middleware.getStats = () => ({
         enabled,
-        whiteURL: whiteURL ? whiteURL.substring(0, 60) + '...' : '(not set)',
+        whiteURL: whitePool[0] ? whitePool[0].substring(0, 60) + (whitePool[0].length > 60 ? '...' : '') : '(not set)',
+        whitePoolCount: whitePool.length,
+        whiteStrategy,
+        cloakDomains,
         blockedCountries,
         blockDesktop,
         bypass: {
