@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusFlow — Calm productivity & better habits</title>
+<meta name="description" content="FocusFlow helps you build focus, plan your day, and stick to habits that matter — with timers, smart planning, and gentle progress tracking.">
+<meta property="og:title" content="FocusFlow — Calm productivity & better habits">
+<meta property="og:description" content="Build focus and habits that last, without the burnout.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#ea580c;--c2:#c2410c;--acc:#fb923c;--ink:#291a12;--muted:#766357;--bg:#fffdfb;--soft:#fff3ec;--line:#f1e4da;--dark:#1f130c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,253,251,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),var(--acc));display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#54433a}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer}
+  .hero{padding:74px 0 60px;background:radial-gradient(1100px 460px at 15% -10%,#ffe9dc 0,#fffdfb 60%)}
+  .hero .grid{display:grid;grid-template-columns:1fr 1fr;gap:46px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:47px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p.lead{font-size:19px;color:var(--muted);margin-bottom:26px;max-width:500px}
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:10px;padding:15px 28px;font-size:15.5px}
+  .btn-primary{background:var(--c);color:#fff}
+  .btn-primary:hover{background:var(--c2)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--c)}
+  .micro{margin-top:14px;font-size:13px;color:var(--muted)}
+  .micro b{color:var(--ink)}
+  .mock{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 70px rgba(234,88,12,.12);padding:22px}
+  .timer{text-align:center;background:var(--soft);border-radius:16px;padding:24px;margin-bottom:14px}
+  .timer .big{font-size:46px;font-weight:800;color:var(--c2);letter-spacing:1px}
+  .timer .lbl{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:1px}
+  .task{display:flex;align-items:center;gap:11px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:9px;font-size:14.5px}
+  .task .chk{width:20px;height:20px;border-radius:6px;border:2px solid var(--acc);flex-shrink:0}
+  .task.done .chk{background:var(--c);border-color:var(--c);position:relative}
+  .task.done .chk:after{content:"✓";color:#fff;font-size:13px;position:absolute;top:-2px;left:2px}
+  .task.done span{color:#9a8a7e;text-decoration:line-through}
+  section.block{padding:70px 0}
+  .eyebrow{text-align:center;color:var(--c);font-weight:800;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+  h2.title{text-align:center;font-size:34px;letter-spacing:-.5px;margin-bottom:10px}
+  p.subtitle{text-align:center;color:var(--muted);font-size:17px;max-width:620px;margin:0 auto 42px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .feature{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
+  .feature .ic{width:50px;height:50px;border-radius:13px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px}
+  .feature h3{font-size:19px;margin-bottom:8px}
+  .feature p{color:var(--muted);font-size:14.5px}
+  .quote{max-width:760px;margin:0 auto;text-align:center}
+  .quote p{font-size:26px;line-height:1.4;font-weight:600;color:#3a2820}
+  .quote small{display:block;margin-top:16px;color:var(--muted);font-size:14px}
+  .pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column}
+  .plan.feat{border:2px solid var(--c);box-shadow:0 20px 50px rgba(234,88,12,.16);position:relative}
+  .plan.feat .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px}
+  .plan h3{font-size:19px;margin-bottom:4px}
+  .plan .desc{color:var(--muted);font-size:13.5px;min-height:38px}
+  .price{font-size:40px;font-weight:800;margin:10px 0 2px}
+  .price small{font-size:15px;color:var(--muted);font-weight:600}
+  .plan ul{list-style:none;margin:18px 0 22px}
+  .plan li{padding:8px 0;font-size:14.5px;display:flex;gap:9px;color:#54433a}
+  .plan li:before{content:"✓";color:var(--c);font-weight:800}
+  .plan .btn{text-align:center;margin-top:auto}
+  .guarantee{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
+  .faq{max-width:780px;margin:0 auto}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 20px;margin-bottom:12px}
+  .faq summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:15.5px;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:"+";float:right;color:var(--c);font-size:22px;line-height:1}
+  .faq details[open] summary:after{content:"−"}
+  .faq p{color:var(--muted);font-size:14.5px;padding:0 0 18px}
+  .final{background:linear-gradient(135deg,#c2410c,#ea580c);color:#fff;border-radius:22px;padding:54px;text-align:center}
+  .final h2{font-size:32px;margin-bottom:12px}
+  .final p{opacity:.92;font-size:17px;margin-bottom:24px}
+  .final .btn-primary{background:#fff;color:var(--c2)}
+  footer{background:var(--dark);color:#c9b3a6;padding:54px 0 30px;margin-top:70px}
+  footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}
+  footer h4{color:#fff;font-size:15px;margin-bottom:14px}
+  footer a{display:block;color:#c9b3a6;text-decoration:none;margin:8px 0;font-size:14px}
+  footer a:hover{color:#fff}
+  footer .brand p{max-width:280px;font-size:14px;margin-top:10px}
+  .fine{border-top:1px solid #3a261b;margin-top:36px;padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#a3897b;font-size:13px}
+  @media(max-width:900px){.features,.pricing{grid-template-columns:1fr}.hero .grid{grid-template-columns:1fr;gap:34px}.hero h1{font-size:34px}footer .cols{grid-template-columns:1fr 1fr}nav.main,.nav-cta{display:none}.menu-btn{display:block}.final{padding:36px 22px}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <a class="logo" href="index.html"><span class="mark">🎯</span>FocusFlow</a>
+  <nav class="main">
+    <a href="#features">Features</a>
+    <a href="#approach">Approach</a>
+    <a href="#pricing">Pricing</a>
+    <a href="contact.html">Contact</a>
+    <a class="nav-cta" href="checkout.html?plan=pro">Try free</a>
+  </nav>
+  <button class="menu-btn" onclick="document.getElementById('m').scrollIntoView()">☰</button>
+</div></header>
+
+<section class="hero"><div class="wrap grid">
+  <div>
+    <span class="pill">Used by 300,000+ people</span>
+    <h1>Do meaningful work — without burning out</h1>
+    <p class="lead">FocusFlow brings together focus timers, simple day planning, and gentle habit tracking so steady progress finally feels effortless.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="checkout.html?plan=pro">Start your free trial</a>
+      <a class="btn btn-ghost" href="#approach">Our approach</a>
+    </div>
+    <p class="micro">7 days free · No card required · <b>Cancel anytime</b></p>
+  </div>
+  <div class="mock">
+    <div class="timer"><div class="lbl">Focus session</div><div class="big">24:18</div></div>
+    <div class="task done"><span class="chk"></span><span>Draft project outline</span></div>
+    <div class="task done"><span class="chk"></span><span>Reply to 3 key emails</span></div>
+    <div class="task"><span class="chk"></span><span>Review weekly goals</span></div>
+    <div class="task" style="margin-bottom:0"><span class="chk"></span><span>30-min reading habit</span></div>
+  </div>
+</div></section>
+
+<section class="block" id="features"><div class="wrap">
+  <div class="eyebrow">What's inside</div>
+  <h2 class="title">Everything you need to focus</h2>
+  <p class="subtitle">No clutter, no hustle theater. Just the tools that help you start, finish, and feel good about it.</p>
+  <div class="features">
+    <div class="feature"><div class="ic">⏱️</div><h3>Focus timer</h3><p>Pomodoro-style sessions with calm break reminders to protect your attention.</p></div>
+    <div class="feature"><div class="ic">🗓️</div><h3>Smart day planner</h3><p>Plan tomorrow in five minutes and start each morning knowing exactly what matters.</p></div>
+    <div class="feature"><div class="ic">🔁</div><h3>Habit tracking</h3><p>Build streaks gently with the "too small to fail" approach that actually sticks.</p></div>
+    <div class="feature"><div class="ic">📈</div><h3>Progress insights</h3><p>See your focus trends over time — without guilt-tripping dashboards.</p></div>
+    <div class="feature"><div class="ic">🔕</div><h3>Distraction shield</h3><p>Mute notifications during sessions so deep work becomes the default.</p></div>
+    <div class="feature"><div class="ic">☁️</div><h3>Sync everywhere</h3><p>Your plans and habits follow you across desktop, web, and mobile.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="approach" style="background:var(--soft)"><div class="wrap quote">
+  <div class="eyebrow">Our approach</div>
+  <p>"You do not rise to the level of your goals. You fall to the level of your systems."</p>
+  <small>FocusFlow is built around small, sustainable systems — not heroic willpower. We help you design an environment where focus is simply easier.</small>
+</div></section>
+
+<section class="block" id="pricing"><div class="wrap">
+  <div class="eyebrow">Pricing</div>
+  <h2 class="title">Start free, upgrade when ready</h2>
+  <p class="subtitle">Every plan includes a 7-day free trial. Cancel anytime.</p>
+  <div class="pricing">
+    <div class="plan">
+      <h3>Starter</h3>
+      <div class="desc">For getting your focus back.</div>
+      <div class="price">$3.99<small>/mo</small></div>
+      <ul><li>Focus timer</li><li>Daily planner</li><li>3 habits</li><li>Basic insights</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=starter">Start free trial</a>
+    </div>
+    <div class="plan feat">
+      <span class="badge">Most popular</span>
+      <h3>Pro</h3>
+      <div class="desc">For consistent, calm progress.</div>
+      <div class="price">$7.99<small>/mo</small></div>
+      <ul><li>Everything in Starter</li><li>Unlimited habits</li><li>Distraction shield</li><li>Advanced insights</li><li>All devices synced</li></ul>
+      <a class="btn btn-primary" href="checkout.html?plan=pro">Start free trial</a>
+    </div>
+    <div class="plan">
+      <h3>Teams</h3>
+      <div class="desc">For small teams working together.</div>
+      <div class="price">$12.99<small>/mo</small></div>
+      <ul><li>Everything in Pro</li><li>Up to 8 members</li><li>Shared goals</li><li>Team insights</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=teams">Start free trial</a>
+    </div>
+  </div>
+  <p class="guarantee">🔒 Secure checkout · Cancel in one click · 30-day money-back guarantee</p>
+</div></section>
+
+<section class="block" style="background:var(--soft)"><div class="wrap">
+  <div class="eyebrow">FAQ</div>
+  <h2 class="title">Good to know</h2>
+  <div class="faq" id="m">
+    <details open><summary>Is FocusFlow another overwhelming productivity app?</summary><p>The opposite. We deliberately keep it calm and minimal — timers, simple planning, and gentle habits. No guilt, no clutter.</p></details>
+    <details><summary>Which platforms are supported?</summary><p>Web, Windows, macOS, Android, and iOS — all synced automatically.</p></details>
+    <details><summary>What happens after the free trial?</summary><p>No card is required to start, so you're never charged automatically. Choose a plan only if you want to continue.</p></details>
+    <details><summary>Can I cancel anytime?</summary><p>Yes — one click, no questions. Paid plans include a 30-day money-back guarantee. See our <a href="terms.html" style="color:var(--c)">Terms</a>.</p></details>
+    <details><summary>Is my data private?</summary><p>Yes. Your data is encrypted and never sold. Read our <a href="privacy.html" style="color:var(--c)">Privacy Policy</a>.</p></details>
+  </div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="final">
+    <h2>Make today the day you start</h2>
+    <p>Join 300,000+ people building calmer, more productive days with FocusFlow.</p>
+    <a class="btn btn-primary" href="checkout.html?plan=pro">Start your free trial</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div class="brand">
+      <a class="logo" href="index.html" style="color:#fff"><span class="mark">🎯</span>FocusFlow</a>
+      <p>Calm productivity tools for focus, planning, and habits that actually last.</p>
+    </div>
+    <div><h4>Product</h4><a href="#features">Features</a><a href="#approach">Approach</a><a href="#pricing">Pricing</a><a href="checkout.html?plan=pro">Free trial</a></div>
+    <div><h4>Company</h4><a href="contact.html">Contact</a><a href="contact.html">Support</a><a href="#pricing">Plans</a></div>
+    <div><h4>Legal</h4><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
+  </div>
+  <div class="fine">
+    <span>© <span id="y"></span> FocusFlow. All rights reserved.</span>
+    <span>support@focusflow.app</span>
+  </div>
+</div></footer>
+<script>document.getElementById('y').textContent=new Date().getFullYear();</script>
+</body>
+</html>

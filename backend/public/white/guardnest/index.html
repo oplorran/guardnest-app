@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GuardNest — Family digital safety, made simple</title>
+<meta name="description" content="GuardNest helps families build healthier digital habits with screen-time balance, privacy guidance, and gentle, transparent safety tools. Try free for 7 days.">
+<meta property="og:title" content="GuardNest — Family digital safety, made simple">
+<meta property="og:description" content="Healthier digital habits for the whole family. Screen-time balance, privacy guidance, calm safety tools.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#0ea5a4;--c2:#0b7d7c;--ink:#10242a;--muted:#5b7077;--bg:#ffffff;--soft:#f0f9f9;--line:#e2eeee;--dark:#08272a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#34d6d4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#34505a}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:radial-gradient(1200px 480px at 80% -10%,#e3f7f6 0,#fff 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:46px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p.lead{font-size:19px;color:var(--muted);margin-bottom:26px;max-width:520px}
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:10px;padding:15px 28px;font-size:15.5px}
+  .btn-primary{background:var(--c);color:#fff}
+  .btn-primary:hover{background:var(--c2)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--c)}
+  .micro{margin-top:14px;font-size:13px;color:var(--muted)}
+  .micro b{color:var(--ink)}
+  .device{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 70px rgba(8,39,42,.12);padding:18px}
+  .device .bar{display:flex;gap:6px;margin-bottom:14px}
+  .device .bar i{width:11px;height:11px;border-radius:50%;background:#dfeceb;display:block}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:12px;background:var(--soft);margin-bottom:10px}
+  .row .l{display:flex;align-items:center;gap:11px}
+  .row .ava{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#34d6d4,#0ea5a4);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .row .name{font-weight:700;font-size:14.5px}
+  .row .sub{font-size:12px;color:var(--muted)}
+  .tag{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px}
+  .tag.ok{background:#dff5e8;color:#15803d}
+  .tag.warn{background:#fdeede;color:#b45309}
+  .logos{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fbfdfd}
+  .logos .wrap{display:flex;flex-wrap:wrap;gap:34px;justify-content:center;align-items:center;padding:22px 22px;color:#90a4a8;font-weight:700;font-size:14px}
+  section.block{padding:68px 0}
+  .eyebrow{text-align:center;color:var(--c);font-weight:800;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+  h2.title{text-align:center;font-size:34px;letter-spacing:-.5px;margin-bottom:10px}
+  p.subtitle{text-align:center;color:var(--muted);font-size:17px;max-width:620px;margin:0 auto 40px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .feature{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
+  .feature .ic{width:50px;height:50px;border-radius:13px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:25px;margin-bottom:16px}
+  .feature h3{font-size:19px;margin-bottom:8px}
+  .feature p{color:var(--muted);font-size:14.5px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+  .step{position:relative;padding:24px;border-radius:16px;background:var(--soft)}
+  .step:before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;margin-bottom:14px}
+  .step h3{font-size:17px;margin-bottom:6px}
+  .step p{color:var(--muted);font-size:14px}
+  .pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column}
+  .plan.feat{border:2px solid var(--c);box-shadow:0 20px 50px rgba(14,165,164,.14);position:relative}
+  .plan.feat .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px}
+  .plan h3{font-size:19px;margin-bottom:4px}
+  .plan .desc{color:var(--muted);font-size:13.5px;min-height:38px}
+  .price{font-size:40px;font-weight:800;margin:10px 0 2px}
+  .price small{font-size:15px;color:var(--muted);font-weight:600}
+  .plan ul{list-style:none;margin:18px 0 22px}
+  .plan li{padding:8px 0;font-size:14.5px;display:flex;gap:9px;color:#3a525a}
+  .plan li:before{content:"✓";color:var(--c);font-weight:800}
+  .plan .btn{text-align:center;margin-top:auto}
+  .guarantee{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
+  .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .t{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+  .t .stars{color:#f5a623;margin-bottom:10px}
+  .t p{font-size:14.5px;color:#3a525a;margin-bottom:14px}
+  .t .who{display:flex;align-items:center;gap:11px}
+  .t .who .ava{width:38px;height:38px;border-radius:50%;background:#dbeeee;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--c2)}
+  .t .who b{font-size:14px}
+  .t .who span{display:block;font-size:12px;color:var(--muted)}
+  .faq{max-width:780px;margin:0 auto}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 20px;margin-bottom:12px}
+  .faq summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:15.5px;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:"+";float:right;color:var(--c);font-size:22px;line-height:1}
+  .faq details[open] summary:after{content:"−"}
+  .faq p{color:var(--muted);font-size:14.5px;padding:0 0 18px}
+  .final{background:linear-gradient(135deg,#0b7d7c,#0ea5a4);color:#fff;border-radius:22px;padding:54px;text-align:center;margin:10px 0}
+  .final h2{font-size:32px;margin-bottom:12px}
+  .final p{opacity:.92;font-size:17px;margin-bottom:24px}
+  .final .btn-primary{background:#fff;color:var(--c2)}
+  footer{background:var(--dark);color:#a9c9c9;padding:54px 0 30px;margin-top:70px}
+  footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}
+  footer h4{color:#fff;font-size:15px;margin-bottom:14px}
+  footer a{display:block;color:#a9c9c9;text-decoration:none;margin:8px 0;font-size:14px}
+  footer a:hover{color:#fff}
+  footer .brand p{max-width:280px;font-size:14px;margin-top:10px}
+  .fine{border-top:1px solid #14383b;margin-top:36px;padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#80a5a5;font-size:13px}
+  @media(max-width:900px){.features,.steps,.pricing,.tcards{grid-template-columns:1fr}.hero .grid{grid-template-columns:1fr;gap:34px}.hero h1{font-size:34px}footer .cols{grid-template-columns:1fr 1fr}nav.main,.nav-cta{display:none}.menu-btn{display:block}.final{padding:36px 22px}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <a class="logo" href="index.html"><span class="mark">🛡️</span>GuardNest</a>
+  <nav class="main">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="contact.html">Contact</a>
+    <a class="nav-cta" href="checkout.html?plan=family">Start free trial</a>
+  </nav>
+  <button class="menu-btn" onclick="document.getElementById('m').scrollIntoView()">☰</button>
+</div></header>
+
+<section class="hero"><div class="wrap grid">
+  <div>
+    <span class="pill">Trusted by 60,000+ families</span>
+    <h1>Family digital safety, made calm and simple</h1>
+    <p class="lead">GuardNest helps your family build healthier digital habits — screen-time balance, privacy guidance, and transparent safety tools that respect everyone in the house.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="checkout.html?plan=family">Start your 7-day free trial</a>
+      <a class="btn btn-ghost" href="#how">See how it works</a>
+    </div>
+    <p class="micro">No credit card required · Cancel anytime · <b>30-day money-back guarantee</b></p>
+  </div>
+  <div class="device">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="row"><div class="l"><div class="ava">E</div><div><div class="name">Emma's devices</div><div class="sub">Screen time today · 2h 10m</div></div></div><span class="tag ok">Balanced</span></div>
+    <div class="row"><div class="l"><div class="ava">L</div><div><div class="name">Family dashboard</div><div class="sub">Weekly summary ready</div></div></div><span class="tag ok">On track</span></div>
+    <div class="row"><div class="l"><div class="ava">🔔</div><div><div class="name">Gentle reminder</div><div class="sub">Bedtime wind-down at 9:00 PM</div></div></div><span class="tag warn">Soon</span></div>
+    <div class="row" style="margin-bottom:0"><div class="l"><div class="ava">🔒</div><div><div class="name">Privacy checkup</div><div class="sub">3 quick improvements found</div></div></div><span class="tag ok">Review</span></div>
+  </div>
+</div></section>
+
+<div class="logos"><div class="wrap">
+  <span>★ 4.8 / 5 average rating</span><span>GDPR compliant</span><span>256-bit encryption</span><span>Featured in FamilyTech</span><span>50+ supported apps</span>
+</div></div>
+
+<section class="block" id="features"><div class="wrap">
+  <div class="eyebrow">What you get</div>
+  <h2 class="title">Everything to keep your family balanced online</h2>
+  <p class="subtitle">Calm, transparent tools built around trust — not surveillance. The whole family knows what's on and why.</p>
+  <div class="features">
+    <div class="feature"><div class="ic">⏳</div><h3>Screen-time balance</h3><p>Set healthy daily windows and gentle wind-down reminders. Reduce friction instead of starting fights.</p></div>
+    <div class="feature"><div class="ic">🔒</div><h3>Privacy guidance</h3><p>Step-by-step checkups that lock down profiles on the apps your family actually uses.</p></div>
+    <div class="feature"><div class="ic">🎯</div><h3>Scam & phishing alerts</h3><p>Plain-language warnings that help everyone spot the "your account is locked" tricks.</p></div>
+    <div class="feature"><div class="ic">📊</div><h3>Weekly family digest</h3><p>One clear summary of habits and wins — designed for conversations, not spying.</p></div>
+    <div class="feature"><div class="ic">🧭</div><h3>Safe content filters</h3><p>Adjustable filters by age, so the same household can fit a 9-year-old and a 16-year-old.</p></div>
+    <div class="feature"><div class="ic">🤝</div><h3>Built on transparency</h3><p>Everyone sees what GuardNest does. Trust-first design that kids accept and parents understand.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="how" style="background:#fbfdfd;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">How it works</div>
+  <h2 class="title">Set up in under 15 minutes</h2>
+  <p class="subtitle">No technical knowledge required. Most families finish onboarding over a cup of coffee.</p>
+  <div class="steps">
+    <div class="step"><h3>Create your account</h3><p>Start free and pick the plan that fits your family size.</p></div>
+    <div class="step"><h3>Add the app</h3><p>Install GuardNest together — it works on Android, iOS, and tablets.</p></div>
+    <div class="step"><h3>Agree on the rules</h3><p>Set screen-time windows, filters, and reminders as a family.</p></div>
+    <div class="step"><h3>Stay balanced</h3><p>Get a calm weekly digest and gentle nudges. Adjust anytime.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="pricing"><div class="wrap">
+  <div class="eyebrow">Pricing</div>
+  <h2 class="title">Simple plans, less than a coffee a week</h2>
+  <p class="subtitle">Every plan includes a 7-day free trial and our 30-day money-back guarantee.</p>
+  <div class="pricing">
+    <div class="plan">
+      <h3>Basic</h3>
+      <div class="desc">For a single device or child.</div>
+      <div class="price">$4.99<small>/mo</small></div>
+      <ul><li>1 monitored device</li><li>Screen-time balance</li><li>Content filtering</li><li>Weekly digest</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=basic">Start free trial</a>
+    </div>
+    <div class="plan feat">
+      <span class="badge">Most popular</span>
+      <h3>Family</h3>
+      <div class="desc">Perfect for up to 5 devices.</div>
+      <div class="price">$9.99<small>/mo</small></div>
+      <ul><li>Up to 5 devices</li><li>Everything in Basic</li><li>Scam & phishing alerts</li><li>Privacy checkups</li><li>Priority support</li></ul>
+      <a class="btn btn-primary" href="checkout.html?plan=family">Start free trial</a>
+    </div>
+    <div class="plan">
+      <h3>Premium</h3>
+      <div class="desc">Maximum coverage for big families.</div>
+      <div class="price">$14.99<small>/mo</small></div>
+      <ul><li>Unlimited devices</li><li>Everything in Family</li><li>Advanced filters</li><li>Dedicated safety advisor</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=premium">Start free trial</a>
+    </div>
+  </div>
+  <p class="guarantee">🔒 Secure checkout · Cancel in one click · 30-day money-back guarantee</p>
+</div></section>
+
+<section class="block" style="background:#fbfdfd;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">Loved by parents</div>
+  <h2 class="title">What families say</h2>
+  <p class="subtitle">Real feedback from households using GuardNest every day.</p>
+  <div class="tcards">
+    <div class="t"><div class="stars">★★★★★</div><p>"Finally a tool that doesn't feel like spying. We set it up together and the weekly digest actually started good conversations."</p><div class="who"><div class="ava">SJ</div><div><b>Sarah J.</b><span>Mother of 2</span></div></div></div>
+    <div class="t"><div class="stars">★★★★★</div><p>"Setup took ten minutes. The bedtime reminders ended our nightly screen-time arguments almost overnight."</p><div class="who"><div class="ava">MR</div><div><b>Michael R.</b><span>Father of 1</span></div></div></div>
+    <div class="t"><div class="stars">★★★★★</div><p>"The privacy checkup found settings I didn't even know existed. Worth it just for that."</p><div class="who"><div class="ava">JW</div><div><b>Jennifer W.</b><span>Parent · Family plan</span></div></div></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <div class="eyebrow">FAQ</div>
+  <h2 class="title">Questions, answered</h2>
+  <div class="faq" id="m">
+    <details open><summary>Is GuardNest about surveillance?</summary><p>No. GuardNest is built on transparency — the whole family knows what's enabled. It focuses on healthy habits, privacy, and safety education, not secret monitoring.</p></details>
+    <details><summary>Which devices are supported?</summary><p>Android 8.0+, iOS 14+, tablets, and Chromebooks. You manage everything from a single, simple dashboard.</p></details>
+    <details><summary>What happens after the free trial?</summary><p>Since we don't require a card to start, you're never charged automatically. You simply choose a plan if you'd like to continue.</p></details>
+    <details><summary>Can I cancel anytime?</summary><p>Yes — cancel in one click from your dashboard, no questions asked. All paid plans include a 30-day money-back guarantee.</p></details>
+    <details><summary>Is my family's data private?</summary><p>Your data is encrypted and never sold. See our <a href="privacy.html" style="color:var(--c)">Privacy Policy</a> for the full details.</p></details>
+  </div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="final">
+    <h2>Start protecting your family today</h2>
+    <p>Join 60,000+ families building calmer, safer digital habits. Free for 7 days.</p>
+    <a class="btn btn-primary" href="checkout.html?plan=family">Start your free trial</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div class="brand">
+      <a class="logo" href="index.html" style="color:#fff"><span class="mark">🛡️</span>GuardNest</a>
+      <p>Calm, transparent digital-safety tools for modern families. Healthier habits, more peace of mind.</p>
+    </div>
+    <div><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="checkout.html?plan=family">Free trial</a></div>
+    <div><h4>Company</h4><a href="contact.html">Contact</a><a href="contact.html">Support</a><a href="#pricing">Plans</a></div>
+    <div><h4>Legal</h4><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
+  </div>
+  <div class="fine">
+    <span>© <span id="y"></span> GuardNest. All rights reserved.</span>
+    <span>support@guardnest.app</span>
+  </div>
+</div></footer>
+<script>document.getElementById('y').textContent=new Date().getFullYear();</script>
+</body>
+</html>
