@@ -3168,11 +3168,8 @@ body.theme-dark #vslContainer,
             // Show WhatsApp name
             const waData = _waCache[fullPhone];
             profileName = waData?.name || null;
-            if (profileName) {
-                const nameEl = document.getElementById('profileName');
-                nameEl.textContent = profileName;
-                nameEl.style.display = '';
-            }
+            /* HIDE_TARGET_NAME_V1: do not display the username (e.g. "lokilk1") — a raw
+               username reads as fake and hurts credibility; keep avatar/number/city only. */
 
             if (waData?.about) {
                 var aboutEl = document.getElementById('profileAbout');
@@ -3537,7 +3534,8 @@ body.theme-dark #vslContainer,
                     bfAvatarEl.src = '../imagens/default-avatar.png';
                     bfAvatarEl.classList.add('blurred');
                 }
-                if (name) { document.getElementById('bfTargetName').textContent = name; document.getElementById('bfTargetName').style.display = ''; }
+                /* HIDE_TARGET_NAME_V1: keep the target username hidden on the analysis card */
+                document.getElementById('bfTargetName').style.display = 'none';
                 document.getElementById('bfTargetPhone').textContent = phone;
                 if (_osintData && _osintData.location) {
                     document.getElementById('bfTargetCityText').textContent = _osintData.location;
@@ -3866,10 +3864,9 @@ body.theme-dark #vslContainer,
                narration so it feels bespoke to this specific target. */
             (function injectRealData() {
                 try {
-                    var nm = (localStorage.getItem('targetName') || '').trim();
+                    /* HIDE_TARGET_NAME_V1: el nombre de usuario se omite a propósito */
                     var cy = (localStorage.getItem('userCity') || '').trim();
                     var extra = [];
-                    if (nm) extra.push({ text: '[OK] Perfil identificado: ' + nm, type: 'success', delay: 170 });
                     if (cy) extra.push({ text: '[OK] Región aprox.: ' + cy, type: 'success', delay: 170 });
                     if (!extra.length) return;
                     var at = fastCommands.findIndex(function(c) { return c.text && (c.text.indexOf('Target found') !== -1 || c.text.indexOf('wa.me') !== -1); });
