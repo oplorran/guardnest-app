@@ -1,3 +1,4 @@
+/* deploy-trigger: 2026-06-11T18:25 — force Railway rebuild from latest HEAD */
 /*
  * DOSSIER_V1 — Coherent, deterministic "case profile" for the funnel.
  *
