@@ -457,6 +457,21 @@ app.use('/insta-stalker/shared', express.static(path.join(instaStalkerPath, 'sha
     immutable: true
 }));
 
+// Funnel-local assets (imagens/js/css) referenced by ROOT funnel pages via
+// "../imagens", "../js", "../css" resolve to "/imagens", "/js", "/css" — paths
+// that aren't mounted globally. On domains without a funnel keyword (e.g.
+// go.zappdetect.com) these would 404, breaking CTA media and page styles.
+// Map them back to the originating funnel using the Referer header.
+const FUNNEL_LOCAL_ASSET_RE = /^\/(?:imagens|js|css)\//;
+const REFERER_LOCALE_MAP = { en: 'ingles', es: 'espanhol', pt: 'portugues', fr: 'frances' };
+app.use((req, res, next) => {
+    if (!FUNNEL_LOCAL_ASSET_RE.test(req.path)) return next();
+    let funnelDir = 'ingles'; // default keeps prior behaviour for keyword hosts
+    const m = (req.headers.referer || '').match(/\/(mtz-en|mtz-es|ingles|espanhol|portugues|frances|en|es|pt|fr)(?:\/|\?|#|$)/);
+    if (m) funnelDir = REFERER_LOCALE_MAP[m[1]] || m[1];
+    return express.static(path.join(funnelPath, funnelDir), { maxAge: '7d' })(req, res, next);
+});
+
 // Domain-based routing
 app.use((req, res, next) => {
     const host = req.hostname || req.headers.host || '';
