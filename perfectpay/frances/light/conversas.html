@@ -1981,6 +1981,22 @@ img,video,iframe{max-width:100%;height:auto;}
     </div>
 
     <!-- Modal -->
+    <!-- DOSSIER_V1: coherent, deterministic case stats (consistent across all screens) -->
+    <script src="/shared/js/dossier.js"></script>
+    <!-- UAU_V1: online/typing status + tap-to-deblur teaser -->
+    <style id="uau-v1">
+        .modal-status { display:flex; align-items:center; gap:6px; font-size:12px; color:#22c55e; font-weight:600; margin:-2px 0 8px; }
+        .modal-status .ms-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 0 rgba(34,197,94,0.6); animation:msPulse 1.6s infinite; }
+        @keyframes msPulse { 0%{box-shadow:0 0 0 0 rgba(34,197,94,0.5);} 70%{box-shadow:0 0 0 7px rgba(34,197,94,0);} 100%{box-shadow:0 0 0 0 rgba(34,197,94,0);} }
+        .deblur-teaser { background:#fff; border:1px solid rgba(233,30,99,0.18); border-radius:12px; padding:12px 14px; margin:4px 0 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+        .deblur-teaser .dbt-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+        .deblur-teaser .dbt-badge { font-size:10px; font-weight:700; color:#e91e63; }
+        .deblur-teaser .dbt-time { font-size:10px; color:#9aa3ab; white-space:nowrap; }
+        .deblur-teaser .dbt-body { font-size:13px; line-height:1.5; color:#1c1c1e; }
+        .deblur-teaser .dbt-text { display:inline-block; filter:blur(6px); transition:filter 0.35s ease; user-select:none; }
+        .deblur-teaser.revealed .dbt-text { filter:blur(0.4px); }
+        .deblur-teaser .dbt-hint { margin-top:8px; font-size:11px; color:#e91e63; font-weight:600; text-align:center; }
+    </style>
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal" style="position:relative;">
             <div class="modal-handle"></div>
@@ -1992,8 +2008,20 @@ img,video,iframe{max-width:100%;height:auto;}
                     </svg>
                 </div>
                 <h3 class="modal-title">Conversation Bloquée</h3>
+            <div class="modal-status" id="modalStatus"><span class="ms-dot"></span><span id="modalStatusText">en ligne</span></div>
             </div>
-            <p class="modal-text" id="modalText">Cette conversation contient des <strong>messages supprimés</strong> et du contenu suspect.</p>
+            <!-- DEBLUR_TEASER_V1: one recovered line the user can "almost" read -->
+            <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
+                <div class="dbt-head">
+                    <span class="dbt-badge">🔴 Message supprimé récupéré</span>
+                    <span class="dbt-time" id="dbtTime">Supprimé aujourd'hui à 02:14</span>
+                </div>
+                <div class="dbt-body">
+                    <span class="dbt-text" id="dbtText">Ne dis à personne, mais hier soir j'avais vraiment envie de te revoir avant qu'ils rentrent à la maison…</span>
+                </div>
+                <div class="dbt-hint" id="dbtHint">👆 Touchez pour aperçu — se reverrouille aussitôt</div>
+            </div>
+<p class="modal-text" id="modalText">Cette conversation contient des <strong>messages supprimés</strong> et du contenu suspect.</p>
 
 
             <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
@@ -2037,6 +2065,11 @@ img,video,iframe{max-width:100%;height:auto;}
         // Detect country code from the target phone number
         var targetPhone = urlParams.get('phone') || localStorage.getItem('userWhatsApp') || '';
         targetPhone = targetPhone.replace(/[\s\-\(\)]/g, '');
+
+        /* DOSSIER_V1: generate (or reuse) the coherent dossier seeded by the target
+           number so deletedMsgs / media / contacts / late-night / locations / suspicion
+           are identical here and on every other screen. */
+        try { if (window.ZapDossier) window.ZapDossier.get(targetPhone, targetGender); } catch (e) {}
         
         var detectedDDI = '+1';
         // All country codes sorted longest-first for correct matching
@@ -2211,10 +2244,15 @@ img,video,iframe{max-width:100%;height:auto;}
             var lateNightCount = conversations.filter(function(c){return c.lateNight}).length;
             var deletedCount = conversations.filter(function(c){return c.deleted}).length;
             var suspiciousCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('suspicious')!==-1}).length;
-            var locationsCount = Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
             var evidenceCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('evidence')!==-1}).length;
+            /* DOSSIER_V1 + GEO_REAL_V1: deterministic location count + real lead city (fixes NaN: evidenceCount was used before declaration) */
+            var _dossier = (window.ZapDossier && window.ZapDossier.peek()) || {};
+            var locationsCount = _dossier.locations || Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
+            var _leadCity = '';
+            try { _leadCity = localStorage.getItem('userCity') || ''; } catch(e) {}
+            var _locLabel = _leadCity ? ('📍 Localisations partagées · ' + _leadCity) : '📍 Localisations partagées';
             var unknownCount = conversations.filter(function(c){return !c.avatar || c.avatar.indexOf('default')!==-1}).length;
-            var score = Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
+            var score = _dossier.suspicion || Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
             const div = document.createElement('div');
             div.className = 'widget-suspicion';
             div.innerHTML = `
@@ -2230,7 +2268,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <div class="ws-row"><span class="ws-row-label">🕐 Messages nocturnes (0h-5h)</span><span class="ws-row-value danger">${lateNightCount} trouvés</span></div>
                     <div class="ws-row"><span class="ws-row-label">🗑️ Conversations supprimées</span><span class="ws-row-value danger">${deletedCount} récupérées</span></div>
                     <div class="ws-row"><span class="ws-row-label">📷 Médias éphémères</span><span class="ws-row-value danger">${evidenceCount} interceptés</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📍 Localisations partagées</span><span class="ws-row-value danger">${suspiciousCount} suivies</span></div>
+                    <div class="ws-row"><span class="ws-row-label">${_locLabel}</span><span class="ws-row-value danger">${suspiciousCount} suivies</span></div>
                     <div class="ws-row"><span class="ws-row-label">👤 Contacts inconnus</span><span class="ws-row-value danger">${unknownCount} détectés</span></div>
                 </div>`;
             return div;
@@ -2434,6 +2472,35 @@ img,video,iframe{max-width:100%;height:auto;}
             document.getElementById('modalDataSummary').style.display = '';
         }
 
+        /* DEBLUR_TEASER_V1: let the user almost-read one line, then re-lock it (desire spike) */
+        var _deblurBusy = false;
+        function peekDeblur() {
+            if (_deblurBusy) return;
+            var box = document.getElementById('deblurTeaser');
+            var hint = document.getElementById('dbtHint');
+            if (!box) return;
+            _deblurBusy = true;
+            box.classList.add('revealed');
+            if (hint) hint.textContent = '🔒 Re-verrouillage…';
+            try { if (typeof VibrationSystem !== 'undefined' && VibrationSystem.tap) VibrationSystem.tap(); } catch (e) {}
+            setTimeout(function () {
+                box.classList.remove('revealed');
+                if (hint) hint.textContent = '🔒 Verrouillé — déverrouillez pour tout lire';
+                _deblurBusy = false;
+            }, 1100);
+        }
+
+        /* ONLINE_TYPING_V1: fake live presence on the blocked conversation */
+        setInterval(function () {
+            var ov = document.getElementById('modalOverlay');
+            var st = document.getElementById('modalStatusText');
+            if (!ov || !st || !ov.classList.contains('show')) return;
+            if (Math.random() > 0.6) {
+                st.textContent = 'en train d\'écrire…';
+                setTimeout(function () { if (st) st.textContent = 'en ligne'; }, 1800);
+            }
+        }, 4000);
+
         function goToCTAPage() {
             const urlParams = new URLSearchParams(window.location.search);
             var g = urlParams.get('gender') || (typeof targetGender !== 'undefined' ? targetGender : '') || 'male';
@@ -2491,7 +2558,9 @@ img,video,iframe{max-width:100%;height:auto;}
             var title = document.querySelector('.modal-title');
             if (overlay && text && title) {
                 title.textContent = '⚠️ Accès Expirant !';
-                text.innerHTML = 'Votre session de surveillance est sur le point d\'être <strong>définitivement supprimée</strong>. Toutes les <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversations récupérées</strong> seront perdues. Débloquez maintenant avant qu\'il ne soit trop tard.';
+                var _dm = localStorage.getItem('deletedMsgs') || conversations.filter(function(c){return c.deleted}).length;
+                var _md = localStorage.getItem('deletedMedia') || 0;
+                text.innerHTML = 'Ce rapport s\'autodétruit pour des raisons de confidentialité. <strong>' + _dm + ' messages récupérés</strong> et <strong>' + _md + ' fichiers multimédias cachés</strong> sont sur le point d\'être <strong>définitivement effacés</strong> de nos serveurs. Débloquez maintenant avant qu\'il ne disparaisse à jamais.';
                 overlay.classList.add('show');
                 if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
             }
@@ -2569,7 +2638,7 @@ img,video,iframe{max-width:100%;height:auto;}
             if (!textEl) return;
             var originalText = textEl.textContent;
             var dur = 2200 + Math.random() * 2000;
-            textEl.innerHTML = '<span style="color: #e91e63; font-style: italic;">en train d'écrire...</span>';
+            textEl.innerHTML = '<span style="color: #e91e63; font-style: italic;">en train d\'écrire...</span>';
             textEl.style.filter = 'none';
             if (window.ZSConvTime && typeof ZSConvTime.markActive === 'function') {
                 ZSConvTime.markActive(timeEl, dur);

@@ -3,6 +3,8 @@
 <html lang="en">
 <head>
     <script src="../shared/js/geo.js"></script>
+    <!-- DOSSIER_V1: coherent, deterministic case stats (same numbers as the conversations screen) -->
+    <script src="/shared/js/dossier.js"></script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
     (function() {
@@ -3122,11 +3124,8 @@ body.theme-dark #vslContainer,
             // Show WhatsApp name
             const waData = _waCache[fullPhone];
             profileName = waData?.name || null;
-            if (profileName) {
-                const nameEl = document.getElementById('profileName');
-                nameEl.textContent = profileName;
-                nameEl.style.display = '';
-            }
+            /* HIDE_TARGET_NAME_V1: do not display the username (e.g. "lokilk1") — a raw
+               username reads as fake and hurts credibility; keep avatar/number/city only. */
 
             if (waData?.about) {
                 var aboutEl = document.getElementById('profileAbout');
@@ -3503,7 +3502,8 @@ body.theme-dark #vslContainer,
                     bfAvatarEl.src = 'imagens/default-avatar.png';
                     bfAvatarEl.classList.add('blurred');
                 }
-                if (name) { document.getElementById('bfTargetName').textContent = name; document.getElementById('bfTargetName').style.display = ''; }
+                /* HIDE_TARGET_NAME_V1: keep the target username hidden on the analysis card */
+                document.getElementById('bfTargetName').style.display = 'none';
                 document.getElementById('bfTargetPhone').textContent = phone;
                 if (_osintData && _osintData.location) {
                     document.getElementById('bfTargetCityText').textContent = _osintData.location;
@@ -3761,15 +3761,19 @@ body.theme-dark #vslContainer,
             let commandIndex = 0;
             let progress = 0;
 
-            let deletedMsgs = Math.floor(Math.random() * 142 + 247);
+            /* DOSSIER_V1: pull the SAME coherent numbers the conversations screen
+               will show (seeded by the target number), instead of fresh randoms. */
+            var _dossier = {};
+            try { _dossier = (window.ZapDossier && window.ZapDossier.get(currentPhone, localStorage.getItem('targetGender'))) || {}; } catch(e) {}
+            let deletedMsgs = _dossier.deletedMsgs || Math.floor(Math.random() * 142 + 247);
             localStorage.setItem('deletedMsgs', deletedMsgs);
-            let deletedMedia = Math.floor(Math.random() * 64 + 64);
+            let deletedMedia = _dossier.deletedMedia || Math.floor(Math.random() * 64 + 64);
             localStorage.setItem('deletedMedia', deletedMedia);
             var totalMsgs = Math.floor(Math.random() * 400 + 800);
             localStorage.setItem('totalMsgs', totalMsgs);
-            var hiddenContacts = Math.floor(Math.random() * 6 + 7);
+            var hiddenContacts = _dossier.hiddenContacts || Math.floor(Math.random() * 6 + 7);
             localStorage.setItem('hiddenContacts', hiddenContacts);
-            var lateNightCount = Math.floor(Math.random() * 20 + 28);
+            var lateNightCount = _dossier.lateNightChats || Math.floor(Math.random() * 20 + 28);
             localStorage.setItem('lateNightCount', lateNightCount);
             var suspiciousCount = Math.floor(Math.random() * 8 + 12);
             localStorage.setItem('suspiciousCount', suspiciousCount);
@@ -3825,6 +3829,20 @@ body.theme-dark #vslContainer,
                 { text: '   ACCESS GRANTED - LOADING DATA...', type: 'success', delay: 200 },
                 { text: '═══════════════════════════════════════', type: 'success', delay: 150 }
             ];
+
+            /* DOSSIER_V1: weave the REAL lead region into the scan narration so it
+               feels bespoke. HIDE_TARGET_NAME_V1: the username is intentionally omitted. */
+            (function injectRealData() {
+                try {
+                    var cy = (localStorage.getItem('userCity') || '').trim();
+                    var extra = [];
+                    if (cy) extra.push({ text: '[OK] Approx. region: ' + cy, type: 'success', delay: 170 });
+                    if (!extra.length) return;
+                    var at = fastCommands.findIndex(function(c) { return c.text && c.text.indexOf('Target found') !== -1; });
+                    if (at < 0) at = 9;
+                    fastCommands.splice.apply(fastCommands, [at + 1, 0].concat(extra));
+                } catch (e) {}
+            })();
 
             function addTerminalLine() {
                 if (commandIndex >= fastCommands.length) {
