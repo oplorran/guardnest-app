@@ -410,7 +410,7 @@
     }
 
     function startAccessCountdown() {
-        var COUNTDOWN_KEY = 'accessExpiresAt:mtz-en';
+        var COUNTDOWN_KEY = 'accessExpiresAt';
         var SLOTS_KEY = 'accessSlots';
         var DURATION = 15 * 60 * 1000;
 

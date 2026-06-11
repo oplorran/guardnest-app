@@ -217,8 +217,8 @@
         }
 
         .battery-percent {
-            font-size: 13px;
-            font-weight: 500;
+            font-size: 14px !important;
+            font-weight: 600 !important;
             color: var(--text-primary);
         }
 
@@ -254,7 +254,7 @@
 
         .header-title {
             font-size: 34px;
-            font-weight: 700;
+            font-weight: 700 !important;
             letter-spacing: -0.5px;
             color: var(--text-primary);
         }
@@ -360,7 +360,7 @@
             border-radius: 20px;
             border: none;
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 600 !important;
             cursor: pointer;
             white-space: nowrap;
             transition: all 0.2s;
@@ -441,12 +441,13 @@
         .conversation-item {
             display: flex;
             align-items: center;
-            padding: 12px 20px;
-            gap: 14px;
+            padding: 10px 16px;
+            gap: 12px;
             cursor: default;
             transition: background 0.15s;
-            border-bottom: 0.5px solid var(--divider);
+            border-bottom: 1px solid #f0f2f5;
             position: relative;
+            background: #fff;
             background: var(--bg-secondary);
         }
 
@@ -552,23 +553,23 @@
         }
 
         .conversation-name {
-            font-size: 17px;
-            font-weight: 500;
-            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 600 !important;
+            color: #000000 !important;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 200px;
+            max-width: 220px;
+            letter-spacing: -0.3px;
+            line-height: 1.3;
         }
 
         .conversation-name.blurred {
-            /* NAMES_VISIBLE_V1: blur removed, asterisks create tension */
-            filter: none;
+            filter: blur(8px);
         }
 
         .conversation-name.semi-blurred {
-            /* NAMES_VISIBLE_V1: blur removed, asterisks create tension */
-            filter: none;
+            filter: blur(4px);
         }
 
 
@@ -586,12 +587,14 @@
         }
 
         .conversation-text {
-            font-size: 15px;
-            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 400;
+            color: #667781;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             flex: 1;
+            letter-spacing: 0;
         }
 
         .conversation-text.blurred {
@@ -610,8 +613,9 @@
         }
 
         .tag {
-            font-size: 11px;
-            font-weight: 700;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
             padding: 3px 8px;
             border-radius: 4px;
             text-transform: uppercase;
@@ -631,6 +635,27 @@
             background: rgba(234, 0, 56, 0.12);
             color: var(--red-alert);
             animation: blink 1s infinite;
+        }
+
+        .tag.recovered {
+            background: rgba(99, 102, 241, 0.12);
+            color: #6366f1;
+        }
+
+        .tag.hidden {
+            background: rgba(139, 92, 246, 0.12);
+            color: #7c3aed;
+        }
+
+        .tag.flagged {
+            background: rgba(239, 68, 68, 0.12);
+            color: #dc2626;
+            animation: blink 1s infinite;
+        }
+
+        .tag.latenight {
+            background: rgba(30, 58, 138, 0.15);
+            color: #1e3a8a;
         }
 
         @keyframes blink {
@@ -653,7 +678,7 @@
             background: var(--green-primary);
             color: white;
             border-radius: 11px;
-            font-size: 13px;
+            font-size: 14px !important;
             font-weight: 600;
             display: flex;
             align-items: center;
@@ -710,7 +735,7 @@
         }
 
         .nav-item.active svg {
-            color: #111b21;
+            color: #000000 !important;
         }
 
         .nav-item span {
@@ -719,7 +744,7 @@
         }
 
         .nav-item.active span {
-            color: #111b21;
+            color: #000000 !important;
             font-weight: 600;
         }
 
@@ -802,7 +827,7 @@
 
         .modal-title {
             font-size: 20px;
-            font-weight: 700;
+            font-weight: 700 !important;
             margin-bottom: 12px;
             color: var(--text-primary);
         }
@@ -815,23 +840,51 @@
         }
 
         .modal-text strong {
-            color: var(--red-alert);
+            color: #ff3b30;
         }
 
-        .modal-handle {
-            width: 36px;
-            height: 4px;
-            background: #d1d5db;
-            border-radius: 2px;
-            margin: 0 auto 12px;
+        .modal-bonuses {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 14px;
         }
 
-        .modal-header-row {
+        .modal-bonus-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            padding: 8px 10px;
+            text-align: left;
+        }
+
+        .modal-bonus-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            margin-bottom: 6px;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+
+        .modal-bonus-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e9edef;
+            line-height: 1.2;
+        }
+
+        .modal-bonus-text span {
+            display: block;
+            font-size: 11px;
+            font-weight: 400;
+            color: #8696a0;
+            margin-top: 1px;
         }
 
         .modal-user-info {
@@ -910,78 +963,111 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 168, 132, 0.15);
-            color: var(--green-primary);
-            font-size: 18px;
-            font-weight: 700;
+            background: linear-gradient(135deg, var(--brand-primary-strong), var(--brand-primary));
+            font-size: 20px;
+            font-weight: 700 !important;
+            color: #fff;
         }
 
-        @keyframes modalPulse {
-            0%, 100% { transform: scale(1); box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4); }
-            50% { transform: scale(1.03); box-shadow: 0 6px 32px rgba(0, 168, 132, 0.6); }
+        .modal-pricing {
+            background: linear-gradient(135deg, var(--brand-primary-soft), rgba(18,140,126,0.08));
+            border: 1px solid rgba(0, 168, 132, 0.25);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .modal-price-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .modal-price-old {
+            font-size: 17px;
+            color: #636366;
+            text-decoration: line-through;
+            font-weight: 400;
+        }
+
+        .modal-price-new {
+            font-size: 40px;
+            font-weight: 900;
+            color: var(--brand-primary);
+            letter-spacing: -1px;
+            line-height: 1;
+        }
+
+        .modal-price-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff3b30, #ff6b6b);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-guarantee {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .modal-guarantee-icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 15px;
+        }
+
+        .modal-guarantee-text {
+            font-size: 12px;
+            color: #e9edef;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+
+        .modal-guarantee-text span {
+            display: block;
+            font-size: 11px;
+            color: #8696a0;
+            font-weight: 400;
+            margin-top: 2px;
         }
 
         .modal-btn {
             width: 100%;
             padding: 16px;
-            background: var(--green-primary);
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
             border: none;
             border-radius: 14px;
             color: white;
-            font-size: 17px;
-            font-weight: 600;
+            font-size: 16px;
+            font-weight: 700 !important;
             cursor: pointer;
-            margin-bottom: 12px;
+            margin-bottom: 0;
+            box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4);
         }
 
-        .modal-close {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            font-size: 15px;
-            cursor: pointer;
-            padding: 8px;
-        }
-
-        .modal-pricing {
-            text-align: center;
-            margin-bottom: 12px;
-        }
-
-        .modal-price-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin-bottom: 4px;
-        }
-
-        .modal-price-old {
-            font-size: 18px;
-            color: var(--text-muted);
-            text-decoration: line-through;
-        }
-
-        .modal-price-new {
-            font-size: 32px;
-            font-weight: 700;
-            color: var(--green-primary);
-        }
-
-        .modal-price-badge {
-            display: inline-block;
-            background: rgba(255, 59, 48, 0.15);
-            color: #ff3b30;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 4px 12px;
-            border-radius: 20px;
-        }
-
-        .modal-guarantee {
-            font-size: 11px;
-            color: var(--text-muted);
-            margin-bottom: 8px;
+        @keyframes modalPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 24px rgba(0, 168, 132, 0.4); }
+            50% { transform: scale(1.03); box-shadow: 0 6px 32px rgba(0, 168, 132, 0.6); }
         }
 
         /* Responsive */
@@ -993,7 +1079,7 @@
                 font-size: 15px;
             }
             .conversation-preview {
-                font-size: 13px;
+                font-size: 14px !important;
             }
             .conversation-avatar {
                 width: 50px;
@@ -1001,7 +1087,7 @@
             }
             .filter-btn {
                 padding: 6px 12px;
-                font-size: 13px;
+                font-size: 14px !important;
             }
         }
 
@@ -1139,7 +1225,7 @@
 
         .deleted-message-header span {
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 700 !important;
             color: var(--red-alert);
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -1210,8 +1296,8 @@
         }
 
         .suspicion-title span {
-            font-size: 13px;
-            font-weight: 700;
+            font-size: 14px !important;
+            font-weight: 700 !important;
             color: var(--red-alert);
             text-transform: uppercase;
         }
@@ -1309,7 +1395,7 @@
 
         .frequent-contact-label {
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 700 !important;
             color: var(--orange-alert);
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -1343,7 +1429,7 @@
             background: var(--red-alert);
             color: white;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 700 !important;
             padding: 6px 10px;
             border-radius: 8px;
             text-align: center;
@@ -1405,7 +1491,7 @@
             background: rgba(234,0,56,0.9);
             color: white;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 700 !important;
             padding: 4px 8px;
             border-radius: 12px;
         }
@@ -1442,7 +1528,7 @@
             align-items: center;
             gap: 8px;
             font-size: 12px;
-            font-weight: 700;
+            font-weight: 700 !important;
             color: var(--red-alert);
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -1516,7 +1602,7 @@
 
         .widget-deleted-reveal .wdr-badge {
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 700 !important;
             color: var(--red-alert);
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -1595,7 +1681,7 @@
 
         .widget-frequent .wf-label {
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 700 !important;
             color: var(--orange-alert);
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -1619,7 +1705,7 @@
             background: var(--red-alert);
             color: white;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 700 !important;
             padding: 6px 10px;
             border-radius: 8px;
             text-align: center;
@@ -1648,7 +1734,7 @@
             gap: 8px;
             margin-bottom: 10px;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 700 !important;
             color: var(--red-alert);
             text-transform: uppercase;
         }
@@ -1751,7 +1837,7 @@
 
         .screenshot-warning .sw-title {
             font-size: 20px;
-            font-weight: 700;
+            font-weight: 700 !important;
             color: var(--red-alert);
             text-align: center;
         }
@@ -1763,7 +1849,6 @@
             max-width: 280px;
             line-height: 1.5;
         }
-
 
         /* Sticky CTA Bar — FIX_LIGHT_CTA_V1 */
         .sticky-cta-bar {
@@ -1783,16 +1868,16 @@
             box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
         }
         .sticky-cta-data {
-            background: linear-gradient(135deg, rgba(233,30,99,0.10), rgba(233,30,99,0.05));
-            border: 1px solid rgba(233,30,99,0.25);
-            border-radius: 8px;
-            padding: 10px 12px;
-            margin-bottom: 10px;
+            background: linear-gradient(135deg, rgba(233,30,99,0.12), rgba(233,30,99,0.06));
+            border: 1px solid rgba(233,30,99,0.3);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
         }
         .sticky-cta-data-title {
-            font-size: 12px;
-            font-weight: 700;
-            color: #c2185b;
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            color: #000000 !important;
             text-align: center;
             margin-bottom: 8px;
             letter-spacing: 0.2px;
@@ -1800,10 +1885,10 @@
         .sticky-cta-data-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 6px 12px;
-            font-size: 12.5px;
-            color: #1f2937;
-            font-weight: 500;
+            gap: 8px 16px;
+            font-size: 14px !important;
+            color: #000000 !important;
+            font-weight: 600 !important;
         }
         .sticky-cta-data-grid span {
             color: #1f2937;
@@ -1823,7 +1908,7 @@
             border-radius: 12px;
             color: white;
             font-size: 15px;
-            font-weight: 700;
+            font-weight: 700 !important;
             cursor: pointer;
             box-shadow: 0 4px 20px rgba(0, 168, 132, 0.4);
             animation: stickyPulse 2s infinite;
@@ -1914,7 +1999,7 @@ img,video,iframe{max-width:100%;height:auto;}
 .bap-info { flex: 1; min-width: 0; }
 .bap-label {
     font-size: 12.5px;
-    font-weight: 700;
+    font-weight: 700 !important;
     color: var(--text-primary, #1a1a1a);
     margin-bottom: 2px;
 }
@@ -2042,10 +2127,10 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="sticky-cta-bar" id="stickyCta">
         <div class="sticky-cta-inner">
             <div class="sticky-cta-data">
-                <div class="sticky-cta-data-title">📊 Datos recuperados de este número:</div>
+                <div class="sticky-cta-data-title" style="color: #000 !important; font-weight: 700 !important; font-size: 14px !important;">📊 Datos recuperados de este número:</div>
                 <div class="sticky-cta-data-grid">
                     <span>🗑️ <strong id="stickyDeleted">358</strong> msgs eliminados</span>
-                    <span>📸 <strong id="stickyMedia">69</strong> media oculta</span>
+                    <span>📸 <strong id="stickyMedia">69</strong> medios ocultos</span>
                     <span>👤 <strong id="stickyContacts">9</strong> contactos secretos</span>
                     <span>🌙 <strong id="stickyNight">38</strong> chats nocturnos</span>
                 </div>
@@ -2096,10 +2181,10 @@ img,video,iframe{max-width:100%;height:auto;}
         </div>
     </div>
 
-    <!-- Modal - Floating CTA -->
+    <!-- Modal -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal" style="position:relative;">
-            <button id="modalClose" type="button" aria-label="Cerrar" onclick="closeModal()" style="position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.06);border:none;color:#8e8e93;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;">&times;</button>
+            <!-- close button removed -->
             <div class="modal-handle"></div>
             <div class="modal-header-row">
                 <div class="modal-icon">
@@ -2116,7 +2201,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                 </div>
                 <div class="bap-info">
-                    <div class="bap-label">🎧 Vista previa del audio interceptado</div>
+                    <div class="bap-label">🎧 Vista previa de audio interceptada</div>
                     <div class="bap-sub">Estás escuchando 1.5s de una nota de voz privada</div>
                     <div class="bap-wave">
                         <span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span>
@@ -2129,7 +2214,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
                 <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Datos recuperados de este número:</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;color:#3b4a54;">
-                    <span>🗑️ <strong id="modalDeleted">--</strong> mensajes eliminados</span>
+                    <span>🗑️ <strong id="modalDeleted">--</strong> msgs eliminados</span>
                     <span>📸 <strong id="modalMedia">--</strong> medios ocultos</span>
                     <span>👤 <strong id="modalContacts">--</strong> contactos secretos</span>
                     <span>🌙 <strong id="modalNight">--</strong> chats nocturnos</span>
@@ -2140,9 +2225,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <button class="modal-btn" id="modalCTA" onclick="goToCTAPage()" style="animation:modalPulse 2s infinite;">
                 🔓 Desbloquear Todas las Conversaciones
             </button>
-            <button type="button" onclick="closeModal()" style="display:block;width:100%;background:none;border:none;color:#8e8e93;font-size:13px;font-weight:500;text-align:center;padding:12px 8px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">
-                Continuar vista previa
-            </button>
+            <!-- continue preview removed -->
         </div>
     </div>
 
@@ -2154,20 +2237,24 @@ img,video,iframe{max-width:100%;height:auto;}
                 <line x1="1" y1="1" x2="23" y2="23"/>
             </svg>
         </div>
-        <div class="sw-title">⚠️ ¡Captura Detectada!</div>
+        <div class="sw-title">⚠️ ¡Captura de pantalla detectada!</div>
         <div class="sw-text">Este contenido está protegido. Las capturas de pantalla están siendo monitoreadas por seguridad.</div>
     </div>
 
     <script>
+        // Get the gender being spied on from URL
         const urlParams = new URLSearchParams(window.location.search);
         const targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
         
+        // Determine which gender should appear as suspicious contacts
         const suspiciousGender = targetGender === 'female' ? 'male' : 'female';
         
+        // Detect country code from the target phone number
         var targetPhone = urlParams.get('phone') || localStorage.getItem('userWhatsApp') || '';
         targetPhone = targetPhone.replace(/[\s\-\(\)]/g, '');
         
         var detectedDDI = '+1';
+        // All country codes sorted longest-first for correct matching
         var ddiCodes = [
             '+1684','+1264','+1268','+1242','+1246','+1441','+1284','+1345','+1767','+1809','+1829','+1849','+1473','+1671','+1876','+1664','+1787','+1939','+1869','+1758','+1784','+1868','+1649','+1340',
             '+994','+993','+992','+998','+996','+995',
@@ -2209,42 +2296,85 @@ img,video,iframe{max-width:100%;height:auto;}
         }
 
         const allConversations = [
-            { name: '❤️ Mi Am**', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Tú: ¡Te qui**o!', time: '09:19', pinned: true, blur: 'full', tags: [] },
-            { name: 'Mejor Am***', avatar: '../imagens/spy-female-2.jpg', message: '✓✓ Tú: ¡Te llamo lue**!', time: '10:45', pinned: true, blur: 'full', tags: [] },
-            { name: fakePhone(47), avatar: '../imagens/spy-male-3.jpg', message: 'Borra esto después de leer, no quiero qu***...', time: '01:22', unread: 12, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
-            { name: fakePhone(83), avatar: '../imagens/spy-female-4.jpg', message: "Te esp*** aquí...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
-            { name: 'Car***', avatar: '../imagens/spy-female-6.jpg', message: '✓✓ Tú: ¡Gracias am**o!', time: '08:30', blur: 'full', tags: [] },
-            { name: 'Pab** (Trabajo)', avatar: '../imagens/spy-male-2.jpg', message: '📷 Foto', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'flagged'], deleted: true },
-            { name: 'Luc**', avatar: '../imagens/spy-male-4.jpg', message: '✓✓ Tú: ¡Nos vem** luego!', time: '10:15', blur: 'full', tags: [] },
-            { name: 'Planes Finde 🎉', avatar: null, message: '✓✓ Tú: ¡Buenos dí**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
-            { name: 'J', avatar: '../imagens/spy-female-3.jpg', message: 'Te extraño mucho, ¿cuándo podemos v***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['recovered', 'evidence', 'latenight'], deleted: true },
-            { name: 'Mig**', avatar: '../imagens/spy-female-5.jpg', message: '¿Partido esta noc**?', time: '15:45', blur: 'full', unread: 2, tags: [] },
-            { name: 'Equipo Trabajo', avatar: null, message: '~ Miguel: ¿Reunión mañ***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
-            { name: 'Contacto Bloqueado', avatar: '../imagens/spy-male-5.jpg', message: 'Todavía pien** en nosot***...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['hidden', 'flagged', 'latenight'], deleted: true },
-            { name: 'Contacto Eliminado', avatar: '../imagens/spy-female-6.jpg', message: 'Nunca dejé de ama***...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['recovered', 'suspicious', 'evidence'], deleted: true },
-            { name: 'Dieg* (Jefe)', avatar: '../imagens/spy-male-2.jpg', message: 'Informe para mañ***', time: '17:00', blur: 'full', tags: [] },
-            { name: 'Andr**', avatar: '../imagens/spy-female-1.jpg', message: '✓✓ Tú: ¡Lo haré!', time: '16:30', blur: 'full', tags: [] },
-            { name: fakePhone(62), avatar: '../imagens/spy-male-4.jpg', message: '📍 Ubicación compart***', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
-            { name: 'Carm**', avatar: '../imagens/spy-male-6.jpg', message: '¿Almuerzo?', time: '12:00', blur: 'full', tags: [] },
-            { name: 'Amigos', avatar: null, message: '~ Sara: ¡Este sáb*** en mi ca**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
-            { name: 'Amor', avatar: '../imagens/spy-female-5.jpg', message: '¿Mismo lugar que la última v**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['recovered', 'flagged'], deleted: true },
-            { name: 'Chris** (Nuevo)', avatar: '../imagens/spy-male-1.jpg', message: '¿Ejercicio y luego cen***?', time: '22:00', unread: 4, blur: 'full', tags: ['suspicious'] },
-            { name: 'Clínica', avatar: '../imagens/spy-female-2.jpg', message: 'Cita confirmada para...', time: 'Ayer', blur: 'full', tags: [] },
-            { name: 'Gimnasio', avatar: '../imagens/spy-male-3.jpg', message: '✓✓ Tú: ¡Nos vemos a las 6!', time: 'Lunes', blur: 'full', tags: [] },
-            { name: 'Tay*** (Trabajo)', avatar: '../imagens/spy-female-4.jpg', message: '¿Sesión privada esta noc**?', time: '21:30', unread: 3, blur: 'full', tags: ['suspicious'] },
-            { name: '🔒 Grupo Secreto', avatar: null, message: '~ Desconocido: Nos vemos en el lug***...', time: '01:00', unread: 34, blur: 'full', lateNight: true, isGroup: true, tags: ['hidden', 'latenight'], deleted: true },
-            { name: 'Ex - No Contest***', avatar: '../imagens/spy-female-3.jpg', message: 'Sé que leíste mi mensa***...', time: '03:40', unread: 19, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
-            { name: 'Viaje Uber', avatar: '../imagens/spy-female-3.jpg', message: 'Viaje al Hotel *** a las 11:4** PM', time: '23:50', blur: 'full', tags: ['flagged', 'evidence'], deleted: true },
-            { name: 'Número Privado', avatar: '../imagens/spy-female-6.jpg', message: '🎤 Audio (5:23)', time: '02:00', unread: 1, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'latenight'], deleted: true },
-            { name: '(Bloqueado)', avatar: '../imagens/spy-female-2.jpg', message: '¿Por qué me bloqu***?', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['recovered', 'suspicious'], deleted: true },
-            { name: 'Banco', avatar: '../imagens/spy-male-6.jpg', message: 'Estado de cuenta disponib***', time: 'Hace 1 mes', blur: 'full', tags: [] },
-            { name: 'Farmacia', avatar: '../imagens/spy-female-5.jpg', message: '¡Receta list**!', time: 'Hace 1 mes', blur: 'full', tags: [] },
-            { name: fakePhone(91), avatar: '../imagens/spy-male-1.jpg', message: '🎤 Audio (1:22)', time: '03:15', unread: 1, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
-            { name: 'Contacto Nuevo', avatar: '../imagens/spy-male-5.jpg', message: '¿Almuerzo en mi ofici**?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] }
+            // Pinned normal contacts
+            { name: '❤️ Mi A***', avatar: '../imagens/spy-female-1.jpg', message: '✓✓ Tú: Te amo c***!', time: '09:19', pinned: true, blur: 'full', tags: [] },
+            { name: 'Mejor Am***', avatar: '../imagens/spy-male-3.jpg', message: '✓✓ Tú: Te llamo lue***!', time: '10:45', pinned: true, blur: 'full', tags: [] },
+
+            // Suspicious unknown numbers
+            { name: fakePhone(47), avatar: '../imagens/spy-male-2.jpg', message: 'Borra esto después de leer, no quiero que na***...', time: '01:22', unread: 13, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'neutral' },
+            { name: fakePhone(83), avatar: '../imagens/spy-female-3.jpg', message: "Ven, no están en ca***...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true, suspectGender: 'neutral' },
+
+            // Normal
+            { name: 'Jam**', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Tú: Gracias am***!', time: '08:30', blur: 'full', tags: [], suspectGender: 'male' },
+
+            // Suspicious - coworker
+            { name: 'Kev** (Trabajo)', avatar: '../imagens/spy-male-5.jpg', message: '📷 Foto (ver una v***)', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'flagged'], deleted: true, suspectGender: 'male' },
+            { name: 'Ash***', avatar: '../imagens/spy-female-4.jpg', message: '¿Cuándo vie*** esta no***?', time: '01:33', unread: 9, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'female' },
+
+            // Normal
+            { name: 'Emi**', avatar: '../imagens/spy-female-6.jpg', message: '✓✓ Tú: ¡Nos vemos lue***!', time: '10:15', blur: 'full', tags: [] },
+
+            // Group
+            { name: 'Planes Fin de Semana 🎉', avatar: null, message: '✓✓ Tú: Buenos dí***!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
+
+            // Suspicious - intimate
+            { name: 'J', avatar: '../imagens/spy-female-2.jpg', message: 'Necesito verte esta no***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true },
+            { name: 'M', avatar: '../imagens/spy-male-6.jpg', message: '¿Nuestro secre*** está a sal***...', time: '23:58', unread: 7, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
+
+            // Normal
+            { name: 'Mik*', avatar: '../imagens/spy-male-3.jpg', message: '¿Juego esta no***?', time: '15:45', blur: 'full', unread: 2, tags: [] },
+
+            // Suspicious - hidden contacts
+            { name: 'No Contestar', avatar: '../imagens/spy-female-5.jpg', message: '¿Por qué no me respon***?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Ale** (Gimnasio)', avatar: '../imagens/spy-male-1.jpg', message: '🎤 Audio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious', 'hidden'] },
+
+            // Normal
+            { name: 'Jes**', avatar: '../imagens/spy-female-4.jpg', message: 'No vas a cre***...', time: '13:20', blur: 'full', unread: 5, tags: [] },
+
+            // Group
+            { name: 'Equipo de Trabajo', avatar: null, message: '~ Mike: ¿Reunión maña***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
+
+            // Suspicious - ex contacts
+            { name: 'Contacto Bloqueado', avatar: '../imagens/spy-male-4.jpg', message: 'Todavía pien** en noso***...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Contacto Eliminado', avatar: '../imagens/spy-female-6.jpg', message: 'Nunca dejé de ama***...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
+
+            // Normal
+            { name: 'Dav** (Jefe)', avatar: '../imagens/spy-male-2.jpg', message: 'Informe para maña***', time: '17:00', blur: 'full', tags: [] },
+            { name: 'Rya*', avatar: '../imagens/spy-female-3.jpg', message: '✓✓ Tú: ¡Lo haré!', time: '16:30', blur: 'full', tags: [] },
+
+            // Suspicious - late night
+            { name: fakePhone(62), avatar: '../imagens/spy-male-5.jpg', message: '📍 Ubicación compar*****', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
+            { name: 'Sam**', avatar: '../imagens/spy-female-1.jpg', message: 'Dejé mis arete** en tu ca***', time: '02:05', unread: 4, blur: 'full', lateNight: true, tags: ['deleted', 'latenight'], deleted: true },
+
+            // Normal
+            { name: 'Aman**', avatar: '../imagens/spy-male-6.jpg', message: '¿Hora del almue***?', time: '12:00', blur: 'full', tags: [] },
+
+            // Group
+            { name: 'Amigos', avatar: null, message: '~ Sarah: ¡Este sába*** en mi ca***!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
+
+            // Suspicious - nicknames
+            { name: 'Cariño', avatar: '../imagens/spy-female-2.jpg', message: '¿Mismo lug** que la última v***?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
+
+            // Normal
+            { name: 'Clínica', avatar: '../imagens/spy-female-4.jpg', message: 'Cita confir*** para...', time: 'Ayer', blur: 'full', tags: [] },
+
+            // Suspicious
+            { name: 'Nuevo Contacto', avatar: '../imagens/spy-male-4.jpg', message: '¿Tragos después del traba***?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] },
+
+            // Group
+            { name: 'Grupo de Juegos', avatar: null, message: '~ Alex: ¿Alguien juega esta no***?', time: '22:15', blur: 'full', isGroup: true, unread: 12, tags: [] },
+
+            // Normal
+            { name: 'Chris', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Tú: ¡Feliz cumple***!', time: 'Viernes', blur: 'full', tags: [] },
+            { name: 'Maria', avatar: '../imagens/spy-female-3.jpg', message: 'La receta que me pedi***...', time: 'Sem. pasada', blur: 'full', tags: [] },
+
+            // Suspicious
+            { name: '(Bloqueado)', avatar: '../imagens/spy-male-5.jpg', message: '¿Por qué me bloque***? No hice na***...', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Reserva de Hotel', avatar: '../imagens/spy-male-6.jpg', message: 'Reserva confir*** para 2 hués***...', time: '11:30', unread: 1, blur: 'full', tags: ['suspicious', 'flagged'], deleted: true }
         ];
 
-        var maleNames = ['Carl**','Dani**','Mig**','Andr**','Jorg**','Pedr**','Ale**','Santi**','Dieg**','Manu**','Fern**','Gabr**','Vic**'];
-        var femaleNames = ['Mar**','Sof**','Luc**','Valer**','Cami**','Isab**','Paul**','Andre**','Natal**','Gabri**','Fern**','Carol**','Dian**'];
+        var maleNames = ['Kev**','Dan**','Jam**','Ry**','Brad**','Mik**','Chris**','Ale**','Sam**','Aman**','Jord**','Tay**','Nick**'];
+        var femaleNames = ['Ash***','Jess**','Emi**','Laur**','Soph**','Rach**','Melis**','Steph**','Aman**','Nicol**','Jord**','Tay**','Valer**'];
         var nameIndex = 0;
 
         function getFilteredConversations() {
@@ -2254,7 +2384,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 const avatarPath = conv.avatar || '';
 
                 if (conv.deleted || conv.tags?.includes('suspicious') || conv.tags?.includes('evidence')) {
-                    if (conv.name && !conv.name.startsWith('+') && conv.name.length > 2 && !['Contacto Bloqueado','Contacto Eliminado','No Contestar','Número Privado','Desconocido','Nuevo Contacto','Reserva Hotel','Viaje Uber','(Bloqueado)','(Eliminado)','Babe','Ex - No Contest***'].includes(conv.name) && !conv.name.startsWith('fakePhone') && !/^[A-Z]$/.test(conv.name) && !conv.isGroup && !/^[\u2764\uFE0F\u{1F525}\u{1F48B}]$/u.test(conv.name)) {
+                    if (conv.name && !conv.name.startsWith('+') && conv.name.length > 2 && !['Contacto Bloqueado','Contacto Eliminado','No Contestar','Número Privado','Desconocido','Nuevo Contacto','Reserva de Hotel','Uber Trip','(Bloqueado)','(Eliminado)','Cariño','Ex - No Contest***'].includes(conv.name) && !conv.name.startsWith('fakePhone') && !/^[A-Z]$/.test(conv.name) && !conv.isGroup && !/^[\u2764\uFE0F\u{1F525}\u{1F48B}]$/u.test(conv.name)) {
                         var names = suspiciousGender === 'female' ? femaleNames : maleNames;
                         newConv.name = names[nameIndex % names.length];
                         nameIndex++;
@@ -2266,15 +2396,16 @@ img,video,iframe{max-width:100%;height:auto;}
         
         const conversations = getFilteredConversations();
         
+        // Widget definitions for injection between conversations
         const widgetPositions = {
             18: 'frequentContact'
         };
 
         function createDeletedRevealWidget(variant) {
             const messages = [
-                { text: '"Cariño, no le digas a <span class="blocked">██████</span> que nosotros <span class="blocked">████████</span> ayer en el <span class="blocked">██████</span>..."', time: 'Eliminado ayer a las 11:47 PM' },
+                { text: '"Amor, no le digas a <span class="blocked">██████</span> que nosotros <span class="blocked">████████</span> ayer en el <span class="blocked">██████</span>..."', time: 'Eliminado ayer a las 11:47 PM' },
                 { text: '"Te extraño mucho, ¿cuándo podemos <span class="blocked">███████</span> de nuevo? La última vez fue <span class="blocked">████████</span>..."', time: 'Eliminado hoy a las 2:34 AM' },
-                { text: '"Borra esto después de leer: Estaré en el <span class="blocked">██████</span> a las <span class="blocked">████</span> esta noche..."', time: 'Eliminado hoy a la 1:15 AM' },
+                { text: '"Borra esto después de leer: estaré en el <span class="blocked">██████</span> a las <span class="blocked">████</span> esta noche..."', time: 'Eliminado hoy a la 1:15 AM' },
                 { text: '"Las fotos de anoche son <span class="blocked">███████</span>. Bórralas antes de que <span class="blocked">█████</span> las vea..."', time: 'Eliminado hace 2 días a las 11:58 PM' }
             ];
             const msg = messages[variant % messages.length];
@@ -2289,7 +2420,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="wdr-content">${msg.text}</div>
                 <div class="wdr-footer">
                     <span class="wdr-time">${msg.time}</span>
-                    <span class="wdr-unlock">🔓 Toca para desbloquear el mensaje</span>
+                    <span class="wdr-unlock">🔓 Toca para desbloquear el mensaje completo</span>
                 </div>`;
             return div;
         }
@@ -2316,7 +2447,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="ws-details">
                     <div class="ws-row"><span class="ws-row-label">🕐 Mensajes nocturnos (12AM-5AM)</span><span class="ws-row-value danger">${lateNightCount} encontrados</span></div>
                     <div class="ws-row"><span class="ws-row-label">🗑️ Conversaciones eliminadas</span><span class="ws-row-value danger">${deletedCount} recuperadas</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📷 Medios de ver una vez</span><span class="ws-row-value danger">${evidenceCount} interceptados</span></div>
+                    <div class="ws-row"><span class="ws-row-label">📷 Medios de una vista</span><span class="ws-row-value danger">${evidenceCount} interceptados</span></div>
                     <div class="ws-row"><span class="ws-row-label">📍 Ubicaciones compartidas</span><span class="ws-row-value danger">${locationsCount} rastreadas</span></div>
                     <div class="ws-row"><span class="ws-row-label">👤 Contactos desconocidos</span><span class="ws-row-value danger">${unknownCount} detectados</span></div>
                 </div>`;
@@ -2400,6 +2531,7 @@ img,video,iframe{max-width:100%;height:auto;}
             container.innerHTML = '';
 
             conversations.forEach((conv, idx) => {
+                // Inject widgets at specific positions
                 if (widgetPositions[idx]) {
                     const wType = widgetPositions[idx];
                     let widget;
@@ -2421,16 +2553,16 @@ img,video,iframe{max-width:100%;height:auto;}
                 let nameClass = 'conversation-name' + (conv.blur === 'full' ? ' blurred' : conv.blur === 'semi' ? ' semi-blurred' : '');
                 let textClass = 'conversation-text' + (conv.blur === 'full' ? ' blurred' : conv.blur === 'semi' ? ' semi-blurred' : '');
 
-                let badgeType = (conv.tags && (conv.tags.includes('evidence') || conv.tags.includes('recovered') || conv.tags.includes('flagged'))) || conv.deleted ? 'deleted' : (conv.tags && (conv.tags.includes('suspicious') || conv.tags.includes('hidden') || conv.tags.includes('latenight'))) ? 'suspicious' : conv.blur !== 'none' ? 'lock' : '';
+                let badgeType = (conv.tags && conv.tags.includes('evidence')) || conv.deleted ? 'deleted' : (conv.tags && conv.tags.includes('suspicious')) ? 'suspicious' : conv.blur !== 'none' ? 'lock' : '';
 
                 let tagsHtml = (conv.tags && conv.tags.length > 0) ? '<div class="conversation-tags">' + conv.tags.map(tag => 
                     tag === 'deleted' ? '<span class="tag deleted">ELIMINADO</span>' : 
                     tag === 'suspicious' ? '<span class="tag suspicious">SOSPECHOSO</span>' : 
                     tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCIA</span>' :
-                    tag === 'recovered' ? '<span class="tag deleted">RECUPERADO</span>' :
-                    tag === 'hidden' ? '<span class="tag suspicious">OCULTO</span>' :
-                    tag === 'flagged' ? '<span class="tag evidence">MARCADO</span>' :
-                    tag === 'latenight' ? '<span class="tag suspicious">NOCTURNO</span>' : ''
+                    tag === 'recovered' ? '<span class="tag recovered">RECUPERADO</span>' :
+                    tag === 'hidden' ? '<span class="tag hidden">OCULTO</span>' :
+                    tag === 'flagged' ? '<span class="tag flagged">🔴 MARCADO</span>' :
+                    tag === 'latenight' ? '<span class="tag latenight">🌙 NOCHE</span>' : ''
                 ).join('') + '</div>' : '';
 
                 let avatarHtml;
@@ -2466,7 +2598,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <div class="conversation-content">
                         <div class="conversation-header">
                             <span class="${nameClass}">${conv.name}</span>
-                            <span style="font-size:11px;color:#8e8e93;margin-left:auto;flex-shrink:0;">${(window.ZSConvTime && ZSConvTime.format(conv, idx)) || (conv.time || '')}</span>
+                            <span style="font-size:12px;color:#667781;font-weight:400;margin-left:auto;flex-shrink:0;">${(window.ZSConvTime && ZSConvTime.format(conv, idx)) || (conv.time || '')}</span>
                         </div>
                         <div class="conversation-preview">
                             ${checkmarks}
@@ -2488,9 +2620,9 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function openConversation(conv) {
             if (conv.blur !== 'none' || conv.deleted || conv.blur === 'semi' || conv.blur === 'full') {
-                let modalText = conv.deleted ? `Esta conversación contiene <strong>mensajes eliminados</strong> recuperados de la copia de seguridad. Desbloquea para ver lo que intentaron ocultar.` :
+                let modalText = conv.deleted ? `Esta conversación contiene <strong>mensajes eliminados</strong> recuperados del respaldo. Desbloquea para ver lo que intentaron ocultar.` :
                     (conv.tags && conv.tags.includes('evidence')) ? 'Esta conversación fue marcada como <strong>EVIDENCIA</strong>. Contiene pruebas importantes.' :
-                    (conv.tags && conv.tags.includes('suspicious')) ? 'Esta conversación fue marcada como <strong>SOSPECHOSA</strong> debido al horario y contenido.' :
+                    (conv.tags && conv.tags.includes('suspicious')) ? 'Esta conversación fue marcada como <strong>SOSPECHOSA</strong> por el horario y contenido.' :
                     'Esta conversación está <strong>bloqueada</strong>. Desbloquea para ver el contenido completo.';
                 
                 document.getElementById('modalText').innerHTML = modalText;
@@ -2517,8 +2649,8 @@ img,video,iframe{max-width:100%;height:auto;}
                 const urlParams = new URLSearchParams(window.location.search);
                 const gender = urlParams.get('gender') || '';
                 const phone = urlParams.get('phone') || '';
-                var chatUrl = `chat.html?name=${encodeURIComponent(conv.name)}&avatar=${encodeURIComponent(conv.avatar || '')}&gender=${gender}&phone=${encodeURIComponent(phone)}`;
-                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(chatUrl) : chatUrl;
+                var navUrl = `chat.html?name=${encodeURIComponent(conv.name)}&avatar=${encodeURIComponent(conv.avatar || '')}&gender=${gender}&phone=${encodeURIComponent(phone)}`;
+                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
             }
         }
 
@@ -2529,29 +2661,20 @@ img,video,iframe{max-width:100%;height:auto;}
             document.getElementById('modalCTA').style.display = '';
             document.getElementById('modalDataSummary').style.display = '';
         }
-        // Allow click on backdrop and ESC key to dismiss the modal
-        (function () {
-            var ov = document.getElementById('modalOverlay');
-            if (ov) {
-                ov.addEventListener('click', function (e) {
-                    if (e.target === ov) closeModal();
-                });
-            }
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && ov && ov.classList.contains('show')) closeModal();
-            });
-        })();
+        // Modal cannot be dismissed - user must click CTA
+
 
         function goToCTAPage() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const g = urlParams.get('gender') || (typeof targetGender !== 'undefined' ? targetGender : '') || 'male';
-            var p = urlParams.get('phone') || localStorage.getItem('targetPhone') || '';
+            var g = (typeof targetGender !== 'undefined' && targetGender) ? targetGender : (new URLSearchParams(window.location.search).get('gender') || localStorage.getItem('targetGender') || 'male');
+            var p = new URLSearchParams(window.location.search).get('phone') || localStorage.getItem('targetPhone') || '';
             var url = 'cta-unified.html?gender=' + g + (p ? '&phone=' + encodeURIComponent(p) : '');
-            window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(url) : url;
+            if (typeof TrackingUtils !== 'undefined') url = TrackingUtils.appendUTMs(url);
+            window.location.href = url;
         }
 
 
-        var timerStorageKey = 'accessExpiresAt:mtz-es';
+        // Timer countdown with localStorage persistence
+        var timerStorageKey = 'accessExpiresAt';
         var timeLeft = 900;
         (function initTimer() {
             var saved = localStorage.getItem(timerStorageKey);
@@ -2605,6 +2728,7 @@ img,video,iframe{max-width:100%;height:auto;}
             }
         }
 
+        // Update current time
         function updateCurrentTime() {
             const now = new Date();
             const hours = now.getHours().toString().padStart(2, '0');
@@ -2612,6 +2736,7 @@ img,video,iframe{max-width:100%;height:auto;}
             document.getElementById('currentTime').textContent = `${hours}:${minutes}`;
         }
 
+        // Audio and Vibration systems are loaded from js/audio-vibration.js
         document.addEventListener('click', () => {
             if (typeof WhatsAppAudio !== 'undefined') {
                 if (!WhatsAppAudio.audioContext) WhatsAppAudio.init();
@@ -2621,6 +2746,7 @@ img,video,iframe{max-width:100%;height:auto;}
             }
         }, { once: true });
 
+        // Exit-intent detection
         function initExitIntent() {
             var exitShown = false;
             document.addEventListener('mouseleave', function(e) {
@@ -2630,8 +2756,8 @@ img,video,iframe{max-width:100%;height:auto;}
                     var text = document.getElementById('modalText');
                     var title = document.querySelector('.modal-title');
                     if (overlay && text && title) {
-                        title.textContent = '¡Espera! ¡No te vayas!';
-                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>eliminados permanentemente</strong>.';
+                        title.textContent = '¡Espera! ¡No te vayas todavía!';
+                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>borrados permanentemente</strong>.';
                         overlay.classList.add('show');
                         if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
                     }
@@ -2646,8 +2772,8 @@ img,video,iframe{max-width:100%;height:auto;}
                     var text = document.getElementById('modalText');
                     var title = document.querySelector('.modal-title');
                     if (overlay && text && title) {
-                        title.textContent = '¡Espera! ¡No te vayas!';
-                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>eliminados permanentemente</strong>.';
+                        title.textContent = '¡Espera! ¡No te vayas todavía!';
+                        text.innerHTML = 'Tienes <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones eliminadas</strong> esperando ser desbloqueadas. Si te vas ahora, estos datos pueden ser <strong>borrados permanentemente</strong>.';
                         overlay.classList.add('show');
                         if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
                     }
@@ -2655,6 +2781,7 @@ img,video,iframe{max-width:100%;height:auto;}
             });
         }
 
+        // Notification sound using Web Audio API
         function playNotificationSound() {
             try {
                 if (typeof WhatsAppAudio !== 'undefined' && WhatsAppAudio.audioContext) {
@@ -2674,6 +2801,7 @@ img,video,iframe{max-width:100%;height:auto;}
             } catch(e) {}
         }
 
+        // ========== TYPING INDICATOR EM TEMPO REAL ==========
         function showTypingIndicator() {
             // Pick a NON-late-night conversation in the top 12 so the
             // "now typing" indicator never collides with a 03:40 AM time.
@@ -2701,6 +2829,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
 
 
+        // ========== LIVE SPY MODE ==========
         function liveSpyMode() {
             const convList = document.getElementById('conversationsList');
             const firstConv = convList.querySelector('.conversation-item');
@@ -2716,7 +2845,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     </div>
                     <div class="conversation-content">
                         <div class="conversation-header">
-                            <span class="conversation-name blurred">🔴 NUEVA: Sec*****</span>
+                            <span class="conversation-name blurred">🔴 NUEVO: Sec*****</span>
                             <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">ahora</span>
                         </div>
                         <div class="conversation-preview">
@@ -2742,9 +2871,9 @@ img,video,iframe{max-width:100%;height:auto;}
                             '📷 Foto (ver una vez)',
                             '🎤 Audio (0:34)',
                             'Borra esto después de le***...',
-                            'Te extraño much***...',
+                            'Te extraño mu***...',
                             '📍 Ubicación compartida',
-                            '¿Esta noche en el lugar de siemp***?'
+                            '¿Esta noche en el lug*** de siem***?'
                         ];
                         textEl.textContent = msgs[Math.floor(Math.random() * msgs.length)];
                         textEl.style.color = '';
@@ -2756,7 +2885,7 @@ img,video,iframe{max-width:100%;height:auto;}
             }
         }
 
-
+        // ========== UNREAD BADGES INCREASING IN REAL-TIME ==========
         function incrementUnreadBadges() {
             const badges = document.querySelectorAll('.unread-badge');
             if (badges.length === 0) return;
@@ -2770,6 +2899,7 @@ img,video,iframe{max-width:100%;height:auto;}
             }
         }
 
+        // ========== SCREENSHOT DETECTION ==========
         function initScreenshotDetection() {
             var warning = document.getElementById('screenshotWarning');
             if (!warning) return;
@@ -2798,6 +2928,7 @@ img,video,iframe{max-width:100%;height:auto;}
             });
         }
 
+        // Initialize
         document.addEventListener('DOMContentLoaded', () => {
             renderConversations();
             document.querySelectorAll('.ddi-phone').forEach(function(el) {
@@ -2828,7 +2959,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var _storedDelBanner = parseInt(localStorage.getItem('deletedMsgs'));
             let deletedCount = (_storedDelBanner && !isNaN(_storedDelBanner)) ? _storedDelBanner : Math.floor(Math.random() * 142 + 247);
             var alertEl = document.getElementById('deletedAlert');
-            if (alertEl) alertEl.textContent = deletedCount + ' ¡mensajes eliminados recuperados!';
+            if (alertEl) alertEl.textContent = deletedCount + ' mensajes eliminados recuperados!';
             // Update sticky CTA with data
             var stickyDel = localStorage.getItem('deletedMsgs') || Math.floor(Math.random()*50+40);
             var stickyMedia = localStorage.getItem('deletedMedia') || Math.floor(Math.random()*64+64);
@@ -2853,12 +2984,38 @@ img,video,iframe{max-width:100%;height:auto;}
                 if (Math.random() > 0.6) {
                     deletedCount += Math.floor(Math.random() * 3) + 1;
                     const el = document.getElementById('deletedAlert');
-                    if (el) el.textContent = deletedCount + ' ¡mensajes eliminados recuperados!';
+                    if (el) el.textContent = deletedCount + ' mensajes eliminados recuperados!';
                 }
             }, 12000);
         });
 
-        // Load target avatar in bottom nav
+        function filterConversations(type, btn) {
+            document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            var items = document.querySelectorAll('.conversation-item');
+            items.forEach(function(item) {
+                if (type === 'all') { item.style.display = ''; return; }
+                var hasUnread = item.querySelector('.unread-badge');
+                var isPinned = item.querySelector('.pin-icon');
+                var isGroup = item.querySelector('.group-avatar');
+                if (type === 'unread') item.style.display = hasUnread ? '' : 'none';
+                else if (type === 'favorites') item.style.display = isPinned ? '' : 'none';
+                else if (type === 'groups') item.style.display = isGroup ? '' : 'none';
+            });
+            document.querySelectorAll('.widget-deleted-reveal, .widget-suspicion, .widget-frequent, .widget-audio').forEach(function(w) {
+                w.style.display = type === 'all' ? '' : 'none';
+            });
+        }
+
+        (function() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
+            var g = targetGender || 'male';
+            document.querySelectorAll('.genderPronoun1').forEach(function(el) { el.textContent = g === 'female' ? 'su' : 'su'; });
+            document.querySelectorAll('.genderPronoun2').forEach(function(el) { el.textContent = g === 'female' ? 'ella' : 'él'; });
+            document.querySelectorAll('.genderPronoun3').forEach(function(el) { el.textContent = g === 'female' ? 'ella está' : 'él está'; });
+        })();
+// Load target avatar in bottom nav
         (function() {
             var targetAv = localStorage.getItem('targetAvatar');
             if (targetAv) {
@@ -2885,34 +3042,6 @@ img,video,iframe{max-width:100%;height:auto;}
                 var firstDeleted = conversations.find(function(c) { return c.deleted; });
                 if (firstDeleted) openConversation(firstDeleted);
             }, 15000);
-        })();
-
-        function filterConversations(type, btn) {
-            document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
-            btn.classList.add('active');
-            var items = document.querySelectorAll('.conversation-item');
-            var widgets = document.querySelectorAll('.widget-deleted-reveal, .widget-suspicion, .widget-frequent, .widget-audio');
-            items.forEach(function(item) {
-                if (type === 'all') { item.style.display = ''; return; }
-                var hasUnread = item.querySelector('.unread-badge');
-                var isPinned = item.querySelector('.pin-icon');
-                var isGroup = item.querySelector('.group-avatar');
-                if (type === 'unread') item.style.display = hasUnread ? '' : 'none';
-                else if (type === 'favorites') item.style.display = isPinned ? '' : 'none';
-                else if (type === 'groups') item.style.display = isGroup ? '' : 'none';
-            });
-            widgets.forEach(function(w) {
-                w.style.display = type === 'all' ? '' : 'none';
-            });
-        }
-
-        (function() {
-            var urlParams = new URLSearchParams(window.location.search);
-            var targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
-            var g = targetGender || 'male';
-            document.querySelectorAll('.genderPronoun1').forEach(function(el) { el.textContent = 'su'; });
-            document.querySelectorAll('.genderPronoun2').forEach(function(el) { el.textContent = g === 'female' ? 'ella' : 'él'; });
-            document.querySelectorAll('.genderPronoun3').forEach(function(el) { el.textContent = 'te oculta'; });
         })();
     </script>
     <script src="../js/urgency-bar.js" defer></script>

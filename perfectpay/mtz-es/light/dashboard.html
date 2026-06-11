@@ -21,7 +21,7 @@
     <meta charset="utf-8">
     <meta name="facebook-domain-verification" content="88bg7nb3af9s66oo1b7oekmo287t2i" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Whats Spy - Panel</title>
+    <title>Whats Spy - Dashboard</title>
     <meta name="robots" content="noindex">
     <link rel="shortcut icon" href="../imagens/icon-site.png">
 
@@ -308,7 +308,7 @@
             border-radius: 14px;
             display: flex; align-items: center; justify-content: center;
             font-size: 26px;
-            box-shadow: 0 4px 16px rgba(0, 168, 132, 0.2);
+            box-shadow: 0 4px 16px var(--brand-primary-ring);
         }
         .main-feature-info {}
         .main-feature-name {
@@ -364,7 +364,7 @@
         }
         .main-feature-arrow {
             width: 36px; height: 36px;
-            background: rgba(0, 168, 132, 0.1);
+            background: var(--brand-primary-soft);
             border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
         }
@@ -388,6 +388,7 @@
             cursor: pointer;
             transition: all 0.3s ease;
             overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
         }
@@ -530,7 +531,7 @@
         .locked-step:last-child { border-bottom: none; }
         .locked-step-num {
             width: 28px; height: 28px;
-            background: rgba(0, 168, 132, 0.1);
+            background: var(--brand-primary-soft);
             border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             font-size: 12px; font-weight: 700; color: var(--brand-primary);
@@ -624,7 +625,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="user-avatar" id="userAvatar">P</div>
                 <div class="header-info">
                     <span class="header-greeting">Bienvenido</span>
-                    <span class="header-name" id="headerName">User</span>
+                    <span class="header-name" id="headerName">Usuario</span>
                 </div>
             </div>
             <div class="header-right">
@@ -652,7 +653,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <div class="main-feature-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></div>
                     <div class="main-feature-info">
                         <div class="main-feature-name">WhatsApp Spy <span class="badge-active">Activa</span></div>
-                        <div class="main-feature-desc">Mensajes, fotos, contenido eliminado y llamadas</div>
+                        <div class="main-feature-desc">Mensajes, fotos, contenido eliminado & llamadas</div>
                     </div>
                 </div>
                 <div class="main-feature-arrow">
@@ -660,7 +661,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 </div>
             </div>
             <div class="main-feature-cta">
-                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Iniciar Acceso Gratuito</span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Iniciar Acceso Gratuito Ahora</span>
             </div>
         </div>
 
@@ -717,7 +718,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
             <div class="feature-card locked fade-card" style="animation-delay:0.9s" onclick="showLocked('Rastreador GPS', '📍')">
                 <div class="badge-locked-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="../imagens/icon-gps.png" alt="GPS" loading="lazy" decoding="async"></div>
+                <div class="feature-card-icon" style="background: rgba(88,86,214,0.12);"><img src="../imagens/icon-gps.png" alt="Rastreador GPS" loading="lazy" decoding="async"></div>
                 <div class="feature-card-name">Rastreador GPS</div>
             </div>
         </div>
@@ -727,7 +728,7 @@ img,video,iframe{max-width:100%;height:auto;}
         <div class="bottom-nav">
             <a class="nav-item active" href="#">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-                <span>Panel</span>
+                <span>Inicio</span>
             </a>
             <a class="nav-item" href="#">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -752,15 +753,15 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="locked-modal-steps">
                 <div class="locked-step">
                     <div class="locked-step-num done">✓</div>
-                    <span class="locked-step-text done">Crear tu cuenta</span>
+                    <span class="locked-step-text done">Crea tu cuenta</span>
                 </div>
                 <div class="locked-step">
                     <div class="locked-step-num">2</div>
-                    <span class="locked-step-text">Completar la configuración de WhatsApp Spy</span>
+                    <span class="locked-step-text">Completa la configuración de WhatsApp Spy</span>
                 </div>
                 <div class="locked-step">
                     <div class="locked-step-num">3</div>
-                    <span class="locked-step-text">Desbloquear las 10 funciones</span>
+                    <span class="locked-step-text">Desbloquea las 10 funciones</span>
                 </div>
             </div>
             <button class="locked-modal-btn" onclick="openWhatsApp()">Continuar con WhatsApp Spy</button>
@@ -780,7 +781,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
         document.getElementById('batteryPct').textContent = Math.floor(Math.random() * 30) + 70;
 
-        var userName = localStorage.getItem('userName') || 'User';
+        var userName = localStorage.getItem('userName') || 'Usuario';
         var firstName = userName.split(' ')[0];
         document.getElementById('headerName').textContent = firstName;
 
@@ -788,7 +789,7 @@ img,video,iframe{max-width:100%;height:auto;}
         document.getElementById('userAvatar').textContent = initials;
 
         (function() {
-            var expiresAt = localStorage.getItem('accessExpiresAt:mtz-es');
+            var expiresAt = localStorage.getItem('accessExpiresAt');
             if (!expiresAt) return;
             expiresAt = parseInt(expiresAt);
             if (isNaN(expiresAt) || expiresAt - Date.now() <= 0) return;
@@ -824,7 +825,7 @@ img,video,iframe{max-width:100%;height:auto;}
         function showLocked(featureName, emoji) {
             document.getElementById('lockedEmoji').textContent = emoji;
             document.getElementById('lockedTitle').textContent = featureName + ' — Bloqueada';
-            document.getElementById('lockedDesc').textContent = 'Completa primero la configuración de WhatsApp Spy para desbloquear ' + featureName + '. Todas las funciones premium estarán disponibles después de la activación.';
+            document.getElementById('lockedDesc').textContent = 'Completa la configuración de WhatsApp Spy primero para desbloquear ' + featureName + '. Todas las funciones premium estarán disponibles después de la activación.';
             document.getElementById('lockedOverlay').classList.add('show');
         }
 
@@ -887,9 +888,9 @@ img,video,iframe{max-width:100%;height:auto;}
 </style>
 <div id="wsGpOverlay" role="dialog" aria-modal="true" aria-labelledby="wsGpTitle">
   <div id="wsGpCard">
-    <h2 id="wsGpTitle">¿A quién quieres revisar?</h2>
-    <p id="wsGpSub">Mostraremos contactos sospechosos del sexo opuesto.</p>
-    <button type="button" class="ws-gp-btn" data-gender="male" aria-label="Revisar el WhatsApp de un hombre">
+    <h2 id="wsGpTitle">¿A quién quieres verificar?</h2>
+    <p id="wsGpSub">Te mostraremos los contactos sospechosos del sexo opuesto.</p>
+    <button type="button" class="ws-gp-btn" data-gender="male" aria-label="Verificar el WhatsApp de un hombre">
       <span class="ws-gp-ico" aria-hidden="true">👨</span>
       <span class="ws-gp-text">
         <span class="ws-gp-name">Un Hombre</span>
@@ -897,7 +898,7 @@ img,video,iframe{max-width:100%;height:auto;}
       </span>
       <svg class="ws-gp-arr" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </button>
-    <button type="button" class="ws-gp-btn" data-gender="female" aria-label="Revisar el WhatsApp de una mujer">
+    <button type="button" class="ws-gp-btn" data-gender="female" aria-label="Verificar el WhatsApp de una mujer">
       <span class="ws-gp-ico" aria-hidden="true">👩</span>
       <span class="ws-gp-text">
         <span class="ws-gp-name">Una Mujer</span>
