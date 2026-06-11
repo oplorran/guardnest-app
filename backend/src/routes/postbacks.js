@@ -950,23 +950,71 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     console.log(`⚠️ CAPI: Purchase already sent for transaction ${chave_unica} (status ${statusStr}) - SKIPPING to avoid duplicate`);
                 } else {
                     if (!isFinalized) {
-                        console.log(`⚠️ Status ${statusStr} but dataFinalizada invalid (${dataFinalizada || 'empty'}) - will send Purchase via delayed catch-up`);
+                        console.log(`⚠️ Status ${statusStr} but dataFinalizada invalid (${dataFinalizada || 'empty'}) - Purchase will still be processed`);
                     }
-                    
-                    // DON'T send CAPI immediately! Schedule a delayed catch-up instead.
-                    // This gives enrichPurchase (from upsell page) time to provide fbc/fbp
-                    // The enrichPurchase endpoint triggers an immediate catch-up when it enriches,
-                    // so if enrichPurchase arrives within 30s, CAPI is sent even faster.
+
                     const delayedTxId = chave_unica;
                     const delayedEmail = emailForCAPI;
-                    console.log(`⏳ CAPI: Scheduling delayed Purchase for ${delayedTxId} (${delayedEmail}) in 30s - waiting for enrichPurchase from upsell page...`);
-                    console.log(`⏳ CAPI: Current lead data: fbc=${leadData?.fbc ? 'Yes' : 'No'}, fbp=${leadData?.fbp ? 'Yes' : 'No'}, match=${matchMethod}`);
-                    
-                    setTimeout(() => {
-                        console.log(`⏰ CAPI: Delayed trigger for ${delayedTxId} (${delayedEmail}) - running catch-up now...`);
-                        sendMissingCAPIPurchases().catch(err => console.error('Delayed CAPI catch-up error:', err.message));
-                        sendMissingGoogleAdsPurchases().catch(err => console.error('Delayed Google Ads catch-up error:', err.message));
-                    }, 30000);
+                    // FAST PATH: when the postback already carries fbc/fbp (zs_fbc/zs_fbp) or we matched a
+                    // lead that has them, there is no reason to wait for enrichPurchase. The delayed
+                    // catch-up is throttled (concurrency lock + 30s min interval) and often only fires on
+                    // the next periodic cron (~15 min later), so we send the Purchase to Facebook RIGHT NOW.
+                    const hasFbData = !!(fbUserData.fbc || fbUserData.fbp) && valueUSD > 0;
+
+                    if (hasFbData) {
+                        console.log(`⚡ CAPI: fbc/fbp present for ${delayedTxId} (${delayedEmail}) - sending Purchase IMMEDIATELY (fbc=${fbUserData.fbc ? 'Yes' : 'No'}, fbp=${fbUserData.fbp ? 'Yes' : 'No'}, match=${matchMethod})`);
+                        try {
+                            const purchaseResults = await sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, purchaseEventIdFixed, capiOptions);
+                            const firstResult = purchaseResults[0] || {};
+                            const capiSuccess = firstResult.success === true;
+                            const fbEventsReceived = firstResult.result?.events_received || 0;
+                            const pixelId = firstResult.pixel || '';
+                            const pixelName = funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]';
+
+                            console.log(`⚡ CAPI: Immediate Purchase result for ${delayedEmail}: ${capiSuccess ? '✅ SUCCESS' : '❌ FAILED'} (events_received: ${fbEventsReceived})`);
+
+                            // Log it so the catch-up/cron won't resend (ON CONFLICT keeps dedup safe)
+                            try {
+                                await pool.query(`
+                                    INSERT INTO capi_purchase_logs (
+                                        transaction_id, email, product, value, currency,
+                                        funnel_language, funnel_source, event_source_url, event_id,
+                                        pixel_id, pixel_name,
+                                        has_email, has_fbc, has_fbp, has_ip, has_user_agent,
+                                        has_external_id, has_country, has_phone, lead_found,
+                                        capi_success, capi_response, fb_events_received, match_method
+                                    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+                                    ON CONFLICT (transaction_id) DO NOTHING
+                                `, [
+                                    chave_unica, emailForCAPI, productName,
+                                    fbCustomData.value, fbCustomData.currency,
+                                    funnelLanguage, funnelSource, eventSourceUrl, purchaseEventIdFixed,
+                                    pixelId, pixelName,
+                                    !!emailForCAPI, !!fbUserData.fbc, !!fbUserData.fbp, !!fbUserData.ip, !!fbUserData.userAgent,
+                                    !!fbUserData.externalId, !!fbUserData.country, !!fbUserData.phone, !!leadData,
+                                    capiSuccess, JSON.stringify(purchaseResults), fbEventsReceived, matchMethod
+                                ]);
+                            } catch (logErr) {
+                                console.error(`CAPI: Error saving immediate Purchase log for ${chave_unica}:`, logErr.message);
+                            }
+                        } catch (sendErr) {
+                            console.error(`CAPI: Immediate Purchase send error for ${chave_unica}:`, sendErr.message);
+                        }
+
+                        // Google Ads conversion has its own dedup table - fire it in parallel
+                        sendMissingGoogleAdsPurchases().catch(err => console.error('Immediate Google Ads send error:', err.message));
+                    } else {
+                        // SLOW PATH: no fbc/fbp yet - wait 30s for enrichPurchase from the upsell page,
+                        // then run the catch-up which re-matches the lead and sends with whatever it found.
+                        console.log(`⏳ CAPI: No fbc/fbp yet for ${delayedTxId} (${delayedEmail}) - scheduling delayed Purchase in 30s (waiting for enrichPurchase)...`);
+                        console.log(`⏳ CAPI: Current lead data: fbc=${leadData?.fbc ? 'Yes' : 'No'}, fbp=${leadData?.fbp ? 'Yes' : 'No'}, match=${matchMethod}`);
+
+                        setTimeout(() => {
+                            console.log(`⏰ CAPI: Delayed trigger for ${delayedTxId} (${delayedEmail}) - running catch-up now...`);
+                            sendMissingCAPIPurchases().catch(err => console.error('Delayed CAPI catch-up error:', err.message));
+                            sendMissingGoogleAdsPurchases().catch(err => console.error('Delayed Google Ads catch-up error:', err.message));
+                        }, 30000);
+                    }
                 }
             }
             
