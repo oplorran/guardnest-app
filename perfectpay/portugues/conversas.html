@@ -2555,7 +2555,7 @@ img,video,iframe{max-width:100%;height:auto;}
             if (conv && (conv.deleted || (conv.tags && (conv.tags.includes('suspicious') || conv.tags.includes('evidence'))))) {
                 gender = suspiciousGender === 'female' ? 'women' : 'men';
             } else if (conv && conv.avatar) {
-                gender = conv.avatar.includes('male') ? 'men' : 'women';
+                gender = conv.avatar.includes('female') ? 'women' : 'men';
             } else {
                 gender = index % 2 === 0 ? 'women' : 'men';
             }
@@ -2911,7 +2911,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 liveConv.style.cssText = 'animation: pulse 0.5s ease; border-left: 3px solid #ea0038; background: rgba(234,0,56,0.04);';
                 liveConv.innerHTML = `
                     <div class="avatar-wrapper">
-                        <img src="${generateAvatarSvg('Secret', 91)}" class="avatar blurred" loading="lazy" decoding="async">
+                        <img src="${generateAvatarSvg('Secret', 91, {deleted:true})}" class="avatar blurred" loading="lazy" decoding="async">
                         <div class="avatar-badge deleted"><svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></div>
                     </div>
                     <div class="conversation-content">
