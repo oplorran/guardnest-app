@@ -1006,6 +1006,7 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
             result = await pool.queryRetry(
                 `UPDATE leads SET 
                     name = COALESCE($1, name),
+                    whatsapp = COALESCE(NULLIF($25, ''), whatsapp),
                     target_phone = COALESCE($2, target_phone),
                     target_gender = COALESCE($3, target_gender),
                     ip_address = $4,
@@ -1032,7 +1033,7 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
                     updated_at = NOW()
                 WHERE id = $13
                 RETURNING id, created_at`,
-                [name || null, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, currentVisitCount + 1, geoData.country, geoData.country_code, geoData.city, visitorId || null, source, existingLead.rows[0].id, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, geoData.state || null, ab_test_id || null, ab_variant || null, gclid || null]
+                [name || null, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, currentVisitCount + 1, geoData.country, geoData.country_code, geoData.city, visitorId || null, source, existingLead.rows[0].id, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, geoData.state || null, ab_test_id || null, ab_variant || null, gclid || null, whatsapp || '']
             );
             console.log(`Returning lead [${language.toUpperCase()}/${source}]: ${name || 'No name'} - ${email} - ${geoData.country || 'Unknown'} (visit #${currentVisitCount + 1})`);
         } else {

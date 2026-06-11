@@ -3,6 +3,8 @@
 <html lang="en">
 <head>
     <script src="../../shared/js/geo.js"></script>
+    <!-- DOSSIER_V1: coherent, deterministic case stats (same numbers as the conversations screen) -->
+    <script src="/shared/js/dossier.js"></script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
     (function() {
@@ -591,29 +593,40 @@
 
         /* Trust Badges */
         .trust-section {
-            margin-top: 28px;
-            padding-top: 24px;
+            margin-top: 24px;
+            padding-top: 22px;
             border-top: 1px solid #e5e7eb;
         }
 
         .trust-badges {
-            display: flex;
-            justify-content: center;
-            gap: 24px;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 380px;
+            margin: 0 auto;
         }
 
         .trust-badge {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            color: #6c757d;
+            justify-content: center;
+            gap: 7px;
+            padding: 12px 6px;
+            background: #ffffff;
+            border: 1px solid #eaeef2;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            text-align: center;
+            line-height: 1.15;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
         }
 
         .trust-badge svg {
-            width: 18px;
-            height: 18px;
+            width: 20px;
+            height: 20px;
             color: var(--brand-primary);
         }
 
@@ -3031,6 +3044,10 @@ body.theme-dark #vslContainer,
 
             currentPhone = phone;
             currentCountry = country;
+            try { localStorage.setItem('targetCountryCode', country); } catch(_){}
+            /* DOSSIER_V1: seed the coherent dossier from the same value the
+               conversations screen uses (the local number passed in the URL). */
+            try { if (window.ZapDossier) window.ZapDossier.get(phone, selGender); } catch(_){}
 
             VibrationSystem.notification();
 
@@ -3780,15 +3797,19 @@ body.theme-dark #vslContainer,
             let commandIndex = 0;
             let progress = 0;
 
-            let deletedMsgs = Math.floor(Math.random() * 142 + 247);
+            /* DOSSIER_V1: pull the SAME coherent numbers the conversations screen
+               will show (seeded by the target number), instead of fresh randoms. */
+            var _dossier = {};
+            try { _dossier = (window.ZapDossier && window.ZapDossier.get(currentPhone, localStorage.getItem('targetGender'))) || {}; } catch(e) {}
+            let deletedMsgs = _dossier.deletedMsgs || Math.floor(Math.random() * 142 + 247);
             localStorage.setItem('deletedMsgs', deletedMsgs);
-            let deletedMedia = Math.floor(Math.random() * 64 + 64);
+            let deletedMedia = _dossier.deletedMedia || Math.floor(Math.random() * 64 + 64);
             localStorage.setItem('deletedMedia', deletedMedia);
             var totalMsgs = Math.floor(Math.random() * 400 + 800);
             localStorage.setItem('totalMsgs', totalMsgs);
-            var hiddenContacts = Math.floor(Math.random() * 6 + 7);
+            var hiddenContacts = _dossier.hiddenContacts || Math.floor(Math.random() * 6 + 7);
             localStorage.setItem('hiddenContacts', hiddenContacts);
-            var lateNightCount = Math.floor(Math.random() * 20 + 28);
+            var lateNightCount = _dossier.lateNightChats || Math.floor(Math.random() * 20 + 28);
             localStorage.setItem('lateNightCount', lateNightCount);
             var suspiciousCount = Math.floor(Math.random() * 8 + 12);
             localStorage.setItem('suspiciousCount', suspiciousCount);
@@ -3843,6 +3864,22 @@ body.theme-dark #vslContainer,
                 { text: '   ACCESS GRANTED - LOADING DATA...', type: 'success', delay: 200 },
                 { text: '═══════════════════════════════════════', type: 'success', delay: 150 }
             ];
+
+            /* DOSSIER_V1: weave the REAL profile name + lead region into the scan
+               narration so it feels bespoke to this specific target. */
+            (function injectRealData() {
+                try {
+                    var nm = (localStorage.getItem('targetName') || '').trim();
+                    var cy = (localStorage.getItem('userCity') || '').trim();
+                    var extra = [];
+                    if (nm) extra.push({ text: '[OK] Profile identified: ' + nm, type: 'success', delay: 170 });
+                    if (cy) extra.push({ text: '[OK] Approx. region: ' + cy, type: 'success', delay: 170 });
+                    if (!extra.length) return;
+                    var at = fastCommands.findIndex(function(c) { return c.text && c.text.indexOf('Target found') !== -1; });
+                    if (at < 0) at = 9;
+                    fastCommands.splice.apply(fastCommands, [at + 1, 0].concat(extra));
+                } catch (e) {}
+            })();
 
             function addTerminalLine() {
                 if (commandIndex >= fastCommands.length) {

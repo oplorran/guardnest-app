@@ -2181,6 +2181,21 @@ img,video,iframe{max-width:100%;height:auto;}
         </div>
     </div>
 
+    <!-- UAU_V1: online/typing status + tap-to-deblur teaser -->
+    <style id="uau-v1">
+        .modal-status { display:flex; align-items:center; gap:6px; font-size:12px; color:#22c55e; font-weight:600; margin:-2px 0 8px; }
+        .modal-status .ms-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 0 0 rgba(34,197,94,0.6); animation:msPulse 1.6s infinite; }
+        @keyframes msPulse { 0%{box-shadow:0 0 0 0 rgba(34,197,94,0.5);} 70%{box-shadow:0 0 0 7px rgba(34,197,94,0);} 100%{box-shadow:0 0 0 0 rgba(34,197,94,0);} }
+        .deblur-teaser { background:#fff; border:1px solid rgba(233,30,99,0.18); border-radius:12px; padding:12px 14px; margin:4px 0 10px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+        .deblur-teaser .dbt-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+        .deblur-teaser .dbt-badge { font-size:10px; font-weight:700; color:#e91e63; }
+        .deblur-teaser .dbt-time { font-size:10px; color:#9aa3ab; white-space:nowrap; }
+        .deblur-teaser .dbt-body { font-size:13px; line-height:1.5; color:#1c1c1e; }
+        .deblur-teaser .dbt-text { display:inline-block; filter:blur(6px); transition:filter 0.35s ease; user-select:none; }
+        .deblur-teaser.revealed .dbt-text { filter:blur(0.4px); }
+        .deblur-teaser .dbt-hint { margin-top:8px; font-size:11px; color:#e91e63; font-weight:600; text-align:center; }
+    </style>
+
     <!-- Modal -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal" style="position:relative;">
@@ -2195,6 +2210,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 </div>
                 <h3 class="modal-title">Conversación Bloqueada</h3>
             </div>
+            <div class="modal-status" id="modalStatus"><span class="ms-dot"></span><span id="modalStatusText">en línea</span></div>
                         <!-- BLURRED_AUDIO_V1 -->
             <div class="blurred-audio-preview" id="blurredAudioPreview">
                 <div class="bap-icon">
@@ -2207,6 +2223,17 @@ img,video,iframe{max-width:100%;height:auto;}
                         <span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span>
                     </div>
                 </div>
+            </div>
+<!-- DEBLUR_TEASER_V1: una línea recuperada que el usuario "casi" puede leer -->
+            <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
+                <div class="dbt-head">
+                    <span class="dbt-badge">🔴 Mensaje eliminado recuperado</span>
+                    <span class="dbt-time" id="dbtTime">Eliminado hoy a las 02:14 AM</span>
+                </div>
+                <div class="dbt-body">
+                    <span class="dbt-text" id="dbtText">No le digas a nadie, pero anoche de verdad quería verte otra vez antes de que volvieran a casa…</span>
+                </div>
+                <div class="dbt-hint" id="dbtHint">👆 Toca para ver — se vuelve a bloquear al instante</div>
             </div>
 <p class="modal-text" id="modalText">Esta conversación contiene <strong>mensajes eliminados</strong> y contenido sospechoso.</p>
 
@@ -2241,6 +2268,8 @@ img,video,iframe{max-width:100%;height:auto;}
         <div class="sw-text">Este contenido está protegido. Las capturas de pantalla están siendo monitoreadas por seguridad.</div>
     </div>
 
+    <!-- DOSSIER_V1: coherent, deterministic case stats (consistent across all screens) -->
+    <script src="/shared/js/dossier.js"></script>
     <script>
         // Get the gender being spied on from URL
         const urlParams = new URLSearchParams(window.location.search);
@@ -2252,6 +2281,11 @@ img,video,iframe{max-width:100%;height:auto;}
         // Detect country code from the target phone number
         var targetPhone = urlParams.get('phone') || localStorage.getItem('userWhatsApp') || '';
         targetPhone = targetPhone.replace(/[\s\-\(\)]/g, '');
+
+        /* DOSSIER_V1: generate (or reuse) the coherent dossier seeded by the
+           target number, so deletedMsgs / deletedMedia / hiddenContacts /
+           lateNightCount are identical here and on every other screen. */
+        try { if (window.ZapDossier) window.ZapDossier.get(targetPhone, targetGender); } catch (e) {}
         
         var detectedDDI = '+1';
         // All country codes sorted longest-first for correct matching
@@ -2429,10 +2463,15 @@ img,video,iframe{max-width:100%;height:auto;}
             var lateNightCount = conversations.filter(function(c){return c.lateNight}).length;
             var deletedCount = conversations.filter(function(c){return c.deleted}).length;
             var suspiciousCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('suspicious')!==-1}).length;
-            var locationsCount = Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
             var evidenceCount = conversations.filter(function(c){return c.tags && c.tags.indexOf('evidence')!==-1}).length;
+            /* DOSSIER_V1 + GEO_REAL_V1: deterministic location count + real lead city */
+            var _dossier = (window.ZapDossier && window.ZapDossier.peek()) || {};
+            var locationsCount = _dossier.locations || Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
+            var _leadCity = '';
+            try { _leadCity = localStorage.getItem('userCity') || ''; } catch(e) {}
+            var _locLabel = _leadCity ? ('📍 Ubicaciones compartidas cerca de ' + _leadCity) : '📍 Ubicaciones compartidas';
             var unknownCount = conversations.filter(function(c){return !c.avatar || c.avatar.indexOf('default')!==-1}).length;
-            var score = Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
+            var score = _dossier.suspicion || Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
             const div = document.createElement('div');
             div.className = 'widget-suspicion';
             div.innerHTML = `
@@ -2448,7 +2487,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <div class="ws-row"><span class="ws-row-label">🕐 Mensajes nocturnos (12AM-5AM)</span><span class="ws-row-value danger">${lateNightCount} encontrados</span></div>
                     <div class="ws-row"><span class="ws-row-label">🗑️ Conversaciones eliminadas</span><span class="ws-row-value danger">${deletedCount} recuperadas</span></div>
                     <div class="ws-row"><span class="ws-row-label">📷 Medios de una vista</span><span class="ws-row-value danger">${evidenceCount} interceptados</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📍 Ubicaciones compartidas</span><span class="ws-row-value danger">${locationsCount} rastreadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">${_locLabel}</span><span class="ws-row-value danger">${locationsCount} rastreadas</span></div>
                     <div class="ws-row"><span class="ws-row-label">👤 Contactos desconocidos</span><span class="ws-row-value danger">${unknownCount} detectados</span></div>
                 </div>`;
             return div;
@@ -2661,6 +2700,35 @@ img,video,iframe{max-width:100%;height:auto;}
             document.getElementById('modalCTA').style.display = '';
             document.getElementById('modalDataSummary').style.display = '';
         }
+
+        /* DEBLUR_TEASER_V1: deja que el usuario casi lea una línea y vuelve a bloquearla */
+        var _deblurBusy = false;
+        function peekDeblur() {
+            if (_deblurBusy) return;
+            var box = document.getElementById('deblurTeaser');
+            var hint = document.getElementById('dbtHint');
+            if (!box) return;
+            _deblurBusy = true;
+            box.classList.add('revealed');
+            if (hint) hint.textContent = '🔒 Bloqueando de nuevo…';
+            try { if (typeof VibrationSystem !== 'undefined' && VibrationSystem.tap) VibrationSystem.tap(); } catch (e) {}
+            setTimeout(function () {
+                box.classList.remove('revealed');
+                if (hint) hint.textContent = '🔒 Bloqueado — desbloquea para leerlo todo';
+                _deblurBusy = false;
+            }, 1100);
+        }
+
+        /* ONLINE_TYPING_V1: presencia falsa en vivo en la conversación bloqueada */
+        setInterval(function () {
+            var ov = document.getElementById('modalOverlay');
+            var st = document.getElementById('modalStatusText');
+            if (!ov || !st || !ov.classList.contains('show')) return;
+            if (Math.random() > 0.6) {
+                st.textContent = 'escribiendo…';
+                setTimeout(function () { if (st) st.textContent = 'en línea'; }, 1800);
+            }
+        }, 4000);
         // Modal cannot be dismissed - user must click CTA
 
 
@@ -2721,8 +2789,10 @@ img,video,iframe{max-width:100%;height:auto;}
             var text = document.getElementById('modalText');
             var title = document.querySelector('.modal-title');
             if (overlay && text && title) {
-                title.textContent = '⚠️ ¡Acceso Expirando!';
-                text.innerHTML = 'Tu sesión de monitoreo está a punto de ser <strong>eliminada permanentemente</strong>. Todas las <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversaciones recuperadas</strong> se perderán. Desbloquea ahora antes de que sea tarde.';
+                title.textContent = '⚠️ ¡El Informe Está Expirando!';
+                var _dm = localStorage.getItem('deletedMsgs') || conversations.filter(function(c){return c.deleted}).length;
+                var _md = localStorage.getItem('deletedMedia') || 0;
+                text.innerHTML = 'Este informe se autodestruye por privacidad. <strong>' + _dm + ' mensajes recuperados</strong> y <strong>' + _md + ' archivos multimedia ocultos</strong> están a punto de ser <strong>borrados permanentemente</strong> de nuestros servidores. Desbloquea ahora antes de que desaparezca para siempre.';
                 overlay.classList.add('show');
                 if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
             }
@@ -3157,7 +3227,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var DUR = 1800;
             var preview = document.getElementById('blurredAudioPreview');
             if (preview) preview.classList.add('show');
-            playMuffledVoice(DUR);
+            /* AUDIO_BUZZ_REMOVED_V1: removed the annoying buzzing voice sound, keep the visual waveform only */
             animateWave(DUR);
         };
         window.resetBlurredAudioPreview = function() {
