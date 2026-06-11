@@ -40,7 +40,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://connect.facebook.net" crossorigin>
     <link rel="preconnect" href="https://www.facebook.com" crossorigin>
-    <link rel="preconnect" href="https://pay.monetizze.com.br">
+    <link rel="preconnect" href="https://pay.centerpag.com">
     <link rel="dns-prefetch" href="https://www.googletagmanager.com">
     <link rel="dns-prefetch" href="https://cdn.utmify.com.br">
     
@@ -105,7 +105,7 @@
     <script>
         // Default product value
         window.productValue = 97;
-        window.checkoutCode = 'DGU377523';
+        window.checkoutCode = 'KHV461096';
         
         document.addEventListener('DOMContentLoaded', async function() {
             // Initialize Facebook CAPI with current product value
@@ -4012,7 +4012,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
         
         // === selectTier (added by apply_3tier_cta.py) ===
-        window.checkoutCodeMap = { basic: 'DGU377523', complete: 'DJC377747' };
+        window.checkoutCodeMap = { basic: 'KHV461096', complete: 'KWL461315' };
         window.priceMap = { basic: 27, complete: 97 };
         window.selectedTier = 'complete';
         window.productValue = 97;
@@ -4131,7 +4131,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             setTimeout(function() { checkoutLocked = false; }, 6000);
             // Get current product value
             const currentValue = window.productValue || 27;
-            const currentCheckoutCode = window.checkoutCode || 'DGU377523';
+            const currentCheckoutCode = window.checkoutCode || 'KHV461096';
             
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackAddToCart(currentValue, 'Whats Spy VIP Access');
@@ -4155,7 +4155,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             }
             
             // Build checkout URL with user data
-            let checkoutUrl = 'https://pay.monetizze.com.br/' + currentCheckoutCode;
+            let checkoutUrl = 'https://pay.centerpag.com/' + currentCheckoutCode;
             
             // Get preserved UTMs from Meta Ads (if they exist)
             const utm_source = localStorage.getItem('utm_source') || 'Whats Spy';
