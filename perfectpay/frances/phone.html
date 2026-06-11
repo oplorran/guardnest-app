@@ -1917,6 +1917,21 @@ body.theme-dark #vslContainer,
             <div class="phone-section">
                 <h3>Entrez son numéro WhatsApp pour commencer — 100% privé</h3>
                 
+                <!-- GENDER_FIRST_V1 -->
+                <style>
+.gender-pick-label{font-size:13px;font-weight:600;color:#9ca3af;text-align:center;margin:0 0 8px;}
+.gender-pick{display:flex;gap:10px;margin:0 0 14px;}
+.gender-opt{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 10px;border:2px solid rgba(255,255,255,0.14);border-radius:14px;background:rgba(255,255,255,0.04);color:#e5e7eb;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .2s ease;}
+.gender-opt:hover{border-color:rgba(34,197,94,0.5);}
+.gender-opt.selected{border-color:#16a34a;background:rgba(34,197,94,0.12);color:#86efac;box-shadow:0 0 0 3px rgba(34,197,94,0.15);}
+                </style>
+                <div class="gender-pick-label">Qui voulez-vous vérifier ?</div>
+                <div class="gender-pick" id="genderPick">
+                    <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">👨 Un Homme</button>
+                    <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">👩 Une Femme</button>
+                </div>
+                <div id="genderError" style="display:none;color:#ef4444;font-size:12px;margin:-6px 0 10px;text-align:center;">Veuillez sélectionner qui vérifier</div>
+                
                 <div class="phone-input-wrapper">
                     <select class="country-select" id="countryCode">
                         <!-- Pays francophones en premier -->
@@ -2675,7 +2690,37 @@ body.theme-dark #vslContainer,
         }
 
 
+        /* GENDER_FIRST_V1 */
+        function selectGender(g, el){
+            try { localStorage.setItem('targetGender', g); } catch(_){}
+            window._selectedGender = g;
+            var btns = document.querySelectorAll('.gender-opt');
+            for (var i=0;i<btns.length;i++) btns[i].classList.remove('selected');
+            if (el) el.classList.add('selected');
+            var ge = document.getElementById('genderError'); if (ge) ge.style.display='none';
+        }
+        function requireGender(){
+            var g = window._selectedGender || localStorage.getItem('targetGender') || '';
+            if (g === 'male' || g === 'female') { localStorage.setItem('targetGender', g); return true; }
+            var ge = document.getElementById('genderError'); if (ge) ge.style.display = 'block';
+            var gp = document.getElementById('genderPick'); if (gp) { gp.style.animation = 'bfShake 0.4s ease'; setTimeout(function(){ gp.style.animation=''; }, 500); }
+            return false;
+        }
+        (function preselectGender(){
+            try {
+                var g = localStorage.getItem('targetGender');
+                if (g === 'male' || g === 'female') {
+                    window._selectedGender = g;
+                    document.addEventListener('DOMContentLoaded', function(){
+                        var btn = document.querySelector('.gender-opt[data-gender="'+g+'"]');
+                        if (btn) btn.classList.add('selected');
+                    });
+                }
+            } catch(_){}
+        })();
+
         function startSpy() {
+            if (!requireGender()) return;
             const country = document.getElementById('countryCode').value;
             const phone = sanitizePhone(document.getElementById('phoneInput').value, country);
             
@@ -3505,7 +3550,7 @@ body.theme-dark #vslContainer,
                         const gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
                         const genderParam = gender ? '&gender=' + gender : '';
                         destroyVSL();
-                        var navUrl = 'cta-unified.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
+                        var navUrl = 'account.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
                         window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
                     }, 1500);
                     return;
