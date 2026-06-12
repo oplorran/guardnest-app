@@ -257,7 +257,7 @@ img,video,iframe{max-width:100%;height:auto;}
         __pa();
         var zsp = new URLSearchParams(window.location.search);
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
-        var zsEmail = zsp.get('email') || zsp.get('e') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
         if (zsPpay || zsEmail) {
             var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
             var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail);
