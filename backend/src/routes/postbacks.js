@@ -1406,13 +1406,27 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         }
         
         // ==================== EXTRACT TRACKING PARAMS ====================
-        const postbackVid = metadataSrc || null; // src field may contain visitor ID
-        let postbackFbc = null;
-        let postbackFbp = null;
-        
-        // Try to extract fbc/fbp from UTM fields (may be passed via checkout URL)
-        if (utmContent) {
-            // Sometimes fbc/fbp are encoded in utm_content
+        // PerfectPay sends the full FB attribution inside `metadata`: _fbc, _fbp,
+        // fbclid, utm_* and src. The `src` field carries the funnel visitorId for
+        // direct traffic, but for AFFILIATE sales PerfectPay overwrites it with the
+        // affiliate code (e.g. "PPA259FW"). Never let an affiliate code masquerade
+        // as the funnel visitor_id — it pollutes visitor_id and breaks lead matching.
+        const isAffiliateCode = !!(metadataSrc && /^PPA/i.test(metadataSrc));
+        const postbackVid = (metadataSrc && !isAffiliateCode) ? metadataSrc : null;
+
+        // Read Facebook click/browser ids straight from metadata (this is where
+        // PerfectPay actually puts them). Previously these were ignored, so every
+        // PerfectPay sale lost its fbc/fbp unless a matching funnel lead supplied it.
+        let postbackFbc = metadata._fbc || metadata.fbc || null;
+        let postbackFbp = metadata._fbp || metadata.fbp || null;
+
+        // Rebuild fbc from a raw fbclid if the cookie value wasn't forwarded
+        if (!postbackFbc && metadata.fbclid) {
+            postbackFbc = `fb.1.${Date.now()}.${metadata.fbclid}`;
+        }
+
+        // Last-resort: fbc/fbp sometimes encoded inside utm_content
+        if (!postbackFbc && utmContent) {
             const fbcMatch = utmContent.match(/fb\.1\.\d+\.\w+/);
             if (fbcMatch) postbackFbc = fbcMatch[0];
         }
@@ -1515,10 +1529,22 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                         WHEN $1 = 'approved' THEN NOW()
                         ELSE last_purchase_at
                     END,
+                    -- Backfill FB attribution from the postback metadata when the
+                    -- funnel never captured it (typical for affiliate traffic).
+                    fbc = COALESCE(fbc, $6),
+                    fbp = COALESCE(fbp, $7),
+                    utm_source = COALESCE(utm_source, $8),
+                    utm_medium = COALESCE(utm_medium, $9),
+                    utm_campaign = COALESCE(utm_campaign, $10),
+                    utm_content = COALESCE(utm_content, $11),
+                    utm_term = COALESCE(utm_term, $12),
+                    visitor_id = COALESCE(visitor_id, $13),
                     updated_at = NOW()
                     WHERE LOWER(email) = LOWER($3)
                     RETURNING id, email, status, products_purchased, total_spent
-                `, [mappedStatus, mappedStatus, buyerEmail, productIdentifier, purchaseValue]);
+                `, [mappedStatus, mappedStatus, buyerEmail, productIdentifier, purchaseValue,
+                    postbackFbc || null, postbackFbp || null, utmSource, utmMedium, utmCampaign,
+                    utmContent, utmTerm, postbackVid || null]);
                 
                 if (leadUpdate.rows.length > 0) {
                     const lead = leadUpdate.rows[0];
@@ -1531,12 +1557,17 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                             const newLead = await pool.query(`
                                 INSERT INTO leads (email, name, whatsapp, status, funnel_language, funnel_source,
                                     products_purchased, total_spent, first_purchase_at, last_purchase_at,
+                                    fbc, fbp, utm_source, utm_medium, utm_campaign, utm_content, utm_term, visitor_id,
                                     created_at, updated_at)
                                 VALUES (LOWER($1), $2, $3, 'converted', $4, $5,
-                                    ARRAY[$6]::TEXT[], $7, NOW(), NOW(), NOW(), NOW())
+                                    ARRAY[$6]::TEXT[], $7, NOW(), NOW(),
+                                    $8, $9, $10, $11, $12, $13, $14, $15,
+                                    NOW(), NOW())
                                 RETURNING id, email
                             `, [buyerEmail, buyerName || '', finalPhone || '', funnelLanguage, funnelSource,
-                                productIdentifier, purchaseValue]);
+                                productIdentifier, purchaseValue,
+                                postbackFbc || null, postbackFbp || null, utmSource, utmMedium, utmCampaign,
+                                utmContent, utmTerm, postbackVid || null]);
                             console.log(`✅ New lead auto-created from PerfectPay postback: ${buyerEmail} (id: ${newLead.rows[0]?.id})`);
                         } catch (insertErr) {
                             console.error(`⚠️ PerfectPay: Error auto-creating lead: ${insertErr.message}`);
