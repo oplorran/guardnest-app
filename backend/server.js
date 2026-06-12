@@ -127,6 +127,10 @@ app.get('/api/upsell-mode', async (req, res) => {
     try {
         const ppayId = (req.query.ppayId || req.query.ppayid || '').toString().trim().slice(0, 80);
         const urlEmail = (req.query.email || req.query.e || '').toString().trim().toLowerCase().slice(0, 200);
+        // Monetizze identifies the buyer via the sale code it injects into the upsell
+        // iframe (`venda`), which equals our transactions.transaction_id. Unforgeable
+        // like ppayId: it only resolves if a real APPROVED sale carries that code.
+        const mtzId = (req.query.mtzId || req.query.venda || '').toString().trim().slice(0, 60);
         const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
 
         // 1) Establish the buyer identity from a REAL sale. The unforgeable key is
@@ -138,6 +142,15 @@ app.get('/api/upsell-mode', async (req, res) => {
                 `SELECT email, fbc, gclid, visitor_id FROM transactions
                   WHERE transaction_id = $1 LIMIT 1`,
                 ['PP_' + ppayId]
+            );
+            tx = r.rows[0] || null;
+        }
+        // Monetizze: look up the approved sale by its code (`venda`/mtzId).
+        if (!tx && mtzId && mtzId !== '0') {
+            const r = await pool.query(
+                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                  WHERE transaction_id = $1 AND status = 'approved' LIMIT 1`,
+                [mtzId]
             );
             tx = r.rows[0] || null;
         }
@@ -154,7 +167,7 @@ app.get('/api/upsell-mode', async (req, res) => {
             tx = r.rows[0] || null;
         }
         if (!tx) {
-            upsellStats.record({ mode: 'review', reason: 'no_sale', email: urlEmail, ppayId });
+            upsellStats.record({ mode: 'review', reason: 'no_sale', email: urlEmail, ppayId: ppayId || mtzId });
             return res.json({ mode: 'review' });
         }
 
@@ -237,7 +250,7 @@ app.get('/api/upsell-mode', async (req, res) => {
         }
 
         const mode = isPaid ? 'customer' : 'review';
-        upsellStats.record({ mode, reason, email: email || urlEmail, ppayId });
+        upsellStats.record({ mode, reason, email: email || urlEmail, ppayId: ppayId || mtzId });
         res.json({ mode });
     } catch (e) {
         res.json({ mode: 'review' }); // fail-safe: never hide the price on error

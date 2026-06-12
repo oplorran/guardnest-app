@@ -256,9 +256,10 @@ img,video,iframe{max-width:100%;height:auto;}
         var zsp = new URLSearchParams(window.location.search);
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
-        if (zsPpay || zsEmail) {
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
             var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
-            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail);
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
             // The one-click upsell renders the instant the card is approved —
             // often BEFORE PerfectPay's webhook has written the sale to our DB.
             // A single check loses that race and shows the price to a real ad
