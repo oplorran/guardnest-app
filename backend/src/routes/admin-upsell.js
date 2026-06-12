@@ -13,8 +13,8 @@ const upsellStats = require('../services/upsell-stats');
 
 const PAID_UTM_RE = /(fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid)/i;
 
-router.get('/', authenticateToken, requireAdmin, (req, res) => {
-    res.json(upsellStats.getStats());
+router.get('/', authenticateToken, requireAdmin, async (req, res) => {
+    res.json(await upsellStats.getStats());
 });
 
 router.post('/toggle', authenticateToken, requireAdmin, (req, res) => {
@@ -28,9 +28,9 @@ router.post('/toggle', authenticateToken, requireAdmin, (req, res) => {
     res.json({ success: true, tokenOnly: effective, source: tokenOnly === null ? 'env' : 'runtime' });
 });
 
-router.post('/reset', authenticateToken, requireAdmin, (req, res) => {
-    upsellStats.reset();
-    res.json({ success: true, message: 'Live stats reset' });
+router.post('/reset', authenticateToken, requireAdmin, async (req, res) => {
+    await upsellStats.reset();
+    res.json({ success: true, message: 'Stats reset (in-memory + durable log)' });
 });
 
 // On-demand token coverage over real approved sales (single pass, ~5s).

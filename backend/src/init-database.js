@@ -98,6 +98,21 @@ async function _initDatabaseCore() {
         // Dedicated ad token (UPSELL_AD_TOKEN) captured from the `atk` URL param.
         // Kept OUTSIDE the utm_* fields so it never pollutes UTMify attribution.
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS ad_token VARCHAR(120);`);
+
+        // Durable log of upsell price-cloaking decisions so the admin panel stats
+        // survive deploys/restarts (the in-memory counters reset on every build).
+        // email is stored already masked (no PII).
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS upsell_decisions (
+                id BIGSERIAL PRIMARY KEY,
+                mode VARCHAR(16) NOT NULL,
+                reason VARCHAR(32),
+                email VARCHAR(120),
+                ppay_id VARCHAR(20),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_upsell_decisions_created_at ON upsell_decisions(created_at DESC);`);
         
         // Create funnel_events table for tracking
         await pool.query(`

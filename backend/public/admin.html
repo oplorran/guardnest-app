@@ -5526,13 +5526,19 @@ Estou aqui para esclarecer tudo! 😊`
             const pctC = total ? (customer / total * 100).toFixed(1) : '0.0';
             const pctR = total ? (review / total * 100).toFixed(1) : '0.0';
             const br = d.byReason || {};
+            const _brt = (ts) => {
+                if (!ts) return '-';
+                const dt = new Date(ts);
+                if (isNaN(dt.getTime())) return _cloakEscape(String(ts).replace('T', ' ').slice(0, 19));
+                return dt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            };
             const recentRows = (d.recent || []).map(x => `<tr>
-                <td>${_cloakEscape((x.t || '').replace('T', ' ').slice(0, 19))}</td>
+                <td>${_brt(x.t)}</td>
                 <td><span style="font-weight:600;color:${x.mode === 'customer' ? '#22c55e' : '#f59e0b'}">${x.mode === 'customer' ? 'SEM preço' : 'COM preço'}</span></td>
                 <td>${_cloakEscape(_UP_REASON[x.reason] || x.reason || '-')}</td>
                 <td>${_cloakEscape(x.email || '-')}</td>
                 <td>${_cloakEscape(x.ppayId || '-')}</td>
-            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#888">Sem decisões desde o último restart</td></tr>';
+            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#888">Sem decisões registradas</td></tr>';
 
             container.innerHTML = `
             <div class="config-box" style="margin-bottom:16px">
@@ -5552,7 +5558,7 @@ Estou aqui para esclarecer tudo! 😊`
             </div>
 
             <div class="stats-grid" style="margin-bottom:16px">
-                <div class="stat-card"><div class="stat-label">Decisões (desde restart)</div><div class="stat-value">${_cloakFmt(total)}</div></div>
+                <div class="stat-card"><div class="stat-label">Decisões (${d.persistent ? ((d.windowDays || 90) + ' dias') : 'desde restart'})</div><div class="stat-value">${_cloakFmt(total)}</div></div>
                 <div class="stat-card"><div class="stat-label">Upsell SEM preço</div><div class="stat-value" style="color:#22c55e">${_cloakFmt(customer)} <small>(${pctC}%)</small></div></div>
                 <div class="stat-card"><div class="stat-label">Upsell COM preço</div><div class="stat-value" style="color:#f59e0b">${_cloakFmt(review)} <small>(${pctR}%)</small></div></div>
             </div>
@@ -5582,7 +5588,7 @@ Estou aqui para esclarecer tudo! 😊`
 
             <div class="config-box">
                 <h3 style="margin-top:0">Últimas decisões</h3>
-                <table class="data-table"><thead><tr><th>Quando (UTC)</th><th>Resultado</th><th>Motivo</th><th>Email</th><th>ppayId</th></tr></thead>
+                <table class="data-table"><thead><tr><th>Quando (Brasília)</th><th>Resultado</th><th>Motivo</th><th>Email</th><th>ppayId</th></tr></thead>
                 <tbody>${recentRows}</tbody></table>
             </div>`;
         }
