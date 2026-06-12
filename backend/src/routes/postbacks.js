@@ -577,10 +577,18 @@ router.all('/api/postback/monetizze', async (req, res) => {
                     WHEN $1 = 'approved' THEN NOW()
                     ELSE last_purchase_at
                 END,
+                -- Backfill FB attribution from the postback when the funnel never
+                -- captured it (keeps upsell cloaking / CAPI accurate for edge traffic).
+                fbc = COALESCE(fbc, $6),
+                fbp = COALESCE(fbp, $7),
+                utm_source = COALESCE(utm_source, $8),
+                utm_content = COALESCE(utm_content, $9),
+                visitor_id = COALESCE(visitor_id, $10),
                 updated_at = NOW()
                 WHERE LOWER(email) = LOWER($3)
                 RETURNING id, email, status, products_purchased, total_spent
-            `, [mappedStatus, mappedStatus, emailForLead, productIdentifier, purchaseValue]);
+            `, [mappedStatus, mappedStatus, emailForLead, productIdentifier, purchaseValue,
+                postbackFbc || null, postbackFbp || null, utmSource, utmContent, resolvedVid || null]);
             
             if (leadUpdate.rows.length > 0) {
                 const lead = leadUpdate.rows[0];
@@ -593,12 +601,16 @@ router.all('/api/postback/monetizze', async (req, res) => {
                         const newLead = await pool.query(`
                             INSERT INTO leads (email, name, whatsapp, status, funnel_language, funnel_source, 
                                 products_purchased, total_spent, first_purchase_at, last_purchase_at, 
+                                fbc, fbp, utm_source, utm_content, visitor_id,
                                 created_at, updated_at)
                             VALUES (LOWER($1), $2, $3, 'converted', $4, $5, 
-                                ARRAY[$6]::TEXT[], $7, NOW(), NOW(), NOW(), NOW())
+                                ARRAY[$6]::TEXT[], $7, NOW(), NOW(),
+                                $8, $9, $10, $11, $12,
+                                NOW(), NOW())
                             RETURNING id, email
                         `, [emailForLead, buyerName || '', finalPhone || '', funnelLanguage, funnelSource, 
-                            productIdentifier, purchaseValue]);
+                            productIdentifier, purchaseValue,
+                            postbackFbc || null, postbackFbp || null, utmSource, utmContent, resolvedVid || null]);
                         console.log(`✅ New lead auto-created from Monetizze postback: ${emailForLead} (id: ${newLead.rows[0]?.id})`);
                     } catch (insertErr) {
                         console.error(`⚠️ Error auto-creating lead from Monetizze postback: ${insertErr.message}`);
