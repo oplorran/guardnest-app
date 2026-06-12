@@ -964,13 +964,20 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
             utm_term,
             // A/B test tracking
             ab_test_id,
-            ab_variant
+            ab_variant,
+            // Dedicated ad token (kept out of the utm_* fields so UTMify is untouched)
+            adToken
         } = req.body;
         
         // Validation
         if (!email) {
             return res.status(400).json({ error: 'Email is required' });
         }
+
+        // Resolve the ad token: explicit field first, else parse `atk` from the
+        // page URL (TrackingUtils propagates it across funnel pages).
+        const _atkFromUrl = (u) => { try { return new URL(u).searchParams.get('atk'); } catch (e) { return null; } };
+        const adTokenVal = ((adToken || _atkFromUrl(pageUrl) || '').toString().trim().slice(0, 120)) || null;
         
         // Get IP address
         const ipAddress = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
@@ -1029,20 +1036,21 @@ router.post('/api/leads', leadLimiter, async (req, res) => {
                     ab_test_id = COALESCE($22, ab_test_id),
                     ab_variant = COALESCE($23, ab_variant),
                     gclid = COALESCE($24, gclid),
+                    ad_token = COALESCE($26, ad_token),
                     last_visit_at = NOW(),
                     updated_at = NOW()
                 WHERE id = $13
                 RETURNING id, created_at`,
-                [name || null, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, currentVisitCount + 1, geoData.country, geoData.country_code, geoData.city, visitorId || null, source, existingLead.rows[0].id, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, geoData.state || null, ab_test_id || null, ab_variant || null, gclid || null, whatsapp || '']
+                [name || null, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, currentVisitCount + 1, geoData.country, geoData.country_code, geoData.city, visitorId || null, source, existingLead.rows[0].id, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, geoData.state || null, ab_test_id || null, ab_variant || null, gclid || null, whatsapp || '', adTokenVal]
             );
             console.log(`Returning lead [${language.toUpperCase()}/${source}]: ${name || 'No name'} - ${email} - ${geoData.country || 'Unknown'} (visit #${currentVisitCount + 1})`);
         } else {
             // Insert new lead
             result = await pool.queryRetry(
-                `INSERT INTO leads (name, email, whatsapp, target_phone, target_gender, ip_address, referrer, user_agent, funnel_language, funnel_source, visit_count, country, country_code, city, state, visitor_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbc, fbp, ab_test_id, ab_variant, gclid, created_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, NOW())
+                `INSERT INTO leads (name, email, whatsapp, target_phone, target_gender, ip_address, referrer, user_agent, funnel_language, funnel_source, visit_count, country, country_code, city, state, visitor_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, fbc, fbp, ab_test_id, ab_variant, gclid, ad_token, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, NOW())
                  RETURNING id, created_at`,
-                [name || null, email, whatsapp, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, language, source, geoData.country, geoData.country_code, geoData.city, geoData.state || null, visitorId || null, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, ab_test_id || null, ab_variant || null, gclid || null]
+                [name || null, email, whatsapp, targetPhone || null, targetGender || null, ipAddress, referrer || null, ua || null, language, source, geoData.country, geoData.country_code, geoData.city, geoData.state || null, visitorId || null, utm_source || null, utm_medium || null, utm_campaign || null, utm_content || null, utm_term || null, fbc || null, fbp || null, ab_test_id || null, ab_variant || null, gclid || null, adTokenVal]
             );
             isNewLead = true;
             console.log(`New lead captured [${language.toUpperCase()}/${source}]: ${name || 'No name'} - ${email} - ${whatsapp} - ${geoData.country || 'Unknown'}${utm_source ? ` [UTM: ${utm_source}]` : ''}`);

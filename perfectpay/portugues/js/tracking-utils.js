@@ -50,6 +50,13 @@ const TrackingUtils = {
             console.log('[TrackingUtils] Captured gclid:', gclid);
         }
 
+        // ATK_TOKEN_V1: dedicated ad token — kept OUT of utm_* so UTMify is untouched
+        const atk = urlParams.get('atk');
+        if (atk) {
+            localStorage.setItem('adToken', atk);
+            console.log('[TrackingUtils] Captured ad token:', atk);
+        }
+
         // Capture affiliate ref (PerfectPay/Centerpag/Monetizze affiliate code)
         // Names commonly used: ref, src, aff, afiliado, afil
         var affNames = ['ref','src','aff','afiliado','afil'];
@@ -87,6 +94,10 @@ const TrackingUtils = {
     
     getGclid: function() {
         return localStorage.getItem('gclid') || null;
+    },
+
+    getAdToken: function() {
+        return localStorage.getItem('adToken') || null;
     },
     
     /**
@@ -141,6 +152,8 @@ const TrackingUtils = {
             });
             var fbclid = localStorage.getItem('fbclid_raw');
             if (fbclid && !params.has('fbclid')) params.set('fbclid', fbclid);
+            var atk = localStorage.getItem('adToken');
+            if (atk && !params.has('atk')) params.set('atk', atk);
             // Carry affiliate ref between funnel pages
             var affRef = localStorage.getItem('affiliateRef');
             var affName = localStorage.getItem('affiliateRefName') || 'ref';

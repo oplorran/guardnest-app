@@ -94,6 +94,10 @@ async function _initDatabaseCore() {
         
         // Google Ads gclid column (for conversion attribution)
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS gclid VARCHAR(255);`);
+
+        // Dedicated ad token (UPSELL_AD_TOKEN) captured from the `atk` URL param.
+        // Kept OUTSIDE the utm_* fields so it never pollutes UTMify attribution.
+        await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS ad_token VARCHAR(120);`);
         
         // Create funnel_events table for tracking
         await pool.query(`

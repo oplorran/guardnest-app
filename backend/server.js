@@ -182,17 +182,21 @@ app.get('/api/upsell-mode', async (req, res) => {
         let reason = tokenOnly ? 'no_token' : 'no_signal';
 
         if (tokenOnly) {
+            // Match the unforgeable token via the dedicated ad_token column
+            // (preferred, never touches utm_*) OR, for backward compatibility,
+            // the legacy token-inside-utm capture.
+            const tokenLc = adToken.toLowerCase();
             if (email) {
                 const r = await pool.query(
-                    `SELECT 1 FROM leads WHERE lower(email) = $1 AND ${TOKEN_BLOB} ILIKE $2 LIMIT 1`,
-                    [email, '%' + adToken + '%']
+                    `SELECT 1 FROM leads WHERE lower(email) = $1 AND (lower(coalesce(ad_token,'')) = $3 OR ${TOKEN_BLOB} ILIKE $2) LIMIT 1`,
+                    [email, '%' + adToken + '%', tokenLc]
                 );
                 isPaid = r.rows.length > 0;
             }
             if (!isPaid && tx.visitor_id) {
                 const r = await pool.query(
-                    `SELECT 1 FROM leads WHERE visitor_id = $1 AND ${TOKEN_BLOB} ILIKE $2 LIMIT 1`,
-                    [tx.visitor_id, '%' + adToken + '%']
+                    `SELECT 1 FROM leads WHERE visitor_id = $1 AND (lower(coalesce(ad_token,'')) = $3 OR ${TOKEN_BLOB} ILIKE $2) LIMIT 1`,
+                    [tx.visitor_id, '%' + adToken + '%', tokenLc]
                 );
                 isPaid = r.rows.length > 0;
             }
