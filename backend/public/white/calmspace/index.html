@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalmSpace — Sleep, meditation & mood, made simple</title>
+<meta name="description" content="CalmSpace helps you sleep better, stress less, and understand your moods with guided meditations, sleep stories, breathing exercises, and a daily mood journal. Try free for 7 days.">
+<meta property="og:title" content="CalmSpace — Sleep, meditation & mood, made simple">
+<meta property="og:description" content="Better sleep and calmer days. Guided meditations, sleep stories, breathing exercises, and a gentle mood journal.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#2563eb;--c2:#1d4ed8;--ink:#0f1c33;--muted:#5b6b86;--bg:#ffffff;--soft:#eff5ff;--line:#dde7fb;--dark:#0b1733}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#60a5fa);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#3a4a6a}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:radial-gradient(1200px 480px at 80% -10%,#dbeafe 0,#fff 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:46px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p.lead{font-size:19px;color:var(--muted);margin-bottom:26px;max-width:520px}
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:10px;padding:15px 28px;font-size:15.5px}
+  .btn-primary{background:var(--c);color:#fff}
+  .btn-primary:hover{background:var(--c2)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--c)}
+  .micro{margin-top:14px;font-size:13px;color:var(--muted)}
+  .micro b{color:var(--ink)}
+  .device{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 70px rgba(11,23,51,.12);padding:18px}
+  .device .bar{display:flex;gap:6px;margin-bottom:14px}
+  .device .bar i{width:11px;height:11px;border-radius:50%;background:#dfe7fb;display:block}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:12px;background:var(--soft);margin-bottom:10px}
+  .row .l{display:flex;align-items:center;gap:11px}
+  .row .ava{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .row .name{font-weight:700;font-size:14.5px}
+  .row .sub{font-size:12px;color:var(--muted)}
+  .tag{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px}
+  .tag.ok{background:#dff5e8;color:#15803d}
+  .tag.warn{background:#fdeede;color:#b45309}
+  .logos{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#f8faff}
+  .logos .wrap{display:flex;flex-wrap:wrap;gap:34px;justify-content:center;align-items:center;padding:22px 22px;color:#8a98b8;font-weight:700;font-size:14px}
+  section.block{padding:68px 0}
+  .eyebrow{text-align:center;color:var(--c);font-weight:800;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+  h2.title{text-align:center;font-size:34px;letter-spacing:-.5px;margin-bottom:10px}
+  p.subtitle{text-align:center;color:var(--muted);font-size:17px;max-width:620px;margin:0 auto 40px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .feature{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
+  .feature .ic{width:50px;height:50px;border-radius:13px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:25px;margin-bottom:16px}
+  .feature h3{font-size:19px;margin-bottom:8px}
+  .feature p{color:var(--muted);font-size:14.5px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+  .step{position:relative;padding:24px;border-radius:16px;background:var(--soft)}
+  .step:before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;margin-bottom:14px}
+  .step h3{font-size:17px;margin-bottom:6px}
+  .step p{color:var(--muted);font-size:14px}
+  .pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column}
+  .plan.feat{border:2px solid var(--c);box-shadow:0 20px 50px rgba(37,99,235,.14);position:relative}
+  .plan.feat .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px}
+  .plan h3{font-size:19px;margin-bottom:4px}
+  .plan .desc{color:var(--muted);font-size:13.5px;min-height:38px}
+  .price{font-size:40px;font-weight:800;margin:10px 0 2px}
+  .price small{font-size:15px;color:var(--muted);font-weight:600}
+  .plan ul{list-style:none;margin:18px 0 22px}
+  .plan li{padding:8px 0;font-size:14.5px;display:flex;gap:9px;color:#3a4a6a}
+  .plan li:before{content:"✓";color:var(--c);font-weight:800}
+  .plan .btn{text-align:center;margin-top:auto}
+  .guarantee{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
+  .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .t{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+  .t .stars{color:#f5a623;margin-bottom:10px}
+  .t p{font-size:14.5px;color:#3a4a6a;margin-bottom:14px}
+  .t .who{display:flex;align-items:center;gap:11px}
+  .t .who .ava{width:38px;height:38px;border-radius:50%;background:#dbe6fb;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--c2)}
+  .t .who b{font-size:14px}
+  .t .who span{display:block;font-size:12px;color:var(--muted)}
+  .faq{max-width:780px;margin:0 auto}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 20px;margin-bottom:12px}
+  .faq summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:15.5px;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:"+";float:right;color:var(--c);font-size:22px;line-height:1}
+  .faq details[open] summary:after{content:"−"}
+  .faq p{color:var(--muted);font-size:14.5px;padding:0 0 18px}
+  .final{background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;border-radius:22px;padding:54px;text-align:center;margin:10px 0}
+  .final h2{font-size:32px;margin-bottom:12px}
+  .final p{opacity:.92;font-size:17px;margin-bottom:24px}
+  .final .btn-primary{background:#fff;color:var(--c2)}
+  footer{background:var(--dark);color:#9fb0d6;padding:54px 0 30px;margin-top:70px}
+  footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}
+  footer h4{color:#fff;font-size:15px;margin-bottom:14px}
+  footer a{display:block;color:#9fb0d6;text-decoration:none;margin:8px 0;font-size:14px}
+  footer a:hover{color:#fff}
+  footer .brand p{max-width:280px;font-size:14px;margin-top:10px}
+  .fine{border-top:1px solid #1c2c4d;margin-top:36px;padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#7d8eb5;font-size:13px}
+  @media(max-width:900px){.features,.steps,.pricing,.tcards{grid-template-columns:1fr}.hero .grid{grid-template-columns:1fr;gap:34px}.hero h1{font-size:34px}footer .cols{grid-template-columns:1fr 1fr}nav.main,.nav-cta{display:none}.menu-btn{display:block}.final{padding:36px 22px}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <a class="logo" href="index.html"><span class="mark">🌙</span>CalmSpace</a>
+  <nav class="main">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="contact.html">Contact</a>
+    <a class="nav-cta" href="checkout.html?plan=premium">Start free trial</a>
+  </nav>
+  <button class="menu-btn" onclick="document.getElementById('m').scrollIntoView()">☰</button>
+</div></header>
+
+<section class="hero"><div class="wrap grid">
+  <div>
+    <span class="pill">Loved by 90,000+ calm minds</span>
+    <h1>Sleep better and stress less, made calm and simple</h1>
+    <p class="lead">CalmSpace helps you wind down at night and feel steadier by day — guided meditations, soothing sleep stories, breathing exercises, and a gentle mood journal, all in one place.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="checkout.html?plan=premium">Start your 7-day free trial</a>
+      <a class="btn btn-ghost" href="#how">See how it works</a>
+    </div>
+    <p class="micro">No credit card required · Cancel anytime · <b>30-day money-back guarantee</b></p>
+  </div>
+  <div class="device">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="row"><div class="l"><div class="ava">🌙</div><div><div class="name">Sleep story</div><div class="sub">Tonight · "Quiet Coastline" · 24 min</div></div></div><span class="tag ok">Ready</span></div>
+    <div class="row"><div class="l"><div class="ava">🧘</div><div><div class="name">Morning meditation</div><div class="sub">Daily calm · 10 min session</div></div></div><span class="tag ok">On track</span></div>
+    <div class="row"><div class="l"><div class="ava">🌬️</div><div><div class="name">Breathing exercise</div><div class="sub">Wind-down at 9:30 PM</div></div></div><span class="tag warn">Soon</span></div>
+    <div class="row" style="margin-bottom:0"><div class="l"><div class="ava">📔</div><div><div class="name">Mood journal</div><div class="sub">7-day streak · feeling steadier</div></div></div><span class="tag ok">Logged</span></div>
+  </div>
+</div></section>
+
+<div class="logos"><div class="wrap">
+  <span>★ 4.9 / 5 average rating</span><span>GDPR compliant</span><span>256-bit encryption</span><span>Featured in MindfulDaily</span><span>500+ guided sessions</span>
+</div></div>
+
+<section class="block" id="features"><div class="wrap">
+  <div class="eyebrow">What you get</div>
+  <h2 class="title">Everything you need for calmer days and deeper sleep</h2>
+  <p class="subtitle">Soothing, science-informed tools that fit into real life — a few quiet minutes are all it takes to feel the difference.</p>
+  <div class="features">
+    <div class="feature"><div class="ic">🧘</div><h3>Guided meditations</h3><p>Hundreds of sessions for focus, stress, anxiety, and self-kindness — from 3 minutes to 30.</p></div>
+    <div class="feature"><div class="ic">🌙</div><h3>Sleep stories</h3><p>Gentle, slow-paced stories and soundscapes that ease a busy mind into restful sleep.</p></div>
+    <div class="feature"><div class="ic">🌬️</div><h3>Breathing exercises</h3><p>Simple guided breathwork to calm your nervous system in moments of tension.</p></div>
+    <div class="feature"><div class="ic">📔</div><h3>Mood journal</h3><p>Log how you feel in seconds and spot patterns over time with friendly weekly insights.</p></div>
+    <div class="feature"><div class="ic">🎧</div><h3>Calming sounds</h3><p>Rain, ocean, forests, and white noise to help you focus, relax, or drift off.</p></div>
+    <div class="feature"><div class="ic">📈</div><h3>Gentle progress</h3><p>Track streaks and mindful minutes without pressure — celebrate small, steady wins.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="how" style="background:#f8faff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">How it works</div>
+  <h2 class="title">Find your calm in under 5 minutes</h2>
+  <p class="subtitle">No experience needed. Most people feel a little lighter after their very first session.</p>
+  <div class="steps">
+    <div class="step"><h3>Create your account</h3><p>Start free and tell us what you'd like — better sleep, less stress, or steadier moods.</p></div>
+    <div class="step"><h3>Get the app</h3><p>Download CalmSpace on iOS or Android and pick a session that fits your moment.</p></div>
+    <div class="step"><h3>Build a small habit</h3><p>Add a morning meditation or a bedtime story to your routine with gentle reminders.</p></div>
+    <div class="step"><h3>Feel the difference</h3><p>Check in with your mood journal and watch calmer days and nights add up.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="pricing"><div class="wrap">
+  <div class="eyebrow">Pricing</div>
+  <h2 class="title">Simple plans, less than a coffee a week</h2>
+  <p class="subtitle">Every paid plan includes a 7-day free trial and our 30-day money-back guarantee.</p>
+  <div class="pricing">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="desc">A calm place to begin.</div>
+      <div class="price">$0<small>/mo</small></div>
+      <ul><li>Daily free meditation</li><li>Starter sleep stories</li><li>Basic breathing exercises</li><li>Mood journal</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=free">Get started free</a>
+    </div>
+    <div class="plan feat">
+      <span class="badge">Most popular</span>
+      <h3>Premium</h3>
+      <div class="desc">The full CalmSpace experience.</div>
+      <div class="price">$7.99<small>/mo</small></div>
+      <ul><li>500+ guided meditations</li><li>Full sleep stories library</li><li>All breathing exercises</li><li>Calming sounds & mixes</li><li>Offline downloads</li></ul>
+      <a class="btn btn-primary" href="checkout.html?plan=premium">Start free trial</a>
+    </div>
+    <div class="plan">
+      <h3>Annual</h3>
+      <div class="desc">Best value — premium all year.</div>
+      <div class="price">$59.99<small>/yr</small></div>
+      <ul><li>Everything in Premium</li><li>Save 37% vs monthly</li><li>Early access to new sessions</li><li>Priority support</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=annual">Start free trial</a>
+    </div>
+  </div>
+  <p class="guarantee">🔒 Secure checkout · Cancel in one click · 30-day money-back guarantee</p>
+</div></section>
+
+<section class="block" style="background:#f8faff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">Loved by members</div>
+  <h2 class="title">What people say</h2>
+  <p class="subtitle">Real feedback from people using CalmSpace to sleep and feel better.</p>
+  <div class="tcards">
+    <div class="t"><div class="stars">★★★★★</div><p>"The sleep stories are magic. I used to lie awake for an hour — now I'm out before the story ends."</p><div class="who"><div class="ava">SJ</div><div><b>Sarah J.</b><span>Premium member</span></div></div></div>
+    <div class="t"><div class="stars">★★★★★</div><p>"Ten minutes of morning meditation completely changed how I start my day. I feel so much steadier."</p><div class="who"><div class="ava">MR</div><div><b>Michael R.</b><span>Annual member</span></div></div></div>
+    <div class="t"><div class="stars">★★★★★</div><p>"The mood journal helped me notice what actually stresses me out. Small habit, big difference."</p><div class="who"><div class="ava">JW</div><div><b>Jennifer W.</b><span>Premium member</span></div></div></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <div class="eyebrow">FAQ</div>
+  <h2 class="title">Questions, answered</h2>
+  <div class="faq" id="m">
+    <details open><summary>Do I need any meditation experience?</summary><p>Not at all. CalmSpace is designed for complete beginners, with short guided sessions that walk you through every step. You can start with just three minutes a day.</p></details>
+    <details><summary>Which devices are supported?</summary><p>CalmSpace works on iOS 14+ and Android 8.0+, with offline downloads on Premium so you can meditate or sleep without a connection.</p></details>
+    <details><summary>What happens after the free trial?</summary><p>Since we don't require a card to start the Free plan, you're never charged automatically. For Premium and Annual, your trial only converts if you choose to continue.</p></details>
+    <details><summary>Can I cancel anytime?</summary><p>Yes — cancel in one click from your account, no questions asked. All paid plans include a 30-day money-back guarantee.</p></details>
+    <details><summary>Is CalmSpace a substitute for therapy?</summary><p>No. CalmSpace offers wellness, relaxation, and mindfulness tools to support healthy habits, but it is not medical treatment. See our <a href="privacy.html" style="color:var(--c)">Privacy Policy</a> for how we handle your data.</p></details>
+  </div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="final">
+    <h2>Start sleeping better tonight</h2>
+    <p>Join 90,000+ people building calmer days and deeper sleep. Free for 7 days.</p>
+    <a class="btn btn-primary" href="checkout.html?plan=premium">Start your free trial</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div class="brand">
+      <a class="logo" href="index.html" style="color:#fff"><span class="mark">🌙</span>CalmSpace</a>
+      <p>Soothing tools for better sleep, calmer days, and a steadier mind. A little calm, every day.</p>
+    </div>
+    <div><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="checkout.html?plan=premium">Free trial</a></div>
+    <div><h4>Company</h4><a href="contact.html">Contact</a><a href="contact.html">Support</a><a href="#pricing">Plans</a></div>
+    <div><h4>Legal</h4><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
+  </div>
+  <div class="fine">
+    <span>© <span id="y"></span> CalmSpace. All rights reserved.</span>
+    <span>support@calmspace.app</span>
+  </div>
+</div></footer>
+<script>document.getElementById('y').textContent=new Date().getFullYear();</script>
+</body>
+</html>

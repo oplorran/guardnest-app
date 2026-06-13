@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NestBudget — Personal budgeting, made simple</title>
+<meta name="description" content="NestBudget helps you track spending, set budgets, hit savings goals, and never miss a bill. Friendly money tools for everyday life. Try free.">
+<meta property="og:title" content="NestBudget — Personal budgeting, made simple">
+<meta property="og:description" content="Track spending, set budgets, reach savings goals, and stay on top of bills — all in one calm, simple app.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#059669;--c2:#047857;--ink:#0f2a20;--muted:#5b7068;--bg:#ffffff;--soft:#ecfdf5;--line:#d1fae5;--dark:#052e23}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#34d399);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#34503e}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:radial-gradient(1200px 480px at 80% -10%,#dcfce7 0,#fff 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:46px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p.lead{font-size:19px;color:var(--muted);margin-bottom:26px;max-width:520px}
+  .cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:10px;padding:15px 28px;font-size:15.5px}
+  .btn-primary{background:var(--c);color:#fff}
+  .btn-primary:hover{background:var(--c2)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--c)}
+  .micro{margin-top:14px;font-size:13px;color:var(--muted)}
+  .micro b{color:var(--ink)}
+  .device{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 70px rgba(5,46,35,.12);padding:18px}
+  .device .bar{display:flex;gap:6px;margin-bottom:14px}
+  .device .bar i{width:11px;height:11px;border-radius:50%;background:#d6efe0;display:block}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:12px;background:var(--soft);margin-bottom:10px}
+  .row .l{display:flex;align-items:center;gap:11px}
+  .row .ava{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#34d399,#059669);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .row .name{font-weight:700;font-size:14.5px}
+  .row .sub{font-size:12px;color:var(--muted)}
+  .tag{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px}
+  .tag.ok{background:#dff5e8;color:#15803d}
+  .tag.warn{background:#fdeede;color:#b45309}
+  .logos{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fbfefc}
+  .logos .wrap{display:flex;flex-wrap:wrap;gap:34px;justify-content:center;align-items:center;padding:22px 22px;color:#8aa599;font-weight:700;font-size:14px}
+  section.block{padding:68px 0}
+  .eyebrow{text-align:center;color:var(--c);font-weight:800;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+  h2.title{text-align:center;font-size:34px;letter-spacing:-.5px;margin-bottom:10px}
+  p.subtitle{text-align:center;color:var(--muted);font-size:17px;max-width:620px;margin:0 auto 40px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .feature{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
+  .feature .ic{width:50px;height:50px;border-radius:13px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:25px;margin-bottom:16px}
+  .feature h3{font-size:19px;margin-bottom:8px}
+  .feature p{color:var(--muted);font-size:14.5px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+  .step{position:relative;padding:24px;border-radius:16px;background:var(--soft)}
+  .step:before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;margin-bottom:14px}
+  .step h3{font-size:17px;margin-bottom:6px}
+  .step p{color:var(--muted);font-size:14px}
+  .pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column}
+  .plan.feat{border:2px solid var(--c);box-shadow:0 20px 50px rgba(5,150,105,.14);position:relative}
+  .plan.feat .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px}
+  .plan h3{font-size:19px;margin-bottom:4px}
+  .plan .desc{color:var(--muted);font-size:13.5px;min-height:38px}
+  .price{font-size:40px;font-weight:800;margin:10px 0 2px}
+  .price small{font-size:15px;color:var(--muted);font-weight:600}
+  .plan ul{list-style:none;margin:18px 0 22px}
+  .plan li{padding:8px 0;font-size:14.5px;display:flex;gap:9px;color:#3a523f}
+  .plan li:before{content:"✓";color:var(--c);font-weight:800}
+  .plan .btn{text-align:center;margin-top:auto}
+  .guarantee{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
+  .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .t{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+  .t .stars{color:#f5a623;margin-bottom:10px}
+  .t p{font-size:14.5px;color:#3a523f;margin-bottom:14px}
+  .t .who{display:flex;align-items:center;gap:11px}
+  .t .who .ava{width:38px;height:38px;border-radius:50%;background:#d8eede;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--c2)}
+  .t .who b{font-size:14px}
+  .t .who span{display:block;font-size:12px;color:var(--muted)}
+  .faq{max-width:780px;margin:0 auto}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 20px;margin-bottom:12px}
+  .faq summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:15.5px;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:"+";float:right;color:var(--c);font-size:22px;line-height:1}
+  .faq details[open] summary:after{content:"−"}
+  .faq p{color:var(--muted);font-size:14.5px;padding:0 0 18px}
+  .final{background:linear-gradient(135deg,#047857,#059669);color:#fff;border-radius:22px;padding:54px;text-align:center;margin:10px 0}
+  .final h2{font-size:32px;margin-bottom:12px}
+  .final p{opacity:.92;font-size:17px;margin-bottom:24px}
+  .final .btn-primary{background:#fff;color:var(--c2)}
+  footer{background:var(--dark);color:#9ec6b3;padding:54px 0 30px;margin-top:70px}
+  footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}
+  footer h4{color:#fff;font-size:15px;margin-bottom:14px}
+  footer a{display:block;color:#9ec6b3;text-decoration:none;margin:8px 0;font-size:14px}
+  footer a:hover{color:#fff}
+  footer .brand p{max-width:280px;font-size:14px;margin-top:10px}
+  .fine{border-top:1px solid #0d3d2e;margin-top:36px;padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#79a791;font-size:13px}
+  @media(max-width:900px){.features,.steps,.pricing,.tcards{grid-template-columns:1fr}.hero .grid{grid-template-columns:1fr;gap:34px}.hero h1{font-size:34px}footer .cols{grid-template-columns:1fr 1fr}nav.main,.nav-cta{display:none}.menu-btn{display:block}.final{padding:36px 22px}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <a class="logo" href="index.html"><span class="mark">💰</span>NestBudget</a>
+  <nav class="main">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="contact.html">Contact</a>
+    <a class="nav-cta" href="checkout.html?plan=plus">Start free trial</a>
+  </nav>
+  <button class="menu-btn" onclick="document.getElementById('m').scrollIntoView()">☰</button>
+</div></header>
+
+<section class="hero"><div class="wrap grid">
+  <div>
+    <span class="pill">Trusted by 80,000+ savers</span>
+    <h1>Personal budgeting, made calm and simple</h1>
+    <p class="lead">NestBudget helps you track every dollar, set budgets that stick, reach your savings goals, and never miss a bill — all in one friendly, easy app.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="checkout.html?plan=plus">Start your 7-day free trial</a>
+      <a class="btn btn-ghost" href="#how">See how it works</a>
+    </div>
+    <p class="micro">No credit card required · Cancel anytime · <b>30-day money-back guarantee</b></p>
+  </div>
+  <div class="device">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="row"><div class="l"><div class="ava">💵</div><div><div class="name">Spending this month</div><div class="sub">$1,240 of $1,500 budget</div></div></div><span class="tag ok">On track</span></div>
+    <div class="row"><div class="l"><div class="ava">🏖️</div><div><div class="name">Vacation goal</div><div class="sub">$820 of $1,200 saved</div></div></div><span class="tag ok">68%</span></div>
+    <div class="row"><div class="l"><div class="ava">🔔</div><div><div class="name">Electric bill</div><div class="sub">Due in 3 days · $74.20</div></div></div><span class="tag warn">Soon</span></div>
+    <div class="row" style="margin-bottom:0"><div class="l"><div class="ava">🔁</div><div><div class="name">Subscription found</div><div class="sub">Unused streaming · $11.99/mo</div></div></div><span class="tag ok">Review</span></div>
+  </div>
+</div></section>
+
+<div class="logos"><div class="wrap">
+  <span>★ 4.8 / 5 average rating</span><span>Bank-level encryption</span><span>Read-only connections</span><span>Featured in MoneyDaily</span><span>12,000+ banks supported</span>
+</div></div>
+
+<section class="block" id="features"><div class="wrap">
+  <div class="eyebrow">What you get</div>
+  <h2 class="title">Everything you need to take control of your money</h2>
+  <p class="subtitle">Simple, clear tools that turn everyday spending into a plan you can actually keep.</p>
+  <div class="features">
+    <div class="feature"><div class="ic">📊</div><h3>Track spending</h3><p>See where your money goes with automatic categories and a clear, friendly overview of every transaction.</p></div>
+    <div class="feature"><div class="ic">🎯</div><h3>Set budgets</h3><p>Create monthly budgets by category and get gentle nudges before you overspend — no spreadsheets required.</p></div>
+    <div class="feature"><div class="ic">🏦</div><h3>Savings goals</h3><p>Set goals for a trip, an emergency fund, or a big purchase, and watch your progress grow every week.</p></div>
+    <div class="feature"><div class="ic">🔔</div><h3>Bill reminders</h3><p>Never pay a late fee again. NestBudget reminds you before each bill is due so nothing slips through.</p></div>
+    <div class="feature"><div class="ic">🔁</div><h3>Subscription detector</h3><p>We spot recurring charges and forgotten free trials automatically, so you can cancel what you don't use.</p></div>
+    <div class="feature"><div class="ic">📈</div><h3>Insights & reports</h3><p>Clean monthly reports show your trends, top categories, and how much you saved — designed for real life.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="how" style="background:#fbfefc;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">How it works</div>
+  <h2 class="title">Get set up in under 10 minutes</h2>
+  <p class="subtitle">No finance degree required. Most people finish setup over a cup of coffee.</p>
+  <div class="steps">
+    <div class="step"><h3>Create your account</h3><p>Start free and pick the plan that fits how you manage money.</p></div>
+    <div class="step"><h3>Add your accounts</h3><p>Securely link your bank with read-only access, or add expenses manually.</p></div>
+    <div class="step"><h3>Set budgets & goals</h3><p>Choose budgets by category and set savings goals that motivate you.</p></div>
+    <div class="step"><h3>Stay on track</h3><p>Get reminders, weekly check-ins, and insights. Adjust anytime.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="pricing"><div class="wrap">
+  <div class="eyebrow">Pricing</div>
+  <h2 class="title">Simple plans, less than a coffee a week</h2>
+  <p class="subtitle">Start free forever, or unlock more with a 7-day free trial and our 30-day money-back guarantee.</p>
+  <div class="pricing">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="desc">Everything to start budgeting.</div>
+      <div class="price">$0<small>/mo</small></div>
+      <ul><li>Track unlimited transactions</li><li>3 budget categories</li><li>1 savings goal</li><li>Manual expense entry</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=free">Get started free</a>
+    </div>
+    <div class="plan feat">
+      <span class="badge">Most popular</span>
+      <h3>Plus</h3>
+      <div class="desc">For getting fully in control.</div>
+      <div class="price">$4.99<small>/mo</small></div>
+      <ul><li>Everything in Free</li><li>Automatic bank sync</li><li>Unlimited budgets & goals</li><li>Bill reminders</li><li>Subscription detector</li></ul>
+      <a class="btn btn-primary" href="checkout.html?plan=plus">Start free trial</a>
+    </div>
+    <div class="plan">
+      <h3>Family</h3>
+      <div class="desc">Shared money for the whole household.</div>
+      <div class="price">$8.99<small>/mo</small></div>
+      <ul><li>Everything in Plus</li><li>Up to 5 members</li><li>Shared budgets & goals</li><li>Net worth tracking</li><li>Priority support</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=family">Start free trial</a>
+    </div>
+  </div>
+  <p class="guarantee">🔒 Secure checkout · Cancel in one click · 30-day money-back guarantee</p>
+</div></section>
+
+<section class="block" style="background:#fbfefc;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">Loved by savers</div>
+  <h2 class="title">What members say</h2>
+  <p class="subtitle">Real feedback from people using NestBudget every day.</p>
+  <div class="tcards">
+    <div class="t"><div class="stars">★★★★★</div><p>"For the first time I actually know where my money goes. I saved $300 in my first month just from the subscription detector."</p><div class="who"><div class="ava">SJ</div><div><b>Sarah J.</b><span>Plus member</span></div></div></div>
+    <div class="t"><div class="stars">★★★★★</div><p>"Setup took ten minutes. The bill reminders alone have already paid for the whole year — no more late fees."</p><div class="who"><div class="ava">MR</div><div><b>Michael R.</b><span>Plus member</span></div></div></div>
+    <div class="t"><div class="stars">★★★★★</div><p>"My partner and I finally budget together. The shared goals keep us motivated and our vacation fund is almost full."</p><div class="who"><div class="ava">JW</div><div><b>Jennifer W.</b><span>Family plan</span></div></div></div>
+  </div>
+</div></section>
+
+<section class="block"><div class="wrap">
+  <div class="eyebrow">FAQ</div>
+  <h2 class="title">Questions, answered</h2>
+  <div class="faq" id="m">
+    <details open><summary>Is my financial data safe?</summary><p>Yes. Bank connections are read-only and protected with bank-level encryption. We can never move or touch your money, and we never sell your data.</p></details>
+    <details><summary>Do I have to connect my bank?</summary><p>No. You can link accounts for automatic tracking, or simply add expenses manually if you prefer to keep things offline.</p></details>
+    <details><summary>What happens after the free trial?</summary><p>Since we don't require a card to start, you're never charged automatically. You simply choose a plan if you'd like to keep the Plus or Family features.</p></details>
+    <details><summary>Can I cancel anytime?</summary><p>Yes — cancel in one click from your dashboard, no questions asked. All paid plans include a 30-day money-back guarantee.</p></details>
+    <details><summary>Which devices are supported?</summary><p>NestBudget works on iOS, Android, and any modern web browser, so your budget stays in sync everywhere. See our <a href="privacy.html" style="color:var(--c)">Privacy Policy</a> for details.</p></details>
+  </div>
+</div></section>
+
+<section class="block" style="padding-top:0"><div class="wrap">
+  <div class="final">
+    <h2>Start budgeting smarter today</h2>
+    <p>Join 80,000+ people building calmer, healthier money habits. Free to start.</p>
+    <a class="btn btn-primary" href="checkout.html?plan=plus">Start your free trial</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div class="brand">
+      <a class="logo" href="index.html" style="color:#fff"><span class="mark">💰</span>NestBudget</a>
+      <p>Simple, friendly budgeting tools that help everyday people spend smarter and save more.</p>
+    </div>
+    <div><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="checkout.html?plan=plus">Free trial</a></div>
+    <div><h4>Company</h4><a href="contact.html">Contact</a><a href="contact.html">Support</a><a href="#pricing">Plans</a></div>
+    <div><h4>Legal</h4><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
+  </div>
+  <div class="fine">
+    <span>© <span id="y"></span> NestBudget. All rights reserved.</span>
+    <span>support@nestbudget.app</span>
+  </div>
+</div></footer>
+<script>document.getElementById('y').textContent=new Date().getFullYear();</script>
+</body>
+</html>
