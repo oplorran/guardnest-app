@@ -591,6 +591,7 @@ router.get('/api/admin/dispatch/blast3/status', authenticateToken, (_req, res) =
 router.post('/api/admin/dispatch/blast3/start', authenticateToken, async (req, res) => {
     try {
         const { language, dryRun = false, limit = null, emailNum = 1 } = req.body || {};
+        const concurrency = Math.min(Math.max(parseInt(req.body?.concurrency, 10) || 1, 1), 4);
         if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
         if (![1, 2, 3].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, or 3' });
         if (blastStatus[language].running) return res.status(409).json({ error: `Blast v3 for ${language} already running`, status: blastStatus[language] });
@@ -612,9 +613,9 @@ router.post('/api/admin/dispatch/blast3/start', authenticateToken, async (req, r
             batchId,
         };
 
-        res.json({ success: true, started: true, language, emailNum, audience: audience.length, batchId, dryRun });
+        res.json({ success: true, started: true, language, emailNum, audience: audience.length, batchId, dryRun, concurrency });
 
-        runBlast(language, audience, emailNum, batchId, dryRun).catch(err => {
+        runBlast(language, audience, emailNum, batchId, dryRun, concurrency).catch(err => {
             console.error('runBlast v3 error:', err);
             blastStatus[language].errors.push(err.message);
             blastStatus[language].running = false;
@@ -640,10 +641,10 @@ router.post('/api/admin/dispatch/blast3/stop', authenticateToken, (req, res) => 
     res.json({ success: true, result: out });
 });
 
-async function runBlast(language, audience, emailNum, batchId, dryRun) {
-    console.log(`[blast-v3] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun}`);
+async function runBlast(language, audience, emailNum, batchId, dryRun, concurrency = 1) {
+    console.log(`[blast-v3] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun} concurrency=${concurrency}`);
     const status = blastStatus[language];
-    const CONCURRENCY = 2;
+    const CONCURRENCY = concurrency;
     let i = 0;
 
     // AC's contact/sync intermittently returns 5xx ("Something went wrong on our
@@ -720,7 +721,19 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
                     // campaign_send refuses them ("cancelado em todas as listas").
                     // Re-activating the list membership makes them mailable again.
                     if (listId) {
-                        await acService.subscribeToList(contactId, listId);
+                        let subOk = false;
+                        for (let a = 1; a <= 4 && !subOk; a++) {
+                            subOk = await acService.subscribeToList(contactId, listId);
+                            if (!subOk && a < 4) await new Promise(r => setTimeout(r, 1200 * a));
+                        }
+                        if (!subOk) {
+                            // AC write still 5xx: skip without burning audience.
+                            status.failed++;
+                            status.softFailed = (status.softFailed || 0) + 1;
+                            if (status.errors.length < 50) status.errors.push(`${lead.email}: AC subscribe 5xx (left in audience)`);
+                            await new Promise(r => setTimeout(r, 400));
+                            continue;
+                        }
                     }
 
                     const sendRes = await acApiV1Get('campaign_send', {
