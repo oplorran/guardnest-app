@@ -527,6 +527,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
               AND d.category = '${BLAST_CATEGORY}'
               AND d.language = '${language}'
               AND d.email_num = ${emailNumIdx}
+              AND d.status = 'sent'
         )
         ${limitClause}
     `;
@@ -563,6 +564,7 @@ router.get('/api/admin/dispatch/blast3/audience-count', authenticateToken, async
                   AND d.category = '${BLAST_CATEGORY}'
                   AND d.language = '${language}'
                   AND d.email_num = ${emailNumIdx}
+                  AND d.status = 'sent'
             )
         `, params);
         res.json({ success: true, language, emailNum, audience: r.rows[0]?.count ?? 0 });
@@ -641,8 +643,20 @@ router.post('/api/admin/dispatch/blast3/stop', authenticateToken, (req, res) => 
 async function runBlast(language, audience, emailNum, batchId, dryRun) {
     console.log(`[blast-v3] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun}`);
     const status = blastStatus[language];
-    const CONCURRENCY = 4;
+    const CONCURRENCY = 2;
     let i = 0;
+
+    // AC's contact/sync intermittently returns 5xx ("Something went wrong on our
+    // end" / "ActiveCampaign internal error"), especially under load on large
+    // accounts. Retry with backoff so a transient blip doesn't fail the lead.
+    async function syncWithRetry(lead, tries = 4) {
+        for (let attempt = 1; attempt <= tries; attempt++) {
+            const id = await acService.syncContact(lead.email, lead.name, lead.phone);
+            if (id) return id;
+            if (attempt < tries) await new Promise(r => setTimeout(r, 1200 * attempt));
+        }
+        return null;
+    }
 
     // Carrega campaignId pre-criado (assets do blast_assets_v3_full).
     // O padrao correto e: nao criar 1 message por envio (lento + spam-prone),
@@ -675,8 +689,18 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
                 if (dryRun) {
                     await new Promise(r => setTimeout(r, 50));
                 } else {
-                    const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
-                    if (!contactId) throw new Error('syncContact returned no id');
+                    const contactId = await syncWithRetry(lead);
+                    // Transient AC outage: skip WITHOUT logging an error row so the
+                    // lead stays in the audience for the next run (audience only
+                    // excludes status='sent'). Counts as "soft failed".
+                    if (!contactId) {
+                        status.failed++;
+                        status.softFailed = (status.softFailed || 0) + 1;
+                        if (status.errors.length < 50) status.errors.push(`${lead.email}: AC sync 5xx (left in audience)`);
+                        // finally{} increments processed + lastUpdate; just pace and skip.
+                        await new Promise(r => setTimeout(r, 400));
+                        continue;
+                    }
 
                     // Re-subscribe (status=1) to the campaign's list BEFORE sending.
                     // Recovery sends unsubscribe contacts afterwards (to save AC
@@ -719,7 +743,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
                 status.processed++;
                 status.lastUpdate = new Date().toISOString();
             }
-            await new Promise(r => setTimeout(r, 250));
+            await new Promise(r => setTimeout(r, 400));
         }
     }
 
