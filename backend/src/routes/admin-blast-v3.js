@@ -648,12 +648,14 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
     // O padrao correto e: nao criar 1 message por envio (lento + spam-prone),
     // mas usar campaignid + messageid:0 do asset que ja foi criado.
     let campaignId = null;
+    let listId = null;
     try {
         const r = await pool.queryRetry(
-            `SELECT campaign_id FROM blast_assets_v3_full WHERE language=$1 AND email_num=$2 LIMIT 1`,
+            `SELECT campaign_id, list_id FROM blast_assets_v3_full WHERE language=$1 AND email_num=$2 LIMIT 1`,
             [language, emailNum]
         );
         campaignId = r.rows?.[0]?.campaign_id || null;
+        listId = r.rows?.[0]?.list_id || null;
     } catch (e) {
         console.error('[blast-v3] failed loading campaignId:', e.message);
     }
@@ -663,7 +665,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
         status.finishedAt = new Date().toISOString();
         return;
     }
-    console.log(`[blast-v3] using pre-created campaign_id=${campaignId} for ${language}#${emailNum}`);
+    console.log(`[blast-v3] using pre-created campaign_id=${campaignId} list_id=${listId} for ${language}#${emailNum}`);
 
     async function worker() {
         while (status.running && i < audience.length) {
@@ -675,6 +677,15 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
                 } else {
                     const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
                     if (!contactId) throw new Error('syncContact returned no id');
+
+                    // Re-subscribe (status=1) to the campaign's list BEFORE sending.
+                    // Recovery sends unsubscribe contacts afterwards (to save AC
+                    // slots), so most of the audience is currently status=2 and
+                    // campaign_send refuses them ("cancelado em todas as listas").
+                    // Re-activating the list membership makes them mailable again.
+                    if (listId) {
+                        await acService.subscribeToList(contactId, listId);
+                    }
 
                     const sendRes = await acApiV1Get('campaign_send', {
                         email: lead.email,
