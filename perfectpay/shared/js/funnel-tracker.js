@@ -114,14 +114,45 @@
         
         // Generic tracker
         track: sendEvent,
-        getVisitorId: getVisitorId
+        getVisitorId: getVisitorId,
+        // Push the target phone/gender onto the already-captured lead
+        backfillTarget: function() { backfillTarget(); }
     };
+
+    // Backfill the target's WhatsApp/gender onto the already-captured lead.
+    // The funnel captures the email BEFORE the user enters the target number, so
+    // the initial /api/leads call has no targetPhone. As soon as both pieces are
+    // present in localStorage (e.g. on the page right after phone.html), push the
+    // target once per value so the admin "Alvo" column is populated again.
+    function backfillTarget() {
+        try {
+            var email = localStorage.getItem('userEmail');
+            var targetPhone = localStorage.getItem('targetPhone') || '';
+            if (!email || !targetPhone) return;
+            if (localStorage.getItem('targetBackfilled') === targetPhone) return;
+            var apiBase = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            fetch(apiBase + '/api/leads/target', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: email,
+                    whatsapp: localStorage.getItem('userWhatsApp') || '',
+                    targetPhone: targetPhone,
+                    targetGender: localStorage.getItem('targetGender') || ''
+                }),
+                keepalive: true
+            }).then(function() {
+                try { localStorage.setItem('targetBackfilled', targetPhone); } catch (e) {}
+            }).catch(function() {});
+        } catch (e) {}
+    }
 
     // Auto-track on page load
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', autoTrack);
+        document.addEventListener('DOMContentLoaded', function() { autoTrack(); backfillTarget(); });
     } else {
         autoTrack();
+        backfillTarget();
     }
 
     // Start heartbeat

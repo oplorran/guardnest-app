@@ -936,6 +936,34 @@ router.get('/', (req, res) => {
 });
 
 // Capture lead (from frontend form)
+// Backfill the target's WhatsApp/gender onto an already-captured lead.
+// The funnel captures the email BEFORE the user enters the target number, so the
+// initial /api/leads call carries no targetPhone. This lightweight endpoint updates
+// ONLY the two target fields (keyed by email, fallback whatsapp) and leaves
+// everything else — source, language, utm, etc. — untouched.
+router.post('/api/leads/target', leadLimiter, async (req, res) => {
+    try {
+        const { email, whatsapp, targetPhone, targetGender } = req.body || {};
+        if ((!email && !whatsapp) || (!targetPhone && !targetGender)) {
+            return res.status(400).json({ error: 'email/whatsapp and target data are required' });
+        }
+        const matchByEmail = !!email;
+        const result = await pool.queryRetry(
+            `UPDATE leads
+                SET target_phone = COALESCE(NULLIF($1, ''), target_phone),
+                    target_gender = COALESCE(NULLIF($2, ''), target_gender),
+                    updated_at = NOW()
+              WHERE ${matchByEmail ? 'LOWER(email) = LOWER($3)' : 'whatsapp = $3'}
+              RETURNING id`,
+            [targetPhone || '', targetGender || '', matchByEmail ? email : whatsapp]
+        );
+        return res.json({ success: true, updated: result.rowCount });
+    } catch (error) {
+        console.error('Error backfilling lead target:', error);
+        return res.status(500).json({ error: 'Failed to update target' });
+    }
+});
+
 router.post('/api/leads', leadLimiter, async (req, res) => {
     try {
         const {
