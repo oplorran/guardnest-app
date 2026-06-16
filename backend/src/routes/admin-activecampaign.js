@@ -420,27 +420,33 @@ router.get('/api/admin/ac/contact-lists/:contactId', authenticateToken, async (r
 
 // ==================== DIAGNOSTIC: campaign → lists ====================
 
-// GET /api/admin/ac/campaign/:id - which list(s) a campaign is bound to (v1)
+// GET /api/admin/ac/campaign/:id - raw campaign object (to inspect list binding)
 router.get('/api/admin/ac/campaign/:id', authenticateToken, async (req, res) => {
     try {
         if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
-        const data = await acService.apiV1Request('campaign_list', { ids: req.params.id, full: 0 });
-        // Normalize: pull out the lists for each returned campaign
-        const out = [];
-        if (data && typeof data === 'object') {
-            for (const k of Object.keys(data)) {
-                const c = data[k];
-                if (c && typeof c === 'object' && c.id) {
-                    out.push({
-                        id: c.id,
-                        name: c.name,
-                        status: c.status,
-                        lists: c.lists || c.lists_data || null,
-                    });
-                }
-            }
+        const data = await acService.apiV1Request('campaign_list', { ids: req.params.id, full: 1 });
+        const c = data && data['0'] ? data['0'] : null;
+        res.json({ campaign: c });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// GET /api/admin/ac/automations-raw - ALL automations (no name filter)
+router.get('/api/admin/ac/automations-raw', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const all = [];
+        let offset = 0;
+        while (true) {
+            const r = await acApiRequest('GET', `automations?limit=100&offset=${offset}`);
+            const items = r.ok ? (r.data.automations || []) : [];
+            if (items.length === 0) break;
+            for (const a of items) all.push({ id: a.id, name: a.name, status: a.status, entered: a.entered, exited: a.exited });
+            if (items.length < 100) break;
+            offset += 100;
         }
-        res.json({ campaigns: out, rawKeys: data ? Object.keys(data).slice(0, 20) : [] });
+        res.json({ total: all.length, automations: all });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
