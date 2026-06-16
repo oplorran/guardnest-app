@@ -418,6 +418,34 @@ router.get('/api/admin/ac/contact-lists/:contactId', authenticateToken, async (r
     }
 });
 
+// ==================== DIAGNOSTIC: campaign → lists ====================
+
+// GET /api/admin/ac/campaign/:id - which list(s) a campaign is bound to (v1)
+router.get('/api/admin/ac/campaign/:id', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const data = await acService.apiV1Request('campaign_list', { ids: req.params.id, full: 0 });
+        // Normalize: pull out the lists for each returned campaign
+        const out = [];
+        if (data && typeof data === 'object') {
+            for (const k of Object.keys(data)) {
+                const c = data[k];
+                if (c && typeof c === 'object' && c.id) {
+                    out.push({
+                        id: c.id,
+                        name: c.name,
+                        status: c.status,
+                        lists: c.lists || c.lists_data || null,
+                    });
+                }
+            }
+        }
+        res.json({ campaigns: out, rawKeys: data ? Object.keys(data).slice(0, 20) : [] });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== USAGE / LIMIT ====================
 
 // GET /api/admin/ac/usage - active-contact usage + pending sync failures
