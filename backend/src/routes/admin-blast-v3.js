@@ -658,6 +658,18 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
         return null;
     }
 
+    // Resolve the AC contact id. POST contact/sync (upsert) is currently throwing
+    // AC-side 5xx on this large account, so prefer a cheap GET lookup (which works)
+    // and only fall back to sync for genuinely new contacts. The recovery audience
+    // already exists in AC, so the lookup covers almost everyone.
+    async function resolveContactId(lead) {
+        try {
+            const c = await acService.findContactByEmail(lead.email);
+            if (c && c.id) return c.id;
+        } catch (_) { /* fall through to sync */ }
+        return await syncWithRetry(lead);
+    }
+
     // Carrega campaignId pre-criado (assets do blast_assets_v3_full).
     // O padrao correto e: nao criar 1 message por envio (lento + spam-prone),
     // mas usar campaignid + messageid:0 do asset que ja foi criado.
@@ -689,7 +701,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
                 if (dryRun) {
                     await new Promise(r => setTimeout(r, 50));
                 } else {
-                    const contactId = await syncWithRetry(lead);
+                    const contactId = await resolveContactId(lead);
                     // Transient AC outage: skip WITHOUT logging an error row so the
                     // lead stays in the audience for the next run (audience only
                     // excludes status='sent'). Counts as "soft failed".
