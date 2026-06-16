@@ -192,12 +192,25 @@ async function loadCache() {
             tagIdCache[tag.tag] = tag.id;
         }
 
-        // Load all lists
-        const listsData = await apiRequest('GET', 'lists?limit=100');
-        if (listsData && listsData.lists) {
-            for (const list of listsData.lists) {
-                listIdCache[list.name] = list.id;
+        // Load all lists. The account has DUPLICATE lists with identical
+        // names (auto-created when this cache failed to load during the
+        // contact-limit outage). The recovery campaigns are bound to the
+        // ORIGINAL lists (lowest id), so always resolve a name to its lowest
+        // id — otherwise we subscribe contacts to an empty duplicate and every
+        // campaign_send fails with "unsubscribed in all lists".
+        let listOffset = 0;
+        while (true) {
+            const listsData = await apiRequest('GET', `lists?limit=100&offset=${listOffset}`);
+            const lists = listsData?.lists || [];
+            if (lists.length === 0) break;
+            for (const list of lists) {
+                const existing = listIdCache[list.name];
+                if (existing === undefined || Number(list.id) < Number(existing)) {
+                    listIdCache[list.name] = list.id;
+                }
             }
+            if (lists.length < 100) break;
+            listOffset += 100;
         }
 
         cacheLoaded = true;
@@ -243,6 +256,22 @@ async function getOrCreateList(listName) {
     if (listIdCache[listName]) {
         return listIdCache[listName];
     }
+
+    // Before creating, verify by exact name against AC directly — the cache
+    // may simply have failed to load (which is exactly how duplicate lists got
+    // created in the first place). Resolve to the lowest matching id.
+    try {
+        const existing = await apiRequest('GET', `lists?filters[name]=${encodeURIComponent(listName)}&limit=100`);
+        const matches = (existing?.lists || []).filter((l) => l.name === listName);
+        if (matches.length > 0) {
+            let best = null;
+            for (const l of matches) {
+                if (best === null || Number(l.id) < Number(best)) best = l.id;
+            }
+            listIdCache[listName] = best;
+            return best;
+        }
+    } catch (_) { /* fall through to create */ }
 
     // Create list
     const data = await apiRequest('POST', 'lists', {
