@@ -439,9 +439,12 @@ const DEFAULT_CLEANUP_LISTS = ['Whats Spy - Leads EN', 'Whats Spy - Leads ES'];
 
 // POST /api/admin/ac/cleanup-lists
 // Body: { lists?: string[], dryRun?: boolean (default TRUE), max?: number,
-//         olderThanDays?: number }
-// Unsubscribes subscribed contacts from the given lists to free active-contact
-// slots. DRY-RUN by default — you must pass dryRun:false to actually mutate.
+//         olderThanDays?: number, method?: 'delete' | 'unsubscribe' }
+// Frees plan slots by cleaning the given lists. DRY-RUN by default — you must
+// pass dryRun:false to actually mutate.
+//   method 'delete'      → permanently deletes stale leads (frees "total
+//                          contacts" plans). Buyers are protected. DEFAULT.
+//   method 'unsubscribe' → only unsubscribes (frees "active contacts" plans).
 router.post('/api/admin/ac/cleanup-lists', authenticateToken, async (req, res) => {
     try {
         if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
@@ -450,18 +453,19 @@ router.post('/api/admin/ac/cleanup-lists', authenticateToken, async (req, res) =
             ? req.body.lists
             : DEFAULT_CLEANUP_LISTS;
         const dryRun = req.body?.dryRun !== false; // default true (safe)
+        const method = req.body?.method === 'unsubscribe' ? 'unsubscribe' : 'delete';
         const max = Math.min(5000, Math.max(1, parseInt(req.body?.max || '1000', 10)));
         const olderThanDays = req.body?.olderThanDays != null
             ? Math.max(0, parseInt(req.body.olderThanDays, 10))
-            : null;
+            : (method === 'delete' ? 21 : null);
 
         const usageBefore = await acService.getUsageSnapshot().catch(() => null);
-        const result = await acService.unsubscribeStaleFromLists({
-            listNames: lists, max, olderThanDays, dryRun,
-        });
+        const result = method === 'unsubscribe'
+            ? await acService.unsubscribeStaleFromLists({ listNames: lists, max, olderThanDays, dryRun })
+            : await acService.deleteStaleFromLists({ listNames: lists, max, olderThanDays, dryRun });
         const usageAfter = dryRun ? usageBefore : await acService.getUsageSnapshot().catch(() => null);
 
-        res.json({ ...result, usageBefore, usageAfter });
+        res.json({ method, ...result, usageBefore, usageAfter });
     } catch (error) {
         console.error('AC cleanup-lists error:', error);
         res.status(500).json({ error: error.message });

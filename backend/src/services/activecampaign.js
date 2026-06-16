@@ -682,6 +682,128 @@ async function unsubscribeStaleFromLists({
     };
 }
 
+/**
+ * DELETE stale lead contacts from one or more lists, freeing plan slots on
+ * "total contacts" AC plans (where unsubscribing does NOT free space — only
+ * deletion does). Protects buyers: any email with an approved transaction in
+ * our DB is skipped, never deleted.
+ *
+ * Safe because sending is DB-driven: the dispatch flow re-syncs each contact
+ * fresh per email, so a deleted lead is simply re-created if still owed an
+ * email. We only touch memberships older than `olderThanDays`.
+ *
+ * @param {object} opts
+ * @param {string[]} opts.listNames
+ * @param {number}   opts.max            - max deletes this run
+ * @param {number|null} opts.olderThanDays - only delete contacts created before N days ago
+ * @param {boolean}  opts.dryRun
+ */
+async function deleteStaleFromLists({
+    listNames,
+    max = 1000,
+    olderThanDays = 21,
+    dryRun = true,
+} = {}) {
+    if (!isConfigured()) return { error: 'ActiveCampaign not configured' };
+    await loadCache();
+
+    const cutoff = olderThanDays ? Date.now() - olderThanDays * 86400000 : null;
+    const perList = [];
+    let totalCandidates = 0;
+    let totalDeleted = 0;
+    let totalSkippedBuyers = 0;
+
+    for (const name of listNames) {
+        const listId = listIdCache[name] || (await getOrCreateList(name));
+        if (!listId) {
+            perList.push({ list: name, error: 'list not found' });
+            continue;
+        }
+
+        // Phase 1 — read all contacts on the list (non-mutating, so offset
+        // paging is exact).
+        const contacts = [];
+        let offset = 0;
+        while (true) {
+            const data = await apiRequest(
+                'GET',
+                `contacts?listid=${listId}&limit=100&offset=${offset}&orders[cdate]=ASC`,
+            );
+            const rows = data?.contacts || [];
+            if (rows.length === 0) break;
+            for (const c of rows) {
+                contacts.push({ id: c.id, email: (c.email || '').toLowerCase(), cdate: c.cdate });
+            }
+            if (rows.length < 100) break;
+            offset += 100;
+            if (offset > 100000) break; // hard safety cap
+        }
+
+        // Phase 2 — age filter.
+        const aged = contacts.filter((c) => {
+            if (!cutoff) return true;
+            const t = c.cdate ? new Date(c.cdate).getTime() : 0;
+            return !t || t <= cutoff;
+        });
+
+        // Phase 3 — buyer protection: anyone with an approved transaction is
+        // kept. If the DB check fails we fail safe and skip ALL deletes.
+        const emails = [...new Set(aged.map((c) => c.email).filter(Boolean))];
+        let buyerSet = new Set();
+        if (emails.length) {
+            try {
+                const { rows } = await pool.queryRetry(
+                    `SELECT DISTINCT lower(email) AS email
+                       FROM transactions
+                      WHERE status = 'approved' AND lower(email) = ANY($1)`,
+                    [emails],
+                );
+                buyerSet = new Set(rows.map((r) => r.email));
+            } catch (e) {
+                console.error('❌ AC delete: buyer check failed, skipping deletes:', e.message);
+                buyerSet = new Set(emails); // fail safe → delete nothing
+            }
+        }
+
+        const candidates = aged.filter((c) => c.email && !buyerSet.has(c.email));
+        const skippedBuyers = aged.length - candidates.length;
+        totalCandidates += candidates.length;
+        totalSkippedBuyers += skippedBuyers;
+
+        if (dryRun) {
+            perList.push({
+                list: name, listId,
+                onList: contacts.length, aged: aged.length,
+                deletable: candidates.length, skippedBuyers,
+            });
+            continue;
+        }
+
+        let deleted = 0;
+        for (const c of candidates) {
+            if (totalDeleted >= max) break;
+            const ok = await deleteContact(c.id);
+            if (ok) {
+                deleted++;
+                totalDeleted++;
+            }
+            await new Promise((res) => setTimeout(res, 90));
+        }
+        perList.push({ list: name, listId, onList: contacts.length, aged: aged.length, deleted, skippedBuyers });
+    }
+
+    return {
+        dryRun,
+        method: 'delete',
+        totalCandidates,
+        totalDeleted,
+        totalSkippedBuyers,
+        max,
+        olderThanDays,
+        perList,
+    };
+}
+
 // ==================== SYNC RETRY QUEUE ====================
 
 let syncQueueReady = false;
@@ -838,6 +960,7 @@ module.exports = {
     countSubscribedOnList,
     // bulk cleanup
     unsubscribeStaleFromLists,
+    deleteStaleFromLists,
     // sync retry queue
     enqueueFailedSync,
     countPendingSyncFailures,

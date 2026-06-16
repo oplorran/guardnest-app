@@ -719,14 +719,16 @@ app.listen(PORT, async () => {
         .split(',').map((s) => s.trim()).filter(Boolean);
     if (AC_AUTO_PRUNE) {
         const runPrune = async (max) => {
-            const r = await acService.unsubscribeStaleFromLists({
+            // DELETE (not just unsubscribe) — on "total contacts" AC plans only
+            // deletion frees plan slots. Buyers are protected inside the call.
+            const r = await acService.deleteStaleFromLists({
                 listNames: AC_PRUNE_LISTS,
                 olderThanDays: AC_PRUNE_AFTER_DAYS,
                 max,
                 dryRun: false,
             });
-            if (r.totalUnsubscribed > 0) {
-                console.log(`🧹 AC auto-prune unsubscribed ${r.totalUnsubscribed} stale lead(s) (> ${AC_PRUNE_AFTER_DAYS}d)`);
+            if (r.totalDeleted > 0) {
+                console.log(`🧹 AC auto-prune deleted ${r.totalDeleted} stale lead(s) (> ${AC_PRUNE_AFTER_DAYS}d, kept ${r.totalSkippedBuyers} buyer(s))`);
             }
             return r;
         };
