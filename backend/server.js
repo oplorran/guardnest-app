@@ -23,6 +23,7 @@ const { startAutoSync } = require('./src/services/monetizze');
 const { errorHandler, notFoundHandler } = require('./src/error-handler');
 const { validateEnv } = require('./src/validate-env');
 const dispatchService = require('./src/services/email-dispatch');
+const acService = require('./src/services/activecampaign');
 const trackingService = require('./src/services/email-tracking');
 
 // Route modules
@@ -656,6 +657,93 @@ app.listen(PORT, async () => {
     }, 5 * 60 * 1000);
 
     console.log('📧 Email dispatch cron jobs started (scheduled: 30min, cleanup: 30min, auto-dispatch: 12h)');
+
+    // ==================== ACTIVECAMPAIGN RESILIENCE CRONS ====================
+
+    // Cron: Drain the AC sync retry queue every 20 minutes. Events whose
+    // contact/sync failed (typically because the plan limit was full) are
+    // replayed here, so a recovery sale is no longer lost once slots free up.
+    setInterval(async () => {
+        try {
+            const r = await acService.processSyncRetryQueue({ max: 100 });
+            if (r.recovered > 0) console.log(`📤 Cron: AC retry queue recovered ${r.recovered} event(s)`);
+        } catch (e) {
+            console.error('⚠️ Cron AC retry-queue error:', e.message);
+        }
+    }, 20 * 60 * 1000);
+
+    // Cron: Alert when the AC active-contact plan is near/at its limit.
+    // Fires when usage >= threshold OR there are pending (capped) sync
+    // failures — the latter is the real signal that recovery has stalled.
+    const AC_ALERT_PCT = parseInt(process.env.AC_ALERT_PCT || '90', 10);
+    async function checkAcUsageAndAlert() {
+        try {
+            const u = await acService.getUsageSnapshot();
+            const overPct = u.limit > 0 && u.pct >= AC_ALERT_PCT;
+            if (u.capped || overPct) {
+                console.error(
+                    `🚨 ACTIVECAMPAIGN ALERT: ${u.total}/${u.limit} contacts (${u.pct}%), ` +
+                    `pending sync failures: ${u.pendingFailures}. Recovery emails may be blocked. ` +
+                    `Free slots via POST /api/admin/ac/cleanup-lists.`,
+                );
+                const hook = process.env.ADMIN_ALERT_WEBHOOK;
+                if (hook) {
+                    try {
+                        await fetch(hook, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                text: `🚨 ActiveCampaign quase no limite: ${u.total}/${u.limit} (${u.pct}%). ` +
+                                      `Falhas de sync pendentes: ${u.pendingFailures}. Recuperação pode estar travada.`,
+                                usage: u,
+                            }),
+                        });
+                    } catch (hookErr) {
+                        console.error('⚠️ ADMIN_ALERT_WEBHOOK failed:', hookErr.message);
+                    }
+                }
+            }
+        } catch (e) {
+            console.error('⚠️ Cron AC usage-alert error:', e.message);
+        }
+    }
+    setInterval(checkAcUsageAndAlert, 60 * 60 * 1000); // hourly
+    setTimeout(checkAcUsageAndAlert, 2 * 60 * 1000);    // once, 2min after boot
+
+    // Cron: Auto-prune old "Leads" contacts once a day to keep the account
+    // from refilling to the cap. Unsubscribes (does NOT delete) leads whose
+    // membership is older than the recovery window. Disable with AC_AUTO_PRUNE=0.
+    const AC_AUTO_PRUNE = process.env.AC_AUTO_PRUNE !== '0';
+    const AC_PRUNE_AFTER_DAYS = parseInt(process.env.AC_PRUNE_LEADS_AFTER_DAYS || '21', 10);
+    const AC_PRUNE_LISTS = (process.env.AC_PRUNE_LISTS || 'Whats Spy - Leads EN,Whats Spy - Leads ES')
+        .split(',').map((s) => s.trim()).filter(Boolean);
+    if (AC_AUTO_PRUNE) {
+        const runPrune = async (max) => {
+            const r = await acService.unsubscribeStaleFromLists({
+                listNames: AC_PRUNE_LISTS,
+                olderThanDays: AC_PRUNE_AFTER_DAYS,
+                max,
+                dryRun: false,
+            });
+            if (r.totalUnsubscribed > 0) {
+                console.log(`🧹 AC auto-prune unsubscribed ${r.totalUnsubscribed} stale lead(s) (> ${AC_PRUNE_AFTER_DAYS}d)`);
+            }
+            return r;
+        };
+
+        // One-time deeper sweep 3 min after boot, so a fresh deploy clears the
+        // accumulated residue (and frees plan slots) without any manual action.
+        setTimeout(() => {
+            runPrune(5000).catch((e) => console.error('⚠️ AC startup prune error:', e.message));
+        }, 3 * 60 * 1000);
+
+        // Daily maintenance sweep so the account never refills to the cap.
+        setInterval(() => {
+            runPrune(2000).catch((e) => console.error('⚠️ Cron AC auto-prune error:', e.message));
+        }, 24 * 60 * 60 * 1000);
+    }
+
+    console.log(`📧 AC resilience crons started (retry-queue: 20min, usage-alert: 1h@${AC_ALERT_PCT}%, auto-prune: ${AC_AUTO_PRUNE ? `daily>${AC_PRUNE_AFTER_DAYS}d` : 'off'})`);
 });
 
 // Graceful shutdown

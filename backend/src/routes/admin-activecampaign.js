@@ -418,6 +418,70 @@ router.get('/api/admin/ac/contact-lists/:contactId', authenticateToken, async (r
     }
 });
 
+// ==================== USAGE / LIMIT ====================
+
+// GET /api/admin/ac/usage - active-contact usage + pending sync failures
+router.get('/api/admin/ac/usage', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const usage = await acService.getUsageSnapshot();
+        res.json(usage);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ==================== BULK CLEANUP (free active-contact slots) ====================
+
+// Default lists to clean: the big, unmanaged "Leads" lists that accumulate
+// and fill the plan. Override via the request body.
+const DEFAULT_CLEANUP_LISTS = ['Whats Spy - Leads EN', 'Whats Spy - Leads ES'];
+
+// POST /api/admin/ac/cleanup-lists
+// Body: { lists?: string[], dryRun?: boolean (default TRUE), max?: number,
+//         olderThanDays?: number }
+// Unsubscribes subscribed contacts from the given lists to free active-contact
+// slots. DRY-RUN by default — you must pass dryRun:false to actually mutate.
+router.post('/api/admin/ac/cleanup-lists', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+
+        const lists = Array.isArray(req.body?.lists) && req.body.lists.length > 0
+            ? req.body.lists
+            : DEFAULT_CLEANUP_LISTS;
+        const dryRun = req.body?.dryRun !== false; // default true (safe)
+        const max = Math.min(5000, Math.max(1, parseInt(req.body?.max || '1000', 10)));
+        const olderThanDays = req.body?.olderThanDays != null
+            ? Math.max(0, parseInt(req.body.olderThanDays, 10))
+            : null;
+
+        const usageBefore = await acService.getUsageSnapshot().catch(() => null);
+        const result = await acService.unsubscribeStaleFromLists({
+            listNames: lists, max, olderThanDays, dryRun,
+        });
+        const usageAfter = dryRun ? usageBefore : await acService.getUsageSnapshot().catch(() => null);
+
+        res.json({ ...result, usageBefore, usageAfter });
+    } catch (error) {
+        console.error('AC cleanup-lists error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ==================== SYNC RETRY QUEUE ====================
+
+// POST /api/admin/ac/retry-queue/process - manually drain the retry queue
+router.post('/api/admin/ac/retry-queue/process', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const max = Math.min(500, Math.max(1, parseInt(req.body?.max || '100', 10)));
+        const result = await acService.processSyncRetryQueue({ max });
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== HELPERS ====================
 
 function parseAutomationType(name) {

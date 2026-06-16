@@ -13,6 +13,10 @@
  */
 
 const { AC_API_URL, AC_API_KEY } = require('../config');
+const pool = require('../database');
+
+// Plan active-contact limit (for usage alerts). Override per env.
+const AC_CONTACT_LIMIT = parseInt(process.env.AC_CONTACT_LIMIT || '10000', 10);
 
 // Tag mapping: event -> { en: tagName, es: tagName }
 const TAG_MAP = {
@@ -431,7 +435,7 @@ async function subscribeToList(contactId, listId) {
  * @param {string} language - 'en' or 'es'
  * @param {object} contactInfo - { email, name, phone, targetPhone, whatsapp }
  */
-async function processEvent(eventType, language, contactInfo) {
+async function processEvent(eventType, language, contactInfo, options = {}) {
     if (!isConfigured()) {
         return { success: false, reason: 'ActiveCampaign not configured' };
     }
@@ -449,7 +453,20 @@ async function processEvent(eventType, language, contactInfo) {
         // 1. Create/update contact
         const contactId = await syncContact(email, name, phone || whatsapp);
         if (!contactId) {
-            return { success: false, reason: 'Failed to sync contact' };
+            // Most common cause in production: the AC plan active-contact
+            // limit is exhausted, so contact/sync fails and the buyer never
+            // enters the recovery automation. Persist the event so a retry
+            // cron can replay it once slots free up — otherwise the recovery
+            // (and its sale) is lost forever. `_fromRetry` avoids re-queueing
+            // while the queue itself is being drained.
+            if (!options._fromRetry) {
+                await enqueueFailedSync({
+                    email, eventType, language: lang,
+                    name: name || '', phone: phone || whatsapp || '',
+                    error: 'syncContact returned null (likely AC contact limit)',
+                });
+            }
+            return { success: false, reason: 'Failed to sync contact', queuedForRetry: !options._fromRetry };
         }
 
         // 2. Get the tag for this event + language
@@ -526,6 +543,270 @@ async function processEvent(eventType, language, contactInfo) {
     }
 }
 
+// ==================== USAGE / LIMIT MONITORING ====================
+
+/**
+ * Total contacts in the account (proxy for plan usage). The AC v3 API
+ * doesn't cleanly expose the billed "active contacts" number, so we use
+ * the total-contacts meta count as an approximation for the alert.
+ */
+async function getTotalContacts() {
+    const data = await apiRequest('GET', 'contacts?limit=1');
+    return parseInt(data?.meta?.total || 0, 10);
+}
+
+/**
+ * Usage snapshot for the admin panel + alert cron. Combines the contact
+ * total with the count of pending sync failures (the REAL signal that the
+ * account is capped: contact/sync starts failing the moment we hit it).
+ */
+async function getUsageSnapshot() {
+    const total = await getTotalContacts();
+    const pendingFailures = await countPendingSyncFailures(120);
+    const limit = AC_CONTACT_LIMIT;
+    const pct = limit > 0 ? Math.round((total / limit) * 1000) / 10 : 0;
+    return {
+        total,
+        limit,
+        remaining: Math.max(0, limit - total),
+        pct,
+        pendingFailures,
+        capped: pendingFailures > 0 || (limit > 0 && total >= limit),
+    };
+}
+
+/**
+ * Count subscribed (status=1) memberships on a list.
+ */
+async function countSubscribedOnList(listId) {
+    const data = await apiRequest(
+        'GET',
+        `contactLists?filters[listid]=${listId}&filters[status]=1&limit=1`,
+    );
+    return parseInt(data?.meta?.total || 0, 10);
+}
+
+// ==================== BULK CLEANUP (FREE ACTIVE-CONTACT SLOTS) ====================
+
+/**
+ * Unsubscribe (status=2) subscribed contacts from one or more lists, freeing
+ * active-contact slots WITHOUT relying on the AC delete-quota. Only touches
+ * the named lists — a contact still subscribed to another list (e.g. a buyer
+ * list) stays active, so buyers are not harmed.
+ *
+ * @param {object} opts
+ * @param {string[]} opts.listNames  - exact AC list names to clean
+ * @param {number}   opts.max        - max unsubscribes this run (rate-limit guard)
+ * @param {number|null} opts.olderThanDays - only unsubscribe memberships older than N days
+ * @param {boolean}  opts.dryRun     - when true, only count (no mutation)
+ * @returns {Promise<object>} summary
+ */
+async function unsubscribeStaleFromLists({
+    listNames,
+    max = 1000,
+    olderThanDays = null,
+    dryRun = true,
+} = {}) {
+    if (!isConfigured()) return { error: 'ActiveCampaign not configured' };
+    await loadCache();
+
+    const cutoff = olderThanDays ? Date.now() - olderThanDays * 86400000 : null;
+    const perList = [];
+    let totalSubscribed = 0;
+    let totalUnsubscribed = 0;
+
+    for (const name of listNames) {
+        const listId = listIdCache[name] || (await getOrCreateList(name));
+        if (!listId) {
+            perList.push({ list: name, error: 'list not found' });
+            continue;
+        }
+
+        const subscribed = await countSubscribedOnList(listId);
+        totalSubscribed += subscribed;
+
+        if (dryRun) {
+            perList.push({ list: name, listId, subscribed });
+            continue;
+        }
+
+        let unsub = 0;
+        let offset = 0;
+        while (totalUnsubscribed < max) {
+            // With an age filter we keep most rows, so paginate with offset.
+            // Without it we unsubscribe everything, so always read offset 0
+            // (the status=1 set shrinks as we go).
+            const ep = cutoff
+                ? `contactLists?filters[listid]=${listId}&filters[status]=1&limit=100&offset=${offset}`
+                : `contactLists?filters[listid]=${listId}&filters[status]=1&limit=100`;
+            const data = await apiRequest('GET', ep);
+            const cls = data?.contactLists || [];
+            if (cls.length === 0) break;
+
+            let actedThisPage = 0;
+            for (const cl of cls) {
+                if (totalUnsubscribed >= max) break;
+                if (cutoff) {
+                    const sdate = cl.sdate ? new Date(cl.sdate).getTime() : 0;
+                    if (sdate && sdate > cutoff) continue; // too recent → keep
+                }
+                const r = await apiRequest('POST', 'contactLists', {
+                    contactList: { list: String(listId), contact: String(cl.contact), status: 2 },
+                });
+                if (r) {
+                    unsub++;
+                    totalUnsubscribed++;
+                    actedThisPage++;
+                }
+                await new Promise((res) => setTimeout(res, 90)); // ~10 req/s ceiling
+            }
+
+            if (cutoff) {
+                offset += 100;
+                if (offset >= subscribed) break;
+            } else if (actedThisPage === 0) {
+                break; // nothing left to act on
+            }
+        }
+
+        perList.push({ list: name, listId, subscribed, unsubscribed: unsub });
+    }
+
+    return {
+        dryRun,
+        totalSubscribed,
+        totalUnsubscribed,
+        max,
+        olderThanDays,
+        perList,
+    };
+}
+
+// ==================== SYNC RETRY QUEUE ====================
+
+let syncQueueReady = false;
+async function ensureSyncQueueTable() {
+    if (syncQueueReady) return;
+    await pool.queryRetry(`
+        CREATE TABLE IF NOT EXISTS ac_sync_retry_queue (
+            id              SERIAL PRIMARY KEY,
+            email           TEXT NOT NULL,
+            event_type      TEXT NOT NULL,
+            language        TEXT NOT NULL,
+            name            TEXT,
+            phone           TEXT,
+            attempts        INT NOT NULL DEFAULT 0,
+            last_error      TEXT,
+            status          TEXT NOT NULL DEFAULT 'pending',
+            created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            UNIQUE (email, event_type, language)
+        )
+    `);
+    await pool.queryRetry(
+        `CREATE INDEX IF NOT EXISTS ac_sync_retry_due_idx
+            ON ac_sync_retry_queue (status, next_attempt_at)`,
+    );
+    syncQueueReady = true;
+}
+
+/**
+ * Persist a funnel event whose AC sync failed, so it can be replayed later.
+ * Idempotent per (email, event_type, language).
+ */
+async function enqueueFailedSync({ email, eventType, language, name = '', phone = '', error = '' }) {
+    try {
+        await ensureSyncQueueTable();
+        await pool.queryRetry(
+            `INSERT INTO ac_sync_retry_queue (email, event_type, language, name, phone, last_error, status, next_attempt_at)
+             VALUES ($1,$2,$3,$4,$5,$6,'pending', NOW() + interval '15 minutes')
+             ON CONFLICT (email, event_type, language) DO UPDATE SET
+                last_error = EXCLUDED.last_error,
+                name = COALESCE(NULLIF(EXCLUDED.name,''), ac_sync_retry_queue.name),
+                phone = COALESCE(NULLIF(EXCLUDED.phone,''), ac_sync_retry_queue.phone),
+                status = 'pending',
+                updated_at = NOW()`,
+            [email, eventType, language, name, phone, error.slice(0, 500)],
+        );
+        console.warn(`📥 AC: queued failed sync for retry → ${email} (${eventType}/${language})`);
+    } catch (e) {
+        console.error('❌ AC: enqueueFailedSync failed:', e.message);
+    }
+}
+
+/** Count pending retries touched within the last `minutes` (alert signal). */
+async function countPendingSyncFailures(minutes = 120) {
+    try {
+        await ensureSyncQueueTable();
+        const { rows } = await pool.queryRetry(
+            `SELECT COUNT(*)::int AS n FROM ac_sync_retry_queue
+              WHERE status = 'pending' AND updated_at > NOW() - ($1 || ' minutes')::interval`,
+            [String(minutes)],
+        );
+        return rows[0]?.n || 0;
+    } catch (e) {
+        return 0;
+    }
+}
+
+/**
+ * Drain the retry queue: replay due, pending events through processEvent.
+ * Uses exponential backoff and gives up after 8 attempts.
+ */
+async function processSyncRetryQueue({ max = 50 } = {}) {
+    if (!isConfigured()) return { processed: 0, recovered: 0 };
+    try {
+        await ensureSyncQueueTable();
+    } catch (e) {
+        return { processed: 0, recovered: 0, error: e.message };
+    }
+
+    const { rows } = await pool.queryRetry(
+        `SELECT id, email, event_type, language, name, phone, attempts
+           FROM ac_sync_retry_queue
+          WHERE status = 'pending' AND next_attempt_at <= NOW() AND attempts < 8
+          ORDER BY next_attempt_at ASC
+          LIMIT $1`,
+        [max],
+    );
+
+    let recovered = 0;
+    for (const row of rows) {
+        const result = await processEvent(
+            row.event_type,
+            row.language,
+            { email: row.email, name: row.name || '', phone: row.phone || '' },
+            { _fromRetry: true },
+        );
+
+        if (result && result.success) {
+            await pool.queryRetry(
+                `UPDATE ac_sync_retry_queue SET status='done', updated_at=NOW() WHERE id=$1`,
+                [row.id],
+            );
+            recovered++;
+        } else {
+            const attempts = (row.attempts || 0) + 1;
+            // Backoff: 15min, 30, 60, 120 ... capped at 12h.
+            const backoffMin = Math.min(720, 15 * Math.pow(2, attempts - 1));
+            await pool.queryRetry(
+                `UPDATE ac_sync_retry_queue
+                    SET attempts=$2,
+                        status = CASE WHEN $2 >= 8 THEN 'failed' ELSE 'pending' END,
+                        last_error=$3,
+                        next_attempt_at = NOW() + ($4 || ' minutes')::interval,
+                        updated_at=NOW()
+                  WHERE id=$1`,
+                [row.id, attempts, (result?.reason || 'unknown').slice(0, 500), String(backoffMin)],
+            );
+        }
+    }
+
+    if (recovered > 0) console.log(`📤 AC: retry queue recovered ${recovered}/${rows.length} events`);
+    return { processed: rows.length, recovered };
+}
+
 function invalidateCache() {
     listIdCache = {};
     tagIdCache = {};
@@ -551,6 +832,17 @@ module.exports = {
     invalidateCache,
     apiRequest,
     apiV1Request,
+    // usage / limit monitoring
+    getTotalContacts,
+    getUsageSnapshot,
+    countSubscribedOnList,
+    // bulk cleanup
+    unsubscribeStaleFromLists,
+    // sync retry queue
+    enqueueFailedSync,
+    countPendingSyncFailures,
+    processSyncRetryQueue,
+    AC_CONTACT_LIMIT,
     TAG_MAP,
     LIST_MAP
 };
