@@ -485,34 +485,47 @@ function createCloakingMiddleware() {
     }
 
     // Serve the white page either as a 302 redirect or inline (200, no redirect).
-    async function deliverWhite(req, res) {
+    // 'inline' supports both internal targets (e.g. /white/guardnest/, served
+    // by Express static) and external URLs (fetched and stamped with <base>).
+    async function deliverWhite(req, res, next) {
         const target = pickWhiteURL(req);
         if (!target) return res.status(404).end();
-        if (whiteMode === 'inline' && typeof fetch === 'function') {
-            try {
-                const ctrl = new AbortController();
-                const t = setTimeout(() => ctrl.abort(), 3500);
-                const upstream = await fetch(target, {
-                    redirect: 'follow',
-                    signal: ctrl.signal,
-                    headers: { 'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0' }
-                });
-                clearTimeout(t);
-                if (upstream.ok) {
-                    let html = await upstream.text();
-                    // Inject <base> so the blog's relative assets still resolve.
-                    try {
-                        const origin = new URL(target).origin + '/';
-                        if (/<head[^>]*>/i.test(html) && !/<base\s/i.test(html)) {
-                            html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${origin}">`);
-                        }
-                    } catch {}
-                    res.set('Content-Type', 'text/html; charset=utf-8');
-                    res.set('Cache-Control', 'no-store');
-                    return res.status(200).send(html);
+        if (whiteMode === 'inline') {
+            // Internal target: rewrite the request path so Express serves the
+            // local /white/<slug>/ HTML at 200 — no extra HTTP hop, no redirect
+            // signature for crawlers to detect. /white/* is in SKIP_PREFIXES so
+            // this won't recurse back into the cloaker.
+            if (target.startsWith('/') && typeof next === 'function') {
+                req.url = target;
+                return next();
+            }
+            // External target: fetch and inline the response body (legacy path,
+            // used when CLOAKING_WHITE_URL points to a full https URL).
+            if (typeof fetch === 'function') {
+                try {
+                    const ctrl = new AbortController();
+                    const t = setTimeout(() => ctrl.abort(), 3500);
+                    const upstream = await fetch(target, {
+                        redirect: 'follow',
+                        signal: ctrl.signal,
+                        headers: { 'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0' }
+                    });
+                    clearTimeout(t);
+                    if (upstream.ok) {
+                        let html = await upstream.text();
+                        try {
+                            const origin = new URL(target).origin + '/';
+                            if (/<head[^>]*>/i.test(html) && !/<base\s/i.test(html)) {
+                                html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${origin}">`);
+                            }
+                        } catch {}
+                        res.set('Content-Type', 'text/html; charset=utf-8');
+                        res.set('Cache-Control', 'no-store');
+                        return res.status(200).send(html);
+                    }
+                } catch (e) {
+                    console.error('[cloaking] inline fetch failed, falling back to 302:', e.message);
                 }
-            } catch (e) {
-                // fall through to redirect
             }
         }
         return res.redirect(302, target);
@@ -702,7 +715,7 @@ function createCloakingMiddleware() {
                 ref: referrer ? referrer.substring(0, 60) : ''
             });
 
-            return deliverWhite(req, res);
+            return deliverWhite(req, res, next);
         }
 
         // Allowed through. Persist a pass cookie so deeper funnel pages remain
