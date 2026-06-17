@@ -80,6 +80,14 @@ router.get('/api/admin/leads', authenticateToken, async (req, res) => {
                 conditions.push(`whatsapp_verified IS NULL`);
             }
         }
+
+        // Target (alvo) presence filter
+        const target = req.query.target || '';
+        if (target === 'with') {
+            conditions.push(`(target_phone IS NOT NULL AND target_phone <> '')`);
+        } else if (target === 'without') {
+            conditions.push(`(target_phone IS NULL OR target_phone = '')`);
+        }
         
         if (conditions.length > 0) {
             query += ` WHERE ${conditions.join(' AND ')}`;
