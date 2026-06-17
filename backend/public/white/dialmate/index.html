@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DialMate — Caller ID & spam call blocker</title>
+<meta name="description" content="DialMate identifies unknown callers, blocks spam and robocalls, and turns your voicemail into searchable text — so you only answer the calls that matter.">
+<meta property="og:title" content="DialMate — Caller ID & spam call blocker">
+<meta property="og:description" content="Identify unknown callers, block spam and robocalls, and read your voicemail like email.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#0ea5e9;--c2:#0284c7;--acc:#7dd3fc;--ink:#0f1929;--muted:#5e6b81;--bg:#ffffff;--soft:#eff8ff;--line:#dbeafe;--dark:#082035}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),var(--acc));display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#3a4658}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer}
+  .hero{background:var(--dark);color:#fff;padding:84px 0 76px;position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(14,165,233,.45),transparent 60%);top:-180px;right:-120px}
+  .hero .inner{position:relative;z-index:2;text-align:center;max-width:760px;margin:0 auto}
+  .pill{display:inline-block;background:rgba(125,211,252,.18);color:#bae6fd;font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:20px}
+  .hero h1{font-size:50px;line-height:1.08;letter-spacing:-1.2px;margin-bottom:18px}
+  .hero p.lead{font-size:19px;color:#bbd0e0;margin:0 auto 28px;max-width:560px}
+  .cta-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;text-decoration:none;font-weight:700;border-radius:10px;padding:15px 30px;font-size:15.5px}
+  .btn-primary{background:var(--c);color:#fff}
+  .btn-primary:hover{background:var(--c2)}
+  .btn-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .btn-ghost:hover{border-color:#fff}
+  .micro{margin-top:16px;font-size:13px;color:#9ab1c2}
+  .statbar{background:var(--soft)}
+  .statbar .wrap{display:flex;flex-wrap:wrap;justify-content:space-around;gap:24px;padding:30px 22px;text-align:center}
+  .statbar b{display:block;font-size:30px;color:var(--c);font-weight:800}
+  .statbar span{font-size:13.5px;color:var(--muted)}
+  section.block{padding:70px 0}
+  .eyebrow{text-align:center;color:var(--c);font-weight:800;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+  h2.title{text-align:center;font-size:34px;letter-spacing:-.5px;margin-bottom:10px}
+  p.subtitle{text-align:center;color:var(--muted);font-size:17px;max-width:620px;margin:0 auto 42px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .feature{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;transition:.2s}
+  .feature:hover{box-shadow:0 16px 40px rgba(14,165,233,.1);transform:translateY(-2px)}
+  .feature .ic{width:50px;height:50px;border-radius:13px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px}
+  .feature h3{font-size:19px;margin-bottom:8px}
+  .feature p{color:var(--muted);font-size:14.5px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:46px;align-items:center}
+  .split .panel{background:var(--dark);border-radius:20px;padding:26px;color:#fff}
+  .krow{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.06);border-radius:12px;padding:13px 15px;margin-bottom:10px}
+  .krow .l{display:flex;align-items:center;gap:11px}
+  .krow .ic2{width:34px;height:34px;border-radius:9px;background:rgba(125,211,252,.25);display:flex;align-items:center;justify-content:center;font-size:15px}
+  .krow b{font-size:14px}
+  .krow small{display:block;color:#9ab1c2;font-size:12px}
+  .krow .ok{color:#86efac;font-size:13px;font-weight:700}
+  .krow .blk{color:#fca5a5;font-size:13px;font-weight:700}
+  .split h2{font-size:30px;margin-bottom:12px}
+  .split p{color:var(--muted);margin-bottom:14px}
+  .split ul{list-style:none}
+  .split li{padding:7px 0;display:flex;gap:9px;color:#3a4658;font-size:15px}
+  .split li:before{content:"✓";color:var(--c);font-weight:800}
+  .pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;align-items:stretch}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column}
+  .plan.feat{border:2px solid var(--c);box-shadow:0 20px 50px rgba(14,165,233,.16);position:relative}
+  .plan.feat .badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px}
+  .plan h3{font-size:19px;margin-bottom:4px}
+  .plan .desc{color:var(--muted);font-size:13.5px;min-height:38px}
+  .price{font-size:40px;font-weight:800;margin:10px 0 2px}
+  .price small{font-size:15px;color:var(--muted);font-weight:600}
+  .plan ul{list-style:none;margin:18px 0 22px}
+  .plan li{padding:8px 0;font-size:14.5px;display:flex;gap:9px;color:#3a4658}
+  .plan li:before{content:"✓";color:var(--c);font-weight:800}
+  .plan .btn{text-align:center;margin-top:auto}
+  .guarantee{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
+  .faq{max-width:780px;margin:0 auto}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 20px;margin-bottom:12px}
+  .faq summary{cursor:pointer;font-weight:700;padding:16px 0;font-size:15.5px;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary:after{content:"+";float:right;color:var(--c);font-size:22px;line-height:1}
+  .faq details[open] summary:after{content:"−"}
+  .faq p{color:var(--muted);font-size:14.5px;padding:0 0 18px}
+  footer{background:var(--dark);color:#9ab1c2;padding:54px 0 30px;margin-top:0}
+  footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px}
+  footer h4{color:#fff;font-size:15px;margin-bottom:14px}
+  footer a{display:block;color:#9ab1c2;text-decoration:none;margin:8px 0;font-size:14px}
+  footer a:hover{color:#fff}
+  footer .brand p{max-width:280px;font-size:14px;margin-top:10px}
+  .fine{border-top:1px solid #173352;margin-top:36px;padding-top:22px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#7891a8;font-size:13px}
+  @media(max-width:900px){.features,.pricing{grid-template-columns:1fr}.split{grid-template-columns:1fr;gap:30px}.hero h1{font-size:34px}footer .cols{grid-template-columns:1fr 1fr}nav.main,.nav-cta{display:none}.menu-btn{display:block}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <a class="logo" href="index.html"><span class="mark">📞</span>DialMate</a>
+  <nav class="main">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="contact.html">Contact</a>
+    <a class="nav-cta" href="checkout.html?plan=pro">Get started</a>
+  </nav>
+  <button class="menu-btn" onclick="document.getElementById('m').scrollIntoView()">☰</button>
+</div></header>
+
+<section class="hero"><div class="wrap inner">
+  <span class="pill">Trusted by 2.4M+ phones</span>
+  <h1>Know who's calling. Block who shouldn't.</h1>
+  <p class="lead">DialMate identifies unknown callers, silences spam and robocalls, and turns your voicemail into searchable text — so you only answer the calls that matter.</p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="checkout.html?plan=pro">Start free trial</a>
+    <a class="btn btn-ghost" href="#features">See features</a>
+  </div>
+  <p class="micro">No credit card required · 30-day money-back guarantee</p>
+</div></section>
+
+<div class="statbar"><div class="wrap">
+  <div><b>2.4M+</b><span>active users</span></div>
+  <div><b>4.8/5</b><span>average rating</span></div>
+  <div><b>1.7B</b><span>spam calls blocked</span></div>
+  <div><b>180+</b><span>countries supported</span></div>
+</div></div>
+
+<section class="block" id="features"><div class="wrap">
+  <div class="eyebrow">Calls, simplified</div>
+  <h2 class="title">Take back your inbox — and your phone</h2>
+  <p class="subtitle">DialMate handles the noise so the people who matter actually get through. Built on a community-driven directory of millions of reported numbers.</p>
+  <div class="features">
+    <div class="feature"><div class="ic">🆔</div><h3>Smart caller ID</h3><p>See the name, business, or category behind unknown numbers — even when they're not in your contacts.</p></div>
+    <div class="feature"><div class="ic">🚫</div><h3>Spam call blocking</h3><p>Robocalls, scams, and known telemarketers are silenced automatically based on community reports.</p></div>
+    <div class="feature"><div class="ic">📝</div><h3>Voicemail to text</h3><p>Read your voicemails like email. Search, share, or skip — without dialing in.</p></div>
+    <div class="feature"><div class="ic">🔇</div><h3>Quiet hours</h3><p>Set a window where unknown numbers go straight to voicemail. Important contacts always get through.</p></div>
+    <div class="feature"><div class="ic">🔍</div><h3>Reverse number lookup</h3><p>Tap any unknown number after the call to see who it likely belongs to and what they reported.</p></div>
+    <div class="feature"><div class="ic">📱</div><h3>Works with your phone</h3><p>iOS and Android. Drops into your Phone app — no porting your number, no switching SIMs.</p></div>
+  </div>
+</div></section>
+
+<section class="block" id="how" style="background:var(--soft)"><div class="wrap split">
+  <div class="panel">
+    <div class="krow"><div class="l"><div class="ic2">🆔</div><div><b>Unknown caller</b><small>+1 (415) 555-0142 · "Premier Insurance"</small></div></div><span class="ok">Identified</span></div>
+    <div class="krow"><div class="l"><div class="ic2">🚫</div><div><b>Robocall blocked</b><small>"Auto warranty" · reported 1,284×</small></div></div><span class="blk">Blocked</span></div>
+    <div class="krow"><div class="l"><div class="ic2">📝</div><div><b>Voicemail · Mom</b><small>"Don't forget dinner Sunday at 7…"</small></div></div><span class="ok">Transcribed</span></div>
+    <div class="krow" style="margin-bottom:0"><div class="l"><div class="ic2">🔇</div><div><b>Quiet hours</b><small>10pm–7am · favorites only</small></div></div><span class="ok">On</span></div>
+  </div>
+  <div>
+    <div class="eyebrow" style="text-align:left">How it works</div>
+    <h2>Three layers of peace of mind</h2>
+    <p>Every incoming call is checked in milliseconds against the DialMate directory and your personal rules. The right ones ring through. The rest get handled.</p>
+    <ul>
+      <li>Community-driven number directory, updated continuously</li>
+      <li>On-device matching — your contacts never leave your phone</li>
+      <li>Personal allow / block lists you fully control</li>
+      <li>Voicemail transcription with end-to-end encryption</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="block" id="pricing"><div class="wrap">
+  <div class="eyebrow">Pricing</div>
+  <h2 class="title">Plans that fit how you call</h2>
+  <p class="subtitle">All plans include a free trial and a 30-day money-back guarantee.</p>
+  <div class="pricing">
+    <div class="plan">
+      <h3>Basic</h3>
+      <div class="desc">Caller ID and basic spam blocking.</div>
+      <div class="price">$2.99<small>/mo</small></div>
+      <ul><li>Smart caller ID</li><li>Spam call blocking</li><li>Reverse number lookup</li><li>1 device</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=basic">Start free trial</a>
+    </div>
+    <div class="plan feat">
+      <span class="badge">Most popular</span>
+      <h3>Pro</h3>
+      <div class="desc">Voicemail-to-text and quiet hours.</div>
+      <div class="price">$5.99<small>/mo</small></div>
+      <ul><li>Everything in Basic</li><li>Voicemail to text</li><li>Quiet hours</li><li>Personal allow/block lists</li><li>Up to 3 devices</li></ul>
+      <a class="btn btn-primary" href="checkout.html?plan=pro">Start free trial</a>
+    </div>
+    <div class="plan">
+      <h3>Family</h3>
+      <div class="desc">For up to 6 family members.</div>
+      <div class="price">$9.99<small>/mo</small></div>
+      <ul><li>Everything in Pro</li><li>Up to 6 members</li><li>Shared block lists</li><li>Priority support</li></ul>
+      <a class="btn btn-ghost" href="checkout.html?plan=family">Start free trial</a>
+    </div>
+  </div>
+  <p class="guarantee">🔒 Secure checkout · Cancel anytime · 30-day money-back guarantee</p>
+</div></section>
+
+<section class="block" style="background:var(--soft)"><div class="wrap">
+  <div class="eyebrow">FAQ</div>
+  <h2 class="title">Common questions</h2>
+  <div class="faq" id="m">
+    <details open><summary>Does DialMate replace my phone app?</summary><p>No. DialMate plugs into your existing Phone app on iOS and Android. You keep your number, your contacts, and your dialer — DialMate just adds the caller ID and spam-blocking layer.</p></details>
+    <details><summary>How do you identify unknown numbers?</summary><p>DialMate uses a community-driven directory of public business listings and user-submitted reports. We never read your contacts or call logs.</p></details>
+    <details><summary>Are voicemail transcripts private?</summary><p>Yes. Voicemail audio and transcripts are encrypted in transit and at rest. Only you can read them in your DialMate account.</p></details>
+    <details><summary>Can I unblock a number?</summary><p>Yes. Open the call detail and tap "Allow this number." You can also build personal allow lists that override our community lists.</p></details>
+    <details><summary>Can I cancel anytime?</summary><p>Yes, cancel in one click. Every paid plan includes a 30-day money-back guarantee. See our <a href="terms.html" style="color:var(--c)">Terms</a>.</p></details>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div class="brand">
+      <a class="logo" href="index.html" style="color:#fff"><span class="mark">📞</span>DialMate</a>
+      <p>The simple way to identify callers, silence spam, and read your voicemail like email.</p>
+    </div>
+    <div><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="checkout.html?plan=pro">Free trial</a></div>
+    <div><h4>Company</h4><a href="contact.html">Contact</a><a href="contact.html">Support</a><a href="#pricing">Plans</a></div>
+    <div><h4>Legal</h4><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Service</a></div>
+  </div>
+  <div class="fine">
+    <span>© <span id="y"></span> DialMate. All rights reserved.</span>
+    <span>support@dialmate.app</span>
+  </div>
+</div></footer>
+<script>document.getElementById('y').textContent=new Date().getFullYear();</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Checkout — PhoneVault</title>
+<meta name="description" content="Start your PhoneVault free trial. Encrypted, secure checkout.">
+<meta name="robots" content="noindex">
+<style>
+  :root{--c:#16a34a;--c2:#5b21b6;--acc:#a78bfa;--ink:#161229;--muted:#6a6480;--bg:#f4f1fd;--line:#e6e1f4}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  header{background:#fff;border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:800;text-decoration:none;color:var(--ink)}
+  .logo .mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--c),var(--acc));display:flex;align-items:center;justify-content:center;color:#fff}
+  .secure{font-size:13px;color:var(--muted);font-weight:600}
+  .secure b{color:#16a34a}
+  .grid{display:grid;grid-template-columns:1.3fr .9fr;gap:28px;padding:36px 0 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
+  h1{font-size:24px;margin-bottom:4px}
+  .muted{color:var(--muted);font-size:14px;margin-bottom:22px}
+  label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+  input,select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:#fdfcff}
+  input:focus,select:focus{outline:2px solid #d6c9f7;border-color:var(--c)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pay-btn{width:100%;margin-top:22px;background:var(--c);color:#fff;border:0;border-radius:10px;padding:16px;font-size:16px;font-weight:800;cursor:pointer}
+  .pay-btn:hover{background:var(--c2)}
+  .trust{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:18px;color:var(--muted);font-size:12.5px;font-weight:600}
+  .summary h3{font-size:16px;margin-bottom:16px}
+  .line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #efeaf9;font-size:14.5px}
+  .line.total{border:0;font-weight:800;font-size:18px;padding-top:14px}
+  .free{color:#16a34a;font-weight:700}
+  .note{background:#f1ebfd;border:1px solid #ddd2f7;border-radius:12px;padding:14px;font-size:13px;color:#5b21b6;margin-top:16px}
+  .feat-list{list-style:none;margin-top:16px}
+  .feat-list li{font-size:13.5px;color:#403a55;padding:5px 0;display:flex;gap:8px}
+  .feat-list li:before{content:"✓";color:var(--c);font-weight:800}
+  .badges{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:14px;font-size:12px;color:#8d86ab;font-weight:700}
+  .back{display:inline-block;margin-top:16px;color:var(--muted);text-decoration:none;font-size:14px}
+  .back:hover{color:var(--c)}
+  .ok-box{display:none;background:#fff;border:1px solid var(--line);border-radius:16px;padding:34px;text-align:center}
+  .ok-box .check{width:64px;height:64px;border-radius:50%;background:#f1ebfd;color:#16a34a;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <a class="logo" href="index.html"><span class="mark">📦</span>PhoneVault</a>
+  <span class="secure">🔒 <b>Secure</b> 256-bit encrypted checkout</span>
+</div></header>
+
+<div class="wrap">
+  <div class="grid" id="checkoutGrid">
+    <div class="card">
+      <h1>Start your free trial</h1>
+      <p class="muted">Free to start, then your selected plan. Cancel anytime — no charge during the trial.</p>
+      <form id="payForm" onsubmit="return completeOrder(event)">
+        <label>Full name</label>
+        <input type="text" required placeholder="Jane Doe" autocomplete="name">
+        <label>Email address</label>
+        <input type="email" required placeholder="you@email.com" autocomplete="email">
+        <label>Card number</label>
+        <input type="text" inputmode="numeric" required placeholder="1234 1234 1234 1234" autocomplete="cc-number" maxlength="19">
+        <div class="two">
+          <div><label>Expiry</label><input type="text" required placeholder="MM / YY" autocomplete="cc-exp" maxlength="7"></div>
+          <div><label>CVC</label><input type="text" inputmode="numeric" required placeholder="CVC" autocomplete="cc-csc" maxlength="4"></div>
+        </div>
+        <label>Country</label>
+        <select required>
+          <option value="">Select country…</option>
+          <option>United States</option><option>United Kingdom</option><option>Canada</option>
+          <option>Australia</option><option>Germany</option><option>France</option><option>Other</option>
+        </select>
+        <button class="pay-btn" type="submit">Start free trial</button>
+        <div class="trust"><span>🔒 Encrypted</span><span>🛡️ PCI-DSS</span><span>↩️ 30-day guarantee</span><span>✖️ Cancel anytime</span></div>
+      </form>
+      <a class="back" href="index.html">← Back to plans</a>
+    </div>
+
+    <div class="card summary">
+      <h3>Order summary</h3>
+      <div class="line"><span id="planName">Pro plan</span><span id="planPrice">$8.99/mo</span></div>
+      <div class="line"><span>Free trial</span><span class="free">−$<span id="trialDisc">8.99</span></span></div>
+      <div class="line total"><span>Due today</span><span class="free">$0.00</span></div>
+      <div class="note">You won't be charged today. After your trial, your plan renews at <b id="renewTxt">$8.99/month</b> unless you cancel.</div>
+      <ul class="feat-list" id="featList">
+        <li>Password manager</li><li>Private VPN</li><li>Breach alerts</li><li>Privacy cleanup</li><li>Up to 6 devices</li>
+      </ul>
+      <div class="badges"><span>VISA</span><span>Mastercard</span><span>AMEX</span><span>PayPal</span></div>
+    </div>
+  </div>
+
+  <div class="ok-box" id="okBox">
+    <div class="check">✓</div>
+    <h1>You're protected!</h1>
+    <p class="muted">Your PhoneVault trial has started. Check your email for download and setup links.</p>
+    <a class="back" href="index.html" style="font-weight:700;color:var(--c)">Return to PhoneVault →</a>
+  </div>
+</div>
+
+<script>
+  var PLANS = {
+    personal: { name:'Personal plan', price:'$3.99/mo',  num:'3.99',  feats:['Password manager','Breach alerts','2FA vault','1 device'] },
+    pro:      { name:'Pro plan',      price:'$8.99/mo',  num:'8.99',  feats:['Password manager','Private VPN','Breach alerts','Privacy cleanup','Up to 6 devices'] },
+    business: { name:'Business plan', price:'$15.99/mo', num:'15.99', feats:['Everything in Pro','Up to 10 members','Shared vaults','Admin dashboard'] }
+  };
+  var key = (new URLSearchParams(location.search).get('plan') || 'pro').toLowerCase();
+  var p = PLANS[key] || PLANS.pro;
+  document.getElementById('planName').textContent = p.name;
+  document.getElementById('planPrice').textContent = p.price;
+  document.getElementById('trialDisc').textContent = p.num;
+  document.getElementById('renewTxt').textContent = '$' + p.num + '/month';
+  document.getElementById('featList').innerHTML = p.feats.map(function(f){return '<li>'+f+'</li>';}).join('');
+  function completeOrder(e){
+    e.preventDefault();
+    document.getElementById('checkoutGrid').style.display='none';
+    document.getElementById('okBox').style.display='block';
+    window.scrollTo(0,0);
+    return false;
+  }
+</script>
+</body>
+</html>

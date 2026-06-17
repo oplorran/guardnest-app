@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact — DialMate</title>
+<meta name="description" content="Contact the DialMate team. Support 7 days a week.">
+<style>
+  :root{--c:#0ea5e9;--c2:#5b21b6;--acc:#a78bfa;--ink:#161229;--muted:#6a6480;--line:#ece8f7;--soft:#f4f1fd;--dark:#082035}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.65}
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px}
+  header{border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:800;text-decoration:none;color:var(--ink)}
+  .logo .mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--c),var(--acc));display:flex;align-items:center;justify-content:center;color:#fff}
+  .topbar a.nav{text-decoration:none;color:var(--muted);font-weight:600;font-size:14px}
+  .head{text-align:center;padding:48px 0 26px}
+  .head h1{font-size:36px;margin-bottom:8px}
+  .head p{color:var(--muted);font-size:17px}
+  .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;padding-bottom:60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
+  label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+  input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit}
+  input:focus,textarea:focus{outline:2px solid #d6c9f7;border-color:var(--c)}
+  textarea{min-height:130px;resize:vertical}
+  .btn{margin-top:18px;background:var(--c);color:#fff;border:0;border-radius:10px;padding:14px 24px;font-size:15px;font-weight:800;cursor:pointer}
+  .btn:hover{background:var(--c2)}
+  .info{background:var(--soft);border-radius:16px;padding:26px}
+  .info h3{font-size:17px;margin-bottom:14px}
+  .info .item{display:flex;gap:12px;margin-bottom:16px}
+  .info .ic{width:40px;height:40px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+  .info b{display:block;font-size:14px}
+  .info span{color:var(--muted);font-size:13.5px}
+  .ok{display:none;background:#f1ebfd;border:1px solid #ddd2f7;color:#5b21b6;border-radius:12px;padding:14px;margin-top:16px;font-size:14px;font-weight:600}
+  footer{background:var(--dark);color:#9b94bb;padding:30px 0;font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  footer a{color:#cdc6e6;text-decoration:none;margin-left:16px}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap topbar">
+  <a class="logo" href="index.html"><span class="mark">📞</span>DialMate</a>
+  <a class="nav" href="index.html">← Back to home</a>
+</div></header>
+
+<section class="wrap head">
+  <h1>Talk to our team</h1>
+  <p>Need help, have a question, or want to share feedback? We reply within one business day.</p>
+</section>
+
+<main class="wrap"><div class="grid">
+  <div class="card">
+    <h3 style="margin-bottom:6px">Send us a message</h3>
+    <form onsubmit="return sendMsg(event)">
+      <label>Your name</label>
+      <input type="text" required placeholder="Jane Doe">
+      <label>Email</label>
+      <input type="email" required placeholder="you@email.com">
+      <label>Subject</label>
+      <input type="text" placeholder="How can we help?">
+      <label>Message</label>
+      <textarea required placeholder="Tell us a bit more…"></textarea>
+      <button class="btn" type="submit">Send message</button>
+      <div class="ok" id="ok">✓ Thanks! Your message has been sent. We'll reply soon.</div>
+    </form>
+  </div>
+  <div class="info">
+    <h3>Other ways to reach us</h3>
+    <div class="item"><div class="ic">✉️</div><div><b>Email</b><span>support@dialmate.app</span></div></div>
+    <div class="item"><div class="ic">💬</div><div><b>Live chat</b><span>In-app, 7 days a week</span></div></div>
+    <div class="item"><div class="ic">📚</div><div><b>Help center</b><span>Guides & troubleshooting</span></div></div>
+    <div class="item"><div class="ic">⏱️</div><div><b>Response time</b><span>Within 1 business day</span></div></div>
+  </div>
+</div></main>
+
+<footer><div class="wrap">
+  <span>© <span id="y"></span> DialMate. All rights reserved.</span>
+  <span><a href="index.html">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></span>
+</div></footer>
+<script>
+  document.getElementById('y').textContent=new Date().getFullYear();
+  function sendMsg(e){e.preventDefault();e.target.reset();document.getElementById('ok').style.display='block';return false;}
+</script>
+</body>
+</html>
