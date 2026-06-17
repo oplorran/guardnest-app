@@ -780,4 +780,103 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
     console.log(`[blast-v3] done lang=${language} emailNum=${emailNum} sent=${status.success} failed=${status.failed}`);
 }
 
+// ==================== AUTO-DRIVER (cron) ====================
+// Drives the 3-email recovery sequence automatically and survives redeploys.
+// Stateless: every tick it picks the lowest email# whose backlog isn't drained
+// and (re)starts it; once an email# is drained for BLAST_GAP_HOURS it advances
+// to the next. runBlast is idempotent (dispatch log), so restarts never double-send.
+// Enable with BLAST_AUTO=1. Tunables:
+//   BLAST_GAP_HOURS       (default 8)    – wait this long after an email# drains
+//                                          before starting the next one
+//   BLAST_AUTO_RESIDUAL   (default 150)  – treat an email# as "drained" at/below this
+//   BLAST_AUTO_CONCURRENCY(default 4)    – workers per language (capped at 4)
+//   BLAST_AUTO_BATCH      (default 8000) – max audience pulled per run (memory guard)
+async function pendingAudienceCount(language, emailNum) {
+    const variants = getLanguageVariants(language);
+    const placeholders = variants.map((_, i) => `$${i + 1}`).join(', ');
+    const params = [...variants, emailNum];
+    const emailNumIdx = `$${variants.length + 1}`;
+    const r = await pool.queryRetry(`
+        WITH non_buyers AS (
+            SELECT DISTINCT LOWER(l.email) AS email FROM leads l
+            WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${placeholders})
+            UNION
+            SELECT DISTINCT LOWER(t.email) AS email FROM transactions t
+            WHERE t.email IS NOT NULL AND t.email <> '' AND t.funnel_language IN (${placeholders})
+              AND t.status IN ('refunded','cancelled','chargeback','pending_payment','abandoned_checkout')
+        )
+        SELECT COUNT(*)::int AS count FROM non_buyers nb
+        WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE LOWER(t.email) = nb.email AND t.status = 'approved')
+        AND NOT EXISTS (
+            SELECT 1 FROM email_dispatch_log d
+            WHERE LOWER(d.email) = nb.email AND d.category = '${BLAST_CATEGORY}'
+              AND d.language = '${language}' AND d.email_num = ${emailNumIdx} AND d.status = 'sent'
+        )
+    `, params);
+    return r.rows[0]?.count ?? 0;
+}
+
+async function lastBlastSentAt(language, emailNum) {
+    const r = await pool.queryRetry(
+        `SELECT MAX(sent_at) AS m FROM email_dispatch_log WHERE category=$1 AND language=$2 AND email_num=$3 AND status='sent'`,
+        [BLAST_CATEGORY, language, emailNum]
+    );
+    return r.rows[0]?.m ? new Date(r.rows[0].m) : null;
+}
+
+let _autoDriveRunning = false;
+async function autoDriveBlasts() {
+    if (process.env.BLAST_AUTO !== '1') return;
+    if (_autoDriveRunning) return; // guard against overlapping ticks
+    _autoDriveRunning = true;
+    try {
+        const gapMs = parseInt(process.env.BLAST_GAP_HOURS || '8', 10) * 3600 * 1000;
+        const residual = parseInt(process.env.BLAST_AUTO_RESIDUAL || '150', 10);
+        const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_AUTO_CONCURRENCY || '4', 10), 1), 4);
+        const batchLimit = Math.max(parseInt(process.env.BLAST_AUTO_BATCH || '8000', 10), 100);
+        for (const lang of ['en', 'es']) {
+            if (blastStatus[lang].running) continue; // already sending this language
+
+            // Pick the lowest email# that still has a real backlog. An email# that
+            // is drained (<= residual) AND has sat for >= gap is considered finished,
+            // so we look at the next one.
+            let target = null;
+            for (let n = 1; n <= 3; n++) {
+                const pend = await pendingAudienceCount(lang, n);
+                if (pend === 0) continue;
+                if (pend <= residual) {
+                    const last = await lastBlastSentAt(lang, n);
+                    const drainedForGap = !last || (Date.now() - last.getTime()) >= gapMs;
+                    if (drainedForGap) continue; // finished long enough → advance to next #
+                    // else: just drained, still inside the gap window → hold (don't start n+1)
+                }
+                target = n;
+                break;
+            }
+            if (!target) continue;
+
+            const audience = await getBlastAudience(lang, target, batchLimit);
+            if (!audience.length) continue;
+
+            const batchId = `auto_blast_v3_email${target}_${Date.now()}_${lang}`;
+            blastStatus[lang] = {
+                ...emptyStatus(), running: true, language: lang, emailNum: target,
+                total: audience.length, startedAt: new Date().toISOString(),
+                lastUpdate: new Date().toISOString(), batchId,
+            };
+            runBlast(lang, audience, target, batchId, false, concurrency).catch((err) => {
+                blastStatus[lang].running = false;
+                blastStatus[lang].finishedAt = new Date().toISOString();
+                console.error('[blast-auto] runBlast error:', err.message);
+            });
+            console.log(`[blast-auto] started lang=${lang} email#${target} audience=${audience.length} (conc=${concurrency})`);
+        }
+    } catch (e) {
+        console.error('[blast-auto] driver error:', e.message);
+    } finally {
+        _autoDriveRunning = false;
+    }
+}
+
 module.exports = router;
+module.exports.autoDriveBlasts = autoDriveBlasts;

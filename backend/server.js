@@ -746,6 +746,17 @@ app.listen(PORT, async () => {
     }
 
     console.log(`📧 AC resilience crons started (retry-queue: 20min, usage-alert: 1h@${AC_ALERT_PCT}%, auto-prune: ${AC_AUTO_PRUNE ? `daily>${AC_PRUNE_AFTER_DAYS}d` : 'off'})`);
+
+    // Cron: Auto-drive the blast-v3 recovery sequence (#1 → #2 → #3).
+    // Resumes the active email after redeploys and advances waves automatically.
+    // No-op unless BLAST_AUTO=1. Runs every 5 min, plus once 90s after boot.
+    if (typeof adminBlastV3Routes.autoDriveBlasts === 'function') {
+        const driveBlasts = () => adminBlastV3Routes.autoDriveBlasts()
+            .catch((e) => console.error('⚠️ Cron blast-auto error:', e.message));
+        setInterval(driveBlasts, 5 * 60 * 1000);
+        setTimeout(driveBlasts, 90 * 1000);
+        console.log(`📨 Blast-v3 auto-driver ${process.env.BLAST_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_AUTO=1)'}`);
+    }
 });
 
 // Graceful shutdown
