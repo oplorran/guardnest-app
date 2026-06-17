@@ -935,12 +935,12 @@ router.get('/', (req, res) => {
 </body></html>`);
 });
 
-// Capture lead (from frontend form)
-// Backfill the target's WhatsApp/gender onto an already-captured lead.
-// The funnel captures the email BEFORE the user enters the target number, so the
-// initial /api/leads call carries no targetPhone. This lightweight endpoint updates
-// ONLY the two target fields (keyed by email, fallback whatsapp) and leaves
-// everything else — source, language, utm, etc. — untouched.
+// Safety-net backfill for the target's WhatsApp/gender onto an existing lead.
+// The funnel captures the target FIRST (phone.html) and the lead email later
+// (account.html/login.html), which now forward targetPhone/targetGender directly.
+// This endpoint stays as an order-agnostic fallback: whenever both the lead email
+// and the target are known on the client, it updates ONLY the two target fields
+// (keyed by email, fallback whatsapp) and leaves source/language/utm untouched.
 router.post('/api/leads/target', leadLimiter, async (req, res) => {
     try {
         const { email, whatsapp, targetPhone, targetGender } = req.body || {};
