@@ -67,10 +67,10 @@ const LIST_MAP = {
         fr: 'Whats Spy - Sale Cancelled FR'
     },
     'sale_refunded': {
-        en: 'Whats Spy - Refund EN',
-        es: 'Whats Spy - Refund ES',
-        fr: 'Whats Spy - Refund FR',
-        pt: 'Whats Spy - Refund PT'
+        en: 'Solicitou-Reembolso-Pag-SpyIngles',
+        es: 'Solicitou-Reembolso-Pag-SpyEspanhol',
+        fr: 'Solicitou-Reembolso-Pag-SpyIngles',
+        pt: 'Solicitou-Reembolso-Pag-SpyIngles'
     },
     'sale_approved': {
         en: 'comprou spy ingles',
