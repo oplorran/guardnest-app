@@ -156,9 +156,8 @@ async function createListIfMissing(language, existingListId) {
 async function createMessage(language, emailNum, listId) {
     const html = await fetchTemplate(language, emailNum);
     const subject = SUBJECTS[language][emailNum];
-    // Sender domain `minumero.fun` ja esta verificado no AC (DKIM/SPF/DMARC PASS).
-    // Mesmo sender + format=html da campanha "Our best offer for you" do dia 26 que chegou em Promocoes.
-    const FROM_EMAIL = 'astrodestino@minumero.fun';
+    // Usando xaimonitor.com que tem boa reputação (emails chegam em Promoções, não spam)
+    const FROM_EMAIL = 'noreply@xaimonitor.com';
     const FROM_NAME = 'ZapSpy.ai';
     const payload = {
         format: 'html',
