@@ -1563,6 +1563,9 @@ router.post('/api/refund', async (req, res) => {
             return res.status(400).json({ error: 'Missing required fields' });
         }
 
+        // Generate protocol if not provided
+        const refundProtocol = protocol || `REF-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+
         const ipAddress = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
         const userAgent = req.headers['user-agent'] || null;
 
@@ -1720,7 +1723,7 @@ router.post('/api/refund', async (req, res) => {
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'pending', 'form', 'refund',
                 $12, $13, $14, $15, NOW())
         `, [
-            protocol,
+            refundProtocol,
             fullName,
             email,
             phone,
@@ -1737,7 +1740,7 @@ router.post('/api/refund', async (req, res) => {
             visitorId || null
         ]);
 
-        console.log(`📥 Refund request received: ${protocol} - ${email} - ${product} (lang: ${detectedLanguage || 'unknown'})`);
+        console.log(`📥 Refund request received: ${refundProtocol} - ${email} - ${product} (lang: ${detectedLanguage || 'unknown'})`);
 
         // ==================== ACTIVECAMPAIGN: Refund List ====================
         (async () => {
@@ -1770,7 +1773,7 @@ router.post('/api/refund', async (req, res) => {
         res.status(201).json({
             success: true,
             message: 'Refund request submitted successfully',
-            protocol
+            protocol: refundProtocol
         });
 
     } catch (error) {
