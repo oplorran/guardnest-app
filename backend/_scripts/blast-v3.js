@@ -378,8 +378,8 @@ async function modeSend() {
     const emailNum = parseInt(flags.num || '1', 10);
     const limit = flags.limit ? parseInt(flags.limit, 10) : null;
     const dryRun = !!flags['dry-run'];
-    const concurrency = Math.max(1, parseInt(flags.concurrency || '1', 10));
-    const delayMs = Math.max(100, parseInt(flags.delay || '1000', 10));
+    const concurrency = Math.max(1, parseInt(flags.concurrency || '4', 10));
+    const delayMs = Math.max(100, parseInt(flags.delay || '250', 10));
 
     if (!['en', 'es'].includes(language)) { console.error('--lang=en|es'); process.exit(1); }
     if (![1, 2, 3].includes(emailNum)) { console.error('--num=1|2|3'); process.exit(1); }
@@ -414,13 +414,33 @@ async function modeSend() {
                 .finally(() => { cleanupInflight--; });
         }
 
+        const listId = asset.listId;
+
         async function worker() {
             while (i < audience.length) {
                 const idx = i++;
                 const lead = audience[idx];
                 try {
                     if (!dryRun) {
-                        await acService.syncContact(lead.email, lead.name, lead.phone);
+                        // 1. Sync contact (cria ou atualiza) - com retry
+                        let contactId = null;
+                        for (let attempt = 1; attempt <= 3 && !contactId; attempt++) {
+                            contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
+                            if (!contactId && attempt < 3) await new Promise(r => setTimeout(r, 500 * attempt));
+                        }
+                        if (!contactId) throw new Error('syncContact failed after 3 attempts');
+
+                        // 2. Re-subscribe to list (contatos foram removidos para liberar espaço)
+                        if (listId) {
+                            let subOk = false;
+                            for (let attempt = 1; attempt <= 3 && !subOk; attempt++) {
+                                subOk = await acService.subscribeToList(contactId, listId);
+                                if (!subOk && attempt < 3) await new Promise(r => setTimeout(r, 500 * attempt));
+                            }
+                            if (!subOk) throw new Error('subscribeToList failed');
+                        }
+
+                        // 3. Send email via API v1
                         const result = await acGet('campaign_send', {
                             email: lead.email,
                             campaignid: asset.campaignId,
@@ -429,6 +449,8 @@ async function modeSend() {
                             action: 'send',
                         });
                         if (result.result_code !== 1) throw new Error(result.result_message || 'campaign_send failed');
+                        
+                        // 4. Cleanup - remove da lista para liberar espaço
                         fireCleanup(lead.email);
                     }
                     await logSent(c, lead.email, language, emailNum, batchId, true);
