@@ -46,14 +46,14 @@ const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 
 const SUBJECTS = {
     en: {
-        1: 'A special offer for your report',
-        2: '40% off your report — limited time',
-        3: 'Our best offer for you',
+        1: 'We found something in your search...',
+        2: 'Your report expires soon — important update',
+        3: '[Final Notice] Your analysis will be deleted',
     },
     es: {
-        1: 'Una oferta especial para tu reporte',
-        2: '60% de descuento en tu reporte',
-        3: 'Nuestra mejor oferta para ti',
+        1: 'Encontramos algo en tu búsqueda...',
+        2: 'Tu reporte expira pronto — actualización importante',
+        3: '[Aviso Final] Tu análisis será eliminado',
     },
 };
 
@@ -379,6 +379,8 @@ async function modeSend() {
     const emailNum = parseInt(flags.num || '1', 10);
     const limit = flags.limit ? parseInt(flags.limit, 10) : null;
     const dryRun = !!flags['dry-run'];
+    const concurrency = Math.max(1, parseInt(flags.concurrency || '1', 10));
+    const delayMs = Math.max(100, parseInt(flags.delay || '1000', 10));
 
     if (!['en', 'es'].includes(language)) { console.error('--lang=en|es'); process.exit(1); }
     if (![1, 2, 3].includes(emailNum)) { console.error('--num=1|2|3'); process.exit(1); }
@@ -400,8 +402,10 @@ async function modeSend() {
         let cleanupOk = 0, cleanupFail = 0, cleanupInflight = 0;
         const sentEmails = [];
         const t0 = Date.now();
-        const CONCURRENCY = 4;
+        const CONCURRENCY = concurrency;
+        const DELAY_MS = delayMs;
         let i = 0;
+        console.log(`  concurrency=${CONCURRENCY} · delay=${DELAY_MS}ms · rate=~${(1000/DELAY_MS*CONCURRENCY).toFixed(1)}/s`);
 
         function fireCleanup(email) {
             cleanupInflight++;
@@ -443,7 +447,7 @@ async function modeSend() {
                     const etaMin = rate > 0 ? Math.round(remaining / rate / 60) : '?';
                     console.log(`    progress: ${sent}/${audience.length} sent · ${failed} fail · ${rate}/s · ETA ~${etaMin}min · cleanup ${cleanupOk}✓/${cleanupFail}✗`);
                 }
-                await new Promise(r => setTimeout(r, 250));
+                await new Promise(r => setTimeout(r, DELAY_MS));
             }
         }
         await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
