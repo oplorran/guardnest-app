@@ -365,7 +365,8 @@ const SKIP_PREFIXES = ['/api/', '/admin', '/t/', '/insta-stalker/shared/', '/whi
 //    harmful (it would block the manager and Brazilian/desktop buyers).
 const SKIP_SUFFIX_PATTERNS = [
     /\/recovery(\/|$)/i,
-    /\/upsell(\/|$)/i
+    /\/upsell(\/|$)/i,
+    /\/remarketing(\/|$)/i
 ];
 
 // ── Asset extensions that should NOT be counted in cloaking stats ──
