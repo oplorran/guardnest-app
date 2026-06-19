@@ -521,7 +521,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var p = new URLSearchParams(window.location.search);
             var phone = p.get('phone') || localStorage.getItem('targetPhone') || '';
             var gender = p.get('gender') || localStorage.getItem('targetGender') || '';
-            return 'cta-unified.html?phone=' + encodeURIComponent(phone) + (gender ? '&gender=' + gender : '');
+            return 'conversas.html?phone=' + encodeURIComponent(phone) + (gender ? '&gender=' + gender : '');
         }
 
         function handleLogin() {
