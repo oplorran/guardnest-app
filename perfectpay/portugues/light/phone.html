@@ -230,18 +230,19 @@
         /* Mapa real com scan */
         .real-map-container {
             margin: 16px 0;
-            border-radius: 12px;
+            border-radius: 16px;
             overflow: hidden;
             position: relative;
-            border: 2px solid rgba(34, 197, 94, 0.3);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(34, 197, 94, 0.4);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(34, 197, 94, 0.1);
+            background: #1a1a2e;
         }
 
         .real-map-iframe {
             width: 100%;
-            height: 180px;
+            height: 200px;
             border: none;
-            filter: saturate(0.8) contrast(1.1);
+            filter: saturate(0.9) contrast(1.05) brightness(0.95);
         }
 
         .real-map-overlay {
@@ -273,89 +274,97 @@
             100% { top: 100%; opacity: 0.3; }
         }
 
-        .real-map-marker {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -100%);
-            z-index: 10;
-        }
-
-        .real-map-marker-pin {
-            width: 30px;
-            height: 30px;
-            background: #ef4444;
-            border-radius: 50% 50% 50% 0;
-            transform: rotate(-45deg);
-            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
-            animation: markerPulse 1.5s ease-in-out infinite;
-        }
-
-        .real-map-marker-pin::after {
-            content: '';
+        /* Efeito de pulso no centro do mapa */
+        .real-map-pulse {
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 12px;
-            height: 12px;
-            background: white;
-            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            z-index: 5;
+            pointer-events: none;
         }
 
-        @keyframes markerPulse {
-            0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
-            50% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.8), 0 0 40px rgba(239, 68, 68, 0.4); }
+        .real-map-pulse::before,
+        .real-map-pulse::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 2px solid rgba(34, 197, 94, 0.6);
+            border-radius: 50%;
+            animation: mapPulseRing 2s ease-out infinite;
+        }
+
+        .real-map-pulse::after {
+            animation-delay: 1s;
+        }
+
+        @keyframes mapPulseRing {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(4); opacity: 0; }
         }
 
         .real-map-label {
             position: absolute;
-            bottom: 8px;
-            left: 8px;
-            background: rgba(0, 0, 0, 0.8);
+            bottom: 10px;
+            left: 10px;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(20, 20, 30, 0.95));
             color: #22c55e;
-            font-size: 11px;
-            font-weight: 600;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 10;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+
+        .real-map-label::before {
+            content: '📍';
+            font-size: 14px;
+        }
+
+        .real-map-scanning {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
+            color: white;
+            font-size: 10px;
+            font-weight: 800;
             padding: 6px 10px;
             border-radius: 6px;
             display: flex;
             align-items: center;
             gap: 6px;
+            animation: scanBadgePulse 1.5s ease-in-out infinite;
             z-index: 10;
-        }
-
-        .real-map-label::before {
-            content: '📍';
-        }
-
-        .real-map-scanning {
-            position: absolute;
-            top: 8px;
-            right: 8px;
-            background: rgba(239, 68, 68, 0.9);
-            color: white;
-            font-size: 10px;
-            font-weight: 700;
-            padding: 4px 8px;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            animation: blink 1s infinite;
-            z-index: 10;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 10px rgba(239, 68, 68, 0.4);
         }
 
         .real-map-scanning::before {
             content: '';
-            width: 6px;
-            height: 6px;
+            width: 8px;
+            height: 8px;
             background: white;
             border-radius: 50%;
+            animation: scanDotBlink 0.8s ease-in-out infinite;
         }
 
-        @keyframes blink {
+        @keyframes scanBadgePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 2px 10px rgba(239, 68, 68, 0.4); }
+            50% { transform: scale(1.02); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.6); }
+        }
+
+        @keyframes scanDotBlink {
             0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+            50% { opacity: 0.3; }
         }
 
         .loading-icon {
@@ -2586,15 +2595,7 @@ body.theme-dark #vslContainer,
                             <span class="bf-progress-percent" id="bfProgressPercent">0%</span>
                         </div>
                     </div>
-                    <div class="bf-intel" id="bfIntel" style="display:none;">
-                        <div class="bf-intel-header">🚨 SINAIS DE ALERTA DETECTADOS</div>
-                        <div class="bf-intel-item" id="bfIntelLocation"><span class="bf-intel-icon">📍</span><span class="bf-intel-text" id="bfIntelLocationText"></span></div>
-                        <div class="bf-intel-item" id="bfIntelBreaches"><span class="bf-intel-icon">🔓</span><span class="bf-intel-text" id="bfIntelBreachesText"></span></div>
-                        <div class="bf-intel-item" id="bfIntelTelegram"><span class="bf-intel-icon">✈️</span><span class="bf-intel-text" id="bfIntelTelegramText"></span></div>
-                        <div class="bf-intel-item" id="bfIntelReverseImg"><span class="bf-intel-icon">🔍</span><span class="bf-intel-text" id="bfIntelReverseImgText"></span></div>
-                        <div class="bf-intel-item" id="bfIntelStatusHist"><span class="bf-intel-icon">📝</span><span class="bf-intel-text" id="bfIntelStatusHistText"></span></div>
-                    </div>
-                    <!-- Mapa real da cidade do lead -->
+                    <!-- Mapa real da cidade do lead (ACIMA dos sinais de alerta) -->
                     <div class="real-map-container" id="realMapContainer">
                         <iframe 
                             id="realMapIframe"
@@ -2605,11 +2606,18 @@ body.theme-dark #vslContainer,
                         </iframe>
                         <div class="real-map-overlay"></div>
                         <div class="real-map-scan-line"></div>
-                        <div class="real-map-marker">
-                            <div class="real-map-marker-pin"></div>
-                        </div>
+                        <div class="real-map-pulse"></div>
                         <div class="real-map-label" id="realMapLabel">Carregando...</div>
-                        <div class="real-map-scanning">ESCANEANDO</div>
+                        <div class="real-map-scanning">RASTREANDO</div>
+                    </div>
+
+                    <div class="bf-intel" id="bfIntel" style="display:none;">
+                        <div class="bf-intel-header">🚨 SINAIS DE ALERTA DETECTADOS</div>
+                        <div class="bf-intel-item" id="bfIntelLocation"><span class="bf-intel-icon">📍</span><span class="bf-intel-text" id="bfIntelLocationText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelBreaches"><span class="bf-intel-icon">🔓</span><span class="bf-intel-text" id="bfIntelBreachesText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelTelegram"><span class="bf-intel-icon">✈️</span><span class="bf-intel-text" id="bfIntelTelegramText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelReverseImg"><span class="bf-intel-icon">🔍</span><span class="bf-intel-text" id="bfIntelReverseImgText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelStatusHist"><span class="bf-intel-icon">📝</span><span class="bf-intel-text" id="bfIntelStatusHistText"></span></div>
                     </div>
 
                     <div class="bf-divider"><span>RECUPERAÇÃO DE BACKUP NA NUVEM</span></div>
@@ -3427,32 +3435,83 @@ body.theme-dark #vslContainer,
                 }
                 
                 if (mapIframe) {
-                    // Usar OpenStreetMap embed (gratuito, sem API key)
-                    const query = encodeURIComponent(city + ', ' + state + ', Brasil');
-                    const mapUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=-49.5,-24.5,-45.5,-22.5&layer=mapnik&marker=-23.55,-46.63';
-                    
-                    // Buscar coordenadas aproximadas baseado no DDD
+                    // Buscar coordenadas e bbox mais preciso baseado no DDD (zoom maior, área menor)
                     const ddd = currentPhone ? currentPhone.substring(0, 2) : '11';
                     const coordsMap = {
-                        '11': { lat: -23.5505, lon: -46.6333, bbox: '-47.5,-24.2,-45.7,-23.0' }, // SP
-                        '21': { lat: -22.9068, lon: -43.1729, bbox: '-43.8,-23.1,-42.7,-22.6' }, // RJ
-                        '31': { lat: -19.9167, lon: -43.9345, bbox: '-44.6,-20.3,-43.3,-19.5' }, // BH
-                        '41': { lat: -25.4284, lon: -49.2733, bbox: '-49.9,-25.8,-48.6,-25.0' }, // Curitiba
-                        '51': { lat: -30.0346, lon: -51.2177, bbox: '-51.8,-30.4,-50.6,-29.6' }, // POA
-                        '61': { lat: -15.7942, lon: -47.8822, bbox: '-48.5,-16.2,-47.3,-15.4' }, // Brasília
-                        '71': { lat: -12.9714, lon: -38.5014, bbox: '-39.1,-13.4,-38.0,-12.6' }, // Salvador
-                        '81': { lat: -8.0476, lon: -34.8770, bbox: '-35.5,-8.5,-34.3,-7.6' },   // Recife
-                        '85': { lat: -3.7172, lon: -38.5433, bbox: '-39.1,-4.2,-38.0,-3.3' },   // Fortaleza
-                        '27': { lat: -20.3155, lon: -40.3128, bbox: '-40.9,-20.8,-39.7,-19.9' }, // Vitória
-                        '19': { lat: -22.9099, lon: -47.0626, bbox: '-47.7,-23.4,-46.5,-22.5' }, // Campinas
-                        '47': { lat: -26.3045, lon: -48.8487, bbox: '-49.5,-26.8,-48.2,-25.9' }, // Joinville
-                        '48': { lat: -27.5969, lon: -48.5495, bbox: '-49.2,-28.0,-47.9,-27.1' }, // Floripa
-                        '62': { lat: -16.6869, lon: -49.2648, bbox: '-49.9,-17.1,-48.6,-16.2' }, // Goiânia
-                        '92': { lat: -3.1190, lon: -60.0217, bbox: '-60.7,-3.6,-59.4,-2.7' },   // Manaus
-                        '91': { lat: -1.4558, lon: -48.4902, bbox: '-49.1,-1.9,-47.9,-1.0' },   // Belém
+                        '11': { lat: -23.5505, lon: -46.6333, bbox: '-46.75,-23.65,-46.52,-23.45' },  // SP Centro
+                        '21': { lat: -22.9068, lon: -43.1729, bbox: '-43.30,-23.00,-43.05,-22.80' },  // RJ Centro
+                        '31': { lat: -19.9167, lon: -43.9345, bbox: '-44.05,-20.02,-43.82,-19.82' },  // BH Centro
+                        '41': { lat: -25.4284, lon: -49.2733, bbox: '-49.38,-25.52,-49.15,-25.35' },  // Curitiba
+                        '51': { lat: -30.0346, lon: -51.2177, bbox: '-51.32,-30.13,-51.10,-29.95' },  // POA
+                        '61': { lat: -15.7942, lon: -47.8822, bbox: '-48.00,-15.90,-47.75,-15.70' },  // Brasília
+                        '71': { lat: -12.9714, lon: -38.5014, bbox: '-38.62,-13.07,-38.38,-12.87' },  // Salvador
+                        '81': { lat: -8.0476, lon: -34.8770, bbox: '-35.00,-8.15,-34.75,-7.95' },     // Recife
+                        '85': { lat: -3.7172, lon: -38.5433, bbox: '-38.65,-3.82,-38.42,-3.62' },     // Fortaleza
+                        '27': { lat: -20.2976, lon: -40.2958, bbox: '-40.42,-20.40,-40.18,-20.20' },  // Vitória (ajustado para terra)
+                        '28': { lat: -20.2976, lon: -40.2958, bbox: '-40.42,-20.40,-40.18,-20.20' },  // ES
+                        '19': { lat: -22.9099, lon: -47.0626, bbox: '-47.18,-23.00,-46.95,-22.82' },  // Campinas
+                        '12': { lat: -23.1896, lon: -45.8841, bbox: '-46.00,-23.28,-45.75,-23.10' },  // São José dos Campos
+                        '13': { lat: -23.9608, lon: -46.3336, bbox: '-46.45,-24.05,-46.22,-23.87' },  // Santos
+                        '14': { lat: -22.3154, lon: -49.0615, bbox: '-49.18,-22.40,-48.95,-22.22' },  // Bauru
+                        '15': { lat: -23.5015, lon: -47.4526, bbox: '-47.58,-23.60,-47.35,-23.42' },  // Sorocaba
+                        '16': { lat: -21.1775, lon: -47.8103, bbox: '-47.92,-21.28,-47.70,-21.08' },  // Ribeirão Preto
+                        '17': { lat: -20.8113, lon: -49.3758, bbox: '-49.50,-20.90,-49.25,-20.72' },  // São José do Rio Preto
+                        '18': { lat: -22.1256, lon: -51.3863, bbox: '-51.50,-22.22,-51.27,-22.05' },  // Presidente Prudente
+                        '22': { lat: -22.4107, lon: -42.9665, bbox: '-43.08,-22.50,-42.85,-22.32' },  // Campos
+                        '24': { lat: -22.7556, lon: -43.4528, bbox: '-43.57,-22.85,-43.35,-22.67' },  // Nova Iguaçu
+                        '32': { lat: -20.3222, lon: -40.3381, bbox: '-40.46,-20.42,-40.22,-20.22' },  // ES
+                        '33': { lat: -21.7642, lon: -43.3496, bbox: '-43.47,-21.86,-43.23,-21.68' },  // Juiz de Fora
+                        '34': { lat: -18.9186, lon: -48.2772, bbox: '-48.40,-19.02,-48.15,-18.82' },  // Uberlândia
+                        '35': { lat: -22.2533, lon: -45.7028, bbox: '-45.82,-22.35,-45.58,-22.15' },  // Poços de Caldas
+                        '37': { lat: -21.1350, lon: -44.2461, bbox: '-44.37,-21.23,-44.12,-21.05' },  // Lavras
+                        '38': { lat: -16.7225, lon: -43.8619, bbox: '-43.98,-16.82,-43.75,-16.62' },  // Montes Claros
+                        '42': { lat: -25.0945, lon: -50.1633, bbox: '-50.28,-25.20,-50.05,-25.00' },  // Ponta Grossa
+                        '43': { lat: -23.3045, lon: -51.1696, bbox: '-51.28,-23.40,-51.05,-23.20' },  // Londrina
+                        '44': { lat: -23.4210, lon: -51.9331, bbox: '-52.05,-23.52,-51.82,-23.32' },  // Maringá
+                        '45': { lat: -25.5163, lon: -54.5854, bbox: '-54.70,-25.62,-54.47,-25.42' },  // Foz do Iguaçu
+                        '46': { lat: -24.0443, lon: -52.3794, bbox: '-52.50,-24.14,-52.27,-23.95' },  // Francisco Beltrão
+                        '47': { lat: -26.3045, lon: -48.8487, bbox: '-48.97,-26.40,-48.73,-26.20' },  // Joinville
+                        '48': { lat: -27.5969, lon: -48.5495, bbox: '-48.67,-27.70,-48.43,-27.50' },  // Florianópolis
+                        '49': { lat: -27.1009, lon: -52.6158, bbox: '-52.73,-27.20,-52.50,-27.00' },  // Chapecó
+                        '53': { lat: -31.7654, lon: -52.3376, bbox: '-52.46,-31.86,-52.22,-31.66' },  // Pelotas
+                        '54': { lat: -29.1634, lon: -51.1797, bbox: '-51.30,-29.26,-51.06,-29.06' },  // Caxias do Sul
+                        '55': { lat: -29.6914, lon: -53.8008, bbox: '-53.92,-29.79,-53.68,-29.59' },  // Santa Maria
+                        '62': { lat: -16.6869, lon: -49.2648, bbox: '-49.38,-16.78,-49.15,-16.58' },  // Goiânia
+                        '63': { lat: -10.1689, lon: -48.3317, bbox: '-48.45,-10.27,-48.22,-10.07' },  // Palmas
+                        '64': { lat: -17.8792, lon: -51.7185, bbox: '-51.84,-17.98,-51.60,-17.78' },  // Jataí
+                        '65': { lat: -15.6014, lon: -56.0979, bbox: '-56.22,-15.70,-55.98,-15.50' },  // Cuiabá
+                        '66': { lat: -15.8697, lon: -52.2509, bbox: '-52.37,-15.97,-52.13,-15.77' },  // Rondonópolis
+                        '67': { lat: -20.4697, lon: -54.6201, bbox: '-54.74,-20.57,-54.50,-20.37' },  // Campo Grande
+                        '68': { lat: -9.9753, lon: -67.8243, bbox: '-67.95,-10.08,-67.70,-9.88' },    // Rio Branco
+                        '69': { lat: -8.7612, lon: -63.9039, bbox: '-64.02,-8.86,-63.78,-8.66' },     // Porto Velho
+                        '71': { lat: -12.9714, lon: -38.5014, bbox: '-38.62,-13.07,-38.38,-12.87' },  // Salvador
+                        '73': { lat: -14.7892, lon: -39.2820, bbox: '-39.40,-14.89,-39.16,-14.69' },  // Itabuna
+                        '74': { lat: -12.1364, lon: -44.9897, bbox: '-45.11,-12.24,-44.87,-12.04' },  // Barreiras
+                        '75': { lat: -12.2639, lon: -38.9663, bbox: '-39.08,-12.36,-38.85,-12.16' },  // Feira de Santana
+                        '77': { lat: -10.9472, lon: -37.0731, bbox: '-37.20,-11.05,-36.95,-10.85' },  // Aracaju
+                        '79': { lat: -10.9472, lon: -37.0731, bbox: '-37.20,-11.05,-36.95,-10.85' },  // Aracaju
+                        '81': { lat: -8.0476, lon: -34.8770, bbox: '-35.00,-8.15,-34.75,-7.95' },     // Recife
+                        '82': { lat: -9.6498, lon: -35.7089, bbox: '-35.83,-9.75,-35.58,-9.55' },     // Maceió
+                        '83': { lat: -7.1153, lon: -34.8610, bbox: '-34.98,-7.22,-34.74,-7.02' },     // João Pessoa
+                        '84': { lat: -5.7945, lon: -35.2110, bbox: '-35.33,-5.90,-35.09,-5.70' },     // Natal
+                        '85': { lat: -3.7172, lon: -38.5433, bbox: '-38.65,-3.82,-38.42,-3.62' },     // Fortaleza
+                        '86': { lat: -5.0892, lon: -42.8019, bbox: '-42.92,-5.19,-42.68,-4.99' },     // Teresina
+                        '87': { lat: -8.2843, lon: -35.9712, bbox: '-36.09,-8.38,-35.85,-8.18' },     // Caruaru
+                        '88': { lat: -7.2153, lon: -39.3215, bbox: '-39.44,-7.32,-39.20,-7.12' },     // Juazeiro do Norte
+                        '89': { lat: -6.9714, lon: -41.4555, bbox: '-41.57,-7.07,-41.34,-6.87' },     // Picos
+                        '91': { lat: -1.4558, lon: -48.4902, bbox: '-48.62,-1.56,-48.37,-1.36' },     // Belém
+                        '92': { lat: -3.1190, lon: -60.0217, bbox: '-60.14,-3.22,-59.90,-3.02' },     // Manaus
+                        '93': { lat: -2.4451, lon: -54.7109, bbox: '-54.83,-2.55,-54.59,-2.35' },     // Santarém
+                        '94': { lat: -5.3631, lon: -49.1207, bbox: '-49.24,-5.46,-49.00,-5.26' },     // Marabá
+                        '95': { lat: 2.8235, lon: -60.6758, bbox: '-60.80,2.72,-60.55,2.92' },        // Boa Vista
+                        '96': { lat: 0.0356, lon: -51.0694, bbox: '-51.19,-0.07,-50.95,0.13' },       // Macapá
+                        '97': { lat: -3.8415, lon: -70.3188, bbox: '-70.44,-3.94,-70.20,-3.74' },     // Tabatinga
+                        '98': { lat: -2.5297, lon: -44.2825, bbox: '-44.40,-2.63,-44.16,-2.43' },     // São Luís
+                        '99': { lat: -5.0920, lon: -45.3560, bbox: '-45.47,-5.19,-45.24,-4.99' },     // Imperatriz
                     };
                     
                     const coords = coordsMap[ddd] || coordsMap['11'];
+                    // OpenStreetMap embed com marker verde (padrão do OSM)
                     const finalUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=' + coords.bbox + '&layer=mapnik&marker=' + coords.lat + ',' + coords.lon;
                     mapIframe.src = finalUrl;
                 }
