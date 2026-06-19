@@ -2809,7 +2809,7 @@ body.theme-dark #vslContainer,
                             </div>
                             <div class="backup-stat">
                                 <div class="number" id="deletedMídiaCount">23</div>
-                                <div class="label">Apagadas Photos/Videos</div>
+                                <div class="label">Fotos/Vídeos Apagados</div>
                             </div>
                         </div>
                     </div>
@@ -3757,16 +3757,16 @@ body.theme-dark #vslContainer,
                     if (keyIndex === 8) {
                         var bc = _osintData.breachesCount || 0;
                         if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> password leak' + (bc > 1 ? 's' : '') + ' exposed');
-                        else revealIntel('bfIntelBreaches', 'Breach history: <span class="bf-intel-value">requires deep scan</span>');
+                        else revealIntel('bfIntelBreaches', 'Histórico de vazamentos: <span class="bf-intel-value">requer análise profunda</span>');
                     }
                     if (keyIndex === 12) {
-                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">active account found</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
+                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">conta ativa encontrada</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
                         else revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">hidden or deleted</span>');
                     }
                     if (keyIndex === 16) {
                         var rim = _osintData.reverseImageMatches || 0;
-                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Photo matched in <span class="bf-intel-value">' + rim + '</span> online profile' + (rim > 1 ? 's' : ''));
-                        else revealIntel('bfIntelReverseImg', 'Profile traced to <span class="bf-intel-value">private accounts</span>');
+                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Foto encontrada em <span class="bf-intel-value">' + rim + '</span> perfil' + (rim > 1 ? 's' : '') + ' online');
+                        else revealIntel('bfIntelReverseImg', 'Perfil rastreado em <span class="bf-intel-value">contas privadas</span>');
                     }
                     if (keyIndex === 20) {
                         var ah = _osintData.aboutHistory || [];
@@ -3846,7 +3846,7 @@ body.theme-dark #vslContainer,
                     setTimeout(() => flash.classList.remove('active'), 300);
                 }
 
-                document.getElementById('bfStatus').innerHTML = '<div class="bf-status-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" style="width:14px;height:14px;color:#fff;"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div><div class="bf-status-text"><h4 style="color:#e91e63;">Backup decrypted!</h4><p>Cloud data restored — loading conversations...</p></div>';
+                document.getElementById('bfStatus').innerHTML = '<div class="bf-status-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" style="width:14px;height:14px;color:#fff;"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div><div class="bf-status-text"><h4 style="color:#e91e63;">Backup descriptografado!</h4><p>Dados da nuvem restaurados — carregando conversas...</p></div>';
 
                 document.getElementById('bfProgressPercent').textContent = '100%';
 
