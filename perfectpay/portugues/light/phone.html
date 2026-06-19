@@ -259,6 +259,17 @@
             z-index: 8;
         }
 
+        /* Esconde os botões de zoom do mapa */
+        .real-map-zoom-cover {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 45px;
+            height: 70px;
+            background: linear-gradient(to left, rgba(26, 26, 46, 0.95) 0%, rgba(26, 26, 46, 0.8) 70%, transparent 100%);
+            z-index: 7;
+        }
+
         .real-map-overlay {
             position: absolute;
             inset: 0;
@@ -2713,6 +2724,7 @@ body.theme-dark #vslContainer,
                         <div class="real-map-pulse"></div>
                         <div class="real-map-area-label">Área aproximada</div>
                         <div class="real-map-bottom-cover"></div>
+                        <div class="real-map-zoom-cover"></div>
                         <div class="real-map-corner tl"></div>
                         <div class="real-map-corner tr"></div>
                         <div class="real-map-corner bl"></div>
