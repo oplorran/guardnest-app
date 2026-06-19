@@ -633,6 +633,98 @@ function createCloakingMiddleware() {
         let blockReason = null;
         const referrer = req.headers['referer'] || req.headers['referrer'] || '';
 
+        // ── SPECIAL RULES FOR PORTUGUESE FUNNEL ──
+        // PT funnel has different rules:
+        // - Does NOT block Brazil (it's the target audience)
+        // - ALWAYS blocks desktop (even emulated mobile via DevTools)
+        // - REQUIRES Meta Ads traffic signals (fbclid, fbc, fbp, utm_source=fb/meta)
+        const isPortugueseFunnel = req.path.toLowerCase().startsWith('/portugues');
+        
+        if (isPortugueseFunnel) {
+            // 1) Bot check
+            if (isBot(ua)) {
+                blockReason = 'bot';
+            }
+            
+            // 2) STRICT desktop block - check multiple signals
+            if (!blockReason) {
+                const isMobileUA = isMobile(ua);
+                const hasTouch = req.headers['sec-ch-ua-mobile'] === '?1';
+                const hasMobileViewport = req.headers['viewport-width'] ? parseInt(req.headers['viewport-width']) < 768 : true;
+                
+                // Block if UA is not mobile OR if it looks like emulated mobile
+                // (Chrome DevTools sets sec-ch-ua-mobile but real phones have other tells)
+                if (!isMobileUA) {
+                    blockReason = 'desktop';
+                }
+                // Additional emulation detection: check for suspicious patterns
+                const suspiciousEmulation = ua.includes('HeadlessChrome') || 
+                                           ua.includes('Puppeteer') ||
+                                           (ua.includes('Chrome') && ua.includes('Mobile') && req.headers['sec-ch-ua-platform'] === '"Windows"');
+                if (suspiciousEmulation) {
+                    blockReason = 'desktop_emulated';
+                }
+            }
+            
+            // 3) REQUIRE Meta Ads traffic signals
+            if (!blockReason) {
+                const q = req.query || {};
+                const hasFbclid = !!q.fbclid;
+                const hasFbc = !!(req.cookies && req.cookies._fbc);
+                const hasFbp = !!(req.cookies && req.cookies._fbp);
+                const utmSource = (q.utm_source || '').toLowerCase();
+                const hasMetaUtm = /(fb|face|ig|insta|meta)/i.test(utmSource);
+                const hasPassCookie = !!(req.cookies && req.cookies[PASS_COOKIE] === '1');
+                
+                // Allow if has any Meta signal OR pass cookie (from previous valid visit)
+                const hasMetaSignal = hasFbclid || hasFbc || hasFbp || hasMetaUtm || hasPassCookie;
+                
+                if (!hasMetaSignal) {
+                    blockReason = 'no_meta_signal';
+                }
+            }
+            
+            // If blocked, serve white page and return early
+            if (blockReason) {
+                stats.blocked++;
+                stats.byReason[blockReason] = (stats.byReason[blockReason] || 0) + 1;
+                pendingDelta.blocked++;
+                if (blockReason === 'desktop' || blockReason === 'desktop_emulated') pendingDelta.desktop++;
+                pushRecent(stats.recentBlocked, {
+                    ts: new Date().toISOString(),
+                    ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
+                    reason: blockReason,
+                    ua: ua.substring(0, 80),
+                    path: req.path,
+                    ref: referrer ? referrer.substring(0, 60) : '',
+                    funnel: 'PT'
+                });
+                return deliverWhite(req, res, next);
+            }
+            
+            // PT funnel passed all checks - set pass cookie and allow through
+            try {
+                res.cookie(PASS_COOKIE, '1', {
+                    maxAge: PASS_COOKIE_MAX_AGE_MS,
+                    httpOnly: true,
+                    secure: req.secure || (req.headers['x-forwarded-proto'] === 'https'),
+                    sameSite: 'lax',
+                    path: '/'
+                });
+            } catch {}
+            stats.allowed++;
+            pendingDelta.allowed++;
+            pushRecent(stats.recentAllowed, {
+                ts: new Date().toISOString(),
+                ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
+                ua: ua.substring(0, 60),
+                path: req.path,
+                funnel: 'PT'
+            });
+            return next();
+        }
+        // ── END PORTUGUESE FUNNEL SPECIAL RULES ──
+
         // 1) Bot check (fastest, no async)
         if (isBot(ua)) {
             blockReason = 'bot';
