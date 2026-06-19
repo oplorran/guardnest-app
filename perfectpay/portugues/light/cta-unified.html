@@ -2632,11 +2632,11 @@ body.theme-light .ca-microcopy { color: #b45309; }
             <div class="profile-card-content">
                 <div class="profile-avatar">
                     <div class="profile-avatar-inner">
-                        <img src="../imagens/default-avatar.png" alt="Target profile picture" id="targetAvatar" loading="eager" fetchpriority="high" width="96" height="96">
+                        <img src="../imagens/default-avatar.png" alt="Foto do perfil alvo" id="targetAvatar" loading="eager" fetchpriority="high" width="96" height="96">
                     </div>
                 </div>
                 <div class="profile-info">
-                    <div class="profile-name" id="profileTargetName">Target Person</div>
+                    <div class="profile-name" id="profileTargetName">Pessoa Alvo</div>
                     <div class="profile-phone" id="targetPhone">+** (***) ***-4567</div>
                     <div class="profile-location" id="profileLocation" style="display:none;">
                         <svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12" style="width:12px;height:12px;flex-shrink:0;"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg>
@@ -2718,7 +2718,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     <span class="suspicion-item-value high" id="riskHidden">28%</span>
                 </div>
                 <div class="suspicion-item">
-                    <span class="suspicion-item-label">🗑️ Media opened once, then erased</span>
+                    <span class="suspicion-item-label">🗑️ Mídia aberta uma vez e depois apagada</span>
                     <span class="suspicion-item-value high" id="riskMedia">25%</span>
                 </div>
             </div>
@@ -2746,16 +2746,16 @@ body.theme-light .ca-microcopy { color: #b45309; }
         <!-- Frequent Contact (dynamically set based on gender) -->
         <div class="frequent-contact">
             <div class="frequent-contact-avatar">
-                <img id="frequentContactImg" src="../imagens/mulher1.jpg" alt="Frequent contact photo" loading="lazy" onerror="this.src='../imagens/default-avatar.png'">
+                <img id="frequentContactImg" src="../imagens/mulher1.jpg" alt="Foto do contato frequente" loading="lazy" onerror="this.src='../imagens/default-avatar.png'">
             </div>
             <div class="frequent-contact-info">
-                <div class="frequent-contact-label">⚠️ FLAGGED — HIGHEST ACTIVITY</div>
+                <div class="frequent-contact-label">⚠️ SINALIZADO — MAIOR ATIVIDADE</div>
                 <div class="frequent-contact-name" id="frequentContactName"><span class="hidden">J***</span><span class="hidden">S***</span></div>
-                <div class="frequent-contact-stats"><span id="ctaTotalMsgs">1,062</span> messages this month • <strong><span id="ctaDeletedMsgsInline">317</span> DELETED</strong></div>
+                <div class="frequent-contact-stats"><span id="ctaTotalMsgs">1.062</span> mensagens este mês • <strong><span id="ctaDeletedMsgsInline">317</span> APAGADAS</strong></div>
             </div>
             <div class="frequent-contact-badge">
                 <span>🔒</span>
-                WHO?
+                QUEM?
             </div>
         </div>
 
@@ -2770,10 +2770,10 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 <span>RECUPERADO DO CACHE APAGADO</span>
             </div>
             <div class="deleted-message-content" id="deletedMessageContent">
-                "Can't stop thinking about <span class="blocked">████████</span>. When are you coming over? Don't let <span class="blocked">██████</span> see this..."
+                "Não consigo parar de pensar em <span class="blocked">████████</span>. Quando você vem? Não deixa <span class="blocked">██████</span> ver isso..."
             </div>
             <div class="deleted-message-footer">
-                <span class="deleted-message-time">Recovered from cache • Erased at 3:24 AM</span>
+                <span class="deleted-message-time">Recuperado do cache • Apagado às 3:24</span>
                 <span class="deleted-message-unlock">🔓 Desbloquear mensagem completa</span>
             </div>
         </div>
@@ -2824,9 +2824,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
                             <circle cx="8.5" cy="8.5" r="1.5"></circle>
                             <polyline points="21 15 16 10 5 21"></polyline>
                         </svg>
-                        <h3 class="feature-title">Photos & Videos</h3>
+                        <h3 class="feature-title">Fotos e Vídeos</h3>
                     </div>
-                    <p class="feature-desc">View all media shared, including deleted items.</p>
+                    <p class="feature-desc">Veja todas as mídias compartilhadas, incluindo os itens apagados.</p>
                 </div>
                 <div class="media-grid" id="mediaGrid">
                     <!-- Media items will be dynamically inserted based on gender -->
@@ -2840,9 +2840,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
                         <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"></path>
                         </svg>
-                        <h3 class="feature-title">Dating Profiles</h3>
+                        <h3 class="feature-title">Perfis de Namoro</h3>
                     </div>
-                    <p class="feature-desc">Profiles found linked to this phone number across dating platforms.</p>
+                    <p class="feature-desc">Perfis encontrados vinculados a este número de telefone em plataformas de namoro.</p>
                 </div>
                 <div class="dating-profiles-list" id="datingProfilesList"></div>
             </div>
@@ -2852,8 +2852,8 @@ body.theme-light .ca-microcopy { color: #b45309; }
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
                 <div style="width:32px;height:32px;background:rgba(239,68,68,0.1);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;">📍</div>
                 <div>
-                    <div style="font-size:14px;font-weight:700;color:#1a1a1a;">Suspicious Locations Detected</div>
-                    <div style="font-size:11px;color:#8e8e93;">Near <span id="geoCity" style="color:#ff3b30;font-weight:600;">--</span>, <span id="geoState" style="color:#ff3b30;">--</span></div>
+                    <div style="font-size:14px;font-weight:700;color:#1a1a1a;">Localizações Suspeitas Detectadas</div>
+                    <div style="font-size:11px;color:#8e8e93;">Perto de <span id="geoCity" style="color:#ff3b30;font-weight:600;">--</span>, <span id="geoState" style="color:#ff3b30;">--</span></div>
                 </div>
             </div>
             <div id="locationsList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -2872,12 +2872,12 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var lb = {en:{visits:'visits',last:['Last seen today','Last seen yesterday','Last seen 2 days ago','Last seen 3 days ago','Last seen 5 days ago','Last seen 1 week ago']},es:{visits:'visitas',last:['Visto hoy','Visto ayer','Visto hace 2 días','Visto hace 3 días','Visto hace 5 días','Visto hace 1 semana']},pt:{visits:'visitas',last:['Visto hoje','Visto ontem','Visto há 2 dias','Visto há 3 dias','Visto há 5 dias','Visto há 1 semana']}}[lang] || {visits:'visits',last:['Last seen today','Last seen yesterday','Last seen 2 days ago']};
             function detectDevice(){
                 var ua = navigator.userAgent;
-                var d = 'Unknown Device', b = 'Unknown';
+                var d = 'Dispositivo Desconhecido', b = 'Desconhecido';
                 if (/iPhone/.test(ua)) d = (ua.match(/iPhone[^;)]*/)||['iPhone'])[0];
                 else if (/iPad/.test(ua)) d = 'iPad';
                 else if (/Android/.test(ua)){ var m = ua.match(/;\s*([^;)]+)\s*Build/); d = m ? m[1].trim() : 'Android'; }
                 else if (/Mac OS X/.test(ua)) d = 'Mac';
-                else if (/Windows/.test(ua)) d = 'Windows PC';
+                else if (/Windows/.test(ua)) d = 'PC Windows';
                 if (/CriOS|Chrome/.test(ua) && !/Edg/.test(ua)) b = 'Chrome';
                 else if (/Safari/.test(ua) && !/Chrome/.test(ua)) b = 'Safari';
                 else if (/Firefox/.test(ua)) b = 'Firefox';
@@ -2945,7 +2945,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 try { savedCityFB = localStorage.getItem('userCity') || ''; } catch(e) {}
                 var _ph = ['Unknown','Desconocida','Inconnue','Inconnu','Desconhecida','Desconhecido','null','undefined',''];
                 if (_ph.indexOf(savedCityFB) >= 0) savedCityFB = '';
-                var fakeCity = savedCityFB || 'Unknown';
+                var fakeCity = savedCityFB || 'Desconhecida';
                 var fakeLocs = genLocations(fakeCity);
                 document.getElementById('geoCity').textContent = fakeCity;
                 document.getElementById('geoState').textContent = '';
@@ -3037,7 +3037,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 <div class="ob-card">
                     <div class="ob-icon">👻</div>
                     <h4 class="ob-headline">Completamente invisível</h4>
-                    <p class="ob-text">No notification. No “new device connected.” They never find out.</p>
+                    <p class="ob-text">Sem notificação. Sem “novo dispositivo conectado.” Eles nunca descobrem.</p>
                 </div>
                 <div class="ob-card">
                     <div class="ob-icon">💰</div>
@@ -3094,38 +3094,38 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     </tbody>
                 </table>
             </div>
-            <p class="ca-disclaimer">* Trademarks belong to their respective owners. Comparison based on publicly available product documentation as of 2025.</p>
+            <p class="ca-disclaimer">* As marcas pertencem aos seus respectivos proprietários. Comparativo baseado na documentação pública dos produtos disponível em 2025.</p>
         </div>
         <div class="ca-quote">
-            <p class="ca-quote-text">“I tried mSpy first — wasted 3 hours and never got it working. With this I had clear answers in 5 minutes.”</p>
-            <p class="ca-quote-author">— Maria, 34 · verified buyer</p>
+            <p class="ca-quote-text">“Tentei o mSpy primeiro — perdi 3 horas e nunca consegui fazer funcionar. Com isso eu tive respostas claras em 5 minutos.”</p>
+            <p class="ca-quote-author">— Maria, 34 · comprador verificado</p>
         </div>
-        <p class="ca-microcopy">✨ Used by 12,847 people who tried other apps and got nothing.</p>
+        <p class="ca-microcopy">✨ Usado por 12.847 pessoas que tentaram outros apps e não conseguiram nada.</p>
         <!-- /COMPETITOR_ATTACK_V1 -->
                 <!-- CTA_INNOVATIONS_V1: TIMELINE -->
         <div class="intel-timeline">
-            <h3 class="intel-tl-title">📅 Last 24 hours — intercepted on this number</h3>
-            <p class="intel-tl-sub">Activity recovered while you completed verification</p>
+            <h3 class="intel-tl-title">📅 Últimas 24 horas — interceptado neste número</h3>
+            <p class="intel-tl-sub">Atividade recuperada enquanto você concluía a verificação</p>
             <ul class="intel-tl-list">
             <li class="intel-tl-item">
                 <div class="intel-tl-time">02:47 AM</div>
                 <div class="intel-tl-body">
-                    <div class="intel-tl-event">Audio note (1:23)</div>
-                    <div class="intel-tl-detail">DELETED 8s after sending</div>
+                    <div class="intel-tl-event">Áudio (1:23)</div>
+                    <div class="intel-tl-detail">APAGADO 8s após o envio</div>
                 </div>
             </li>
             <li class="intel-tl-item">
                 <div class="intel-tl-time">03:15 AM</div>
                 <div class="intel-tl-body">
-                    <div class="intel-tl-event">Photo sent</div>
-                    <div class="intel-tl-detail">Marked "view once"</div>
+                    <div class="intel-tl-event">Foto enviada</div>
+                    <div class="intel-tl-detail">Marcada como "ver uma vez"</div>
                 </div>
             </li>
             <li class="intel-tl-item">
                 <div class="intel-tl-time">07:22 AM</div>
                 <div class="intel-tl-body">
-                    <div class="intel-tl-event">Location shared</div>
-                    <div class="intel-tl-detail">23 minutes from home</div>
+                    <div class="intel-tl-event">Localização compartilhada</div>
+                    <div class="intel-tl-detail">A 23 minutos de casa</div>
                 </div>
             </li>
             </ul>
@@ -3133,33 +3133,33 @@ body.theme-light .ca-microcopy { color: #b45309; }
         </div>
         <!-- CTA_INNOVATIONS_V1: FAIL_LIST -->
         <div class="fail-list">
-            <h3 class="fail-title">😤 Tired of apps that didn't work?</h3>
-            <p class="fail-sub">Here's why every other tool you tried failed:</p>
+            <h3 class="fail-title">😤 Cansado de apps que não funcionaram?</h3>
+            <p class="fail-sub">Veja por que todas as outras ferramentas que você tentou falharam:</p>
             <div class="fail-row">
                 <span class="fail-row-x">❌</span>
                 <div><span class="fail-row-name">mSpy:</span><span class="fail-row-text">Requer acesso físico ao celular (impossível sem alertar a pessoa)</span></div>
             </div>
             <div class="fail-row">
                 <span class="fail-row-x">❌</span>
-                <div><span class="fail-row-name">uMobix:</span><span class="fail-row-text">Got the phone locked. Their target was alerted via security email</span></div>
+                <div><span class="fail-row-name">uMobix:</span><span class="fail-row-text">Travou o celular. A pessoa foi alertada por e-mail de segurança</span></div>
             </div>
             <div class="fail-row">
                 <span class="fail-row-x">❌</span>
-                <div><span class="fail-row-name">FlexiSPY:</span><span class="fail-row-text">$200/month, complex setup, requires jailbreak/root</span></div>
+                <div><span class="fail-row-name">FlexiSPY:</span><span class="fail-row-text">R$200/mês, configuração complexa, exige jailbreak/root</span></div>
             </div>
             <div class="fail-row">
                 <span class="fail-row-x">❌</span>
-                <div><span class="fail-row-name">Cocospy:</span><span class="fail-row-text">Just shows public WhatsApp status. No deleted messages.</span></div>
+                <div><span class="fail-row-name">Cocospy:</span><span class="fail-row-text">Mostra só o status público do WhatsApp. Sem mensagens apagadas.</span></div>
             </div>
             <div class="fail-row">
                 <span class="fail-row-x">❌</span>
-                <div><span class="fail-row-name">Hoverwatch:</span><span class="fail-row-text">You install on YOUR own phone. Doesn't spy on anyone.</span></div>
+                <div><span class="fail-row-name">Hoverwatch:</span><span class="fail-row-text">Você instala no SEU próprio celular. Não espiona ninguém.</span></div>
             </div>
             <div class="fail-us">
                 <div class="fail-us-check">✓</div>
                 <div>
                     <div class="fail-us-name">WhatsApp Spy</div>
-                    <div class="fail-us-text">100% remote · No app install · No alert · Just the number · Works in 2 minutes</div>
+                    <div class="fail-us-text">100% remoto · Sem instalar app · Sem alerta · Só o número · Funciona em 2 minutos</div>
                 </div>
             </div>
         </div>
@@ -3168,7 +3168,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
         <!-- WAVE1_V1: OSINT_REVEAL -->
         <div class="osint-reveal">
             <div class="osint-content">
-                <h3 class="osint-title">🛰 Cross-platform signals on this number</h3>
+                <h3 class="osint-title">🛰 Sinais multiplataforma neste número</h3>
                 <p class="osint-sub">Esses sinais foram coletados durante a análise. Dados completos são liberados com seu acesso.</p>
                 <ul class="osint-list" id="osintList">
                     <!-- rows injected by JS -->
@@ -3178,61 +3178,61 @@ body.theme-light .ca-microcopy { color: #b45309; }
         </div>
         <!-- WAVE1_V1: STEALTH_MODE -->
         <div class="stealth-mode">
-            <h3 class="stealth-title">🥷 Stealth Mode — Why they will never find out</h3>
-            <p class="stealth-sub">The #1 question we get. Here is why this is invisible to them:</p>
+            <h3 class="stealth-title">🥷 Modo Furtivo — Por que eles nunca vão descobrir</h3>
+            <p class="stealth-sub">A pergunta nº 1 que recebemos. Veja por que isso é invisível para eles:</p>
             <div class="stealth-grid">
                 <div class="stealth-item">
                     <div class="stealth-check">✓</div>
                     <div>
-                        <div class="stealth-text-h">No app on their phone</div>
-                        <div class="stealth-text-p">Other tools require installing an APK or iOS profile (the moment they catch you). We never touch their device.</div>
+                        <div class="stealth-text-h">Nenhum app no celular dela</div>
+                        <div class="stealth-text-p">Outras ferramentas exigem instalar um APK ou perfil iOS (o momento em que eles te pegam). Nós nunca tocamos no dispositivo da pessoa.</div>
                     </div>
                 </div>
                 <div class="stealth-item">
                     <div class="stealth-check">✓</div>
                     <div>
-                        <div class="stealth-text-h">No alert, no "new device connected"</div>
-                        <div class="stealth-text-p">WhatsApp itself never knows you scanned. They get zero notifications.</div>
+                        <div class="stealth-text-h">Sem alerta, sem "novo dispositivo conectado"</div>
+                        <div class="stealth-text-p">O próprio WhatsApp nunca sabe que você fez a análise. Eles recebem zero notificações.</div>
                     </div>
                 </div>
                 <div class="stealth-item">
                     <div class="stealth-check">✓</div>
                     <div>
-                        <div class="stealth-text-h">Billed discreetly as "WS-DIGITAL*"</div>
-                        <div class="stealth-text-p">Your statement shows neutral text — no "spy", no "monitor", no clue what it is for.</div>
+                        <div class="stealth-text-h">Cobrado discretamente como "WS-DIGITAL*"</div>
+                        <div class="stealth-text-p">Sua fatura mostra um texto neutro — sem "spy", sem "monitor", sem nenhuma pista do que é.</div>
                     </div>
                 </div>
                 <div class="stealth-item">
                     <div class="stealth-check">✓</div>
                     <div>
-                        <div class="stealth-text-h">Server logs auto-delete in 14 days</div>
-                        <div class="stealth-text-p">After two weeks, even we cannot prove you searched anyone. Total deniability.</div>
+                        <div class="stealth-text-h">Os logs do servidor se apagam sozinhos em 14 dias</div>
+                        <div class="stealth-text-p">Depois de duas semanas, nem nós conseguimos provar que você pesquisou alguém. Negação total.</div>
                     </div>
                 </div>
                 <div class="stealth-item">
                     <div class="stealth-check">✓</div>
                     <div>
-                        <div class="stealth-text-h">Browser leaves no trace</div>
-                        <div class="stealth-text-p">Close the tab and there is no history of this on your device.</div>
+                        <div class="stealth-text-h">O navegador não deixa rastros</div>
+                        <div class="stealth-text-p">Feche a aba e não há nenhum histórico disso no seu dispositivo.</div>
                     </div>
                 </div>
                 <div class="stealth-item">
                     <div class="stealth-check">✓</div>
                     <div>
-                        <div class="stealth-text-h">Works from any phone, any country</div>
-                        <div class="stealth-text-p">Use your normal browser. No VPN, no special setup, no IT skills required.</div>
+                        <div class="stealth-text-h">Funciona de qualquer celular, qualquer país</div>
+                        <div class="stealth-text-p">Use seu navegador normal. Sem VPN, sem configuração especial, sem precisar de conhecimento técnico.</div>
                     </div>
                 </div>
             </div>
-            <div class="stealth-promise">✓ If they ever ask why you got a notification — the answer is "I did not".</div>
+            <div class="stealth-promise">✓ Se algum dia perguntarem por que você recebeu uma notificação — a resposta é "Eu não recebi".</div>
         </div>
 
         
         <!-- VIDEO_TESTIMONIALS_V1 -->
         <div class="video-testimonials">
             <div class="vt-header">
-                <h3 class="vt-title">🎥 Real People. Real Results.</h3>
-                <p class="vt-sub">Watch what happened when they discovered the truth.</p>
+                <h3 class="vt-title">🎥 Pessoas Reais. Resultados Reais.</h3>
+                <p class="vt-sub">Veja o que aconteceu quando descobriram a verdade.</p>
             </div>
             <div class="vt-grid">
             <div class="vt-item">
@@ -3277,7 +3277,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                         <div class="tier-grid" data-tier-grid style="display:grid;grid-template-columns:1fr;gap:16px;max-width:420px;margin:0 auto;">
                 <!-- PLANO ÚNICO R$137 -->
                 <div class="tier-card recommended selected" data-tier="basic" onclick="selectTier('basic')" role="button" tabindex="0">
-                    <div class="tier-badge">★ MAIS POPULAR · 65% OFF</div>
+                    <div class="tier-badge">★ MAIS POPULAR · 65% DE DESCONTO</div>
                     <span class="tier-stamp popular">Melhor oferta</span>
                     <div class="tier-icon-wrap">⚡</div>
                     <h3 class="tier-name">Acesso Completo</h3>
@@ -3286,7 +3286,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                         <span class="tier-anchor">R$397</span>
                         <div class="tier-price"><span class="tier-currency">R$</span>137</div>
                     </div>
-                    <div style="text-align:center;"><span class="tier-save">Economize R$260 · 65% off</span></div>
+                    <div style="text-align:center;"><span class="tier-save">Economize R$260 · 65% de desconto</span></div>
                     <div class="tier-tag">Vitalício · Números ilimitados</div>
                     <ul class="tier-features">
                         <li><span class="ico ico-ok">✅</span><span>Conversas em tempo real</span></li>
@@ -3310,7 +3310,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 </div>
             </div>
 
-                        <div class="payment-methods" aria-label="Accepted payment methods" style="display:flex;justify-content:center;align-items:center;gap:14px;margin-top:42px;flex-wrap:wrap;">
+                        <div class="payment-methods" aria-label="Formas de pagamento aceitas" style="display:flex;justify-content:center;align-items:center;gap:14px;margin-top:42px;flex-wrap:wrap;">
                 <span class="payment-method" title="Visa" style="background:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:6px 10px;display:inline-flex;align-items:center;height:30px;">
                     <svg viewBox="0 0 64 22" width="44" height="14" aria-label="Visa"><path fill="#1A1F71" d="M27.4 21.4h-5.2L25.5.6h5.2zm21-20.3a13 13 0 0 0-4.7-.9c-5.1 0-8.7 2.7-8.7 6.6 0 2.9 2.6 4.5 4.6 5.4 2 1 2.7 1.6 2.7 2.5 0 1.4-1.7 2-3.2 2a10.6 10.6 0 0 1-4.9-1l-.7-.4-.7 4.6c1.2.5 3.5 1 5.9 1 5.4 0 8.9-2.7 8.9-6.8 0-2.3-1.4-4-4.4-5.4-1.8-.9-2.9-1.5-2.9-2.5 0-.8 1-1.7 3-1.7a9.4 9.4 0 0 1 4 .8l.5.2.7-4.4zm13.1-.5h-4c-1.3 0-2.2.4-2.8 1.7l-7.7 18.6h5.4l1.1-3h6.6l.6 3h4.8L62 .6zm-6.5 13.4 2.7-7c-.1.1.6-1.5.9-2.5l.5 2.3 1.6 7.2zM18.3.6 13.1 14.7l-.6-2.8c-1-3.3-4-6.8-7.4-8.6L9.8 21.4h5.4l8-20.8z"/></svg>
                 </span>
@@ -3331,42 +3331,42 @@ body.theme-light .ca-microcopy { color: #b45309; }
     <h3>O que muda depois que você souber a verdade</h3>
     <div class="comp-columns">
         <div class="comp-col without">
-            <div class="comp-col-title">Without Whats Spy</div>
-            <div class="comp-item"><span class="ci-icon">✕</span> Days of insomnia staring at the ceiling</div>
-            <div class="comp-item"><span class="ci-icon">✕</span> Snoop their phone (they catch you)</div>
-            <div class="comp-item"><span class="ci-icon">✕</span> Argue without proof, look paranoid</div>
-            <div class="comp-item"><span class="ci-icon">✕</span> Wonder again tomorrow</div>
+            <div class="comp-col-title">Sem o Whats Spy</div>
+            <div class="comp-item"><span class="ci-icon">✕</span> Dias de insônia olhando para o teto</div>
+            <div class="comp-item"><span class="ci-icon">✕</span> Bisbilhotar o celular (e ser pego)</div>
+            <div class="comp-item"><span class="ci-icon">✕</span> Discutir sem provas, parecer paranoico</div>
+            <div class="comp-item"><span class="ci-icon">✕</span> Continuar na dúvida amanhã</div>
         </div>
         <div class="comp-col with">
-            <div class="comp-col-title">With Whats Spy</div>
-            <div class="comp-item"><span class="ci-icon">✓</span> Clear answer in 2 minutes</div>
-            <div class="comp-item"><span class="ci-icon">✓</span> 100% remote — they never know</div>
-            <div class="comp-item"><span class="ci-icon">✓</span> Screenshots & timestamps as evidence</div>
-            <div class="comp-item"><span class="ci-icon">✓</span> Closure tonight — for good</div>
+            <div class="comp-col-title">Com o Whats Spy</div>
+            <div class="comp-item"><span class="ci-icon">✓</span> Resposta clara em 2 minutos</div>
+            <div class="comp-item"><span class="ci-icon">✓</span> 100% remoto — eles nunca sabem</div>
+            <div class="comp-item"><span class="ci-icon">✓</span> Capturas de tela e horários como evidência</div>
+            <div class="comp-item"><span class="ci-icon">✓</span> Paz de espírito hoje à noite — para sempre</div>
         </div>
     </div>
 </div>
 
 <div class="guarantee-v2">
     <div class="gv2-shield">🛡️</div>
-    <div class="gv2-title">Double Guarantee</div>
-    <div class="gv2-badge">60-Day Money Back</div>
+    <div class="gv2-title">Garantia Dupla</div>
+    <div class="gv2-badge">Reembolso em 60 Dias</div>
     <div class="gv2-cards">
         <div class="gv2-card">
             <div class="gv2-card-icon">🏅</div>
-            <div class="gv2-card-title">Result Guarantee</div>
-            <div class="gv2-card-text">If after 7 days you don't have a clear answer, we refund 100% AND you keep all bonuses ($394 value).</div>
+            <div class="gv2-card-title">Garantia de Resultado</div>
+            <div class="gv2-card-text">Se após 7 dias você não tiver uma resposta clara, reembolsamos 100% E você fica com todos os bônus (valor de R$394).</div>
         </div>
         <div class="gv2-card">
             <div class="gv2-card-icon">⏱️</div>
-            <div class="gv2-card-title">Satisfaction Guarantee</div>
-            <div class="gv2-card-text">Even after 7 days, change your mind for any reason and we refund 100%. No questions asked.</div>
+            <div class="gv2-card-title">Garantia de Satisfação</div>
+            <div class="gv2-card-text">Mesmo após 7 dias, mude de ideia por qualquer motivo e reembolsamos 100%. Sem perguntas.</div>
         </div>
     </div>
-    <p class="gv2-foot">* Up to 60 days money-back guarantee.</p>
+    <p class="gv2-foot">* Garantia de reembolso de até 60 dias.</p>
 </div>
 
-            <p class="loss-microcopy">Tomorrow you'll still be wondering. Or you'll know.</p>
+            <p class="loss-microcopy">Amanhã você ainda estará na dúvida. Ou você vai saber.</p>
         </div>
         <!-- 3-TIER-PRICING-V1 -->
         <!-- COMPLETE_BUFF_CAROUSEL_PAUSE_V1 -->
@@ -3374,7 +3374,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
         <!-- FAQ -->
         <div class="faq-section" id="faqSection">
-            <h2 class="section-title">Frequently Asked Questions</h2>
+            <h2 class="section-title">Perguntas Frequentes</h2>
             
             
             <!-- COMPETITOR_ATTACK_V1_FAQ -->
@@ -3449,7 +3449,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
             <div class="faq-item">
                 <div class="faq-question" onclick="toggleFaq(this)">
-                    Do I need to install anything on their phone?
+                    Preciso instalar algo no celular da pessoa?
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                 </div>
                 <div class="faq-answer">Não. O Whats Spy funciona 100% remotamente usando apenas o número de telefone. Você não precisa de acesso físico ao aparelho em nenhum momento.</div>
@@ -3461,15 +3461,15 @@ body.theme-light .ca-microcopy { color: #b45309; }
     <div class="trust-v2-badges">
         <div class="trust-v2-badge">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            TLS Encrypted
+            Criptografia TLS
         </div>
         <div class="trust-v2-badge">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-            PCI-DSS Compliant
+            Conforme PCI-DSS
         </div>
         <div class="trust-v2-badge">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>
-            Discreet Billing
+            Cobrança Discreta
         </div>
     </div>
     <p class="trust-v2-billing">
@@ -3486,7 +3486,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             <div class="exit-title">Espera — Não perca o que encontramos</div>
             <div class="exit-subtitle">Antes de sair, garanta seu <strong>Acesso VIP Completo</strong> — todos os recursos, todos os bônus, acesso instantâneo. <strong style="color:#16a34a;">Garantia de 7 dias.</strong></div>
             <div style="display:inline-flex;align-items:baseline;gap:10px;margin:6px 0 14px;">
-                <span style="font-size:14px;color:#9ca3af;text-decoration:line-through;">$147</span>
+                <span style="font-size:14px;color:#9ca3af;text-decoration:line-through;">R$147</span>
                 <span style="font-size:28px;font-weight:900;color:#16a34a;">R$137</span>
                 <span style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;">Última Chance</span>
             </div>
@@ -3838,13 +3838,13 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
             var dpData = [
                 { name: 'Tinder', icon: '🔥', cls: 'dp-tinder', found: true,
-                  lines: ['Profile registered with this number', '4 photos uploaded · Recent swipe activity'] },
+                  lines: ['Perfil registrado com este número', '4 fotos enviadas · Atividade recente de swipe'] },
                 { name: 'Bumble', icon: '🐝', cls: 'dp-bumble', found: true,
-                  lines: ['Verified dating profile found', 'Photo gallery · Connection history available'] },
+                  lines: ['Perfil de namoro verificado encontrado', 'Galeria de fotos · Histórico de conexões disponível'] },
                 { name: 'Hinge', icon: 'H', cls: 'dp-hinge', found: false,
-                  lines: ['No active profile detected', 'Number not linked to account'] },
+                  lines: ['Nenhum perfil ativo detectado', 'Número não vinculado a uma conta'] },
                 { name: 'OnlyFans', icon: '🔒', cls: 'dp-onlyfans', found: true,
-                  lines: ['Account registered', 'Content published · Subscriber data'] }
+                  lines: ['Conta registrada', 'Conteúdo publicado · Dados de assinantes'] }
             ];
 
             datingList.innerHTML = dpData.map(function(d, i) {
@@ -3855,7 +3855,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 return '<div class="dating-profile-card">' +
                     '<div class="dp-icon ' + d.cls + '">' + d.icon + '</div>' +
                     '<div class="dp-info">' +
-                        '<div class="dp-name">' + d.name + ' <span class="dp-badge ' + (d.found ? 'dp-found' : 'dp-not-found') + '">' + (d.found ? 'SCANNED' : 'NOT FOUND') + '</span></div>' +
+                        '<div class="dp-name">' + d.name + ' <span class="dp-badge ' + (d.found ? 'dp-found' : 'dp-not-found') + '">' + (d.found ? 'ENCONTRADO' : 'NÃO ENCONTRADO') + '</span></div>' +
                         '<div class="dp-detail blurred">' + d.lines[0] + '</div>' +
                         '<div class="dp-detail blurred">' + d.lines[1] + '</div>' +
                     '</div>' +
@@ -3907,7 +3907,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     } catch(e) {}
                     /* Update scarcity city if present */
                     var scCity = document.getElementById('scarcityCity');
-                    if (scCity) scCity.textContent = ' in ' + d.city;
+                    if (scCity) scCity.textContent = ' em ' + d.city;
                 }
             }).catch(function(){});
         })();
@@ -3916,7 +3916,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
         if (savedCity) {
             var scCity = document.getElementById('scarcityCity');
             var scSub = document.getElementById('scarcitySub');
-            if (scCity) scCity.textContent = ' in ' + savedCity;
+            if (scCity) scCity.textContent = ' em ' + savedCity;
             if (scSub) scSub.textContent = 'Demanda local aumentou - acesso fechando em breve';
         }
 
@@ -4000,10 +4000,10 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var guar   = document.getElementById('fctaGuarantee');
             var fcta   = document.getElementById('floatingCta');
             var labelTxts = window.fctaLabels || {};
-            var guarTxts  = window.fctaGuaranteeTxt || ('one-time • ' + meta.warranty + '-day guarantee');
-            if (anchor) anchor.textContent = '$' + meta.anchor;
-            if (price)  { price.textContent = '$' + meta.price; price.style.color = meta.color; }
-            if (label)  label.textContent = (labelTxts[tier] || ('Unlock ' + meta.label + ' — $' + meta.price));
+            var guarTxts  = window.fctaGuaranteeTxt || ('pagamento único • garantia de ' + meta.warranty + ' dias');
+            if (anchor) anchor.textContent = 'R$' + meta.anchor;
+            if (price)  { price.textContent = 'R$' + meta.price; price.style.color = meta.color; }
+            if (label)  label.textContent = (labelTxts[tier] || ('Liberar ' + meta.label + ' — R$' + meta.price));
             if (guar)   guar.textContent  = guarTxts;
             if (fcta) {
                 fcta.dataset.tier = tier;
@@ -4020,7 +4020,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 c.classList.toggle('selected', c.getAttribute('data-tier') === tier);
             });
             var hint = document.getElementById('tierCtaPrice');
-            if (hint) hint.textContent = '$' + window.productValue;
+            if (hint) hint.textContent = 'R$' + window.productValue;
             try { syncFloatingCta(tier); } catch(e) {}
             if (typeof FunnelTracker !== 'undefined' && FunnelTracker.track) {
                 try { FunnelTracker.track('TIER_SELECTED', { tier: tier, value: window.productValue }); } catch(e){}
@@ -4077,7 +4077,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 modal.innerHTML = '<div style="text-align:center;padding:48px 24px;">' +
                     '<div style="width:48px;height:48px;border:4px solid rgba(255,255,255,0.1);border-top-color:#e91e63;border-radius:50%;animation:rp-spin .8s linear infinite;margin:0 auto;"></div>' +
                     '<h3 style="color:#fff;margin:24px 0 8px;font-size:18px;">Redirecionando para checkout seguro...</h3>' +
-                    '<p style="color:rgba(255,255,255,0.5);font-size:13px;">Please wait, do not close this page.</p>' +
+                    '<p style="color:rgba(255,255,255,0.5);font-size:13px;">Aguarde, não feche esta página.</p>' +
                     '</div>';
                 if (!document.getElementById('rpSpinStyle')) {
                     var s = document.createElement('style');
@@ -4278,7 +4278,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 <div class="social-proof-icon">✅</div>
                 <div class="social-proof-body">
                     <div class="social-proof-text"><strong>${person.name}</strong> de ${person.city} acabou de liberar acesso completo</div>
-                    <div class="social-proof-time">${mins} min ago</div>
+                    <div class="social-proof-time">há ${mins} min</div>
                 </div>
             `;
             container.appendChild(popup);
@@ -4549,10 +4549,10 @@ body.theme-light .ca-microcopy { color: #b45309; }
     <!-- Confirmation Popup -->
     <div id="responsibilityPopup" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
         <div class="rp-modal">
-            <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Close">✕</button>
+            <button class="rp-close" onclick="closeResponsibilityPopup()" aria-label="Fechar">✕</button>
             <div class="rp-icon">🔓</div>
-            <h2 class="rp-title"><span id="rpUserName">User</span>, your report is ready.</h2>
-            <p class="rp-text">We recovered <strong><span id="rpDeletedCount">247</span> deleted messages</strong>, hidden photos, and suspicious conversations from this number.</p>
+            <h2 class="rp-title"><span id="rpUserName">Usuário</span>, seu relatório está pronto.</h2>
+            <p class="rp-text">Recuperamos <strong><span id="rpDeletedCount">247</span> mensagens apagadas</strong>, fotos ocultas e conversas suspeitas deste número.</p>
             <div class="rp-warning">⏳ Esses dados estão <strong>temporariamente descriptografados</strong> e serão perdidos permanentemente se você não liberar o acesso agora.</div>
             <div class="rp-guarantee">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" width="18" height="18" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -5284,14 +5284,14 @@ body.theme-dark .stealth-promise,
                 rows.push("<strong>{count} vazamentos de dados</strong> ligados a este número \u2014 incluindo vazamentos de apps de relacionamento".replace("{count}", breaches));
                 /* Telegram */
                 if (osintRaw.telegramFound) {
-                    rows.push("Linked Telegram account found: <strong>@_______</strong> <span class=\"osint-locked\">(hidden)</span>");
+                    rows.push("Conta de Telegram vinculada encontrada: <strong>@_______</strong> <span class=\"osint-locked\">(oculto)</span>");
                 } else {
                     /* 50/50 mix to avoid being repetitive */
-                    rows.push((seed % 2 === 0) ? "Linked Telegram account found: <strong>@_______</strong> <span class=\"osint-locked\">(hidden)</span>" : "No public Telegram found <span class=\"osint-soft\">\u2014 they may use it under another number</span>");
+                    rows.push((seed % 2 === 0) ? "Conta de Telegram vinculada encontrada: <strong>@_______</strong> <span class=\"osint-locked\">(oculto)</span>" : "Nenhum Telegram público encontrado <span class=\"osint-soft\">\u2014 pode estar usando com outro número</span>");
                 }
                 /* Reverse image */
                 var reverse = (osintRaw.reverseImageMatches && osintRaw.reverseImageMatches > 0) ? osintRaw.reverseImageMatches : pseudoRange(seed, 17, 1, 3);
-                rows.push("Profile photo also appears on <strong>{count} other platform(s)</strong> <span class=\"osint-soft\">(reverse image match)</span>".replace("{count}", reverse));
+                rows.push("A foto do perfil também aparece em <strong>{count} outra(s) plataforma(s)</strong> <span class=\"osint-soft\">(correspondência reversa de imagem)</span>".replace("{count}", reverse));
                 /* Business */
                 if (osintRaw.isBusiness || (seed % 3 === 0)) {
                     rows.push("<strong>Badge Business ativo</strong> \u2014 recebe mensagens de contatos fora da agenda");

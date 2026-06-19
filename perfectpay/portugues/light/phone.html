@@ -2488,7 +2488,7 @@ body.theme-dark #vslContainer,
             <!-- GENDER_FIRST_V1: hook headline (matches mtz) -->
             <div class="hero-head" style="text-align:center;margin:4px 0 18px;">
                 <h1 style="font-size:clamp(22px,6vw,26px);line-height:1.2;font-weight:800;letter-spacing:-0.5px;color:#111827;margin:0 0 8px;">Descubra a verdade escondida no WhatsApp dele(a)</h1>
-                <p style="font-size:14px;line-height:1.45;color:#6b7280;margin:0 auto;max-width:340px;">Recover deleted messages, hidden chats and secret contacts — in under a minute, 100% anonymous.</p>
+                <p style="font-size:14px;line-height:1.45;color:#6b7280;margin:0 auto;max-width:340px;">Recupere mensagens apagadas, conversas ocultas e contatos secretos — em menos de um minuto, 100% anônimo.</p>
             </div>
             <div class="phone-section">
                 <h3>Digite o WhatsApp dele(a) para começar — 100% privado</h3>
@@ -2601,9 +2601,9 @@ body.theme-dark #vslContainer,
         <div class="screen" id="screen2">
 
             <div class="profile-card">
-                <img src="../imagens/default-avatar.png" alt="Profile" class="profile-avatar" id="profileAvatar" loading="eager" decoding="async" referrerpolicy="no-referrer">
+                <img src="../imagens/default-avatar.png" alt="Perfil" class="profile-avatar" id="profileAvatar" loading="eager" decoding="async" referrerpolicy="no-referrer">
                 <div class="profile-name" id="profileName" style="display:none;"></div>
-                <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Business</span>
+                <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Comercial</span>
                 <!-- HIDDEN_PHOTO_BADGE_V1 -->
                 <div id="profileHiddenBadge" style="display:none;margin-top:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);color:#ef4444;font-size:11px;font-weight:700;padding:6px 12px;border-radius:14px;letter-spacing:.4px;"><span style="margin-right:6px;">&#128274;</span>PERFIL OCULTO <span style="font-weight:500;color:#fca5a5;">&middot; Alto nível de suspeita detectado</span></div>
                 <div class="profile-number" id="profileNumber">+1 (555) 123-4567</div>
@@ -2692,7 +2692,7 @@ body.theme-dark #vslContainer,
                             <input class="bf-input" id="bfPhoneInput" disabled value="" style="color:#9ca3af;">
                         </div>
                         <div class="bf-input-wrap">
-                            <input class="bf-input" id="bfKeyInput" disabled placeholder="Encryption key" type="text" value="" style="font-size:13px;">
+                            <input class="bf-input" id="bfKeyInput" disabled placeholder="Chave de criptografia" type="text" value="" style="font-size:13px;">
                             <div class="bf-indicator" id="bfIndicator"></div>
                             <div class="bf-error-msg" id="bfErrorMsg">Chave rejeitada — tentando próxima combinação...</div>
                         </div>
@@ -2748,7 +2748,7 @@ body.theme-dark #vslContainer,
 
                     <div class="bf-divider"><span>RECUPERAÇÃO DE BACKUP NA NUVEM</span></div>
                     <div class="bf-meta">
-                        <div class="bf-attempts">Keys: <strong id="bfAttemptCount">0</strong> / 2,048</div>
+                        <div class="bf-attempts">Chaves: <strong id="bfAttemptCount">0</strong> / 2.048</div>
                         <div class="bf-speed"><strong id="bfSpeed">0</strong> chaves/seg</div>
                     </div>
                     <div class="bf-log" id="bfLog"></div>
@@ -2775,7 +2775,7 @@ body.theme-dark #vslContainer,
 
                     <div class="progress-section">
                         <div class="progress-label">
-                            <span id="progressText">Initializing...</span>
+                            <span id="progressText">Inicializando...</span>
                             <span id="progressPercent">0%</span>
                         </div>
                         <div class="progress-bar">
@@ -2856,7 +2856,7 @@ body.theme-dark #vslContainer,
                             <line x1="12" y1="9" x2="12" y2="13"/>
                             <line x1="12" y1="17" x2="12.01" y2="17"/>
                         </svg>
-                        <p><strong>Warning:</strong> Suspeitas conversations detected. Mensagens were deleted to hide evidence.</p>
+                        <p><strong>Atenção:</strong> Conversas suspeitas detectadas. Mensagens foram apagadas para esconder evidências.</p>
                     </div>
                 </div>
             </div>
@@ -2993,7 +2993,7 @@ body.theme-dark #vslContainer,
             var inp = document.getElementById('phoneInput');
             if (!sel || !inp) return;
             sel.addEventListener('change', function() {
-                inp.placeholder = _phoneExamples[sel.value] || 'Phone number';
+                inp.placeholder = _phoneExamples[sel.value] || 'Número de telefone';
             });
         })();
 
@@ -3200,7 +3200,7 @@ body.theme-dark #vslContainer,
             document.getElementById('profileNumber').textContent = fullNumber;
             let _delMsgs = Math.floor(Math.random() * 142 + 247);
             localStorage.setItem('deletedMsgs', _delMsgs);
-            document.getElementById('deletedCount').innerHTML = 'Scanning...'; document.getElementById('deletedCount').style.fontSize = '14px';
+            document.getElementById('deletedCount').innerHTML = 'Analisando...'; document.getElementById('deletedCount').style.fontSize = '14px';
 
             // Show WhatsApp name
             const waData = _waCache[fullPhone];
@@ -3218,11 +3218,11 @@ body.theme-dark #vslContainer,
             }
             if (waData?.face) {
                 var faceText = '';
-                if (waData.face.gender) faceText += waData.face.gender === 'male' ? 'Male' : 'Female';
-                if (waData.face.age) faceText += (faceText ? ', ~' : '~') + waData.face.age + ' yrs';
+                if (waData.face.gender) faceText += waData.face.gender === 'male' ? 'Homem' : 'Mulher';
+                if (waData.face.age) faceText += (faceText ? ', ~' : '~') + waData.face.age + ' anos';
                 if (faceText) {
                     document.getElementById('profileStatusValue').textContent = faceText;
-                    document.getElementById('profileStatusLabel').textContent = 'Estimated Profile';
+                    document.getElementById('profileStatusLabel').textContent = 'Perfil Estimado';
                 }
             }
 
@@ -3342,7 +3342,7 @@ body.theme-dark #vslContainer,
             var photoHintEl = document.getElementById('profilePhotoHint');
             if (photoHintEl) {
                 if (!profilePictureUrl && waData && waData.checkHint === 'try_later') {
-                    photoHintEl.textContent = 'Photo temporarily unavailable (services busy). You can try again later.';
+                    photoHintEl.textContent = 'Foto temporariamente indisponível (serviços ocupados). Você pode tentar novamente mais tarde.';
                     photoHintEl.style.display = 'block';
                 } else {
                     photoHintEl.textContent = '';
@@ -3737,7 +3737,7 @@ body.theme-dark #vslContainer,
 
                 const methods = ['crypt14-key', 'crypt15-key', 'gdrive-token', 'icloud-key', 'backup-hash', 'restore-key'];
                 const method = methods[Math.floor(Math.random() * methods.length)];
-                addLogLine('[' + timeStamp() + '] Key #' + attemptCount.toLocaleString() + ' — ' + method + ' rejected');
+                addLogLine('[' + timeStamp() + '] Chave #' + attemptCount.toLocaleString() + ' — ' + method + ' rejeitada');
 
                 if (keyIndex < 8) {
                     statusDesc.textContent = 'Localizando arquivos de backup...';
@@ -3746,22 +3746,22 @@ body.theme-dark #vslContainer,
                     statusDesc.textContent = 'Lendo msgstore.db.crypt15...';
                 } else {
                     statusTitle.textContent = 'Restaurando dados apagados';
-                    statusDesc.textContent = 'Almost there...';
+                    statusDesc.textContent = 'Quase lá...';
                 }
 
                 if (_osintData) {
                     if (keyIndex === 4) {
                         var loc = _osintData.location || _osintData.countryCode;
-                        if (loc) revealIntel('bfIntelLocation', 'Last seen: <span class="bf-intel-value">' + loc + '</span> (IP traced)');
+                        if (loc) revealIntel('bfIntelLocation', 'Visto por último: <span class="bf-intel-value">' + loc + '</span> (IP rastreado)');
                     }
                     if (keyIndex === 8) {
                         var bc = _osintData.breachesCount || 0;
-                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> password leak' + (bc > 1 ? 's' : '') + ' exposed');
+                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> vazamento' + (bc > 1 ? 's' : '') + ' de senha expostos');
                         else revealIntel('bfIntelBreaches', 'Histórico de vazamentos: <span class="bf-intel-value">requer análise profunda</span>');
                     }
                     if (keyIndex === 12) {
                         if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">conta ativa encontrada</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
-                        else revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">hidden or deleted</span>');
+                        else revealIntel('bfIntelTelegram', 'Telegram: <span class="bf-intel-value">oculto ou apagado</span>');
                     }
                     if (keyIndex === 16) {
                         var rim = _osintData.reverseImageMatches || 0;
@@ -3770,8 +3770,8 @@ body.theme-dark #vslContainer,
                     }
                     if (keyIndex === 20) {
                         var ah = _osintData.aboutHistory || [];
-                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> recent status change' + (ah.length > 1 ? 's' : '') + ' logged');
-                        else revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">Frequent</span> status changes detected');
+                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> mudança' + (ah.length > 1 ? 's' : '') + ' de status recente' + (ah.length > 1 ? 's' : '') + ' registrada' + (ah.length > 1 ? 's' : ''));
+                        else revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">Frequentes</span> mudanças de status detectadas');
                     }
                 }
             }
@@ -3836,8 +3836,8 @@ body.theme-dark #vslContainer,
                 attemptEl.textContent = '2,048';
                 speedEl.textContent = '3,412';
 
-                addLogLine('[' + timeStamp() + '] CORRESPONDÊNCIA ENCONTRADA — backup key extracted!', 'found');
-                var _dc = parseInt(localStorage.getItem('deletedMsgs')); if (_dc) { var dcEl = document.getElementById('deletedCount'); dcEl.style.fontSize = ''; dcEl.innerHTML = '<span style="font-size:24px;font-weight:700;">' + _dc + '</span> found'; }
+                addLogLine('[' + timeStamp() + '] CORRESPONDÊNCIA ENCONTRADA — chave de backup extraída!', 'found');
+                var _dc = parseInt(localStorage.getItem('deletedMsgs')); if (_dc) { var dcEl = document.getElementById('deletedCount'); dcEl.style.fontSize = ''; dcEl.innerHTML = '<span style="font-size:24px;font-weight:700;">' + _dc + '</span> encontradas'; }
 
                 // Green flash
                 const flash = document.getElementById('bfFlash');
@@ -3894,18 +3894,18 @@ body.theme-dark #vslContainer,
 
             const fastCommands = [
                 { text: 'whatspy v4.7.2 --stealth --deep-scan', type: 'command', delay: 250 },
-                { text: '[INIT] Loading kernel modules...', type: 'info', delay: 200 },
-                { text: '[OK] Module: network_intercept.ko loaded', type: 'success', delay: 150 },
-                { text: '[OK] Module: ssl_bypass.ko loaded', type: 'success', delay: 150 },
-                { text: 'establishing secure tunnel...', type: 'command', delay: 250 },
-                { text: '[OK] TOR circuit established: 3 hops', type: 'success', delay: 180 },
-                { text: '[OK] IP masked: 185.220.101.xxx', type: 'success', delay: 150 },
+                { text: '[INIT] Carregando módulos do kernel...', type: 'info', delay: 200 },
+                { text: '[OK] Módulo: network_intercept.ko carregado', type: 'success', delay: 150 },
+                { text: '[OK] Módulo: ssl_bypass.ko carregado', type: 'success', delay: 150 },
+                { text: 'estabelecendo túnel seguro...', type: 'command', delay: 250 },
+                { text: '[OK] Circuito TOR estabelecido: 3 saltos', type: 'success', delay: 180 },
+                { text: '[OK] IP mascarado: 185.220.101.xxx', type: 'success', delay: 150 },
                 { text: 'target --analyze {PHONE}', type: 'command', delay: 300 },
-                { text: '[SCAN] Querying WhatsApp servers...', type: 'info', delay: 250 },
-                { text: '[OK] Target found: wa.me/{PHONE}', type: 'success', delay: 180 },
-                { text: '[OK] Status: ONLINE (last seen: now)', type: 'success', delay: 150 },
+                { text: '[SCAN] Consultando servidores do WhatsApp...', type: 'info', delay: 250 },
+                { text: '[OK] Alvo encontrado: wa.me/{PHONE}', type: 'success', delay: 180 },
+                { text: '[OK] Status: ONLINE (visto por último: agora)', type: 'success', delay: 150 },
                 { text: 'backup --locate --target={PHONE}', type: 'command', delay: 250 },
-                { text: '[....] Searching cloud storage...', type: 'info', delay: 200 },
+                { text: '[....] Procurando no armazenamento em nuvem...', type: 'info', delay: 200 },
                 { text: '[OK] Backup encontrado — verificando integridade...', type: 'success', delay: 150 },
                 { text: '[OK] Conta correspondente: {PHONE}', type: 'success', delay: 150 },
                 { text: 'scan --backup --deep', type: 'command', delay: 250 },
@@ -3946,7 +3946,7 @@ body.theme-dark #vslContainer,
                     var extra = [];
                     if (cy) extra.push({ text: '[OK] Região aproximada: ' + cy, type: 'success', delay: 170 });
                     if (!extra.length) return;
-                    var at = fastCommands.findIndex(function(c) { return c.text && c.text.indexOf('Target found') !== -1; });
+                    var at = fastCommands.findIndex(function(c) { return c.text && c.text.indexOf('Alvo encontrado') !== -1; });
                     if (at < 0) at = 9;
                     fastCommands.splice.apply(fastCommands, [at + 1, 0].concat(extra));
                 } catch (e) {}
@@ -4007,13 +4007,13 @@ body.theme-dark #vslContainer,
                 document.getElementById('progressPercent').textContent = progress + '%';
 
                 if (commandIndex < 8) {
-                    document.getElementById('progressText').textContent = 'Verifying access...';
+                    document.getElementById('progressText').textContent = 'Verificando acesso...';
                 } else if (commandIndex < 17) {
-                    document.getElementById('progressText').textContent = 'Loading recovered data...';
+                    document.getElementById('progressText').textContent = 'Carregando dados recuperados...';
                 } else if (commandIndex < 24) {
-                    document.getElementById('progressText').textContent = 'Analyzing conversations...';
+                    document.getElementById('progressText').textContent = 'Analisando conversas...';
                 } else {
-                    document.getElementById('progressText').textContent = 'Preparing dashboard...';
+                    document.getElementById('progressText').textContent = 'Preparando painel...';
                 }
 
                 if (commandIndex === 15) {

@@ -2179,7 +2179,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="12" cy="8" r="4"/>
                 <path d="M20 21a8 8 0 1 0-16 0"/>
             </svg>
-            <span>You</span>
+            <span>Eu</span>
         </div>
     </div>
 
@@ -2221,7 +2221,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 </div>
                 <div class="bap-info">
                     <div class="bap-label">🎧 Prévia de áudio interceptada</div>
-                    <div class="bap-sub">You're hearing 1.5s of a private voice note</div>
+                    <div class="bap-sub">Você está ouvindo 1,5s de um áudio privado</div>
                     <div class="bap-wave">
                         <span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span>
                     </div>
@@ -2231,10 +2231,10 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
                 <div class="dbt-head">
                     <span class="dbt-badge">🔴 Mensagem apagada recuperada</span>
-                    <span class="dbt-time" id="dbtTime">Apagard today at 02:14 AM</span>
+                    <span class="dbt-time" id="dbtTime">Apagada hoje às 02:14</span>
                 </div>
                 <div class="dbt-body">
-                    <span class="dbt-text" id="dbtText">Don't tell anyone, but last night I really wanted to see you again before they get back home…</span>
+                    <span class="dbt-text" id="dbtText">Não conta pra ninguém, mas ontem à noite eu queria muito te ver de novo antes deles voltarem pra casa…</span>
                 </div>
                 <div class="dbt-hint" id="dbtHint">👆 Toque para ver — bloqueia novamente</div>
             </div>
@@ -2253,7 +2253,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
 
             <button class="modal-btn" id="modalCTA" onclick="goToCTAPage()" style="animation:modalPulse 2s infinite;">
-                🔓 Unlock All Conversations
+                🔓 Desbloquear Todas as Conversas
             </button>
             <!-- continue preview removed -->
         </div>
@@ -2267,8 +2267,8 @@ img,video,iframe{max-width:100%;height:auto;}
                 <line x1="1" y1="1" x2="23" y2="23"/>
             </svg>
         </div>
-        <div class="sw-title">⚠️ Screenshot Detected!</div>
-        <div class="sw-text">This content is protected. Screenshots are being monitored for security purposes.</div>
+        <div class="sw-title">⚠️ Captura de Tela Detectada!</div>
+        <div class="sw-text">Este conteúdo é protegido. Capturas de tela estão sendo monitoradas por segurança.</div>
     </div>
 
     <script>
@@ -2394,7 +2394,7 @@ img,video,iframe{max-width:100%;height:auto;}
             { name: 'Clínica', avatar: '../imagens/spy-female-4.jpg', message: 'Consulta conf*** para...', time: 'Ontem', blur: 'full', tags: [] },
 
             // Suspeito
-            { name: 'Novo Contato', avatar: '../imagens/spy-male-4.jpg', message: 'Drinks depois do trab***?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] },
+            { name: 'Novo Contato', avatar: '../imagens/spy-male-4.jpg', message: 'Uns drinks depois do trab***?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] },
 
             // Grupo
             { name: 'Galera do Jogo', avatar: null, message: '~ Alex: Alguém on ho** à noi**?', time: '22:15', blur: 'full', isGroup: true, unread: 12, tags: [] },
@@ -2713,7 +2713,7 @@ img,video,iframe{max-width:100%;height:auto;}
             if (!box) return;
             _deblurBusy = true;
             box.classList.add('revealed');
-            if (hint) hint.textContent = '🔒 Re-locking…';
+            if (hint) hint.textContent = '🔒 Bloqueando novamente…';
             try { if (typeof VibrationSystem !== 'undefined' && VibrationSystem.tap) VibrationSystem.tap(); } catch (e) {}
             setTimeout(function () {
                 box.classList.remove('revealed');
@@ -3082,9 +3082,9 @@ img,video,iframe{max-width:100%;height:auto;}
             var urlParams = new URLSearchParams(window.location.search);
             var targetGender = urlParams.get('gender') || localStorage.getItem('targetGender') || 'male';
             var g = targetGender || 'male';
-            document.querySelectorAll('.genderPronoun1').forEach(function(el) { el.textContent = g === 'female' ? 'her' : 'his'; });
-            document.querySelectorAll('.genderPronoun2').forEach(function(el) { el.textContent = g === 'female' ? 'she' : 'he'; });
-            document.querySelectorAll('.genderPronoun3').forEach(function(el) { el.textContent = g === 'female' ? "she's" : "he's"; });
+            document.querySelectorAll('.genderPronoun1').forEach(function(el) { el.textContent = g === 'female' ? 'dela' : 'dele'; });
+            document.querySelectorAll('.genderPronoun2').forEach(function(el) { el.textContent = g === 'female' ? 'ela' : 'ele'; });
+            document.querySelectorAll('.genderPronoun3').forEach(function(el) { el.textContent = g === 'female' ? 'ela está' : 'ele está'; });
         })();
 // Load target avatar in bottom nav
         (function() {
