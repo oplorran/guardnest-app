@@ -235,16 +235,18 @@
             position: relative;
             border: 2px solid rgba(34, 197, 94, 0.4);
             box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(34, 197, 94, 0.1);
-            background: #1a1a2e;
+            background: #0d1117;
             height: 180px;
         }
 
         .real-map-iframe {
+            position: absolute;
+            top: -15px;
+            left: 0;
             width: 100%;
-            height: 220px;
+            height: 210px;
             border: none;
-            filter: saturate(0.85) contrast(1.1) brightness(0.92);
-            margin-top: -20px;
+            filter: saturate(0.85) contrast(1.05) brightness(0.95);
             pointer-events: none;
         }
 
@@ -254,19 +256,20 @@
             bottom: 0;
             left: 0;
             right: 0;
-            height: 35px;
-            background: linear-gradient(to top, rgba(26, 26, 46, 1) 0%, rgba(26, 26, 46, 0.95) 60%, transparent 100%);
+            height: 25px;
+            background: linear-gradient(to top, rgba(20, 20, 35, 0.95) 0%, transparent 100%);
             z-index: 8;
         }
 
         /* Esconde os botões de zoom do mapa */
         .real-map-zoom-cover {
             position: absolute;
-            top: 0;
-            right: 0;
-            width: 45px;
-            height: 70px;
-            background: linear-gradient(to left, rgba(26, 26, 46, 0.95) 0%, rgba(26, 26, 46, 0.8) 70%, transparent 100%);
+            top: 5px;
+            right: 5px;
+            width: 35px;
+            height: 60px;
+            background: rgba(20, 20, 35, 0.9);
+            border-radius: 6px;
             z-index: 7;
         }
 
@@ -276,10 +279,10 @@
             pointer-events: none;
             background: linear-gradient(
                 180deg,
-                rgba(0, 168, 132, 0.1) 0%,
-                transparent 30%,
-                transparent 70%,
-                rgba(0, 168, 132, 0.15) 100%
+                rgba(0, 168, 132, 0.08) 0%,
+                transparent 20%,
+                transparent 80%,
+                rgba(0, 168, 132, 0.08) 100%
             );
         }
 
