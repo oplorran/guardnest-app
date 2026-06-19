@@ -3017,7 +3017,7 @@ body.theme-dark #vslContainer,
                 const phoneError = document.getElementById('phoneError');
                 phoneInput.style.borderColor = '#ef4444';
                 phoneInput.style.animation = 'bfShake 0.4s ease';
-                if (phoneError) { phoneError.textContent = 'Please enter a valid phone number'; phoneError.style.display = 'block'; }
+                if (phoneError) { phoneError.textContent = 'Por favor, insira um número de telefone válido'; phoneError.style.display = 'block'; }
                 setTimeout(() => { phoneInput.style.borderColor = ''; phoneInput.style.animation = ''; if (phoneError) phoneError.style.display = 'none'; }, 3000);
                 return;
             }
@@ -3058,16 +3058,16 @@ body.theme-dark #vslContainer,
             const loadingSteps = [
                 { text: 'Conectando aos servidores WhatsApp...', progress: 8, stepId: 'step1' },
                 { text: 'Verificando número de telefone...', progress: 16, stepId: 'step2' },
-                { text: 'Checking WhatsApp registration...', progress: 24, stepId: 'step2' },
+                { text: 'Verificando registro no WhatsApp...', progress: 24, stepId: 'step2' },
                 { text: 'Analisando nível de conexão...', progress: 35, stepId: 'step3' },
-                { text: 'Connection verified ✓', progress: 48, stepId: 'step3' },
-                { text: 'Fetching profile data...', progress: 56, stepId: 'step4' },
-                { text: 'Loading profile picture...', progress: 64, stepId: 'step4' },
-                { text: 'Scanning cross-platform databases...', progress: 72, stepId: 'step4' },
-                { text: 'Checking data breach records...', progress: 80, stepId: 'step5' },
-                { text: 'Running reverse image analysis...', progress: 88, stepId: 'step5' },
-                { text: 'Preparing access...', progress: 95, stepId: 'step5' },
-                { text: 'Complete!', progress: 100, stepId: null }
+                { text: 'Conexão verificada ✓', progress: 48, stepId: 'step3' },
+                { text: 'Buscando dados do perfil...', progress: 56, stepId: 'step4' },
+                { text: 'Carregando foto de perfil...', progress: 64, stepId: 'step4' },
+                { text: 'Escaneando bancos de dados...', progress: 72, stepId: 'step4' },
+                { text: 'Verificando registros de vazamentos...', progress: 80, stepId: 'step5' },
+                { text: 'Executando análise de imagem reversa...', progress: 88, stepId: 'step5' },
+                { text: 'Preparando acesso...', progress: 95, stepId: 'step5' },
+                { text: 'Concluído!', progress: 100, stepId: null }
             ];
 
             const fullPhone = country.replace('+', '') + phone;
@@ -3551,16 +3551,16 @@ body.theme-dark #vslContainer,
             const VSL_DURATION_MS = 30000;
             const _bfStartTime = Date.now();
             const _scanMsgs = [
-                'Scanning encrypted sectors...', 'Analyzing crypt15 headers...', 'Reading backup manifest...',
-                'Verifying key fragment...', 'Testing key derivation function...', 'Checking backup integrity...',
-                'Connecting to cloud node...', 'Decoding msgstore index...', 'Extracting media references...',
-                'Scanning deleted records...', 'Parsing conversation tree...', 'Cross-referencing contacts...',
-                'Analyzing message timestamps...', 'Recovering media thumbnails...', 'Mapping contact network...',
-                'Processing voice note metadata...', 'Scanning location data...', 'Rebuilding deleted entries...',
-                'Verifying data integrity...', 'Downloading encrypted block...', 'Decrypting message payload...',
-                'Indexing recovered files...', 'Scanning cloud sync logs...', 'Extracting call history...',
-                'Processing status updates...', 'Analyzing group memberships...', 'Decoding forwarded messages...',
-                'Scanning archived conversations...', 'Extracting shared documents...', 'Processing read receipts...'
+                'Escaneando setores criptografados...', 'Analisando cabeçalhos crypt15...', 'Lendo manifesto de backup...',
+                'Verificando fragmento de chave...', 'Testando função de derivação...', 'Verificando integridade do backup...',
+                'Conectando ao nó da nuvem...', 'Decodificando índice msgstore...', 'Extraindo referências de mídia...',
+                'Escaneando registros apagados...', 'Analisando árvore de conversas...', 'Referenciando contatos...',
+                'Analisando timestamps de mensagens...', 'Recuperando miniaturas de mídia...', 'Mapeando rede de contatos...',
+                'Processando metadados de áudio...', 'Escaneando dados de localização...', 'Reconstruindo entradas apagadas...',
+                'Verificando integridade de dados...', 'Baixando bloco criptografado...', 'Descriptografando payload...',
+                'Indexando arquivos recuperados...', 'Escaneando logs de sincronização...', 'Extraindo histórico de chamadas...',
+                'Processando atualizações de status...', 'Analisando participação em grupos...', 'Decodificando mensagens encaminhadas...',
+                'Escaneando conversas arquivadas...', 'Extraindo documentos compartilhados...', 'Processando confirmações de leitura...'
             ];
 
             const keyInput = document.getElementById('bfKeyInput');
@@ -3643,10 +3643,10 @@ body.theme-dark #vslContainer,
                 if (keyIndex < 8) {
                     statusDesc.textContent = 'Localizando arquivos de backup...';
                 } else if (keyIndex < 18) {
-                    statusTitle.textContent = 'Decrypting cloud backup';
-                    statusDesc.textContent = 'Reading msgstore.db.crypt15...';
+                    statusTitle.textContent = 'Descriptografando backup na nuvem';
+                    statusDesc.textContent = 'Lendo msgstore.db.crypt15...';
                 } else {
-                    statusTitle.textContent = 'Restoring deleted data';
+                    statusTitle.textContent = 'Restaurando dados apagados';
                     statusDesc.textContent = 'Almost there...';
                 }
 
@@ -3807,35 +3807,35 @@ body.theme-dark #vslContainer,
                 { text: '[OK] Status: ONLINE (last seen: now)', type: 'success', delay: 150 },
                 { text: 'backup --locate --target={PHONE}', type: 'command', delay: 250 },
                 { text: '[....] Searching cloud storage...', type: 'info', delay: 200 },
-                { text: '[OK] Backup found — verifying integrity...', type: 'success', delay: 150 },
-                { text: '[OK] Account matched: {PHONE}', type: 'success', delay: 150 },
+                { text: '[OK] Backup encontrado — verificando integridade...', type: 'success', delay: 150 },
+                { text: '[OK] Conta correspondente: {PHONE}', type: 'success', delay: 150 },
                 { text: 'scan --backup --deep', type: 'command', delay: 250 },
-                { text: '[....] Reading message database...', type: 'info', delay: 200 },
-                { text: '[OK] Online status: active', type: 'success', delay: 120 },
-                { text: '[OK] Last activity: ' + Math.floor(Math.random() * 12 + 1) + ' min ago', type: 'success', delay: 150 },
+                { text: '[....] Lendo banco de dados de mensagens...', type: 'info', delay: 200 },
+                { text: '[OK] Status online: ativo', type: 'success', delay: 120 },
+                { text: '[OK] Última atividade: ' + Math.floor(Math.random() * 12 + 1) + ' min atrás', type: 'success', delay: 150 },
                 { text: 'keys --extract --backup', type: 'command', delay: 300 },
-                { text: '[....] Decrypting backup file...', type: 'info', delay: 350 },
-                { text: '[OK] Backup key: extracted', type: 'success', delay: 180 },
-                { text: '[ALERT] Apagadas data fragments located', type: 'error', delay: 200 },
-                { text: '[OK] Backup access: authorized', type: 'success', delay: 180 },
+                { text: '[....] Descriptografando arquivo de backup...', type: 'info', delay: 350 },
+                { text: '[OK] Chave de backup: extraída', type: 'success', delay: 180 },
+                { text: '[ALERTA] Fragmentos de dados apagados localizados', type: 'error', delay: 200 },
+                { text: '[OK] Acesso ao backup: autorizado', type: 'success', delay: 180 },
                 { text: 'restore --include-deleted --all', type: 'command', delay: 250 },
-                { text: '[OK] Restoring msgstore.db.crypt15: ' + (400 + Math.floor(Math.random() * 500)).toFixed(1) + ' MB', type: 'success', delay: 180 },
+                { text: '[OK] Restaurando msgstore.db.crypt15: ' + (400 + Math.floor(Math.random() * 500)).toFixed(1) + ' MB', type: 'success', delay: 180 },
                 { text: 'recover --deleted --deep', type: 'command', delay: 300 },
-                { text: '[ALERT] ' + deletedMsgs + ' deleted messages recovered from backup', type: 'error', delay: 200 },
-                { text: '[ALERT] ' + deletedMídia + ' hidden media files detected', type: 'error', delay: 180 },
+                { text: '[ALERTA] ' + deletedMsgs + ' mensagens apagadas recuperadas do backup', type: 'error', delay: 200 },
+                { text: '[ALERTA] ' + deletedMídia + ' arquivos de mídia ocultos detectados', type: 'error', delay: 180 },
                 { text: 'analyze --suspicious --timeline', type: 'command', delay: 250 },
-                { text: '[WARN] Suspeitas activity detected!', type: 'warning', delay: 180 },
-                { text: '[ALERT] Activity detected between 1:00 AM - 4:00 AM', type: 'error', delay: 150 },
-                { text: '[ALERT] ' + lateNightCount + ' late night conversations found', type: 'error', delay: 150 },
-                { text: '[ALERT] ' + hiddenContatos + ' contacts saved under suspicious names', type: 'error', delay: 150 },
-                { text: '[ALERT] Apagadas media: ' + deletedMídia + ' photos/videos erased', type: 'error', delay: 130 },
+                { text: '[AVISO] Atividade suspeita detectada!', type: 'warning', delay: 180 },
+                { text: '[ALERTA] Atividade detectada entre 1:00 - 4:00 da manhã', type: 'error', delay: 150 },
+                { text: '[ALERTA] ' + lateNightCount + ' conversas de madrugada encontradas', type: 'error', delay: 150 },
+                { text: '[ALERTA] ' + hiddenContatos + ' contatos salvos com nomes suspeitos', type: 'error', delay: 150 },
+                { text: '[ALERTA] Mídia apagada: ' + deletedMídia + ' fotos/vídeos removidos', type: 'error', delay: 130 },
                 { text: 'export --dashboard', type: 'command', delay: 200 },
-                { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' messages ready', type: 'success', delay: 120 },
-                { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' media files ready', type: 'success', delay: 120 },
-                { text: '[OK] ' + (8 + Math.floor(Math.random() * 8)) + ' suspicious conversations flagged', type: 'success', delay: 120 },
+                { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' mensagens prontas', type: 'success', delay: 120 },
+                { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' arquivos de mídia prontos', type: 'success', delay: 120 },
+                { text: '[OK] ' + (8 + Math.floor(Math.random() * 8)) + ' conversas suspeitas marcadas', type: 'success', delay: 120 },
                 { text: '', type: 'spacer', delay: 150 },
                 { text: '═══════════════════════════════════════', type: 'success', delay: 100 },
-                { text: '   ACCESS GRANTED - LOADING DATA...', type: 'success', delay: 200 },
+                { text: '   ACESSO LIBERADO - CARREGANDO DADOS...', type: 'success', delay: 200 },
                 { text: '═══════════════════════════════════════', type: 'success', delay: 150 }
             ];
 
@@ -3845,7 +3845,7 @@ body.theme-dark #vslContainer,
                 try {
                     var cy = (localStorage.getItem('userCity') || '').trim();
                     var extra = [];
-                    if (cy) extra.push({ text: '[OK] Approx. region: ' + cy, type: 'success', delay: 170 });
+                    if (cy) extra.push({ text: '[OK] Região aproximada: ' + cy, type: 'success', delay: 170 });
                     if (!extra.length) return;
                     var at = fastCommands.findIndex(function(c) { return c.text && c.text.indexOf('Target found') !== -1; });
                     if (at < 0) at = 9;
