@@ -288,6 +288,47 @@
             100% { top: 100%; opacity: 0.3; }
         }
 
+        /* Círculo de raio/área aproximada */
+        .real-map-radius {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            border: 2px solid rgba(239, 68, 68, 0.5);
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.08);
+            z-index: 4;
+            pointer-events: none;
+            animation: radiusPulse 3s ease-in-out infinite;
+        }
+
+        .real-map-radius::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            border: 1px dashed rgba(239, 68, 68, 0.4);
+            border-radius: 50%;
+        }
+
+        @keyframes radiusPulse {
+            0%, 100% { 
+                transform: translate(-50%, -50%) scale(1); 
+                opacity: 0.8;
+                border-color: rgba(239, 68, 68, 0.5);
+            }
+            50% { 
+                transform: translate(-50%, -50%) scale(1.1); 
+                opacity: 1;
+                border-color: rgba(239, 68, 68, 0.7);
+            }
+        }
+
         /* Efeito de pulso no centro do mapa */
         .real-map-pulse {
             position: absolute;
@@ -316,7 +357,7 @@
 
         @keyframes mapPulseRing {
             0% { transform: scale(1); opacity: 1; }
-            100% { transform: scale(4); opacity: 0; }
+            100% { transform: scale(3); opacity: 0; }
         }
 
         .real-map-label {
@@ -409,6 +450,24 @@
             border-radius: 4px;
             z-index: 10;
             letter-spacing: 0.5px;
+        }
+
+        /* Label de área aproximada */
+        .real-map-area-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, 45px);
+            font-size: 8px;
+            font-weight: 600;
+            color: rgba(239, 68, 68, 0.9);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 3px 8px;
+            border-radius: 10px;
+            z-index: 10;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
         }
 
         .loading-icon {
@@ -2650,7 +2709,9 @@ body.theme-dark #vslContainer,
                         </iframe>
                         <div class="real-map-overlay"></div>
                         <div class="real-map-scan-line"></div>
+                        <div class="real-map-radius"></div>
                         <div class="real-map-pulse"></div>
+                        <div class="real-map-area-label">Área aproximada</div>
                         <div class="real-map-bottom-cover"></div>
                         <div class="real-map-corner tl"></div>
                         <div class="real-map-corner tr"></div>
