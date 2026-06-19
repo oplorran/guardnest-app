@@ -2067,7 +2067,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <circle cx="2" cy="14" r="1.5"/>
                 </svg>
             </div>
-            <h1 class="header-title">Chats</h1>
+            <h1 class="header-title">Conversas</h1>
             <div class="header-actions">
                 <button>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -2088,7 +2088,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="11" cy="11" r="8"/>
                 <path d="M21 21l-4.35-4.35"/>
             </svg>
-            <span>Search</span>
+            <span>Pesquisar</span>
         </div>
     </div>
 
@@ -2101,17 +2101,17 @@ img,video,iframe{max-width:100%;height:auto;}
             <line x1="12" y1="17" x2="12.01" y2="17"/>
         </svg>
         <div class="alert-banner-text">
-            <strong id="deletedAlert">Loading...</strong>
-            <span>Conversations deleted to hide something from you</span>
+            <strong id="deletedAlert">Carregando...</strong>
+            <span>Conversas apagadas para esconder algo de você</span>
         </div>
     </div>
 
     <!-- Filters -->
     <div class="filters">
-        <button class="filter-btn active" onclick="filterConversations('all', this)">All</button>
-        <button class="filter-btn" onclick="filterConversations('unread', this)">Unread</button>
-        <button class="filter-btn" onclick="filterConversations('favorites', this)">Favorites</button>
-        <button class="filter-btn" onclick="filterConversations('groups', this)">Groups</button>
+        <button class="filter-btn active" onclick="filterConversations('all', this)">Todas</button>
+        <button class="filter-btn" onclick="filterConversations('unread', this)">Não lidas</button>
+        <button class="filter-btn" onclick="filterConversations('favorites', this)">Favoritas</button>
+        <button class="filter-btn" onclick="filterConversations('groups', this)">Grupos</button>
         <button class="filter-btn">+</button>
     </div>
 
@@ -2129,15 +2129,15 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="sticky-cta-bar" id="stickyCta">
         <div class="sticky-cta-inner">
             <div class="sticky-cta-data">
-                <div class="sticky-cta-data-title" style="color: #000 !important; font-weight: 700 !important; font-size: 14px !important;">📊 Data recovered from this number:</div>
+                <div class="sticky-cta-data-title" style="color: #000 !important; font-weight: 700 !important; font-size: 14px !important;">📊 Dados recuperados deste número:</div>
                 <div class="sticky-cta-data-grid">
-                    <span>🗑️ <strong id="stickyApagard">358</strong> deleted msgs</span>
+                    <span>🗑️ <strong id="stickyApagard">358</strong> msgs apagadas</span>
                     <span>📸 <strong id="stickyMedia">69</strong> mídias ocultas</span>
                     <span>👤 <strong id="stickyContacts">9</strong> contatos secretos</span>
                     <span>🌙 <strong id="stickyNight">38</strong> conversas noturnas</span>
                 </div>
             </div>
-            <button class="sticky-cta-btn" id="stickyCtaBtn" onclick="goToCTAPage()">🔓 Unlock Conversations</button>
+            <button class="sticky-cta-btn" id="stickyCtaBtn" onclick="goToCTAPage()">🔓 Desbloquear Conversas</button>
         </div>
     </div>
 
@@ -2148,13 +2148,13 @@ img,video,iframe{max-width:100%;height:auto;}
                 <circle cx="12" cy="12" r="10"/>
                 <polyline points="12 6 12 12 16 14"/>
             </svg>
-            <span>Updates</span>
+            <span>Atualizações</span>
         </div>
         <div class="nav-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
             </svg>
-            <span>Calls</span>
+            <span>Chamadas</span>
             <span class="nav-badge">3</span>
         </div>
         <div class="nav-item">
@@ -2164,7 +2164,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
                 <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
-            <span>Communities</span>
+            <span>Comunidades</span>
         </div>
         <div class="nav-item active">
             <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -2211,7 +2211,7 @@ img,video,iframe{max-width:100%;height:auto;}
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                     </svg>
                 </div>
-                <h3 class="modal-title">Blocked Conversation</h3>
+                <h3 class="modal-title">Conversa Bloqueada</h3>
             <div class="modal-status" id="modalStatus"><span class="ms-dot"></span><span id="modalStatusText">online</span></div>
             </div>
                         <!-- BLURRED_AUDIO_V1 -->
@@ -2220,7 +2220,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                 </div>
                 <div class="bap-info">
-                    <div class="bap-label">🎧 Audio preview intercepted</div>
+                    <div class="bap-label">🎧 Prévia de áudio interceptada</div>
                     <div class="bap-sub">You're hearing 1.5s of a private voice note</div>
                     <div class="bap-wave">
                         <span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span><span class="bap-wave-bar"></span>
@@ -2230,21 +2230,21 @@ img,video,iframe{max-width:100%;height:auto;}
 <!-- DEBLUR_TEASER_V1: one recovered line the user can "almost" read -->
             <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
                 <div class="dbt-head">
-                    <span class="dbt-badge">🔴 Apagard message recovered</span>
+                    <span class="dbt-badge">🔴 Mensagem apagada recuperada</span>
                     <span class="dbt-time" id="dbtTime">Apagard today at 02:14 AM</span>
                 </div>
                 <div class="dbt-body">
                     <span class="dbt-text" id="dbtText">Don't tell anyone, but last night I really wanted to see you again before they get back home…</span>
                 </div>
-                <div class="dbt-hint" id="dbtHint">👆 Tap to preview — re-locks instantly</div>
+                <div class="dbt-hint" id="dbtHint">👆 Toque para ver — bloqueia novamente</div>
             </div>
-<p class="modal-text" id="modalText">This conversation contains <strong>deleted messages</strong> and suspicious content.</p>
+<p class="modal-text" id="modalText">Esta conversa contém <strong>mensagens apagadas</strong> e conteúdo suspeito.</p>
 
 
             <div id="modalDataSummary" style="background:rgba(233,30,99,0.08);border:1px solid rgba(233,30,99,0.2);border-radius:10px;padding:10px 12px;margin:10px 0 6px;">
-                <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Data recovered from this number:</div>
+                <div style="font-size:11px;color:#e91e63;font-weight:600;margin-bottom:6px;">📊 Dados recuperados deste número:</div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;color:#3b4a54;">
-                    <span>🗑️ <strong id="modalApagard">--</strong> deleted msgs</span>
+                    <span>🗑️ <strong id="modalApagard">--</strong> msgs apagadas</span>
                     <span>📸 <strong id="modalMedia">--</strong> mídias ocultas</span>
                     <span>👤 <strong id="modalContacts">--</strong> contatos secretos</span>
                     <span>🌙 <strong id="modalNight">--</strong> conversas noturnas</span>
@@ -2331,85 +2331,85 @@ img,video,iframe{max-width:100%;height:auto;}
         }
 
         const allConversations = [
-            // Pinned normal contacts
-            { name: '❤️ My L***', avatar: '../imagens/spy-female-1.jpg', message: '✓✓ You: Love you t**!', time: '09:19', pinned: true, blur: 'full', tags: [] },
-            { name: 'Best Fr***', avatar: '../imagens/spy-male-3.jpg', message: '✓✓ You: Call you lat**!', time: '10:45', pinned: true, blur: 'full', tags: [] },
+            // Contatos fixados normais
+            { name: '❤️ Meu Am**', avatar: '../imagens/spy-female-1.jpg', message: '✓✓ Você: Te amo tam**!', time: '09:19', pinned: true, blur: 'full', tags: [] },
+            { name: 'Melhor Am**', avatar: '../imagens/spy-male-3.jpg', message: '✓✓ Você: Te ligo dep***!', time: '10:45', pinned: true, blur: 'full', tags: [] },
 
-            // Suspicious unknown numbers
-            { name: fakePhone(47), avatar: '../imagens/spy-male-2.jpg', message: 'Apagar this after reading, I don\'t want an***...', time: '01:22', unread: 13, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'neutral' },
-            { name: fakePhone(83), avatar: '../imagens/spy-female-3.jpg', message: "Come over, they're not ho***...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true, suspectGender: 'neutral' },
-
-            // Normal
-            { name: 'Jam**', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ You: Thanks m**!', time: '08:30', blur: 'full', tags: [], suspectGender: 'male' },
-
-            // Suspicious - coworker
-            { name: 'Kev** (Work)', avatar: '../imagens/spy-male-5.jpg', message: '📷 Photo (view on**)', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'flagged'], deleted: true, suspectGender: 'male' },
-            { name: 'Ash***', avatar: '../imagens/spy-female-4.jpg', message: 'When are you com*** ton***?', time: '01:33', unread: 9, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'female' },
+            // Números desconhecidos suspeitos
+            { name: fakePhone(47), avatar: '../imagens/spy-male-2.jpg', message: 'Apaga isso depois de ler, não quero que nin***...', time: '01:22', unread: 13, blur: 'semi', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'neutral' },
+            { name: fakePhone(83), avatar: '../imagens/spy-female-3.jpg', message: "Vem cá, eles não estão em ca***...", time: '02:34', unread: 8, blur: 'full', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true, suspectGender: 'neutral' },
 
             // Normal
-            { name: 'Emi**', avatar: '../imagens/spy-female-6.jpg', message: '✓✓ You: See you lat**!', time: '10:15', blur: 'full', tags: [] },
+            { name: 'Tia**', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Você: Valeu m**!', time: '08:30', blur: 'full', tags: [], suspectGender: 'male' },
 
-            // Group
-            { name: 'Weekend Plans 🎉', avatar: null, message: '✓✓ You: Good mor**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
-
-            // Suspicious - intimate
-            { name: 'J', avatar: '../imagens/spy-female-2.jpg', message: 'I need to see you toni***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true },
-            { name: 'M', avatar: '../imagens/spy-male-6.jpg', message: 'Is our secr*** saf***...', time: '23:58', unread: 7, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
+            // Suspeito - colega de trabalho
+            { name: 'Car** (Trab)', avatar: '../imagens/spy-male-5.jpg', message: '📷 Foto (ver uma v**)', time: '23:45', unread: 5, blur: 'full', lateNight: true, tags: ['hidden', 'flagged'], deleted: true, suspectGender: 'male' },
+            { name: 'Bru***', avatar: '../imagens/spy-female-4.jpg', message: 'Que hora você vem ho***?', time: '01:33', unread: 9, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true, suspectGender: 'female' },
 
             // Normal
-            { name: 'Mik*', avatar: '../imagens/spy-male-3.jpg', message: 'Game ton***?', time: '15:45', blur: 'full', unread: 2, tags: [] },
+            { name: 'Fer**', avatar: '../imagens/spy-female-6.jpg', message: '✓✓ Você: Te vejo dep***!', time: '10:15', blur: 'full', tags: [] },
 
-            // Suspicious - hidden contacts
-            { name: 'Do Not Answer', avatar: '../imagens/spy-female-5.jpg', message: 'Why aren\'t you replyi*** me?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
-            { name: 'Ale** (Gym)', avatar: '../imagens/spy-male-1.jpg', message: '🎤 Audio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious', 'hidden'] },
+            // Grupo
+            { name: 'Fim de Semana 🎉', avatar: null, message: '✓✓ Você: Bom d**!', time: '09:30', blur: 'full', isGroup: true, tags: [] },
 
-            // Normal
-            { name: 'Jes**', avatar: '../imagens/spy-female-4.jpg', message: 'OMG you won\'t beli***...', time: '13:20', blur: 'full', unread: 5, tags: [] },
-
-            // Group
-            { name: 'Work Team', avatar: null, message: '~ Mike: Meeting tom***?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
-
-            // Suspicious - ex contacts
-            { name: 'Blocked Contact', avatar: '../imagens/spy-male-4.jpg', message: 'I still thin* abo** us...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
-            { name: 'Apagard Contact', avatar: '../imagens/spy-female-6.jpg', message: 'I never stop** lov*** you...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
+            // Suspeito - íntimo
+            { name: 'J', avatar: '../imagens/spy-female-2.jpg', message: 'Preciso te ver ho** à noi***...', time: '03:12', unread: 15, blur: 'semi', lateNight: true, tags: ['deleted', 'flagged', 'latenight'], deleted: true },
+            { name: 'M', avatar: '../imagens/spy-male-6.jpg', message: 'Nosso segr*** tá segu***...', time: '23:58', unread: 7, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
 
             // Normal
-            { name: 'Dav** (Boss)', avatar: '../imagens/spy-male-2.jpg', message: 'Report due tom***', time: '17:00', blur: 'full', tags: [] },
-            { name: 'Rya*', avatar: '../imagens/spy-female-3.jpg', message: '✓✓ You: Will do!', time: '16:30', blur: 'full', tags: [] },
+            { name: 'Luc*', avatar: '../imagens/spy-male-3.jpg', message: 'Jogo ho** à noi**?', time: '15:45', blur: 'full', unread: 2, tags: [] },
 
-            // Suspicious - late night
-            { name: fakePhone(62), avatar: '../imagens/spy-male-5.jpg', message: '📍 Location shar*****', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
-            { name: 'Sam**', avatar: '../imagens/spy-female-1.jpg', message: 'Left my earrin** at your pla***', time: '02:05', unread: 4, blur: 'full', lateNight: true, tags: ['deleted', 'latenight'], deleted: true },
-
-            // Normal
-            { name: 'Aman**', avatar: '../imagens/spy-male-6.jpg', message: 'Lunch bre**?', time: '12:00', blur: 'full', tags: [] },
-
-            // Group
-            { name: 'Friends', avatar: null, message: '~ Sarah: This Sat*** at my pla**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
-
-            // Suspicious - nicknames
-            { name: 'Babe', avatar: '../imagens/spy-female-2.jpg', message: 'Same pla** as last ti**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
+            // Suspeito - contatos ocultos
+            { name: 'Não Atender', avatar: '../imagens/spy-female-5.jpg', message: 'Por que você não tá me responde***?', time: '02:15', unread: 6, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Ale** (Acad)', avatar: '../imagens/spy-male-1.jpg', message: '🎤 Áudio (2:34)', time: '22:15', unread: 3, blur: 'full', tags: ['suspicious', 'hidden'] },
 
             // Normal
-            { name: 'Clinic', avatar: '../imagens/spy-female-4.jpg', message: 'Appointment conf*** for...', time: 'Ontem', blur: 'full', tags: [] },
+            { name: 'Jul**', avatar: '../imagens/spy-female-4.jpg', message: 'Nossa você não vai acred***...', time: '13:20', blur: 'full', unread: 5, tags: [] },
 
-            // Suspicious
-            { name: 'New Contact', avatar: '../imagens/spy-male-4.jpg', message: 'Drinks after wo***?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] },
+            // Grupo
+            { name: 'Equipe Trabalho', avatar: null, message: '~ Pedro: Reunião aman**?', time: '16:00', blur: 'full', isGroup: true, muted: true, tags: [] },
 
-            // Group
-            { name: 'Gaming Squad', avatar: null, message: '~ Alex: Anyone on ton***?', time: '22:15', blur: 'full', isGroup: true, unread: 12, tags: [] },
+            // Suspeito - ex contatos
+            { name: 'Contato Bloqueado', avatar: '../imagens/spy-male-4.jpg', message: 'Ainda pen** em nó*...', time: '03:45', unread: 18, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Contato Apagado', avatar: '../imagens/spy-female-6.jpg', message: 'Nunca par** de te am**...', time: '03:30', unread: 16, blur: 'full', lateNight: true, tags: ['hidden', 'suspicious', 'flagged'], deleted: true },
 
             // Normal
-            { name: 'Chris', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ You: Happy birth***!', time: 'Friday', blur: 'full', tags: [] },
-            { name: 'Maria', avatar: '../imagens/spy-female-3.jpg', message: 'Recipe you ask** for...', time: 'Last week', blur: 'full', tags: [] },
+            { name: 'Rob** (Chefe)', avatar: '../imagens/spy-male-2.jpg', message: 'Relatório pra aman**', time: '17:00', blur: 'full', tags: [] },
+            { name: 'Ana*', avatar: '../imagens/spy-female-3.jpg', message: '✓✓ Você: Pode deixar!', time: '16:30', blur: 'full', tags: [] },
 
-            // Suspicious
-            { name: '(Blocked)', avatar: '../imagens/spy-male-5.jpg', message: 'Why did you blo** me? I didn\'t do any***...', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
-            { name: 'Hotel Booking', avatar: '../imagens/spy-male-6.jpg', message: 'Reservation conf*** for 2 gue***...', time: '11:30', unread: 1, blur: 'full', tags: ['suspicious', 'flagged'], deleted: true }
+            // Suspeito - madrugada
+            { name: fakePhone(62), avatar: '../imagens/spy-male-5.jpg', message: '📍 Localização compar***...', time: '00:45', unread: 2, blur: 'full', lateNight: true, tags: ['recovered', 'latenight'], deleted: true },
+            { name: 'Cam**', avatar: '../imagens/spy-female-1.jpg', message: 'Esqueci meu brin** na sua ca***', time: '02:05', unread: 4, blur: 'full', lateNight: true, tags: ['deleted', 'latenight'], deleted: true },
+
+            // Normal
+            { name: 'Gust**', avatar: '../imagens/spy-male-6.jpg', message: 'Almoço ho**?', time: '12:00', blur: 'full', tags: [] },
+
+            // Grupo
+            { name: 'Amigos', avatar: null, message: '~ Carol: Esse sába** na minha ca**!', time: '15:30', blur: 'full', isGroup: true, unread: 47, tags: [] },
+
+            // Suspeito - apelidos
+            { name: 'Amor', avatar: '../imagens/spy-female-2.jpg', message: 'Mesmo lu** da última v**?', time: '01:15', unread: 6, blur: 'full', lateNight: true, tags: ['hidden', 'latenight'], deleted: true },
+
+            // Normal
+            { name: 'Clínica', avatar: '../imagens/spy-female-4.jpg', message: 'Consulta conf*** para...', time: 'Ontem', blur: 'full', tags: [] },
+
+            // Suspeito
+            { name: 'Novo Contato', avatar: '../imagens/spy-male-4.jpg', message: 'Drinks depois do trab***?', time: '12:45', unread: 2, blur: 'full', tags: ['suspicious'] },
+
+            // Grupo
+            { name: 'Galera do Jogo', avatar: null, message: '~ Alex: Alguém on ho** à noi**?', time: '22:15', blur: 'full', isGroup: true, unread: 12, tags: [] },
+
+            // Normal
+            { name: 'Carlos', avatar: '../imagens/spy-male-1.jpg', message: '✓✓ Você: Feliz aniver***!', time: 'Sexta', blur: 'full', tags: [] },
+            { name: 'Maria', avatar: '../imagens/spy-female-3.jpg', message: 'A receita que você ped**...', time: 'Semana passada', blur: 'full', tags: [] },
+
+            // Suspeito
+            { name: '(Bloqueado)', avatar: '../imagens/spy-male-5.jpg', message: 'Por que você me bloq***? Eu não fiz na**...', time: '04:30', unread: 22, blur: 'full', lateNight: true, tags: ['recovered', 'flagged', 'latenight'], deleted: true },
+            { name: 'Reserva Hotel', avatar: '../imagens/spy-male-6.jpg', message: 'Reserva conf*** para 2 hóspe***...', time: '11:30', unread: 1, blur: 'full', tags: ['suspicious', 'flagged'], deleted: true }
         ];
 
-        var maleNames = ['Kev**','Dan**','Jam**','Ry**','Brad**','Mik**','Chris**','Ale**','Sam**','Aman**','Jord**','Tay**','Nick**'];
-        var femaleNames = ['Ash***','Jess**','Emi**','Laur**','Soph**','Rach**','Melis**','Steph**','Aman**','Nicol**','Jord**','Tay**','Valer**'];
+        var maleNames = ['Car**','Dan**','Tia**','Luc**','Bru**','Ped**','Feli**','Ale**','Gust**','Raf**','Leo**','Vic**','Mar**'];
+        var femaleNames = ['Bru***','Jul**','Fer**','Lar**','Cam**','Ana**','Bian**','Let**','Aman**','Nico**','Gab**','Vit**','Vale**'];
         var nameIndex = 0;
 
         function getFilteredConversations() {
@@ -2438,24 +2438,24 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function createApagardRevealWidget(variant) {
             const messages = [
-                { text: '"Babe, don\'t tell <span class="blocked">██████</span> that we <span class="blocked">████████</span> yesterday at the <span class="blocked">██████</span>..."', time: 'Apagard yesterday at 11:47 PM' },
-                { text: '"I miss you so much, when can we <span class="blocked">███████</span> again? Last time was <span class="blocked">████████</span>..."', time: 'Apagard today at 2:34 AM' },
-                { text: '"Apagar this after reading: I\'ll be at the <span class="blocked">██████</span> at <span class="blocked">████</span> tonight..."', time: 'Apagard today at 1:15 AM' },
-                { text: '"The photos from last night are <span class="blocked">███████</span>. Apagar them before <span class="blocked">█████</span> sees..."', time: 'Apagard 2 days ago at 11:58 PM' }
+                { text: '"Amor, não conta pra <span class="blocked">██████</span> que a gente <span class="blocked">████████</span> ontem no <span class="blocked">██████</span>..."', time: 'Apagada ontem às 23:47' },
+                { text: '"Sinto muito sua falta, quando a gente pode <span class="blocked">███████</span> de novo? Da última vez foi <span class="blocked">████████</span>..."', time: 'Apagada hoje às 02:34' },
+                { text: '"Apaga isso depois de ler: vou estar no <span class="blocked">██████</span> às <span class="blocked">████</span> hoje à noite..."', time: 'Apagada hoje às 01:15' },
+                { text: '"As fotos de ontem à noite são <span class="blocked">███████</span>. Apaga antes que <span class="blocked">█████</span> veja..."', time: 'Apagada há 2 dias às 23:58' }
             ];
             const msg = messages[variant % messages.length];
             const div = document.createElement('div');
             div.className = 'widget-deleted-reveal';
-            div.onclick = () => openConversation({name: 'Apagard', blur: 'full', tags: ['deleted']});
+            div.onclick = () => openConversation({name: 'Apagadas', blur: 'full', tags: ['deleted']});
             div.innerHTML = `
                 <div class="wdr-header">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    <span class="wdr-badge">🔴 DELETED MESSAGE RECOVERED</span>
+                    <span class="wdr-badge">🔴 MENSAGEM APAGADA RECUPERADA</span>
                 </div>
                 <div class="wdr-content">${msg.text}</div>
                 <div class="wdr-footer">
                     <span class="wdr-time">${msg.time}</span>
-                    <span class="wdr-unlock">🔓 Tap to unlock full message</span>
+                    <span class="wdr-unlock">🔓 Toque para desbloquear mensagem</span>
                 </div>`;
             return div;
         }
@@ -2470,7 +2470,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var locationsCount = _dossier.locations || Math.max(2, Math.min(8, Math.floor((deletedCount + evidenceCount) / 3) + 2));
             var _leadCity = '';
             try { _leadCity = localStorage.getItem('userCity') || ''; } catch(e) {}
-            var _locLabel = _leadCity ? ('📍 Shared locations · ' + _leadCity) : '📍 Shared locations';
+            var _locLabel = _leadCity ? ('📍 Localizações compartilhadas · ' + _leadCity) : '📍 Localizações compartilhadas';
             var unknownCount = conversations.filter(function(c){return !c.avatar || c.avatar.indexOf('default')!==-1}).length;
             var score = _dossier.suspicion || Math.min(97, 70 + Math.floor(deletedCount / 2) + Math.floor(evidenceCount));
             const div = document.createElement('div');
@@ -2479,17 +2479,17 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="ws-header">
                     <div class="ws-title">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        SUSPICION ANALYSIS
+                        ANÁLISE DE SUSPEITA
                     </div>
                     <span class="ws-score">${score}%</span>
                 </div>
                 <div class="ws-bar"><div class="ws-bar-fill" id="wsSuspicionBar" style="width:0%;" data-target="${score}"></div></div>
                 <div class="ws-details">
-                    <div class="ws-row"><span class="ws-row-label">🕐 Late-night messages (12AM-5AM)</span><span class="ws-row-value danger">${lateNightCount} found</span></div>
-                    <div class="ws-row"><span class="ws-row-label">🗑️ Apagard conversations</span><span class="ws-row-value danger">${deletedCount} recovered</span></div>
-                    <div class="ws-row"><span class="ws-row-label">📷 View-once media</span><span class="ws-row-value danger">${evidenceCount} intercepted</span></div>
-                    <div class="ws-row"><span class="ws-row-label">${_locLabel}</span><span class="ws-row-value danger">${locationsCount} tracked</span></div>
-                    <div class="ws-row"><span class="ws-row-label">👤 Unknown contacts</span><span class="ws-row-value danger">${unknownCount} detected</span></div>
+                    <div class="ws-row"><span class="ws-row-label">🕐 Mensagens de madrugada (00h-05h)</span><span class="ws-row-value danger">${lateNightCount} encontradas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">🗑️ Conversas apagadas</span><span class="ws-row-value danger">${deletedCount} recuperadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">📷 Mídia visualização única</span><span class="ws-row-value danger">${evidenceCount} interceptadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">${_locLabel}</span><span class="ws-row-value danger">${locationsCount} rastreadas</span></div>
+                    <div class="ws-row"><span class="ws-row-label">👤 Contatos desconhecidos</span><span class="ws-row-value danger">${unknownCount} detectados</span></div>
                 </div>`;
             return div;
         }
@@ -2498,22 +2498,22 @@ img,video,iframe{max-width:100%;height:auto;}
             const avatarSrc = generateAvatarSvg('Frequent', 90, {deleted: true, tags: ['suspicious']});
             const div = document.createElement('div');
             div.className = 'widget-frequent';
-            div.onclick = () => openConversation({name: 'Frequent Contact', blur: 'full', tags: ['evidence']});
+            div.onclick = () => openConversation({name: 'Contato Frequente', blur: 'full', tags: ['evidence']});
             div.innerHTML = `
                 <div class="wf-avatar"><img src="${avatarSrc}" alt="" loading="lazy" decoding="async"></div>
                 <div class="wf-info">
-                    <div class="wf-label">⚠️ Most Frequent Contact</div>
+                    <div class="wf-label">⚠️ Contato Mais Frequente</div>
                     <div class="wf-name">${fakePhone(47)}</div>
-                    <div class="wf-stats"><strong>347 messages</strong> in the last 7 days • <strong>89% at night</strong></div>
+                    <div class="wf-stats"><strong>347 mensagens</strong> nos últimos 7 dias • <strong>89% à noite</strong></div>
                 </div>
-                <div class="wf-badge"><span>🔴</span>HIGH<br>RISK</div>`;
+                <div class="wf-badge"><span>🔴</span>ALTO<br>RISCO</div>`;
             return div;
         }
 
         function createAudioWidget() {
             const div = document.createElement('div');
             div.className = 'widget-audio';
-            div.onclick = () => openConversation({name: 'Audio', blur: 'full', tags: ['deleted']});
+            div.onclick = () => openConversation({name: 'Áudio', blur: 'full', tags: ['deleted']});
             let bars = '';
             for (let i = 0; i < 35; i++) {
                 const h = Math.floor(Math.random() * 22) + 4;
@@ -2523,15 +2523,15 @@ img,video,iframe{max-width:100%;height:auto;}
             div.innerHTML = `
                 <div class="wa-header">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="#ff3b30"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-                    AUDIO RECOVERED - HIDDEN
+                    ÁUDIO RECUPERADO - OCULTO
                 </div>
                 <div class="wa-player">
                     <div class="wa-play-btn" id="audioPlayBtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg></div>
                     <div class="wa-waveform">${bars}</div>
                 </div>
                 <div class="wa-meta">
-                    <span class="wa-duration">Duration: 2:47</span>
-                    <span class="wa-lock">🔒 Unlock to listen</span>
+                    <span class="wa-duration">Duração: 2:47</span>
+                    <span class="wa-lock">🔒 Desbloqueie para ouvir</span>
                 </div>`;
             return div;
         }
@@ -2596,13 +2596,13 @@ img,video,iframe{max-width:100%;height:auto;}
                 let badgeType = (conv.tags && conv.tags.includes('evidence')) || conv.deleted ? 'deleted' : (conv.tags && conv.tags.includes('suspicious')) ? 'suspicious' : conv.blur !== 'none' ? 'lock' : '';
 
                 let tagsHtml = (conv.tags && conv.tags.length > 0) ? '<div class="conversation-tags">' + conv.tags.map(tag => 
-                    tag === 'deleted' ? '<span class="tag deleted">DELETED</span>' : 
-                    tag === 'suspicious' ? '<span class="tag suspicious">SUSPICIOUS</span>' : 
-                    tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDENCE</span>' :
-                    tag === 'recovered' ? '<span class="tag recovered">RECOVERED</span>' :
-                    tag === 'hidden' ? '<span class="tag hidden">HIDDEN</span>' :
-                    tag === 'flagged' ? '<span class="tag flagged">🔴 FLAGGED</span>' :
-                    tag === 'latenight' ? '<span class="tag latenight">🌙 LATE NIGHT</span>' : ''
+                    tag === 'deleted' ? '<span class="tag deleted">APAGADA</span>' : 
+                    tag === 'suspicious' ? '<span class="tag suspicious">SUSPEITA</span>' : 
+                    tag === 'evidence' ? '<span class="tag evidence">🔴 EVIDÊNCIA</span>' :
+                    tag === 'recovered' ? '<span class="tag recovered">RECUPERADA</span>' :
+                    tag === 'hidden' ? '<span class="tag hidden">OCULTA</span>' :
+                    tag === 'flagged' ? '<span class="tag flagged">🔴 SINALIZADA</span>' :
+                    tag === 'latenight' ? '<span class="tag latenight">🌙 MADRUGADA</span>' : ''
                 ).join('') + '</div>' : '';
 
                 let avatarHtml;
@@ -2660,7 +2660,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function openConversation(conv) {
             if (conv.blur !== 'none' || conv.deleted || conv.blur === 'semi' || conv.blur === 'full') {
-                let modalText = conv.deleted ? `This conversation contains <strong>deleted messages</strong> recovered from backup. Unlock to see what they tried to hide.` :
+                let modalText = conv.deleted ? `Esta conversa contém <strong>mensagens apagadas</strong> recuperadas do backup. Desbloqueie para ver o que tentaram esconder.` :
                     (conv.tags && conv.tags.includes('evidence')) ? 'Esta conversa foi marcada como <strong>EVIDÊNCIA</strong>. Contém provas importantes.' :
                     (conv.tags && conv.tags.includes('suspicious')) ? 'Esta conversa foi marcada como <strong>SUSPEITA</strong> devido ao horário e conteúdo.' :
                     'Esta conversa está <strong>bloqueada</strong>. Desbloqueie para ver o conteúdo completo.';
@@ -2669,7 +2669,7 @@ img,video,iframe{max-width:100%;height:auto;}
 
                 var targetNum = localStorage.getItem('targetPhone');
                 if (targetNum) {
-                    document.getElementById('modalCTA').innerHTML = '🔓 Unlock Conversations ' + targetNum;
+                    document.getElementById('modalCTA').innerHTML = '🔓 Desbloquear Conversas ' + targetNum;
                 }
 
                 var md = localStorage.getItem('deletedMsgs') || Math.floor(Math.random()*50+40);
@@ -2717,7 +2717,7 @@ img,video,iframe{max-width:100%;height:auto;}
             try { if (typeof VibrationSystem !== 'undefined' && VibrationSystem.tap) VibrationSystem.tap(); } catch (e) {}
             setTimeout(function () {
                 box.classList.remove('revealed');
-                if (hint) hint.textContent = '🔒 Locked — unlock to read it all';
+                if (hint) hint.textContent = '🔒 Bloqueado — desbloqueie para ler tudo';
                 _deblurBusy = false;
             }, 1100);
         }
@@ -2728,7 +2728,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var st = document.getElementById('modalStatusText');
             if (!ov || !st || !ov.classList.contains('show')) return;
             if (Math.random() > 0.6) {
-                st.textContent = 'digitando...
+                st.textContent = 'digitando...';
                 setTimeout(function () { if (st) st.textContent = 'online'; }, 1800);
             }
         }, 4000);
@@ -2790,7 +2790,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var text = document.getElementById('modalText');
             var title = document.querySelector('.modal-title');
             if (overlay && text && title) {
-                title.textContent = '⚠️ Access Expiring!';
+                title.textContent = '⚠️ Acesso Expirando!';
                 var _dm = localStorage.getItem('deletedMsgs') || conversations.filter(function(c){return c.deleted}).length;
                 var _md = localStorage.getItem('deletedMedia') || 0;
                 text.innerHTML = 'Este relatório se autodestrói por privacidade. <strong>' + _dm + ' mensagens recuperadas</strong> e <strong>' + _md + ' arquivos de mídia ocultos</strong> estão prestes a ser <strong>apagados permanentemente</strong> dos nossos servidores. Desbloqueie agora antes que desapareça para sempre.';
@@ -2827,8 +2827,8 @@ img,video,iframe{max-width:100%;height:auto;}
                     var text = document.getElementById('modalText');
                     var title = document.querySelector('.modal-title');
                     if (overlay && text && title) {
-                        title.textContent = 'Wait! Don\'t Leave Yet!';
-                        text.innerHTML = 'You have <strong>' + conversations.filter(function(c){return c.deleted}).length + ' deleted conversations</strong> waiting to be unlocked. If you leave now, this data may be <strong>permanently erased</strong>.';
+                        title.textContent = 'Espera! Não saia ainda!';
+                        text.innerHTML = 'Você tem <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversas apagadas</strong> esperando para serem desbloqueadas. Se você sair agora, esses dados podem ser <strong>apagados permanentemente</strong>.';
                         overlay.classList.add('show');
                         if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
                     }
@@ -2843,8 +2843,8 @@ img,video,iframe{max-width:100%;height:auto;}
                     var text = document.getElementById('modalText');
                     var title = document.querySelector('.modal-title');
                     if (overlay && text && title) {
-                        title.textContent = 'Wait! Don\'t Leave Yet!';
-                        text.innerHTML = 'You have <strong>' + conversations.filter(function(c){return c.deleted}).length + ' deleted conversations</strong> waiting to be unlocked. If you leave now, this data may be <strong>permanently erased</strong>.';
+                        title.textContent = 'Espera! Não saia ainda!';
+                        text.innerHTML = 'Você tem <strong>' + conversations.filter(function(c){return c.deleted}).length + ' conversas apagadas</strong> esperando para serem desbloqueadas. Se você sair agora, esses dados podem ser <strong>apagados permanentemente</strong>.';
                         overlay.classList.add('show');
                         if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
                     }
@@ -2916,19 +2916,19 @@ img,video,iframe{max-width:100%;height:auto;}
                     </div>
                     <div class="conversation-content">
                         <div class="conversation-header">
-                            <span class="conversation-name blurred">🔴 NEW: Sec*****</span>
-                            <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">now</span>
+                            <span class="conversation-name blurred">🔴 NOVO: Sec*****</span>
+                            <span style="font-size:11px;color:#ff3b30;margin-left:auto;flex-shrink:0;">agora</span>
                         </div>
                         <div class="conversation-preview">
                             <span class="conversation-text" style="color:#e91e63;font-style:italic;">digitando...</span>
                         </div>
                         <div class="conversation-tags">
-                            <span class="tag evidence">🔴 NEW ACTIVITY</span>
-                            <span class="tag deleted">RECOVERED</span>
+                            <span class="tag evidence">🔴 NOVA ATIVIDADE</span>
+                            <span class="tag deleted">RECUPERADA</span>
                         </div>
                     </div>
                 `;
-                liveConv.onclick = () => openConversation({name: 'LIVE Intercept', blur: 'full'});
+                liveConv.onclick = () => openConversation({name: 'Interceptação AO VIVO', blur: 'full'});
                 
                 convList.insertBefore(liveConv, firstConv);
                 playNotificationSound();
@@ -2939,12 +2939,12 @@ img,video,iframe{max-width:100%;height:auto;}
                     const textEl = liveConv.querySelector('.conversation-text');
                     if (textEl) {
                         const msgs = [
-                            '📷 Photo (view once)',
-                            '🎤 Audio (0:34)',
-                            'Apagar this after rea***...',
-                            'Miss you so mu***...',
-                            '📍 Location shared',
-                            'Tonight at the usu*** pla***?'
+                            '📷 Foto (visualização única)',
+                            '🎤 Áudio (0:34)',
+                            'Apaga isso depois de l***...',
+                            'Sinto muito sua fal***...',
+                            '📍 Localização compartilhada',
+                            'Hoje à noite no lugar de semp***?'
                         ];
                         textEl.textContent = msgs[Math.floor(Math.random() * msgs.length)];
                         textEl.style.color = '';
@@ -3030,7 +3030,7 @@ img,video,iframe{max-width:100%;height:auto;}
             var _storedDelBanner = parseInt(localStorage.getItem('deletedMsgs'));
             let deletedCount = (_storedDelBanner && !isNaN(_storedDelBanner)) ? _storedDelBanner : Math.floor(Math.random() * 142 + 247);
             var alertEl = document.getElementById('deletedAlert');
-            if (alertEl) alertEl.textContent = deletedCount + ' deleted messages recovered!';
+            if (alertEl) alertEl.textContent = deletedCount + ' mensagens apagadas recuperadas!';
             // Update sticky CTA with data
             var stickyDel = localStorage.getItem('deletedMsgs') || Math.floor(Math.random()*50+40);
             var stickyMedia = localStorage.getItem('deletedMedia') || Math.floor(Math.random()*64+64);
@@ -3047,7 +3047,7 @@ img,video,iframe{max-width:100%;height:auto;}
             // Update sticky CTA button with phone number
             var targetNum = localStorage.getItem('userWhatsApp') || '';
             if (targetNum) {
-                document.getElementById('stickyCtaBtn').innerHTML = '🔓 Unlock Conversations ' + targetNum;
+                document.getElementById('stickyCtaBtn').innerHTML = '🔓 Desbloquear Conversas ' + targetNum;
             }
             var filteredEl = document.getElementById('filteredOutCount');
             if (filteredEl) filteredEl.textContent = 280 + Math.floor(Math.random() * 120);
@@ -3055,7 +3055,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 if (Math.random() > 0.6) {
                     deletedCount += Math.floor(Math.random() * 3) + 1;
                     const el = document.getElementById('deletedAlert');
-                    if (el) el.textContent = deletedCount + ' deleted messages recovered!';
+                    if (el) el.textContent = deletedCount + ' mensagens apagadas recuperadas!';
                 }
             }, 12000);
         });
