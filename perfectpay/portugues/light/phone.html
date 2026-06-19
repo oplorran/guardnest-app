@@ -236,13 +236,27 @@
             border: 2px solid rgba(34, 197, 94, 0.4);
             box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(34, 197, 94, 0.1);
             background: #1a1a2e;
+            height: 180px;
         }
 
         .real-map-iframe {
             width: 100%;
-            height: 200px;
+            height: 220px;
             border: none;
-            filter: saturate(0.9) contrast(1.05) brightness(0.95);
+            filter: saturate(0.85) contrast(1.1) brightness(0.92);
+            margin-top: -20px;
+            pointer-events: none;
+        }
+
+        /* Esconde a atribuição do OpenStreetMap */
+        .real-map-bottom-cover {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 35px;
+            background: linear-gradient(to top, rgba(26, 26, 46, 1) 0%, rgba(26, 26, 46, 0.95) 60%, transparent 100%);
+            z-index: 8;
         }
 
         .real-map-overlay {
@@ -365,6 +379,36 @@
         @keyframes scanDotBlink {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.3; }
+        }
+
+        /* Cantos estilo militar/tech */
+        .real-map-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(34, 197, 94, 0.6);
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        .real-map-corner.tl { top: 8px; left: 8px; border-right: none; border-bottom: none; }
+        .real-map-corner.tr { top: 8px; right: 8px; border-left: none; border-bottom: none; }
+        .real-map-corner.bl { bottom: 8px; left: 8px; border-right: none; border-top: none; }
+        .real-map-corner.br { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+
+        /* Coordenadas no canto */
+        .real-map-coords {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 9px;
+            color: rgba(34, 197, 94, 0.7);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 4px 8px;
+            border-radius: 4px;
+            z-index: 10;
+            letter-spacing: 0.5px;
         }
 
         .loading-icon {
@@ -2607,8 +2651,14 @@ body.theme-dark #vslContainer,
                         <div class="real-map-overlay"></div>
                         <div class="real-map-scan-line"></div>
                         <div class="real-map-pulse"></div>
+                        <div class="real-map-bottom-cover"></div>
+                        <div class="real-map-corner tl"></div>
+                        <div class="real-map-corner tr"></div>
+                        <div class="real-map-corner bl"></div>
+                        <div class="real-map-corner br"></div>
                         <div class="real-map-label" id="realMapLabel">Carregando...</div>
                         <div class="real-map-scanning">RASTREANDO</div>
+                        <div class="real-map-coords" id="realMapCoords"></div>
                     </div>
 
                     <div class="bf-intel" id="bfIntel" style="display:none;">
@@ -3434,6 +3484,8 @@ body.theme-dark #vslContainer,
                     mapLabel.textContent = city + (state ? ', ' + state : '');
                 }
                 
+                const mapCoords = document.getElementById('realMapCoords');
+                
                 if (mapIframe) {
                     // Buscar coordenadas e bbox mais preciso baseado no DDD (zoom maior, área menor)
                     const ddd = currentPhone ? currentPhone.substring(0, 2) : '11';
@@ -3514,6 +3566,13 @@ body.theme-dark #vslContainer,
                     // OpenStreetMap embed com marker verde (padrão do OSM)
                     const finalUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=' + coords.bbox + '&layer=mapnik&marker=' + coords.lat + ',' + coords.lon;
                     mapIframe.src = finalUrl;
+                    
+                    // Mostrar coordenadas com pequena variação
+                    if (mapCoords) {
+                        const latVar = (coords.lat + (Math.random() - 0.5) * 0.02).toFixed(4);
+                        const lonVar = (coords.lon + (Math.random() - 0.5) * 0.02).toFixed(4);
+                        mapCoords.textContent = latVar + ', ' + lonVar;
+                    }
                 }
             })();
 
