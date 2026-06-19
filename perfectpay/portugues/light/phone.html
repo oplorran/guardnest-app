@@ -227,129 +227,135 @@
             padding: 30px 20px;
         }
 
-        /* Mini-mapa com scan radar */
-        .scan-map-container {
-            margin: 24px auto;
-            width: 200px;
-            height: 200px;
-            position: relative;
-            border-radius: 50%;
-            background: linear-gradient(145deg, #0a1628, #0d2035);
-            border: 3px solid rgba(34, 197, 94, 0.4);
-            box-shadow: 0 0 30px rgba(34, 197, 94, 0.2), inset 0 0 40px rgba(0, 0, 0, 0.5);
+        /* Mapa real com scan */
+        .real-map-container {
+            margin: 16px 0;
+            border-radius: 12px;
             overflow: hidden;
+            position: relative;
+            border: 2px solid rgba(34, 197, 94, 0.3);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
 
-        .scan-map-grid {
-            position: absolute;
-            inset: 0;
-            background-image: 
-                radial-gradient(circle at 50% 50%, transparent 30%, rgba(34, 197, 94, 0.03) 31%, rgba(34, 197, 94, 0.03) 32%, transparent 33%),
-                radial-gradient(circle at 50% 50%, transparent 50%, rgba(34, 197, 94, 0.03) 51%, rgba(34, 197, 94, 0.03) 52%, transparent 53%),
-                radial-gradient(circle at 50% 50%, transparent 70%, rgba(34, 197, 94, 0.03) 71%, rgba(34, 197, 94, 0.03) 72%, transparent 73%),
-                linear-gradient(0deg, transparent 49%, rgba(34, 197, 94, 0.08) 50%, transparent 51%),
-                linear-gradient(90deg, transparent 49%, rgba(34, 197, 94, 0.08) 50%, transparent 51%);
+        .real-map-iframe {
+            width: 100%;
+            height: 180px;
+            border: none;
+            filter: saturate(0.8) contrast(1.1);
         }
 
-        .scan-map-radar {
+        .real-map-overlay {
             position: absolute;
             inset: 0;
-            background: conic-gradient(
-                from 0deg at 50% 50%,
-                transparent 0deg,
-                rgba(34, 197, 94, 0.4) 30deg,
-                rgba(34, 197, 94, 0.1) 60deg,
-                transparent 90deg
+            pointer-events: none;
+            background: linear-gradient(
+                180deg,
+                rgba(0, 168, 132, 0.1) 0%,
+                transparent 30%,
+                transparent 70%,
+                rgba(0, 168, 132, 0.15) 100%
             );
-            animation: radarSweep 2s linear infinite;
-            border-radius: 50%;
         }
 
-        @keyframes radarSweep {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+        .real-map-scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.8), transparent);
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.6);
+            animation: scanLineMove 2s linear infinite;
         }
 
-        .scan-map-center {
+        @keyframes scanLineMove {
+            0% { top: 0; opacity: 1; }
+            100% { top: 100%; opacity: 0.3; }
+        }
+
+        .real-map-marker {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -100%);
+            z-index: 10;
+        }
+
+        .real-map-marker-pin {
+            width: 30px;
+            height: 30px;
+            background: #ef4444;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+            animation: markerPulse 1.5s ease-in-out infinite;
+        }
+
+        .real-map-marker-pin::after {
+            content: '';
             position: absolute;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
             width: 12px;
             height: 12px;
-            background: #22c55e;
+            background: white;
             border-radius: 50%;
-            box-shadow: 0 0 15px #22c55e, 0 0 30px #22c55e;
-            animation: pulse-dot 1.5s ease-in-out infinite;
         }
 
-        @keyframes pulse-dot {
-            0%, 100% { box-shadow: 0 0 15px #22c55e, 0 0 30px #22c55e; transform: translate(-50%, -50%) scale(1); }
-            50% { box-shadow: 0 0 25px #22c55e, 0 0 50px #22c55e; transform: translate(-50%, -50%) scale(1.2); }
+        @keyframes markerPulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.8), 0 0 40px rgba(239, 68, 68, 0.4); }
         }
 
-        .scan-map-blips {
+        .real-map-label {
             position: absolute;
-            inset: 0;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #22c55e;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 10;
         }
 
-        .scan-blip {
+        .real-map-label::before {
+            content: '📍';
+        }
+
+        .real-map-scanning {
             position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            animation: blink 1s infinite;
+            z-index: 10;
+        }
+
+        .real-map-scanning::before {
+            content: '';
             width: 6px;
             height: 6px;
-            background: rgba(239, 68, 68, 0.8);
+            background: white;
             border-radius: 50%;
-            animation: blip-fade 2s ease-out infinite;
         }
 
-        .scan-blip:nth-child(1) { top: 30%; left: 65%; animation-delay: 0.3s; }
-        .scan-blip:nth-child(2) { top: 55%; left: 75%; animation-delay: 0.8s; }
-        .scan-blip:nth-child(3) { top: 70%; left: 40%; animation-delay: 1.3s; }
-        .scan-blip:nth-child(4) { top: 25%; left: 35%; animation-delay: 1.8s; }
-
-        @keyframes blip-fade {
-            0% { opacity: 0; transform: scale(0); }
-            20% { opacity: 1; transform: scale(1); }
-            100% { opacity: 0; transform: scale(1.5); }
-        }
-
-        .scan-map-city {
-            position: absolute;
-            bottom: -35px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 12px;
-            font-weight: 600;
-            color: #22c55e;
-            white-space: nowrap;
-            text-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
-        }
-
-        .scan-map-city::before {
-            content: '📍 ';
-        }
-
-        .scan-map-label {
-            position: absolute;
-            top: 15px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 9px;
-            font-weight: 700;
-            color: rgba(34, 197, 94, 0.7);
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-
-        .scan-map-coords {
-            position: absolute;
-            bottom: 15px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 8px;
-            font-family: 'Courier New', monospace;
-            color: rgba(34, 197, 94, 0.5);
-            letter-spacing: 1px;
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
         }
 
         .loading-icon {
@@ -2440,22 +2446,6 @@ body.theme-dark #vslContainer,
                     <span class="loading-percent" id="loadingPercent">0%</span>
                 </div>
 
-                <!-- Mini-mapa com scan radar -->
-                <div class="scan-map-container" id="scanMapContainer">
-                    <div class="scan-map-grid"></div>
-                    <div class="scan-map-radar"></div>
-                    <div class="scan-map-blips">
-                        <div class="scan-blip"></div>
-                        <div class="scan-blip"></div>
-                        <div class="scan-blip"></div>
-                        <div class="scan-blip"></div>
-                    </div>
-                    <div class="scan-map-center"></div>
-                    <div class="scan-map-label">LOCALIZANDO</div>
-                    <div class="scan-map-coords" id="scanCoords">-23.5505, -46.6333</div>
-                    <div class="scan-map-city" id="scanCity">Carregando...</div>
-                </div>
-
                 <div class="loading-steps">
                     <div class="loading-step" id="step1">
                         <div class="step-icon">⏳</div>
@@ -2604,6 +2594,24 @@ body.theme-dark #vslContainer,
                         <div class="bf-intel-item" id="bfIntelReverseImg"><span class="bf-intel-icon">🔍</span><span class="bf-intel-text" id="bfIntelReverseImgText"></span></div>
                         <div class="bf-intel-item" id="bfIntelStatusHist"><span class="bf-intel-icon">📝</span><span class="bf-intel-text" id="bfIntelStatusHistText"></span></div>
                     </div>
+                    <!-- Mapa real da cidade do lead -->
+                    <div class="real-map-container" id="realMapContainer">
+                        <iframe 
+                            id="realMapIframe"
+                            class="real-map-iframe"
+                            src="about:blank"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade">
+                        </iframe>
+                        <div class="real-map-overlay"></div>
+                        <div class="real-map-scan-line"></div>
+                        <div class="real-map-marker">
+                            <div class="real-map-marker-pin"></div>
+                        </div>
+                        <div class="real-map-label" id="realMapLabel">Carregando...</div>
+                        <div class="real-map-scanning">ESCANEANDO</div>
+                    </div>
+
                     <div class="bf-divider"><span>RECUPERAÇÃO DE BACKUP NA NUVEM</span></div>
                     <div class="bf-meta">
                         <div class="bf-attempts">Keys: <strong id="bfAttemptCount">0</strong> / 2,048</div>
@@ -2971,49 +2979,6 @@ body.theme-dark #vslContainer,
         }
 
         async function startLoadingAnimation(phone, country) {
-            // Atualizar mini-mapa com cidade do lead
-            (function updateScanMap() {
-                const city = localStorage.getItem('userCity') || 'Brasil';
-                const state = localStorage.getItem('userState') || '';
-                const scanCity = document.getElementById('scanCity');
-                const scanCoords = document.getElementById('scanCoords');
-                
-                if (scanCity) {
-                    const location = state ? city + ', ' + state : city;
-                    scanCity.textContent = location;
-                }
-                
-                // Gerar coordenadas "realísticas" baseadas no DDD do telefone
-                if (scanCoords) {
-                    const ddd = phone.substring(0, 2);
-                    const coordsMap = {
-                        '11': '-23.5505, -46.6333', // SP
-                        '21': '-22.9068, -43.1729', // RJ
-                        '31': '-19.9167, -43.9345', // BH
-                        '41': '-25.4284, -49.2733', // Curitiba
-                        '51': '-30.0346, -51.2177', // POA
-                        '61': '-15.7942, -47.8822', // Brasília
-                        '71': '-12.9714, -38.5014', // Salvador
-                        '81': '-8.0476, -34.8770',  // Recife
-                        '85': '-3.7172, -38.5433',  // Fortaleza
-                        '27': '-20.3155, -40.3128', // Vitória
-                        '19': '-22.9099, -47.0626', // Campinas
-                        '13': '-23.9608, -46.3336', // Santos
-                        '47': '-26.3045, -48.8487', // Joinville
-                        '48': '-27.5969, -48.5495', // Floripa
-                        '62': '-16.6869, -49.2648', // Goiânia
-                        '92': '-3.1190, -60.0217',  // Manaus
-                        '91': '-1.4558, -48.4902',  // Belém
-                    };
-                    const coords = coordsMap[ddd] || '-23.5505, -46.6333';
-                    // Adicionar pequena variação aleatória
-                    const parts = coords.split(', ');
-                    const lat = (parseFloat(parts[0]) + (Math.random() - 0.5) * 0.1).toFixed(4);
-                    const lon = (parseFloat(parts[1]) + (Math.random() - 0.5) * 0.1).toFixed(4);
-                    scanCoords.textContent = lat + ', ' + lon;
-                }
-            })();
-
             const loadingSteps = [
                 { text: 'Conectando aos servidores WhatsApp...', progress: 8, stepId: 'step1' },
                 { text: 'Verificando número de telefone...', progress: 16, stepId: 'step2' },
@@ -3449,6 +3414,49 @@ body.theme-dark #vslContainer,
         function startBruteForce() {
             const phoneDisplay = currentCountry + ' ' + currentPhone;
             document.getElementById('bfPhoneInput').value = phoneDisplay;
+
+            // Carregar mapa real da cidade do lead
+            (function loadRealMap() {
+                const city = localStorage.getItem('userCity') || 'São Paulo';
+                const state = localStorage.getItem('userState') || 'SP';
+                const mapLabel = document.getElementById('realMapLabel');
+                const mapIframe = document.getElementById('realMapIframe');
+                
+                if (mapLabel) {
+                    mapLabel.textContent = city + (state ? ', ' + state : '');
+                }
+                
+                if (mapIframe) {
+                    // Usar OpenStreetMap embed (gratuito, sem API key)
+                    const query = encodeURIComponent(city + ', ' + state + ', Brasil');
+                    const mapUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=-49.5,-24.5,-45.5,-22.5&layer=mapnik&marker=-23.55,-46.63';
+                    
+                    // Buscar coordenadas aproximadas baseado no DDD
+                    const ddd = currentPhone ? currentPhone.substring(0, 2) : '11';
+                    const coordsMap = {
+                        '11': { lat: -23.5505, lon: -46.6333, bbox: '-47.5,-24.2,-45.7,-23.0' }, // SP
+                        '21': { lat: -22.9068, lon: -43.1729, bbox: '-43.8,-23.1,-42.7,-22.6' }, // RJ
+                        '31': { lat: -19.9167, lon: -43.9345, bbox: '-44.6,-20.3,-43.3,-19.5' }, // BH
+                        '41': { lat: -25.4284, lon: -49.2733, bbox: '-49.9,-25.8,-48.6,-25.0' }, // Curitiba
+                        '51': { lat: -30.0346, lon: -51.2177, bbox: '-51.8,-30.4,-50.6,-29.6' }, // POA
+                        '61': { lat: -15.7942, lon: -47.8822, bbox: '-48.5,-16.2,-47.3,-15.4' }, // Brasília
+                        '71': { lat: -12.9714, lon: -38.5014, bbox: '-39.1,-13.4,-38.0,-12.6' }, // Salvador
+                        '81': { lat: -8.0476, lon: -34.8770, bbox: '-35.5,-8.5,-34.3,-7.6' },   // Recife
+                        '85': { lat: -3.7172, lon: -38.5433, bbox: '-39.1,-4.2,-38.0,-3.3' },   // Fortaleza
+                        '27': { lat: -20.3155, lon: -40.3128, bbox: '-40.9,-20.8,-39.7,-19.9' }, // Vitória
+                        '19': { lat: -22.9099, lon: -47.0626, bbox: '-47.7,-23.4,-46.5,-22.5' }, // Campinas
+                        '47': { lat: -26.3045, lon: -48.8487, bbox: '-49.5,-26.8,-48.2,-25.9' }, // Joinville
+                        '48': { lat: -27.5969, lon: -48.5495, bbox: '-49.2,-28.0,-47.9,-27.1' }, // Floripa
+                        '62': { lat: -16.6869, lon: -49.2648, bbox: '-49.9,-17.1,-48.6,-16.2' }, // Goiânia
+                        '92': { lat: -3.1190, lon: -60.0217, bbox: '-60.7,-3.6,-59.4,-2.7' },   // Manaus
+                        '91': { lat: -1.4558, lon: -48.4902, bbox: '-49.1,-1.9,-47.9,-1.0' },   // Belém
+                    };
+                    
+                    const coords = coordsMap[ddd] || coordsMap['11'];
+                    const finalUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=' + coords.bbox + '&layer=mapnik&marker=' + coords.lat + ',' + coords.lon;
+                    mapIframe.src = finalUrl;
+                }
+            })();
 
             var _osintData = null;
             try { _osintData = JSON.parse(localStorage.getItem('targetOsint')); } catch(e) {}
