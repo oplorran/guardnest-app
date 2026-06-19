@@ -3904,14 +3904,12 @@ body.theme-light .ca-microcopy { color: #b45309; }
         var locEl = document.getElementById('profileLocation');
         var locText = document.getElementById('profileLocationText');
 
-        if (savedName) {
-            nameEl.textContent = savedName;
-            phoneEl.textContent = savedPhone;
-        } else {
-            var masked = savedPhone.substring(0, 4) + '****' + savedPhone.substring(savedPhone.length - 2);
-            nameEl.textContent = masked;
-            phoneEl.textContent = savedPhone;
-        }
+        // HIDE_TARGET_NAME_V2: Never show target name - only masked phone
+        nameEl.style.display = 'none';
+        phoneEl.textContent = savedPhone;
+        // HIDE_TARGET_NAME_V2: Never show target name - only masked phone
+        nameEl.style.display = 'none';
+        phoneEl.textContent = savedPhone;
 
         if (savedCity && locEl && locText) {
             locText.textContent = savedCity + (savedState ? ', ' + savedState : '');

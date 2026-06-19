@@ -2646,25 +2646,25 @@ body.theme-light .ca-microcopy { color: #b45309; }
             </div>
             <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:10px;font-size:11px;color:#22c55e;">
                 <span style="display:inline-block;width:6px;height:6px;background:#22c55e;border-radius:50%;animation:ctaPulse 1.5s infinite;"></span>
-                Connection active
+                Conexão ativa
             </div>
         </div>
 
-        <h1 style="font-size:22px;font-weight:800;text-align:center;margin:0 0 12px;color:#1a1a1a;line-height:1.3;letter-spacing:-0.3px;">You've already seen what <span data-pronoun="theyre">they're</span> hiding. Now decide: keep wondering, or know everything tonight.</h1>
+        <h1 style="font-size:22px;font-weight:800;text-align:center;margin:0 0 12px;color:#1a1a1a;line-height:1.3;letter-spacing:-0.3px;">Você já viu o que <span data-pronoun="theyre">essa pessoa</span> está escondendo. Agora decida: continuar na dúvida ou saber tudo hoje.</h1>
 
         <div id="dynamicStatsBanner" style="display:none;background:linear-gradient(135deg,#fef2f2,#fff1f2);border:1px solid rgba(239,68,68,0.15);border-radius:14px;padding:14px 16px;margin-bottom:14px;">
             <div style="display:flex;justify-content:space-around;text-align:center;">
                 <div>
                     <div style="font-size:20px;font-weight:800;color:#dc2626;" id="statDeletedMsgs">--</div>
-                    <div style="font-size:11px;color:#667781;margin-top:2px;">Deleted Messages</div>
+                    <div style="font-size:11px;color:#667781;margin-top:2px;">Msgs Apagadas</div>
                 </div>
                 <div>
                     <div style="font-size:20px;font-weight:800;color:#dc2626;" id="statSuspicious">--</div>
-                    <div style="font-size:11px;color:#667781;margin-top:2px;">Suspicious Items</div>
+                    <div style="font-size:11px;color:#667781;margin-top:2px;">Itens Suspeitos</div>
                 </div>
                 <div>
                     <div style="font-size:20px;font-weight:800;color:#dc2626;" id="statLateNight">--</div>
-                    <div style="font-size:11px;color:#667781;margin-top:2px;">Late Night Chats</div>
+                    <div style="font-size:11px;color:#667781;margin-top:2px;">Conversas Noturnas</div>
                 </div>
             </div>
         </div>
@@ -3875,14 +3875,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
         var locEl = document.getElementById('profileLocation');
         var locText = document.getElementById('profileLocationText');
 
-        if (savedName) {
-            nameEl.textContent = savedName;
-            phoneEl.textContent = savedPhone;
-        } else {
-            var masked = savedPhone.substring(0, 4) + '****' + savedPhone.substring(savedPhone.length - 2);
-            nameEl.textContent = masked;
-            phoneEl.textContent = savedPhone;
-        }
+        // HIDE_TARGET_NAME_V2: Never show target name - only masked phone
+        nameEl.style.display = 'none';
+        phoneEl.textContent = savedPhone;
 
         if (savedCity && locEl && locText) {
             locText.textContent = savedCity + (savedState ? ', ' + savedState : '');
@@ -5273,7 +5268,7 @@ body.theme-dark .stealth-promise,
                 var sec = 30 + Math.floor(Math.random() * 90);
                 var badge = document.createElement("div");
                 badge.style.textAlign = "center";
-                badge.innerHTML = '<span class="w1-photo-sync">' + "Profile photo synced {sec} seconds ago".replace("{sec}", sec) + '</span>';
+                badge.innerHTML = '<span class="w1-photo-sync">' + "Foto do perfil sincronizada há {sec} segundos".replace("{sec}", sec) + '</span>';
                 profileCard.appendChild(badge);
             }
 
