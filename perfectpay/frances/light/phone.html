@@ -227,6 +227,242 @@
             padding: 30px 20px;
         }
 
+        /* Real map with scan effect */
+        .real-map-container {
+            margin: 16px 0;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            border: 2px solid rgba(34, 197, 94, 0.4);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(34, 197, 94, 0.1);
+            background: #0d1117;
+            height: 180px;
+        }
+
+        .real-map-iframe {
+            position: absolute;
+            top: -15px;
+            left: 0;
+            width: 100%;
+            height: 210px;
+            border: none;
+            filter: saturate(0.85) contrast(1.05) brightness(0.95);
+            pointer-events: none;
+        }
+
+        .real-map-bottom-cover {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(to top, #0d1117 0%, #0d1117 50%, transparent 100%);
+            z-index: 8;
+        }
+
+        .real-map-zoom-cover {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 35px;
+            height: 60px;
+            background: rgba(20, 20, 35, 0.9);
+            border-radius: 6px;
+            z-index: 7;
+        }
+
+        .real-map-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(0, 168, 132, 0.08) 0%, transparent 20%, transparent 80%, rgba(0, 168, 132, 0.08) 100%);
+        }
+
+        .real-map-scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.8), transparent);
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.6);
+            animation: scanLineMove 2s linear infinite;
+        }
+
+        @keyframes scanLineMove {
+            0% { top: 0; opacity: 1; }
+            100% { top: 100%; opacity: 0.3; }
+        }
+
+        .real-map-radius {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            border: 2px solid rgba(239, 68, 68, 0.5);
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.08);
+            z-index: 4;
+            pointer-events: none;
+            animation: radiusPulse 3s ease-in-out infinite;
+        }
+
+        .real-map-radius::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            border: 1px dashed rgba(239, 68, 68, 0.4);
+            border-radius: 50%;
+        }
+
+        @keyframes radiusPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; border-color: rgba(239, 68, 68, 0.5); }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; border-color: rgba(239, 68, 68, 0.7); }
+        }
+
+        .real-map-pulse {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .real-map-pulse::before,
+        .real-map-pulse::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 2px solid rgba(34, 197, 94, 0.6);
+            border-radius: 50%;
+            animation: mapPulseRing 2s ease-out infinite;
+        }
+
+        .real-map-pulse::after {
+            animation-delay: 1s;
+        }
+
+        @keyframes mapPulseRing {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        .real-map-label {
+            position: absolute;
+            bottom: 8px;
+            left: 10px;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(13, 17, 23, 0.98));
+            color: #22c55e;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 12;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+
+        .real-map-label::before {
+            content: '📍';
+            font-size: 14px;
+        }
+
+        .real-map-scanning {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
+            color: white;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 6px 10px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            animation: scanBadgePulse 1.5s ease-in-out infinite;
+            z-index: 10;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 10px rgba(239, 68, 68, 0.4);
+        }
+
+        .real-map-scanning::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            animation: scanDotBlink 0.8s ease-in-out infinite;
+        }
+
+        @keyframes scanBadgePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 2px 10px rgba(239, 68, 68, 0.4); }
+            50% { transform: scale(1.02); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.6); }
+        }
+
+        @keyframes scanDotBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .real-map-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(34, 197, 94, 0.6);
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        .real-map-corner.tl { top: 8px; left: 8px; border-right: none; border-bottom: none; }
+        .real-map-corner.tr { top: 8px; right: 8px; border-left: none; border-bottom: none; }
+        .real-map-corner.bl { bottom: 8px; left: 8px; border-right: none; border-top: none; }
+        .real-map-corner.br { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+
+        .real-map-coords {
+            position: absolute;
+            bottom: 12px;
+            right: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 9px;
+            color: rgba(34, 197, 94, 0.8);
+            background: rgba(13, 17, 23, 0.95);
+            padding: 4px 8px;
+            border-radius: 4px;
+            z-index: 12;
+            letter-spacing: 0.5px;
+        }
+
+        .real-map-area-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, 45px);
+            font-size: 8px;
+            font-weight: 600;
+            color: rgba(239, 68, 68, 0.9);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 3px 8px;
+            border-radius: 10px;
+            z-index: 10;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
         .loading-icon {
             margin-bottom: 24px;
         }
@@ -2375,6 +2611,31 @@ body.theme-dark #vslContainer,
                             <span class="bf-progress-percent" id="bfProgressPercent">0%</span>
                         </div>
                     </div>
+                    <!-- Carte réelle de la ville du lead -->
+                    <div class="real-map-container" id="realMapContainer">
+                        <iframe
+                            id="realMapIframe"
+                            class="real-map-iframe"
+                            src="about:blank"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade">
+                        </iframe>
+                        <div class="real-map-overlay"></div>
+                        <div class="real-map-scan-line"></div>
+                        <div class="real-map-radius"></div>
+                        <div class="real-map-pulse"></div>
+                        <div class="real-map-area-label">Zone approx.</div>
+                        <div class="real-map-bottom-cover"></div>
+                        <div class="real-map-zoom-cover"></div>
+                        <div class="real-map-corner tl"></div>
+                        <div class="real-map-corner tr"></div>
+                        <div class="real-map-corner bl"></div>
+                        <div class="real-map-corner br"></div>
+                        <div class="real-map-label" id="realMapLabel">Chargement...</div>
+                        <div class="real-map-scanning">TRAÇAGE</div>
+                        <div class="real-map-coords" id="realMapCoords"></div>
+                    </div>
+
                     <div class="bf-intel" id="bfIntel" style="display:none;">
                         <div class="bf-intel-header">🛡️ Renseignements Collectés</div>
                         <div class="bf-intel-item" id="bfIntelLocation"><span class="bf-intel-icon">📍</span><span class="bf-intel-text" id="bfIntelLocationText"></span></div>
@@ -3229,6 +3490,53 @@ body.theme-dark #vslContainer,
                 el.style.display = 'flex';
                 var bfConn = document.getElementById('bfConnectionStatus');
                 if (bfConn) bfConn.style.display = 'flex';
+            })();
+
+            // Load real map with city location
+            (function loadRealMap() {
+                const city = localStorage.getItem('userCity') || 'Paris';
+                const state = localStorage.getItem('userState') || '';
+                const mapLabel = document.getElementById('realMapLabel');
+                const mapIframe = document.getElementById('realMapIframe');
+
+                if (mapLabel) {
+                    mapLabel.textContent = city + (state ? ', ' + state : '');
+                }
+
+                const mapCoords = document.getElementById('realMapCoords');
+
+                if (mapIframe) {
+                    const countryCode = currentCountry ? currentCountry.replace(/[^\d]/g, '').substring(0, 3) : '33';
+                    const coordsMap = {
+                        '33': { lat: 48.8566, lon: 2.3522, bbox: '2.23,48.76,2.47,48.96' },
+                        '32': { lat: 50.8503, lon: 4.3517, bbox: '4.23,50.75,4.47,50.95' },
+                        '41': { lat: 47.3769, lon: 8.5417, bbox: '8.42,47.28,8.66,47.48' },
+                        '352': { lat: 49.6116, lon: 6.1319, bbox: '6.01,49.51,6.25,49.71' },
+                        '377': { lat: 43.7384, lon: 7.4246, bbox: '7.30,43.64,7.55,43.84' },
+                        '1': { lat: 45.5017, lon: -73.5673, bbox: '-73.69,45.40,-73.44,45.60' },
+                        '225': { lat: 5.3600, lon: -4.0083, bbox: '-4.13,5.26,-3.88,5.46' },
+                        '221': { lat: 14.6937, lon: -17.4441, bbox: '-17.57,14.59,-17.32,14.79' },
+                        '212': { lat: 33.5731, lon: -7.5898, bbox: '-7.71,33.47,-7.46,33.67' },
+                        '213': { lat: 36.7538, lon: 3.0588, bbox: '2.94,36.65,3.18,36.85' },
+                        '216': { lat: 36.8065, lon: 10.1815, bbox: '10.06,36.71,10.30,36.91' },
+                        '237': { lat: 3.8480, lon: 11.5021, bbox: '11.38,3.75,11.62,3.95' },
+                        '243': { lat: -4.4419, lon: 15.2663, bbox: '15.15,-4.54,15.39,-4.34' },
+                        '44': { lat: 51.5074, lon: -0.1278, bbox: '-0.24,51.42,-0.00,51.60' },
+                        '49': { lat: 52.5200, lon: 13.4050, bbox: '13.29,52.42,13.52,52.62' },
+                        '34': { lat: 40.4168, lon: -3.7038, bbox: '-3.82,40.32,-3.58,40.52' },
+                        '39': { lat: 41.9028, lon: 12.4964, bbox: '12.38,41.80,12.61,42.00' },
+                    };
+                    
+                    const coords = coordsMap[countryCode] || coordsMap['33'];
+                    const finalUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=' + coords.bbox + '&layer=mapnik&marker=' + coords.lat + ',' + coords.lon;
+                    mapIframe.src = finalUrl;
+                    
+                    if (mapCoords) {
+                        const latVar = (coords.lat + (Math.random() - 0.5) * 0.02).toFixed(4);
+                        const lonVar = (coords.lon + (Math.random() - 0.5) * 0.02).toFixed(4);
+                        mapCoords.textContent = latVar + ', ' + lonVar;
+                    }
+                }
             })();
 
             const hexChars = '0123456789abcdef';
