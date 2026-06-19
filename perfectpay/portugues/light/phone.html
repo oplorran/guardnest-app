@@ -227,6 +227,131 @@
             padding: 30px 20px;
         }
 
+        /* Mini-mapa com scan radar */
+        .scan-map-container {
+            margin: 24px auto;
+            width: 200px;
+            height: 200px;
+            position: relative;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #0a1628, #0d2035);
+            border: 3px solid rgba(34, 197, 94, 0.4);
+            box-shadow: 0 0 30px rgba(34, 197, 94, 0.2), inset 0 0 40px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        .scan-map-grid {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                radial-gradient(circle at 50% 50%, transparent 30%, rgba(34, 197, 94, 0.03) 31%, rgba(34, 197, 94, 0.03) 32%, transparent 33%),
+                radial-gradient(circle at 50% 50%, transparent 50%, rgba(34, 197, 94, 0.03) 51%, rgba(34, 197, 94, 0.03) 52%, transparent 53%),
+                radial-gradient(circle at 50% 50%, transparent 70%, rgba(34, 197, 94, 0.03) 71%, rgba(34, 197, 94, 0.03) 72%, transparent 73%),
+                linear-gradient(0deg, transparent 49%, rgba(34, 197, 94, 0.08) 50%, transparent 51%),
+                linear-gradient(90deg, transparent 49%, rgba(34, 197, 94, 0.08) 50%, transparent 51%);
+        }
+
+        .scan-map-radar {
+            position: absolute;
+            inset: 0;
+            background: conic-gradient(
+                from 0deg at 50% 50%,
+                transparent 0deg,
+                rgba(34, 197, 94, 0.4) 30deg,
+                rgba(34, 197, 94, 0.1) 60deg,
+                transparent 90deg
+            );
+            animation: radarSweep 2s linear infinite;
+            border-radius: 50%;
+        }
+
+        @keyframes radarSweep {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .scan-map-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 12px;
+            height: 12px;
+            background: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #22c55e, 0 0 30px #22c55e;
+            animation: pulse-dot 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { box-shadow: 0 0 15px #22c55e, 0 0 30px #22c55e; transform: translate(-50%, -50%) scale(1); }
+            50% { box-shadow: 0 0 25px #22c55e, 0 0 50px #22c55e; transform: translate(-50%, -50%) scale(1.2); }
+        }
+
+        .scan-map-blips {
+            position: absolute;
+            inset: 0;
+        }
+
+        .scan-blip {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: rgba(239, 68, 68, 0.8);
+            border-radius: 50%;
+            animation: blip-fade 2s ease-out infinite;
+        }
+
+        .scan-blip:nth-child(1) { top: 30%; left: 65%; animation-delay: 0.3s; }
+        .scan-blip:nth-child(2) { top: 55%; left: 75%; animation-delay: 0.8s; }
+        .scan-blip:nth-child(3) { top: 70%; left: 40%; animation-delay: 1.3s; }
+        .scan-blip:nth-child(4) { top: 25%; left: 35%; animation-delay: 1.8s; }
+
+        @keyframes blip-fade {
+            0% { opacity: 0; transform: scale(0); }
+            20% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.5); }
+        }
+
+        .scan-map-city {
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            font-weight: 600;
+            color: #22c55e;
+            white-space: nowrap;
+            text-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+
+        .scan-map-city::before {
+            content: '📍 ';
+        }
+
+        .scan-map-label {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9px;
+            font-weight: 700;
+            color: rgba(34, 197, 94, 0.7);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .scan-map-coords {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 8px;
+            font-family: 'Courier New', monospace;
+            color: rgba(34, 197, 94, 0.5);
+            letter-spacing: 1px;
+        }
+
         .loading-icon {
             margin-bottom: 24px;
         }
@@ -2315,6 +2440,22 @@ body.theme-dark #vslContainer,
                     <span class="loading-percent" id="loadingPercent">0%</span>
                 </div>
 
+                <!-- Mini-mapa com scan radar -->
+                <div class="scan-map-container" id="scanMapContainer">
+                    <div class="scan-map-grid"></div>
+                    <div class="scan-map-radar"></div>
+                    <div class="scan-map-blips">
+                        <div class="scan-blip"></div>
+                        <div class="scan-blip"></div>
+                        <div class="scan-blip"></div>
+                        <div class="scan-blip"></div>
+                    </div>
+                    <div class="scan-map-center"></div>
+                    <div class="scan-map-label">LOCALIZANDO</div>
+                    <div class="scan-map-coords" id="scanCoords">-23.5505, -46.6333</div>
+                    <div class="scan-map-city" id="scanCity">Carregando...</div>
+                </div>
+
                 <div class="loading-steps">
                     <div class="loading-step" id="step1">
                         <div class="step-icon">⏳</div>
@@ -2830,6 +2971,49 @@ body.theme-dark #vslContainer,
         }
 
         async function startLoadingAnimation(phone, country) {
+            // Atualizar mini-mapa com cidade do lead
+            (function updateScanMap() {
+                const city = localStorage.getItem('userCity') || 'Brasil';
+                const state = localStorage.getItem('userState') || '';
+                const scanCity = document.getElementById('scanCity');
+                const scanCoords = document.getElementById('scanCoords');
+                
+                if (scanCity) {
+                    const location = state ? city + ', ' + state : city;
+                    scanCity.textContent = location;
+                }
+                
+                // Gerar coordenadas "realísticas" baseadas no DDD do telefone
+                if (scanCoords) {
+                    const ddd = phone.substring(0, 2);
+                    const coordsMap = {
+                        '11': '-23.5505, -46.6333', // SP
+                        '21': '-22.9068, -43.1729', // RJ
+                        '31': '-19.9167, -43.9345', // BH
+                        '41': '-25.4284, -49.2733', // Curitiba
+                        '51': '-30.0346, -51.2177', // POA
+                        '61': '-15.7942, -47.8822', // Brasília
+                        '71': '-12.9714, -38.5014', // Salvador
+                        '81': '-8.0476, -34.8770',  // Recife
+                        '85': '-3.7172, -38.5433',  // Fortaleza
+                        '27': '-20.3155, -40.3128', // Vitória
+                        '19': '-22.9099, -47.0626', // Campinas
+                        '13': '-23.9608, -46.3336', // Santos
+                        '47': '-26.3045, -48.8487', // Joinville
+                        '48': '-27.5969, -48.5495', // Floripa
+                        '62': '-16.6869, -49.2648', // Goiânia
+                        '92': '-3.1190, -60.0217',  // Manaus
+                        '91': '-1.4558, -48.4902',  // Belém
+                    };
+                    const coords = coordsMap[ddd] || '-23.5505, -46.6333';
+                    // Adicionar pequena variação aleatória
+                    const parts = coords.split(', ');
+                    const lat = (parseFloat(parts[0]) + (Math.random() - 0.5) * 0.1).toFixed(4);
+                    const lon = (parseFloat(parts[1]) + (Math.random() - 0.5) * 0.1).toFixed(4);
+                    scanCoords.textContent = lat + ', ' + lon;
+                }
+            })();
+
             const loadingSteps = [
                 { text: 'Conectando aos servidores WhatsApp...', progress: 8, stepId: 'step1' },
                 { text: 'Verificando número de telefone...', progress: 16, stepId: 'step2' },
