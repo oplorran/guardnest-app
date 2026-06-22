@@ -53,7 +53,7 @@ router.get('/coverage', authenticateToken, requireAdmin, async (req, res) => {
         const vids = [...new Set(txs.map(t => t.visitor_id).filter(Boolean))];
 
         const leadsRes = await pool.query(
-            `SELECT lower(email) AS email, visitor_id, fbc, gclid,
+            `SELECT lower(email) AS email, visitor_id, fbc, gclid, ad_token,
                     utm_source, utm_campaign, utm_medium, utm_content, utm_term
                FROM leads
               WHERE lower(email) = ANY($1::text[]) OR visitor_id = ANY($2::text[])`,
@@ -66,9 +66,12 @@ router.get('/coverage', authenticateToken, requireAdmin, async (req, res) => {
         const byVid = new Map();
         for (const l of leadsRes.rows) {
             const b = blob(l);
+            // Token can arrive via the dedicated ad_token column (preferred, set
+            // from the `atk` URL param) OR, legacy, embedded in any utm_* field.
+            const hasToken = (l.ad_token || '').toLowerCase() === TOKEN || b.indexOf(TOKEN) !== -1;
             const f = {
-                token: b.indexOf(TOKEN) !== -1,
-                legacy: !!(l.fbc || l.gclid) || (l.utm_source && PAID_UTM_RE.test(l.utm_source)) || b.indexOf(TOKEN) !== -1,
+                token: hasToken,
+                legacy: !!(l.fbc || l.gclid) || (l.utm_source && PAID_UTM_RE.test(l.utm_source)) || hasToken,
                 camp: l.utm_campaign || '',
             };
             if (l.email) {
