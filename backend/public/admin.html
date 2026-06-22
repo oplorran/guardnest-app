@@ -5508,11 +5508,28 @@ Estou aqui para esclarecer tudo! 😊`
         // ==================== UPSELL CLOAKING ====================
         const _UP_REASON = { token:'Token (anúncio)', fbc_tx:'fbc/gclid na venda', lead_paid:'fbc/utm pago no lead', no_sale:'Sem venda', no_token:'Sem token', no_signal:'Sem sinal pago' };
 
+        const _UP_RANGES = [
+            { v: 'today', t: 'Hoje' },
+            { v: 'yesterday', t: 'Ontem' },
+            { v: '3d', t: 'Últimos 3 dias' },
+            { v: '7d', t: 'Últimos 7 dias' },
+            { v: '30d', t: 'Últimos 30 dias' },
+            { v: 'last_month', t: 'Mês passado' },
+            { v: '90d', t: 'Últimos 90 dias' },
+        ];
+        window.__upsellRange = window.__upsellRange || '90d';
+
+        function setUpsellRange(v) {
+            window.__upsellRange = v;
+            loadUpsellStats();
+        }
+
         async function loadUpsellStats() {
             const container = document.getElementById('upsellContainer');
             if (!container) return;
             try {
-                const r = await fetch(`${API_URL}/api/admin/upsell`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const range = window.__upsellRange || '90d';
+                const r = await fetch(`${API_URL}/api/admin/upsell?range=${encodeURIComponent(range)}`, { headers: { 'Authorization': `Bearer ${token}` } });
                 if (r.status === 401 || r.status === 403) {
                     container.innerHTML = '<div class="config-box"><h3>🔒 Acesso negado</h3><p>Apenas administradores.</p></div>';
                     return;
@@ -5532,6 +5549,7 @@ Estou aqui para esclarecer tudo! 😊`
             const total = d.total || 0, customer = d.customer || 0, review = d.review || 0;
             const pctC = total ? (customer / total * 100).toFixed(1) : '0.0';
             const pctR = total ? (review / total * 100).toFixed(1) : '0.0';
+            const rawTotal = (d.rawTotal != null ? d.rawTotal : total);
             const br = d.byReason || {};
             const _brt = (ts) => {
                 if (!ts) return '-';
@@ -5554,7 +5572,10 @@ Estou aqui para esclarecer tudo! 😊`
                         <h3 style="margin:0">💰 Modo do Upsell Cloaking</h3>
                         <p style="margin:4px 0 0;color:#888">Token-only: <b style="color:${on ? '#22c55e' : '#f59e0b'}">${on ? 'LIGADO' : 'DESLIGADO (legacy)'}</b> · fonte: ${_cloakEscape(d.tokenOnlySource || 'env')} · token configurado: ${d.adTokenConfigured ? 'sim' : 'NÃO'}</p>
                     </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                        <select class="btn-secondary" onchange="setUpsellRange(this.value)">
+                            ${_UP_RANGES.map(o => `<option value="${o.v}" ${(d.range || '90d') === o.v ? 'selected' : ''}>${o.t}</option>`).join('')}
+                        </select>
                         <button class="btn-secondary" onclick="setUpsellTokenOnly(true)">Ligar token-only</button>
                         <button class="btn-secondary" onclick="setUpsellTokenOnly(false)">Desligar (legacy)</button>
                         <button class="btn-secondary" onclick="loadUpsellStats()">🔄</button>
@@ -5565,13 +5586,14 @@ Estou aqui para esclarecer tudo! 😊`
             </div>
 
             <div class="stats-grid" style="margin-bottom:16px">
-                <div class="stat-card"><div class="stat-label">Decisões (${d.persistent ? ((d.windowDays || 90) + ' dias') : 'desde restart'})</div><div class="stat-value">${_cloakFmt(total)}</div></div>
-                <div class="stat-card"><div class="stat-label">Upsell SEM preço</div><div class="stat-value" style="color:#22c55e">${_cloakFmt(customer)} <small>(${pctC}%)</small></div></div>
-                <div class="stat-card"><div class="stat-label">Upsell COM preço</div><div class="stat-value" style="color:#f59e0b">${_cloakFmt(review)} <small>(${pctR}%)</small></div></div>
+                <div class="stat-card"><div class="stat-label">Compradores únicos (${_cloakEscape(d.rangeLabel || (d.persistent ? ((d.windowDays || 90) + ' dias') : 'desde restart'))})</div><div class="stat-value">${_cloakFmt(total)}</div><div style="color:#888;font-size:12px;margin-top:4px">${_cloakFmt(rawTotal)} verificações (com retries)</div></div>
+                <div class="stat-card"><div class="stat-label">Comprador SEM preço</div><div class="stat-value" style="color:#22c55e">${_cloakFmt(customer)} <small>(${pctC}%)</small></div></div>
+                <div class="stat-card"><div class="stat-label">Comprador COM preço</div><div class="stat-value" style="color:#f59e0b">${_cloakFmt(review)} <small>(${pctR}%)</small></div></div>
             </div>
 
             <div class="config-box" style="margin-bottom:16px">
-                <h3 style="margin-top:0">Motivos das decisões</h3>
+                <p style="margin:0 0 12px;color:#888;font-size:13px">Métrica por <b>comprador único</b>: se o preço foi escondido em qualquer momento da sessão, o comprador conta como "sem preço". As verificações brutas (com os retries que disparam antes do webhook da PerfectPay confirmar a venda) ficam só como referência.</p>
+                <h3 style="margin-top:0">Motivos (por comprador)</h3>
                 <div style="display:flex;gap:18px;flex-wrap:wrap;color:#ccc">
                     <span>🟢 Token: <b>${_cloakFmt(br.token)}</b></span>
                     <span>🟢 fbc/gclid venda: <b>${_cloakFmt(br.fbc_tx)}</b></span>

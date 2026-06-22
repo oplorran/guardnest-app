@@ -14,7 +14,7 @@ const upsellStats = require('../services/upsell-stats');
 const PAID_UTM_RE = /(fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid)/i;
 
 router.get('/', authenticateToken, requireAdmin, async (req, res) => {
-    res.json(await upsellStats.getStats());
+    res.json(await upsellStats.getStats(req.query.range));
 });
 
 router.post('/toggle', authenticateToken, requireAdmin, (req, res) => {

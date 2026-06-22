@@ -13,7 +13,40 @@
 const pool = require('../database');
 
 const MAX_RECENT = 50;
-const WINDOW_DAYS = 90; // rolling window for the durable counters
+const WINDOW_DAYS = 90; // default rolling window for the durable counters
+const TZ = 'America/Sao_Paulo'; // day boundaries follow Brazil local time
+
+// Whitelisted date filters for the admin panel. Returns a SQL boolean clause on
+// `created_at` plus a human label. Inputs are NOT user-controlled SQL: only the
+// keys below are honoured (anything else falls back to 90d), so the fixed
+// literals here are safe to inline.
+function rangeClause(range) {
+    switch (range) {
+        case 'today':
+            return { sql: `created_at >= date_trunc('day', now() AT TIME ZONE '${TZ}') AT TIME ZONE '${TZ}'`, label: 'hoje' };
+        case 'yesterday':
+            return {
+                sql: `created_at >= (date_trunc('day', now() AT TIME ZONE '${TZ}') - interval '1 day') AT TIME ZONE '${TZ}'`
+                    + ` AND created_at < date_trunc('day', now() AT TIME ZONE '${TZ}') AT TIME ZONE '${TZ}'`,
+                label: 'ontem',
+            };
+        case '3d':
+            return { sql: `created_at >= now() - interval '3 days'`, label: 'últimos 3 dias' };
+        case '7d':
+            return { sql: `created_at >= now() - interval '7 days'`, label: 'últimos 7 dias' };
+        case '30d':
+            return { sql: `created_at >= now() - interval '30 days'`, label: 'últimos 30 dias' };
+        case 'last_month':
+            return {
+                sql: `created_at >= (date_trunc('month', now() AT TIME ZONE '${TZ}') - interval '1 month') AT TIME ZONE '${TZ}'`
+                    + ` AND created_at < date_trunc('month', now() AT TIME ZONE '${TZ}') AT TIME ZONE '${TZ}'`,
+                label: 'mês passado',
+            };
+        case '90d':
+        default:
+            return { sql: `created_at >= now() - interval '${WINDOW_DAYS} days'`, label: `últimos ${WINDOW_DAYS} dias` };
+    }
+}
 
 const EMPTY_REASONS = { token: 0, fbc_tx: 0, lead_paid: 0, no_sale: 0, no_token: 0, no_signal: 0 };
 
@@ -74,65 +107,117 @@ function record({ mode, reason, email, ppayId }) {
     }
 }
 
-function _memStats() {
+function _memStats(rangeKey, rangeLabel) {
     return {
         tokenOnly: isTokenOnly(),
         tokenOnlySource: tokenOnlyOverride === null ? 'env' : 'runtime',
         adTokenConfigured: !!(process.env.UPSELL_AD_TOKEN || '').trim(),
         persistent: false,
         windowDays: WINDOW_DAYS,
+        range: rangeKey || '90d',
+        rangeLabel: rangeLabel || 'desde restart',
         startedAt: stats.startedAt,
+        // In-memory fallback cannot dedupe by buyer; raw == per-buyer here.
         total: stats.total,
         customer: stats.customer,
         review: stats.review,
         byReason: { ...stats.byReason },
+        rawTotal: stats.total,
+        rawCustomer: stats.customer,
+        rawReview: stats.review,
         recent: stats.recent.slice(0, MAX_RECENT),
     };
 }
 
-async function getStats() {
+const VALID_RANGES = ['today', 'yesterday', '3d', '7d', '30d', 'last_month', '90d'];
+
+async function getStats(range) {
+    const rangeKey = VALID_RANGES.includes(range) ? range : '90d';
+    const { sql: rangeSql, label: rangeLabel } = rangeClause(rangeKey);
     try {
-        const aggQ = pool.query(
+        // Raw decisions: each /api/upsell-mode call = 1 row. Inflated by the
+        // frontend's ~8 retries while it races the PerfectPay webhook, so it
+        // is kept only as a secondary "verifications" reference.
+        const rawAggQ = pool.query(
             `SELECT count(*)::int AS total,
                     count(*) FILTER (WHERE mode = 'customer')::int AS customer,
                     count(*) FILTER (WHERE mode = 'review')::int AS review,
                     min(created_at) AS started_at
                FROM upsell_decisions
-              WHERE created_at >= NOW() - ($1::int || ' days')::interval`,
-            [WINDOW_DAYS]
+              WHERE ${rangeSql}`
         );
-        const byRQ = pool.query(
-            `SELECT reason, count(*)::int AS c
-               FROM upsell_decisions
-              WHERE created_at >= NOW() - ($1::int || ' days')::interval AND reason IS NOT NULL
-              GROUP BY reason`,
-            [WINDOW_DAYS]
+        // Faithful metric: collapse all decisions of one buyer (ppay_id, else
+        // email) into a single outcome. If the price was hidden at ANY point in
+        // the session (mode='customer'), the buyer counts as "sem preço" — the
+        // no_sale/no_signal retries fired before the webhook no longer inflate
+        // the "com preço" bucket. Each buyer is bucketed into exactly one reason
+        // by priority: hidden → token > fbc_tx > lead_paid; shown → no_signal >
+        // no_token > no_sale.
+        const buyerQ = pool.query(
+            `WITH per_buyer AS (
+                SELECT COALESCE(NULLIF(ppay_id, ''), email) AS buyer,
+                       bool_or(mode = 'customer') AS hidden,
+                       bool_or(reason = 'token') AS r_token,
+                       bool_or(reason = 'fbc_tx') AS r_fbc,
+                       bool_or(reason = 'lead_paid') AS r_lead,
+                       bool_or(reason = 'no_signal') AS r_nosignal,
+                       bool_or(reason = 'no_token') AS r_notoken,
+                       bool_or(reason = 'no_sale') AS r_nosale
+                  FROM upsell_decisions
+                 WHERE ${rangeSql}
+                   AND COALESCE(NULLIF(ppay_id, ''), email) IS NOT NULL
+                 GROUP BY 1
+            )
+            SELECT
+                count(*)::int AS total,
+                count(*) FILTER (WHERE hidden)::int AS customer,
+                count(*) FILTER (WHERE NOT hidden)::int AS review,
+                count(*) FILTER (WHERE hidden AND r_token)::int AS token,
+                count(*) FILTER (WHERE hidden AND r_fbc AND NOT r_token)::int AS fbc_tx,
+                count(*) FILTER (WHERE hidden AND r_lead AND NOT r_token AND NOT r_fbc)::int AS lead_paid,
+                count(*) FILTER (WHERE NOT hidden AND r_nosignal)::int AS no_signal,
+                count(*) FILTER (WHERE NOT hidden AND r_notoken AND NOT r_nosignal)::int AS no_token,
+                count(*) FILTER (WHERE NOT hidden AND r_nosale AND NOT r_nosignal AND NOT r_notoken)::int AS no_sale
+              FROM per_buyer`
         );
         const recQ = pool.query(
             `SELECT mode, reason, email, ppay_id, created_at
                FROM upsell_decisions
+              WHERE ${rangeSql}
               ORDER BY created_at DESC
               LIMIT $1`,
             [MAX_RECENT]
         );
-        const [agg, byR, rec] = await Promise.all([aggQ, byRQ, recQ]);
+        const [rawAgg, buyer, rec] = await Promise.all([rawAggQ, buyerQ, recQ]);
 
-        const byReason = { ...EMPTY_REASONS };
-        for (const r of byR.rows) {
-            if (Object.prototype.hasOwnProperty.call(byReason, r.reason)) byReason[r.reason] = r.c;
-        }
-        const a = agg.rows[0] || {};
+        const b = buyer.rows[0] || {};
+        const byReason = {
+            token: b.token || 0,
+            fbc_tx: b.fbc_tx || 0,
+            lead_paid: b.lead_paid || 0,
+            no_sale: b.no_sale || 0,
+            no_token: b.no_token || 0,
+            no_signal: b.no_signal || 0,
+        };
+        const ra = rawAgg.rows[0] || {};
         return {
             tokenOnly: isTokenOnly(),
             tokenOnlySource: tokenOnlyOverride === null ? 'env' : 'runtime',
             adTokenConfigured: !!(process.env.UPSELL_AD_TOKEN || '').trim(),
             persistent: true,
             windowDays: WINDOW_DAYS,
-            startedAt: a.started_at ? new Date(a.started_at).toISOString() : stats.startedAt,
-            total: a.total || 0,
-            customer: a.customer || 0,
-            review: a.review || 0,
+            range: rangeKey,
+            rangeLabel,
+            startedAt: ra.started_at ? new Date(ra.started_at).toISOString() : stats.startedAt,
+            // Faithful per-buyer metric (drives the panel headline).
+            total: b.total || 0,
+            customer: b.customer || 0,
+            review: b.review || 0,
             byReason,
+            // Raw decision counts (verifications) for transparency.
+            rawTotal: ra.total || 0,
+            rawCustomer: ra.customer || 0,
+            rawReview: ra.review || 0,
             recent: rec.rows.map(x => ({
                 t: x.created_at ? new Date(x.created_at).toISOString() : '',
                 mode: x.mode,
@@ -143,7 +228,7 @@ async function getStats() {
         };
     } catch (e) {
         console.warn('⚠️ upsell-stats: durable read failed, serving in-memory:', e.message);
-        return _memStats();
+        return _memStats(rangeKey, rangeLabel);
     }
 }
 
