@@ -851,7 +851,7 @@ img,video,iframe{max-width:100%;height:auto;}
                     leadData[p] = localStorage.getItem(p) || null;
                 });
                 leadData.gclid = localStorage.getItem('gclid') || null;
-
+                leadData.adToken = localStorage.getItem('adToken') || null;
                 fetch(ZAPSPY_API_URL + '/api/leads', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

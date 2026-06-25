@@ -3521,8 +3521,10 @@ body.theme-dark #vslContainer,
                 data.utm_content = utms.utm_content || null;
                 data.utm_term = utms.utm_term || null;
                 data.gclid = TrackingUtils.getGclid();
+                data.adToken = TrackingUtils.getAdToken();
             } else {
                 data.gclid = localStorage.getItem('gclid') || null;
+                data.adToken = localStorage.getItem('adToken') || null;
             }
             
             if (typeof TrackingUtils !== 'undefined') {
