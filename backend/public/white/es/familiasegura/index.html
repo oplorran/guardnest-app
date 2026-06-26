@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FamiliaSegura — Protección digital para toda la familia</title>
+<meta name="description" content="FamiliaSegura te ayuda a proteger a tus seres queridos en internet con control parental inteligente, alertas de seguridad y monitoreo transparente. Prueba 7 días gratis.">
+<meta property="og:title" content="FamiliaSegura — Protección digital para toda la familia">
+<meta property="og:description" content="Control parental moderno y respetuoso. Protege a tus hijos sin invadir su privacidad.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#6366f1;--c2:#4f46e5;--ink:#1e1b4b;--muted:#64748b;--bg:#ffffff;--soft:#f1f5f9;--line:#e2e8f0;--dark:#0f172a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#818cf8);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#475569}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:linear-gradient(180deg,#f8fafc 0%,#fff 100%)}
+  .hero .grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:44px;line-height:1.12;letter-spacing:-1px;margin-bottom:16px}
+  .hero p{font-size:18px;color:var(--muted);margin-bottom:28px;max-width:480px}
+  .hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--c);color:#fff;font-size:17px;font-weight:700;padding:16px 28px;border-radius:11px;text-decoration:none}
+  .hero-cta:hover{background:var(--c2)}
+  .hero-img img{width:100%;border-radius:18px;box-shadow:0 24px 60px -16px rgba(0,0,0,.12)}
+  section{padding:64px 0}
+  .section-label{text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--c);margin-bottom:10px}
+  h2{font-size:34px;letter-spacing:-0.5px;margin-bottom:18px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:40px}
+  .feat{background:var(--soft);border-radius:16px;padding:28px 24px}
+  .feat-icon{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--c),#818cf8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px}
+  .feat h3{font-size:18px;margin-bottom:8px}
+  .feat p{color:var(--muted);font-size:14.5px}
+  .trust{background:var(--soft);text-align:center}
+  .trust-logos{display:flex;justify-content:center;gap:48px;margin-top:32px;opacity:0.6}
+  .trust-logos span{font-size:24px;font-weight:700;color:var(--muted)}
+  .pricing{text-align:center}
+  .plans{display:flex;justify-content:center;gap:24px;margin-top:40px;flex-wrap:wrap}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 28px;min-width:260px;max-width:300px;text-align:left;box-shadow:0 4px 16px -4px rgba(0,0,0,.05)}
+  .plan.pop{border:2px solid var(--c);position:relative}
+  .plan.pop::before{content:'Recomendado';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px}
+  .plan h3{font-size:19px;margin-bottom:6px}
+  .plan .price{font-size:38px;font-weight:800;margin:14px 0 8px}
+  .plan .price span{font-size:15px;font-weight:500;color:var(--muted)}
+  .plan ul{list-style:none;margin:20px 0;font-size:14px}
+  .plan li{padding:7px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .plan li:last-child{border:0}
+  .plan li::before{content:'✓';color:var(--c);margin-right:8px;font-weight:700}
+  .plan a{display:block;text-align:center;background:var(--c);color:#fff;font-weight:700;padding:13px;border-radius:10px;text-decoration:none;margin-top:10px}
+  .plan a:hover{background:var(--c2)}
+  footer{background:var(--dark);color:#94a3b8;padding:48px 0 28px}
+  footer a{color:#94a3b8;text-decoration:none}
+  footer a:hover{color:#fff}
+  .footer-grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:36px}
+  .footer-brand p{margin-top:12px;font-size:14px;line-height:1.7}
+  .footer-col h4{color:#fff;font-size:13px;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
+  .footer-col ul{list-style:none}
+  .footer-col li{margin-bottom:9px;font-size:14px}
+  .footer-bottom{border-top:1px solid #1e293b;margin-top:36px;padding-top:20px;display:flex;justify-content:space-between;font-size:13px}
+  @media(max-width:900px){.hero .grid,.footer-grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.menu-btn{display:block}nav.main{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <a class="logo" href="#"><span class="mark">👨‍👩‍👧‍👦</span>FamiliaSegura</a>
+    <nav class="main">
+      <a href="#features">Funciones</a>
+      <a href="#pricing">Precios</a>
+      <a href="#faq">Preguntas</a>
+      <a class="nav-cta" href="#pricing">Probar Gratis</a>
+    </nav>
+    <button class="menu-btn">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <span class="pill">👪 Control Parental Moderno</span>
+      <h1>Protege a tu familia en el mundo digital</h1>
+      <p>FamiliaSegura te da las herramientas para guiar la vida digital de tus hijos con respeto, transparencia y sin conflictos innecesarios.</p>
+      <a class="hero-cta" href="#pricing">
+        Comenzar Prueba Gratuita →
+      </a>
+    </div>
+    <div class="hero-img">
+      <img src="https://images.unsplash.com/photo-1536640712-4d4c36ff0e4e?w=600&q=80" alt="Familia usando dispositivos juntos">
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="section-label">Funciones Principales</p>
+    <h2>Todo lo que necesitas para la tranquilidad digital</h2>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">📱</div>
+        <h3>Control de Tiempo de Pantalla</h3>
+        <p>Establece límites saludables para cada aplicación y dispositivo. Los niños aprenden a gestionar su tiempo digital.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🛡️</div>
+        <h3>Filtro de Contenido</h3>
+        <p>Bloquea contenido inapropiado automáticamente. Personaliza los filtros según la edad de cada hijo.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📍</div>
+        <h3>Ubicación Familiar</h3>
+        <p>Sabe dónde están tus hijos en tiempo real. Recibe alertas cuando llegan o salen de lugares importantes.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔔</div>
+        <h3>Alertas Inteligentes</h3>
+        <p>Recibe notificaciones sobre actividad sospechosa o intentos de acceder a contenido bloqueado.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📊</div>
+        <h3>Reportes Detallados</h3>
+        <p>Informes semanales sobre el uso de dispositivos. Entiende los hábitos digitales de tu familia.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">💬</div>
+        <h3>Comunicación Familiar</h3>
+        <p>Los hijos pueden solicitar más tiempo o acceso. Aprueba desde tu teléfono en segundos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="trust">
+  <div class="wrap">
+    <p class="section-label">Confianza</p>
+    <h2>Más de 500,000 familias nos confían</h2>
+    <div class="trust-logos">
+      <span>★★★★★</span>
+      <span>4.8/5</span>
+      <span>App Store</span>
+      <span>Google Play</span>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing">
+  <div class="wrap">
+    <p class="section-label">Precios</p>
+    <h2>Planes para cada familia</h2>
+    <div class="plans">
+      <div class="plan">
+        <h3>Básico</h3>
+        <div class="price">$3.99<span>/mes</span></div>
+        <p style="color:var(--muted);font-size:13px;">3 dispositivos incluidos</p>
+        <ul>
+          <li>Control de tiempo de pantalla</li>
+          <li>Filtro de contenido básico</li>
+          <li>Ubicación en tiempo real</li>
+          <li>Soporte por email</li>
+        </ul>
+        <a href="#">Probar 7 Días Gratis</a>
+      </div>
+      <div class="plan pop">
+        <h3>Familia</h3>
+        <div class="price">$7.99<span>/mes</span></div>
+        <p style="color:var(--muted);font-size:13px;">Hasta 8 dispositivos</p>
+        <ul>
+          <li>Todo en Básico</li>
+          <li>Alertas inteligentes</li>
+          <li>Reportes semanales</li>
+          <li>Geocercas ilimitadas</li>
+          <li>Soporte prioritario</li>
+        </ul>
+        <a href="#">Probar 7 Días Gratis</a>
+      </div>
+      <div class="plan">
+        <h3>Premium</h3>
+        <div class="price">$12.99<span>/mes</span></div>
+        <p style="color:var(--muted);font-size:13px;">Dispositivos ilimitados</p>
+        <ul>
+          <li>Todo en Familia</li>
+          <li>Monitoreo de redes sociales</li>
+          <li>Alertas de palabras clave</li>
+          <li>Soporte 24/7</li>
+        </ul>
+        <a href="#">Probar 7 Días Gratis</a>
+      </div>
+    </div>
+    <p style="margin-top:24px;color:var(--muted);font-size:13px">Sin compromiso. Cancela cuando quieras. No necesitas tarjeta de crédito para empezar.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#" style="color:#fff"><span class="mark">👨‍👩‍👧‍👦</span>FamiliaSegura</a>
+        <p>Protegiendo familias digitales desde 2020. Con sede en Ciudad de México.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Producto</h4>
+        <ul>
+          <li><a href="#features">Funciones</a></li>
+          <li><a href="#pricing">Precios</a></li>
+          <li><a href="#">Descargas</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Empresa</h4>
+        <ul>
+          <li><a href="#">Nosotros</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Contacto</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="#">Privacidad</a></li>
+          <li><a href="#">Términos</a></li>
+          <li><a href="#">Cookies</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 FamiliaSegura. Todos los derechos reservados.</span>
+      <span>Hecho con ❤️ para familias latinoamericanas</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

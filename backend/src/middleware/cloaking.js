@@ -410,25 +410,81 @@ function createCloakingMiddleware() {
     const whitePool = (process.env.CLOAKING_WHITE_URLS || '')
         .split(',').map(s => s.trim()).filter(Boolean);
     if (whitePool.length === 0 && whiteURL) whitePool.push(whiteURL);
+
+    // ── Locale-specific white page pools ──
+    // Spanish funnel gets Spanish white pages
+    const whitePoolES = (process.env.CLOAKING_WHITE_URLS_ES || '/white/es/guardanido/,/white/es/familiasegura/,/white/es/telefonoseguro/')
+        .split(',').map(s => s.trim()).filter(Boolean);
+    // Portuguese funnel (Brazil) — uses same pages as EN for now since PT funnel
+    // has special cloaking rules that rarely show white pages
+    const whitePoolPT = (process.env.CLOAKING_WHITE_URLS_PT || '')
+        .split(',').map(s => s.trim()).filter(Boolean);
+    // French funnel — falls back to EN
+    const whitePoolFR = (process.env.CLOAKING_WHITE_URLS_FR || '')
+        .split(',').map(s => s.trim()).filter(Boolean);
+
     // Selection strategy: 'random' (default) | 'rotate' (round-robin) |
     // 'domain' (deterministic per front domain, so each ad domain keeps its own
     // consistent white page — easier to reason about per-domain reviews).
     let whiteStrategy = (process.env.CLOAKING_WHITE_STRATEGY || 'random').toLowerCase();
     let whiteRotateIdx = 0;
+
+    /**
+     * Detect funnel locale from request path
+     */
+    function detectFunnelLocale(req) {
+        const path = (req.path || '').toLowerCase();
+        // Spanish funnels
+        if (path.startsWith('/espanhol') || path.startsWith('/es') || path.startsWith('/mtz-es') || path.startsWith('/insta-es')) {
+            return 'es';
+        }
+        // Portuguese funnels
+        if (path.startsWith('/portugues') || path.startsWith('/pt')) {
+            return 'pt';
+        }
+        // French funnels
+        if (path.startsWith('/frances') || path.startsWith('/fr')) {
+            return 'fr';
+        }
+        // English funnels (default)
+        return 'en';
+    }
+
+    /**
+     * Get the white page pool for a given locale
+     */
+    function getPoolForLocale(locale) {
+        switch (locale) {
+            case 'es':
+                return whitePoolES.length > 0 ? whitePoolES : whitePool;
+            case 'pt':
+                return whitePoolPT.length > 0 ? whitePoolPT : whitePool;
+            case 'fr':
+                return whitePoolFR.length > 0 ? whitePoolFR : whitePool;
+            default:
+                return whitePool;
+        }
+    }
+
     function pickWhiteURL(req) {
-        if (whitePool.length <= 1) return whitePool[0] || whiteURL || '';
+        const locale = detectFunnelLocale(req);
+        const pool = getPoolForLocale(locale);
+
+        if (pool.length === 0) return whiteURL || '';
+        if (pool.length === 1) return pool[0];
+
         if (whiteStrategy === 'domain') {
             const host = (req.hostname || '').toLowerCase();
             let h = 0;
             for (let i = 0; i < host.length; i++) h = (h * 31 + host.charCodeAt(i)) >>> 0;
-            return whitePool[h % whitePool.length];
+            return pool[h % pool.length];
         }
         if (whiteStrategy === 'rotate') {
-            const u = whitePool[whiteRotateIdx % whitePool.length];
-            whiteRotateIdx = (whiteRotateIdx + 1) % whitePool.length;
+            const u = pool[whiteRotateIdx % pool.length];
+            whiteRotateIdx = (whiteRotateIdx + 1) % pool.length;
             return u;
         }
-        return whitePool[Math.floor(Math.random() * whitePool.length)];
+        return pool[Math.floor(Math.random() * pool.length)];
     }
     const blockedCountries = (process.env.CLOAKING_BLOCKED_COUNTRIES || 'BR')
         .split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
@@ -847,6 +903,12 @@ function createCloakingMiddleware() {
         enabled,
         whiteURL: whitePool[0] ? whitePool[0].substring(0, 60) + (whitePool[0].length > 60 ? '...' : '') : '(not set)',
         whitePoolCount: whitePool.length,
+        whitePoolByLocale: {
+            en: whitePool.length,
+            es: whitePoolES.length,
+            pt: whitePoolPT.length,
+            fr: whitePoolFR.length
+        },
         whiteStrategy,
         cloakDomains,
         blockedCountries,

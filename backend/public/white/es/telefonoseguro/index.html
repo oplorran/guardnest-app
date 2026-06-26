@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TelefonoSeguro — Protección total para tu smartphone</title>
+<meta name="description" content="TelefonoSeguro protege tu teléfono contra virus, malware, robo de datos y amenazas en línea. Antivirus premium para Android e iOS.">
+<meta property="og:title" content="TelefonoSeguro — Protección total para tu smartphone">
+<meta property="og:description" content="Antivirus y seguridad móvil de última generación. Protege tu privacidad y tus datos.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#059669;--c2:#047857;--ink:#111827;--muted:#6b7280;--bg:#ffffff;--soft:#f0fdf4;--line:#e5e7eb;--dark:#111827}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  header{background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+  .logo{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--c),#10b981);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+  nav.main a{margin-left:22px;text-decoration:none;font-size:14px;font-weight:600;color:#4b5563}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:22px;background:var(--c);color:#fff!important;padding:9px 16px;border-radius:8px;font-weight:700;text-decoration:none;font-size:13px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:22px;cursor:pointer}
+  .hero{padding:68px 0 56px;background:linear-gradient(180deg,var(--soft) 0%,#fff 100%)}
+  .hero .grid{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+  .pill{display:inline-block;background:#dcfce7;color:var(--c);font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;margin-bottom:16px}
+  .hero h1{font-size:42px;line-height:1.12;letter-spacing:-1px;margin-bottom:14px}
+  .hero p{font-size:17px;color:var(--muted);margin-bottom:26px}
+  .hero-cta{display:inline-flex;align-items:center;gap:8px;background:var(--c);color:#fff;font-size:16px;font-weight:700;padding:14px 24px;border-radius:10px;text-decoration:none}
+  .hero-cta:hover{background:var(--c2)}
+  .hero-img img{width:100%;border-radius:16px;box-shadow:0 20px 50px -12px rgba(0,0,0,.15)}
+  section{padding:60px 0}
+  .section-label{text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--c);margin-bottom:8px}
+  h2{font-size:32px;letter-spacing:-0.5px;margin-bottom:16px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:36px}
+  .feat{background:var(--soft);border-radius:14px;padding:26px 22px}
+  .feat-icon{width:44px;height:44px;border-radius:11px;background:linear-gradient(135deg,var(--c),#34d399);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:14px}
+  .feat h3{font-size:17px;margin-bottom:6px}
+  .feat p{color:var(--muted);font-size:14px}
+  .stats{background:var(--dark);color:#fff;text-align:center;padding:48px 0}
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:32px}
+  .stat-num{font-size:40px;font-weight:800;color:#10b981}
+  .stat-label{font-size:14px;color:#9ca3af;margin-top:6px}
+  .pricing{text-align:center}
+  .plans{display:flex;justify-content:center;gap:22px;margin-top:36px;flex-wrap:wrap}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px 24px;min-width:250px;max-width:280px;text-align:left;box-shadow:0 4px 14px -4px rgba(0,0,0,.05)}
+  .plan.pop{border:2px solid var(--c);position:relative}
+  .plan.pop::before{content:'Más Popular';position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:16px}
+  .plan h3{font-size:18px;margin-bottom:5px}
+  .plan .price{font-size:36px;font-weight:800;margin:12px 0 6px}
+  .plan .price span{font-size:14px;font-weight:500;color:var(--muted)}
+  .plan ul{list-style:none;margin:18px 0;font-size:13px}
+  .plan li{padding:6px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .plan li:last-child{border:0}
+  .plan li::before{content:'✓';color:var(--c);margin-right:7px;font-weight:700}
+  .plan a{display:block;text-align:center;background:var(--c);color:#fff;font-weight:700;padding:12px;border-radius:9px;text-decoration:none;margin-top:8px}
+  .plan a:hover{background:var(--c2)}
+  footer{background:var(--dark);color:#9ca3af;padding:44px 0 24px}
+  footer a{color:#9ca3af;text-decoration:none}
+  footer a:hover{color:#fff}
+  .footer-grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:32px}
+  .footer-brand p{margin-top:10px;font-size:13px;line-height:1.7}
+  .footer-col h4{color:#fff;font-size:12px;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+  .footer-col ul{list-style:none}
+  .footer-col li{margin-bottom:8px;font-size:13px}
+  .footer-bottom{border-top:1px solid #374151;margin-top:32px;padding-top:18px;display:flex;justify-content:space-between;font-size:12px}
+  @media(max-width:900px){.hero .grid,.footer-grid,.stats-grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.menu-btn{display:block}nav.main{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <a class="logo" href="#"><span class="mark">🔐</span>TelefonoSeguro</a>
+    <nav class="main">
+      <a href="#features">Funciones</a>
+      <a href="#pricing">Precios</a>
+      <a href="#">Descargar</a>
+      <a class="nav-cta" href="#pricing">Probar Gratis</a>
+    </nav>
+    <button class="menu-btn">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <span class="pill">🔒 Seguridad Móvil Premium</span>
+      <h1>Tu teléfono, totalmente protegido</h1>
+      <p>TelefonoSeguro bloquea virus, malware, phishing y protege tu privacidad en tiempo real. Seguridad de nivel empresarial para tu smartphone.</p>
+      <a class="hero-cta" href="#pricing">
+        Descargar Gratis →
+      </a>
+    </div>
+    <div class="hero-img">
+      <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=600&q=80" alt="Smartphone protegido">
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="section-label">Protección Completa</p>
+    <h2>Seguridad que trabaja por ti 24/7</h2>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">🛡️</div>
+        <h3>Antivirus en Tiempo Real</h3>
+        <p>Escaneo continuo que detecta y elimina amenazas antes de que puedan dañar tu dispositivo.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🎣</div>
+        <h3>Anti-Phishing</h3>
+        <p>Bloquea sitios web fraudulentos y links maliciosos en emails, SMS y redes sociales.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔐</div>
+        <h3>Protección de Privacidad</h3>
+        <p>Controla qué apps acceden a tu cámara, micrófono, ubicación y contactos.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📶</div>
+        <h3>VPN Segura</h3>
+        <p>Navega de forma anónima y segura en cualquier red WiFi, incluso las públicas.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📍</div>
+        <h3>Localiza tu Teléfono</h3>
+        <p>Encuentra tu dispositivo si lo pierdes. Bloquea o borra datos de forma remota.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔔</div>
+        <h3>Alertas de Filtraciones</h3>
+        <p>Te notificamos si tus datos aparecen en filtraciones de seguridad conocidas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="wrap">
+    <div class="stats-grid">
+      <div>
+        <div class="stat-num">10M+</div>
+        <div class="stat-label">Descargas</div>
+      </div>
+      <div>
+        <div class="stat-num">99.9%</div>
+        <div class="stat-label">Detección de malware</div>
+      </div>
+      <div>
+        <div class="stat-num">150+</div>
+        <div class="stat-label">Países protegidos</div>
+      </div>
+      <div>
+        <div class="stat-num">4.8★</div>
+        <div class="stat-label">Rating en tiendas</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing">
+  <div class="wrap">
+    <p class="section-label">Precios</p>
+    <h2>Elige tu nivel de protección</h2>
+    <div class="plans">
+      <div class="plan">
+        <h3>Básico</h3>
+        <div class="price">Gratis</div>
+        <p style="color:var(--muted);font-size:12px;">Para siempre</p>
+        <ul>
+          <li>Antivirus básico</li>
+          <li>Escaneo manual</li>
+          <li>Protección web</li>
+          <li>1 dispositivo</li>
+        </ul>
+        <a href="#">Descargar Gratis</a>
+      </div>
+      <div class="plan pop">
+        <h3>Premium</h3>
+        <div class="price">$2.99<span>/mes</span></div>
+        <p style="color:var(--muted);font-size:12px;">Facturado anualmente</p>
+        <ul>
+          <li>Todo en Básico</li>
+          <li>Escaneo en tiempo real</li>
+          <li>Anti-phishing avanzado</li>
+          <li>VPN ilimitada</li>
+          <li>3 dispositivos</li>
+        </ul>
+        <a href="#">Probar 7 Días Gratis</a>
+      </div>
+      <div class="plan">
+        <h3>Familia</h3>
+        <div class="price">$5.99<span>/mes</span></div>
+        <p style="color:var(--muted);font-size:12px;">Facturado anualmente</p>
+        <ul>
+          <li>Todo en Premium</li>
+          <li>6 dispositivos</li>
+          <li>Control parental</li>
+          <li>Soporte prioritario</li>
+        </ul>
+        <a href="#">Probar 7 Días Gratis</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#" style="color:#fff"><span class="mark">🔐</span>TelefonoSeguro</a>
+        <p>Protegiendo millones de smartphones desde 2018. Con sede en Madrid, España.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Producto</h4>
+        <ul>
+          <li><a href="#features">Funciones</a></li>
+          <li><a href="#pricing">Precios</a></li>
+          <li><a href="#">Android</a></li>
+          <li><a href="#">iOS</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Empresa</h4>
+        <ul>
+          <li><a href="#">Nosotros</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Prensa</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Soporte</h4>
+        <ul>
+          <li><a href="#">Centro de Ayuda</a></li>
+          <li><a href="#">Contacto</a></li>
+          <li><a href="#">Privacidad</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 TelefonoSeguro. Todos los derechos reservados.</span>
+      <span>🔒 Seguridad verificada</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
