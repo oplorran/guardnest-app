@@ -8,6 +8,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../database');
 const { getDetailedGeoFromIP } = require('../services/geolocation');
+const { authenticateToken } = require('../middleware');
 
 // RapidAPI Config - usa mesma key do ZapSpy ou key separada
 const PRO_SOCIAL_HOST = 'pro-social.p.rapidapi.com';
@@ -677,9 +678,9 @@ router.post('/lead', async (req, res) => {
 
 /**
  * GET /api/insta/config
- * Get frontend config (pixel ID, etc) - NO sensitive data
+ * Get frontend config (pixel ID, etc) - PROTECTED: Admin only
  */
-router.get('/config', (req, res) => {
+router.get('/config', authenticateToken, (req, res) => {
     res.json({
         pixel_id_es: process.env.INSTA_PIXEL_ID_ES || 'YOUR_PIXEL_ID_ES',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || 'YOUR_PIXEL_ID_EN',
@@ -763,9 +764,9 @@ router.post('/capi', async (req, res) => {
 
 /**
  * GET /api/insta/stats
- * Get Insta Stalker stats for admin panel
+ * Get Insta Stalker stats for admin panel - PROTECTED: Admin only
  */
-router.get('/stats', async (req, res) => {
+router.get('/stats', authenticateToken, async (req, res) => {
     try {
         const { days = 30 } = req.query;
 
