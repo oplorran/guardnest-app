@@ -491,6 +491,37 @@ function getLanguageVariants(lang) {
     return [lang];
 }
 
+// Terminal statuses: a lead with any of these is permanently out of the audience.
+// 'sent'    = delivered successfully
+// 'invalid' = malformed email (typo), can never be delivered
+// 'skipped' = permanent send failure (unsubscribed / hard bounce)
+// 'error'   = legacy terminal failures (mostly unsubscribed contacts)
+// Transient AC 5xx are NOT logged, so those leads naturally stay in the audience.
+const TERMINAL_STATUSES = "('sent','invalid','skipped','error')";
+
+// Lightweight email format validation to drop typo/garbage addresses before
+// burning AC API calls on them (they would 5xx forever and keep the audience
+// from draining). Rejects spaces, commas, quotes, double dots, missing TLD, etc.
+function isValidEmailFormat(email) {
+    if (!email || typeof email !== 'string') return false;
+    const e = email.trim();
+    if (e.length < 6 || e.length > 254) return false;
+    if (/[\s,"':;()\[\]\\]/.test(e)) return false;   // invalid chars
+    if (e.includes('..')) return false;              // consecutive dots
+    const m = e.match(/^([^@]+)@([^@]+)$/);          // exactly one @
+    if (!m) return false;
+    const domain = m[2];
+    if (domain.startsWith('.') || domain.endsWith('.')) return false;
+    if (!/\.[a-z]{2,}$/i.test(domain)) return false; // domain must end with a real TLD
+    return true;
+}
+
+// Detects permanent (non-retryable) send failures from AC error messages.
+function isPermanentSendFailure(message) {
+    const msg = (message || '').toLowerCase();
+    return /not to receive|unsubscrib|does not exist|no longer|invalid email|bad email|hard bounce|bounce/.test(msg);
+}
+
 // Filtra: nao-compradores que ainda nao receberam blast_recovery_v3 com aquele email_num.
 // Ignora se a pessoa recebeu v1 ou v2 (justamente o ponto da Wave 3).
 async function getBlastAudience(language, emailNum, limit = null) {
@@ -529,7 +560,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
               AND d.category = '${BLAST_CATEGORY}'
               AND d.language = '${language}'
               AND d.email_num = ${emailNumIdx}
-              AND d.status = 'sent'
+              AND d.status IN ${TERMINAL_STATUSES}
         )
         ${limitClause}
     `;
@@ -566,7 +597,7 @@ router.get('/api/admin/dispatch/blast3/audience-count', authenticateToken, async
                   AND d.category = '${BLAST_CATEGORY}'
                   AND d.language = '${language}'
                   AND d.email_num = ${emailNumIdx}
-                  AND d.status = 'sent'
+                  AND d.status IN ${TERMINAL_STATUSES}
             )
         `, params);
         res.json({ success: true, language, emailNum, audience: r.rows[0]?.count ?? 0 });
@@ -704,6 +735,20 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                 if (dryRun) {
                     await new Promise(r => setTimeout(r, 50));
                 } else {
+                    // Drop malformed/typo emails permanently so they stop
+                    // re-entering the audience on every run.
+                    if (!isValidEmailFormat(lead.email)) {
+                        status.failed++;
+                        status.invalid = (status.invalid || 0) + 1;
+                        if (status.errors.length < 50) status.errors.push(`${lead.email}: invalid format (removed)`);
+                        await pool.queryRetry(`
+                            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+                            VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'invalid', $3, NOW())
+                            ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='invalid', batch_id=$3
+                        `, [lead.email, language, batchId, emailNum]).catch(() => {});
+                        continue;
+                    }
+
                     const contactId = await resolveContactId(lead);
                     // Transient AC outage: skip WITHOUT logging an error row so the
                     // lead stays in the audience for the next run (audience only
@@ -761,11 +806,19 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
             } catch (err) {
                 status.failed++;
                 if (status.errors.length < 50) status.errors.push(`${lead.email}: ${err.message}`);
-                await pool.queryRetry(`
-                    INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
-                    VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'error', $3, NOW())
-                    ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='error', batch_id=$3
-                `, [lead.email, language, batchId, emailNum]).catch(() => {});
+                if (isPermanentSendFailure(err.message)) {
+                    // Unsubscribed / hard bounce: mark terminal so it leaves the audience.
+                    status.skipped = (status.skipped || 0) + 1;
+                    await pool.queryRetry(`
+                        INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+                        VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'skipped', $3, NOW())
+                        ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='skipped', batch_id=$3
+                    `, [lead.email, language, batchId, emailNum]).catch(() => {});
+                } else {
+                    // Transient failure: do NOT log, so the lead stays in the
+                    // audience and is retried on the next run.
+                    status.softFailed = (status.softFailed || 0) + 1;
+                }
             } finally {
                 status.processed++;
                 status.lastUpdate = new Date().toISOString();
