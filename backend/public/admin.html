@@ -4136,6 +4136,8 @@
                                 <option value="40">40s</option>
                             </select>
                             <button class="btn-secondary" id="criativoFavFilterBtn" onclick="toggleFavFilter()" title="Só favoritos">⭐</button>
+                            <button class="btn-secondary" onclick="expandAllCriativos()" title="Expandir todos">⬇️ Expandir</button>
+                            <button class="btn-secondary" onclick="collapseAllCriativos()" title="Recolher todos">⬆️ Recolher</button>
                             <button class="btn-secondary" onclick="loadCriativosHistory()">🔄 Atualizar</button>
                             <button class="btn-secondary" onclick="exportCriativosCsv()">📥 CSV</button>
                         </div>
@@ -5891,7 +5893,11 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`;
         }
 
-        function _criativoCard(c, titleLabel) {
+        function _criativoCard(c, titleLabel, opts = {}) {
+            const isOpen = opts.expanded || false;
+            const cardId = c.id || 'x';
+            const durationBadge = c.duration ? `<span class="criativo-duration-badge">${c.duration}s</span>` : '';
+            const localeBadge = c.locale ? `<span class="criativo-locale-badge">${c.locale.toUpperCase()}</span>` : '';
             const codeBanner = c.code ? `
                     <div class="criativo-code-banner">
                         <div>
@@ -5902,38 +5908,79 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                     <div class="criativo-code-hint">💡 Use esta tag como nome do arquivo no Higgsfield e no nome do anúncio no Meta para linkar o vídeo com esta copy depois.</div>` : '';
             return `
-                <div class="criativo-card" id="criativoCard-${c.id || 'x'}">
-                    <div class="criativo-card-head">
-                        <h3 class="criativo-card-title">🎬 ${_criativoEscape(titleLabel)}</h3>
-                        ${c.id ? `<button class="criativo-fav-btn ${c.favorite ? 'is-fav' : ''}" onclick="toggleFavorite(${c.id}, ${c.favorite ? 0 : 1})" title="Favoritar">${c.favorite ? '⭐' : '☆'}</button>` : ''}
-                        ${c.id ? _criativoStatusBadge(c.status) : ''}
-                        ${c.batchLabel ? `<span class="criativo-batch-tag">📁 ${_criativoEscape(c.batchLabel)}</span>` : ''}
-                        ${c.createdAt ? `<span class="criativo-date">${new Date(c.createdAt).toLocaleString('pt-BR')}</span>` : ''}
+                <div class="criativo-card criativo-accordion ${isOpen ? 'is-open' : ''}" id="criativoCard-${cardId}">
+                    <div class="criativo-accordion-head" onclick="toggleCriativoAccordion('${cardId}')">
+                        <div class="criativo-accordion-summary">
+                            <span class="criativo-accordion-toggle">${isOpen ? '▼' : '▶'}</span>
+                            ${c.code ? `<span class="criativo-code-mini">${_criativoEscape(c.code)}</span>` : ''}
+                            <span class="criativo-title-mini">${_criativoEscape(titleLabel)}</span>
+                            ${durationBadge}
+                            ${localeBadge}
+                        </div>
+                        <div class="criativo-accordion-meta">
+                            ${c.id ? `<button class="criativo-fav-btn ${c.favorite ? 'is-fav' : ''}" onclick="event.stopPropagation(); toggleFavorite(${c.id}, ${c.favorite ? 0 : 1})" title="Favoritar">${c.favorite ? '⭐' : '☆'}</button>` : ''}
+                            ${c.id ? _criativoStatusBadge(c.status) : ''}
+                            ${c.batchLabel ? `<span class="criativo-batch-tag">📁 ${_criativoEscape(c.batchLabel)}</span>` : ''}
+                            ${c.createdAt ? `<span class="criativo-date">${new Date(c.createdAt).toLocaleString('pt-BR')}</span>` : ''}
+                        </div>
                     </div>
-                    ${codeBanner}
-                    ${_criativoField('Hook (falado)', c.hook, { id: c.id, field: 'hook' })}
-                    ${(c.hookVariants && c.hookVariants.length) ? `<div class="criativo-hook-variants">
-                        <div class="criativo-field-label" style="margin-bottom:6px;">🎯 Variações de hook (A/B)</div>
-                        ${c.hookVariants.map(h => `<div class="criativo-hook-variant"><span>${_criativoEscape(h)}</span><button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(h)}">📋</button></div>`).join('')}
-                    </div>` : ''}
-                    ${_criativoField('Headline (texto na tela)', c.headline, { id: c.id, field: 'headline' })}
-                    ${(c.segments && c.segments.length)
-                        ? `${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
-                           <div class="criativo-code-hint" style="margin:6px 0 10px;">📽️ Vídeo de ${c.duration || '30'}s = ${c.segments.length} clipes de ~15s. <b>Gere só UMA imagem</b> (prompt abaixo) e <b>anime essa mesma imagem ${c.segments.length}x</b> no Higgsfield (image-to-video), uma por segmento — assim a pessoa/roupa/cenário ficam idênticos. Depois junte os clipes no CapCut, na ordem. <b>Não gere uma imagem por segmento</b> (elas saem diferentes).</div>
-                           ${c.imagePrompt ? `<div class="criativo-prompt-box">
-                               ${_criativoField('🖼️ Prompt da imagem base (gere 1x e reutilize em todos os segmentos)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
-                           </div>` : ''}
-                           ${_criativoSegments(c.segments)}`
-                        : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
-                           ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
-                           ${c.imagePrompt ? `<div class="criativo-prompt-box">
-                               ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
-                           </div>` : ''}
-                           <div class="criativo-prompt-box">
-                               ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt, { id: c.id, field: 'videoPrompt' })}
-                           </div>`}
-                    ${_criativoStatusControls(c)}
+                    <div class="criativo-accordion-body" style="${isOpen ? '' : 'display:none;'}">
+                        ${codeBanner}
+                        ${_criativoField('Hook (falado)', c.hook, { id: c.id, field: 'hook' })}
+                        ${(c.hookVariants && c.hookVariants.length) ? `<div class="criativo-hook-variants">
+                            <div class="criativo-field-label" style="margin-bottom:6px;">🎯 Variações de hook (A/B)</div>
+                            ${c.hookVariants.map(h => `<div class="criativo-hook-variant"><span>${_criativoEscape(h)}</span><button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(h)}">📋</button></div>`).join('')}
+                        </div>` : ''}
+                        ${_criativoField('Headline (texto na tela)', c.headline, { id: c.id, field: 'headline' })}
+                        ${(c.segments && c.segments.length)
+                            ? `${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
+                               <div class="criativo-code-hint" style="margin:6px 0 10px;">📽️ Vídeo de ${c.duration || '30'}s = ${c.segments.length} clipes de ~15s. <b>Gere só UMA imagem</b> (prompt abaixo) e <b>anime essa mesma imagem ${c.segments.length}x</b> no Higgsfield (image-to-video), uma por segmento — assim a pessoa/roupa/cenário ficam idênticos. Depois junte os clipes no CapCut, na ordem. <b>Não gere uma imagem por segmento</b> (elas saem diferentes).</div>
+                               ${c.imagePrompt ? `<div class="criativo-prompt-box">
+                                   ${_criativoField('🖼️ Prompt da imagem base (gere 1x e reutilize em todos os segmentos)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
+                               </div>` : ''}
+                               ${_criativoSegments(c.segments)}`
+                            : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
+                               ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
+                               ${c.imagePrompt ? `<div class="criativo-prompt-box">
+                                   ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
+                               </div>` : ''}
+                               <div class="criativo-prompt-box">
+                                   ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt, { id: c.id, field: 'videoPrompt' })}
+                               </div>`}
+                        ${_criativoStatusControls(c)}
+                    </div>
                 </div>`;
+        }
+
+        function toggleCriativoAccordion(cardId) {
+            const card = document.getElementById('criativoCard-' + cardId);
+            if (!card) return;
+            const body = card.querySelector('.criativo-accordion-body');
+            const toggle = card.querySelector('.criativo-accordion-toggle');
+            const isOpen = card.classList.contains('is-open');
+            if (isOpen) {
+                card.classList.remove('is-open');
+                body.style.display = 'none';
+                if (toggle) toggle.textContent = '▶';
+            } else {
+                card.classList.add('is-open');
+                body.style.display = '';
+                if (toggle) toggle.textContent = '▼';
+            }
+        }
+
+        function expandAllCriativos() {
+            document.querySelectorAll('.criativo-accordion:not(.is-open)').forEach(card => {
+                const id = card.id.replace('criativoCard-', '');
+                toggleCriativoAccordion(id);
+            });
+        }
+
+        function collapseAllCriativos() {
+            document.querySelectorAll('.criativo-accordion.is-open').forEach(card => {
+                const id = card.id.replace('criativoCard-', '');
+                toggleCriativoAccordion(id);
+            });
         }
 
         function onCriativoLocaleChange(v) {
@@ -6055,7 +6102,7 @@ Estou aqui para esclarecer tudo! 😊`
                 const costStr = (typeof data.cost === 'number') ? ` 💵 ~US$ ${data.cost.toFixed(3)} nesta geração.` : '';
                 status.textContent = `${creatives.length} criativo(s) gerado(s)${data.persisted === false ? ' (não salvos no histórico)' : ''}. ${_criativoUsage(data.usage)}${costStr}`;
                 output.innerHTML = creatives.map((c, i) =>
-                    _criativoCard(c, `Criativo ${i + 1}${c.angle ? ` — "${c.angle}"` : ''}`)
+                    _criativoCard(c, `Criativo ${i + 1}${c.angle ? ` — "${c.angle}"` : ''}`, { expanded: true })
                 ).join('');
                 loadCriativosHistory();
             } catch (e) {
