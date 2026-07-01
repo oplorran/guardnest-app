@@ -384,11 +384,7 @@ async function callClaude(systemPrompt, userPrompt, maxTokens) {
                 model: MODEL,
                 max_tokens: max,
                 system: systemPrompt,
-                // Prefill the assistant turn with "{" so the model returns pure JSON (no preamble).
-                messages: [
-                    { role: 'user', content: userPrompt },
-                    { role: 'assistant', content: '{' },
-                ],
+                messages: [{ role: 'user', content: userPrompt }],
             }),
             signal: ctrl.signal,
         });
@@ -405,14 +401,12 @@ async function callClaude(systemPrompt, userPrompt, maxTokens) {
         }
 
         const data = await r.json();
-        let text = (data.content || [])
+        const text = (data.content || [])
             .filter((c) => c && c.type === 'text')
             .map((c) => c.text || '')
             .join('\n')
             .trim();
         if (!text) return { ok: false, status: 502, error: 'empty_response' };
-        // Re-attach the prefilled "{" that the API doesn't echo back.
-        if (!text.startsWith('{') && !text.startsWith('```')) text = '{' + text;
 
         const truncated = data.stop_reason === 'max_tokens';
         let parsed;
