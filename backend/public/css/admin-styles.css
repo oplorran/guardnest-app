@@ -2065,6 +2065,24 @@
         .criativo-notes-row { display: flex; gap: 8px; align-items: flex-start; }
         .criativo-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
         .criativo-count-pill { font-size: 12px; padding: 5px 12px; border-radius: 20px; font-weight: 600; }
+
+        /* Unique code / tag banner */
+        .criativo-code-banner {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            background: var(--accent-glow);
+            border: 1px dashed var(--border-accent);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            margin-bottom: 6px;
+        }
+        .criativo-code-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 2px; }
+        .criativo-code { font-family: 'Courier New', monospace; font-size: 16px; font-weight: 700; color: var(--accent-light); letter-spacing: 0.5px; }
+        .criativo-code-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 12px; }
+        .criativo-fav-btn { background: transparent; border: none; cursor: pointer; font-size: 18px; line-height: 1; padding: 2px; color: var(--text-muted); transition: transform 0.15s; }
+        .criativo-fav-btn:hover { transform: scale(1.2); }
+        .criativo-fav-btn.is-fav { color: #f5c518; }
+        .criativo-batch-tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--border); }
+        .btn-secondary.fav-active { border-color: #f5c518; color: #f5c518; }
         
         /* Header - Flexible and responsive */
         .header {

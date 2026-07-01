@@ -4,14 +4,18 @@
  *
  * Staff-only "creative factory" for paid-social (Meta Ads) UGC video ads.
  *
- * POST /api/admin/criativos/generate
- *   -> asks Claude for a batch of ready-to-run creatives. Each bundles:
- *        hook, headline (on-screen), spokenLine (VO/lip-sync script),
- *        cta (on-screen) and a paste-ready Higgsfield/Kling video prompt.
+ * Endpoints (all JWT + admin):
+ *   POST   /generate          -> generate a batch of creatives (persisted)
+ *   POST   /variations/:id    -> generate variations of a winning creative
+ *   POST   /translate/:id     -> translate a creative into the other locales
+ *   GET    /history           -> list saved creatives (filters + counts)
+ *   GET    /export.csv        -> CSV export of the history
+ *   PATCH  /:id               -> update status / notes / favorite
+ *   DELETE /:id               -> remove a creative
  *
- * The whole creative framework lives in the system prompt below: first-person
- * UGC selfie aesthetic, lip-sync-friendly line length, immediate speaking (no
- * intro sigh), hook -> turn -> CTA structure and Meta-moderation-safe wording.
+ * Each saved creative gets a unique CODE (e.g. ZS-EN-15-0042) meant to be used
+ * as the Higgsfield/video filename + Meta ad name, so the finished video can be
+ * linked back to its copy (and, via the ad name/utm, to sales).
  *
  * Uses the global fetch (Node >=18). No SDK.
  */
@@ -22,11 +26,13 @@ const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
 
-// Allowed performance statuses for a saved creative.
 const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
+const LOCALES = ['en', 'es', 'pt'];
+const DURATIONS = ['15', '30', '40'];
 
-// Lazily create the history table (Railway runs `npm start`, not migrations).
+// Lazily create/upgrade the history table (Railway runs `npm start`, not migrations).
 let _tableReady = null;
 function ensureTable() {
     if (_tableReady) return _tableReady;
@@ -50,18 +56,20 @@ function ensureTable() {
                 updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
             );
         `);
+        // Idempotent upgrades for existing tables.
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS code VARCHAR(40);`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS favorite BOOLEAN DEFAULT false;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS batch_label VARCHAR(120);`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS base_id INTEGER;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
     })().catch((e) => {
-        _tableReady = null; // allow retry on next call
+        _tableReady = null;
         throw e;
     });
     return _tableReady;
 }
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
-
-const LOCALES = ['en', 'es', 'pt'];
-const DURATIONS = ['15', '30', '40'];
 
 // Words that reliably trip Meta ad review in this niche -> steer the model away.
 const BANNED_WORDS = [
@@ -73,10 +81,6 @@ const BANNED_WORDS = [
     'surveillance',
 ];
 
-// Spoken-word budget. Sized to FILL the clip with almost-continuous speech so
-// the model has no room for a long opening breath or idle silence. If the line
-// is too short, Kling pads the clip with 3-4s of breathing + dead time and less
-// than half the clip is actual talking — exactly what we want to avoid.
 const WORD_BUDGET = {
     15: '30-36 words — enough to talk almost NON-STOP for the full ~15s (~13 seconds of continuous speech). She must be talking for MOST of the clip, not sitting in silence.',
     30: 'two 15s segments, 30-36 words each (talk almost non-stop through each segment)',
@@ -85,6 +89,10 @@ const WORD_BUDGET = {
 
 function localeName(locale) {
     return locale === 'en' ? 'English' : locale === 'es' ? 'Spanish' : 'Brazilian Portuguese';
+}
+
+function makeCode(locale, duration, id) {
+    return `ZS-${String(locale).toUpperCase()}-${duration}-${String(id).padStart(4, '0')}`;
 }
 
 function buildSystemPrompt(params) {
@@ -185,27 +193,13 @@ function sanitizeCreative(x) {
     };
 }
 
-router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
+/**
+ * Calls Claude with the given system + user prompt and returns parsed creatives.
+ * Returns { ok, creatives, usage } or { ok:false, status, error, detail }.
+ */
+async function callClaude(systemPrompt, userPrompt) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-        return res.status(503).json({ error: 'ANTHROPIC_API_KEY not configured' });
-    }
-
-    const body = req.body || {};
-    const locale = String(body.locale || 'en');
-    const duration = String(body.duration || '15');
-    const count = Math.max(1, Math.min(15, parseInt(body.count, 10) || 3));
-    const offer = typeof body.offer === 'string' ? body.offer : '';
-    const angle = typeof body.angle === 'string' ? body.angle : '';
-
-    if (!LOCALES.includes(locale)) {
-        return res.status(400).json({ error: 'invalid_locale' });
-    }
-    if (!DURATIONS.includes(duration)) {
-        return res.status(400).json({ error: 'invalid_duration' });
-    }
-
-    const params = { offer, locale, duration, angle, count };
+    if (!apiKey) return { ok: false, status: 503, error: 'ANTHROPIC_API_KEY not configured' };
 
     const ctrl = new AbortController();
     const tm = setTimeout(() => ctrl.abort(), 90000);
@@ -220,8 +214,8 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
             body: JSON.stringify({
                 model: MODEL,
                 max_tokens: 4000,
-                system: buildSystemPrompt(params),
-                messages: [{ role: 'user', content: buildUserPrompt(params) }],
+                system: systemPrompt,
+                messages: [{ role: 'user', content: userPrompt }],
                 temperature: 0.9,
             }),
             signal: ctrl.signal,
@@ -233,15 +227,9 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
             let detail = errText.slice(0, 300);
             try {
                 const parsedErr = JSON.parse(errText);
-                if (parsedErr && parsedErr.error && parsedErr.error.message) {
-                    detail = parsedErr.error.message;
-                }
-            } catch (_) {
-                /* keep raw text */
-            }
-            return res
-                .status(502)
-                .json({ error: `anthropic_${r.status}`, detail });
+                if (parsedErr && parsedErr.error && parsedErr.error.message) detail = parsedErr.error.message;
+            } catch (_) { /* keep raw */ }
+            return { ok: false, status: 502, error: `anthropic_${r.status}`, detail };
         }
 
         const data = await r.json();
@@ -250,113 +238,247 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
             .map((c) => c.text || '')
             .join('\n')
             .trim();
-
-        if (!text) return res.status(502).json({ error: 'empty_response' });
+        if (!text) return { ok: false, status: 502, error: 'empty_response' };
 
         let parsed;
         try {
             parsed = extractJson(text);
         } catch (e) {
-            return res.status(502).json({ error: 'parse_error' });
+            return { ok: false, status: 502, error: 'parse_error' };
         }
-
         const list = Array.isArray(parsed.creatives) ? parsed.creatives : [];
         const creatives = list
             .filter((x) => x && typeof x === 'object')
             .map(sanitizeCreative)
             .filter((c) => c.spokenLine && c.videoPrompt);
-
-        if (creatives.length === 0) {
-            return res.status(502).json({ error: 'empty_creatives' });
-        }
+        if (creatives.length === 0) return { ok: false, status: 502, error: 'empty_creatives' };
 
         const usage = data.usage
-            ? {
-                  inputTokens: data.usage.input_tokens || 0,
-                  outputTokens: data.usage.output_tokens || 0,
-              }
+            ? { inputTokens: data.usage.input_tokens || 0, outputTokens: data.usage.output_tokens || 0 }
             : null;
-
-        // Persist to history so the user can later mark winners/sales.
-        const saved = [];
-        try {
-            await ensureTable();
-            const createdBy = (req.user && (req.user.email || req.user.username)) || null;
-            for (const c of creatives) {
-                const ins = await pool.query(
-                    `INSERT INTO ad_creatives
-                        (angle, hook, headline, spoken_line, cta, video_prompt, locale, duration, offer, status, created_by)
-                     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'new',$10)
-                     RETURNING id, status, created_at`,
-                    [c.angle, c.hook, c.headline, c.spokenLine, c.cta, c.videoPrompt, locale, duration, offer, createdBy]
-                );
-                saved.push({
-                    ...c,
-                    id: ins.rows[0].id,
-                    status: ins.rows[0].status,
-                    notes: '',
-                    createdAt: ins.rows[0].created_at,
-                });
-            }
-        } catch (dbErr) {
-            console.error('⚠️ Failed to persist creatives:', dbErr.message);
-            // Still return the generated creatives even if persistence failed.
-            return res.json({ success: true, creatives, usage, persisted: false });
-        }
-
-        return res.json({ success: true, creatives: saved, usage, persisted: true });
+        return { ok: true, creatives, usage };
     } catch (err) {
         clearTimeout(tm);
         const msg = err && err.name === 'AbortError' ? 'timeout' : (err && err.message) || 'network_error';
-        return res.status(500).json({ error: msg });
+        return { ok: false, status: 500, error: msg };
+    }
+}
+
+/** Persists creatives, assigns each a unique code, returns the saved rows. */
+async function persistCreatives(creatives, meta) {
+    await ensureTable();
+    const saved = [];
+    for (const c of creatives) {
+        const ins = await pool.query(
+            `INSERT INTO ad_creatives
+                (angle, hook, headline, spoken_line, cta, video_prompt, locale, duration, offer, status, created_by, batch_label, base_id)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'new',$10,$11,$12)
+             RETURNING id, status, created_at`,
+            [c.angle, c.hook, c.headline, c.spokenLine, c.cta, c.videoPrompt,
+             meta.locale, meta.duration, meta.offer, meta.createdBy, meta.batchLabel || null, meta.baseId || null]
+        );
+        const id = ins.rows[0].id;
+        const code = makeCode(meta.locale, meta.duration, id);
+        await pool.query(`UPDATE ad_creatives SET code = $1 WHERE id = $2`, [code, id]);
+        saved.push({
+            ...c,
+            id,
+            code,
+            status: ins.rows[0].status,
+            favorite: false,
+            notes: '',
+            locale: meta.locale,
+            duration: meta.duration,
+            batchLabel: meta.batchLabel || '',
+            baseId: meta.baseId || null,
+            createdAt: ins.rows[0].created_at,
+        });
+    }
+    return saved;
+}
+
+function rowToItem(r) {
+    return {
+        id: r.id,
+        code: r.code || null,
+        angle: r.angle,
+        hook: r.hook,
+        headline: r.headline,
+        spokenLine: r.spoken_line,
+        cta: r.cta,
+        videoPrompt: r.video_prompt,
+        locale: r.locale,
+        duration: r.duration,
+        offer: r.offer,
+        status: r.status,
+        notes: r.notes || '',
+        favorite: !!r.favorite,
+        batchLabel: r.batch_label || '',
+        baseId: r.base_id || null,
+        createdBy: r.created_by,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+    };
+}
+
+const SELECT_COLS = `id, code, angle, hook, headline, spoken_line, cta, video_prompt,
+    locale, duration, offer, status, notes, favorite, batch_label, base_id,
+    created_by, created_at, updated_at`;
+
+// ─────────────────────────────────────── Generate
+router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
+    const body = req.body || {};
+    const locale = String(body.locale || 'en');
+    const duration = String(body.duration || '15');
+    const count = Math.max(1, Math.min(15, parseInt(body.count, 10) || 3));
+    const offer = typeof body.offer === 'string' ? body.offer : '';
+    const angle = typeof body.angle === 'string' ? body.angle : '';
+    const batchLabel = typeof body.batchLabel === 'string' ? body.batchLabel.slice(0, 120) : '';
+
+    if (!LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
+    if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
+
+    const result = await callClaude(
+        buildSystemPrompt({ locale, duration }),
+        buildUserPrompt({ offer, locale, duration, angle, count })
+    );
+    if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+    const createdBy = (req.user && (req.user.email || req.user.username)) || null;
+    try {
+        const saved = await persistCreatives(result.creatives, { locale, duration, offer, batchLabel, createdBy });
+        return res.json({ success: true, creatives: saved, usage: result.usage, persisted: true });
+    } catch (dbErr) {
+        console.error('⚠️ Failed to persist creatives:', dbErr.message);
+        return res.json({ success: true, creatives: result.creatives, usage: result.usage, persisted: false });
     }
 });
 
-// List saved creatives (history). Optional ?status= and ?limit= filters.
+// ─────────────────────────────────────── Variations of a winner
+router.post('/variations/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const count = Math.max(1, Math.min(10, parseInt((req.body || {}).count, 10) || 3));
+
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        const base = rowToItem(q.rows[0]);
+        const locale = LOCALES.includes(base.locale) ? base.locale : 'en';
+        const duration = DURATIONS.includes(base.duration) ? base.duration : '15';
+
+        const userPrompt = `Below is a WINNING creative that already performs well. Create exactly ${count} NEW variations that keep the SAME core angle, emotional beat and structure, but with fresh wording, different opening hooks and small creative twists. Do not just reword it — make each variation feel distinct while staying on the same winning idea.
+
+WINNING CREATIVE:
+- Angle: ${base.angle}
+- Hook: ${base.hook}
+- Spoken line: ${base.spokenLine}
+- CTA: ${base.cta}
+
+Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object.`;
+
+        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt);
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const createdBy = (req.user && (req.user.email || req.user.username)) || null;
+        const saved = await persistCreatives(result.creatives, {
+            locale, duration, offer: base.offer,
+            batchLabel: `Variações de ${base.code || ('#' + base.id)}`,
+            baseId: base.id, createdBy,
+        });
+        return res.json({ success: true, creatives: saved, usage: result.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── Translate to the other locales
+router.post('/translate/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        const base = rowToItem(q.rows[0]);
+        const duration = DURATIONS.includes(base.duration) ? base.duration : '15';
+        const targets = LOCALES.filter((l) => l !== base.locale);
+
+        const createdBy = (req.user && (req.user.email || req.user.username)) || null;
+        const allSaved = [];
+        let usage = { inputTokens: 0, outputTokens: 0 };
+
+        for (const target of targets) {
+            const userPrompt = `Adapt (localize, do NOT translate literally) the following creative into ${localeName(target)}, keeping the same angle, emotional beat and structure, and following all the rules. Return exactly 1 creative.
+
+SOURCE CREATIVE (${localeName(base.locale)}):
+- Angle: ${base.angle}
+- Hook: ${base.hook}
+- Spoken line: ${base.spokenLine}
+- CTA: ${base.cta}
+
+Language = ${localeName(target)}, duration ~${duration}s. Return ONLY the JSON object.`;
+
+            const result = await callClaude(buildSystemPrompt({ locale: target, duration }), userPrompt);
+            if (!result.ok) continue; // skip a failing locale, keep the others
+            if (result.usage) {
+                usage.inputTokens += result.usage.inputTokens;
+                usage.outputTokens += result.usage.outputTokens;
+            }
+            const saved = await persistCreatives(result.creatives.slice(0, 1), {
+                locale: target, duration, offer: base.offer,
+                batchLabel: `Tradução de ${base.code || ('#' + base.id)}`,
+                baseId: base.id, createdBy,
+            });
+            allSaved.push(...saved);
+        }
+
+        if (allSaved.length === 0) return res.status(502).json({ error: 'translation_failed' });
+        return res.json({ success: true, creatives: allSaved, usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── History (filters + counts)
 router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
     try {
         await ensureTable();
         const limit = Math.max(1, Math.min(500, parseInt(req.query.limit, 10) || 200));
-        const status = req.query.status;
         const params = [];
-        let where = '';
-        if (status && STATUSES.includes(String(status))) {
-            params.push(status);
-            where = `WHERE status = $1`;
+        const wheres = [];
+
+        if (req.query.status && STATUSES.includes(String(req.query.status))) {
+            params.push(req.query.status);
+            wheres.push(`status = $${params.length}`);
         }
+        if (req.query.locale && LOCALES.includes(String(req.query.locale))) {
+            params.push(req.query.locale);
+            wheres.push(`locale = $${params.length}`);
+        }
+        if (req.query.duration && DURATIONS.includes(String(req.query.duration))) {
+            params.push(req.query.duration);
+            wheres.push(`duration = $${params.length}`);
+        }
+        if (String(req.query.favorite) === '1') {
+            wheres.push(`favorite = true`);
+        }
+        const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
         params.push(limit);
+
         const q = await pool.query(
-            `SELECT id, angle, hook, headline, spoken_line, cta, video_prompt,
-                    locale, duration, offer, status, notes, created_by, created_at, updated_at
-             FROM ad_creatives ${where}
-             ORDER BY created_at DESC
-             LIMIT $${params.length}`,
+            `SELECT ${SELECT_COLS} FROM ad_creatives ${where} ORDER BY created_at DESC LIMIT $${params.length}`,
             params
         );
-        const items = q.rows.map((r) => ({
-            id: r.id,
-            angle: r.angle,
-            hook: r.hook,
-            headline: r.headline,
-            spokenLine: r.spoken_line,
-            cta: r.cta,
-            videoPrompt: r.video_prompt,
-            locale: r.locale,
-            duration: r.duration,
-            offer: r.offer,
-            status: r.status,
-            notes: r.notes || '',
-            createdBy: r.created_by,
-            createdAt: r.created_at,
-            updatedAt: r.updated_at,
-        }));
+        const items = q.rows.map(rowToItem);
 
-        // Small summary of counts by status for the dashboard header.
-        const countsQ = await pool.query(
-            `SELECT status, COUNT(*)::int AS n FROM ad_creatives GROUP BY status`
-        );
+        const countsQ = await pool.query(`SELECT status, COUNT(*)::int AS n FROM ad_creatives GROUP BY status`);
         const counts = {};
         countsQ.rows.forEach((row) => { counts[row.status] = row.n; });
+        const favQ = await pool.query(`SELECT COUNT(*)::int AS n FROM ad_creatives WHERE favorite = true`);
+        counts.favorite = favQ.rows[0] ? favQ.rows[0].n : 0;
 
         return res.json({ success: true, items, counts });
     } catch (err) {
@@ -364,7 +486,38 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
     }
 });
 
-// Update a saved creative's performance status and/or notes.
+// ─────────────────────────────────────── CSV export
+function csvCell(v) {
+    const s = v == null ? '' : String(v);
+    return `"${s.replace(/"/g, '""')}"`;
+}
+router.get('/export.csv', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives ORDER BY created_at DESC LIMIT 5000`);
+        const header = ['code', 'status', 'favorite', 'locale', 'duration', 'angle', 'hook', 'headline', 'spoken_line', 'cta', 'notes', 'batch_label', 'created_at'];
+        const lines = [header.join(',')];
+        q.rows.forEach((r) => {
+            const it = rowToItem(r);
+            lines.push([
+                csvCell(it.code), csvCell(it.status), csvCell(it.favorite ? 'sim' : ''),
+                csvCell(it.locale), csvCell(it.duration), csvCell(it.angle), csvCell(it.hook),
+                csvCell(it.headline), csvCell(it.spokenLine), csvCell(it.cta), csvCell(it.notes),
+                csvCell(it.batchLabel), csvCell(it.createdAt),
+            ].join(','));
+        });
+        const csv = '\uFEFF' + lines.join('\r\n'); // BOM for Excel
+        const stamp = new Date().toISOString().slice(0, 10);
+        res.set('content-type', 'text/csv; charset=utf-8');
+        res.set('content-disposition', `attachment; filename="criativos-${stamp}.csv"`);
+        res.set('cache-control', 'no-store');
+        return res.send(csv);
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'db_error' });
+    }
+});
+
+// ─────────────────────────────────────── Update status / notes / favorite
 router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
         await ensureTable();
@@ -376,9 +529,7 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
         const params = [];
 
         if (body.status !== undefined) {
-            if (!STATUSES.includes(String(body.status))) {
-                return res.status(400).json({ error: 'invalid_status' });
-            }
+            if (!STATUSES.includes(String(body.status))) return res.status(400).json({ error: 'invalid_status' });
             params.push(body.status);
             sets.push(`status = $${params.length}`);
         }
@@ -386,15 +537,17 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
             params.push(String(body.notes).slice(0, 2000));
             sets.push(`notes = $${params.length}`);
         }
-        if (sets.length === 0) {
-            return res.status(400).json({ error: 'nothing_to_update' });
+        if (body.favorite !== undefined) {
+            params.push(!!body.favorite);
+            sets.push(`favorite = $${params.length}`);
         }
+        if (sets.length === 0) return res.status(400).json({ error: 'nothing_to_update' });
         sets.push(`updated_at = CURRENT_TIMESTAMP`);
         params.push(id);
 
         const q = await pool.query(
             `UPDATE ad_creatives SET ${sets.join(', ')} WHERE id = $${params.length}
-             RETURNING id, status, notes, updated_at`,
+             RETURNING id, status, notes, favorite, updated_at`,
             params
         );
         if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
@@ -404,7 +557,7 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
     }
 });
 
-// Delete a saved creative from history.
+// ─────────────────────────────────────── Delete
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
         await ensureTable();

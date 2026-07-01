@@ -3944,6 +3944,11 @@
                             <input id="criativoAngle" type="text" class="criativo-input" placeholder="ex: mensagens apagadas, apps escondidos, localização...">
                         </div>
 
+                        <div class="criativo-field-group">
+                            <label class="criativo-label">Rótulo do lote (opcional — ex: nome da campanha)</label>
+                            <input id="criativoBatchLabel" type="text" class="criativo-input" placeholder="ex: Campanha Julho - Traição">
+                        </div>
+
                         <button class="btn-primary criativo-generate-btn" id="criativoGenerateBtn" onclick="generateCriativos()">✨ Gerar criativos</button>
                         <div id="criativoStatus" style="margin-top:12px; font-size:13px; color: var(--text-muted); text-align:center;"></div>
                     </div>
@@ -3952,7 +3957,7 @@
 
                     <div class="section-header" style="margin-top: 36px;">
                         <h3>🗂️ Histórico de Criativos</h3>
-                        <div style="display:flex; gap:8px; align-items:center;">
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                             <select id="criativoHistFilter" class="criativo-select" onchange="loadCriativosHistory()" style="width:auto;">
                                 <option value="">Todos os status</option>
                                 <option value="new">🆕 Novos</option>
@@ -3961,7 +3966,21 @@
                                 <option value="sold">💰 Vendeu</option>
                                 <option value="discarded">🗑️ Descartados</option>
                             </select>
+                            <select id="criativoHistLocale" class="criativo-select" onchange="loadCriativosHistory()" style="width:auto;">
+                                <option value="">Todos idiomas</option>
+                                <option value="en">🇺🇸 EN</option>
+                                <option value="es">🇪🇸 ES</option>
+                                <option value="pt">🇧🇷 PT</option>
+                            </select>
+                            <select id="criativoHistDuration" class="criativo-select" onchange="loadCriativosHistory()" style="width:auto;">
+                                <option value="">Todas durações</option>
+                                <option value="15">15s</option>
+                                <option value="30">30s</option>
+                                <option value="40">40s</option>
+                            </select>
+                            <button class="btn-secondary" id="criativoFavFilterBtn" onclick="toggleFavFilter()" title="Só favoritos">⭐</button>
                             <button class="btn-secondary" onclick="loadCriativosHistory()">🔄 Atualizar</button>
+                            <button class="btn-secondary" onclick="exportCriativosCsv()">📥 CSV</button>
                         </div>
                     </div>
                     <div id="criativoHistCounts" class="criativo-counts"></div>
@@ -5642,6 +5661,10 @@ Estou aqui para esclarecer tudo! 😊`
                         ${btns}
                         <button class="criativo-status-btn" onclick="deleteCriativo(${c.id})" style="border:1px solid #ff555555; background:transparent; color:#ff5555; margin-left:auto;">🗑️ Excluir</button>
                     </div>
+                    <div class="criativo-status-row">
+                        <button class="criativo-status-btn" onclick="generateVariations(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🧬 Gerar variações</button>
+                        <button class="criativo-status-btn" onclick="translateCriativo(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🌐 Traduzir (3 idiomas)</button>
+                    </div>
                     <div class="criativo-notes-row">
                         <textarea id="criativoNotes-${c.id}" class="criativo-textarea" rows="1" placeholder="Anotações (ex: CPA, ROAS, campanha...)">${notes}</textarea>
                         <button class="btn-secondary" style="padding:8px 14px; font-size:12px; white-space:nowrap;" onclick="saveCriativoNotes(${c.id})">💾 Salvar nota</button>
@@ -5650,13 +5673,25 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         function _criativoCard(c, titleLabel) {
+            const codeBanner = c.code ? `
+                    <div class="criativo-code-banner">
+                        <div>
+                            <span class="criativo-code-label">Tag / nome do arquivo</span>
+                            <span class="criativo-code">${_criativoEscape(c.code)}</span>
+                        </div>
+                        <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.code)}">📋 Copiar tag</button>
+                    </div>
+                    <div class="criativo-code-hint">💡 Use esta tag como nome do arquivo no Higgsfield e no nome do anúncio no Meta para linkar o vídeo com esta copy depois.</div>` : '';
             return `
                 <div class="criativo-card" id="criativoCard-${c.id || 'x'}">
                     <div class="criativo-card-head">
                         <h3 class="criativo-card-title">🎬 ${_criativoEscape(titleLabel)}</h3>
+                        ${c.id ? `<button class="criativo-fav-btn ${c.favorite ? 'is-fav' : ''}" onclick="toggleFavorite(${c.id}, ${c.favorite ? 0 : 1})" title="Favoritar">${c.favorite ? '⭐' : '☆'}</button>` : ''}
                         ${c.id ? _criativoStatusBadge(c.status) : ''}
+                        ${c.batchLabel ? `<span class="criativo-batch-tag">📁 ${_criativoEscape(c.batchLabel)}</span>` : ''}
                         ${c.createdAt ? `<span class="criativo-date">${new Date(c.createdAt).toLocaleString('pt-BR')}</span>` : ''}
                     </div>
+                    ${codeBanner}
                     ${_criativoField('Hook (falado)', c.hook)}
                     ${_criativoField('Headline (texto na tela)', c.headline)}
                     ${_criativoField('Copy falada', c.spokenLine)}
@@ -5679,12 +5714,14 @@ Estou aqui para esclarecer tudo! 😊`
             const btn = document.getElementById('criativoGenerateBtn');
             const status = document.getElementById('criativoStatus');
             const output = document.getElementById('criativosOutput');
+            const batchEl = document.getElementById('criativoBatchLabel');
             const payload = {
                 offer: document.getElementById('criativoOffer').value,
                 locale: document.getElementById('criativoLocale').value,
                 duration: document.getElementById('criativoDuration').value,
                 count: parseInt(document.getElementById('criativoCount').value, 10) || 3,
-                angle: document.getElementById('criativoAngle').value
+                angle: document.getElementById('criativoAngle').value,
+                batchLabel: batchEl ? batchEl.value : ''
             };
             btn.disabled = true;
             status.textContent = 'Gerando… (pode levar ~30-60s)';
@@ -5710,7 +5747,7 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
                 const creatives = data.creatives || [];
-                status.textContent = `${creatives.length} criativo(s) gerado(s)${data.persisted === false ? ' (não salvos no histórico)' : ''}.`;
+                status.textContent = `${creatives.length} criativo(s) gerado(s)${data.persisted === false ? ' (não salvos no histórico)' : ''}. ${_criativoUsage(data.usage)}`;
                 output.innerHTML = creatives.map((c, i) =>
                     _criativoCard(c, `Criativo ${i + 1}${c.angle ? ` — "${c.angle}"` : ''}`)
                 ).join('');
@@ -5728,9 +5765,16 @@ Estou aqui para esclarecer tudo! 😊`
             const countsEl = document.getElementById('criativoHistCounts');
             if (!container) return;
             const filter = document.getElementById('criativoHistFilter').value;
+            const localeF = (document.getElementById('criativoHistLocale') || {}).value || '';
+            const durationF = (document.getElementById('criativoHistDuration') || {}).value || '';
             container.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando…</div>';
             try {
-                const url = `${API_URL}/api/admin/criativos/history${filter ? `?status=${filter}` : ''}`;
+                const qs = new URLSearchParams();
+                if (filter) qs.set('status', filter);
+                if (localeF) qs.set('locale', localeF);
+                if (durationF) qs.set('duration', durationF);
+                if (_criativoFavOnly) qs.set('favorite', '1');
+                const url = `${API_URL}/api/admin/criativos/history${qs.toString() ? `?${qs.toString()}` : ''}`;
                 const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
                 const data = await r.json();
                 if (!r.ok) {
@@ -5749,7 +5793,7 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
                 container.innerHTML = items.map(c =>
-                    _criativoCard(c, `#${c.id}${c.angle ? ` — "${c.angle}"` : ''}`)
+                    _criativoCard(c, `${c.code || ('#' + c.id)}${c.angle ? ` — "${c.angle}"` : ''}`)
                 ).join('');
             } catch (e) {
                 container.innerHTML = '<div class="config-box" style="color:#ff5555;">Erro de rede.</div>';
@@ -5805,6 +5849,102 @@ Estou aqui para esclarecer tudo! 😊`
                 } else {
                     showToast('Erro', 'Falha ao excluir', 'error');
                 }
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+            }
+        }
+
+        let _criativoFavOnly = false;
+
+        function _criativoUsage(usage) {
+            if (!usage) return '';
+            const i = usage.inputTokens || 0;
+            const o = usage.outputTokens || 0;
+            return `💬 IA: ${i.toLocaleString('pt-BR')} tokens entrada / ${o.toLocaleString('pt-BR')} saída.`;
+        }
+
+        function toggleFavFilter() {
+            _criativoFavOnly = !_criativoFavOnly;
+            const b = document.getElementById('criativoFavFilterBtn');
+            if (b) b.classList.toggle('fav-active', _criativoFavOnly);
+            loadCriativosHistory();
+        }
+
+        async function toggleFavorite(id, fav) {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ favorite: !!fav })
+                });
+                if (r.ok) loadCriativosHistory();
+                else showToast('Erro', 'Falha ao favoritar', 'error');
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+            }
+        }
+
+        async function generateVariations(id) {
+            showToast('Gerando…', 'Criando variações do vencedor (~30-60s)', 'info');
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/variations/${id}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ count: 3 })
+                });
+                const data = await r.json();
+                if (r.ok) {
+                    showToast('Pronto', `${(data.creatives || []).length} variação(ões) gerada(s)`, 'success');
+                    loadCriativosHistory();
+                } else {
+                    showToast('Erro', _criativoErr(data), 'error');
+                }
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+            }
+        }
+
+        async function translateCriativo(id) {
+            showToast('Traduzindo…', 'Adaptando para os outros idiomas (~30-60s)', 'info');
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/translate/${id}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const data = await r.json();
+                if (r.ok) {
+                    showToast('Pronto', `${(data.creatives || []).length} tradução(ões) gerada(s)`, 'success');
+                    loadCriativosHistory();
+                } else {
+                    showToast('Erro', _criativoErr(data), 'error');
+                }
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+            }
+        }
+
+        function _criativoErr(data) {
+            if (!data) return 'Falha';
+            if (data.detail) return String(data.detail).slice(0, 140);
+            return data.error || 'Falha';
+        }
+
+        async function exportCriativosCsv() {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/export.csv`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!r.ok) { showToast('Erro', 'Falha ao exportar', 'error'); return; }
+                const blob = await r.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `criativos-${new Date().toISOString().slice(0,10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
             } catch (e) {
                 showToast('Erro', 'Falha de rede', 'error');
             }
