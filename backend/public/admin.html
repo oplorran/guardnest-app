@@ -3898,11 +3898,16 @@
                         <div class="criativo-grid">
                             <div>
                                 <label class="criativo-label">Idioma</label>
-                                <select id="criativoLocale" class="criativo-select">
+                                <select id="criativoLocale" class="criativo-select" onchange="onCriativoLocaleChange(this.value)">
                                     <option value="en">🇺🇸 Inglês</option>
                                     <option value="es">🇪🇸 Espanhol</option>
                                     <option value="pt">🇧🇷 Português</option>
+                                    <option value="fr">🇫🇷 Francês</option>
+                                    <option value="de">🇩🇪 Alemão</option>
+                                    <option value="it">🇮🇹 Italiano</option>
+                                    <option value="__custom__">🌐 Outro idioma…</option>
                                 </select>
+                                <input id="criativoCustomLang" type="text" class="criativo-input" placeholder="ex: Japonês, Árabe, Holandês..." style="display:none; margin-top:6px;">
                             </div>
                             <div>
                                 <label class="criativo-label">Duração</label>
@@ -4029,15 +4034,26 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="criativo-field-group">
-                                <label class="criativo-label">Plataforma</label>
-                                <select id="criativoPlatform" class="criativo-select">
-                                    <option value="">✨ IA escolhe (genérico)</option>
-                                    <option value="Instagram Reels">Instagram Reels</option>
-                                    <option value="TikTok">TikTok</option>
-                                    <option value="Instagram Stories">Instagram Stories</option>
-                                    <option value="Facebook Reels">Facebook Reels</option>
-                                </select>
+                            <div class="criativo-grid-3">
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Plataforma</label>
+                                    <select id="criativoPlatform" class="criativo-select">
+                                        <option value="">✨ IA escolhe (genérico)</option>
+                                        <option value="Instagram Reels">Instagram Reels</option>
+                                        <option value="TikTok">TikTok</option>
+                                        <option value="Instagram Stories">Instagram Stories</option>
+                                        <option value="Facebook Reels">Facebook Reels</option>
+                                    </select>
+                                </div>
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Frase na camiseta</label>
+                                    <select id="criativoShirtText" class="criativo-select">
+                                        <option value="auto">✨ Auto (IA decide)</option>
+                                        <option value="on">👕 Com a frase estampada</option>
+                                        <option value="off">🚫 Sem frase (blusa lisa)</option>
+                                    </select>
+                                </div>
+                                <div></div>
                             </div>
                             <div class="criativo-field-group">
                                 <label class="criativo-label">Cenário / contexto da cena</label>
@@ -5901,6 +5917,13 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`;
         }
 
+        function onCriativoLocaleChange(v) {
+            const inp = document.getElementById('criativoCustomLang');
+            if (!inp) return;
+            if (v === '__custom__') { inp.style.display = ''; inp.focus(); }
+            else { inp.style.display = 'none'; }
+        }
+
         function applyAnglePreset(v) {
             const input = document.getElementById('criativoAngle');
             if (!input) return;
@@ -5957,15 +5980,24 @@ Estou aqui para esclarecer tudo! 😊`
             const status = document.getElementById('criativoStatus');
             const output = document.getElementById('criativosOutput');
             const batchEl = document.getElementById('criativoBatchLabel');
+            const localeSel = document.getElementById('criativoLocale').value;
+            const customLang = (document.getElementById('criativoCustomLang') || {}).value || '';
+            const shirtSel = (document.getElementById('criativoShirtText') || {}).value || 'auto';
             const payload = {
                 offer: document.getElementById('criativoOffer').value,
-                locale: document.getElementById('criativoLocale').value,
+                locale: localeSel === '__custom__' ? 'en' : localeSel,
+                customLanguage: localeSel === '__custom__' ? customLang : '',
+                shirtText: shirtSel,
                 duration: document.getElementById('criativoDuration').value,
                 count: parseInt(document.getElementById('criativoCount').value, 10) || 3,
                 angle: document.getElementById('criativoAngle').value,
                 batchLabel: batchEl ? batchEl.value : '',
                 visual: _criativoVisualPayload()
             };
+            if (localeSel === '__custom__' && !customLang.trim()) {
+                showToast('Idioma', 'Digite o idioma desejado', 'warning');
+                return;
+            }
             btn.disabled = true;
             status.textContent = 'Gerando… (pode levar ~30-60s)';
             output.innerHTML = '';

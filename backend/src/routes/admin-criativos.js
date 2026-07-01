@@ -108,24 +108,44 @@ const WORD_BUDGET = {
     40: 'three 15s segments, 30-36 words each (talk almost non-stop through each segment)',
 };
 
+const KNOWN_LANGS = {
+    en: 'English', es: 'Spanish', pt: 'Brazilian Portuguese',
+    fr: 'French', de: 'German', it: 'Italian',
+};
+
 function localeName(locale) {
-    return locale === 'en' ? 'English' : locale === 'es' ? 'Spanish' : 'Brazilian Portuguese';
+    return KNOWN_LANGS[locale] || String(locale || 'English');
 }
 
-function makeCode(locale, duration, id) {
-    return `ZS-${String(locale).toUpperCase()}-${duration}-${String(id).padStart(4, '0')}`;
+// Resolve either a known locale code or a free-text custom language.
+// Returns { languageName, tag } — tag is a short code used for the creative code + stored locale.
+function resolveLanguage(locale, customLanguage) {
+    const custom = typeof customLanguage === 'string' ? customLanguage.trim() : '';
+    if (custom) {
+        const tag = (custom.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()) || 'XX';
+        return { languageName: custom.slice(0, 40), tag };
+    }
+    const code = KNOWN_LANGS[locale] ? locale : 'en';
+    return { languageName: KNOWN_LANGS[code], tag: code.toUpperCase() };
+}
+
+function makeCode(tag, duration, id) {
+    return `ZS-${String(tag).toUpperCase()}-${duration}-${String(id).padStart(4, '0')}`;
 }
 
 function buildSystemPrompt(params) {
     const { locale, duration } = params;
     const clipLen = duration === '15' ? '15' : '15 per segment';
     const segCount = duration === '40' ? 3 : duration === '30' ? 2 : 1;
+    const lang = params.languageName || localeName(locale);
+    const langUpper = lang.toUpperCase();
+    const shirtMode = params.shirtText === 'off' ? 'off' : (params.shirtText === 'on' ? 'on' : 'auto');
     return `You are a world-class direct-response copywriter and UGC ad creative director for paid social (Meta Ads / Reels / TikTok).
 
 You write short-form video ad creatives for an app that helps people who suspect they are being lied to or cheated on find the truth about what is on someone's phone (messages, deleted texts, locations, social activity) WITHOUT installing anything and without touching the other person's phone. The funnel is already strong; the creative's only job is to STOP THE SCROLL, build curiosity/emotion, and drive the click.
 
 ## OUTPUT LANGUAGE
-Write ALL hooks, headlines, spoken lines and CTAs in ${localeName(locale)}. The video prompt's scene description stays in English (that's what the video model expects), but the "Spoken line" inside the video prompt MUST be in ${localeName(locale)}.
+Write ALL hooks, headlines, spoken lines and CTAs in ${lang}. The video prompt's scene description stays in English (that's what the video model expects), but the "Spoken line" inside the video prompt MUST be in ${lang} (so the avatar speaks ${lang} and the lip-sync matches that language).
 
 ## CREATIVE FORMAT
 - Style: authentic first-person UGC selfie video, a real person talking to their phone camera. Raw, intimate, NOT polished, NOT studio.
@@ -157,9 +177,13 @@ Pick ONE consistent look per creative and describe it the same way in both promp
 IMPORTANT: if the user's message includes a "VISUAL DIRECTION" block, it OVERRIDES these defaults (appearance/ethnicity, emotion, outfit, scene, background action, etc.) — follow it exactly for every creative.
 
 ## SHIRT TEXT = HEADLINE
-The "headline" MUST be SHORT (2-5 words), punchy, written in ${localeName(locale)} (ALL CAPS reads best), e.g. "I FOUND OUT", "NO MORE LIES", "I KNEW IT".
-- If the outfit is a t-shirt / top / hoodie (the default, or whatever the VISUAL DIRECTION says), print the HEADLINE clearly on the front of the garment, legible and correctly spelled, and use the SAME text on the shirt in BOTH the image and video prompts.
-- If the outfit is NOT something you can print text on, do NOT force text on clothing — keep the garment clean and the headline stays only as a separate on-screen overlay (still return it in "headline"). In that case neither prompt should mention printed shirt text.
+The "headline" MUST be SHORT (2-5 words), punchy, written in ${lang} (ALL CAPS reads best), e.g. "I FOUND OUT", "NO MORE LIES", "I KNEW IT".
+${shirtMode === 'off'
+    ? `- DO NOT print any text on the clothing. The garment is PLAIN with no writing. Neither the image nor video prompt should mention any printed shirt text. The "headline" is still returned but used only as a separate on-screen text overlay (added later in the editor).`
+    : shirtMode === 'on'
+    ? `- ALWAYS print the HEADLINE clearly on the front of the garment (make the outfit a t-shirt/top if needed), legible and correctly spelled in ${lang}, and use the SAME text on the shirt in BOTH the image and video prompts.`
+    : `- If the outfit is a t-shirt / top / hoodie (the default, or whatever the VISUAL DIRECTION says), print the HEADLINE clearly on the front of the garment, legible and correctly spelled, and use the SAME text on the shirt in BOTH the image and video prompts.
+- If the outfit is NOT something you can print text on, do NOT force text on clothing — keep the garment clean and the headline stays only as a separate on-screen overlay (still return it in "headline"). In that case neither prompt should mention printed shirt text.`}
 
 ## IMAGE PROMPT TEMPLATE (the still avatar frame — fill it per creative, adapt to the chosen look)
 "Vertical 9:16 authentic UGC-style selfie photo, frame grabbed from a casual phone video. <SUBJECT: appearance/age>, wearing <OUTFIT>[ with bold contrasting text printed clearly across the front reading \\"<HEADLINE>\\" — ONLY if the outfit is a shirt/top], <SCENE / SETTING + any background person or action>, soft warm low light, holding the phone in a front-facing selfie. Expression is <EMOTION>, mouth slightly open mid-sentence. [If printed:] The shirt text is legible and correctly spelled. Authentic handheld phone-camera look — real skin texture, natural imperfections, raw and intimate, NOT polished, NOT studio.
@@ -167,7 +191,7 @@ No other text or graphics in the image[ besides the shirt text]."
 
 ## VIDEO PROMPT TEMPLATE (animates the image above — fill it per creative, adapt to the chosen look)
 "Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME person from the image — same face, same hair, same <OUTFIT>[ with the printed text \\"<HEADLINE>\\"], same <SCENE / SETTING + same background person/action>, soft warm low light, arm's-length selfie framing. They are ALREADY mid-thought and start talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
-Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
+Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${langUpper}>\\"
 [If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
 
 ${segCount > 1 ? `## MULTI-SEGMENT (this is a ${duration}s creative = ${segCount} clips of ~15s)
@@ -203,7 +227,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
 }
 The "segments" array MUST have EXACTLY ${segCount} items.
 Rules: inside each segment, "spokenLine" and the spoken line embedded in that segment's "videoPrompt" MUST match exactly; the shirt HEADLINE must be identical across "headline" and every segment's imagePrompt/videoPrompt.
-"hookVariants" = 2 alternative opening hooks for A/B testing the first 3 seconds, in ${localeName(locale)}.`
+"hookVariants" = 2 alternative opening hooks for A/B testing the first 3 seconds, in ${lang}.`
 : `## RESPONSE FORMAT
 Return ONLY a valid JSON object, no markdown, no commentary. Shape:
 {
@@ -220,7 +244,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
     }
   ]
 }
-"hookVariants" = 2 alternative opening hooks (different wording/angle-of-attack) for A/B testing the first 3 seconds, in ${localeName(locale)}.
+"hookVariants" = 2 alternative opening hooks (different wording/angle-of-attack) for A/B testing the first 3 seconds, in ${lang}.
 Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".`}`;
 }
 
@@ -261,7 +285,7 @@ function buildUserPrompt(params) {
 Generate exactly ${params.count} creative(s). ${angle}
 ${buildVisualDirection(params.visual)}
 
-Remember: language = ${localeName(params.locale)}, duration ~${params.duration}s, and return ONLY the JSON object.`;
+Remember: language = ${params.languageName || localeName(params.locale)}, duration ~${params.duration}s, and return ONLY the JSON object.`;
 }
 
 function extractJson(text) {
@@ -407,7 +431,7 @@ async function persistCreatives(creatives, meta) {
              meta.batchLabel || null, meta.baseId || null, perIn, perOut]
         );
         const id = ins.rows[0].id;
-        const code = makeCode(meta.locale, meta.duration, id);
+        const code = makeCode(meta.tag || meta.locale, meta.duration, id);
         await pool.query(`UPDATE ad_creatives SET code = $1 WHERE id = $2`, [code, id]);
         saved.push({
             ...c,
@@ -480,19 +504,24 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const angle = typeof body.angle === 'string' ? body.angle : '';
     const batchLabel = typeof body.batchLabel === 'string' ? body.batchLabel.slice(0, 120) : '';
     const visual = body.visual && typeof body.visual === 'object' ? body.visual : null;
+    const shirtText = body.shirtText === 'off' ? 'off' : (body.shirtText === 'on' ? 'on' : 'auto');
+    const customLanguage = typeof body.customLanguage === 'string' ? body.customLanguage : '';
 
-    if (!LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
+    if (!customLanguage && !LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
     if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
 
+    const { languageName, tag } = resolveLanguage(locale, customLanguage);
+    const storeLocale = tag.toLowerCase().slice(0, 10);
+
     const result = await callClaude(
-        buildSystemPrompt({ locale, duration }),
-        buildUserPrompt({ offer, locale, duration, angle, count, visual })
+        buildSystemPrompt({ locale, duration, languageName, shirtText }),
+        buildUserPrompt({ offer, locale, duration, angle, count, visual, languageName })
     );
     if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 
     const createdBy = (req.user && (req.user.email || req.user.username)) || null;
     try {
-        const saved = await persistCreatives(result.creatives, { locale, duration, offer, batchLabel, createdBy, usage: result.usage });
+        const saved = await persistCreatives(result.creatives, { locale: storeLocale, tag, duration, offer, batchLabel, createdBy, usage: result.usage });
         return res.json({ success: true, creatives: saved, usage: result.usage, cost: costUsd(result.usage && result.usage.inputTokens, result.usage && result.usage.outputTokens), persisted: true });
     } catch (dbErr) {
         console.error('⚠️ Failed to persist creatives:', dbErr.message);
