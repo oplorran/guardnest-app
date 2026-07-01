@@ -2102,6 +2102,11 @@
         .criativo-hook-variant { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); padding: 4px 0; }
         .criativo-hook-variant + .criativo-hook-variant { border-top: 1px solid var(--border-light); }
 
+        /* Multi-segment (30s/40s) */
+        .criativo-segment { border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px; background: var(--accent-glow); }
+        .criativo-segment-head { font-size: 13px; font-weight: 700; color: var(--accent-light); margin-bottom: 10px; }
+        .criativo-segment-head span { font-weight: 400; font-size: 11px; color: var(--text-muted); }
+
         /* Production / asset */
         .criativo-production { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
         .criativo-asset-row { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; }

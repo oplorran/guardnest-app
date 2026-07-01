@@ -5753,6 +5753,16 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`;
         }
 
+        function _criativoSegments(segments) {
+            return segments.map((s, i) => `
+                <div class="criativo-segment">
+                    <div class="criativo-segment-head">🎬 Segmento ${i + 1}${s.label ? ` — ${_criativoEscape(s.label)}` : ''} <span>(~15s)</span></div>
+                    ${_criativoField('Copy falada', s.spokenLine)}
+                    ${s.imagePrompt ? `<div class="criativo-prompt-box">${_criativoField('🖼️ Prompt da imagem', s.imagePrompt)}</div>` : ''}
+                    <div class="criativo-prompt-box">${_criativoField('🎥 Prompt de vídeo', s.videoPrompt)}</div>
+                </div>`).join('');
+        }
+
         function _criativoCopy(btn) {
             const txt = btn.getAttribute('data-copy') || '';
             const tmp = document.createElement('textarea');
@@ -5875,14 +5885,18 @@ Estou aqui para esclarecer tudo! 😊`
                         ${c.hookVariants.map(h => `<div class="criativo-hook-variant"><span>${_criativoEscape(h)}</span><button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(h)}">📋</button></div>`).join('')}
                     </div>` : ''}
                     ${_criativoField('Headline (texto na tela)', c.headline, { id: c.id, field: 'headline' })}
-                    ${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
-                    ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
-                    ${c.imagePrompt ? `<div class="criativo-prompt-box">
-                        ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
-                    </div>` : ''}
-                    <div class="criativo-prompt-box">
-                        ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt, { id: c.id, field: 'videoPrompt' })}
-                    </div>
+                    ${(c.segments && c.segments.length)
+                        ? `${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
+                           <div class="criativo-code-hint" style="margin:6px 0 10px;">📽️ Vídeo de ${c.duration || '30'}s = ${c.segments.length} clipes de ~15s. Gere cada segmento no Higgsfield e junte no CapCut, na ordem.</div>
+                           ${_criativoSegments(c.segments)}`
+                        : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
+                           ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
+                           ${c.imagePrompt ? `<div class="criativo-prompt-box">
+                               ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
+                           </div>` : ''}
+                           <div class="criativo-prompt-box">
+                               ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt, { id: c.id, field: 'videoPrompt' })}
+                           </div>`}
                     ${_criativoStatusControls(c)}
                 </div>`;
         }

@@ -69,6 +69,7 @@ function ensureTable() {
             );
         `);
         // Idempotent upgrades for existing tables.
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS segments JSONB;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS image_prompt TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS code VARCHAR(40);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS favorite BOOLEAN DEFAULT false;`);
@@ -118,6 +119,7 @@ function makeCode(locale, duration, id) {
 function buildSystemPrompt(params) {
     const { locale, duration } = params;
     const clipLen = duration === '15' ? '15' : '15 per segment';
+    const segCount = duration === '40' ? 3 : duration === '30' ? 2 : 1;
     return `You are a world-class direct-response copywriter and UGC ad creative director for paid social (Meta Ads / Reels / TikTok).
 
 You write short-form video ad creatives for an app that helps people who suspect they are being lied to or cheated on find the truth about what is on someone's phone (messages, deleted texts, locations, social activity) WITHOUT installing anything and without touching the other person's phone. The funnel is already strong; the creative's only job is to STOP THE SCROLL, build curiosity/emotion, and drive the click.
@@ -168,7 +170,41 @@ No other text or graphics in the image[ besides the shirt text]."
 Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
 [If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
 
+${segCount > 1 ? `## MULTI-SEGMENT (this is a ${duration}s creative = ${segCount} clips of ~15s)
+A ${duration}s UGC ad is NOT one long clip — it's ${segCount} separate ~15s clips generated one by one and stitched together in the editor. So return a "segments" array with EXACTLY ${segCount} items instead of a single video.
+CONTINUITY (critical): the SAME person, same face, same hair, same outfit (and the same printed shirt HEADLINE if applicable) and the SAME setting across EVERY segment — they must look like one continuous video.
+ARC across segments:
+- Segment 1 (0-15s): HOOK — emotional pain/curiosity gut-punch.
+${segCount === 3
+    ? '- Segment 2 (15-30s): the TURN — the discovery / proof / "then I found a way to see the truth".\n- Segment 3 (30-40s): RESOLUTION + push to act, reinforce the CTA.'
+    : '- Segment 2 (15-30s): the TURN — discovery/proof + push to act, reinforce the CTA.'}
+Each segment: ~30-36 spoken words (talk almost non-stop through its ~15s, same lip-sync/timing rules), its OWN imagePrompt and videoPrompt following the templates, and a short "label" naming its role.
+
 ## RESPONSE FORMAT
+Return ONLY a valid JSON object, no markdown, no commentary. Shape:
+{
+  "creatives": [
+    {
+      "angle": "short label of the angle",
+      "hook": "the spoken opening hook (of segment 1)",
+      "hookVariants": ["alternative hook 1", "alternative hook 2"],
+      "headline": "SHORT shirt/on-screen text (2-5 words)",
+      "cta": "on-screen CTA text (reinforced in the last segment)",
+      "segments": [
+        {
+          "label": "hook / turn / cta",
+          "spokenLine": "the spoken line for THIS ~15s segment",
+          "imagePrompt": "paste-ready IMAGE prompt for this segment (same look as the others)",
+          "videoPrompt": "paste-ready VIDEO prompt for this segment"
+        }
+      ]
+    }
+  ]
+}
+The "segments" array MUST have EXACTLY ${segCount} items.
+Rules: inside each segment, "spokenLine" and the spoken line embedded in that segment's "videoPrompt" MUST match exactly; the shirt HEADLINE must be identical across "headline" and every segment's imagePrompt/videoPrompt.
+"hookVariants" = 2 alternative opening hooks for A/B testing the first 3 seconds, in ${localeName(locale)}.`
+: `## RESPONSE FORMAT
 Return ONLY a valid JSON object, no markdown, no commentary. Shape:
 {
   "creatives": [
@@ -185,7 +221,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
   ]
 }
 "hookVariants" = 2 alternative opening hooks (different wording/angle-of-attack) for A/B testing the first 3 seconds, in ${localeName(locale)}.
-Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".`;
+Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".`}`;
 }
 
 function buildVisualDirection(visual) {
@@ -239,20 +275,45 @@ function extractJson(text) {
     return JSON.parse(raw.slice(start, end + 1));
 }
 
+function parseSegments(raw) {
+    let arr = [];
+    if (Array.isArray(raw)) arr = raw;
+    else if (typeof raw === 'string') { try { arr = JSON.parse(raw) || []; } catch (_) { arr = []; } }
+    const str = (v) => (typeof v === 'string' ? v.trim() : '');
+    return (Array.isArray(arr) ? arr : [])
+        .map((s) => ({
+            label: str(s && s.label),
+            spokenLine: str(s && s.spokenLine),
+            imagePrompt: str(s && s.imagePrompt),
+            videoPrompt: str(s && s.videoPrompt),
+        }))
+        .filter((s) => s.spokenLine && s.videoPrompt)
+        .slice(0, 3);
+}
+
 function sanitizeCreative(x) {
     const str = (v) => (typeof v === 'string' ? v.trim() : '');
     const variants = Array.isArray(x.hookVariants)
         ? x.hookVariants.map(str).filter(Boolean).slice(0, 3)
         : [];
+    const segments = parseSegments(x.segments);
+    // For multi-segment creatives the base fields mirror segment 1 so the rest of
+    // the pipeline (persistence, single-clip display) keeps working.
+    const base = segments.length
+        ? { spokenLine: str(x.spokenLine) || segments[0].spokenLine,
+            imagePrompt: str(x.imagePrompt) || segments[0].imagePrompt,
+            videoPrompt: str(x.videoPrompt) || segments[0].videoPrompt }
+        : { spokenLine: str(x.spokenLine), imagePrompt: str(x.imagePrompt), videoPrompt: str(x.videoPrompt) };
     return {
         angle: str(x.angle),
         hook: str(x.hook),
         hookVariants: variants,
         headline: str(x.headline),
-        spokenLine: str(x.spokenLine),
+        spokenLine: base.spokenLine,
         cta: str(x.cta),
-        imagePrompt: str(x.imagePrompt),
-        videoPrompt: str(x.videoPrompt),
+        imagePrompt: base.imagePrompt,
+        videoPrompt: base.videoPrompt,
+        segments,
     };
 }
 
@@ -336,12 +397,13 @@ async function persistCreatives(creatives, meta) {
     for (const c of creatives) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
-                (angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt,
+                (angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt, segments,
                  locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'new',$12,$13,$14,$15,$16)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'new',$13,$14,$15,$16,$17)
              RETURNING id, status, created_at`,
             [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.cta,
-             c.imagePrompt || '', c.videoPrompt, meta.locale, meta.duration, meta.offer, meta.createdBy,
+             c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
+             meta.locale, meta.duration, meta.offer, meta.createdBy,
              meta.batchLabel || null, meta.baseId || null, perIn, perOut]
         );
         const id = ins.rows[0].id;
@@ -349,6 +411,7 @@ async function persistCreatives(creatives, meta) {
         await pool.query(`UPDATE ad_creatives SET code = $1 WHERE id = $2`, [code, id]);
         saved.push({
             ...c,
+            segments: c.segments || [],
             id,
             code,
             status: ins.rows[0].status,
@@ -383,6 +446,7 @@ function rowToItem(r) {
         cta: r.cta,
         imagePrompt: r.image_prompt || '',
         videoPrompt: r.video_prompt,
+        segments: parseSegments(r.segments),
         locale: r.locale,
         duration: r.duration,
         offer: r.offer,
@@ -401,7 +465,7 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt, segments,
     locale, duration, offer, status, notes, favorite, batch_label, base_id,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
