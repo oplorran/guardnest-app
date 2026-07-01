@@ -144,7 +144,7 @@ function budgetTokens(count, duration) {
 }
 
 function buildSystemPrompt(params) {
-    const { locale, duration } = params;
+    const { locale, duration, copyOnly } = params;
     const clipLen = duration === '15' ? '15' : '15 per segment';
     const segCount = duration === '40' ? 3 : duration === '30' ? 2 : 1;
     const lang = params.languageName || localeName(locale);
@@ -182,7 +182,18 @@ Each creative should move from tension/pain to a calmer, resolved feeling by the
 ## META MODERATION SAFETY
 NEVER use these words or close variants: ${BANNED_WORDS.join(', ')}. Prefer: "find the truth", "see everything", "stop wondering", "know for sure", "without touching their phone". Keep it emotional and story-driven, not technical or threatening.
 
-## AVATAR & SCENE (must be IDENTICAL in the image prompt and the video prompt of the SAME creative)
+${copyOnly ? `## COPY-ONLY MODE
+The user already has an avatar image they want to reuse. Do NOT generate an imagePrompt — only generate the written copy (hook, headline, spokenLine, cta) and the videoPrompt.
+The videoPrompt should be written generically so it can animate ANY existing avatar image the user provides. Use placeholders like "The person from the provided image" instead of describing a specific person.
+
+## HEADLINE
+The "headline" MUST be SHORT (2-5 words), punchy, written in ${lang} (ALL CAPS reads best), e.g. "I FOUND OUT", "NO MORE LIES", "I KNEW IT". This will be used as on-screen text overlay.
+
+## VIDEO PROMPT TEMPLATE (animates the user's existing avatar image)
+"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME person from the provided image — same face, same hair, same outfit, same setting, soft warm low light, arm's-length selfie framing. They are ALREADY mid-thought and start talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Expression starts tense/worried, then softens to relief/resolve. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
+Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${langUpper}>\\"
+No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."`
+: `## AVATAR & SCENE (must be IDENTICAL in the image prompt and the video prompt of the SAME creative)
 Pick ONE consistent look per creative and describe it the same way in both prompts so the image can be animated into the video without the character changing. DEFAULT look (use only when the user did NOT provide a VISUAL DIRECTION for that attribute): a young woman in her mid-to-late 20s, hair down and messy OR a messy bun, wearing a plain t-shirt (white, black or gray), in a dimly lit bedroom at night with soft warm lamp light, arm's-length front-facing selfie. You MAY vary these across DIFFERENT creatives, but within one creative the image and video must match.
 IMPORTANT: if the user's message includes a "VISUAL DIRECTION" block, it OVERRIDES these defaults (appearance/ethnicity, emotion, outfit, scene, background action, etc.) — follow it exactly for every creative.
 
@@ -202,14 +213,20 @@ No other text or graphics in the image[ besides the shirt text]."
 ## VIDEO PROMPT TEMPLATE (animates the image above — fill it per creative, adapt to the chosen look)
 "Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME person from the image — same face, same hair, same <OUTFIT>[ with the printed text \\"<HEADLINE>\\"], same <SCENE / SETTING + same background person/action>, soft warm low light, arm's-length selfie framing. They are ALREADY mid-thought and start talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
 Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${langUpper}>\\"
-[If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
+[If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."`}
 
-${segCount > 1 ? `## MULTI-SEGMENT (this is a ${duration}s creative = ${segCount} clips of ~15s, ALL FROM ONE AVATAR IMAGE)
-A ${duration}s UGC ad MUST be produced from a SINGLE avatar image that is animated ${segCount} times (image-to-video in Higgsfield), once per ~15s segment, then stitched in the editor. This is the ONLY way to keep the person truly identical across the whole video — two images generated separately from text NEVER match (different face, hair, shirt color, background). So DO NOT create one image per segment.
+${segCount > 1 ? `## MULTI-SEGMENT (this is a ${duration}s creative = ${segCount} clips of ~15s${copyOnly ? '' : ', ALL FROM ONE AVATAR IMAGE'})
+${copyOnly
+    ? `The user already has an avatar image. Generate ONLY the copy and video prompts — NO imagePrompt.`
+    : `A ${duration}s UGC ad MUST be produced from a SINGLE avatar image that is animated ${segCount} times (image-to-video in Higgsfield), once per ~15s segment, then stitched in the editor. This is the ONLY way to keep the person truly identical across the whole video — two images generated separately from text NEVER match (different face, hair, shirt color, background). So DO NOT create one image per segment.`}
 Return:
-- ONE shared "imagePrompt" = the avatar still frame (the user generates it ONCE and reuses it for every segment).
-- a "segments" array with EXACTLY ${segCount} items; each item has ONLY "label", "spokenLine" and "videoPrompt". The videoPrompt ANIMATES THAT SAME base image with the segment's spoken line — no new person, no new outfit, no new scene.
-CONTINUITY (critical): pin a SPECIFIC, explicit outfit in the imagePrompt (state the exact shirt color, e.g. "black t-shirt") and repeat that EXACT same outfit + shirt HEADLINE + hair + room + lighting word-for-word in every segment's videoPrompt. Each videoPrompt must begin by referencing "the SAME person from the provided image".
+${copyOnly
+    ? `- NO imagePrompt (user provides their own avatar image).`
+    : `- ONE shared "imagePrompt" = the avatar still frame (the user generates it ONCE and reuses it for every segment).`}
+- a "segments" array with EXACTLY ${segCount} items; each item has ONLY "label", "spokenLine" and "videoPrompt". The videoPrompt ANIMATES ${copyOnly ? 'the user\'s existing avatar image' : 'THAT SAME base image'} with the segment's spoken line — no new person, no new outfit, no new scene.
+${copyOnly
+    ? `Each videoPrompt must begin by referencing "the SAME person from the provided image".`
+    : `CONTINUITY (critical): pin a SPECIFIC, explicit outfit in the imagePrompt (state the exact shirt color, e.g. "black t-shirt") and repeat that EXACT same outfit + shirt HEADLINE + hair + room + lighting word-for-word in every segment's videoPrompt. Each videoPrompt must begin by referencing "the SAME person from the provided image".`}
 ARC across segments:
 - Segment 1 (0-15s): HOOK — emotional pain/curiosity gut-punch.
 ${segCount === 3
@@ -226,20 +243,20 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hook": "the spoken opening hook (of segment 1)",
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
-      "cta": "on-screen CTA text (reinforced in the last segment)",
-      "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)",
+      "cta": "on-screen CTA text (reinforced in the last segment)",${copyOnly ? '' : `
+      "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)",`}
       "segments": [
         {
           "label": "hook / turn / cta",
           "spokenLine": "the spoken line for THIS ~15s segment",
-          "videoPrompt": "paste-ready VIDEO prompt that animates the SAME base image (same person/outfit/scene) with THIS segment's spoken line"
+          "videoPrompt": "paste-ready VIDEO prompt that animates the ${copyOnly ? 'user\'s existing avatar image' : 'SAME base image'} (same person/outfit/scene) with THIS segment's spoken line"
         }
       ]
     }
   ]
 }
 The "segments" array MUST have EXACTLY ${segCount} items, each with its own spokenLine + videoPrompt and NO per-segment image.
-Rules: inside each segment, "spokenLine" and the spoken line embedded in that segment's "videoPrompt" MUST match exactly; the exact outfit/color and the shirt HEADLINE must be identical in "imagePrompt" and in EVERY segment's "videoPrompt".
+Rules: inside each segment, "spokenLine" and the spoken line embedded in that segment's "videoPrompt" MUST match exactly${copyOnly ? '.' : '; the exact outfit/color and the shirt HEADLINE must be identical in "imagePrompt" and in EVERY segment\'s "videoPrompt".'}
 "hookVariants" = 2 alternative opening hooks for A/B testing the first 3 seconds, in ${lang}.`
 : `## RESPONSE FORMAT
 Return ONLY a valid JSON object, no markdown, no commentary. Shape:
@@ -251,14 +268,14 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "spokenLine": "the full spoken line (the copy she says)",
-      "cta": "on-screen CTA text",
-      "imagePrompt": "the complete paste-ready IMAGE prompt following the image template",
+      "cta": "on-screen CTA text",${copyOnly ? '' : `
+      "imagePrompt": "the complete paste-ready IMAGE prompt following the image template",`}
       "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
     }
   ]
 }
 "hookVariants" = 2 alternative opening hooks (different wording/angle-of-attack) for A/B testing the first 3 seconds, in ${lang}.
-Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".`}`;
+Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly${copyOnly ? '.' : '; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".'}`}`;
 }
 
 function buildVisualDirection(visual) {
@@ -539,6 +556,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const visual = body.visual && typeof body.visual === 'object' ? body.visual : null;
     const shirtText = body.shirtText === 'off' ? 'off' : (body.shirtText === 'on' ? 'on' : 'auto');
     const customLanguage = typeof body.customLanguage === 'string' ? body.customLanguage : '';
+    const copyOnly = body.copyOnly === true;
 
     if (!customLanguage && !LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
     if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
@@ -547,8 +565,8 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const storeLocale = tag.toLowerCase().slice(0, 10);
 
     const result = await callClaude(
-        buildSystemPrompt({ locale, duration, languageName, shirtText }),
-        buildUserPrompt({ offer, locale, duration, angle, count, visual, languageName, cta }),
+        buildSystemPrompt({ locale, duration, languageName, shirtText, copyOnly }),
+        buildUserPrompt({ offer, locale, duration, angle, count, visual: copyOnly ? null : visual, languageName, cta }),
         budgetTokens(count, duration)
     );
     if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });

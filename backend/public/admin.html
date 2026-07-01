@@ -3930,6 +3930,16 @@
                             </div>
                         </div>
 
+                        <div class="criativo-copyonly-toggle" style="margin: 12px 0 16px; padding: 12px 16px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px;">
+                            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px;">
+                                <input type="checkbox" id="criativoCopyOnly" onchange="toggleCopyOnlyMode(this.checked)" style="width: 18px; height: 18px; cursor: pointer;">
+                                <span><strong>🖼️ Já tenho avatar</strong> — gerar só copy (sem prompt de imagem)</span>
+                            </label>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; margin-left: 28px;">
+                                Marque se você já tem uma imagem de avatar validada e quer gerar novas copies/hooks para ela. A ferramenta gera apenas o texto e os prompts de vídeo.
+                            </div>
+                        </div>
+
                         <div class="criativo-field-group">
                             <label class="criativo-label">Ângulo / tema (opcional — deixe vazio para a IA escolher)</label>
                             <select id="criativoAnglePreset" class="criativo-select" onchange="applyAnglePreset(this.value)" style="margin-bottom:8px;">
@@ -6048,6 +6058,15 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) { showToast('Erro', 'Preset inválido', 'error'); }
         }
 
+        function toggleCopyOnlyMode(isOn) {
+            const visualBox = document.querySelector('.criativo-visual-box');
+            if (visualBox) visualBox.style.display = isOn ? 'none' : '';
+            const shirtRow = document.getElementById('criativoShirtText');
+            if (shirtRow && shirtRow.closest('.criativo-field-group')) {
+                shirtRow.closest('.criativo-field-group').style.display = isOn ? 'none' : '';
+            }
+        }
+
         async function generateCriativos() {
             const btn = document.getElementById('criativoGenerateBtn');
             const status = document.getElementById('criativoStatus');
@@ -6059,17 +6078,20 @@ Estou aqui para esclarecer tudo! 😊`
             const ctaSel = (document.getElementById('criativoCta') || {}).value || '';
             const ctaCustom = (document.getElementById('criativoCtaCustom') || {}).value || '';
             const cta = ctaSel === '__custom__' ? ctaCustom : ctaSel;
+            const copyOnlyEl = document.getElementById('criativoCopyOnly');
+            const copyOnly = copyOnlyEl ? copyOnlyEl.checked : false;
             const payload = {
                 cta: cta,
                 offer: document.getElementById('criativoOffer').value,
                 locale: localeSel === '__custom__' ? 'en' : localeSel,
                 customLanguage: localeSel === '__custom__' ? customLang : '',
-                shirtText: shirtSel,
+                shirtText: copyOnly ? 'off' : shirtSel,
                 duration: document.getElementById('criativoDuration').value,
                 count: parseInt(document.getElementById('criativoCount').value, 10) || 3,
                 angle: document.getElementById('criativoAngle').value,
                 batchLabel: batchEl ? batchEl.value : '',
-                visual: _criativoVisualPayload()
+                visual: copyOnly ? null : _criativoVisualPayload(),
+                copyOnly: copyOnly
             };
             if (localeSel === '__custom__' && !customLang.trim()) {
                 showToast('Idioma', 'Digite o idioma desejado', 'warning');
