@@ -5791,7 +5791,7 @@ Estou aqui para esclarecer tudo! 😊`
                     <div class="criativo-segment-head">🎬 Segmento ${i + 1}${s.label ? ` — ${_criativoEscape(s.label)}` : ''} <span>(~15s)</span></div>
                     ${_criativoField('Copy falada', s.spokenLine)}
                     ${s.imagePrompt ? `<div class="criativo-prompt-box">${_criativoField('🖼️ Prompt da imagem', s.imagePrompt)}</div>` : ''}
-                    <div class="criativo-prompt-box">${_criativoField('🎥 Prompt de vídeo', s.videoPrompt)}</div>
+                    <div class="criativo-prompt-box">${_criativoField('🎥 Prompt de vídeo (anima a imagem base acima)', s.videoPrompt)}</div>
                 </div>`).join('');
         }
 
@@ -5919,7 +5919,10 @@ Estou aqui para esclarecer tudo! 😊`
                     ${_criativoField('Headline (texto na tela)', c.headline, { id: c.id, field: 'headline' })}
                     ${(c.segments && c.segments.length)
                         ? `${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
-                           <div class="criativo-code-hint" style="margin:6px 0 10px;">📽️ Vídeo de ${c.duration || '30'}s = ${c.segments.length} clipes de ~15s. Gere cada segmento no Higgsfield e junte no CapCut, na ordem.</div>
+                           <div class="criativo-code-hint" style="margin:6px 0 10px;">📽️ Vídeo de ${c.duration || '30'}s = ${c.segments.length} clipes de ~15s. <b>Gere só UMA imagem</b> (prompt abaixo) e <b>anime essa mesma imagem ${c.segments.length}x</b> no Higgsfield (image-to-video), uma por segmento — assim a pessoa/roupa/cenário ficam idênticos. Depois junte os clipes no CapCut, na ordem. <b>Não gere uma imagem por segmento</b> (elas saem diferentes).</div>
+                           ${c.imagePrompt ? `<div class="criativo-prompt-box">
+                               ${_criativoField('🖼️ Prompt da imagem base (gere 1x e reutilize em todos os segmentos)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
+                           </div>` : ''}
                            ${_criativoSegments(c.segments)}`
                         : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
                            ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}

@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Completo: Sistema de Upsell Cloaking</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --green: #3fb950;
+            --orange: #d29922;
+            --red: #f85149;
+            --blue: #58a6ff;
+            --purple: #bc8cff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 { color: #fff; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+        h2 { color: var(--blue); margin-top: 48px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        h3 { color: var(--purple); margin-top: 32px; }
+        h4 { color: var(--green); margin-top: 24px; }
+        code {
+            background: var(--surface);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: var(--orange);
+        }
+        pre {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            overflow-x: auto;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+        pre code {
+            background: none;
+            padding: 0;
+            color: var(--text);
+        }
+        .note {
+            background: rgba(88, 166, 255, 0.1);
+            border-left: 4px solid var(--blue);
+            padding: 12px 16px;
+            margin: 16px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .warning {
+            background: rgba(210, 153, 34, 0.1);
+            border-left: 4px solid var(--orange);
+            padding: 12px 16px;
+            margin: 16px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .danger {
+            background: rgba(248, 81, 73, 0.1);
+            border-left: 4px solid var(--red);
+            padding: 12px 16px;
+            margin: 16px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .success {
+            background: rgba(63, 185, 80, 0.1);
+            border-left: 4px solid var(--green);
+            padding: 12px 16px;
+            margin: 16px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+        th, td {
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            text-align: left;
+        }
+        th {
+            background: var(--surface);
+            color: var(--blue);
+        }
+        ul, ol { padding-left: 24px; }
+        li { margin: 8px 0; }
+        a { color: var(--blue); }
+        .toc {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px 24px;
+            margin: 24px 0;
+        }
+        .toc h3 { margin-top: 0; color: var(--text); }
+        .toc ol { margin: 0; }
+        .toc a { text-decoration: none; }
+        .toc a:hover { text-decoration: underline; }
+        .diagram {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: monospace;
+            white-space: pre;
+            overflow-x: auto;
+            font-size: 0.8em;
+            line-height: 1.4;
+        }
+        @media print {
+            body { background: #fff; color: #000; }
+            pre, .toc, .note, .warning, .danger, .success { border: 1px solid #ccc; }
+            code { background: #f5f5f5; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+<h1>🔐 Guia Completo: Sistema de Cloaking</h1>
+<p><strong>Versão:</strong> 2.0 &nbsp;|&nbsp; <strong>Data:</strong> Junho 2026</p>
+
+<div class="toc">
+<h3>📑 Índice</h3>
+<ol>
+    <li><a href="#visao-geral">Visão Geral dos Dois Sistemas</a></li>
+    <li><strong>PARTE 1: CLOAKING DE FRONT (Landing/Funil)</strong>
+        <ol type="a">
+            <li><a href="#front-objetivo">Objetivo</a></li>
+            <li><a href="#front-filtros">Filtros de Bloqueio</a></li>
+            <li><a href="#front-middleware">Middleware (Código)</a></li>
+            <li><a href="#front-whitepage">White Pages</a></li>
+            <li><a href="#front-admin">Painel Admin</a></li>
+            <li><a href="#front-env">Variáveis de Ambiente</a></li>
+        </ol>
+    </li>
+    <li><strong>PARTE 2: CLOAKING DE UPSELL</strong>
+        <ol type="a">
+            <li><a href="#objetivo">Objetivo e Conceito</a></li>
+            <li><a href="#arquitetura">Arquitetura Geral</a></li>
+            <li><a href="#banco">Banco de Dados</a></li>
+            <li><a href="#backend">Backend (API)</a></li>
+            <li><a href="#frontend">Frontend (Página de Upsell)</a></li>
+            <li><a href="#admin">Painel Administrativo</a></li>
+            <li><a href="#token">Sistema de Token Secreto</a></li>
+            <li><a href="#fluxo">Fluxo Completo</a></li>
+        </ol>
+    </li>
+    <li><a href="#env">Variáveis de Ambiente (Consolidado)</a></li>
+    <li><a href="#seguranca">Considerações de Segurança</a></li>
+</ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!-- VISÃO GERAL                                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+
+<h2 id="visao-geral">1. Visão Geral dos Dois Sistemas</h2>
+
+<p>O sistema possui <strong>dois cloakers independentes</strong> que atuam em momentos diferentes do funil:</p>
+
+<table>
+    <tr>
+        <th>Sistema</th>
+        <th>Onde atua</th>
+        <th>O que faz</th>
+        <th>Quem bloqueia</th>
+    </tr>
+    <tr>
+        <td><strong>Cloaking de Front</strong></td>
+        <td>Landing page, quiz, funil</td>
+        <td>Redireciona para "white page" segura</td>
+        <td>Brasil, desktop, bots, ferramentas de spy</td>
+    </tr>
+    <tr>
+        <td><strong>Cloaking de Upsell</strong></td>
+        <td>Páginas de upsell pós-compra</td>
+        <td>Mostra ou esconde o preço</td>
+        <td>Reviewers (mostra preço) vs compradores (esconde)</td>
+    </tr>
+</table>
+
+<div class="diagram">
+FLUXO DO USUÁRIO:
+
+┌─────────────────┐      ┌─────────────────┐      ┌─────────────────┐      ┌─────────────────┐
+│   ANÚNCIO       │─────▶│   LANDING       │─────▶│   CHECKOUT      │─────▶│   UPSELL        │
+│   (Meta/Google) │      │   (Funil)       │      │   (PerfectPay)  │      │   (Pós-compra)  │
+└─────────────────┘      └────────┬────────┘      └─────────────────┘      └────────┬────────┘
+                                  │                                                  │
+                                  ▼                                                  ▼
+                         ┌────────────────────┐                           ┌────────────────────┐
+                         │  CLOAKING DE FRONT │                           │ CLOAKING DE UPSELL │
+                         │                    │                           │                    │
+                         │  • Brasil → White  │                           │  • Sem venda → $   │
+                         │  • Desktop → White │                           │  • Com venda → $0  │
+                         │  • Bot → White     │                           │                    │
+                         │  • Spy → White     │                           │                    │
+                         └────────────────────┘                           └────────────────────┘
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!-- PARTE 1: CLOAKING DE FRONT                                                  -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+
+<h2 style="color: #f85149; border-bottom: 2px solid #f85149;">PARTE 1: CLOAKING DE FRONT (Landing/Funil)</h2>
+
+<h2 id="front-objetivo">1a. Objetivo</h2>
+
+<p>O cloaking de front protege o funil (landing page, quiz, etc.) redirecionando visitantes indesejados para uma <strong>"white page"</strong> — um site inofensivo que não viola políticas de anúncios.</p>
+
+<h3>Quem é redirecionado para a white page?</h3>
+<ul>
+    <li><strong>🇧🇷 Brasil:</strong> Bloqueia IPs brasileiros (ou qualquer país configurado)</li>
+    <li><strong>🖥️ Desktop:</strong> Bloqueia computadores (só permite mobile)</li>
+    <li><strong>🤖 Bots:</strong> Googlebot, Facebookbot, crawlers, scrapers</li>
+    <li><strong>🔍 Ferramentas de Spy:</strong> AdSpy, BigSpy, Pipiads, etc.</li>
+    <li><strong>🚨 Rate Limit:</strong> IPs com muitas requisições (scrapers)</li>
+    <li><strong>🔗 Referrers suspeitos:</strong> Vindos de sites de spy</li>
+</ul>
+
+<h2 id="front-filtros">1b. Filtros de Bloqueio</h2>
+
+<h3>Filtros SEMPRE ativos (risco zero)</h3>
+<table>
+    <tr><th>Filtro</th><th>Descrição</th><th>Risco</th></tr>
+    <tr><td><code>bot</code></td><td>User-Agent de bots conhecidos</td><td>🟢 Zero</td></tr>
+    <tr><td><code>adspy</code></td><td>User-Agent de ferramentas de spy</td><td>🟢 Zero</td></tr>
+    <tr><td><code>referrer</code></td><td>Referrer de sites de spy</td><td>🟢 Zero</td></tr>
+    <tr><td><code>country</code></td><td>País bloqueado (ex: Brasil)</td><td>🟢 Zero</td></tr>
+    <tr><td><code>desktop</code></td><td>User-Agent de desktop</td><td>🟢 Zero</td></tr>
+</table>
+
+<h3>Filtros opcionais (configuráveis)</h3>
+<table>
+    <tr><th>Filtro</th><th>Descrição</th><th>Risco</th><th>Padrão</th></tr>
+    <tr><td><code>ratelimit</code></td><td>IP com +30 req/min</td><td>🟡 Baixo</td><td>ON</td></tr>
+    <tr><td><code>clickid</code></td><td>Exige fbclid/gclid/utm pago</td><td>🟡 Médio</td><td>OFF</td></tr>
+    <tr><td><code>headers</code></td><td>Sem Accept-Language + Accept</td><td>🟡 Médio</td><td>OFF</td></tr>
+    <tr><td><code>vpn</code></td><td>Detecta VPN/Proxy</td><td>🔴 Alto</td><td>OFF</td></tr>
+    <tr><td><code>datacenter</code></td><td>IP de datacenter (AWS, etc)</td><td>🔴 Alto</td><td>OFF</td></tr>
+</table>
+
+<div class="danger">
+<strong>⚠️ Cuidado com VPN e Datacenter:</strong> Podem bloquear servidores do Facebook/Meta que renderizam previews de anúncios. Deixe OFF a menos que saiba o que está fazendo.
+</div>
+
+<h3>Listas de detecção (User-Agents bloqueados)</h3>
+<pre><code>// Bots conhecidos
+const BOT_PATTERNS = [
+    /googlebot/i, /bingbot/i, /facebookexternalhit/i, /facebot/i,
+    /twitterbot/i, /linkedinbot/i, /whatsapp/i, /telegrambot/i,
+    /perfectpay/i, /hotmart/i, /monetizze/i,  // gateways de pagamento
+    /semrush/i, /ahrefs/i, /mj12bot/i,        // SEO tools
+    /gptbot/i, /chatgpt/i, /claudebot/i,      // AI bots
+    /headlesschrome/i, /puppeteer/i, /selenium/i, /playwright/i,
+    /crawl/i, /spider/i, /bot\b/i, /scraper/i
+];
+
+// Ferramentas de spy (risco ZERO)
+const ADSPY_PATTERNS = [
+    /adspy/i, /bigspy/i, /poweradspy/i, /dropispy/i, /pipiads/i,
+    /adplexity/i, /spyfu/i, /socialadscout/i, /anstrex/i,
+    /adheart/i, /minea/i, /ecomhunt/i, /nichescraper/i
+];
+
+// Referrers suspeitos
+const SUSPICIOUS_REFERRERS = [
+    'adspy.com', 'bigspy.com', 'pipiads.com', 'adplexity.com',
+    'similarweb.com', 'builtwith.com', 'wappalyzer.com'
+];</code></pre>
+
+<h2 id="front-middleware">1c. Middleware (Código)</h2>
+
+<pre><code>// cloaking.js - Middleware Express
+const { getCountryFromIP } = require('./geolocation');
+
+function createCloakingMiddleware() {
+    // Configurações via variáveis de ambiente
+    const enabled = process.env.CLOAKING_ENABLED === 'true';
+    const whiteURL = process.env.CLOAKING_WHITE_URL;
+    const blockedCountries = (process.env.CLOAKING_BLOCKED_COUNTRIES || 'BR')
+        .split(',').map(c => c.trim().toUpperCase());
+    const blockDesktop = process.env.CLOAKING_BLOCK_DESKTOP === 'true';
+
+    return async (req, res, next) => {
+        // Skip se desabilitado ou se é rota de API/admin
+        if (!enabled) return next();
+        if (req.path.startsWith('/api/') || req.path.startsWith('/admin')) return next();
+
+        const ua = req.headers['user-agent'] || '';
+        const ip = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
+
+        let blockReason = null;
+
+        // 1) Bot check (mais rápido, sem async)
+        if (BOT_PATTERNS.some(p => p.test(ua))) {
+            blockReason = 'bot';
+        }
+
+        // 2) AdSpy tools
+        if (!blockReason && ADSPY_PATTERNS.some(p => p.test(ua))) {
+            blockReason = 'adspy';
+        }
+
+        // 3) Desktop check
+        if (!blockReason && blockDesktop && !isMobile(ua)) {
+            blockReason = 'desktop';
+        }
+
+        // 4) Country check (async geo lookup)
+        if (!blockReason && blockedCountries.length > 0) {
+            const geo = await getCountryFromIP(ip);
+            if (geo && blockedCountries.includes(geo.country_code)) {
+                blockReason = 'country';
+            }
+        }
+
+        // 5) Rate limiting
+        if (!blockReason && checkRateLimit(ip)) {
+            blockReason = 'ratelimit';
+        }
+
+        // BLOQUEADO → Redireciona para white page
+        if (blockReason) {
+            logBlock({ ip, reason: blockReason, ua, path: req.path });
+            return res.redirect(302, whiteURL);
+        }
+
+        // PERMITIDO → Continua para o funil real
+        next();
+    };
+}
+
+function isMobile(ua) {
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+}
+
+function checkRateLimit(ip) {
+    // Implementar cache de requisições por IP
+    // Bloquear se > 30 req/min
+}
+
+module.exports = { createCloakingMiddleware };</code></pre>
+
+<h3>Uso no Express</h3>
+<pre><code>const express = require('express');
+const { createCloakingMiddleware } = require('./middleware/cloaking');
+
+const app = express();
+
+// Aplica o cloaking ANTES das rotas do funil
+const cloaking = createCloakingMiddleware();
+app.use(cloaking);
+
+// Rotas do funil
+app.use('/ingles', express.static('funil-ingles'));
+app.use('/espanhol', express.static('funil-espanhol'));
+// ...</code></pre>
+
+<h2 id="front-whitepage">1d. White Pages</h2>
+
+<p>White pages são sites "inocentes" que não violam políticas. Quando alguém é bloqueado, é redirecionado para lá.</p>
+
+<h3>Estratégias de seleção</h3>
+<table>
+    <tr><th>Estratégia</th><th>Descrição</th></tr>
+    <tr><td><code>random</code></td><td>Escolhe aleatoriamente do pool</td></tr>
+    <tr><td><code>rotate</code></td><td>Round-robin (um de cada vez)</td></tr>
+    <tr><td><code>domain</code></td><td>Fixa por domínio (determinístico)</td></tr>
+</table>
+
+<h3>Modos de entrega</h3>
+<table>
+    <tr><th>Modo</th><th>Descrição</th></tr>
+    <tr><td><code>redirect</code></td><td>302 redirect para a white page (padrão)</td></tr>
+    <tr><td><code>inline</code></td><td>Serve o HTML da white page no mesmo URL (mais furtivo)</td></tr>
+</table>
+
+<h3>Exemplo de configuração</h3>
+<pre><code># Pool de white pages (separadas por vírgula)
+CLOAKING_WHITE_URLS=/white/guardnest/,/white/petcare/,https://exemplo.com/safe
+
+# Estratégia de seleção
+CLOAKING_WHITE_STRATEGY=random
+
+# Modo de entrega
+CLOAKING_WHITE_MODE=inline</code></pre>
+
+<h2 id="front-admin">1e. Painel Admin - Rotas</h2>
+
+<pre><code>// GET /api/admin/cloaking — Estatísticas
+{
+    "enabled": true,
+    "blocked": 1523,
+    "allowed": 8934,
+    "byReason": {
+        "country": 892,
+        "desktop": 421,
+        "bot": 187,
+        "adspy": 23
+    },
+    "recentBlocked": [...],
+    "recentAllowed": [...]
+}
+
+// POST /api/admin/cloaking/toggle — Liga/desliga
+{ "enabled": true }
+
+// POST /api/admin/cloaking/filters — Altera filtros
+{ "filter": "vpn", "enabled": true }
+
+// GET /api/admin/cloaking/history?days=30 — Histórico</code></pre>
+
+<h2 id="front-env">1f. Variáveis de Ambiente (Front Cloaking)</h2>
+
+<table>
+    <tr><th>Variável</th><th>Descrição</th><th>Exemplo</th></tr>
+    <tr><td><code>CLOAKING_ENABLED</code></td><td>Ativa/desativa</td><td><code>true</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_URL</code></td><td>URL da white page</td><td><code>/white/guardnest/</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_URLS</code></td><td>Pool de white pages</td><td><code>url1,url2,url3</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_STRATEGY</code></td><td>Seleção do pool</td><td><code>random</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_MODE</code></td><td>Modo de entrega</td><td><code>redirect</code></td></tr>
+    <tr><td><code>CLOAKING_BLOCKED_COUNTRIES</code></td><td>Países bloqueados</td><td><code>BR,PT</code></td></tr>
+    <tr><td><code>CLOAKING_BLOCK_DESKTOP</code></td><td>Bloqueia desktop</td><td><code>true</code></td></tr>
+    <tr><td><code>CLOAKING_BYPASS_TOKEN</code></td><td>Token para bypass</td><td><code>meu_token_secreto</code></td></tr>
+    <tr><td><code>CLOAKING_ALLOWED_IPS</code></td><td>IPs permitidos</td><td><code>1.2.3.4,5.6.7.8</code></td></tr>
+    <tr><td><code>CLOAKING_DOMAINS</code></td><td>Domínios para cloakar tudo</td><td><code>go.meusite.com</code></td></tr>
+    <tr><td><code>CLOAKING_REQUIRE_CLICKID</code></td><td>Exige fbclid/gclid</td><td><code>false</code></td></tr>
+</table>
+
+<h3>Bypass para testes</h3>
+<p>Para testar o funil sem ser bloqueado:</p>
+<pre><code># Via URL (persiste em cookie por 30 dias)
+https://seusite.com/ingles/?cloak_bypass=SEU_TOKEN
+
+# Via IP allowlist (no .env)
+CLOAKING_ALLOWED_IPS=seu.ip.aqui</code></pre>
+
+<h3>Banco de dados (persistência)</h3>
+<pre><code>CREATE TABLE cloaking_daily_stats (
+    date DATE PRIMARY KEY,
+    allowed BIGINT NOT NULL DEFAULT 0,
+    blocked BIGINT NOT NULL DEFAULT 0,
+    bot_count BIGINT NOT NULL DEFAULT 0,
+    desktop_count BIGINT NOT NULL DEFAULT 0,
+    country_count BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);</code></pre>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+<!-- PARTE 2: CLOAKING DE UPSELL                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════════ -->
+
+<h2 style="color: #3fb950; border-bottom: 2px solid #3fb950;">PARTE 2: CLOAKING DE UPSELL (Preço)</h2>
+
+<h2 id="objetivo">1. Objetivo e Conceito</h2>
+
+<p>O sistema de <strong>Upsell Cloaking</strong> decide dinamicamente se o preço do upsell deve ser <strong>exibido</strong> ou <strong>escondido</strong> para cada visitante, baseado em sinais de atribuição que comprovam se a pessoa veio de um anúncio pago.</p>
+
+<h3>Por que isso existe?</h3>
+<ul>
+    <li><strong>Compradores reais (tráfego pago):</strong> veem o upsell <strong>SEM preço</strong> → maior conversão, pois já passaram pelo checkout e estão no "modo compra"</li>
+    <li><strong>Reviewers/Gerentes/Bots:</strong> veem o upsell <strong>COM preço</strong> → compliance com plataformas de anúncios que exigem transparência de preço</li>
+</ul>
+
+<h3>Modos de operação</h3>
+<table>
+    <tr><th>Modo</th><th>Preço</th><th>Quem vê</th></tr>
+    <tr><td><code>customer</code></td><td>🟢 Escondido</td><td>Comprador real vindo de anúncio</td></tr>
+    <tr><td><code>review</code></td><td>🟠 Visível</td><td>Reviewer, gerente, acesso direto</td></tr>
+</table>
+
+<h2 id="arquitetura">2. Arquitetura Geral</h2>
+
+<div class="diagram">
+┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
+│   ANÚNCIO        │────▶│   FUNIL          │────▶│   CHECKOUT       │
+│   (Meta/Google)  │     │   (landing,      │     │   (PerfectPay/   │
+│   com fbc/atk    │     │    phone, etc)   │     │    Monetizze)    │
+└──────────────────┘     └────────┬─────────┘     └────────┬─────────┘
+                                  │                        │
+                                  ▼                        ▼
+                         ┌──────────────────┐     ┌──────────────────┐
+                         │   /api/leads     │     │   Webhook        │
+                         │   (captura lead  │     │   (postback de   │
+                         │   + atribuição)  │     │    venda)        │
+                         └────────┬─────────┘     └────────┬─────────┘
+                                  │                        │
+                                  ▼                        ▼
+                         ┌─────────────────────────────────────────┐
+                         │              BANCO DE DADOS             │
+                         │   leads (fbc, gclid, ad_token, utm_*)   │
+                         │   transactions (email, fbc, status)     │
+                         │   upsell_decisions (log de decisões)    │
+                         └────────────────────┬────────────────────┘
+                                              │
+                                              ▼
+┌──────────────────┐     ┌──────────────────────────────────────────┐
+│   PÁGINA DE      │────▶│            /api/upsell-mode              │
+│   UPSELL         │     │                                          │
+│   (up1, up2...)  │◀────│   1. Verifica se há VENDA REAL           │
+└──────────────────┘     │   2. Verifica sinais de atribuição paga  │
+        │                │   3. Retorna { mode: 'customer'|'review'}│
+        ▼                └──────────────────────────────────────────┘
+ Esconde ou mostra
+ o preço via JS
+</div>
+
+<h2 id="banco">3. Banco de Dados</h2>
+
+<h3>3.1 Tabela: <code>leads</code></h3>
+<p>Armazena os leads capturados no funil com seus sinais de atribuição.</p>
+
+<pre><code>CREATE TABLE leads (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    name VARCHAR(255),
+    visitor_id VARCHAR(100),
+    
+    -- Sinais de atribuição (crucial para o cloaking)
+    fbc VARCHAR(255),           -- Facebook Click ID (do cookie _fbc)
+    fbp VARCHAR(255),           -- Facebook Browser ID (do cookie _fbp)
+    gclid VARCHAR(255),         -- Google Click ID
+    ad_token VARCHAR(120),      -- Token secreto dos anúncios (campo dedicado)
+    
+    -- UTMs (podem conter o token legado)
+    utm_source VARCHAR(255),
+    utm_medium VARCHAR(255),
+    utm_campaign VARCHAR(500),
+    utm_content VARCHAR(500),
+    utm_term VARCHAR(255),
+    
+    -- Dados do lead
+    ip_address VARCHAR(45),
+    country VARCHAR(100),
+    city VARCHAR(100),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_leads_email ON leads(lower(email));
+CREATE INDEX idx_leads_visitor_id ON leads(visitor_id);</code></pre>
+
+<h3>3.2 Tabela: <code>transactions</code></h3>
+<p>Armazena as vendas recebidas via webhook.</p>
+
+<pre><code>CREATE TABLE transactions (
+    id SERIAL PRIMARY KEY,
+    transaction_id VARCHAR(100) UNIQUE NOT NULL,  -- ID único do gateway (PP_xxx, MTZ_xxx)
+    email VARCHAR(255) NOT NULL,
+    status VARCHAR(50) NOT NULL,                  -- 'approved', 'pending', 'refunded', etc.
+    
+    -- Sinais de atribuição (capturados na URL do checkout)
+    fbc VARCHAR(255),
+    gclid VARCHAR(255),
+    visitor_id VARCHAR(100),
+    
+    amount DECIMAL(10,2),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_transactions_email ON transactions(lower(email));
+CREATE INDEX idx_transactions_status ON transactions(status);</code></pre>
+
+<h3>3.3 Tabela: <code>upsell_decisions</code></h3>
+<p>Log durável de todas as decisões de cloaking (sobrevive a deploys).</p>
+
+<pre><code>CREATE TABLE upsell_decisions (
+    id BIGSERIAL PRIMARY KEY,
+    mode VARCHAR(16) NOT NULL,      -- 'customer' ou 'review'
+    reason VARCHAR(32),              -- motivo da decisão (ver tabela abaixo)
+    email VARCHAR(120),              -- email mascarado (ab***@gmail.com)
+    ppay_id VARCHAR(20),             -- ID da transação no gateway
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_upsell_decisions_created_at ON upsell_decisions(created_at DESC);</code></pre>
+
+<h4>Motivos das decisões (reason)</h4>
+<table>
+    <tr><th>Reason</th><th>Mode</th><th>Significado</th></tr>
+    <tr><td><code>token</code></td><td>customer</td><td>Token secreto encontrado no lead</td></tr>
+    <tr><td><code>fbc_tx</code></td><td>customer</td><td>fbc/gclid encontrado na transação</td></tr>
+    <tr><td><code>lead_paid</code></td><td>customer</td><td>fbc/gclid/utm pago encontrado no lead</td></tr>
+    <tr><td><code>no_sale</code></td><td>review</td><td>Nenhuma venda encontrada para esse ID</td></tr>
+    <tr><td><code>no_token</code></td><td>review</td><td>Token-only ativo, mas lead sem token</td></tr>
+    <tr><td><code>no_signal</code></td><td>review</td><td>Sem nenhum sinal de tráfego pago</td></tr>
+</table>
+
+<h2 id="backend">4. Backend (API)</h2>
+
+<h3>4.1 Endpoint Principal: <code>GET /api/upsell-mode</code></h3>
+<p>Este é o coração do sistema. Recebe identificadores do comprador e retorna se deve mostrar ou esconder o preço.</p>
+
+<h4>Parâmetros de entrada (query string)</h4>
+<table>
+    <tr><th>Param</th><th>Descrição</th></tr>
+    <tr><td><code>ppayId</code></td><td>ID da transação no PerfectPay</td></tr>
+    <tr><td><code>email</code></td><td>Email do comprador (fallback)</td></tr>
+    <tr><td><code>mtzId</code> / <code>venda</code></td><td>ID da transação no Monetizze</td></tr>
+</table>
+
+<h4>Resposta</h4>
+<pre><code>// Comprador de anúncio → esconder preço
+{ "mode": "customer" }
+
+// Reviewer/sem atribuição → mostrar preço
+{ "mode": "review" }</code></pre>
+
+<h4>Implementação (Node.js/Express)</h4>
+<pre><code>const PAID_UTM_RE = /(fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid)/i;
+
+app.get('/api/upsell-mode', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    
+    try {
+        const ppayId = (req.query.ppayId || '').trim().slice(0, 80);
+        const urlEmail = (req.query.email || '').trim().toLowerCase();
+        const mtzId = (req.query.mtzId || req.query.venda || '').trim();
+        const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
+
+        // ═══════════════════════════════════════════════════════════════
+        // PASSO 1: Encontrar a VENDA REAL no banco
+        // O ID da transação é INFORJÁVEL - só existe se houve compra real
+        // ═══════════════════════════════════════════════════════════════
+        let tx = null;
+        
+        // Tentar por ppayId (PerfectPay)
+        if (ppayId) {
+            const r = await pool.query(
+                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                  WHERE transaction_id = $1 LIMIT 1`,
+                ['PP_' + ppayId]
+            );
+            tx = r.rows[0] || null;
+        }
+        
+        // Tentar por mtzId (Monetizze)
+        if (!tx && mtzId && mtzId !== '0') {
+            const r = await pool.query(
+                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                  WHERE transaction_id = $1 AND status = 'approved' LIMIT 1`,
+                [mtzId]
+            );
+            tx = r.rows[0] || null;
+        }
+        
+        // Fallback por email (requer venda aprovada)
+        if (!tx && urlEmail) {
+            const r = await pool.query(
+                `SELECT email, fbc, gclid, visitor_id FROM transactions
+                  WHERE lower(email) = $1 AND status = 'approved'
+                  ORDER BY created_at DESC LIMIT 1`,
+                [urlEmail]
+            );
+            tx = r.rows[0] || null;
+        }
+        
+        // SEM VENDA = MOSTRAR PREÇO (reviewer/bot)
+        if (!tx) {
+            logDecision({ mode: 'review', reason: 'no_sale', email: urlEmail, ppayId });
+            return res.json({ mode: 'review' });
+        }
+
+        const email = (tx.email || '').toLowerCase();
+
+        // ═══════════════════════════════════════════════════════════════
+        // PASSO 2: Verificar sinais de tráfego pago
+        // Todos os sinais vêm do NOSSO banco - nunca confiar na URL
+        // ═══════════════════════════════════════════════════════════════
+        let isPaid = false;
+        let reason = 'no_signal';
+
+        // 2a) Sinal na própria transação (fbc/gclid capturado no checkout)
+        if (tx.fbc || tx.gclid) {
+            isPaid = true;
+            reason = 'fbc_tx';
+        }
+
+        // 2b) Sinal no lead (fbc, gclid, utm pago, ou token secreto)
+        if (!isPaid && email) {
+            const tokenClause = adToken ? ` OR ad_token = $2 OR utm_campaign ILIKE $3` : '';
+            const params = adToken 
+                ? [email, adToken.toLowerCase(), '%' + adToken + '%']
+                : [email];
+            
+            const r = await pool.query(
+                `SELECT 1 FROM leads
+                  WHERE lower(email) = $1
+                    AND (fbc IS NOT NULL OR gclid IS NOT NULL
+                         OR lower(utm_source) ~ '${PAID_UTM_RE.source}'${tokenClause})
+                  LIMIT 1`,
+                params
+            );
+            if (r.rows.length > 0) {
+                isPaid = true;
+                reason = 'lead_paid';
+            }
+        }
+
+        // 2c) Sinal no lead pelo visitor_id (cobre emails diferentes)
+        if (!isPaid && tx.visitor_id) {
+            const r = await pool.query(
+                `SELECT 1 FROM leads
+                  WHERE visitor_id = $1
+                    AND (fbc IS NOT NULL OR gclid IS NOT NULL
+                         OR lower(utm_source) ~ '${PAID_UTM_RE.source}')
+                  LIMIT 1`,
+                [tx.visitor_id]
+            );
+            if (r.rows.length > 0) {
+                isPaid = true;
+                reason = 'lead_paid';
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════
+        // PASSO 3: Decisão final
+        // ═══════════════════════════════════════════════════════════════
+        const mode = isPaid ? 'customer' : 'review';
+        logDecision({ mode, reason, email, ppayId: ppayId || mtzId });
+        
+        res.json({ mode });
+        
+    } catch (e) {
+        // FAIL-SAFE: em caso de erro, SEMPRE mostrar preço
+        res.json({ mode: 'review' });
+    }
+});
+
+// Função auxiliar para logar decisões
+function logDecision({ mode, reason, email, ppayId }) {
+    const masked = email ? email.slice(0,2) + '***' + email.slice(email.indexOf('@')) : '';
+    pool.query(
+        `INSERT INTO upsell_decisions (mode, reason, email, ppay_id) VALUES ($1, $2, $3, $4)`,
+        [mode, reason, masked, ppayId?.slice(0, 20) || null]
+    ).catch(() => {});
+}</code></pre>
+
+<div class="warning">
+<strong>⚠️ Princípio de segurança:</strong> NUNCA confiar em parâmetros da URL do upsell para determinar atribuição. Um gerente pode simplesmente adicionar <code>?fbc=xxx</code> na URL. Todos os sinais devem vir do SEU banco de dados.
+</div>
+
+<h2 id="frontend">5. Frontend (Página de Upsell)</h2>
+
+<h3>5.1 Estrutura HTML</h3>
+<p>A página de upsell tem duas "versões": com preço visível (padrão) e sem preço (ativada via JS).</p>
+
+<pre><code>&lt;!-- Versão COM PREÇO (padrão - sempre visível inicialmente) --&gt;
+&lt;div id="priceBox"&gt;
+    &lt;span class="price"&gt;$97&lt;/span&gt;
+    &lt;button class="btn-buy"&gt;Comprar Agora&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;!-- Versão SEM PREÇO (escondida inicialmente) --&gt;
+&lt;div id="noPriceBox" style="display: none;"&gt;
+    &lt;button class="btn-buy"&gt;Sim, Quero Isso!&lt;/button&gt;
+&lt;/div&gt;</code></pre>
+
+<h3>5.2 JavaScript de Cloaking</h3>
+<p>O JS consulta a API e, se for <code>customer</code>, esconde o preço.</p>
+
+<pre><code>&lt;script&gt;
+(function() {
+    // Funções para mostrar/esconder preço
+    function showPrice() {
+        document.getElementById('priceBox').style.display = '';
+        document.getElementById('noPriceBox').style.display = 'none';
+    }
+    
+    function hidePrice() {
+        document.getElementById('priceBox').style.display = 'none';
+        document.getElementById('noPriceBox').style.display = '';
+        // Atualiza links de "não quero" para apontar direto ao checkout
+        var buyBtn = document.querySelector('.btn-buy');
+        var declineLinks = document.querySelectorAll('.decline-link');
+        declineLinks.forEach(function(link) {
+            if (buyBtn) link.href = buyBtn.href;
+        });
+    }
+    
+    // Persistência: se já decidiu esconder, mantém
+    if (localStorage.getItem('_cloakMode') === 'customer') {
+        hidePrice();
+        return;
+    }
+    
+    // Captura parâmetros da URL
+    var params = new URLSearchParams(window.location.search);
+    var ppayId = params.get('ppayId') || params.get('ppayid') || '';
+    var email = params.get('email') || params.get('e') || localStorage.getItem('userEmail') || '';
+    var mtzId = params.get('venda') || params.get('transacao') || '';
+    
+    if (!ppayId && !email && !mtzId) return; // Sem identificação, mantém preço
+    
+    // Monta URL da API
+    var API_URL = 'https://seu-backend.com';
+    var apiUrl = API_URL + '/api/upsell-mode'
+        + '?ppayId=' + encodeURIComponent(ppayId)
+        + '&email=' + encodeURIComponent(email)
+        + '&mtzId=' + encodeURIComponent(mtzId);
+    
+    // ═══════════════════════════════════════════════════════════════
+    // RETRY COM BACKOFF: a página de upsell carrega ANTES do webhook
+    // da venda chegar. Precisamos tentar várias vezes até a venda
+    // aparecer no banco.
+    // ═══════════════════════════════════════════════════════════════
+    var attempt = 0;
+    var delays = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000]; // ~30s total
+    
+    function checkMode() {
+        fetch(apiUrl, { cache: 'no-store' })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data && data.mode === 'customer') {
+                    localStorage.setItem('_cloakMode', 'customer');
+                    hidePrice();
+                    return; // Sucesso, para de tentar
+                }
+                // Ainda não achou a venda, tenta de novo
+                if (++attempt < delays.length) {
+                    setTimeout(checkMode, delays[attempt]);
+                }
+            })
+            .catch(function() {
+                // Erro de rede, tenta de novo
+                if (++attempt < delays.length) {
+                    setTimeout(checkMode, delays[attempt]);
+                }
+            });
+    }
+    
+    checkMode();
+})();
+&lt;/script&gt;</code></pre>
+
+<div class="note">
+<strong>💡 Por que o retry?</strong> A página de upsell (one-click) renderiza no instante que o cartão é aprovado — frequentemente ANTES do webhook do gateway escrever a venda no seu banco. Sem retry, compradores reais veriam preço.
+</div>
+
+<h2 id="admin">6. Painel Administrativo</h2>
+
+<h3>6.1 Rotas de Admin</h3>
+
+<pre><code>const express = require('express');
+const router = express.Router();
+
+// Middleware de autenticação (adapte ao seu sistema)
+const { authenticateToken, requireAdmin } = require('./middleware');
+
+// GET /api/admin/upsell - Estatísticas ao vivo
+router.get('/', authenticateToken, requireAdmin, async (req, res) => {
+    const range = req.query.range || '90d'; // today, yesterday, 3d, 7d, 30d, 90d
+    
+    // Conta por COMPRADOR ÚNICO (não por verificação)
+    const stats = await pool.query(`
+        WITH per_buyer AS (
+            SELECT COALESCE(NULLIF(ppay_id, ''), email) AS buyer,
+                   bool_or(mode = 'customer') AS hidden
+              FROM upsell_decisions
+             WHERE created_at >= NOW() - INTERVAL '${range}'
+               AND COALESCE(NULLIF(ppay_id, ''), email) IS NOT NULL
+             GROUP BY 1
+        )
+        SELECT count(*)::int AS total,
+               count(*) FILTER (WHERE hidden)::int AS customer,
+               count(*) FILTER (WHERE NOT hidden)::int AS review
+          FROM per_buyer
+    `);
+    
+    res.json(stats.rows[0]);
+});
+
+// POST /api/admin/upsell/toggle - Liga/desliga token-only
+router.post('/toggle', authenticateToken, requireAdmin, (req, res) => {
+    const { tokenOnly } = req.body;
+    // tokenOnly: true = só token esconde preço
+    // tokenOnly: false = fbc/gclid/utm também escondem (legacy)
+    // tokenOnly: null = segue variável de ambiente
+    
+    setTokenOnlyMode(tokenOnly);
+    res.json({ success: true, tokenOnly: isTokenOnly() });
+});
+
+// POST /api/admin/upsell/reset - Limpa histórico
+router.post('/reset', authenticateToken, requireAdmin, async (req, res) => {
+    await pool.query('DELETE FROM upsell_decisions');
+    res.json({ success: true });
+});
+
+module.exports = router;</code></pre>
+
+<h3>6.2 Interface do Painel</h3>
+<p>Métricas essenciais para monitorar:</p>
+<ul>
+    <li><strong>Compradores únicos:</strong> total de compradores que passaram pelo upsell</li>
+    <li><strong>SEM preço (customer):</strong> quantos viram upsell escondido (deve ser ~99% para tráfego pago)</li>
+    <li><strong>COM preço (review):</strong> quantos viram preço (reviewers, orgânico, sem atribuição)</li>
+    <li><strong>Motivos:</strong> breakdown por reason (token, fbc_tx, lead_paid, no_sale, etc.)</li>
+    <li><strong>Últimas decisões:</strong> log em tempo real para debug</li>
+</ul>
+
+<h2 id="token">7. Sistema de Token Secreto</h2>
+
+<p>O token é uma string secreta que você adiciona nas URLs dos anúncios. É o sinal MAIS seguro porque:</p>
+<ul>
+    <li>Só você conhece o valor</li>
+    <li>Não pode ser adivinhado ou forjado</li>
+    <li>É capturado no SEU domínio e salvo no SEU banco</li>
+</ul>
+
+<h3>7.1 Configuração</h3>
+<ol>
+    <li>Gere um token aleatório: <code>node -e "console.log(require('crypto').randomBytes(6).toString('hex'))"</code></li>
+    <li>Configure no ambiente: <code>UPSELL_AD_TOKEN=abc123xyz</code></li>
+    <li>Adicione em TODOS os anúncios: <code>?atk=abc123xyz</code></li>
+</ol>
+
+<h3>7.2 Captura no Funil</h3>
+<pre><code>// No JS do funil (todas as páginas)
+function captureAdToken() {
+    const params = new URLSearchParams(window.location.search);
+    const atk = params.get('atk');
+    if (atk) {
+        localStorage.setItem('adToken', atk);
+    }
+}
+captureAdToken();
+
+// Na captura do lead (POST /api/leads)
+const leadData = {
+    email: email,
+    // ... outros campos
+    adToken: localStorage.getItem('adToken') || null  // ← CRUCIAL
+};</code></pre>
+
+<h3>7.3 Modo Token-Only</h3>
+<p>Quando ativado, APENAS o token esconde o preço. fbc/gclid/utm são ignorados (mais seguro, mas requer 100% das campanhas com o token).</p>
+
+<pre><code>// No endpoint /api/upsell-mode
+const tokenOnly = process.env.UPSELL_TOKEN_ONLY === 'true';
+
+if (tokenOnly) {
+    // Só aceita token como sinal válido
+    const hasToken = await pool.query(
+        `SELECT 1 FROM leads WHERE email = $1 AND ad_token = $2`,
+        [email, process.env.UPSELL_AD_TOKEN]
+    );
+    isPaid = hasToken.rows.length > 0;
+} else {
+    // Modo legacy: aceita fbc/gclid/utm também
+    // ... lógica anterior
+}</code></pre>
+
+<div class="danger">
+<strong>🚨 Cuidado:</strong> Só ative token-only quando 100% das campanhas tiverem o <code>atk</code>. Senão, compradores reais vão ver preço.
+</div>
+
+<h2 id="fluxo">8. Fluxo Completo</h2>
+
+<div class="diagram">
+1. CLIQUE NO ANÚNCIO
+   URL: seusite.com/landing?utm_source=FB&fbc=xxx&atk=abc123
+   
+2. CAPTURA NO FUNIL
+   - localStorage.adToken = 'abc123'
+   - localStorage.fbc = 'xxx'
+   
+3. CAPTURA DO LEAD (qualquer página com form)
+   POST /api/leads
+   {
+     email: "joao@email.com",
+     fbc: "xxx",
+     adToken: "abc123",   ← salvo no banco
+     utm_source: "FB"
+   }
+   
+4. CHECKOUT (PerfectPay/Monetizze)
+   - URL contém fbc/gclid (propagados)
+   - Venda aprovada → webhook envia para seu backend
+   
+5. WEBHOOK DE VENDA
+   POST /api/webhooks/perfectpay
+   - Salva em `transactions` com fbc/gclid da URL
+   
+6. PÁGINA DE UPSELL CARREGA
+   - Imediatamente após aprovação do cartão
+   - Chama GET /api/upsell-mode?ppayId=xxx
+   
+7. DECISÃO DE CLOAKING
+   /api/upsell-mode:
+   a) Busca transação por ppayId → encontra
+   b) Busca sinais: tx.fbc? lead.adToken? lead.utm_source?
+   c) Encontra ad_token = 'abc123' no lead
+   d) Retorna { mode: 'customer' }
+   
+8. FRONTEND ESCONDE PREÇO
+   - JS recebe mode='customer'
+   - Esconde elemento de preço
+   - Comprador vê "Sim, Quero Isso!" sem valor
+</div>
+
+<h2 id="env">Variáveis de Ambiente (Consolidado)</h2>
+
+<h3>Geral</h3>
+<table>
+    <tr><th>Variável</th><th>Descrição</th><th>Exemplo</th></tr>
+    <tr><td><code>DATABASE_URL</code></td><td>Connection string PostgreSQL</td><td><code>postgres://user:pass@host:5432/db</code></td></tr>
+</table>
+
+<h3>Cloaking de Front</h3>
+<table>
+    <tr><th>Variável</th><th>Descrição</th><th>Exemplo</th></tr>
+    <tr><td><code>CLOAKING_ENABLED</code></td><td>Liga/desliga cloaking</td><td><code>true</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_URL</code></td><td>URL da white page</td><td><code>/white/guardnest/</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_URLS</code></td><td>Pool de white pages</td><td><code>url1,url2</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_STRATEGY</code></td><td>random/rotate/domain</td><td><code>random</code></td></tr>
+    <tr><td><code>CLOAKING_WHITE_MODE</code></td><td>redirect/inline</td><td><code>redirect</code></td></tr>
+    <tr><td><code>CLOAKING_BLOCKED_COUNTRIES</code></td><td>Países bloqueados</td><td><code>BR,PT</code></td></tr>
+    <tr><td><code>CLOAKING_BLOCK_DESKTOP</code></td><td>Bloqueia desktop</td><td><code>true</code></td></tr>
+    <tr><td><code>CLOAKING_BYPASS_TOKEN</code></td><td>Token para bypass</td><td><code>segredo123</code></td></tr>
+    <tr><td><code>CLOAKING_ALLOWED_IPS</code></td><td>IPs liberados</td><td><code>1.2.3.4</code></td></tr>
+    <tr><td><code>CLOAKING_DOMAINS</code></td><td>Domínios que cloakam tudo</td><td><code>go.site.com</code></td></tr>
+    <tr><td><code>CLOAKING_REQUIRE_CLICKID</code></td><td>Exige fbclid/gclid</td><td><code>false</code></td></tr>
+    <tr><td><code>CLOAKING_FILTER_HEADERS</code></td><td>Bloqueia sem headers</td><td><code>false</code></td></tr>
+    <tr><td><code>CLOAKING_GEOIP_LOCAL</code></td><td>Usa geoip-lite local</td><td><code>true</code></td></tr>
+</table>
+
+<h3>Cloaking de Upsell</h3>
+<table>
+    <tr><th>Variável</th><th>Descrição</th><th>Exemplo</th></tr>
+    <tr><td><code>UPSELL_AD_TOKEN</code></td><td>Token secreto dos anúncios</td><td><code>seu_token_secreto</code></td></tr>
+    <tr><td><code>UPSELL_TOKEN_ONLY</code></td><td>Só token esconde preço</td><td><code>false</code></td></tr>
+</table>
+
+<h2 id="seguranca">Considerações de Segurança</h2>
+
+<div class="success">
+<strong>✅ Princípios implementados:</strong>
+<ul style="margin: 8px 0 0 0;">
+    <li><strong>Nunca confiar na URL do upsell:</strong> sinais vêm do banco, não de query params</li>
+    <li><strong>Exigir venda real:</strong> sem transação no banco = mostrar preço</li>
+    <li><strong>Token inforjável:</strong> string secreta que só você conhece</li>
+    <li><strong>Fail-safe:</strong> em caso de erro, SEMPRE mostrar preço</li>
+    <li><strong>Log durável:</strong> todas decisões são registradas para auditoria</li>
+</ul>
+</div>
+
+<h3>Ataques que o sistema previne</h3>
+<table>
+    <tr><th>Ataque</th><th>Proteção</th></tr>
+    <tr>
+        <td>Gerente adiciona <code>?fbc=xxx</code> na URL</td>
+        <td>fbc da URL é ignorado; só vale o do banco</td>
+    </tr>
+    <tr>
+        <td>Bot tenta adivinhar ppayId</td>
+        <td>ppayId só existe se houve venda real</td>
+    </tr>
+    <tr>
+        <td>Acesso direto à página de upsell</td>
+        <td>Sem ppayId/email/venda = mostrar preço</td>
+    </tr>
+    <tr>
+        <td>Forjar utm_source=facebook</td>
+        <td>Modo token-only ignora UTMs; só token vale</td>
+    </tr>
+</table>
+
+<hr style="margin: 48px 0; border: none; border-top: 1px solid var(--border);">
+
+<h2>📋 Checklist de Implementação</h2>
+
+<h3>Cloaking de Front (Landing/Funil)</h3>
+<ol>
+    <li>☐ Criar tabela <code>cloaking_daily_stats</code> no banco</li>
+    <li>☐ Implementar middleware de cloaking (<code>cloaking.js</code>)</li>
+    <li>☐ Configurar listas de User-Agents (bots, adspy)</li>
+    <li>☐ Integrar serviço de geolocalização (geoip-lite ou API)</li>
+    <li>☐ Criar/configurar white pages</li>
+    <li>☐ Configurar variáveis de ambiente</li>
+    <li>☐ Implementar rotas de admin (<code>/api/admin/cloaking/*</code>)</li>
+    <li>☐ Configurar bypass token para testes</li>
+    <li>☐ Testar: Brasil → white page</li>
+    <li>☐ Testar: Desktop → white page</li>
+    <li>☐ Testar: Mobile EUA → funil real</li>
+</ol>
+
+<h3>Cloaking de Upsell (Preço)</h3>
+<ol>
+    <li>☐ Criar tabelas no banco (leads, transactions, upsell_decisions)</li>
+    <li>☐ Implementar captura de leads com fbc/gclid/adToken</li>
+    <li>☐ Implementar webhook de vendas</li>
+    <li>☐ Implementar endpoint <code>/api/upsell-mode</code></li>
+    <li>☐ Adicionar JS de cloaking nas páginas de upsell</li>
+    <li>☐ Gerar e configurar UPSELL_AD_TOKEN</li>
+    <li>☐ Adicionar <code>atk=xxx</code> em TODOS os anúncios</li>
+    <li>☐ Implementar painel admin para monitoramento</li>
+    <li>☐ Testar fluxo completo (compra real → upsell sem preço)</li>
+    <li>☐ Monitorar métricas (deve ser ~99% customer para tráfego pago)</li>
+</ol>
+
+<hr style="margin: 48px 0; border: none; border-top: 1px solid var(--border);">
+
+<p style="text-align: center; color: var(--text-muted);">
+    Documentação gerada em Junho 2026<br>
+    Qualquer dúvida, mande o Cursor ler este arquivo e pedir para implementar.
+</p>
+
+</div>
+</body>
+</html>

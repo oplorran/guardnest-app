@@ -204,15 +204,18 @@ No other text or graphics in the image[ besides the shirt text]."
 Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${langUpper}>\\"
 [If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
 
-${segCount > 1 ? `## MULTI-SEGMENT (this is a ${duration}s creative = ${segCount} clips of ~15s)
-A ${duration}s UGC ad is NOT one long clip — it's ${segCount} separate ~15s clips generated one by one and stitched together in the editor. So return a "segments" array with EXACTLY ${segCount} items instead of a single video.
-CONTINUITY (critical): the SAME person, same face, same hair, same outfit (and the same printed shirt HEADLINE if applicable) and the SAME setting across EVERY segment — they must look like one continuous video.
+${segCount > 1 ? `## MULTI-SEGMENT (this is a ${duration}s creative = ${segCount} clips of ~15s, ALL FROM ONE AVATAR IMAGE)
+A ${duration}s UGC ad MUST be produced from a SINGLE avatar image that is animated ${segCount} times (image-to-video in Higgsfield), once per ~15s segment, then stitched in the editor. This is the ONLY way to keep the person truly identical across the whole video — two images generated separately from text NEVER match (different face, hair, shirt color, background). So DO NOT create one image per segment.
+Return:
+- ONE shared "imagePrompt" = the avatar still frame (the user generates it ONCE and reuses it for every segment).
+- a "segments" array with EXACTLY ${segCount} items; each item has ONLY "label", "spokenLine" and "videoPrompt". The videoPrompt ANIMATES THAT SAME base image with the segment's spoken line — no new person, no new outfit, no new scene.
+CONTINUITY (critical): pin a SPECIFIC, explicit outfit in the imagePrompt (state the exact shirt color, e.g. "black t-shirt") and repeat that EXACT same outfit + shirt HEADLINE + hair + room + lighting word-for-word in every segment's videoPrompt. Each videoPrompt must begin by referencing "the SAME person from the provided image".
 ARC across segments:
 - Segment 1 (0-15s): HOOK — emotional pain/curiosity gut-punch.
 ${segCount === 3
     ? '- Segment 2 (15-30s): the TURN — the discovery / proof / "then I found a way to see the truth".\n- Segment 3 (30-40s): RESOLUTION + push to act, reinforce the CTA.'
     : '- Segment 2 (15-30s): the TURN — discovery/proof + push to act, reinforce the CTA.'}
-Each segment: ~30-36 spoken words (talk almost non-stop through its ~15s, same lip-sync/timing rules), its OWN imagePrompt and videoPrompt following the templates, and a short "label" naming its role.
+Each segment: ~30-36 spoken words (talk almost non-stop through its ~15s, same lip-sync/timing rules).
 
 ## RESPONSE FORMAT
 Return ONLY a valid JSON object, no markdown, no commentary. Shape:
@@ -224,19 +227,19 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "cta": "on-screen CTA text (reinforced in the last segment)",
+      "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)",
       "segments": [
         {
           "label": "hook / turn / cta",
           "spokenLine": "the spoken line for THIS ~15s segment",
-          "imagePrompt": "paste-ready IMAGE prompt for this segment (same look as the others)",
-          "videoPrompt": "paste-ready VIDEO prompt for this segment"
+          "videoPrompt": "paste-ready VIDEO prompt that animates the SAME base image (same person/outfit/scene) with THIS segment's spoken line"
         }
       ]
     }
   ]
 }
-The "segments" array MUST have EXACTLY ${segCount} items.
-Rules: inside each segment, "spokenLine" and the spoken line embedded in that segment's "videoPrompt" MUST match exactly; the shirt HEADLINE must be identical across "headline" and every segment's imagePrompt/videoPrompt.
+The "segments" array MUST have EXACTLY ${segCount} items, each with its own spokenLine + videoPrompt and NO per-segment image.
+Rules: inside each segment, "spokenLine" and the spoken line embedded in that segment's "videoPrompt" MUST match exactly; the exact outfit/color and the shirt HEADLINE must be identical in "imagePrompt" and in EVERY segment's "videoPrompt".
 "hookVariants" = 2 alternative opening hooks for A/B testing the first 3 seconds, in ${lang}.`
 : `## RESPONSE FORMAT
 Return ONLY a valid JSON object, no markdown, no commentary. Shape:

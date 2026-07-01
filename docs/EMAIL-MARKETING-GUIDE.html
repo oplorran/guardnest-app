@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia Completo: Sistema de Email Marketing & Recuperacao de Vendas</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --green: #3fb950;
+            --orange: #d29922;
+            --red: #f85149;
+            --blue: #58a6ff;
+            --purple: #bc8cff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { color: #fff; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+        h2 { color: var(--blue); margin-top: 48px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        h3 { color: var(--purple); margin-top: 32px; }
+        h4 { color: var(--green); margin-top: 24px; }
+        code { background: var(--surface); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: var(--orange); }
+        pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 0.85em; line-height: 1.5; }
+        pre code { background: none; padding: 0; color: var(--text); }
+        .note { background: rgba(88, 166, 255, 0.1); border-left: 4px solid var(--blue); padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0; }
+        .warning { background: rgba(210, 153, 34, 0.1); border-left: 4px solid var(--orange); padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0; }
+        .danger { background: rgba(248, 81, 73, 0.1); border-left: 4px solid var(--red); padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0; }
+        .success { background: rgba(63, 185, 80, 0.1); border-left: 4px solid var(--green); padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+        th, td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; }
+        th { background: var(--surface); color: var(--blue); }
+        ul, ol { padding-left: 24px; }
+        li { margin: 8px 0; }
+        a { color: var(--blue); }
+        .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin: 24px 0; }
+        .toc h3 { margin-top: 0; color: var(--text); }
+        .toc ol { margin: 0; }
+        .toc a { text-decoration: none; }
+        .toc a:hover { text-decoration: underline; }
+        .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin: 16px 0; font-family: monospace; white-space: pre; overflow-x: auto; font-size: 0.8em; line-height: 1.4; }
+        @media print {
+            body { background: #fff; color: #000; }
+            pre, .toc, .note, .warning, .danger, .success { border: 1px solid #ccc; }
+            code { background: #f5f5f5; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+<h1>Guia Completo: Sistema de Email Marketing &amp; Recuperacao de Vendas</h1>
+<p><strong>Versao:</strong> 1.0 &nbsp;|&nbsp; <strong>Tipo:</strong> Guia conceitual e replicavel (sem dados de producao)</p>
+
+<div class="note">
+<strong>Como usar este guia:</strong> Este documento descreve a <strong>arquitetura, a logica e os padroes</strong> de um sistema de email marketing focado em recuperacao de vendas. Ele e <strong>generico de proposito</strong> — nao contem chaves de API, dominios, IDs de listas, nomes de campanhas ou qualquer dado de producao. Jogue este arquivo no seu projeto no Cursor e peca para a IA implementar cada parte adaptando ao seu stack.
+</div>
+
+<div class="toc">
+<h3>Indice</h3>
+<ol>
+    <li><a href="#visao">Visao Geral &amp; Filosofia</a></li>
+    <li><a href="#arquitetura">Arquitetura em 4 Camadas</a></li>
+    <li><a href="#provedor">Provedor de Email (ESP) &amp; Contato Efemero</a></li>
+    <li><a href="#banco">Banco de Dados (Fonte da Verdade)</a></li>
+    <li><a href="#segmentacao">Segmentacao de Audiencia</a></li>
+    <li><a href="#sequencias">Sequencias de Email (Drip)</a></li>
+    <li><a href="#waves">Blasts em Ondas (Waves)</a></li>
+    <li><a href="#tracking">Tracking (Open / Click / Unsubscribe)</a></li>
+    <li><a href="#agendamento">Agendamento &amp; Automacao</a></li>
+    <li><a href="#dedupe">Deduplicacao &amp; Rate Limiting</a></li>
+    <li><a href="#killswitch">Kill Switch (Compra Cancela Emails)</a></li>
+    <li><a href="#env">Variaveis de Ambiente (Modelo)</a></li>
+    <li><a href="#checklist">Checklist de Implementacao</a></li>
+    <li><a href="#seguranca">Consideracoes de Seguranca</a></li>
+</ol>
+</div>
+
+<h2 id="visao">1. Visao Geral &amp; Filosofia</h2>
+
+<p>O objetivo do sistema e <strong>recuperar vendas perdidas</strong> enviando emails automaticos para pessoas que demonstraram interesse mas nao compraram (ou cancelaram). A filosofia central tem oito principios:</p>
+
+<table>
+    <tr><th>#</th><th>Principio</th><th>Por que importa</th></tr>
+    <tr><td>1</td><td><strong>Banco de dados e o cerebro</strong></td><td>Audiencia, agendamento, deduplicacao e atribuicao ficam no SEU banco — nunca dependem do provedor de email.</td></tr>
+    <tr><td>2</td><td><strong>ESP e transporte efemero</strong></td><td>O provedor (ActiveCampaign, etc.) so transporta. Cria contato, envia, deleta — para nao estourar o limite do plano.</td></tr>
+    <tr><td>3</td><td><strong>Namespace por campanha</strong></td><td>Uma coluna <code>category</code> + <code>email_num</code> identifica unicamente cada email enviado.</td></tr>
+    <tr><td>4</td><td><strong>Waves sao independentes</strong></td><td>Cada nova "onda" de remarketing e uma categoria nova; quem recebeu a onda anterior pode receber a proxima.</td></tr>
+    <tr><td>5</td><td><strong>Sequencias agendadas no banco</strong></td><td>Email 1 sai na hora; emails 2..N ficam agendados com timestamp e um cron envia na hora certa.</td></tr>
+    <tr><td>6</td><td><strong>Tracking desacoplado</strong></td><td>Pixel + redirect no seu proprio dominio; merge tags do ESP so para personalizacao.</td></tr>
+    <tr><td>7</td><td><strong>Compra e kill switch</strong></td><td>Webhook de pagamento cancela emails pendentes e limpa o contato no ESP.</td></tr>
+    <tr><td>8</td><td><strong>Automacao stateless</strong></td><td>O motor consulta o backlog no banco a cada tick; sobrevive a reinicios/deploys sem perder o lugar.</td></tr>
+</table>
+
+<div class="diagram">
+VISAO GERAL DO FLUXO:
+
+  VISITANTE                 SEU BACKEND                      ESP                  SEU DOMINIO
+ (nao comprou)             (orquestrador)                (transporte)            (tracking)
+      |                         |                              |                       |
+      |  vira "lead" no funil   |                              |                       |
+      |------------------------>|                              |                       |
+      |                         |  1) seleciona audiencia      |                       |
+      |                         |     (SQL no banco)           |                       |
+      |                         |  2) cria contato ----------->|                       |
+      |                         |  3) envia email 1 ---------->|---- entrega ------>   |
+      |                         |  4) agenda 2..N no banco     |                       |
+      |                         |                              |   abre/clica -------> | /t/open /t/click
+      |                         |  CRON: envia agendados ----->|                       |
+      |   COMPROU? webhook ---->|  5) cancela pendentes        |                       |
+      |                         |  6) deleta contato --------->|                       |
+</div>
+
+<div class="success">
+<strong>Resultado:</strong> voce mantem controle total sobre quem recebe o que e quando, paga menos no ESP (poucos contatos ativos) e consegue atribuir vendas de volta a cada email.
+</div>
+
+<h2 id="arquitetura">2. Arquitetura em 4 Camadas</h2>
+
+<p>Separe responsabilidades em quatro camadas claras. Isso facilita manutencao e troca de provedor.</p>
+
+<table>
+    <tr><th>Camada</th><th>Responsabilidade</th><th>Exemplo de arquivo</th></tr>
+    <tr><td><strong>1. Orquestracao (servico)</strong></td><td>Logica de negocio: seleciona audiencia, monta sequencia, decide quando enviar, agenda, faz cleanup.</td><td><code>services/email-dispatch.js</code></td></tr>
+    <tr><td><strong>2. API Admin (rotas)</strong></td><td>Endpoints protegidos para disparar, pausar, ver status e metricas. Roda os jobs em background.</td><td><code>routes/admin-dispatch.js</code>, <code>routes/admin-blast.js</code></td></tr>
+    <tr><td><strong>3. Transporte (adapter ESP)</strong></td><td>Unico ponto que conversa com o provedor de email. Criar/atualizar contato, enviar, deletar.</td><td><code>services/email-provider.js</code></td></tr>
+    <tr><td><strong>4. Tracking (rotas publicas + servico)</strong></td><td>Endpoints publicos sem auth para pixel e redirect; servico que grava eventos.</td><td><code>routes/tracking.js</code>, <code>services/email-tracking.js</code></td></tr>
+</table>
+
+<div class="diagram">
+ESTRUTURA DE PASTAS SUGERIDA:
+
+  backend/
+   |- server.js                        # bootstrap: monta rotas + registra crons
+   |- src/
+   |   |- database.js                  # pool PostgreSQL
+   |   |- config.js                    # le env vars (NUNCA hardcode segredos)
+   |   |- middleware.js                # auth JWT, rate limiters
+   |   |- services/
+   |   |   |- email-dispatch.js        # CAMADA 1: orquestracao
+   |   |   |- email-provider.js        # CAMADA 3: adapter do ESP
+   |   |   |- email-tracking.js        # CAMADA 4: grava eventos
+   |   |- routes/
+   |   |   |- admin-dispatch.js        # CAMADA 2: sequencias segmentadas
+   |   |   |- admin-blast.js           # CAMADA 2: blasts em ondas
+   |   |   |- tracking.js              # CAMADA 4: /t/open /t/click (publico)
+   |   |- scripts/
+   |       |- inject-tracking.js       # injeta pixel + wrap de links no HTML
+   |- email-templates/
+       |- {idioma}/email_1.html ... email_4.html
+</div>
+
+<div class="note">
+<strong>Padrao:</strong> a unica camada que conhece o provedor de email e a camada 3. Se um dia voce trocar de ESP, so muda um arquivo.
+</div>
+
+<h2 id="provedor">3. Provedor de Email (ESP) &amp; Contato Efemero</h2>
+
+<p>O sistema usa um provedor de email transacional/marketing (ESP). O conceito vale para qualquer um (ActiveCampaign, SendGrid, Mailgun, Resend, etc.). Dois padroes importam:</p>
+
+<h3>3.1. Duas formas de enviar</h3>
+<ul>
+    <li><strong>Campanha pre-criada:</strong> voce cria a campanha/template uma vez no painel do ESP e dispara para um email via API (<code>enviar_campanha(email, campaign_id)</code>). Bom para waves grandes.</li>
+    <li><strong>Mensagem inline:</strong> voce monta o HTML no backend e envia direto. Bom para conteudo dinamico.</li>
+</ul>
+
+<h3>3.2. Padrao "Contato Efemero"</h3>
+<p>Para nao estourar o limite de <em>contatos ativos</em> do plano do ESP, o contato e descartavel:</p>
+
+<pre><code>async function enviarEFazerCleanup(email, category, language, emailNum) {
+  // 1. cria/atualiza o contato no ESP
+  const contactId = await esp.syncContact(email);
+
+  // 2. inscreve na lista do segmento (se o ESP exigir)
+  await esp.subscribeToList(contactId, listIdDoSegmento);
+
+  // 3. envia o email
+  await esp.sendCampaign(email, campaignKey);
+
+  // 4. registra no SEU banco que enviou (fonte da verdade)
+  await db.markSent(email, category, language, emailNum);
+
+  // 5. remove o contato do ESP para liberar slot do plano
+  await esp.fullCleanup(email); // unsubscribe + delete
+}</code></pre>
+
+<div class="warning">
+<strong>Atencao:</strong> nunca confie no ESP como banco de dados. O ESP pode deletar contatos, ter limites e instabilidade. Quem sabe "fulano ja recebeu o email 2" e o SEU banco.
+</div>
+
+<h3>3.3. Fila de retry</h3>
+<p>Quando o <code>syncContact</code> falha (ex.: limite do plano, 5xx), grave o evento numa tabela <code>esp_retry_queue</code> com backoff exponencial e reprocesse depois. Assim nenhum lead se perde por falha temporaria.</p>
+
+<h2 id="banco">4. Banco de Dados (Fonte da Verdade)</h2>
+
+<p>O banco e onde mora toda a inteligencia. Tabelas conceituais (adapte nomes/colunas):</p>
+
+<h3>4.1. <code>email_dispatch_log</code> — fonte da verdade dos envios</h3>
+<pre><code>CREATE TABLE email_dispatch_log (
+  id            BIGSERIAL PRIMARY KEY,
+  email         TEXT NOT NULL,
+  category      TEXT NOT NULL,     -- ex: checkout_abandon, blast_wave_3
+  language      TEXT NOT NULL,     -- ex: en, es, pt
+  email_num     INT  NOT NULL,     -- 1, 2, 3, 4...
+  status        TEXT NOT NULL,     -- scheduled | sent | error | cancelled
+  scheduled_for TIMESTAMPTZ,       -- quando deve ser enviado
+  sent_at       TIMESTAMPTZ,
+  batch_id      TEXT,              -- agrupa um run de disparo
+  esp_contact_id TEXT,             -- referencia temporaria ao contato no ESP
+  cleaned_up    BOOLEAN DEFAULT FALSE,
+  created_at    TIMESTAMPTZ DEFAULT NOW(),
+  -- chave que impede duplicado:
+  UNIQUE (email, category, language, email_num)
+);</code></pre>
+
+<div class="note">
+A constraint <code>UNIQUE (email, category, language, email_num)</code> e o coracao da deduplicacao. Combinada com <code>ON CONFLICT DO NOTHING</code>, garante que ninguem recebe o mesmo email duas vezes.
+</div>
+
+<h3>4.2. <code>email_tracking</code> + <code>email_tracking_events</code></h3>
+<pre><code>CREATE TABLE email_tracking (
+  track_id   TEXT PRIMARY KEY,    -- id unico por envio
+  email      TEXT, category TEXT, language TEXT, email_num INT,
+  batch_id   TEXT, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE email_tracking_events (
+  id         BIGSERIAL PRIMARY KEY,
+  track_id   TEXT,
+  event      TEXT,     -- open | click
+  url        TEXT,     -- destino do clique
+  ip         TEXT, user_agent TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);</code></pre>
+
+<h3>4.3. Tabelas de funil (origem da audiencia)</h3>
+<table>
+    <tr><th>Tabela</th><th>Papel</th></tr>
+    <tr><td><code>leads</code></td><td>Emails capturados, idioma, IP, timestamp.</td></tr>
+    <tr><td><code>transactions</code></td><td>Status de pagamento (approved, refunded, cancelled, chargeback).</td></tr>
+    <tr><td><code>funnel_events</code></td><td>Eventos como <code>checkout_clicked</code>, usados para saber quem chegou perto de comprar.</td></tr>
+</table>
+
+<h2 id="segmentacao">5. Segmentacao de Audiencia</h2>
+
+<p>A audiencia e definida com <strong>SQL declarativo</strong>. A regra de ouro: <em>incluir quem demonstrou interesse, excluir quem ja comprou e quem ja recebeu</em>.</p>
+
+<h3>5.1. Segmentos comportamentais (exemplos)</h3>
+<table>
+    <tr><th>Categoria</th><th>Quem entra</th></tr>
+    <tr><td><code>checkout_abandon</code></td><td>Clicou em checkout mas nao comprou.</td></tr>
+    <tr><td><code>sale_cancelled</code></td><td>Comprou e cancelou/estornou, sem nova compra aprovada.</td></tr>
+    <tr><td><code>funnel_abandon</code></td><td>Deixou email no funil, mas nunca chegou no checkout.</td></tr>
+</table>
+
+<h3>5.2. Query padrao de audiencia</h3>
+<pre><code>SELECT DISTINCT l.email
+FROM leads l
+WHERE l.email &lt;&gt; ''
+  AND l.language = $1
+  -- exclui quem JA COMPROU:
+  AND NOT EXISTS (
+      SELECT 1 FROM transactions t
+      WHERE LOWER(t.email) = LOWER(l.email)
+        AND t.status = 'approved'
+  )
+  -- exclui quem JA RECEBEU o email 1 desta categoria/idioma:
+  AND NOT EXISTS (
+      SELECT 1 FROM email_dispatch_log d
+      WHERE LOWER(d.email) = LOWER(l.email)
+        AND d.category = $2
+        AND d.language = $1
+        AND d.email_num = 1
+  );</code></pre>
+
+<div class="note">
+<strong>Dica de idioma:</strong> normalize variantes (ex.: <code>en</code>, <code>english</code>, <code>ingles</code>) para um unico codigo antes de filtrar, senao voce perde audiencia.
+</div>
+
+<h2 id="sequencias">6. Sequencias de Email (Drip)</h2>
+
+<p>Uma sequencia e uma serie de emails enviados ao longo de dias. Email 1 sai imediatamente; os demais ficam agendados.</p>
+
+<h3>6.1. Cronograma (delays a partir do disparo)</h3>
+<table>
+    <tr><th>Email</th><th>Delay</th><th>Angulo de copy sugerido</th></tr>
+    <tr><td>1</td><td>Imediato (0h)</td><td>Curiosidade / lembrete</td></tr>
+    <tr><td>2</td><td>+24h</td><td>Prova social / autoridade</td></tr>
+    <tr><td>3</td><td>+72h</td><td>Quebra de objecao</td></tr>
+    <tr><td>4</td><td>+120h</td><td>Urgencia / ultima chamada</td></tr>
+</table>
+
+<h3>6.2. Fluxo por lead</h3>
+<pre><code>async function runDispatch(lead, category, language) {
+  // 1. envia o email 1 agora
+  await enviarEFazerCleanup(lead.email, category, language, 1);
+
+  // 2. agenda os emails 2..4 no banco (sem enviar ainda)
+  const schedule = { 2: 24, 3: 72, 4: 120 }; // horas
+  for (const [num, hours] of Object.entries(schedule)) {
+    await db.query(`
+      INSERT INTO email_dispatch_log
+        (email, category, language, email_num, status, scheduled_for)
+      VALUES ($1,$2,$3,$4,'scheduled', NOW() + ($5 || ' hours')::interval)
+      ON CONFLICT (email, category, language, email_num) DO NOTHING
+    `, [lead.email, category, language, num, hours]);
+  }
+}</code></pre>
+
+<h3>6.3. Cron que envia os agendados</h3>
+<pre><code>async function processScheduledEmails() {
+  const due = await db.query(`
+    SELECT * FROM email_dispatch_log
+    WHERE status = 'scheduled' AND scheduled_for &lt;= NOW()
+    ORDER BY scheduled_for ASC LIMIT 500
+  `);
+  for (const row of due.rows) {
+    // se a pessoa comprou no meio do caminho, cancela:
+    if (await jaComprou(row.email)) {
+      await db.markCancelled(row.id, 'sale_approved');
+      continue;
+    }
+    await enviarEFazerCleanup(row.email, row.category, row.language, row.email_num);
+    await sleep(300); // respeita rate limit do ESP
+  }
+}</code></pre>
+
+<h2 id="waves">7. Blasts em Ondas (Waves)</h2>
+
+<p>Um <strong>blast</strong> e um disparo unico (broadcast) para <em>todos os nao-compradores</em>, em vez de uma sequencia individual. Cada "wave" e uma campanha independente.</p>
+
+<table>
+    <tr><th>Conceito</th><th>Sequencia (drip)</th><th>Wave (blast)</th></tr>
+    <tr><td>Gatilho</td><td>Comportamento do lead</td><td>Decisao manual/agendada do operador</td></tr>
+    <tr><td>Audiencia</td><td>Segmento especifico</td><td>Todos os nao-compradores</td></tr>
+    <tr><td>Independencia</td><td>—</td><td>Quem recebeu a wave 2 PODE receber a wave 3</td></tr>
+    <tr><td>Categoria no log</td><td><code>checkout_abandon</code></td><td><code>blast_wave_3</code></td></tr>
+</table>
+
+<h3>7.1. Auto-driver (motor automatico de wave)</h3>
+<p>Para waves com varios emails (1, 2, 3), um "auto-driver" roda em loop e decide sozinho qual email disparar:</p>
+<ul>
+    <li>A cada tick, escolhe o <strong>menor <code>email_num</code> com backlog pendente</strong> (1 antes de 2, 2 antes de 3).</li>
+    <li>So avanca para o proximo email depois de "drenar" o atual (backlog abaixo de um limite, ex.: 150) <strong>e</strong> respeitar um intervalo minimo (ex.: 8h).</li>
+    <li>E <strong>idempotente</strong>: se o servidor reinicia, ele retoma de onde parou consultando o banco.</li>
+</ul>
+
+<pre><code>async function autoDriveBlasts() {
+  if (autoDriveRunning) return;      // mutex: evita ticks sobrepostos
+  autoDriveRunning = true;
+  try {
+    for (const num of [1, 2, 3]) {
+      const pending = await contarBacklog('blast_wave_3', num);
+      if (pending &gt; 0) {
+        await dispararLote('blast_wave_3', num, { batch: 8000, concurrency: 4 });
+        break; // so um email_num por tick
+      }
+    }
+  } finally { autoDriveRunning = false; }
+}</code></pre>
+
+<h2 id="tracking">8. Tracking (Open / Click / Unsubscribe)</h2>
+
+<p>O tracking proprio te da dados independentes do ESP. Dois endpoints publicos (sem auth) no seu dominio:</p>
+
+<h3>8.1. Pixel de abertura</h3>
+<pre><code>// GET /t/open?e=EMAIL&amp;c=CATEGORY&amp;l=LANG&amp;n=NUM
+router.get('/t/open', async (req, res) =&gt; {
+  registrarEvento('open', req.query).catch(() =&gt; {}); // assincrono, nao bloqueia
+  const px = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  res.set('Content-Type', 'image/png').set('Cache-Control', 'no-store').send(px);
+});</code></pre>
+
+<h3>8.2. Redirect de clique</h3>
+<pre><code>// GET /t/click?e=...&amp;c=...&amp;l=...&amp;n=...&amp;url=DESTINO
+router.get('/t/click', async (req, res) =&gt; {
+  registrarEvento('click', req.query).catch(() =&gt; {});
+  res.redirect(302, decodeURIComponent(req.query.url));
+});</code></pre>
+
+<div class="note">
+Voce injeta o pixel antes de <code>&lt;/body&gt;</code> e troca os links do CTA pelo redirect via um script (<code>inject-tracking.js</code>). O <strong>unsubscribe</strong> normalmente fica delegado ao ESP (merge tag de unsubscribe), o que ja te mantem em conformidade com leis anti-spam.
+</div>
+
+<h3>8.3. Metricas</h3>
+<p>Agregue por <code>category</code> / <code>language</code> / <code>email_num</code>: enviados, aberturas unicas, cliques unicos, e cruze com vendas (via parametro UTM) para medir <strong>receita atribuida por email</strong>.</p>
+
+<h2 id="agendamento">9. Agendamento &amp; Automacao</h2>
+
+<p>Tudo roda por jobs internos no proprio processo do servidor (<code>setInterval</code>), com guarda de overlap. Nao precisa de cron externo.</p>
+
+<table>
+    <tr><th>Job</th><th>Intervalo sugerido</th><th>Funcao</th></tr>
+    <tr><td>Processar agendados</td><td>30 min</td><td>Envia emails cujo <code>scheduled_for</code> ja passou</td></tr>
+    <tr><td>Cleanup de contatos</td><td>30 min</td><td>Remove do ESP contatos que terminaram a sequencia</td></tr>
+    <tr><td>Auto-dispatch sequencias</td><td>12h</td><td>Inicia novas sequencias para audiencia nova</td></tr>
+    <tr><td>Retry queue do ESP</td><td>20 min</td><td>Reprocessa contatos que falharam</td></tr>
+    <tr><td>Auto-driver de wave</td><td>5 min</td><td>Avanca os blasts automaticamente (se ligado)</td></tr>
+</table>
+
+<pre><code>// No bootstrap (server.js):
+setInterval(processScheduledEmails, 30 * 60 * 1000);
+setInterval(cleanupCompletedContacts, 30 * 60 * 1000);
+if (process.env.BLAST_AUTO === '1') {
+  setInterval(autoDriveBlasts, 5 * 60 * 1000);
+}</code></pre>
+
+<div class="note">
+<strong>Estado durante o run:</strong> mantenha o progresso "ao vivo" em memoria (objeto <code>status</code>) so para exibir no painel; a <strong>verdade durável</strong> fica sempre no banco.
+</div>
+
+<h2 id="dedupe">10. Deduplicacao &amp; Rate Limiting</h2>
+
+<h3>10.1. Deduplicacao (camadas)</h3>
+<ul>
+    <li><strong>Constraint UNIQUE</strong> em <code>(email, category, language, email_num)</code>.</li>
+    <li><strong><code>ON CONFLICT DO NOTHING</code></strong> ao agendar.</li>
+    <li><strong>Query de audiencia com <code>NOT EXISTS</code></strong> no log de dispatch.</li>
+    <li><strong>Soft-fail:</strong> se o ESP der erro 5xx, NAO grave <code>status='error'</code> de forma que queime o lead — deixe ele elegivel para retry. So <code>status='sent'</code> exclui da audiencia.</li>
+</ul>
+
+<h3>10.2. Rate limiting</h3>
+<table>
+    <tr><th>Contexto</th><th>Delay sugerido</th></tr>
+    <tr><td>Envio sequencial em lote</td><td>~300-500 ms por contato</td></tr>
+    <tr><td>Workers paralelos</td><td>maximo 4 workers</td></tr>
+    <tr><td>Limite tipico de ESP</td><td>~5 requisicoes/segundo</td></tr>
+</table>
+
+<h3>10.3. Mutex de execucao</h3>
+<p>Use flags booleanas (<code>dispatchRunning</code>, <code>autoDriveRunning</code>) para garantir que so <strong>um</strong> disparo do mesmo tipo rode por vez. Evita disparo duplicado quando um tick comeca antes do anterior terminar.</p>
+
+<h2 id="killswitch">11. Kill Switch (Compra Cancela Emails)</h2>
+
+<p>Quando o webhook de pagamento confirma uma <strong>compra aprovada</strong>, o sistema cancela imediatamente toda a comunicacao pendente daquela pessoa:</p>
+
+<pre><code>// dentro do handler do webhook de pagamento aprovado:
+async function cancelEmailFunnel(email, reason) {
+  await db.query(`
+    UPDATE email_dispatch_log
+       SET status = 'cancelled', cancel_reason = $2
+     WHERE LOWER(email) = LOWER($1)
+       AND status = 'scheduled'
+  `, [email, reason]);
+
+  await esp.fullCleanup(email); // tira do ESP tambem
+}</code></pre>
+
+<div class="success">
+<strong>Por que isso importa:</strong> nada pior do que mandar "voce esqueceu de comprar" para quem ja comprou. Alem de irritante, gera pedidos de reembolso. O kill switch protege a experiencia e a reputacao do dominio.
+</div>
+
+<h2 id="env">12. Variaveis de Ambiente (Modelo)</h2>
+
+<p>Todo segredo vive em variavel de ambiente — <strong>nunca</strong> no codigo. Modelo de <code>.env.example</code> (preencha com os seus):</p>
+
+<pre><code># Banco
+DATABASE_URL=postgres://usuario:senha@host:5432/db
+
+# Provedor de email (ESP) - exemplo generico
+ESP_API_URL=
+ESP_API_KEY=
+
+# Dominio usado no tracking (pixel/redirect)
+TRACKING_BASE_URL=https://seu-dominio.com
+
+# Auto-driver de wave
+BLAST_AUTO=0
+BLAST_GAP_HOURS=8
+BLAST_AUTO_RESIDUAL=150
+BLAST_AUTO_CONCURRENCY=4
+BLAST_AUTO_BATCH=8000
+
+# Auth do painel admin
+JWT_SECRET=</code></pre>
+
+<div class="danger">
+<strong>NUNCA</strong> faca commit do arquivo <code>.env</code>. Garanta que ele esta no <code>.gitignore</code>. Tokens e chaves de API jamais devem aparecer no codigo-fonte.
+</div>
+
+<h2 id="checklist">13. Checklist de Implementacao</h2>
+
+<ol>
+    <li>Criar tabelas: <code>email_dispatch_log</code>, <code>email_tracking</code>, <code>email_tracking_events</code>, <code>esp_retry_queue</code>.</li>
+    <li>Implementar o adapter do ESP (camada 3): <code>syncContact</code>, <code>sendCampaign</code>, <code>fullCleanup</code>.</li>
+    <li>Escrever as queries de audiencia por segmento (com <code>NOT EXISTS</code>).</li>
+    <li>Implementar <code>runDispatch</code> (email 1 + agendamento 2..N).</li>
+    <li>Implementar o cron <code>processScheduledEmails</code>.</li>
+    <li>Criar os endpoints publicos de tracking (<code>/t/open</code>, <code>/t/click</code>).</li>
+    <li>Criar o script que injeta pixel + wrap de links nos templates.</li>
+    <li>Implementar o kill switch no webhook de pagamento.</li>
+    <li>Adicionar o auto-driver de wave (opcional) com mutex e idempotencia.</li>
+    <li>Proteger todas as rotas admin com autenticacao (JWT).</li>
+    <li>Construir o painel de metricas (enviados / aberturas / cliques / receita).</li>
+</ol>
+
+<h2 id="seguranca">14. Consideracoes de Seguranca</h2>
+
+<ul>
+    <li><strong>Rotas admin sempre autenticadas</strong> (JWT). Endpoints de disparo NUNCA podem ser publicos.</li>
+    <li><strong>Endpoints de tracking sao publicos</strong>, mas devem apenas registrar evento e responder pixel/redirect — sem expor dados.</li>
+    <li><strong>Valide o <code>url</code> do redirect</strong> (<code>/t/click</code>) para evitar open-redirect: aceite apenas dominios da sua allowlist.</li>
+    <li><strong>Use parametros SQL</strong> (<code>$1, $2</code>) em vez de interpolar strings — evita SQL injection.</li>
+    <li><strong>Segredos so em env vars</strong>; <code>.env</code> no <code>.gitignore</code>.</li>
+    <li><strong>Rate limit</strong> nas rotas publicas para evitar abuso do pixel/redirect.</li>
+    <li><strong>Respeite anti-spam</strong> (CAN-SPAM / LGPD / GDPR): link de unsubscribe em todo email e honre opt-outs.</li>
+</ul>
+
+<div class="note">
+<strong>Resumo final:</strong> banco = cerebro, ESP = transporte efemero, categoria + email_num = chave de tudo, compra = kill switch, tracking no seu dominio, automacao stateless que sobrevive a deploys. Com esses seis pilares voce replica o sistema inteiro em qualquer stack.
+</div>
+
+</div>
+</body>
+</html>
