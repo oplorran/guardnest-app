@@ -29,8 +29,20 @@ const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
 
 const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
+const PRODUCTION_STAGES = ['copy', 'image', 'video', 'live'];
 const LOCALES = ['en', 'es', 'pt'];
 const DURATIONS = ['15', '30', '40'];
+const REGEN_FIELDS = { hook: 'hook', headline: 'headline', spokenLine: 'spoken_line', cta: 'cta', imagePrompt: 'image_prompt', videoPrompt: 'video_prompt', angle: 'angle' };
+
+// AI pricing (USD per 1M tokens) — configurable via env. Defaults ~ Opus tier.
+const PRICE_IN = parseFloat(process.env.ANTHROPIC_PRICE_INPUT || '15');
+const PRICE_OUT = parseFloat(process.env.ANTHROPIC_PRICE_OUTPUT || '75');
+// 1 USD in BRL (funnel uses ~0.18 BRL->USD => ~5.55). Configurable.
+const USD_TO_BRL = parseFloat(process.env.USD_TO_BRL || (1 / parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18')).toFixed(2));
+
+function costUsd(inTok, outTok) {
+    return ((inTok || 0) / 1e6) * PRICE_IN + ((outTok || 0) / 1e6) * PRICE_OUT;
+}
 
 // Lazily create/upgrade the history table (Railway runs `npm start`, not migrations).
 let _tableReady = null;
@@ -62,6 +74,13 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS favorite BOOLEAN DEFAULT false;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS batch_label VARCHAR(120);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS base_id INTEGER;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS hook_variants JSONB;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS ad_spend NUMERIC DEFAULT 0;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS asset_image_url TEXT;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS asset_video_url TEXT;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS production_stage VARCHAR(20) DEFAULT 'copy';`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS input_tokens INTEGER DEFAULT 0;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS output_tokens INTEGER DEFAULT 0;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
@@ -156,6 +175,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
     {
       "angle": "short label of the angle",
       "hook": "the spoken opening hook",
+      "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "spokenLine": "the full spoken line (the copy she says)",
       "cta": "on-screen CTA text",
@@ -164,6 +184,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
     }
   ]
 }
+"hookVariants" = 2 alternative opening hooks (different wording/angle-of-attack) for A/B testing the first 3 seconds, in ${localeName(locale)}.
 Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".`;
 }
 
@@ -172,9 +193,13 @@ function buildVisualDirection(visual) {
     const clean = (v) => (typeof v === 'string' ? v.trim().slice(0, 300) : '');
     const lines = [];
     if (clean(visual.appearance)) lines.push(`- Person / appearance: ${clean(visual.appearance)}`);
+    if (clean(visual.hair)) lines.push(`- Hair: ${clean(visual.hair)}`);
+    if (clean(visual.age)) lines.push(`- Approximate age: ${clean(visual.age)}`);
     if (clean(visual.emotion)) lines.push(`- Primary emotion: ${clean(visual.emotion)}`);
     if (clean(visual.outfit)) lines.push(`- Outfit: ${clean(visual.outfit)}`);
     if (clean(visual.scene)) lines.push(`- Scene / setting / background action: ${clean(visual.scene)}`);
+    if (clean(visual.tone)) lines.push(`- Voice tone / delivery of the spoken line: ${clean(visual.tone)}`);
+    if (clean(visual.platform)) lines.push(`- Target platform (keep native to it): ${clean(visual.platform)}`);
     if (clean(visual.visualNotes)) lines.push(`- Extra visual notes: ${clean(visual.visualNotes)}`);
     if (lines.length === 0) return '';
     return `
@@ -216,9 +241,13 @@ function extractJson(text) {
 
 function sanitizeCreative(x) {
     const str = (v) => (typeof v === 'string' ? v.trim() : '');
+    const variants = Array.isArray(x.hookVariants)
+        ? x.hookVariants.map(str).filter(Boolean).slice(0, 3)
+        : [];
     return {
         angle: str(x.angle),
         hook: str(x.hook),
+        hookVariants: variants,
         headline: str(x.headline),
         spokenLine: str(x.spokenLine),
         cta: str(x.cta),
@@ -300,15 +329,20 @@ async function callClaude(systemPrompt, userPrompt) {
 /** Persists creatives, assigns each a unique code, returns the saved rows. */
 async function persistCreatives(creatives, meta) {
     await ensureTable();
+    const n = creatives.length || 1;
+    const perIn = Math.round(((meta.usage && meta.usage.inputTokens) || 0) / n);
+    const perOut = Math.round(((meta.usage && meta.usage.outputTokens) || 0) / n);
     const saved = [];
     for (const c of creatives) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
-                (angle, hook, headline, spoken_line, cta, image_prompt, video_prompt, locale, duration, offer, status, created_by, batch_label, base_id)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'new',$11,$12,$13)
+                (angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt,
+                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'new',$12,$13,$14,$15,$16)
              RETURNING id, status, created_at`,
-            [c.angle, c.hook, c.headline, c.spokenLine, c.cta, c.imagePrompt || '', c.videoPrompt,
-             meta.locale, meta.duration, meta.offer, meta.createdBy, meta.batchLabel || null, meta.baseId || null]
+            [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.cta,
+             c.imagePrompt || '', c.videoPrompt, meta.locale, meta.duration, meta.offer, meta.createdBy,
+             meta.batchLabel || null, meta.baseId || null, perIn, perOut]
         );
         const id = ins.rows[0].id;
         const code = makeCode(meta.locale, meta.duration, id);
@@ -320,6 +354,10 @@ async function persistCreatives(creatives, meta) {
             status: ins.rows[0].status,
             favorite: false,
             notes: '',
+            productionStage: 'copy',
+            assetImageUrl: '',
+            assetVideoUrl: '',
+            adSpend: 0,
             locale: meta.locale,
             duration: meta.duration,
             batchLabel: meta.batchLabel || '',
@@ -331,11 +369,15 @@ async function persistCreatives(creatives, meta) {
 }
 
 function rowToItem(r) {
+    let variants = [];
+    if (Array.isArray(r.hook_variants)) variants = r.hook_variants;
+    else if (typeof r.hook_variants === 'string') { try { variants = JSON.parse(r.hook_variants) || []; } catch (_) {} }
     return {
         id: r.id,
         code: r.code || null,
         angle: r.angle,
         hook: r.hook,
+        hookVariants: variants,
         headline: r.headline,
         spokenLine: r.spoken_line,
         cta: r.cta,
@@ -349,14 +391,19 @@ function rowToItem(r) {
         favorite: !!r.favorite,
         batchLabel: r.batch_label || '',
         baseId: r.base_id || null,
+        productionStage: r.production_stage || 'copy',
+        assetImageUrl: r.asset_image_url || '',
+        assetVideoUrl: r.asset_video_url || '',
+        adSpend: r.ad_spend != null ? Number(r.ad_spend) : 0,
         createdBy: r.created_by,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, headline, spoken_line, cta, image_prompt, video_prompt,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt,
     locale, duration, offer, status, notes, favorite, batch_label, base_id,
+    production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
 
 // ─────────────────────────────────────── Generate
@@ -381,8 +428,8 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
 
     const createdBy = (req.user && (req.user.email || req.user.username)) || null;
     try {
-        const saved = await persistCreatives(result.creatives, { locale, duration, offer, batchLabel, createdBy });
-        return res.json({ success: true, creatives: saved, usage: result.usage, persisted: true });
+        const saved = await persistCreatives(result.creatives, { locale, duration, offer, batchLabel, createdBy, usage: result.usage });
+        return res.json({ success: true, creatives: saved, usage: result.usage, cost: costUsd(result.usage && result.usage.inputTokens, result.usage && result.usage.outputTokens), persisted: true });
     } catch (dbErr) {
         console.error('⚠️ Failed to persist creatives:', dbErr.message);
         return res.json({ success: true, creatives: result.creatives, usage: result.usage, persisted: false });
@@ -423,7 +470,7 @@ Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON o
         const saved = await persistCreatives(result.creatives, {
             locale, duration, offer: base.offer,
             batchLabel: `Variações de ${base.code || ('#' + base.id)}`,
-            baseId: base.id, createdBy,
+            baseId: base.id, createdBy, usage: result.usage,
         });
         return res.json({ success: true, creatives: saved, usage: result.usage });
     } catch (err) {
@@ -468,7 +515,7 @@ Language = ${localeName(target)}, duration ~${duration}s. Return ONLY the JSON o
             const saved = await persistCreatives(result.creatives.slice(0, 1), {
                 locale: target, duration, offer: base.offer,
                 batchLabel: `Tradução de ${base.code || ('#' + base.id)}`,
-                baseId: base.id, createdBy,
+                baseId: base.id, createdBy, usage: result.usage,
             });
             allSaved.push(...saved);
         }
@@ -477,6 +524,150 @@ Language = ${localeName(target)}, duration ~${duration}s. Return ONLY the JSON o
         return res.json({ success: true, creatives: allSaved, usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── Regenerate a single field
+router.post('/regenerate/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const field = String((req.body || {}).field || '');
+        const col = REGEN_FIELDS[field];
+        if (!col) return res.status(400).json({ error: 'invalid_field' });
+
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        const base = rowToItem(q.rows[0]);
+        const locale = LOCALES.includes(base.locale) ? base.locale : 'en';
+        const duration = DURATIONS.includes(base.duration) ? base.duration : '15';
+
+        const userPrompt = `Here is an EXISTING creative. Keep ALL fields exactly the same EXCEPT regenerate a fresh, clearly different "${field}". Return the FULL creative in the standard JSON shape (a "creatives" array with exactly 1 object), with all other fields unchanged and a NEW "${field}".
+
+EXISTING CREATIVE:
+- angle: ${base.angle}
+- hook: ${base.hook}
+- headline: ${base.headline}
+- spokenLine: ${base.spokenLine}
+- cta: ${base.cta}
+- imagePrompt: ${base.imagePrompt}
+- videoPrompt: ${base.videoPrompt}
+
+Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object.`;
+
+        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt);
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+        const fresh = result.creatives[0] || {};
+        const value = fresh[field];
+        if (!value || typeof value !== 'string') return res.status(502).json({ error: 'empty_regeneration' });
+
+        await pool.query(`UPDATE ad_creatives SET ${col} = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [value, id]);
+        return res.json({ success: true, field, value });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── AI cost usage (current month)
+router.get('/usage', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const q = await pool.query(
+            `SELECT COALESCE(SUM(input_tokens),0)::bigint AS in_tok,
+                    COALESCE(SUM(output_tokens),0)::bigint AS out_tok,
+                    COUNT(*)::int AS n
+             FROM ad_creatives WHERE created_at >= date_trunc('month', now())`
+        );
+        const inTok = Number(q.rows[0].in_tok);
+        const outTok = Number(q.rows[0].out_tok);
+        const usd = costUsd(inTok, outTok);
+        return res.json({
+            success: true,
+            month: { inputTokens: inTok, outputTokens: outTok, count: q.rows[0].n, costUsd: usd, costBrl: usd * USD_TO_BRL },
+            rates: { inputPerMTok: PRICE_IN, outputPerMTok: PRICE_OUT, usdToBrl: USD_TO_BRL },
+        });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'db_error' });
+    }
+});
+
+// ─────────────────────────────────────── Creative -> real sales report
+router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const days = Math.max(1, Math.min(365, parseInt(req.query.days, 10) || 30));
+
+        // Aggregate approved sales grouped by the utm_content the marketer set (= creative code).
+        const agg = await pool.query(
+            `SELECT LOWER(TRIM(code_src)) AS code,
+                    COUNT(DISTINCT transaction_id) AS sales,
+                    ROUND(SUM(revenue)::numeric, 2) AS revenue_brl
+             FROM (
+                 SELECT t.transaction_id,
+                        COALESCE(
+                            NULLIF(TRIM(l.utm_content), ''),
+                            NULLIF(t.raw_data->'metadata'->>'utm_content', ''),
+                            NULLIF(t.raw_data->'venda'->>'utm_content', '')
+                        ) AS code_src,
+                        CASE WHEN t.funnel_source = 'perfectpay'
+                             THEN CAST(NULLIF(t.value,'') AS DECIMAL) * $2
+                             ELSE CAST(NULLIF(t.value,'') AS DECIMAL) END AS revenue
+                 FROM transactions t
+                 LEFT JOIN leads l ON LOWER(TRIM(t.email)) = LOWER(TRIM(l.email))
+                 WHERE t.status = 'approved'
+                   AND t.created_at >= NOW() - make_interval(days => $1)
+             ) x
+             WHERE code_src IS NOT NULL AND code_src <> ''
+             GROUP BY 1`,
+            [days, USD_TO_BRL]
+        );
+        const salesByCode = {};
+        agg.rows.forEach((r) => { salesByCode[r.code] = { sales: Number(r.sales), revenue: Number(r.revenue_brl) || 0 }; });
+
+        // All creatives that have a code.
+        const cr = await pool.query(
+            `SELECT id, code, angle, hook, status, locale, duration, ad_spend, batch_label
+             FROM ad_creatives WHERE code IS NOT NULL ORDER BY created_at DESC`
+        );
+        const items = cr.rows.map((r) => {
+            const key = String(r.code).toLowerCase();
+            const s = salesByCode[key] || { sales: 0, revenue: 0 };
+            const spend = r.ad_spend != null ? Number(r.ad_spend) : 0;
+            return {
+                id: r.id,
+                code: r.code,
+                angle: r.angle,
+                hook: r.hook,
+                status: r.status,
+                locale: r.locale,
+                duration: r.duration,
+                batchLabel: r.batch_label || '',
+                adSpend: spend,
+                sales: s.sales,
+                revenue: s.revenue,
+                roas: spend > 0 ? s.revenue / spend : null,
+                cpa: s.sales > 0 && spend > 0 ? spend / s.sales : null,
+                matched: !!salesByCode[key],
+            };
+        });
+
+        // Sales that came in on a utm_content that doesn't match any known creative code.
+        const knownCodes = new Set(cr.rows.map((r) => String(r.code).toLowerCase()));
+        const unmatched = agg.rows
+            .filter((r) => !knownCodes.has(r.code))
+            .map((r) => ({ code: r.code, sales: Number(r.sales), revenue: Number(r.revenue_brl) || 0 }))
+            .sort((a, b) => b.revenue - a.revenue);
+
+        const totals = items.reduce((acc, it) => {
+            acc.sales += it.sales; acc.revenue += it.revenue; acc.spend += it.adSpend; return acc;
+        }, { sales: 0, revenue: 0, spend: 0 });
+        totals.roas = totals.spend > 0 ? totals.revenue / totals.spend : null;
+
+        items.sort((a, b) => b.revenue - a.revenue || b.sales - a.sales);
+        return res.json({ success: true, days, items, unmatched, totals });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'db_error' });
     }
 });
 
@@ -578,6 +769,24 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
         if (body.favorite !== undefined) {
             params.push(!!body.favorite);
             sets.push(`favorite = $${params.length}`);
+        }
+        if (body.productionStage !== undefined) {
+            if (!PRODUCTION_STAGES.includes(String(body.productionStage))) return res.status(400).json({ error: 'invalid_stage' });
+            params.push(body.productionStage);
+            sets.push(`production_stage = $${params.length}`);
+        }
+        if (body.assetImageUrl !== undefined) {
+            params.push(String(body.assetImageUrl).slice(0, 1000));
+            sets.push(`asset_image_url = $${params.length}`);
+        }
+        if (body.assetVideoUrl !== undefined) {
+            params.push(String(body.assetVideoUrl).slice(0, 1000));
+            sets.push(`asset_video_url = $${params.length}`);
+        }
+        if (body.adSpend !== undefined) {
+            const spend = Math.max(0, parseFloat(body.adSpend) || 0);
+            params.push(spend);
+            sets.push(`ad_spend = $${params.length}`);
         }
         if (sets.length === 0) return res.status(400).json({ error: 'nothing_to_update' });
         sets.push(`updated_at = CURRENT_TIMESTAMP`);

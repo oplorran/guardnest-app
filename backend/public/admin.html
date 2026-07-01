@@ -3950,7 +3950,13 @@
                         </div>
 
                         <div class="criativo-visual-box">
-                            <div class="criativo-visual-head">🎨 Direção visual da avatar / cena <span>(opcional — deixe em "IA escolhe" para variar)</span></div>
+                            <div class="criativo-visual-head" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span>🎨 Direção visual da avatar / cena <span>(opcional — deixe em "IA escolhe" para variar)</span></span>
+                                <span style="display:flex; gap:6px;">
+                                    <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:11px;" onclick="saveAvatarPreset()">💾 Salvar preset</button>
+                                    <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:11px;" onclick="loadAvatarPreset()">📂 Carregar preset</button>
+                                </span>
+                            </div>
                             <div class="criativo-grid-3">
                                 <div class="criativo-field-group">
                                     <label class="criativo-label">Aparência</label>
@@ -3987,6 +3993,52 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="criativo-grid-3">
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Cabelo</label>
+                                    <select id="criativoHair" class="criativo-select">
+                                        <option value="">✨ IA escolhe</option>
+                                        <option value="long straight hair">Longo liso</option>
+                                        <option value="messy bun">Coque bagunçado</option>
+                                        <option value="wavy shoulder-length hair">Ondulado médio</option>
+                                        <option value="short bob">Curto (chanel)</option>
+                                        <option value="curly hair">Cacheado</option>
+                                        <option value="hair tied in a ponytail">Rabo de cavalo</option>
+                                    </select>
+                                </div>
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Idade</label>
+                                    <select id="criativoAge" class="criativo-select">
+                                        <option value="">✨ IA escolhe</option>
+                                        <option value="early 20s">~20-25 anos</option>
+                                        <option value="late 20s">~25-30 anos</option>
+                                        <option value="mid 30s">~30-38 anos</option>
+                                        <option value="mid 40s">~40-48 anos</option>
+                                        <option value="in her 50s">~50+ anos</option>
+                                    </select>
+                                </div>
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Tom de voz</label>
+                                    <select id="criativoTone" class="criativo-select">
+                                        <option value="">✨ IA escolhe</option>
+                                        <option value="quiet, confessional, like venting to a close friend">Desabafo (confidente)</option>
+                                        <option value="whispering, careful not to be heard">Sussurrando</option>
+                                        <option value="calm and confident">Calma e confiante</option>
+                                        <option value="shaky, holding back tears">Trêmula (segurando o choro)</option>
+                                        <option value="urgent and intense">Urgente / intensa</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="criativo-field-group">
+                                <label class="criativo-label">Plataforma</label>
+                                <select id="criativoPlatform" class="criativo-select">
+                                    <option value="">✨ IA escolhe (genérico)</option>
+                                    <option value="Instagram Reels">Instagram Reels</option>
+                                    <option value="TikTok">TikTok</option>
+                                    <option value="Instagram Stories">Instagram Stories</option>
+                                    <option value="Facebook Reels">Facebook Reels</option>
+                                </select>
+                            </div>
                             <div class="criativo-field-group">
                                 <label class="criativo-label">Cenário / contexto da cena</label>
                                 <select id="criativoScene" class="criativo-select" onchange="applyScenePreset(this.value)" style="margin-bottom:8px;">
@@ -4012,6 +4064,21 @@
                     </div>
 
                     <div id="criativosOutput" style="margin-top: 24px;"></div>
+
+                    <div class="section-header" style="margin-top: 36px;">
+                        <h3>📊 Vendas por criativo</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select id="criativoSalesDays" class="criativo-select" onchange="loadCriativosSales()" style="width:auto;">
+                                <option value="7">Últimos 7 dias</option>
+                                <option value="30" selected>Últimos 30 dias</option>
+                                <option value="90">Últimos 90 dias</option>
+                                <option value="365">Último ano</option>
+                            </select>
+                            <button class="btn-secondary" onclick="loadCriativosSales()">🔄 Atualizar</button>
+                        </div>
+                    </div>
+                    <div class="criativo-code-hint">💡 As vendas são casadas pelo código do criativo enviado em <b>utm_content</b> (ou no nome do anúncio no Meta). Preencha o "Investido (R$)" em cada card para calcular ROAS/CPA.</div>
+                    <div id="criativoSales"><div style="color:var(--text-muted); padding:12px;">Clique em Atualizar para carregar as vendas por criativo.</div></div>
 
                     <div class="section-header" style="margin-top: 36px;">
                         <h3>🗂️ Histórico de Criativos</h3>
@@ -4042,6 +4109,7 @@
                         </div>
                     </div>
                     <div id="criativoHistCounts" class="criativo-counts"></div>
+                    <div id="criativoUsage" style="font-size:12px; color:var(--text-muted); margin-bottom:12px;"></div>
                     <div id="criativosHistory"></div>
                 </div>
 
@@ -5666,14 +5734,20 @@ Estou aqui para esclarecer tudo! 😊`
                 .replace(/"/g, '&quot;');
         }
 
-        function _criativoField(label, value) {
+        function _criativoField(label, value, regen) {
             if (!value) return '';
             const safe = _criativoEscape(value);
+            const regenBtn = (regen && regen.id && regen.field)
+                ? `<button class="criativo-copy-btn" title="Regenerar só este campo" onclick="regenField(${regen.id}, '${regen.field}', this)">♻️</button>`
+                : '';
             return `
-                <div class="criativo-field">
+                <div class="criativo-field" data-field="${regen ? regen.field : ''}">
                     <div class="criativo-field-head">
                         <span class="criativo-field-label">${_criativoEscape(label)}</span>
-                        <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${safe}">📋 Copiar</button>
+                        <span style="display:flex; gap:6px;">
+                            ${regenBtn}
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${safe}">📋 Copiar</button>
+                        </span>
                     </div>
                     <div class="criativo-field-value">${safe}</div>
                 </div>`;
@@ -5704,6 +5778,50 @@ Estou aqui para esclarecer tudo! 😊`
             return `<span class="criativo-badge" style="background:${s.color}22; color:${s.color}; border:1px solid ${s.color}55;">${s.icon} ${s.label}</span>`;
         }
 
+        const CRIATIVO_STAGES = [
+            { key: 'copy',  label: 'Copy',        icon: '📝' },
+            { key: 'image', label: 'Imagem OK',   icon: '🖼️' },
+            { key: 'video', label: 'Vídeo OK',    icon: '🎬' },
+            { key: 'live',  label: 'No ar',       icon: '🚀' }
+        ];
+
+        function _criativoProductionControls(c) {
+            if (!c.id) return '';
+            const stage = c.productionStage || 'copy';
+            const stageBtns = CRIATIVO_STAGES.map(s => {
+                const active = stage === s.key;
+                return `<button class="criativo-status-btn" onclick="updateStage(${c.id}, '${s.key}')" style="border:1px solid ${active ? 'var(--accent)' : 'var(--border)'}; background:${active ? 'var(--accent-glow)' : 'transparent'}; color:${active ? 'var(--accent-light)' : 'var(--text-muted)'};">${s.icon} ${s.label}</button>`;
+            }).join(' ');
+            const img = _criativoEscape(c.assetImageUrl || '');
+            const vid = _criativoEscape(c.assetVideoUrl || '');
+            const spend = c.adSpend != null ? c.adSpend : 0;
+            const thumb = c.assetImageUrl ? `<img src="${img}" alt="asset" class="criativo-thumb" onerror="this.style.display='none'">` : '';
+            return `
+                <div class="criativo-production">
+                    <div class="criativo-status-row">
+                        <span style="font-size:11px; color:var(--text-muted); margin-right:4px;">Produção:</span>
+                        ${stageBtns}
+                    </div>
+                    <div class="criativo-asset-row">
+                        ${thumb}
+                        <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+                            <div style="display:flex; gap:6px;">
+                                <input id="criativoImg-${c.id}" type="text" class="criativo-input" style="font-size:12px;" placeholder="URL da imagem do avatar (Higgsfield)" value="${img}">
+                            </div>
+                            <div style="display:flex; gap:6px;">
+                                <input id="criativoVid-${c.id}" type="text" class="criativo-input" style="font-size:12px;" placeholder="URL do vídeo final" value="${vid}">
+                                <button class="btn-secondary" style="padding:6px 12px; font-size:12px; white-space:nowrap;" onclick="saveAsset(${c.id})">💾 Salvar mídia</button>
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <span style="font-size:11px; color:var(--text-muted);">Investido (R$):</span>
+                                <input id="criativoSpend-${c.id}" type="number" min="0" step="0.01" class="criativo-input" style="font-size:12px; max-width:120px;" placeholder="0,00" value="${spend}">
+                                <button class="btn-secondary" style="padding:6px 12px; font-size:12px; white-space:nowrap;" onclick="saveSpend(${c.id})">💾 Salvar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
         function _criativoStatusControls(c) {
             if (!c.id) return '';
             const btns = Object.keys(CRIATIVO_STATUS).filter(k => k !== 'new').map(k => {
@@ -5723,6 +5841,7 @@ Estou aqui para esclarecer tudo! 😊`
                         <button class="criativo-status-btn" onclick="generateVariations(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🧬 Gerar variações</button>
                         <button class="criativo-status-btn" onclick="translateCriativo(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🌐 Traduzir (3 idiomas)</button>
                     </div>
+                    ${_criativoProductionControls(c)}
                     <div class="criativo-notes-row">
                         <textarea id="criativoNotes-${c.id}" class="criativo-textarea" rows="1" placeholder="Anotações (ex: CPA, ROAS, campanha...)">${notes}</textarea>
                         <button class="btn-secondary" style="padding:8px 14px; font-size:12px; white-space:nowrap;" onclick="saveCriativoNotes(${c.id})">💾 Salvar nota</button>
@@ -5750,15 +5869,19 @@ Estou aqui para esclarecer tudo! 😊`
                         ${c.createdAt ? `<span class="criativo-date">${new Date(c.createdAt).toLocaleString('pt-BR')}</span>` : ''}
                     </div>
                     ${codeBanner}
-                    ${_criativoField('Hook (falado)', c.hook)}
-                    ${_criativoField('Headline (texto na tela)', c.headline)}
-                    ${_criativoField('Copy falada', c.spokenLine)}
-                    ${_criativoField('CTA (texto na tela)', c.cta)}
+                    ${_criativoField('Hook (falado)', c.hook, { id: c.id, field: 'hook' })}
+                    ${(c.hookVariants && c.hookVariants.length) ? `<div class="criativo-hook-variants">
+                        <div class="criativo-field-label" style="margin-bottom:6px;">🎯 Variações de hook (A/B)</div>
+                        ${c.hookVariants.map(h => `<div class="criativo-hook-variant"><span>${_criativoEscape(h)}</span><button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(h)}">📋</button></div>`).join('')}
+                    </div>` : ''}
+                    ${_criativoField('Headline (texto na tela)', c.headline, { id: c.id, field: 'headline' })}
+                    ${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
+                    ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
                     ${c.imagePrompt ? `<div class="criativo-prompt-box">
-                        ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt)}
+                        ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
                     </div>` : ''}
                     <div class="criativo-prompt-box">
-                        ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt)}
+                        ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt, { id: c.id, field: 'videoPrompt' })}
                     </div>
                     ${_criativoStatusControls(c)}
                 </div>`;
@@ -5778,6 +5901,8 @@ Estou aqui para esclarecer tudo! 😊`
             else { custom.style.display = 'none'; }
         }
 
+        const _CRIATIVO_VISUAL_IDS = ['criativoAppearance','criativoEmotion','criativoOutfit','criativoHair','criativoAge','criativoTone','criativoPlatform','criativoScene','criativoSceneCustom','criativoVisualNotes'];
+
         function _criativoVisualPayload() {
             const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
             const sceneSel = val('criativoScene');
@@ -5786,9 +5911,31 @@ Estou aqui para esclarecer tudo! 😊`
                 appearance: val('criativoAppearance'),
                 emotion: val('criativoEmotion'),
                 outfit: val('criativoOutfit'),
+                hair: val('criativoHair'),
+                age: val('criativoAge'),
+                tone: val('criativoTone'),
+                platform: val('criativoPlatform'),
                 scene: scene,
                 visualNotes: val('criativoVisualNotes')
             };
+        }
+
+        function saveAvatarPreset() {
+            const data = {};
+            _CRIATIVO_VISUAL_IDS.forEach(id => { const el = document.getElementById(id); if (el) data[id] = el.value; });
+            localStorage.setItem('criativoAvatarPreset', JSON.stringify(data));
+            showToast('Salvo', 'Preset de avatar salvo neste navegador', 'success');
+        }
+
+        function loadAvatarPreset() {
+            const raw = localStorage.getItem('criativoAvatarPreset');
+            if (!raw) { showToast('Nada salvo', 'Você ainda não salvou um preset', 'info'); return; }
+            try {
+                const data = JSON.parse(raw);
+                Object.keys(data).forEach(id => { const el = document.getElementById(id); if (el) el.value = data[id]; });
+                if (document.getElementById('criativoScene')) applyScenePreset(document.getElementById('criativoScene').value);
+                showToast('Carregado', 'Preset de avatar aplicado', 'success');
+            } catch (e) { showToast('Erro', 'Preset inválido', 'error'); }
         }
 
         async function generateCriativos() {
@@ -5829,7 +5976,8 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
                 const creatives = data.creatives || [];
-                status.textContent = `${creatives.length} criativo(s) gerado(s)${data.persisted === false ? ' (não salvos no histórico)' : ''}. ${_criativoUsage(data.usage)}`;
+                const costStr = (typeof data.cost === 'number') ? ` 💵 ~US$ ${data.cost.toFixed(3)} nesta geração.` : '';
+                status.textContent = `${creatives.length} criativo(s) gerado(s)${data.persisted === false ? ' (não salvos no histórico)' : ''}. ${_criativoUsage(data.usage)}${costStr}`;
                 output.innerHTML = creatives.map((c, i) =>
                     _criativoCard(c, `Criativo ${i + 1}${c.angle ? ` — "${c.angle}"` : ''}`)
                 ).join('');
@@ -5877,6 +6025,134 @@ Estou aqui para esclarecer tudo! 😊`
                 container.innerHTML = items.map(c =>
                     _criativoCard(c, `${c.code || ('#' + c.id)}${c.angle ? ` — "${c.angle}"` : ''}`)
                 ).join('');
+                loadCriativosUsage();
+            } catch (e) {
+                container.innerHTML = '<div class="config-box" style="color:#ff5555;">Erro de rede.</div>';
+            }
+        }
+
+        async function loadCriativosUsage() {
+            const el = document.getElementById('criativoUsage');
+            if (!el) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/usage`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (!r.ok || !d.month) { el.textContent = ''; return; }
+                const m = d.month;
+                el.innerHTML = `💵 <b>Custo de IA no mês:</b> ~US$ ${m.costUsd.toFixed(2)} (R$ ${m.costBrl.toFixed(2)}) · ${m.count} criativo(s) · ${(m.inputTokens + m.outputTokens).toLocaleString('pt-BR')} tokens`;
+            } catch (e) { el.textContent = ''; }
+        }
+
+        async function regenField(id, field, btn) {
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳'; btn.disabled = true; }
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/regenerate/${id}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ field })
+                });
+                const d = await r.json();
+                if (r.ok && d.value) {
+                    const card = document.getElementById(`criativoCard-${id}`);
+                    const fieldEl = card ? card.querySelector(`.criativo-field[data-field="${field}"]`) : null;
+                    if (fieldEl) {
+                        fieldEl.querySelector('.criativo-field-value').textContent = d.value;
+                        const copyBtn = fieldEl.querySelector('.criativo-copy-btn[data-copy]');
+                        if (copyBtn) copyBtn.setAttribute('data-copy', d.value);
+                    }
+                    showToast('Regenerado', 'Campo atualizado', 'success');
+                } else {
+                    showToast('Erro', _criativoErr(d), 'error');
+                }
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '♻️'; btn.disabled = false; }
+            }
+        }
+
+        async function updateStage(id, stage) {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productionStage: stage })
+                });
+                if (r.ok) loadCriativosHistory();
+                else showToast('Erro', 'Falha ao atualizar produção', 'error');
+            } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
+        }
+
+        async function saveAsset(id) {
+            const img = (document.getElementById(`criativoImg-${id}`) || {}).value || '';
+            const vid = (document.getElementById(`criativoVid-${id}`) || {}).value || '';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ assetImageUrl: img, assetVideoUrl: vid })
+                });
+                if (r.ok) { showToast('Salvo', 'Mídia salva', 'success'); loadCriativosHistory(); }
+                else showToast('Erro', 'Falha ao salvar mídia', 'error');
+            } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
+        }
+
+        async function saveSpend(id) {
+            const spend = (document.getElementById(`criativoSpend-${id}`) || {}).value || '0';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ adSpend: spend })
+                });
+                if (r.ok) showToast('Salvo', 'Investimento salvo', 'success');
+                else showToast('Erro', 'Falha ao salvar', 'error');
+            } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
+        }
+
+        function _brl(v) { return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        async function loadCriativosSales() {
+            const container = document.getElementById('criativoSales');
+            if (!container) return;
+            const days = (document.getElementById('criativoSalesDays') || {}).value || '30';
+            container.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando vendas…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/sales?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (!r.ok) { container.innerHTML = `<div class="config-box" style="color:#ff5555;">${_criativoEscape(d.error || 'Falha')}</div>`; return; }
+                const withSales = (d.items || []).filter(i => i.sales > 0 || i.adSpend > 0);
+                const t = d.totals || { sales: 0, revenue: 0, spend: 0 };
+                let html = `<div class="criativo-counts">
+                    <span class="criativo-count-pill" style="background:#3ac06a22; color:#3ac06a; border:1px solid #3ac06a55;">💰 Vendas: ${t.sales}</span>
+                    <span class="criativo-count-pill" style="background:#3a8ee022; color:#3a8ee0; border:1px solid #3a8ee055;">📈 Receita: ${_brl(t.revenue)}</span>
+                    <span class="criativo-count-pill" style="background:#e0a63a22; color:#e0a63a; border:1px solid #e0a63a55;">💸 Investido: ${_brl(t.spend)}</span>
+                    ${t.roas != null ? `<span class="criativo-count-pill" style="background:#00d4aa22; color:#00d4aa; border:1px solid #00d4aa55;">🎯 ROAS: ${t.roas.toFixed(2)}x</span>` : ''}
+                </div>`;
+                if (withSales.length === 0) {
+                    html += '<div style="color:var(--text-muted); padding:12px;">Nenhuma venda casada ainda. Assim que os anúncios com o código no utm_content gerarem vendas, elas aparecem aqui.</div>';
+                } else {
+                    html += `<table class="criativo-sales-table"><thead><tr>
+                        <th>Código</th><th>Ângulo</th><th class="num">Vendas</th><th class="num">Receita</th><th class="num">Investido</th><th class="num">ROAS</th><th class="num">CPA</th>
+                        </tr></thead><tbody>`;
+                    withSales.forEach(i => {
+                        html += `<tr>
+                            <td><span class="criativo-sales-code">${_criativoEscape(i.code)}</span></td>
+                            <td>${_criativoEscape(i.angle || '')}</td>
+                            <td class="num">${i.sales}</td>
+                            <td class="num">${_brl(i.revenue)}</td>
+                            <td class="num">${_brl(i.adSpend)}</td>
+                            <td class="num">${i.roas != null ? i.roas.toFixed(2) + 'x' : '—'}</td>
+                            <td class="num">${i.cpa != null ? _brl(i.cpa) : '—'}</td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table>';
+                }
+                if ((d.unmatched || []).length) {
+                    html += `<div class="criativo-code-hint" style="margin-top:14px;">⚠️ Vendas com utm_content que não bate com nenhum código: ${d.unmatched.slice(0,10).map(u => `${_criativoEscape(u.code)} (${u.sales})`).join(', ')}</div>`;
+                }
+                container.innerHTML = html;
             } catch (e) {
                 container.innerHTML = '<div class="config-box" style="color:#ff5555;">Erro de rede.</div>';
             }

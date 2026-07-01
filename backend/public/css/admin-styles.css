@@ -2096,6 +2096,23 @@
         .criativo-visual-head span { font-weight: 400; font-size: 11px; color: var(--text-muted); }
         .criativo-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
         @media (max-width: 720px) { .criativo-grid-3 { grid-template-columns: 1fr; } }
+
+        /* Hook variants */
+        .criativo-hook-variants { margin: 4px 0 12px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
+        .criativo-hook-variant { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); padding: 4px 0; }
+        .criativo-hook-variant + .criativo-hook-variant { border-top: 1px solid var(--border-light); }
+
+        /* Production / asset */
+        .criativo-production { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+        .criativo-asset-row { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; }
+        .criativo-thumb { width: 64px; height: 114px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex-shrink: 0; }
+
+        /* Sales report */
+        .criativo-sales-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+        .criativo-sales-table th, .criativo-sales-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+        .criativo-sales-table th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .criativo-sales-table td.num, .criativo-sales-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .criativo-sales-code { font-family: 'Courier New', monospace; font-weight: 700; color: var(--accent-light); }
         
         /* Header - Flexible and responsive */
         .header {
