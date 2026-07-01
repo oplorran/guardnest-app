@@ -73,13 +73,14 @@ const BANNED_WORDS = [
     'surveillance',
 ];
 
-// Spoken-word budget. Tuned so the avatar starts talking in the first second
-// (no intro sigh) and still finishes ~1-2s before the clip ends, keeping Kling
-// lip-sync from drifting at the tail.
+// Spoken-word budget. Sized to FILL the clip with almost-continuous speech so
+// the model has no room for a long opening breath or idle silence. If the line
+// is too short, Kling pads the clip with 3-4s of breathing + dead time and less
+// than half the clip is actual talking — exactly what we want to avoid.
 const WORD_BUDGET = {
-    15: '30-36 words (single clip; hook + turn, CTA goes on-screen)',
-    30: 'two 15s segments, ~32 words each',
-    40: 'three 15s segments, ~32 words each',
+    15: '30-36 words — enough to talk almost NON-STOP for the full ~15s (~13 seconds of continuous speech). She must be talking for MOST of the clip, not sitting in silence.',
+    30: 'two 15s segments, 30-36 words each (talk almost non-stop through each segment)',
+    40: 'three 15s segments, 30-36 words each (talk almost non-stop through each segment)',
 };
 
 function localeName(locale) {
@@ -101,11 +102,13 @@ Write ALL hooks, headlines, spoken lines and CTAs in ${localeName(locale)}. The 
 - Duration: ~${duration} seconds. Spoken-line budget: ${WORD_BUDGET[duration]}.
 - Voice: first person ("I knew...", "I found out...", "I finally saw the truth"). Emotional but real, like confiding to a close friend.
 
-## LIP-SYNC & TIMING RULES (critical)
-- START TALKING IMMEDIATELY: the avatar must begin speaking the very first word within the first second. NO opening sigh, NO deep breath, NO silent staring, NO "settling in" before speaking. The first word of the hook IS the first thing that happens.
-- Keep the spoken line conversational. Short sentences separated by periods (natural pauses).
-- NO rapid-fire lists of features (that breaks AI lip-sync).
-- The line should fill most of the clip and finish speaking ~1-2 seconds before the end (only a short beat of silence to hold the final expression / let the on-screen CTA land).
+## LIP-SYNC & TIMING RULES (critical — read carefully)
+The #1 failure mode is WASTED TIME: the model spends 3-4 seconds on an opening breath plus idle silence, so less than half the 15s clip is actual talking. Fix it by writing a line that FILLS the clip with continuous speech. Obey these:
+- FILL THE CLIP WITH SPEECH: the line must be long enough (see word budget) that she is talking almost the entire clip. She should be speaking for ~13 of the 15 seconds. No long gaps, no idle staring, no dead time.
+- START TALKING IMMEDIATELY: begin the first word within the first second. NO opening sigh, NO deep breath, NO inhale, NO silent staring, NO "settling in". The very first frame she is already mid-sentence.
+- CONTINUOUS, FULLY LIP-SYNCED: mouth visibly moving on every word from first to last, only tiny natural pauses between sentences (no big pauses). She keeps a steady conversational flow the whole time.
+- END NEAR THE CLIP END: pace the line so she finishes speaking right around the last second of the clip — not 4 seconds early. The audio and the mouth movement should end together.
+- Use 2-3 short punchy sentences that flow continuously. NO rapid-fire lists of features (that breaks AI lip-sync).
 
 ## STRUCTURE (per creative)
 1. HOOK (spoken opener): an emotional pain/curiosity gut-punch in the first 3 seconds.
@@ -121,7 +124,7 @@ NEVER use these words or close variants: ${BANNED_WORDS.join(', ')}. Prefer: "fi
 
 ## VIDEO PROMPT TEMPLATE (fill it per creative, keep this exact shape)
 "Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. A young woman with a messy bun, wearing a gray hoodie, in a dimly lit bedroom at night, soft warm lamp light from the left, dark window behind, arm's-length selfie framing. She is ALREADY mid-thought and starts talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Her expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
-Spoken line, begins instantly at second 0 and is natural and lip-synced with clear articulation and small natural pauses; she keeps talking through most of the clip and finishes about 1-2 seconds before the end: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
+Spoken line, begins instantly at second 0 with NO breath or inhale (she is already mid-sentence on the first frame), and she talks almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; she keeps talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
 No text, no captions, no graphics in the video — clean footage only. Realistic, authentic UGC creator aesthetic."
 
 ## RESPONSE FORMAT
