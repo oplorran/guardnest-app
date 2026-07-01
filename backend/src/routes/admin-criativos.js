@@ -280,12 +280,21 @@ function buildUserPrompt(params) {
             ? params.offer.trim()
             : "ZapSpy — app to discover the truth about a partner's phone activity without installing anything.";
 
+    const lang = params.languageName || localeName(params.locale);
+    const cta = typeof params.cta === 'string' ? params.cta.trim() : '';
+    let ctaLine = '';
+    if (cta === '__none__') {
+        ctaLine = `\nCTA: do NOT include any call-to-action. Leave the "cta" field empty ("").`;
+    } else if (cta) {
+        ctaLine = `\nCTA: use this exact call-to-action as the on-screen "cta" for every creative (translate/localize it naturally to ${lang} if it isn't already, keep it short): "${cta}". In multi-segment creatives, reinforce it in the last segment.`;
+    }
+
     return `Offer / funnel context: ${offer}
 
-Generate exactly ${params.count} creative(s). ${angle}
+Generate exactly ${params.count} creative(s). ${angle}${ctaLine}
 ${buildVisualDirection(params.visual)}
 
-Remember: language = ${params.languageName || localeName(params.locale)}, duration ~${params.duration}s, and return ONLY the JSON object.`;
+Remember: language = ${lang}, duration ~${params.duration}s, and return ONLY the JSON object.`;
 }
 
 function extractJson(text) {
@@ -502,6 +511,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const count = Math.max(1, Math.min(15, parseInt(body.count, 10) || 3));
     const offer = typeof body.offer === 'string' ? body.offer : '';
     const angle = typeof body.angle === 'string' ? body.angle : '';
+    const cta = typeof body.cta === 'string' ? body.cta.slice(0, 200) : '';
     const batchLabel = typeof body.batchLabel === 'string' ? body.batchLabel.slice(0, 120) : '';
     const visual = body.visual && typeof body.visual === 'object' ? body.visual : null;
     const shirtText = body.shirtText === 'off' ? 'off' : (body.shirtText === 'on' ? 'on' : 'auto');
@@ -515,7 +525,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
 
     const result = await callClaude(
         buildSystemPrompt({ locale, duration, languageName, shirtText }),
-        buildUserPrompt({ offer, locale, duration, angle, count, visual, languageName })
+        buildUserPrompt({ offer, locale, duration, angle, count, visual, languageName, cta })
     );
     if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 

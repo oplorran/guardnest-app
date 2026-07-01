@@ -3950,6 +3950,22 @@
                         </div>
 
                         <div class="criativo-field-group">
+                            <label class="criativo-label">CTA (texto na tela — no 30s/40s é reforçado no fim)</label>
+                            <select id="criativoCta" class="criativo-select" onchange="applyCtaPreset(this.value)" style="margin-bottom:8px;">
+                                <option value="">✨ IA escolhe o CTA</option>
+                                <option value="Find out tonight">🌙 Descubra hoje à noite</option>
+                                <option value="See the truth now">👁️ Veja a verdade agora</option>
+                                <option value="Stop wondering">🛑 Pare de se torturar</option>
+                                <option value="Know for sure">✅ Tenha certeza</option>
+                                <option value="Tap to find out">👆 Toque para descobrir</option>
+                                <option value="Discover the truth without touching their phone">📱 Descubra sem tocar no celular</option>
+                                <option value="__none__">🚫 Sem CTA</option>
+                                <option value="__custom__">✏️ Escrever o meu (abaixo)</option>
+                            </select>
+                            <input id="criativoCtaCustom" type="text" class="criativo-input" placeholder="digite o CTA exatamente como quer que apareça..." style="display:none;">
+                        </div>
+
+                        <div class="criativo-field-group">
                             <label class="criativo-label">Rótulo do lote (opcional — ex: nome da campanha)</label>
                             <input id="criativoBatchLabel" type="text" class="criativo-input" placeholder="ex: Campanha Julho - Traição">
                         </div>
@@ -5931,6 +5947,13 @@ Estou aqui para esclarecer tudo! 😊`
             input.value = v;
         }
 
+        function applyCtaPreset(v) {
+            const custom = document.getElementById('criativoCtaCustom');
+            if (!custom) return;
+            if (v === '__custom__') { custom.style.display = ''; custom.value = ''; custom.focus(); }
+            else { custom.style.display = 'none'; }
+        }
+
         function applyScenePreset(v) {
             const custom = document.getElementById('criativoSceneCustom');
             if (!custom) return;
@@ -5983,7 +6006,11 @@ Estou aqui para esclarecer tudo! 😊`
             const localeSel = document.getElementById('criativoLocale').value;
             const customLang = (document.getElementById('criativoCustomLang') || {}).value || '';
             const shirtSel = (document.getElementById('criativoShirtText') || {}).value || 'auto';
+            const ctaSel = (document.getElementById('criativoCta') || {}).value || '';
+            const ctaCustom = (document.getElementById('criativoCtaCustom') || {}).value || '';
+            const cta = ctaSel === '__custom__' ? ctaCustom : ctaSel;
             const payload = {
+                cta: cta,
                 offer: document.getElementById('criativoOffer').value,
                 locale: localeSel === '__custom__' ? 'en' : localeSel,
                 customLanguage: localeSel === '__custom__' ? customLang : '',
