@@ -622,17 +622,29 @@ router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
              GROUP BY 1`,
             [days, USD_TO_BRL]
         );
-        const salesByCode = {};
-        agg.rows.forEach((r) => { salesByCode[r.code] = { sales: Number(r.sales), revenue: Number(r.revenue_brl) || 0 }; });
+        // Each row is a distinct utm_content value the marketer set. UTMify usually
+        // sends the ad name into utm_content and appends "|<ad.id>", so the creative
+        // code is a SUBSTRING of utm_content, not an exact match — we match by "contains".
+        const aggRows = agg.rows.map((r) => ({
+            utm: String(r.code || '').toLowerCase(),
+            sales: Number(r.sales),
+            revenue: Number(r.revenue_brl) || 0,
+        }));
 
         // All creatives that have a code.
         const cr = await pool.query(
             `SELECT id, code, angle, hook, status, locale, duration, ad_spend, batch_label
              FROM ad_creatives WHERE code IS NOT NULL ORDER BY created_at DESC`
         );
+        const consumed = new Set();
         const items = cr.rows.map((r) => {
-            const key = String(r.code).toLowerCase();
-            const s = salesByCode[key] || { sales: 0, revenue: 0 };
+            const code = String(r.code).toLowerCase();
+            let sales = 0, revenue = 0, matched = false;
+            aggRows.forEach((a, idx) => {
+                if (a.utm && a.utm.includes(code)) {
+                    sales += a.sales; revenue += a.revenue; matched = true; consumed.add(idx);
+                }
+            });
             const spend = r.ad_spend != null ? Number(r.ad_spend) : 0;
             return {
                 id: r.id,
@@ -644,19 +656,18 @@ router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
                 duration: r.duration,
                 batchLabel: r.batch_label || '',
                 adSpend: spend,
-                sales: s.sales,
-                revenue: s.revenue,
-                roas: spend > 0 ? s.revenue / spend : null,
-                cpa: s.sales > 0 && spend > 0 ? spend / s.sales : null,
-                matched: !!salesByCode[key],
+                sales,
+                revenue,
+                roas: spend > 0 ? revenue / spend : null,
+                cpa: sales > 0 && spend > 0 ? spend / sales : null,
+                matched,
             };
         });
 
-        // Sales that came in on a utm_content that doesn't match any known creative code.
-        const knownCodes = new Set(cr.rows.map((r) => String(r.code).toLowerCase()));
-        const unmatched = agg.rows
-            .filter((r) => !knownCodes.has(r.code))
-            .map((r) => ({ code: r.code, sales: Number(r.sales), revenue: Number(r.revenue_brl) || 0 }))
+        // Sales whose utm_content doesn't contain any known creative code.
+        const unmatched = aggRows
+            .filter((_, idx) => !consumed.has(idx))
+            .map((a) => ({ code: a.utm, sales: a.sales, revenue: a.revenue }))
             .sort((a, b) => b.revenue - a.revenue);
 
         const totals = items.reduce((acc, it) => {
