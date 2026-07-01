@@ -57,6 +57,7 @@ function ensureTable() {
             );
         `);
         // Idempotent upgrades for existing tables.
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS image_prompt TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS code VARCHAR(40);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS favorite BOOLEAN DEFAULT false;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS batch_label VARCHAR(120);`);
@@ -130,10 +131,20 @@ Each creative should move from tension/pain to a calmer, resolved feeling by the
 ## META MODERATION SAFETY
 NEVER use these words or close variants: ${BANNED_WORDS.join(', ')}. Prefer: "find the truth", "see everything", "stop wondering", "know for sure", "without touching their phone". Keep it emotional and story-driven, not technical or threatening.
 
-## VIDEO PROMPT TEMPLATE (fill it per creative, keep this exact shape)
-"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. A young woman with a messy bun, wearing a gray hoodie, in a dimly lit bedroom at night, soft warm lamp light from the left, dark window behind, arm's-length selfie framing. She is ALREADY mid-thought and starts talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Her expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
+## AVATAR & SCENE (must be IDENTICAL in the image prompt and the video prompt of the SAME creative)
+Pick ONE consistent look per creative and describe it the same way in both prompts so the image can be animated into the video without the character changing: a young woman in her mid-to-late 20s, hair down and messy OR a messy bun (pick one), wearing a plain t-shirt (choose a color: white, black or gray) with the HEADLINE printed clearly across the front in bold contrasting block letters, in a dimly lit bedroom at night with soft warm lamp light, arm's-length front-facing selfie. You MAY vary these details across DIFFERENT creatives, but within one creative the image and video must match.
+
+## SHIRT TEXT = HEADLINE
+The woman wears a t-shirt with the HEADLINE printed on it. So the "headline" MUST be SHORT (2-5 words), punchy and printable on a shirt, written in ${localeName(locale)} (usually ALL CAPS reads best on a shirt), e.g. "I FOUND OUT", "NO MORE LIES", "I KNEW IT". The exact same headline text must appear on the shirt in BOTH the image prompt and the video prompt.
+
+## IMAGE PROMPT TEMPLATE (the still avatar frame — fill it per creative, keep this exact shape)
+"Vertical 9:16 authentic UGC-style selfie photo, frame grabbed from a casual phone video. <AVATAR & SCENE from above>, wearing a <COLOR> t-shirt with bold <CONTRAST COLOR> text printed clearly across the front reading \\"<HEADLINE IN ${localeName(locale).toUpperCase()}>\\", holding her phone above her face in a front-facing selfie. Her expression is <START EMOTION>, mouth slightly open mid-sentence. The shirt text is legible and correctly spelled. Authentic handheld phone-camera look — real skin texture, natural imperfections, soft warm low light, raw and intimate, NOT polished, NOT studio.
+No other text or graphics in the image besides the shirt text."
+
+## VIDEO PROMPT TEMPLATE (animates the image above — fill it per creative, keep this exact shape)
+"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME woman from the image — same face, same hair, same <COLOR> t-shirt with the printed text \\"<HEADLINE IN ${localeName(locale).toUpperCase()}>\\", same dimly lit bedroom at night, soft warm lamp light, arm's-length selfie framing. She is ALREADY mid-thought and starts talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Her expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
 Spoken line, begins instantly at second 0 with NO breath or inhale (she is already mid-sentence on the first frame), and she talks almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; she keeps talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
-No text, no captions, no graphics in the video — clean footage only. Realistic, authentic UGC creator aesthetic."
+Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
 
 ## RESPONSE FORMAT
 Return ONLY a valid JSON object, no markdown, no commentary. Shape:
@@ -142,14 +153,15 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
     {
       "angle": "short label of the angle",
       "hook": "the spoken opening hook",
-      "headline": "on-screen text overlay",
+      "headline": "SHORT shirt/on-screen text (2-5 words)",
       "spokenLine": "the full spoken line (the copy she says)",
       "cta": "on-screen CTA text",
-      "videoPrompt": "the complete paste-ready video prompt following the template"
+      "imagePrompt": "the complete paste-ready IMAGE prompt following the image template",
+      "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
     }
   ]
 }
-The "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly.`;
+Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".`;
 }
 
 function buildUserPrompt(params) {
@@ -189,6 +201,7 @@ function sanitizeCreative(x) {
         headline: str(x.headline),
         spokenLine: str(x.spokenLine),
         cta: str(x.cta),
+        imagePrompt: str(x.imagePrompt),
         videoPrompt: str(x.videoPrompt),
     };
 }
@@ -270,10 +283,10 @@ async function persistCreatives(creatives, meta) {
     for (const c of creatives) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
-                (angle, hook, headline, spoken_line, cta, video_prompt, locale, duration, offer, status, created_by, batch_label, base_id)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'new',$10,$11,$12)
+                (angle, hook, headline, spoken_line, cta, image_prompt, video_prompt, locale, duration, offer, status, created_by, batch_label, base_id)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'new',$11,$12,$13)
              RETURNING id, status, created_at`,
-            [c.angle, c.hook, c.headline, c.spokenLine, c.cta, c.videoPrompt,
+            [c.angle, c.hook, c.headline, c.spokenLine, c.cta, c.imagePrompt || '', c.videoPrompt,
              meta.locale, meta.duration, meta.offer, meta.createdBy, meta.batchLabel || null, meta.baseId || null]
         );
         const id = ins.rows[0].id;
@@ -305,6 +318,7 @@ function rowToItem(r) {
         headline: r.headline,
         spokenLine: r.spoken_line,
         cta: r.cta,
+        imagePrompt: r.image_prompt || '',
         videoPrompt: r.video_prompt,
         locale: r.locale,
         duration: r.duration,
@@ -320,7 +334,7 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, headline, spoken_line, cta, video_prompt,
+const SELECT_COLS = `id, code, angle, hook, headline, spoken_line, cta, image_prompt, video_prompt,
     locale, duration, offer, status, notes, favorite, batch_label, base_id,
     created_by, created_at, updated_at`;
 

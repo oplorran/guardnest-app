@@ -5696,8 +5696,11 @@ Estou aqui para esclarecer tudo! 😊`
                     ${_criativoField('Headline (texto na tela)', c.headline)}
                     ${_criativoField('Copy falada', c.spokenLine)}
                     ${_criativoField('CTA (texto na tela)', c.cta)}
+                    ${c.imagePrompt ? `<div class="criativo-prompt-box">
+                        ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt)}
+                    </div>` : ''}
                     <div class="criativo-prompt-box">
-                        ${_criativoField('Prompt de vídeo (Higgsfield / Kling)', c.videoPrompt)}
+                        ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt)}
                     </div>
                     ${_criativoStatusControls(c)}
                 </div>`;
