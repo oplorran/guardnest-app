@@ -211,9 +211,10 @@ ${shirtMode === 'off'
 No other text or graphics in the image[ besides the shirt text]."
 
 ## VIDEO PROMPT TEMPLATE (animates the image above — fill it per creative, adapt to the chosen look)
-"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME person from the image — same face, same hair, same <OUTFIT>[ with the printed text \\"<HEADLINE>\\"], same <SCENE / SETTING + same background person/action>, soft warm low light, arm's-length selfie framing. They are ALREADY mid-thought and start talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
-Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${langUpper}>\\"
-[If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."`}
+"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME person from the image — same face, same hair, same <OUTFIT>[ with the printed text \\"<HEADLINE>\\"], same <SCENE / SETTING + same background person/action>, soft warm low light, arm's-length selfie framing. They are ALREADY mid-thought and start talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Expression starts <START EMOTION>, then <END EMOTION>. <VOICE TONE — if specified in visual direction, e.g. 'whispering', 'confessional', 'urgent', include it explicitly: 'speaking in a [tone]'>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
+Spoken line (<VOICE DELIVERY from visual direction, default: speaking naturally>), begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${langUpper}>\\"
+[If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
+CRITICAL: if the user provided a VISUAL DIRECTION with a voice tone (e.g. "whispering, careful not to be heard"), you MUST include that tone explicitly in EVERY videoPrompt (e.g. "She is whispering, careful not to be heard..." or "speaking in a hushed whisper..."). Do NOT ignore the voice tone.`}
 
 ${segCount > 1 ? `## MULTI-SEGMENT (this is a ${duration}s creative = ${segCount} clips of ~15s${copyOnly ? '' : ', ALL FROM ONE AVATAR IMAGE'})
 ${copyOnly
@@ -294,9 +295,16 @@ function buildVisualDirection(visual) {
     if (lines.length === 0) return '';
     return `
 
-VISUAL DIRECTION (MANDATORY — this OVERRIDES the default look. Apply it to BOTH the imagePrompt and the videoPrompt of EVERY creative, and keep them consistent with each other):
+VISUAL DIRECTION (MANDATORY — MUST be followed exactly in EVERY creative):
 ${lines.join('\n')}
-Honor every item above exactly. Fill any detail NOT specified here yourself, keeping the authentic UGC selfie aesthetic. If a background person/action is described (e.g. a husband asleep or secretly texting), include them clearly but keep the main subject in focus.`;
+
+RULES FOR VISUAL DIRECTION:
+1. EVERY item above MUST appear in BOTH the imagePrompt AND the videoPrompt — do NOT skip any.
+2. Voice tone (e.g. "whispering") MUST be explicitly stated in the videoPrompt (e.g. "speaking in a hushed whisper, careful not to be heard").
+3. Scene/background (e.g. "partner cheating in background") MUST appear in BOTH prompts.
+4. Emotion MUST be described in BOTH prompts.
+5. Fill any detail NOT specified yourself, keeping the authentic UGC selfie aesthetic.
+6. If a background person/action is described, include them clearly but keep the main subject in focus.`;
 }
 
 function buildUserPrompt(params) {
