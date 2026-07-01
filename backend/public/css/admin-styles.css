@@ -1919,6 +1919,152 @@
             max-width: calc(100% - 260px);
             overflow-x: hidden;
         }
+
+        /* ===== Collapsible sidebar (desktop) ===== */
+        .sidebar { transition: width 0.22s ease, min-width 0.22s ease, max-width 0.22s ease, padding 0.22s ease; }
+        .main-content { transition: margin-left 0.22s ease, width 0.22s ease, max-width 0.22s ease; }
+
+        .sidebar-collapse-toggle {
+            display: inline-flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 4px;
+            width: 40px; height: 40px;
+            padding: 0 11px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--bg-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .sidebar-collapse-toggle:hover { background: rgba(255,255,255,0.06); border-color: var(--border-accent); }
+        .sidebar-collapse-toggle .hamburger-line { display: block; height: 2px; width: 100%; background: var(--text-secondary); border-radius: 2px; transition: all 0.2s; }
+        .sidebar-collapse-toggle:hover .hamburger-line { background: var(--accent-light); }
+
+        /* Collapse only makes sense on desktop (>1024px); tablet auto-collapses
+           and mobile uses the off-canvas hamburger. */
+        @media (min-width: 1025px) {
+            body.sidebar-collapsed .sidebar {
+                width: 76px; min-width: 76px; max-width: 76px;
+                padding-left: 12px; padding-right: 12px;
+            }
+            body.sidebar-collapsed .sidebar-logo { justify-content: center; padding: 0; gap: 0; }
+            body.sidebar-collapsed .sidebar-logo span { display: none; }
+            body.sidebar-collapsed .nav-section { margin-bottom: 18px; }
+            body.sidebar-collapsed .nav-section-title { display: none; }
+            body.sidebar-collapsed .nav-item {
+                font-size: 0;
+                justify-content: center;
+                gap: 0;
+                padding: 13px 0;
+                position: relative;
+            }
+            body.sidebar-collapsed .nav-item-icon { font-size: 20px; width: auto; }
+            body.sidebar-collapsed .nav-item-badge { display: none; }
+            body.sidebar-collapsed .nav-item.active::before { display: none; }
+            body.sidebar-collapsed .sidebar-footer .user-info { display: none; }
+            body.sidebar-collapsed .user-menu { justify-content: center; padding: 12px 0; }
+            body.sidebar-collapsed .main-content {
+                margin-left: 76px;
+                width: calc(100% - 76px);
+                max-width: calc(100% - 76px);
+            }
+            /* Show the label as a tooltip on hover when collapsed */
+            body.sidebar-collapsed .nav-item:hover::after {
+                content: attr(data-label);
+                position: absolute;
+                left: calc(100% + 10px);
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: 13px;
+                white-space: nowrap;
+                background: var(--bg-secondary);
+                color: var(--text-primary);
+                border: 1px solid var(--border);
+                padding: 6px 12px;
+                border-radius: 8px;
+                z-index: 200;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+                pointer-events: none;
+            }
+        }
+        /* Hide the desktop collapse toggle where the sidebar is already
+           icon-only (tablet) or off-canvas (mobile). */
+        @media (max-width: 1024px) {
+            .sidebar-collapse-toggle { display: none !important; }
+        }
+
+        /* ===== Criativos IA tool ===== */
+        .criativo-panel {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+        }
+        .criativo-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--accent-gradient);
+        }
+        .criativo-panel-desc { color: var(--text-secondary); font-size: 14px; margin-bottom: 22px; line-height: 1.5; }
+        .criativo-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 7px; }
+        .criativo-input, .criativo-select, .criativo-textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .criativo-input:focus, .criativo-select:focus, .criativo-textarea:focus {
+            outline: none;
+            border-color: var(--border-accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .criativo-textarea { resize: vertical; line-height: 1.5; }
+        .criativo-field-group { margin-bottom: 18px; }
+        .criativo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+        @media (max-width: 768px) { .criativo-grid { grid-template-columns: 1fr; } }
+        .criativo-generate-btn { width: 100%; justify-content: center; font-size: 15px; font-weight: 700; padding: 15px; margin-top: 4px; }
+
+        /* Generated / history creative cards */
+        .criativo-card {
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            margin-bottom: 16px;
+            transition: all 0.2s;
+        }
+        .criativo-card:hover { border-color: var(--border-accent); }
+        .criativo-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .criativo-card-title { margin: 0; font-size: 17px; font-weight: 700; }
+        .criativo-badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+        .criativo-angle-tag { font-size: 12px; padding: 3px 10px; border-radius: 8px; background: var(--accent-glow); color: var(--accent-light); border: 1px solid var(--border-accent); }
+        .criativo-date { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+        .criativo-field { margin-bottom: 14px; }
+        .criativo-field-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .criativo-field-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; }
+        .criativo-field-value { white-space: pre-wrap; color: var(--text-primary); font-size: 14px; line-height: 1.55; }
+        .criativo-copy-btn { padding: 3px 10px; font-size: 11px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); cursor: pointer; transition: all 0.15s; }
+        .criativo-copy-btn:hover { border-color: var(--border-accent); color: var(--accent-light); }
+        .criativo-prompt-box { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-top: 8px; background: rgba(0,0,0,0.18); }
+        .criativo-controls { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+        .criativo-status-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+        .criativo-status-btn { padding: 5px 12px; font-size: 12px; border-radius: 8px; cursor: pointer; background: transparent; transition: all 0.15s; font-weight: 600; }
+        .criativo-notes-row { display: flex; gap: 8px; align-items: flex-start; }
+        .criativo-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .criativo-count-pill { font-size: 12px; padding: 5px 12px; border-radius: 20px; font-weight: 600; }
         
         /* Header - Flexible and responsive */
         .header {
