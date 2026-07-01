@@ -3895,6 +3895,33 @@
                             <textarea id="criativoOffer" class="criativo-textarea" rows="3">ZapSpy — app para descobrir a verdade sobre a atividade no celular do parceiro(a) sem instalar nada e sem tocar no aparelho dele(a).</textarea>
                         </div>
 
+                        <div class="criativo-grid" style="margin-bottom:16px;">
+                            <div>
+                                <label class="criativo-label">🎬 Formato do criativo</label>
+                                <select id="criativoFormat" class="criativo-select" onchange="onCriativoFormatChange(this.value)">
+                                    <option value="confissao">😢 UGC Confissão — desabafo em selfie</option>
+                                    <option value="arrependimento">💔 Arrependimento — "meu relacionamento acabou depois que…"</option>
+                                    <option value="pov">👀 POV — "POV: levei 3 min pra ver tudo…"</option>
+                                    <option value="demonstracao">📱 Demonstração — mostra o passo a passo</option>
+                                    <option value="amiga">🗣️ Dica de amiga — "uma amiga me contou…"</option>
+                                    <option value="confronto">🔥 Confronto — cena de casal discutindo</option>
+                                    <option value="prova">🧾 Prova/print — reação vendo as mensagens</option>
+                                    <option value="pergunta">❓ Pergunta direta — fala com a suspeita do viewer</option>
+                                    <option value="sinais">📋 Sinais (lista) — "3 sinais de que…"</option>
+                                </select>
+                                <div id="criativoFormatHint" style="font-size:11px; color:var(--text-muted); margin-top:5px;"></div>
+                            </div>
+                            <div>
+                                <label class="criativo-label">👤 Avatar</label>
+                                <select id="criativoGender" class="criativo-select">
+                                    <option value="auto">✨ IA escolhe (homem ou mulher)</option>
+                                    <option value="woman">👩 Mulher</option>
+                                    <option value="man">👨 Homem</option>
+                                </select>
+                            </div>
+                            <div></div>
+                        </div>
+
                         <div class="criativo-grid">
                             <div>
                                 <label class="criativo-label">Idioma</label>
@@ -5726,7 +5753,7 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('instaUrlES').textContent = `${window.location.origin}/insta-es/`;
                 document.getElementById('instaUrlEN').textContent = `${window.location.origin}/insta-en/`;
             }
-            else if (tabName === 'criativos') loadCriativosHistory();
+            else if (tabName === 'criativos') { loadCriativosHistory(); const _ff = document.getElementById('criativoFormat'); if (_ff) onCriativoFormatChange(_ff.value); }
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;
@@ -5910,6 +5937,8 @@ Estou aqui para esclarecer tudo! 😊`
             const cardId = c.id || 'x';
             const durationBadge = c.duration ? `<span class="criativo-duration-badge">${c.duration}s</span>` : '';
             const localeBadge = c.locale ? `<span class="criativo-locale-badge">${c.locale.toUpperCase()}</span>` : '';
+            const fmtLbl = c.format && _CRIATIVO_FORMAT_LABELS[c.format] ? _CRIATIVO_FORMAT_LABELS[c.format] : '';
+            const formatBadge = fmtLbl ? `<span class="criativo-format-badge">${fmtLbl}</span>` : '';
             const codeBanner = c.code ? `
                     <div class="criativo-code-banner">
                         <div>
@@ -5926,6 +5955,7 @@ Estou aqui para esclarecer tudo! 😊`
                             <span class="criativo-accordion-toggle">${isOpen ? '▼' : '▶'}</span>
                             ${c.code ? `<span class="criativo-code-mini">${_criativoEscape(c.code)}</span>` : ''}
                             <span class="criativo-title-mini">${_criativoEscape(titleLabel)}</span>
+                            ${formatBadge}
                             ${durationBadge}
                             ${localeBadge}
                         </div>
@@ -5959,10 +5989,19 @@ Estou aqui para esclarecer tudo! 😊`
                                <div class="criativo-prompt-box">
                                    ${_criativoField('🎬 Prompt de vídeo (anima a imagem + fala)', c.videoPrompt, { id: c.id, field: 'videoPrompt' })}
                                </div>`}
+                        ${c.overlay ? `<div class="criativo-overlay-box">
+                            ${_criativoField('🧩 Overlay / CTA na tela (montar no CapCut)', c.overlay)}
+                        </div>` : ''}
                         ${_criativoStatusControls(c)}
                     </div>
                 </div>`;
         }
+
+        const _CRIATIVO_FORMAT_LABELS = {
+            confissao: 'Confissão', arrependimento: 'Arrependimento', pov: 'POV',
+            demonstracao: 'Demonstração', amiga: 'Dica de amiga', confronto: 'Confronto',
+            prova: 'Prova/print', pergunta: 'Pergunta', sinais: 'Sinais',
+        };
 
         function toggleCriativoAccordion(cardId) {
             const card = document.getElementById('criativoCard-' + cardId);
@@ -6060,6 +6099,22 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) { showToast('Erro', 'Preset inválido', 'error'); }
         }
 
+        const _CRIATIVO_FORMAT_HINTS = {
+            confissao: 'Pessoa sozinha, chorando/desabafando em selfie, primeira pessoa.',
+            arrependimento: 'Confissão do desfecho: "meu relacionamento acabou depois que pesquisei o número dela nesse site". Bom com overlay de campo de telefone.',
+            pov: 'Texto grande no topo ("POV: …") + cena dramatizada. Pouca fala, o texto carrega a mensagem.',
+            demonstracao: 'Mostra a mão digitando o número e "tudo aparecendo". Vibe de gravação de tela.',
+            amiga: 'Tom de indicação: "uma amiga me contou desse site e mudou tudo".',
+            confronto: 'Cena de casal se confrontando (2 pessoas), estilo novela, texto no topo.',
+            prova: 'Reação vendo as mensagens no celular (borradas/censuradas). "Essas são as mensagens que ele apagou…".',
+            pergunta: 'Fala direto com a suspeita do viewer: "Você também sente que algo está errado mas não consegue provar?".',
+            sinais: 'Lista rápida: "3 sinais de que estão escondendo algo no celular".',
+        };
+        function onCriativoFormatChange(v) {
+            const hint = document.getElementById('criativoFormatHint');
+            if (hint) hint.textContent = _CRIATIVO_FORMAT_HINTS[v] || '';
+        }
+
         function toggleCopyOnlyMode(isOn) {
             const visualBox = document.querySelector('.criativo-visual-box');
             if (visualBox) visualBox.style.display = isOn ? 'none' : '';
@@ -6093,7 +6148,9 @@ Estou aqui para esclarecer tudo! 😊`
                 angle: document.getElementById('criativoAngle').value,
                 batchLabel: batchEl ? batchEl.value : '',
                 visual: copyOnly ? null : _criativoVisualPayload(),
-                copyOnly: copyOnly
+                copyOnly: copyOnly,
+                format: (document.getElementById('criativoFormat') || {}).value || 'confissao',
+                gender: (document.getElementById('criativoGender') || {}).value || 'auto'
             };
             if (localeSel === '__custom__' && !customLang.trim()) {
                 showToast('Idioma', 'Digite o idioma desejado', 'warning');

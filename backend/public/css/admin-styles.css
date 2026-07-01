@@ -2104,6 +2104,8 @@
         }
         .criativo-duration-badge { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; }
         .criativo-locale-badge { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+        .criativo-format-badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 600; background: rgba(236, 72, 153, 0.15); color: #f9a8d4; flex-shrink: 0; }
+        .criativo-overlay-box { border: 1px dashed var(--border-accent); border-radius: var(--radius-md); padding: 14px; margin-top: 12px; background: rgba(236, 72, 153, 0.06); }
         .criativo-accordion-meta {
             display: flex;
             align-items: center;

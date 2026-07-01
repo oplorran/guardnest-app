@@ -82,6 +82,8 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS production_stage VARCHAR(20) DEFAULT 'copy';`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS input_tokens INTEGER DEFAULT 0;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS output_tokens INTEGER DEFAULT 0;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS format VARCHAR(30);`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS overlay TEXT;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
@@ -112,6 +114,95 @@ const KNOWN_LANGS = {
     en: 'English', es: 'Spanish', pt: 'Brazilian Portuguese',
     fr: 'French', de: 'German', it: 'Italian',
 };
+
+// Creative formats/models. Each one changes the STRUCTURE, hook style and scene.
+// `scene`: 'selfie' = one person talking to camera; 'scene' = dramatized/observational (little/no talking-to-camera).
+const FORMATS = {
+    confissao: {
+        label: 'UGC Confissão',
+        scene: 'selfie',
+        block: `FORMAT = UGC CONFESSION (raw selfie vent).
+A real person alone, filming a raw front-facing selfie, confiding to the camera like venting to a close friend. Emotional (crying, anxious, hurt). First person.
+- HOOK: an emotional spoken gut-punch in the first 3 seconds.
+- STRUCTURE: pain/suspicion → "then I found a way to see the truth" (vague, intriguing) → on-screen CTA.
+- The person talks to camera the whole time (apply the lip-sync rules).`,
+    },
+    arrependimento: {
+        label: 'Arrependimento / Descoberta',
+        scene: 'selfie',
+        block: `FORMAT = REGRET / DISCOVERY CONFESSION.
+First person, looking back on a painful discovery, talking to a selfie camera. Raw, reflective, a little broken.
+- HOOK = a confession of the OUTCOME first, e.g. "My relationship ended the day I looked up her number on this site" / "I wish I'd never checked… but I had to know".
+- STRUCTURE: outcome/regret hook → what pushed them to search → the truth they found → CTA.
+- OVERLAY is important for this format: suggest a mock phone-number input field + a "Learn more" style button (like the reference ads).`,
+    },
+    pov: {
+        label: 'POV (texto-hook)',
+        scene: 'scene',
+        block: `FORMAT = POV / TEXT-HOOK (meme-native).
+A big on-screen POV text hook is the STAR, e.g. "POV: it took me 3 minutes to see everything on their phone". The footage is a short dramatized clip (hands typing a number on a phone, a tense glance, a couple in the background) — NOT a talking-head selfie.
+- Put the POV line in "headline" (big top on-screen text). "hook" mirrors it.
+- "spokenLine" = a very short voiceover / whisper (or a single line) — keep it short, the TEXT carries the message.
+- "videoPrompt" describes the dramatized POV scene (first-person or observational), fast and scroll-stopping.`,
+    },
+    demonstracao: {
+        label: 'Demonstração de processo',
+        scene: 'scene',
+        block: `FORMAT = PROCESS DEMO ("watch how easy").
+Show HOW simple it is: a person (or just their hands) demonstrating typing a phone number and "everything showing up". Screen-recording / over-the-shoulder vibe.
+- HOOK: "I just typed their number and THIS is what came up…".
+- STRUCTURE: curiosity hook → quick "watch this" demo → reaction → CTA.
+- "videoPrompt" shows hands + phone screen (keep any on-screen data vague/blurred) + a reaction. "headline" reinforces the promise.`,
+    },
+    amiga: {
+        label: 'Dica de amiga',
+        scene: 'selfie',
+        block: `FORMAT = FRIEND RECOMMENDATION (word-of-mouth).
+Casual, grateful, relieved tone — talking to camera like telling a friend a secret. Less crying, more "you HAVE to know about this".
+- HOOK: "A friend told me about this site and it changed everything…".
+- STRUCTURE: relatable doubt → a friend's tip → relief of finally knowing → CTA.`,
+    },
+    confronto: {
+        label: 'Confronto / briga',
+        scene: 'scene',
+        block: `FORMAT = DRAMATIZED CONFRONTATION (telenovela-style).
+A dramatized scene of a couple confronting each other after the truth came out — TWO people, cinematic but still phone-shot look. Not a selfie.
+- "headline" = the big top on-screen text hook.
+- "spokenLine" = the key line of dialogue (e.g. "I saw everything." / "Don't lie to me, I have the proof.").
+- "videoPrompt" describes the two-person confrontation scene, emotional and tense. Keep it non-violent.`,
+    },
+    prova: {
+        label: 'Prova / print',
+        scene: 'scene',
+        block: `FORMAT = PROOF / SCREENSHOT REACTION.
+The shock of seeing the evidence: a person reacting to messages on a phone, or a close-up of a phone showing (blurred/censored) chat bubbles.
+- HOOK: "These are the messages he deleted…".
+- Emphasize the REVEAL + reaction. Keep any on-screen chat text vague, blurred or censored — never explicit.
+- "videoPrompt" shows the phone screen + the reaction; "headline" reinforces the shock.`,
+    },
+    pergunta: {
+        label: 'Pergunta direta',
+        scene: 'selfie',
+        block: `FORMAT = DIRECT QUESTION (mirror the viewer).
+Speak directly to the viewer's suspicion so they feel seen. Empathetic, calm, talking to camera.
+- HOOK = a question: "Do you also feel like something's off but can't prove it?".
+- STRUCTURE: question hook → "I felt exactly the same until…" → the solution → CTA.`,
+    },
+    sinais: {
+        label: 'Sinais (listicle)',
+        scene: 'selfie',
+        block: `FORMAT = SIGNS LISTICLE (quick list).
+A fast, punchy list of 2-3 signs, e.g. "3 signs they're hiding something on their phone".
+- "headline" = "3 signs…". "hook" = the promise of the list.
+- "spokenLine" briefly runs through the signs (short, punchy, continuous). End on the CTA.
+- Fast pacing; talking to camera or text-on-screen energy.`,
+    },
+};
+const FORMAT_IDS = Object.keys(FORMATS);
+
+function resolveFormat(id) {
+    return FORMATS[id] ? id : 'confissao';
+}
 
 function localeName(locale) {
     return KNOWN_LANGS[locale] || String(locale || 'English');
@@ -150,6 +241,13 @@ function buildSystemPrompt(params) {
     const lang = params.languageName || localeName(locale);
     const langUpper = lang.toUpperCase();
     const shirtMode = params.shirtText === 'off' ? 'off' : (params.shirtText === 'on' ? 'on' : 'auto');
+    const fmtId = resolveFormat(params.format);
+    const fmt = FORMATS[fmtId];
+    const isScene = fmt.scene === 'scene';
+    const gender = params.gender === 'man' ? 'man' : params.gender === 'woman' ? 'woman' : 'auto';
+    const genderLine = gender === 'auto'
+        ? 'The narrator/avatar can be a woman OR a man — vary it across creatives.'
+        : `The narrator/avatar is a ${gender}. Use ${gender === 'man' ? 'he/him' : 'she/her'} pronouns in the copy and describe a ${gender} in the prompts. Their cheating partner is the ${gender === 'man' ? 'woman (she/her)' : 'man (he/him)'}.`;
     return `You are a world-class direct-response copywriter and UGC ad creative director for paid social (Meta Ads / Reels / TikTok).
 
 You write short-form video ad creatives for an app that helps people who suspect they are being lied to or cheated on find the truth about what is on someone's phone (messages, deleted texts, locations, social activity) WITHOUT installing anything and without touching the other person's phone. The funnel is already strong; the creative's only job is to STOP THE SCROLL, build curiosity/emotion, and drive the click.
@@ -157,27 +255,35 @@ You write short-form video ad creatives for an app that helps people who suspect
 ## OUTPUT LANGUAGE
 Write ALL hooks, headlines, spoken lines and CTAs in ${lang}. The video prompt's scene description stays in English (that's what the video model expects), but the "Spoken line" inside the video prompt MUST be in ${lang} (so the avatar speaks ${lang} and the lip-sync matches that language).
 
-## CREATIVE FORMAT
-- Style: authentic first-person UGC selfie video, a real person talking to their phone camera. Raw, intimate, NOT polished, NOT studio.
+## CREATIVE FORMAT / MODEL (follow this structure — it OVERRIDES the generic structure below)
+${fmt.block}
+${genderLine}
 - Duration: ~${duration} seconds. Spoken-line budget: ${WORD_BUDGET[duration]}.
-- Voice: first person ("I knew...", "I found out...", "I finally saw the truth"). Emotional but real, like confiding to a close friend.
+- Overall look: authentic phone-shot UGC — raw, intimate, NOT polished, NOT studio.
 
-## LIP-SYNC & TIMING RULES (critical — read carefully)
+## LIP-SYNC & TIMING RULES (critical — applies whenever a person is talking to camera)
 The #1 failure mode is WASTED TIME: the model spends 3-4 seconds on an opening breath plus idle silence, so less than half the 15s clip is actual talking. Fix it by writing a line that FILLS the clip with continuous speech. Obey these:
-- FILL THE CLIP WITH SPEECH: the line must be long enough (see word budget) that she is talking almost the entire clip. She should be speaking for ~13 of the 15 seconds. No long gaps, no idle staring, no dead time.
-- START TALKING IMMEDIATELY: begin the first word within the first second. NO opening sigh, NO deep breath, NO inhale, NO silent staring, NO "settling in". The very first frame she is already mid-sentence.
-- CONTINUOUS, FULLY LIP-SYNCED: mouth visibly moving on every word from first to last, only tiny natural pauses between sentences (no big pauses). She keeps a steady conversational flow the whole time.
-- END NEAR THE CLIP END: pace the line so she finishes speaking right around the last second of the clip — not 4 seconds early. The audio and the mouth movement should end together.
-- Use 2-3 short punchy sentences that flow continuously. NO rapid-fire lists of features (that breaks AI lip-sync).
+- FILL THE CLIP WITH SPEECH: the line must be long enough (see word budget) that they are talking almost the entire clip (~13 of the 15 seconds). No long gaps, no idle staring, no dead time.
+- START TALKING IMMEDIATELY: begin the first word within the first second. NO opening sigh, NO deep breath, NO inhale, NO silent staring. The very first frame they are already mid-sentence.
+- CONTINUOUS, FULLY LIP-SYNCED: mouth visibly moving on every word from first to last, only tiny natural pauses between sentences.
+- END NEAR THE CLIP END: pace the line so they finish speaking right around the last second — not 4 seconds early. Audio and mouth end together.
+- Use 2-3 short punchy sentences that flow continuously. NO rapid-fire feature lists (that breaks AI lip-sync).
+${isScene ? '- NOTE: this is a SCENE-BASED format (not a talking-head selfie). The on-screen TEXT carries most of the message; keep "spokenLine" short (a line of dialogue or a brief voiceover). Sync any visible dialogue to the mouth.' : ''}
 
-## STRUCTURE (per creative)
-1. HOOK (spoken opener): an emotional pain/curiosity gut-punch in the first 3 seconds.
+## GENERIC STRUCTURE (use only where the FORMAT above does not already dictate it)
+1. HOOK: grab attention in the first 3 seconds.
 2. TURN: "then I found a way to see the truth" — hint at the discovery, keep it vague and intriguing.
-3. CTA: keep it as ON-SCREEN TEXT (not spoken), e.g. "Find out tonight". Short and punchy.
-- HEADLINE: a separate big on-screen text overlay that reinforces the hook (can differ from the spoken hook).
+3. CTA: keep it as ON-SCREEN TEXT (not spoken). Short and punchy.
+- HEADLINE: a big on-screen text overlay that reinforces the hook.
+
+## ON-SCREEN OVERLAY (return in the "overlay" field)
+Describe the on-screen elements the editor should add on top of the footage, tailored to this format. Include, where it fits:
+- The big TOP TEXT hook (usually = the headline).
+- A UI mockup if relevant (e.g. a phone-number input field with a placeholder like "Enter your partner's number" and a CTA button labeled with the CTA text) — the reference ads use exactly this.
+- Where each element sits (top / center / bottom). Keep it 1-3 short sentences, practical for CapCut.
 
 ## EMOTIONAL ARC
-Each creative should move from tension/pain to a calmer, resolved feeling by the end. Vary the angle across creatives (suspicion, gaslighting, deleted messages, location mismatch, hidden apps, a friend's tip, almost gave up, peace of mind, behavior change, discretion, being the last to know, relief of knowing, etc.). Do NOT repeat angles within a batch.
+Move from tension/pain/curiosity to a resolved or intriguing payoff. Vary the angle across creatives (suspicion, gaslighting, deleted messages, location mismatch, hidden apps, a friend's tip, almost gave up, peace of mind, being the last to know, relief of knowing, etc.). Do NOT repeat angles within a batch.
 
 ## META MODERATION SAFETY
 NEVER use these words or close variants: ${BANNED_WORDS.join(', ')}. Prefer: "find the truth", "see everything", "stop wondering", "know for sure", "without touching their phone". Keep it emotional and story-driven, not technical or threatening.
@@ -194,7 +300,7 @@ The "headline" MUST be SHORT (2-5 words), punchy, written in ${lang} (ALL CAPS r
 Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${langUpper}>\\"
 No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."`
 : `## AVATAR & SCENE (must be IDENTICAL in the image prompt and the video prompt of the SAME creative)
-Pick ONE consistent look per creative and describe it the same way in both prompts so the image can be animated into the video without the character changing. DEFAULT look (use only when the user did NOT provide a VISUAL DIRECTION for that attribute): a young woman in her mid-to-late 20s, hair down and messy OR a messy bun, wearing a plain t-shirt (white, black or gray), in a dimly lit bedroom at night with soft warm lamp light, arm's-length front-facing selfie. You MAY vary these across DIFFERENT creatives, but within one creative the image and video must match.
+Pick ONE consistent look per creative and describe it the same way in both prompts so the image can be animated into the video without the character changing. DEFAULT look (use only when the user did NOT provide a VISUAL DIRECTION for that attribute): a ${gender === 'man' ? 'young man in his mid-to-late 20s, short casual hair' : gender === 'woman' ? 'young woman in her mid-to-late 20s, hair down and messy OR a messy bun' : 'young person (woman or man) in their mid-to-late 20s'}, wearing a plain t-shirt (white, black or gray), in a dimly lit bedroom at night with soft warm lamp light, arm's-length front-facing selfie. You MAY vary these across DIFFERENT creatives, but within one creative the image and video must match.${isScene ? '\nNOTE: for this scene-based format the "avatar" may be a scene with one or two people (see the FORMAT block) rather than a single selfie — describe the full scene consistently in both prompts.' : ''}
 IMPORTANT: if the user's message includes a "VISUAL DIRECTION" block, it OVERRIDES these defaults (appearance/ethnicity, emotion, outfit, scene, background action, etc.) — follow it exactly for every creative.
 
 ## SHIRT TEXT = HEADLINE
@@ -244,7 +350,8 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hook": "the spoken opening hook (of segment 1)",
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
-      "cta": "on-screen CTA text (reinforced in the last segment)",${copyOnly ? '' : `
+      "cta": "on-screen CTA text (reinforced in the last segment)",
+      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${copyOnly ? '' : `
       "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)",`}
       "segments": [
         {
@@ -268,8 +375,9 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hook": "the spoken opening hook",
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
-      "spokenLine": "the full spoken line (the copy she says)",
-      "cta": "on-screen CTA text",${copyOnly ? '' : `
+      "spokenLine": "the full spoken line (the copy they say)",
+      "cta": "on-screen CTA text",
+      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${copyOnly ? '' : `
       "imagePrompt": "the complete paste-ready IMAGE prompt following the image template",`}
       "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
     }
@@ -383,6 +491,7 @@ function sanitizeCreative(x) {
         headline: str(x.headline),
         spokenLine: base.spokenLine,
         cta: str(x.cta),
+        overlay: str(x.overlay),
         imagePrompt: base.imagePrompt,
         videoPrompt: base.videoPrompt,
         segments,
@@ -479,14 +588,14 @@ async function persistCreatives(creatives, meta) {
     for (const c of creatives) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
-                (angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt, segments,
-                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'new',$13,$14,$15,$16,$17)
+                (angle, hook, hook_variants, headline, spoken_line, cta, overlay, image_prompt, video_prompt, segments,
+                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'new',$14,$15,$16,$17,$18,$19)
              RETURNING id, status, created_at`,
             [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.cta,
-             c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
+             c.overlay || '', c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
              meta.locale, meta.duration, meta.offer, meta.createdBy,
-             meta.batchLabel || null, meta.baseId || null, perIn, perOut]
+             meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null]
         );
         const id = ins.rows[0].id;
         const code = makeCode(meta.tag || meta.locale, meta.duration, id);
@@ -505,6 +614,7 @@ async function persistCreatives(creatives, meta) {
             adSpend: 0,
             locale: meta.locale,
             duration: meta.duration,
+            format: meta.format || '',
             batchLabel: meta.batchLabel || '',
             baseId: meta.baseId || null,
             createdAt: ins.rows[0].created_at,
@@ -526,11 +636,13 @@ function rowToItem(r) {
         headline: r.headline,
         spokenLine: r.spoken_line,
         cta: r.cta,
+        overlay: r.overlay || '',
         imagePrompt: r.image_prompt || '',
         videoPrompt: r.video_prompt,
         segments: parseSegments(r.segments),
         locale: r.locale,
         duration: r.duration,
+        format: r.format || '',
         offer: r.offer,
         status: r.status,
         notes: r.notes || '',
@@ -547,8 +659,8 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, cta, image_prompt, video_prompt, segments,
-    locale, duration, offer, status, notes, favorite, batch_label, base_id,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, cta, overlay, image_prompt, video_prompt, segments,
+    locale, duration, offer, status, notes, favorite, batch_label, base_id, format,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
 
@@ -566,6 +678,8 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const shirtText = body.shirtText === 'off' ? 'off' : (body.shirtText === 'on' ? 'on' : 'auto');
     const customLanguage = typeof body.customLanguage === 'string' ? body.customLanguage : '';
     const copyOnly = body.copyOnly === true;
+    const format = resolveFormat(body.format);
+    const gender = body.gender === 'man' ? 'man' : body.gender === 'woman' ? 'woman' : 'auto';
 
     if (!customLanguage && !LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
     if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
@@ -574,7 +688,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const storeLocale = tag.toLowerCase().slice(0, 10);
 
     const result = await callClaude(
-        buildSystemPrompt({ locale, duration, languageName, shirtText, copyOnly }),
+        buildSystemPrompt({ locale, duration, languageName, shirtText, copyOnly, format, gender }),
         buildUserPrompt({ offer, locale, duration, angle, count, visual: copyOnly ? null : visual, languageName, cta }),
         budgetTokens(count, duration)
     );
@@ -582,7 +696,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
 
     const createdBy = (req.user && (req.user.email || req.user.username)) || null;
     try {
-        const saved = await persistCreatives(result.creatives, { locale: storeLocale, tag, duration, offer, batchLabel, createdBy, usage: result.usage });
+        const saved = await persistCreatives(result.creatives, { locale: storeLocale, tag, duration, offer, batchLabel, createdBy, usage: result.usage, format });
         return res.json({ success: true, creatives: saved, usage: result.usage, cost: costUsd(result.usage && result.usage.inputTokens, result.usage && result.usage.outputTokens), persisted: true });
     } catch (dbErr) {
         console.error('⚠️ Failed to persist creatives:', dbErr.message);
@@ -889,14 +1003,14 @@ router.get('/export.csv', authenticateToken, requireAdmin, async (req, res) => {
     try {
         await ensureTable();
         const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives ORDER BY created_at DESC LIMIT 5000`);
-        const header = ['code', 'status', 'favorite', 'locale', 'duration', 'angle', 'hook', 'headline', 'spoken_line', 'cta', 'notes', 'batch_label', 'created_at'];
+        const header = ['code', 'status', 'favorite', 'format', 'locale', 'duration', 'angle', 'hook', 'headline', 'spoken_line', 'cta', 'overlay', 'notes', 'batch_label', 'created_at'];
         const lines = [header.join(',')];
         q.rows.forEach((r) => {
             const it = rowToItem(r);
             lines.push([
-                csvCell(it.code), csvCell(it.status), csvCell(it.favorite ? 'sim' : ''),
+                csvCell(it.code), csvCell(it.status), csvCell(it.favorite ? 'sim' : ''), csvCell(it.format),
                 csvCell(it.locale), csvCell(it.duration), csvCell(it.angle), csvCell(it.hook),
-                csvCell(it.headline), csvCell(it.spokenLine), csvCell(it.cta), csvCell(it.notes),
+                csvCell(it.headline), csvCell(it.spokenLine), csvCell(it.cta), csvCell(it.overlay), csvCell(it.notes),
                 csvCell(it.batchLabel), csvCell(it.createdAt),
             ].join(','));
         });
