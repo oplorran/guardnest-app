@@ -1,0 +1,239 @@
+/**
+ * admin-criativos.js
+ * ==================
+ *
+ * Staff-only "creative factory" for paid-social (Meta Ads) UGC video ads.
+ *
+ * POST /api/admin/criativos/generate
+ *   -> asks Claude for a batch of ready-to-run creatives. Each bundles:
+ *        hook, headline (on-screen), spokenLine (VO/lip-sync script),
+ *        cta (on-screen) and a paste-ready Higgsfield/Kling video prompt.
+ *
+ * The whole creative framework lives in the system prompt below: first-person
+ * UGC selfie aesthetic, lip-sync-friendly line length, immediate speaking (no
+ * intro sigh), hook -> turn -> CTA structure and Meta-moderation-safe wording.
+ *
+ * Uses the global fetch (Node >=18). No SDK.
+ */
+
+const express = require('express');
+const router = express.Router();
+const { authenticateToken, requireAdmin } = require('../middleware');
+
+const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
+
+const LOCALES = ['en', 'es', 'pt'];
+const DURATIONS = ['15', '30', '40'];
+
+// Words that reliably trip Meta ad review in this niche -> steer the model away.
+const BANNED_WORDS = [
+    'spy',
+    'hack',
+    'catch a cheater',
+    'track your partner',
+    'spyware',
+    'surveillance',
+];
+
+// Spoken-word budget. Tuned so the avatar starts talking in the first second
+// (no intro sigh) and still finishes ~1-2s before the clip ends, keeping Kling
+// lip-sync from drifting at the tail.
+const WORD_BUDGET = {
+    15: '30-36 words (single clip; hook + turn, CTA goes on-screen)',
+    30: 'two 15s segments, ~32 words each',
+    40: 'three 15s segments, ~32 words each',
+};
+
+function localeName(locale) {
+    return locale === 'en' ? 'English' : locale === 'es' ? 'Spanish' : 'Brazilian Portuguese';
+}
+
+function buildSystemPrompt(params) {
+    const { locale, duration } = params;
+    const clipLen = duration === '15' ? '15' : '15 per segment';
+    return `You are a world-class direct-response copywriter and UGC ad creative director for paid social (Meta Ads / Reels / TikTok).
+
+You write short-form video ad creatives for an app that helps people who suspect they are being lied to or cheated on find the truth about what is on someone's phone (messages, deleted texts, locations, social activity) WITHOUT installing anything and without touching the other person's phone. The funnel is already strong; the creative's only job is to STOP THE SCROLL, build curiosity/emotion, and drive the click.
+
+## OUTPUT LANGUAGE
+Write ALL hooks, headlines, spoken lines and CTAs in ${localeName(locale)}. The video prompt's scene description stays in English (that's what the video model expects), but the "Spoken line" inside the video prompt MUST be in ${localeName(locale)}.
+
+## CREATIVE FORMAT
+- Style: authentic first-person UGC selfie video, a real person talking to their phone camera. Raw, intimate, NOT polished, NOT studio.
+- Duration: ~${duration} seconds. Spoken-line budget: ${WORD_BUDGET[duration]}.
+- Voice: first person ("I knew...", "I found out...", "I finally saw the truth"). Emotional but real, like confiding to a close friend.
+
+## LIP-SYNC & TIMING RULES (critical)
+- START TALKING IMMEDIATELY: the avatar must begin speaking the very first word within the first second. NO opening sigh, NO deep breath, NO silent staring, NO "settling in" before speaking. The first word of the hook IS the first thing that happens.
+- Keep the spoken line conversational. Short sentences separated by periods (natural pauses).
+- NO rapid-fire lists of features (that breaks AI lip-sync).
+- The line should fill most of the clip and finish speaking ~1-2 seconds before the end (only a short beat of silence to hold the final expression / let the on-screen CTA land).
+
+## STRUCTURE (per creative)
+1. HOOK (spoken opener): an emotional pain/curiosity gut-punch in the first 3 seconds.
+2. TURN: "then I found a way to see the truth" — hint at the discovery, keep it vague and intriguing.
+3. CTA: keep it as ON-SCREEN TEXT (not spoken), e.g. "Find out tonight". Short and punchy.
+- HEADLINE: a separate big on-screen text overlay that reinforces the hook (can differ from the spoken hook).
+
+## EMOTIONAL ARC
+Each creative should move from tension/pain to a calmer, resolved feeling by the end. Vary the angle across creatives (suspicion, gaslighting, deleted messages, location mismatch, hidden apps, a friend's tip, almost gave up, peace of mind, behavior change, discretion, being the last to know, relief of knowing, etc.). Do NOT repeat angles within a batch.
+
+## META MODERATION SAFETY
+NEVER use these words or close variants: ${BANNED_WORDS.join(', ')}. Prefer: "find the truth", "see everything", "stop wondering", "know for sure", "without touching their phone". Keep it emotional and story-driven, not technical or threatening.
+
+## VIDEO PROMPT TEMPLATE (fill it per creative, keep this exact shape)
+"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. A young woman with a messy bun, wearing a gray hoodie, in a dimly lit bedroom at night, soft warm lamp light from the left, dark window behind, arm's-length selfie framing. She is ALREADY mid-thought and starts talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Her expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
+Spoken line, begins instantly at second 0 and is natural and lip-synced with clear articulation and small natural pauses; she keeps talking through most of the clip and finishes about 1-2 seconds before the end: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
+No text, no captions, no graphics in the video — clean footage only. Realistic, authentic UGC creator aesthetic."
+
+## RESPONSE FORMAT
+Return ONLY a valid JSON object, no markdown, no commentary. Shape:
+{
+  "creatives": [
+    {
+      "angle": "short label of the angle",
+      "hook": "the spoken opening hook",
+      "headline": "on-screen text overlay",
+      "spokenLine": "the full spoken line (the copy she says)",
+      "cta": "on-screen CTA text",
+      "videoPrompt": "the complete paste-ready video prompt following the template"
+    }
+  ]
+}
+The "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly.`;
+}
+
+function buildUserPrompt(params) {
+    const angle =
+        params.angle && params.angle.trim() && params.angle.trim().toLowerCase() !== 'auto'
+            ? `Focus on this angle/theme: "${params.angle.trim()}". You may create close variations of it.`
+            : `Choose ${params.count} distinct, high-converting angles yourself (do not repeat angles).`;
+
+    const offer =
+        params.offer && params.offer.trim()
+            ? params.offer.trim()
+            : "ZapSpy — app to discover the truth about a partner's phone activity without installing anything.";
+
+    return `Offer / funnel context: ${offer}
+
+Generate exactly ${params.count} creative(s). ${angle}
+
+Remember: language = ${localeName(params.locale)}, duration ~${params.duration}s, and return ONLY the JSON object.`;
+}
+
+function extractJson(text) {
+    const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const raw = fenced ? fenced[1] : text;
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) {
+        throw new Error('no_json_found');
+    }
+    return JSON.parse(raw.slice(start, end + 1));
+}
+
+function sanitizeCreative(x) {
+    const str = (v) => (typeof v === 'string' ? v.trim() : '');
+    return {
+        angle: str(x.angle),
+        hook: str(x.hook),
+        headline: str(x.headline),
+        spokenLine: str(x.spokenLine),
+        cta: str(x.cta),
+        videoPrompt: str(x.videoPrompt),
+    };
+}
+
+router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+        return res.status(503).json({ error: 'ANTHROPIC_API_KEY not configured' });
+    }
+
+    const body = req.body || {};
+    const locale = String(body.locale || 'en');
+    const duration = String(body.duration || '15');
+    const count = Math.max(1, Math.min(15, parseInt(body.count, 10) || 3));
+    const offer = typeof body.offer === 'string' ? body.offer : '';
+    const angle = typeof body.angle === 'string' ? body.angle : '';
+
+    if (!LOCALES.includes(locale)) {
+        return res.status(400).json({ error: 'invalid_locale' });
+    }
+    if (!DURATIONS.includes(duration)) {
+        return res.status(400).json({ error: 'invalid_duration' });
+    }
+
+    const params = { offer, locale, duration, angle, count };
+
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), 90000);
+    try {
+        const r = await fetch(ANTHROPIC_URL, {
+            method: 'POST',
+            headers: {
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+                'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+                model: MODEL,
+                max_tokens: 4000,
+                system: buildSystemPrompt(params),
+                messages: [{ role: 'user', content: buildUserPrompt(params) }],
+                temperature: 0.9,
+            }),
+            signal: ctrl.signal,
+        });
+        clearTimeout(tm);
+
+        if (!r.ok) {
+            const errText = await r.text().catch(() => '');
+            return res
+                .status(502)
+                .json({ error: `anthropic_${r.status}`, detail: errText.slice(0, 240) });
+        }
+
+        const data = await r.json();
+        const text = (data.content || [])
+            .filter((c) => c && c.type === 'text')
+            .map((c) => c.text || '')
+            .join('\n')
+            .trim();
+
+        if (!text) return res.status(502).json({ error: 'empty_response' });
+
+        let parsed;
+        try {
+            parsed = extractJson(text);
+        } catch (e) {
+            return res.status(502).json({ error: 'parse_error' });
+        }
+
+        const list = Array.isArray(parsed.creatives) ? parsed.creatives : [];
+        const creatives = list
+            .filter((x) => x && typeof x === 'object')
+            .map(sanitizeCreative)
+            .filter((c) => c.spokenLine && c.videoPrompt);
+
+        if (creatives.length === 0) {
+            return res.status(502).json({ error: 'empty_creatives' });
+        }
+
+        const usage = data.usage
+            ? {
+                  inputTokens: data.usage.input_tokens || 0,
+                  outputTokens: data.usage.output_tokens || 0,
+              }
+            : null;
+
+        return res.json({ success: true, creatives, usage });
+    } catch (err) {
+        clearTimeout(tm);
+        const msg = err && err.name === 'AbortError' ? 'timeout' : (err && err.message) || 'network_error';
+        return res.status(500).json({ error: msg });
+    }
+});
+
+module.exports = router;

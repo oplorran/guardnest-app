@@ -544,6 +544,7 @@ app.use('/', adminTrackingRoutes);
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));
+app.use('/api/admin/criativos', require('./src/routes/admin-criativos'));
 app.use('/api/t', funnelAnalyticsRoutes);  // Public tracking endpoints
 app.use('/api/admin/funnel-analytics', funnelAnalyticsRoutes);  // Admin analytics
 app.use('/', fixPlaceholdersRoutes);

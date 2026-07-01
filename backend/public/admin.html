@@ -140,6 +140,10 @@
                         <span class="nav-item-icon">📸</span>
                         Insta Stalker
                     </div>
+                    <div class="nav-item" onclick="switchTab('criativos')">
+                        <span class="nav-item-icon">✍️</span>
+                        Criativos IA
+                    </div>
                 </div>
                 
                 <div class="nav-section" id="navSectionConfig" style="display: none;">
@@ -3871,6 +3875,63 @@
                     </div>
                 </div>
 
+                <!-- Tab: Criativos IA -->
+                <div class="tab-content" id="tab-criativos">
+                    <div class="stats-header">
+                        <h2>✍️ Gerador de Criativos IA</h2>
+                    </div>
+                    <div class="config-box">
+                        <p style="margin-bottom: 16px; color: var(--text-secondary);">
+                            Gera copy, hook, headline, CTA e prompt de vídeo (Higgsfield/Kling) prontos para usar nos criativos do Meta Ads.
+                        </p>
+
+                        <div style="margin-bottom: 14px;">
+                            <label style="display:block; margin-bottom:6px; font-size:13px; color: var(--text-secondary);">Oferta / contexto do funil</label>
+                            <textarea id="criativoOffer" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-input, #1a1a1a); color:var(--text-primary); font-family:inherit; resize:vertical;">ZapSpy — app para descobrir a verdade sobre a atividade no celular do parceiro(a) sem instalar nada e sem tocar no aparelho dele(a).</textarea>
+                        </div>
+
+                        <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:14px;">
+                            <div style="flex:1; min-width:140px;">
+                                <label style="display:block; margin-bottom:6px; font-size:13px; color: var(--text-secondary);">Idioma</label>
+                                <select id="criativoLocale" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-input, #1a1a1a); color:var(--text-primary);">
+                                    <option value="en">Inglês</option>
+                                    <option value="es">Espanhol</option>
+                                    <option value="pt">Português</option>
+                                </select>
+                            </div>
+                            <div style="flex:1; min-width:140px;">
+                                <label style="display:block; margin-bottom:6px; font-size:13px; color: var(--text-secondary);">Duração</label>
+                                <select id="criativoDuration" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-input, #1a1a1a); color:var(--text-primary);">
+                                    <option value="15">15 segundos</option>
+                                    <option value="30">30 segundos</option>
+                                    <option value="40">40 segundos</option>
+                                </select>
+                            </div>
+                            <div style="flex:1; min-width:140px;">
+                                <label style="display:block; margin-bottom:6px; font-size:13px; color: var(--text-secondary);">Quantidade</label>
+                                <select id="criativoCount" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-input, #1a1a1a); color:var(--text-primary);">
+                                    <option value="1">1</option>
+                                    <option value="3" selected>3</option>
+                                    <option value="5">5</option>
+                                    <option value="8">8</option>
+                                    <option value="10">10</option>
+                                    <option value="15">15</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 16px;">
+                            <label style="display:block; margin-bottom:6px; font-size:13px; color: var(--text-secondary);">Ângulo / tema (opcional — deixe vazio para a IA escolher)</label>
+                            <input id="criativoAngle" type="text" placeholder="ex: mensagens apagadas, apps escondidos, localização..." style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-input, #1a1a1a); color:var(--text-primary);">
+                        </div>
+
+                        <button class="btn-primary" id="criativoGenerateBtn" onclick="generateCriativos()">✨ Gerar criativos</button>
+                        <span id="criativoStatus" style="margin-left:12px; font-size:13px; color: var(--text-muted);"></span>
+                    </div>
+
+                    <div id="criativosOutput" style="margin-top: 20px;"></div>
+                </div>
+
                 <!-- Tab: Settings -->
                 <div class="tab-content" id="tab-settings">
                     <div class="config-box">
@@ -4842,7 +4903,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'upsell': { title: 'Upsell Cloaking', subtitle: 'Quem vê o upsell sem preço (comprador) vs com preço (review)' },
             'domains': { title: 'Domínios & White Pages', subtitle: 'Gerencie o pool de white pages e os domínios de front (rotação) ao vivo' },
             'cloaking-google': { title: 'Cloaking (Google)', subtitle: 'Sistema avançado de cloaking para campanhas Google Ads' },
-            'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' }
+            'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' },
+            'criativos': { title: 'Criativos IA', subtitle: 'Gere copy, hooks, headlines e prompts de vídeo com IA' }
         };
         
         const templates = {
@@ -5455,6 +5517,94 @@ Estou aqui para esclarecer tudo! 😊`
             document.body.classList.toggle('sidebar-open');
             const btn = document.getElementById('sidebarMobileToggle');
             if (btn) btn.setAttribute('aria-label', document.body.classList.contains('sidebar-open') ? 'Fechar menu' : 'Abrir menu');
+        }
+
+        // ==================== CRIATIVOS IA ====================
+        function _criativoEscape(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function _criativoField(label, value) {
+            if (!value) return '';
+            const safe = _criativoEscape(value);
+            return `
+                <div style="margin-bottom:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted);">${_criativoEscape(label)}</span>
+                        <button class="btn-secondary" style="padding:2px 8px; font-size:11px;" onclick='_criativoCopy(this)' data-copy="${safe}">📋 Copiar</button>
+                    </div>
+                    <div style="white-space:pre-wrap; color:var(--text-primary); font-size:14px; line-height:1.5;">${safe}</div>
+                </div>`;
+        }
+
+        function _criativoCopy(btn) {
+            const txt = btn.getAttribute('data-copy') || '';
+            const tmp = document.createElement('textarea');
+            tmp.innerHTML = txt;
+            const decoded = tmp.value;
+            navigator.clipboard.writeText(decoded).then(() => {
+                const old = btn.textContent;
+                btn.textContent = '✓ Copiado';
+                setTimeout(() => { btn.textContent = old; }, 1500);
+            }).catch(() => {});
+        }
+
+        async function generateCriativos() {
+            const btn = document.getElementById('criativoGenerateBtn');
+            const status = document.getElementById('criativoStatus');
+            const output = document.getElementById('criativosOutput');
+            const payload = {
+                offer: document.getElementById('criativoOffer').value,
+                locale: document.getElementById('criativoLocale').value,
+                duration: document.getElementById('criativoDuration').value,
+                count: parseInt(document.getElementById('criativoCount').value, 10) || 3,
+                angle: document.getElementById('criativoAngle').value
+            };
+            btn.disabled = true;
+            status.textContent = 'Gerando… (pode levar ~30-60s)';
+            output.innerHTML = '';
+            try {
+                const res = await fetch(`${API_URL}/api/admin/criativos/generate`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    status.textContent = '';
+                    const msg = data.error === 'ANTHROPIC_API_KEY not configured'
+                        ? 'ANTHROPIC_API_KEY não configurada no Railway.'
+                        : (data.error || 'Falha ao gerar. Tente novamente.');
+                    output.innerHTML = `<div class="config-box" style="color:var(--danger, #ff5555);">${_criativoEscape(msg)}</div>`;
+                    return;
+                }
+                const creatives = data.creatives || [];
+                status.textContent = `${creatives.length} criativo(s) gerado(s).`;
+                output.innerHTML = creatives.map((c, i) => `
+                    <div class="config-box" style="margin-bottom:16px;">
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                            <h3 style="margin:0;">🎬 Criativo ${i + 1}</h3>
+                            ${c.angle ? `<span style="font-size:11px; padding:2px 8px; border-radius:6px; background:var(--bg-hover, #2a2a2a); color:var(--text-secondary);">${_criativoEscape(c.angle)}</span>` : ''}
+                        </div>
+                        ${_criativoField('Hook (falado)', c.hook)}
+                        ${_criativoField('Headline (texto na tela)', c.headline)}
+                        ${_criativoField('Copy falada', c.spokenLine)}
+                        ${_criativoField('CTA (texto na tela)', c.cta)}
+                        <div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-top:8px; background:var(--bg-hover, rgba(255,255,255,0.02));">
+                            ${_criativoField('Prompt de vídeo (Higgsfield / Kling)', c.videoPrompt)}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                status.textContent = '';
+                output.innerHTML = `<div class="config-box" style="color:var(--danger, #ff5555);">Erro de rede. Tente novamente.</div>`;
+            } finally {
+                btn.disabled = false;
+            }
         }
 
         // ==================== INSTA STALKER ====================
