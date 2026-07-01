@@ -190,9 +190,18 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
 
         if (!r.ok) {
             const errText = await r.text().catch(() => '');
+            let detail = errText.slice(0, 300);
+            try {
+                const parsedErr = JSON.parse(errText);
+                if (parsedErr && parsedErr.error && parsedErr.error.message) {
+                    detail = parsedErr.error.message;
+                }
+            } catch (_) {
+                /* keep raw text */
+            }
             return res
                 .status(502)
-                .json({ error: `anthropic_${r.status}`, detail: errText.slice(0, 240) });
+                .json({ error: `anthropic_${r.status}`, detail });
         }
 
         const data = await r.json();

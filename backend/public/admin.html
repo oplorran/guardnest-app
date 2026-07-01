@@ -5576,10 +5576,15 @@ Estou aqui para esclarecer tudo! 😊`
                 const data = await res.json();
                 if (!res.ok) {
                     status.textContent = '';
-                    const msg = data.error === 'ANTHROPIC_API_KEY not configured'
-                        ? 'ANTHROPIC_API_KEY não configurada no Railway.'
-                        : (data.error || 'Falha ao gerar. Tente novamente.');
-                    output.innerHTML = `<div class="config-box" style="color:var(--danger, #ff5555);">${_criativoEscape(msg)}</div>`;
+                    let msg;
+                    if (data.error === 'ANTHROPIC_API_KEY not configured') {
+                        msg = 'ANTHROPIC_API_KEY não configurada no Railway.';
+                    } else if (data.detail) {
+                        msg = data.detail;
+                    } else {
+                        msg = data.error || 'Falha ao gerar. Tente novamente.';
+                    }
+                    output.innerHTML = `<div class="config-box" style="color:var(--danger, #ff5555);">⚠️ ${_criativoEscape(msg)}</div>`;
                     return;
                 }
                 const creatives = data.creatives || [];
