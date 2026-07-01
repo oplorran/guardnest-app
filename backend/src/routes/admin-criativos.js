@@ -133,6 +133,16 @@ function makeCode(tag, duration, id) {
     return `ZS-${String(tag).toUpperCase()}-${duration}-${String(id).padStart(4, '0')}`;
 }
 
+function segCountFor(duration) {
+    return duration === '40' ? 3 : duration === '30' ? 2 : 1;
+}
+
+// Output-token budget sized to the batch so long/segmented responses don't get truncated.
+function budgetTokens(count, duration) {
+    const s = segCountFor(duration);
+    return Math.min(24000, 2500 + Math.max(1, count) * (1200 + s * 1600));
+}
+
 function buildSystemPrompt(params) {
     const { locale, duration } = params;
     const clipLen = duration === '15' ? '15' : '15 per segment';
@@ -354,12 +364,14 @@ function sanitizeCreative(x) {
  * Calls Claude with the given system + user prompt and returns parsed creatives.
  * Returns { ok, creatives, usage } or { ok:false, status, error, detail }.
  */
-async function callClaude(systemPrompt, userPrompt) {
+async function callClaude(systemPrompt, userPrompt, maxTokens) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) return { ok: false, status: 503, error: 'ANTHROPIC_API_KEY not configured' };
 
+    const max = Math.max(2000, Math.min(24000, parseInt(maxTokens, 10) || 4000));
+
     const ctrl = new AbortController();
-    const tm = setTimeout(() => ctrl.abort(), 90000);
+    const tm = setTimeout(() => ctrl.abort(), 150000);
     try {
         const r = await fetch(ANTHROPIC_URL, {
             method: 'POST',
@@ -370,9 +382,13 @@ async function callClaude(systemPrompt, userPrompt) {
             },
             body: JSON.stringify({
                 model: MODEL,
-                max_tokens: 4000,
+                max_tokens: max,
                 system: systemPrompt,
-                messages: [{ role: 'user', content: userPrompt }],
+                // Prefill the assistant turn with "{" so the model returns pure JSON (no preamble).
+                messages: [
+                    { role: 'user', content: userPrompt },
+                    { role: 'assistant', content: '{' },
+                ],
             }),
             signal: ctrl.signal,
         });
@@ -389,18 +405,28 @@ async function callClaude(systemPrompt, userPrompt) {
         }
 
         const data = await r.json();
-        const text = (data.content || [])
+        let text = (data.content || [])
             .filter((c) => c && c.type === 'text')
             .map((c) => c.text || '')
             .join('\n')
             .trim();
         if (!text) return { ok: false, status: 502, error: 'empty_response' };
+        // Re-attach the prefilled "{" that the API doesn't echo back.
+        if (!text.startsWith('{') && !text.startsWith('```')) text = '{' + text;
 
+        const truncated = data.stop_reason === 'max_tokens';
         let parsed;
         try {
             parsed = extractJson(text);
         } catch (e) {
-            return { ok: false, status: 502, error: 'parse_error' };
+            return {
+                ok: false,
+                status: 502,
+                error: 'parse_error',
+                detail: truncated
+                    ? 'A resposta da IA foi cortada por tamanho. Gere menos criativos por vez (ex: 1-3) ou use uma duração menor.'
+                    : 'A IA não retornou um JSON válido. Tente gerar de novo.',
+            };
         }
         const list = Array.isArray(parsed.creatives) ? parsed.creatives : [];
         const creatives = list
@@ -525,7 +551,8 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
 
     const result = await callClaude(
         buildSystemPrompt({ locale, duration, languageName, shirtText }),
-        buildUserPrompt({ offer, locale, duration, angle, count, visual, languageName, cta })
+        buildUserPrompt({ offer, locale, duration, angle, count, visual, languageName, cta }),
+        budgetTokens(count, duration)
     );
     if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 
@@ -566,7 +593,7 @@ WINNING CREATIVE:
 
 Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object.`;
 
-        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt);
+        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt, budgetTokens(count, duration));
         if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 
         const createdBy = (req.user && (req.user.email || req.user.username)) || null;
@@ -609,7 +636,7 @@ SOURCE CREATIVE (${localeName(base.locale)}):
 
 Language = ${localeName(target)}, duration ~${duration}s. Return ONLY the JSON object.`;
 
-            const result = await callClaude(buildSystemPrompt({ locale: target, duration }), userPrompt);
+            const result = await callClaude(buildSystemPrompt({ locale: target, duration }), userPrompt, budgetTokens(1, duration));
             if (!result.ok) continue; // skip a failing locale, keep the others
             if (result.usage) {
                 usage.inputTokens += result.usage.inputTokens;
@@ -659,7 +686,7 @@ EXISTING CREATIVE:
 
 Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object.`;
 
-        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt);
+        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt, budgetTokens(1, duration));
         if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
         const fresh = result.creatives[0] || {};
         const value = fresh[field];
