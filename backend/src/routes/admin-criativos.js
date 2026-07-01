@@ -304,7 +304,7 @@ RULES FOR VISUAL DIRECTION:
 3. Scene/background (e.g. "partner cheating in background") MUST appear in BOTH prompts.
 4. Emotion MUST be described in BOTH prompts.
 5. Fill any detail NOT specified yourself, keeping the authentic UGC selfie aesthetic.
-6. If a background person/action is described, include them clearly but keep the main subject in focus.`;
+6. If a background person/action is described (e.g. the partner cheating with another woman, a partner secretly texting, a partner asleep), depict it CLEARLY and RECOGNIZABLY — the background person(s) must be visible, well-lit enough to read the action, and in focus (do NOT hide them in darkness or heavy blur). The viewer must instantly understand what is happening behind her. Keep the crying/emotional main subject as the sharp foreground, but the background story must be unmistakable.`;
 }
 
 function buildUserPrompt(params) {
