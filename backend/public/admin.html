@@ -3949,6 +3949,64 @@
                             <input id="criativoBatchLabel" type="text" class="criativo-input" placeholder="ex: Campanha Julho - Traição">
                         </div>
 
+                        <div class="criativo-visual-box">
+                            <div class="criativo-visual-head">🎨 Direção visual da avatar / cena <span>(opcional — deixe em "IA escolhe" para variar)</span></div>
+                            <div class="criativo-grid-3">
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Aparência</label>
+                                    <select id="criativoAppearance" class="criativo-select">
+                                        <option value="">✨ IA escolhe</option>
+                                        <option value="a Black woman">🧕🏾 Mulher negra</option>
+                                        <option value="a white woman">👩🏻 Mulher branca</option>
+                                        <option value="a Latina woman">👩🏽 Mulher latina</option>
+                                        <option value="an Asian woman">👩 Mulher asiática</option>
+                                        <option value="a woman with red hair">👩‍🦰 Mulher ruiva</option>
+                                        <option value="a man">👨 Homem</option>
+                                    </select>
+                                </div>
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Emoção</label>
+                                    <select id="criativoEmotion" class="criativo-select">
+                                        <option value="">✨ IA escolhe</option>
+                                        <option value="crying, tears running down her face">😢 Chorando</option>
+                                        <option value="anxious, worried and distressed">😰 Aflita / ansiosa</option>
+                                        <option value="shocked and in disbelief">😱 Chocada</option>
+                                        <option value="angry and hurt, holding back tears">😠 Com raiva / magoada</option>
+                                        <option value="relieved and finally calm">😮‍💨 Aliviada</option>
+                                    </select>
+                                </div>
+                                <div class="criativo-field-group">
+                                    <label class="criativo-label">Roupa</label>
+                                    <select id="criativoOutfit" class="criativo-select">
+                                        <option value="">✨ IA escolhe</option>
+                                        <option value="a white t-shirt">👕 Camiseta branca</option>
+                                        <option value="a black t-shirt">🖤 Camiseta preta</option>
+                                        <option value="a gray t-shirt">🩶 Camiseta cinza</option>
+                                        <option value="a gray hoodie">🧥 Moletom cinza</option>
+                                        <option value="a beige tank top">🎽 Regata bege</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="criativo-field-group">
+                                <label class="criativo-label">Cenário / contexto da cena</label>
+                                <select id="criativoScene" class="criativo-select" onchange="applyScenePreset(this.value)" style="margin-bottom:8px;">
+                                    <option value="">✨ IA escolhe (sozinha no quarto)</option>
+                                    <option value="alone in her bedroom at night">🌙 Sozinha no quarto à noite</option>
+                                    <option value="her husband asleep in bed behind her, oblivious">😴 Marido dormindo atrás dela</option>
+                                    <option value="her husband in the background secretly texting on his phone, hiding the screen">📱 Marido atrás mexendo no celular escondido</option>
+                                    <option value="her partner cheating in the blurry background, texting someone">💔 Parceiro traindo ao fundo (desfocado)</option>
+                                    <option value="sitting alone in her car at night, lit by the phone screen">🚗 Sozinha no carro à noite</option>
+                                    <option value="lying in bed in the middle of the night, unable to sleep">🛏️ Deitada de madrugada sem dormir</option>
+                                    <option value="__custom__">✏️ Outro (digitar abaixo)</option>
+                                </select>
+                                <input id="criativoSceneCustom" type="text" class="criativo-input" placeholder="descreva o cenário/contexto que quiser..." style="display:none;">
+                            </div>
+                            <div class="criativo-field-group">
+                                <label class="criativo-label">Outros detalhes visuais (luz, enquadramento, idade, etc.)</label>
+                                <input id="criativoVisualNotes" type="text" class="criativo-input" placeholder="ex: mulher de ~35 anos, luz azulada da TV, close no rosto...">
+                            </div>
+                        </div>
+
                         <button class="btn-primary criativo-generate-btn" id="criativoGenerateBtn" onclick="generateCriativos()">✨ Gerar criativos</button>
                         <div id="criativoStatus" style="margin-top:12px; font-size:13px; color: var(--text-muted); text-align:center;"></div>
                     </div>
@@ -5713,6 +5771,26 @@ Estou aqui para esclarecer tudo! 😊`
             input.value = v;
         }
 
+        function applyScenePreset(v) {
+            const custom = document.getElementById('criativoSceneCustom');
+            if (!custom) return;
+            if (v === '__custom__') { custom.style.display = ''; custom.value = ''; custom.focus(); }
+            else { custom.style.display = 'none'; }
+        }
+
+        function _criativoVisualPayload() {
+            const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+            const sceneSel = val('criativoScene');
+            const scene = sceneSel === '__custom__' ? val('criativoSceneCustom') : sceneSel;
+            return {
+                appearance: val('criativoAppearance'),
+                emotion: val('criativoEmotion'),
+                outfit: val('criativoOutfit'),
+                scene: scene,
+                visualNotes: val('criativoVisualNotes')
+            };
+        }
+
         async function generateCriativos() {
             const btn = document.getElementById('criativoGenerateBtn');
             const status = document.getElementById('criativoStatus');
@@ -5724,7 +5802,8 @@ Estou aqui para esclarecer tudo! 😊`
                 duration: document.getElementById('criativoDuration').value,
                 count: parseInt(document.getElementById('criativoCount').value, 10) || 3,
                 angle: document.getElementById('criativoAngle').value,
-                batchLabel: batchEl ? batchEl.value : ''
+                batchLabel: batchEl ? batchEl.value : '',
+                visual: _criativoVisualPayload()
             };
             btn.disabled = true;
             status.textContent = 'Gerando… (pode levar ~30-60s)';

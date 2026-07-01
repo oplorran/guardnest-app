@@ -132,19 +132,22 @@ Each creative should move from tension/pain to a calmer, resolved feeling by the
 NEVER use these words or close variants: ${BANNED_WORDS.join(', ')}. Prefer: "find the truth", "see everything", "stop wondering", "know for sure", "without touching their phone". Keep it emotional and story-driven, not technical or threatening.
 
 ## AVATAR & SCENE (must be IDENTICAL in the image prompt and the video prompt of the SAME creative)
-Pick ONE consistent look per creative and describe it the same way in both prompts so the image can be animated into the video without the character changing: a young woman in her mid-to-late 20s, hair down and messy OR a messy bun (pick one), wearing a plain t-shirt (choose a color: white, black or gray) with the HEADLINE printed clearly across the front in bold contrasting block letters, in a dimly lit bedroom at night with soft warm lamp light, arm's-length front-facing selfie. You MAY vary these details across DIFFERENT creatives, but within one creative the image and video must match.
+Pick ONE consistent look per creative and describe it the same way in both prompts so the image can be animated into the video without the character changing. DEFAULT look (use only when the user did NOT provide a VISUAL DIRECTION for that attribute): a young woman in her mid-to-late 20s, hair down and messy OR a messy bun, wearing a plain t-shirt (white, black or gray), in a dimly lit bedroom at night with soft warm lamp light, arm's-length front-facing selfie. You MAY vary these across DIFFERENT creatives, but within one creative the image and video must match.
+IMPORTANT: if the user's message includes a "VISUAL DIRECTION" block, it OVERRIDES these defaults (appearance/ethnicity, emotion, outfit, scene, background action, etc.) — follow it exactly for every creative.
 
 ## SHIRT TEXT = HEADLINE
-The woman wears a t-shirt with the HEADLINE printed on it. So the "headline" MUST be SHORT (2-5 words), punchy and printable on a shirt, written in ${localeName(locale)} (usually ALL CAPS reads best on a shirt), e.g. "I FOUND OUT", "NO MORE LIES", "I KNEW IT". The exact same headline text must appear on the shirt in BOTH the image prompt and the video prompt.
+The "headline" MUST be SHORT (2-5 words), punchy, written in ${localeName(locale)} (ALL CAPS reads best), e.g. "I FOUND OUT", "NO MORE LIES", "I KNEW IT".
+- If the outfit is a t-shirt / top / hoodie (the default, or whatever the VISUAL DIRECTION says), print the HEADLINE clearly on the front of the garment, legible and correctly spelled, and use the SAME text on the shirt in BOTH the image and video prompts.
+- If the outfit is NOT something you can print text on, do NOT force text on clothing — keep the garment clean and the headline stays only as a separate on-screen overlay (still return it in "headline"). In that case neither prompt should mention printed shirt text.
 
-## IMAGE PROMPT TEMPLATE (the still avatar frame — fill it per creative, keep this exact shape)
-"Vertical 9:16 authentic UGC-style selfie photo, frame grabbed from a casual phone video. <AVATAR & SCENE from above>, wearing a <COLOR> t-shirt with bold <CONTRAST COLOR> text printed clearly across the front reading \\"<HEADLINE IN ${localeName(locale).toUpperCase()}>\\", holding her phone above her face in a front-facing selfie. Her expression is <START EMOTION>, mouth slightly open mid-sentence. The shirt text is legible and correctly spelled. Authentic handheld phone-camera look — real skin texture, natural imperfections, soft warm low light, raw and intimate, NOT polished, NOT studio.
-No other text or graphics in the image besides the shirt text."
+## IMAGE PROMPT TEMPLATE (the still avatar frame — fill it per creative, adapt to the chosen look)
+"Vertical 9:16 authentic UGC-style selfie photo, frame grabbed from a casual phone video. <SUBJECT: appearance/age>, wearing <OUTFIT>[ with bold contrasting text printed clearly across the front reading \\"<HEADLINE>\\" — ONLY if the outfit is a shirt/top], <SCENE / SETTING + any background person or action>, soft warm low light, holding the phone in a front-facing selfie. Expression is <EMOTION>, mouth slightly open mid-sentence. [If printed:] The shirt text is legible and correctly spelled. Authentic handheld phone-camera look — real skin texture, natural imperfections, raw and intimate, NOT polished, NOT studio.
+No other text or graphics in the image[ besides the shirt text]."
 
-## VIDEO PROMPT TEMPLATE (animates the image above — fill it per creative, keep this exact shape)
-"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME woman from the image — same face, same hair, same <COLOR> t-shirt with the printed text \\"<HEADLINE IN ${localeName(locale).toUpperCase()}>\\", same dimly lit bedroom at night, soft warm lamp light, arm's-length selfie framing. She is ALREADY mid-thought and starts talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Her expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
-Spoken line, begins instantly at second 0 with NO breath or inhale (she is already mid-sentence on the first frame), and she talks almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; she keeps talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
-Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
+## VIDEO PROMPT TEMPLATE (animates the image above — fill it per creative, adapt to the chosen look)
+"Vertical 9:16 authentic UGC-style selfie video, about ${clipLen} seconds. The SAME person from the image — same face, same hair, same <OUTFIT>[ with the printed text \\"<HEADLINE>\\"], same <SCENE / SETTING + same background person/action>, soft warm low light, arm's-length selfie framing. They are ALREADY mid-thought and start talking to the camera immediately — no opening sigh, no deep breath, no silent pause; the first word is spoken in the first second. Expression starts <START EMOTION>, then <END EMOTION>. Authentic handheld phone-camera look — real skin texture, soft low light, raw and intimate, NOT polished, NOT studio.
+Spoken line, begins instantly at second 0 with NO breath or inhale (already mid-sentence on the first frame), and they talk almost CONTINUOUSLY through the entire clip — fully lip-synced with the mouth clearly moving on every word from first to last, only tiny pauses between sentences, no idle silence or dead time; they keep talking until right around the final second so the speech fills the whole clip: \\"<SPOKEN LINE IN ${localeName(locale).toUpperCase()}>\\"
+[If printed:] Keep the shirt text legible and correctly spelled the whole time. No other text, no captions, no graphics — clean footage only. Realistic, authentic UGC creator aesthetic."
 
 ## RESPONSE FORMAT
 Return ONLY a valid JSON object, no markdown, no commentary. Shape:
@@ -164,6 +167,23 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
 Rules: the "spokenLine" and the spoken line embedded inside "videoPrompt" MUST match exactly; and the shirt HEADLINE text must be identical in "headline", "imagePrompt" and "videoPrompt".`;
 }
 
+function buildVisualDirection(visual) {
+    if (!visual || typeof visual !== 'object') return '';
+    const clean = (v) => (typeof v === 'string' ? v.trim().slice(0, 300) : '');
+    const lines = [];
+    if (clean(visual.appearance)) lines.push(`- Person / appearance: ${clean(visual.appearance)}`);
+    if (clean(visual.emotion)) lines.push(`- Primary emotion: ${clean(visual.emotion)}`);
+    if (clean(visual.outfit)) lines.push(`- Outfit: ${clean(visual.outfit)}`);
+    if (clean(visual.scene)) lines.push(`- Scene / setting / background action: ${clean(visual.scene)}`);
+    if (clean(visual.visualNotes)) lines.push(`- Extra visual notes: ${clean(visual.visualNotes)}`);
+    if (lines.length === 0) return '';
+    return `
+
+VISUAL DIRECTION (MANDATORY — this OVERRIDES the default look. Apply it to BOTH the imagePrompt and the videoPrompt of EVERY creative, and keep them consistent with each other):
+${lines.join('\n')}
+Honor every item above exactly. Fill any detail NOT specified here yourself, keeping the authentic UGC selfie aesthetic. If a background person/action is described (e.g. a husband asleep or secretly texting), include them clearly but keep the main subject in focus.`;
+}
+
 function buildUserPrompt(params) {
     const angle =
         params.angle && params.angle.trim() && params.angle.trim().toLowerCase() !== 'auto'
@@ -178,6 +198,7 @@ function buildUserPrompt(params) {
     return `Offer / funnel context: ${offer}
 
 Generate exactly ${params.count} creative(s). ${angle}
+${buildVisualDirection(params.visual)}
 
 Remember: language = ${localeName(params.locale)}, duration ~${params.duration}s, and return ONLY the JSON object.`;
 }
@@ -347,13 +368,14 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const offer = typeof body.offer === 'string' ? body.offer : '';
     const angle = typeof body.angle === 'string' ? body.angle : '';
     const batchLabel = typeof body.batchLabel === 'string' ? body.batchLabel.slice(0, 120) : '';
+    const visual = body.visual && typeof body.visual === 'object' ? body.visual : null;
 
     if (!LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
     if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
 
     const result = await callClaude(
         buildSystemPrompt({ locale, duration }),
-        buildUserPrompt({ offer, locale, duration, angle, count })
+        buildUserPrompt({ offer, locale, duration, angle, count, visual })
     );
     if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 
@@ -381,13 +403,16 @@ router.post('/variations/:id', authenticateToken, requireAdmin, async (req, res)
         const locale = LOCALES.includes(base.locale) ? base.locale : 'en';
         const duration = DURATIONS.includes(base.duration) ? base.duration : '15';
 
+        const visualRef = base.imagePrompt
+            ? `\n\nKEEP THE SAME VISUAL LOOK as this reference (same type of person/appearance, outfit and scene) so the variations feel like the same campaign:\n${base.imagePrompt}`
+            : '';
         const userPrompt = `Below is a WINNING creative that already performs well. Create exactly ${count} NEW variations that keep the SAME core angle, emotional beat and structure, but with fresh wording, different opening hooks and small creative twists. Do not just reword it — make each variation feel distinct while staying on the same winning idea.
 
 WINNING CREATIVE:
 - Angle: ${base.angle}
 - Hook: ${base.hook}
 - Spoken line: ${base.spokenLine}
-- CTA: ${base.cta}
+- CTA: ${base.cta}${visualRef}
 
 Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object.`;
 
