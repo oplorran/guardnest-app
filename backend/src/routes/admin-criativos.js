@@ -216,7 +216,6 @@ async function callClaude(systemPrompt, userPrompt) {
                 max_tokens: 4000,
                 system: systemPrompt,
                 messages: [{ role: 'user', content: userPrompt }],
-                temperature: 0.9,
             }),
             signal: ctrl.signal,
         });
