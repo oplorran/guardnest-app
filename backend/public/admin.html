@@ -3890,6 +3890,25 @@
                             Gera copy, hook, headline, CTA e prompt de vídeo (Higgsfield/Kling) prontos para usar nos criativos do Meta Ads.
                         </p>
 
+                        <details class="criativo-guide">
+                            <summary>📋 Fluxo de produção recomendado (5 passos) — clique para ver</summary>
+                            <ol class="criativo-guide-list">
+                                <li><b>Gere aqui</b> a copy + prompt de imagem + prompt de vídeo + script de voz.</li>
+                                <li><b>Higgsfield → Image</b>: gere a imagem do avatar com o prompt de imagem.</li>
+                                <li><b>Kling 3.0</b> (Create Video): anime a imagem com o prompt de vídeo (visual real, boca não precisa estar perfeita).</li>
+                                <li><b>Áudio</b>: gere a voz com o "script de voz" (cues de emoção) + voice settings sugeridas. Ou use o Lipsync Studio → Generate speech.</li>
+                                <li><b>Sync Lipsync 2 pro</b> (Video-to-Video): suba o vídeo do Kling + o áudio → boca realista e sincronizada. 🎯</li>
+                            </ol>
+                        </details>
+
+                        <div class="criativo-field-group">
+                            <label class="criativo-label">🎯 Fluxo de vídeo</label>
+                            <select id="criativoWorkflow" class="criativo-select">
+                                <option value="sync">🥇 Com Sync Lipsync (recomendado) — boca corrigida depois, prompt foca no visual real</option>
+                                <option value="direct">🎬 Vídeo direto no Kling 3.0 — sem etapa de lipsync, prompt força fala contínua</option>
+                            </select>
+                        </div>
+
                         <div class="criativo-field-group">
                             <label class="criativo-label">Oferta / contexto do funil</label>
                             <textarea id="criativoOffer" class="criativo-textarea" rows="3">ZapSpy — app para descobrir a verdade sobre a atividade no celular do parceiro(a) sem instalar nada e sem tocar no aparelho dele(a).</textarea>
@@ -5831,9 +5850,23 @@ Estou aqui para esclarecer tudo! 😊`
                 <div class="criativo-segment">
                     <div class="criativo-segment-head">🎬 Segmento ${i + 1}${s.label ? ` — ${_criativoEscape(s.label)}` : ''} <span>(~15s)</span></div>
                     ${_criativoField('Copy falada', s.spokenLine)}
+                    ${_criativoVoiceBox(s.voiceScript, false)}
                     ${s.imagePrompt ? `<div class="criativo-prompt-box">${_criativoField('🖼️ Prompt da imagem', s.imagePrompt)}</div>` : ''}
                     <div class="criativo-prompt-box">${_criativoField('🎥 Prompt de vídeo (anima a imagem base acima)', s.videoPrompt)}</div>
                 </div>`).join('');
+        }
+
+        // Voice/TTS box: the spoken line with performance cues + recommended voice settings.
+        function _criativoVoiceBox(voiceScript, withSettings = true) {
+            if (!voiceScript) return '';
+            const settings = withSettings
+                ? `<div class="criativo-voice-settings">🎚️ <b>Voice settings sugeridas</b> (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b> para emoção, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>. Cole os cues <code>[ ]</code> junto do texto.</div>`
+                : '';
+            return `
+                <div class="criativo-voice-box">
+                    ${_criativoField('🎙️ Script de voz (cole no gerador de áudio)', voiceScript)}
+                    ${settings}
+                </div>`;
         }
 
         function _criativoCopy(btn) {
@@ -5862,10 +5895,12 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         const CRIATIVO_STAGES = [
-            { key: 'copy',  label: 'Copy',        icon: '📝' },
-            { key: 'image', label: 'Imagem OK',   icon: '🖼️' },
-            { key: 'video', label: 'Vídeo OK',    icon: '🎬' },
-            { key: 'live',  label: 'No ar',       icon: '🚀' }
+            { key: 'copy',    label: 'Copy',       icon: '📝' },
+            { key: 'image',   label: 'Imagem OK',  icon: '🖼️' },
+            { key: 'video',   label: 'Vídeo OK',   icon: '🎬' },
+            { key: 'voice',   label: 'Voz OK',     icon: '🎙️' },
+            { key: 'lipsync', label: 'Lipsync OK', icon: '👄' },
+            { key: 'live',    label: 'No ar',      icon: '🚀' }
         ];
 
         function _criativoProductionControls(c) {
@@ -5980,8 +6015,10 @@ Estou aqui para esclarecer tudo! 😊`
                                ${c.imagePrompt ? `<div class="criativo-prompt-box">
                                    ${_criativoField('🖼️ Prompt da imagem base (gere 1x e reutilize em todos os segmentos)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
                                </div>` : ''}
+                               <div class="criativo-voice-settings" style="margin:8px 0;">🎚️ <b>Voice settings sugeridas</b> p/ cada segmento (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b>, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>.</div>
                                ${_criativoSegments(c.segments)}`
                             : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
+                               ${_criativoVoiceBox(c.voiceScript)}
                                ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
                                ${c.imagePrompt ? `<div class="criativo-prompt-box">
                                    ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
@@ -6150,7 +6187,8 @@ Estou aqui para esclarecer tudo! 😊`
                 visual: copyOnly ? null : _criativoVisualPayload(),
                 copyOnly: copyOnly,
                 format: (document.getElementById('criativoFormat') || {}).value || 'confissao',
-                gender: (document.getElementById('criativoGender') || {}).value || 'auto'
+                gender: (document.getElementById('criativoGender') || {}).value || 'auto',
+                workflow: (document.getElementById('criativoWorkflow') || {}).value || 'sync'
             };
             if (localeSel === '__custom__' && !customLang.trim()) {
                 showToast('Idioma', 'Digite o idioma desejado', 'warning');

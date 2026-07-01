@@ -29,7 +29,7 @@ const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
 
 const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
-const PRODUCTION_STAGES = ['copy', 'image', 'video', 'live'];
+const PRODUCTION_STAGES = ['copy', 'image', 'video', 'voice', 'lipsync', 'live'];
 const LOCALES = ['en', 'es', 'pt'];
 const DURATIONS = ['15', '30', '40'];
 const REGEN_FIELDS = { hook: 'hook', headline: 'headline', spokenLine: 'spoken_line', cta: 'cta', imagePrompt: 'image_prompt', videoPrompt: 'video_prompt', angle: 'angle' };
@@ -84,6 +84,7 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS output_tokens INTEGER DEFAULT 0;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS format VARCHAR(30);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS overlay TEXT;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS voice_script TEXT;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
@@ -231,7 +232,7 @@ function segCountFor(duration) {
 // Output-token budget sized to the batch so long/segmented responses don't get truncated.
 function budgetTokens(count, duration) {
     const s = segCountFor(duration);
-    return Math.min(24000, 2500 + Math.max(1, count) * (1200 + s * 1600));
+    return Math.min(28000, 3000 + Math.max(1, count) * (1500 + s * 1800));
 }
 
 function buildSystemPrompt(params) {
@@ -244,6 +245,9 @@ function buildSystemPrompt(params) {
     const fmtId = resolveFormat(params.format);
     const fmt = FORMATS[fmtId];
     const isScene = fmt.scene === 'scene';
+    // 'sync' = lip-sync is fixed later in a video-to-video lipsync tool, so the base video
+    // only needs natural talking motion + emotion. 'direct' = the Kling clip is final (old behavior).
+    const workflow = params.workflow === 'direct' ? 'direct' : 'sync';
     const gender = params.gender === 'man' ? 'man' : params.gender === 'woman' ? 'woman' : 'auto';
     const genderLine = gender === 'auto'
         ? 'The narrator/avatar can be a woman OR a man — vary it across creatives.'
@@ -261,14 +265,22 @@ ${genderLine}
 - Duration: ~${duration} seconds. Spoken-line budget: ${WORD_BUDGET[duration]}.
 - Overall look: authentic phone-shot UGC — raw, intimate, NOT polished, NOT studio.
 
-## LIP-SYNC & TIMING RULES (critical — applies whenever a person is talking to camera)
+${workflow === 'sync' ? `## VIDEO MOTION (the lip-sync is FIXED LATER in a video-to-video lipsync tool)
+IMPORTANT: this base video does NOT need perfect lip-sync — the mouth will be re-synced afterwards to a separately generated voice track (Sync Lipsync). So the videoPrompt should focus on a REAL, natural-looking performance, not on cramming words. Rules:
+- Show the person clearly talking to camera the whole clip (mouth moving naturally, engaged) so the lipsync tool has a talking face to work with — but do NOT obsess over matching exact words.
+- Prioritize AUTHENTIC EMOTION and natural micro-expressions (welling eyes, a trembling lip, a slight head shake) — this is what makes it feel real.
+- They start engaged immediately (no long opening sigh or dead staring), face well-lit and clearly visible.
+- Keep the spokenLine in the prompt as the intended message, but frame it as what they are "saying/confiding", not as a strict lip-sync target.` : `## LIP-SYNC & TIMING RULES (this Kling clip is the FINAL video — sync matters a lot)
 The #1 failure mode is WASTED TIME + a MID-CLIP BREATH: the model talks for ~4s, then stops, breathes, and restarts around 8s — and the lip-sync falls apart after that. Fix it by writing a line that FILLS the clip with ONE continuous flow of speech. Obey these:
 - FILL THE CLIP WITH SPEECH: the line must be long enough (see word budget) that they talk almost the entire clip (~14 of the 15 seconds). No long gaps, no idle staring, no dead time.
 - START TALKING IMMEDIATELY: begin the first word within the first second. NO opening sigh, NO deep breath, NO inhale, NO silent staring. The very first frame they are already mid-sentence.
 - NO MID-CLIP BREATH (crucial): do NOT structure the line with a big dramatic pause in the middle. Do NOT put a hard full-stop around the 4-8 second mark where the model would stop to inhale. Connect the ideas into ONE breath-group with commas, "and", "but", "so" — a run-on, urgent confession that never gives a natural place to stop. Avoid ". " mid-line; prefer ", ".
 - CONTINUOUS, FULLY LIP-SYNCED: mouth visibly moving on every word from first to last, no reset, no mid-clip pause. One continuous take.
 - END NEAR THE CLIP END: pace the line so they finish speaking right around the last second — not 4 seconds early. Audio and mouth end together.
-- Write it as basically ONE long flowing sentence (or two clauses joined by "and/but"), NOT 3 separate sentences. NO rapid-fire feature lists (that also breaks AI lip-sync).
+- Write it as basically ONE long flowing sentence (or two clauses joined by "and/but"), NOT 3 separate sentences. NO rapid-fire feature lists (that also breaks AI lip-sync).`}
+
+## VOICE SCRIPT (for the separate voice/TTS step)
+Also return a "voiceScript": the spokenLine rewritten for a text-to-speech / voice generator, with PERFORMANCE CUES in square brackets so the voice sounds emotional and real. Use cues that match this creative's emotion/tone, e.g. [crying], [voice breaking], [whispering], [sniffles], [sighs], [shaky voice], [urgent]. Add natural "..." pauses for a broken/trembling delivery. Example: "[crying] He deleted everything... [voice breaking] but tonight I finally saw the truth." Keep the words identical to spokenLine — only add cues and pauses.
 ${isScene ? '- NOTE: this is a SCENE-BASED format (not a talking-head selfie). The on-screen TEXT carries most of the message; keep "spokenLine" short (a line of dialogue or a brief voiceover). Sync any visible dialogue to the mouth.' : ''}
 
 ## GENERIC STRUCTURE (use only where the FORMAT above does not already dictate it)
@@ -331,7 +343,7 @@ Return:
 ${copyOnly
     ? `- NO imagePrompt (user provides their own avatar image).`
     : `- ONE shared "imagePrompt" = the avatar still frame (the user generates it ONCE and reuses it for every segment).`}
-- a "segments" array with EXACTLY ${segCount} items; each item has ONLY "label", "spokenLine" and "videoPrompt". The videoPrompt ANIMATES ${copyOnly ? 'the user\'s existing avatar image' : 'THAT SAME base image'} with the segment's spoken line — no new person, no new outfit, no new scene.
+- a "segments" array with EXACTLY ${segCount} items; each item has ONLY "label", "spokenLine", "voiceScript" and "videoPrompt". The videoPrompt ANIMATES ${copyOnly ? 'the user\'s existing avatar image' : 'THAT SAME base image'} with the segment's spoken line — no new person, no new outfit, no new scene.
 ${copyOnly
     ? `Each videoPrompt must begin by referencing "the SAME person from the provided image".`
     : `CONTINUITY (critical): pin a SPECIFIC, explicit outfit in the imagePrompt (state the exact shirt color, e.g. "black t-shirt") and repeat that EXACT same outfit + shirt HEADLINE + hair + room + lighting word-for-word in every segment's videoPrompt. Each videoPrompt must begin by referencing "the SAME person from the provided image".`}
@@ -358,6 +370,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
         {
           "label": "hook / turn / cta",
           "spokenLine": "the spoken line for THIS ~15s segment",
+          "voiceScript": "the spoken line with performance cues in [brackets] for the voice/TTS step",
           "videoPrompt": "paste-ready VIDEO prompt that animates the ${copyOnly ? 'user\'s existing avatar image' : 'SAME base image'} (same person/outfit/scene) with THIS segment's spoken line"
         }
       ]
@@ -377,6 +390,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "spokenLine": "the full spoken line (the copy they say)",
+      "voiceScript": "the spoken line with performance cues in [brackets] for the voice/TTS step",
       "cta": "on-screen CTA text",
       "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${copyOnly ? '' : `
       "imagePrompt": "the complete paste-ready IMAGE prompt following the image template",`}
@@ -465,6 +479,7 @@ function parseSegments(raw) {
         .map((s) => ({
             label: str(s && s.label),
             spokenLine: str(s && s.spokenLine),
+            voiceScript: str(s && s.voiceScript),
             imagePrompt: str(s && s.imagePrompt),
             videoPrompt: str(s && s.videoPrompt),
         }))
@@ -482,15 +497,17 @@ function sanitizeCreative(x) {
     // the pipeline (persistence, single-clip display) keeps working.
     const base = segments.length
         ? { spokenLine: str(x.spokenLine) || segments[0].spokenLine,
+            voiceScript: str(x.voiceScript) || segments[0].voiceScript,
             imagePrompt: str(x.imagePrompt) || segments[0].imagePrompt,
             videoPrompt: str(x.videoPrompt) || segments[0].videoPrompt }
-        : { spokenLine: str(x.spokenLine), imagePrompt: str(x.imagePrompt), videoPrompt: str(x.videoPrompt) };
+        : { spokenLine: str(x.spokenLine), voiceScript: str(x.voiceScript), imagePrompt: str(x.imagePrompt), videoPrompt: str(x.videoPrompt) };
     return {
         angle: str(x.angle),
         hook: str(x.hook),
         hookVariants: variants,
         headline: str(x.headline),
         spokenLine: base.spokenLine,
+        voiceScript: base.voiceScript,
         cta: str(x.cta),
         overlay: str(x.overlay),
         imagePrompt: base.imagePrompt,
@@ -589,11 +606,11 @@ async function persistCreatives(creatives, meta) {
     for (const c of creatives) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
-                (angle, hook, hook_variants, headline, spoken_line, cta, overlay, image_prompt, video_prompt, segments,
+                (angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
                  locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'new',$14,$15,$16,$17,$18,$19)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20)
              RETURNING id, status, created_at`,
-            [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.cta,
+            [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.voiceScript || '', c.cta,
              c.overlay || '', c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
              meta.locale, meta.duration, meta.offer, meta.createdBy,
              meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null]
@@ -636,6 +653,7 @@ function rowToItem(r) {
         hookVariants: variants,
         headline: r.headline,
         spokenLine: r.spoken_line,
+        voiceScript: r.voice_script || '',
         cta: r.cta,
         overlay: r.overlay || '',
         imagePrompt: r.image_prompt || '',
@@ -660,7 +678,7 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, cta, overlay, image_prompt, video_prompt, segments,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
     locale, duration, offer, status, notes, favorite, batch_label, base_id, format,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
@@ -681,6 +699,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const copyOnly = body.copyOnly === true;
     const format = resolveFormat(body.format);
     const gender = body.gender === 'man' ? 'man' : body.gender === 'woman' ? 'woman' : 'auto';
+    const workflow = body.workflow === 'direct' ? 'direct' : 'sync';
 
     if (!customLanguage && !LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
     if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
@@ -689,7 +708,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const storeLocale = tag.toLowerCase().slice(0, 10);
 
     const result = await callClaude(
-        buildSystemPrompt({ locale, duration, languageName, shirtText, copyOnly, format, gender }),
+        buildSystemPrompt({ locale, duration, languageName, shirtText, copyOnly, format, gender, workflow }),
         buildUserPrompt({ offer, locale, duration, angle, count, visual: copyOnly ? null : visual, languageName, cta }),
         budgetTokens(count, duration)
     );
@@ -1004,14 +1023,14 @@ router.get('/export.csv', authenticateToken, requireAdmin, async (req, res) => {
     try {
         await ensureTable();
         const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives ORDER BY created_at DESC LIMIT 5000`);
-        const header = ['code', 'status', 'favorite', 'format', 'locale', 'duration', 'angle', 'hook', 'headline', 'spoken_line', 'cta', 'overlay', 'notes', 'batch_label', 'created_at'];
+        const header = ['code', 'status', 'favorite', 'format', 'locale', 'duration', 'angle', 'hook', 'headline', 'spoken_line', 'voice_script', 'cta', 'overlay', 'notes', 'batch_label', 'created_at'];
         const lines = [header.join(',')];
         q.rows.forEach((r) => {
             const it = rowToItem(r);
             lines.push([
                 csvCell(it.code), csvCell(it.status), csvCell(it.favorite ? 'sim' : ''), csvCell(it.format),
                 csvCell(it.locale), csvCell(it.duration), csvCell(it.angle), csvCell(it.hook),
-                csvCell(it.headline), csvCell(it.spokenLine), csvCell(it.cta), csvCell(it.overlay), csvCell(it.notes),
+                csvCell(it.headline), csvCell(it.spokenLine), csvCell(it.voiceScript), csvCell(it.cta), csvCell(it.overlay), csvCell(it.notes),
                 csvCell(it.batchLabel), csvCell(it.createdAt),
             ].join(','));
         });
