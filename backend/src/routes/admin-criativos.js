@@ -304,7 +304,8 @@ RULES FOR VISUAL DIRECTION:
 3. Scene/background (e.g. "partner cheating in background") MUST appear in BOTH prompts.
 4. Emotion MUST be described in BOTH prompts.
 5. Fill any detail NOT specified yourself, keeping the authentic UGC selfie aesthetic.
-6. If a background person/action is described (e.g. the partner cheating with another woman, a partner secretly texting, a partner asleep), depict it CLEARLY and RECOGNIZABLY — the background person(s) must be visible, well-lit enough to read the action, and in focus (do NOT hide them in darkness or heavy blur). The viewer must instantly understand what is happening behind her. Keep the crying/emotional main subject as the sharp foreground, but the background story must be unmistakable.`;
+6. If a background person/action is described (e.g. the partner cheating with another woman, a partner secretly texting, a partner asleep), depict it CLEARLY and RECOGNIZABLY — the background person(s) must be visible, well-lit enough to read the action, and in focus (do NOT hide them in darkness or heavy blur). The viewer must instantly understand what is happening behind her. Keep the crying/emotional main subject as the sharp foreground, but the background story must be unmistakable.
+7. IMAGE-MODERATION SAFETY: image generators block explicit/intimate content. When showing infidelity in the background, convey it through SOCIAL, NON-EXPLICIT cues only — e.g. "his arm around another woman", "sitting close and laughing with another woman", "smiling at another woman", "showing a photo of another woman on his phone". NEVER use words like "intimate", "in bed with", "kissing", "making out", "sexual", "nude", "undressed", or any physical-intimacy wording in the prompts, or the image will be rejected. Keep it clearly a betrayal but fully clothed and non-physical.`;
 }
 
 function buildUserPrompt(params) {
