@@ -19,8 +19,45 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken, requireAdmin } = require('../middleware');
+const pool = require('../database');
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
+
+// Allowed performance statuses for a saved creative.
+const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
+
+// Lazily create the history table (Railway runs `npm start`, not migrations).
+let _tableReady = null;
+function ensureTable() {
+    if (_tableReady) return _tableReady;
+    _tableReady = (async () => {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS ad_creatives (
+                id SERIAL PRIMARY KEY,
+                angle VARCHAR(255),
+                hook TEXT,
+                headline TEXT,
+                spoken_line TEXT,
+                cta TEXT,
+                video_prompt TEXT,
+                locale VARCHAR(10),
+                duration VARCHAR(10),
+                offer TEXT,
+                status VARCHAR(20) DEFAULT 'new',
+                notes TEXT,
+                created_by VARCHAR(255),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
+    })().catch((e) => {
+        _tableReady = null; // allow retry on next call
+        throw e;
+    });
+    return _tableReady;
+}
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
 
 const LOCALES = ['en', 'es', 'pt'];
@@ -237,11 +274,144 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
               }
             : null;
 
-        return res.json({ success: true, creatives, usage });
+        // Persist to history so the user can later mark winners/sales.
+        const saved = [];
+        try {
+            await ensureTable();
+            const createdBy = (req.user && (req.user.email || req.user.username)) || null;
+            for (const c of creatives) {
+                const ins = await pool.query(
+                    `INSERT INTO ad_creatives
+                        (angle, hook, headline, spoken_line, cta, video_prompt, locale, duration, offer, status, created_by)
+                     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'new',$10)
+                     RETURNING id, status, created_at`,
+                    [c.angle, c.hook, c.headline, c.spokenLine, c.cta, c.videoPrompt, locale, duration, offer, createdBy]
+                );
+                saved.push({
+                    ...c,
+                    id: ins.rows[0].id,
+                    status: ins.rows[0].status,
+                    notes: '',
+                    createdAt: ins.rows[0].created_at,
+                });
+            }
+        } catch (dbErr) {
+            console.error('⚠️ Failed to persist creatives:', dbErr.message);
+            // Still return the generated creatives even if persistence failed.
+            return res.json({ success: true, creatives, usage, persisted: false });
+        }
+
+        return res.json({ success: true, creatives: saved, usage, persisted: true });
     } catch (err) {
         clearTimeout(tm);
         const msg = err && err.name === 'AbortError' ? 'timeout' : (err && err.message) || 'network_error';
         return res.status(500).json({ error: msg });
+    }
+});
+
+// List saved creatives (history). Optional ?status= and ?limit= filters.
+router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const limit = Math.max(1, Math.min(500, parseInt(req.query.limit, 10) || 200));
+        const status = req.query.status;
+        const params = [];
+        let where = '';
+        if (status && STATUSES.includes(String(status))) {
+            params.push(status);
+            where = `WHERE status = $1`;
+        }
+        params.push(limit);
+        const q = await pool.query(
+            `SELECT id, angle, hook, headline, spoken_line, cta, video_prompt,
+                    locale, duration, offer, status, notes, created_by, created_at, updated_at
+             FROM ad_creatives ${where}
+             ORDER BY created_at DESC
+             LIMIT $${params.length}`,
+            params
+        );
+        const items = q.rows.map((r) => ({
+            id: r.id,
+            angle: r.angle,
+            hook: r.hook,
+            headline: r.headline,
+            spokenLine: r.spoken_line,
+            cta: r.cta,
+            videoPrompt: r.video_prompt,
+            locale: r.locale,
+            duration: r.duration,
+            offer: r.offer,
+            status: r.status,
+            notes: r.notes || '',
+            createdBy: r.created_by,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+        }));
+
+        // Small summary of counts by status for the dashboard header.
+        const countsQ = await pool.query(
+            `SELECT status, COUNT(*)::int AS n FROM ad_creatives GROUP BY status`
+        );
+        const counts = {};
+        countsQ.rows.forEach((row) => { counts[row.status] = row.n; });
+
+        return res.json({ success: true, items, counts });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'db_error' });
+    }
+});
+
+// Update a saved creative's performance status and/or notes.
+router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+
+        const body = req.body || {};
+        const sets = [];
+        const params = [];
+
+        if (body.status !== undefined) {
+            if (!STATUSES.includes(String(body.status))) {
+                return res.status(400).json({ error: 'invalid_status' });
+            }
+            params.push(body.status);
+            sets.push(`status = $${params.length}`);
+        }
+        if (body.notes !== undefined) {
+            params.push(String(body.notes).slice(0, 2000));
+            sets.push(`notes = $${params.length}`);
+        }
+        if (sets.length === 0) {
+            return res.status(400).json({ error: 'nothing_to_update' });
+        }
+        sets.push(`updated_at = CURRENT_TIMESTAMP`);
+        params.push(id);
+
+        const q = await pool.query(
+            `UPDATE ad_creatives SET ${sets.join(', ')} WHERE id = $${params.length}
+             RETURNING id, status, notes, updated_at`,
+            params
+        );
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        return res.json({ success: true, item: q.rows[0] });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'db_error' });
+    }
+});
+
+// Delete a saved creative from history.
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const q = await pool.query(`DELETE FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'db_error' });
     }
 });
 

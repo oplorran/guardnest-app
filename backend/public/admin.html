@@ -3930,6 +3930,23 @@
                     </div>
 
                     <div id="criativosOutput" style="margin-top: 20px;"></div>
+
+                    <div class="section-header" style="margin-top: 32px;">
+                        <h3>🗂️ Histórico de Criativos</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select id="criativoHistFilter" onchange="loadCriativosHistory()" style="padding:8px; border-radius:8px; border:1px solid var(--border); background:var(--bg-input, #1a1a1a); color:var(--text-primary);">
+                                <option value="">Todos os status</option>
+                                <option value="new">🆕 Novos</option>
+                                <option value="testing">🧪 Testando</option>
+                                <option value="winning">🚀 Escalando</option>
+                                <option value="sold">💰 Vendeu</option>
+                                <option value="discarded">🗑️ Descartados</option>
+                            </select>
+                            <button class="btn-secondary" onclick="loadCriativosHistory()">🔄 Atualizar</button>
+                        </div>
+                    </div>
+                    <div id="criativoHistCounts" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
+                    <div id="criativosHistory"></div>
                 </div>
 
                 <!-- Tab: Settings -->
@@ -5499,6 +5516,7 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('instaUrlES').textContent = `${window.location.origin}/insta-es/`;
                 document.getElementById('instaUrlEN').textContent = `${window.location.origin}/insta-en/`;
             }
+            else if (tabName === 'criativos') loadCriativosHistory();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;
@@ -5553,6 +5571,60 @@ Estou aqui para esclarecer tudo! 😊`
             }).catch(() => {});
         }
 
+        const CRIATIVO_STATUS = {
+            new:       { label: 'Novo',       icon: '🆕', color: '#8b95a5' },
+            testing:   { label: 'Testando',   icon: '🧪', color: '#e0a63a' },
+            winning:   { label: 'Escalando',  icon: '🚀', color: '#3a8ee0' },
+            sold:      { label: 'Vendeu',     icon: '💰', color: '#3ac06a' },
+            discarded: { label: 'Descartado', icon: '🗑️', color: '#8b95a5' }
+        };
+
+        function _criativoStatusBadge(status) {
+            const s = CRIATIVO_STATUS[status] || CRIATIVO_STATUS.new;
+            return `<span style="font-size:11px; padding:2px 10px; border-radius:20px; background:${s.color}22; color:${s.color}; border:1px solid ${s.color}55;">${s.icon} ${s.label}</span>`;
+        }
+
+        function _criativoStatusControls(c) {
+            if (!c.id) return '';
+            const btns = Object.keys(CRIATIVO_STATUS).filter(k => k !== 'new').map(k => {
+                const s = CRIATIVO_STATUS[k];
+                const active = c.status === k;
+                return `<button onclick="updateCriativoStatus(${c.id}, '${k}')" style="padding:4px 10px; font-size:12px; border-radius:6px; cursor:pointer; border:1px solid ${s.color}${active ? '' : '55'}; background:${active ? s.color + '33' : 'transparent'}; color:${s.color};">${s.icon} ${s.label}</button>`;
+            }).join(' ');
+            const notes = _criativoEscape(c.notes || '');
+            return `
+                <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;">
+                        <span style="font-size:11px; color:var(--text-muted); margin-right:4px;">Marcar como:</span>
+                        ${btns}
+                        <button onclick="deleteCriativo(${c.id})" style="padding:4px 10px; font-size:12px; border-radius:6px; cursor:pointer; border:1px solid #ff555555; background:transparent; color:#ff5555; margin-left:auto;">🗑️ Excluir</button>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:flex-start;">
+                        <textarea id="criativoNotes-${c.id}" rows="1" placeholder="Anotações (ex: CPA, ROAS, campanha...)" style="flex:1; padding:6px 8px; border-radius:6px; border:1px solid var(--border); background:var(--bg-input,#1a1a1a); color:var(--text-primary); font-family:inherit; resize:vertical;">${notes}</textarea>
+                        <button class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="saveCriativoNotes(${c.id})">💾 Salvar nota</button>
+                    </div>
+                </div>`;
+        }
+
+        function _criativoCard(c, titleLabel) {
+            return `
+                <div class="config-box" style="margin-bottom:16px;" id="criativoCard-${c.id || 'x'}">
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                        <h3 style="margin:0;">🎬 ${_criativoEscape(titleLabel)}</h3>
+                        ${c.id ? _criativoStatusBadge(c.status) : ''}
+                        ${c.createdAt ? `<span style="font-size:11px; color:var(--text-muted); margin-left:auto;">${new Date(c.createdAt).toLocaleString('pt-BR')}</span>` : ''}
+                    </div>
+                    ${_criativoField('Hook (falado)', c.hook)}
+                    ${_criativoField('Headline (texto na tela)', c.headline)}
+                    ${_criativoField('Copy falada', c.spokenLine)}
+                    ${_criativoField('CTA (texto na tela)', c.cta)}
+                    <div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-top:8px; background:var(--bg-hover, rgba(255,255,255,0.02));">
+                        ${_criativoField('Prompt de vídeo (Higgsfield / Kling)', c.videoPrompt)}
+                    </div>
+                    ${_criativoStatusControls(c)}
+                </div>`;
+        }
+
         async function generateCriativos() {
             const btn = document.getElementById('criativoGenerateBtn');
             const status = document.getElementById('criativoStatus');
@@ -5588,27 +5660,103 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
                 const creatives = data.creatives || [];
-                status.textContent = `${creatives.length} criativo(s) gerado(s).`;
-                output.innerHTML = creatives.map((c, i) => `
-                    <div class="config-box" style="margin-bottom:16px;">
-                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-                            <h3 style="margin:0;">🎬 Criativo ${i + 1}</h3>
-                            ${c.angle ? `<span style="font-size:11px; padding:2px 8px; border-radius:6px; background:var(--bg-hover, #2a2a2a); color:var(--text-secondary);">${_criativoEscape(c.angle)}</span>` : ''}
-                        </div>
-                        ${_criativoField('Hook (falado)', c.hook)}
-                        ${_criativoField('Headline (texto na tela)', c.headline)}
-                        ${_criativoField('Copy falada', c.spokenLine)}
-                        ${_criativoField('CTA (texto na tela)', c.cta)}
-                        <div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-top:8px; background:var(--bg-hover, rgba(255,255,255,0.02));">
-                            ${_criativoField('Prompt de vídeo (Higgsfield / Kling)', c.videoPrompt)}
-                        </div>
-                    </div>
-                `).join('');
+                status.textContent = `${creatives.length} criativo(s) gerado(s)${data.persisted === false ? ' (não salvos no histórico)' : ''}.`;
+                output.innerHTML = creatives.map((c, i) =>
+                    _criativoCard(c, `Criativo ${i + 1}${c.angle ? ` — "${c.angle}"` : ''}`)
+                ).join('');
+                loadCriativosHistory();
             } catch (e) {
                 status.textContent = '';
                 output.innerHTML = `<div class="config-box" style="color:var(--danger, #ff5555);">Erro de rede. Tente novamente.</div>`;
             } finally {
                 btn.disabled = false;
+            }
+        }
+
+        async function loadCriativosHistory() {
+            const container = document.getElementById('criativosHistory');
+            const countsEl = document.getElementById('criativoHistCounts');
+            if (!container) return;
+            const filter = document.getElementById('criativoHistFilter').value;
+            container.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando…</div>';
+            try {
+                const url = `${API_URL}/api/admin/criativos/history${filter ? `?status=${filter}` : ''}`;
+                const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await r.json();
+                if (!r.ok) {
+                    container.innerHTML = `<div class="config-box" style="color:#ff5555;">${_criativoEscape(data.error || 'Falha ao carregar')}</div>`;
+                    return;
+                }
+                const counts = data.counts || {};
+                countsEl.innerHTML = Object.keys(CRIATIVO_STATUS).map(k => {
+                    const s = CRIATIVO_STATUS[k];
+                    const n = counts[k] || 0;
+                    return `<span style="font-size:12px; padding:4px 10px; border-radius:20px; background:${s.color}22; color:${s.color}; border:1px solid ${s.color}55;">${s.icon} ${s.label}: ${n}</span>`;
+                }).join('');
+                const items = data.items || [];
+                if (items.length === 0) {
+                    container.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Nenhum criativo no histórico ainda.</div>';
+                    return;
+                }
+                container.innerHTML = items.map(c =>
+                    _criativoCard(c, `#${c.id}${c.angle ? ` — "${c.angle}"` : ''}`)
+                ).join('');
+            } catch (e) {
+                container.innerHTML = '<div class="config-box" style="color:#ff5555;">Erro de rede.</div>';
+            }
+        }
+
+        async function updateCriativoStatus(id, status) {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                if (r.ok) {
+                    showToast('Atualizado', `Marcado como "${(CRIATIVO_STATUS[status] || {}).label || status}"`, 'success');
+                    loadCriativosHistory();
+                } else {
+                    showToast('Erro', 'Falha ao atualizar status', 'error');
+                }
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+            }
+        }
+
+        async function saveCriativoNotes(id) {
+            const el = document.getElementById(`criativoNotes-${id}`);
+            const notes = el ? el.value : '';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ notes })
+                });
+                if (r.ok) showToast('Salvo', 'Anotação salva', 'success');
+                else showToast('Erro', 'Falha ao salvar', 'error');
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+            }
+        }
+
+        async function deleteCriativo(id) {
+            if (!confirm('Excluir este criativo do histórico?')) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (r.ok) {
+                    showToast('Excluído', 'Criativo removido', 'success');
+                    loadCriativosHistory();
+                    const card = document.getElementById(`criativoCard-${id}`);
+                    if (card) card.remove();
+                } else {
+                    showToast('Erro', 'Falha ao excluir', 'error');
+                }
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
             }
         }
 
