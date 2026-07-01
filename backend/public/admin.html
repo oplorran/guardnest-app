@@ -3927,6 +3927,20 @@
 
                         <div class="criativo-field-group">
                             <label class="criativo-label">Ângulo / tema (opcional — deixe vazio para a IA escolher)</label>
+                            <select id="criativoAnglePreset" class="criativo-select" onchange="applyAnglePreset(this.value)" style="margin-bottom:8px;">
+                                <option value="">✨ IA escolhe os ângulos (variado)</option>
+                                <option value="mensagens apagadas">🗑️ Mensagens apagadas</option>
+                                <option value="mudança de comportamento, parceiro distante e diferente">🔀 Mudança de comportamento</option>
+                                <option value="senha nova no celular, ficou secretivo">🔒 Senha nova no celular</option>
+                                <option value="localização não bate com o que ele disse">📍 Localização não bate</option>
+                                <option value="apps de mensagem escondidos">📱 Apps escondidos</option>
+                                <option value="intuição, pressentimento de que algo está errado">🔮 Intuição / pressentimento</option>
+                                <option value="alívio de finalmente saber a verdade, paz de espírito">😮‍💨 Alívio de finalmente saber</option>
+                                <option value="descoberta discreta, sem ninguém saber">🤫 Descoberta discreta</option>
+                                <option value="medo de ser a última a saber da traição">👀 A última a saber</option>
+                                <option value="quase desisti de procurar, mas insisti">🔁 Quase desisti de procurar</option>
+                                <option value="__custom__">✏️ Outro (digitar abaixo)</option>
+                            </select>
                             <input id="criativoAngle" type="text" class="criativo-input" placeholder="ex: mensagens apagadas, apps escondidos, localização...">
                         </div>
 
@@ -5652,6 +5666,13 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                     ${_criativoStatusControls(c)}
                 </div>`;
+        }
+
+        function applyAnglePreset(v) {
+            const input = document.getElementById('criativoAngle');
+            if (!input) return;
+            if (v === '__custom__') { input.value = ''; input.focus(); return; }
+            input.value = v;
         }
 
         async function generateCriativos() {
