@@ -105,9 +105,9 @@ const BANNED_WORDS = [
 ];
 
 const WORD_BUDGET = {
-    15: '30-36 words — enough to talk almost NON-STOP for the full ~15s (~13 seconds of continuous speech). She must be talking for MOST of the clip, not sitting in silence.',
-    30: 'two 15s segments, 30-36 words each (talk almost non-stop through each segment)',
-    40: 'three 15s segments, 30-36 words each (talk almost non-stop through each segment)',
+    15: '36-44 words — enough to talk truly NON-STOP for the full ~15s (~14 seconds of continuous speech, filling the clip tightly). Better slightly too many words than too few — dead time is the enemy.',
+    30: 'two 15s segments, 36-44 words each (talk truly non-stop through each segment)',
+    40: 'three 15s segments, 36-44 words each (talk truly non-stop through each segment)',
 };
 
 const KNOWN_LANGS = {
@@ -262,12 +262,13 @@ ${genderLine}
 - Overall look: authentic phone-shot UGC — raw, intimate, NOT polished, NOT studio.
 
 ## LIP-SYNC & TIMING RULES (critical — applies whenever a person is talking to camera)
-The #1 failure mode is WASTED TIME: the model spends 3-4 seconds on an opening breath plus idle silence, so less than half the 15s clip is actual talking. Fix it by writing a line that FILLS the clip with continuous speech. Obey these:
-- FILL THE CLIP WITH SPEECH: the line must be long enough (see word budget) that they are talking almost the entire clip (~13 of the 15 seconds). No long gaps, no idle staring, no dead time.
+The #1 failure mode is WASTED TIME + a MID-CLIP BREATH: the model talks for ~4s, then stops, breathes, and restarts around 8s — and the lip-sync falls apart after that. Fix it by writing a line that FILLS the clip with ONE continuous flow of speech. Obey these:
+- FILL THE CLIP WITH SPEECH: the line must be long enough (see word budget) that they talk almost the entire clip (~14 of the 15 seconds). No long gaps, no idle staring, no dead time.
 - START TALKING IMMEDIATELY: begin the first word within the first second. NO opening sigh, NO deep breath, NO inhale, NO silent staring. The very first frame they are already mid-sentence.
-- CONTINUOUS, FULLY LIP-SYNCED: mouth visibly moving on every word from first to last, only tiny natural pauses between sentences.
+- NO MID-CLIP BREATH (crucial): do NOT structure the line with a big dramatic pause in the middle. Do NOT put a hard full-stop around the 4-8 second mark where the model would stop to inhale. Connect the ideas into ONE breath-group with commas, "and", "but", "so" — a run-on, urgent confession that never gives a natural place to stop. Avoid ". " mid-line; prefer ", ".
+- CONTINUOUS, FULLY LIP-SYNCED: mouth visibly moving on every word from first to last, no reset, no mid-clip pause. One continuous take.
 - END NEAR THE CLIP END: pace the line so they finish speaking right around the last second — not 4 seconds early. Audio and mouth end together.
-- Use 2-3 short punchy sentences that flow continuously. NO rapid-fire feature lists (that breaks AI lip-sync).
+- Write it as basically ONE long flowing sentence (or two clauses joined by "and/but"), NOT 3 separate sentences. NO rapid-fire feature lists (that also breaks AI lip-sync).
 ${isScene ? '- NOTE: this is a SCENE-BASED format (not a talking-head selfie). The on-screen TEXT carries most of the message; keep "spokenLine" short (a line of dialogue or a brief voiceover). Sync any visible dialogue to the mouth.' : ''}
 
 ## GENERIC STRUCTURE (use only where the FORMAT above does not already dictate it)
