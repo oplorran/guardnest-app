@@ -750,7 +750,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const gender = body.gender === 'man' ? 'man' : body.gender === 'woman' ? 'woman' : 'auto';
     const workflow = body.workflow === 'direct' ? 'direct' : 'sync';
 
-    if (!customLanguage && !LOCALES.includes(locale)) return res.status(400).json({ error: 'invalid_locale' });
+    if (!customLanguage && !KNOWN_LANGS[locale]) return res.status(400).json({ error: 'invalid_locale' });
     if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
 
     const { languageName, tag } = resolveLanguage(locale, customLanguage);
@@ -800,14 +800,14 @@ WINNING CREATIVE:
 
 Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object.`;
 
-        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt, budgetTokens(count, duration));
+        const result = await callClaude(buildSystemPrompt({ locale, duration, format: base.format, gender: base.gender }), userPrompt, budgetTokens(count, duration));
         if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 
         const createdBy = (req.user && (req.user.email || req.user.username)) || null;
         const saved = await persistCreatives(result.creatives, {
             locale, duration, offer: base.offer,
             batchLabel: `Variações de ${base.code || ('#' + base.id)}`,
-            baseId: base.id, createdBy, usage: result.usage, gender: base.gender,
+            baseId: base.id, createdBy, usage: result.usage, gender: base.gender, format: base.format,
         });
         return res.json({ success: true, creatives: saved, usage: result.usage });
     } catch (err) {
@@ -843,7 +843,7 @@ SOURCE CREATIVE (${localeName(base.locale)}):
 
 Language = ${localeName(target)}, duration ~${duration}s. Return ONLY the JSON object.`;
 
-            const result = await callClaude(buildSystemPrompt({ locale: target, duration }), userPrompt, budgetTokens(1, duration));
+            const result = await callClaude(buildSystemPrompt({ locale: target, duration, format: base.format, gender: base.gender }), userPrompt, budgetTokens(1, duration));
             if (!result.ok) continue; // skip a failing locale, keep the others
             if (result.usage) {
                 usage.inputTokens += result.usage.inputTokens;
@@ -852,7 +852,7 @@ Language = ${localeName(target)}, duration ~${duration}s. Return ONLY the JSON o
             const saved = await persistCreatives(result.creatives.slice(0, 1), {
                 locale: target, duration, offer: base.offer,
                 batchLabel: `Tradução de ${base.code || ('#' + base.id)}`,
-                baseId: base.id, createdBy, usage: result.usage, gender: base.gender,
+                baseId: base.id, createdBy, usage: result.usage, gender: base.gender, format: base.format,
             });
             allSaved.push(...saved);
         }
@@ -899,8 +899,20 @@ Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON o
         const value = fresh[field];
         if (!value || typeof value !== 'string') return res.status(502).json({ error: 'empty_regeneration' });
 
-        await pool.query(`UPDATE ad_creatives SET ${col} = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [value, id]);
-        return res.json({ success: true, field, value });
+        // When the spoken line changes, its voice script must follow (else the audio stays stale).
+        let extraVoice = null;
+        if (field === 'spokenLine' && typeof fresh.voiceScript === 'string' && fresh.voiceScript.trim()) {
+            extraVoice = fresh.voiceScript.trim();
+        }
+        if (extraVoice) {
+            await pool.query(
+                `UPDATE ad_creatives SET ${col} = $1, voice_script = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
+                [value, extraVoice, id]
+            );
+        } else {
+            await pool.query(`UPDATE ad_creatives SET ${col} = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [value, id]);
+        }
+        return res.json({ success: true, field, value, voiceScript: extraVoice || undefined });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }
@@ -974,15 +986,41 @@ router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
             `SELECT id, code, angle, hook, status, locale, duration, format, ad_spend, batch_label
              FROM ad_creatives WHERE code IS NOT NULL ORDER BY created_at DESC`
         );
+        // Token match: the code must appear in the utm delimited by non-alphanumeric
+        // boundaries (start/end, space, "|", etc.) so "ZS-EN-15-001" does NOT match
+        // "zs-en-15-0010". UTMify appends "|<ad.id>", so a boundary match is correct.
+        const isAlnum = (ch) => /[a-z0-9]/i.test(ch);
+        const codeMatches = (utm, code) => {
+            if (!utm || !code) return false;
+            let from = 0;
+            while (true) {
+                const i = utm.indexOf(code, from);
+                if (i === -1) return false;
+                const before = i === 0 ? '' : utm[i - 1];
+                const after = utm[i + code.length] || '';
+                if ((before === '' || !isAlnum(before)) && (after === '' || !isAlnum(after))) return true;
+                from = i + 1;
+            }
+        };
+        const codes = cr.rows.map((r) => ({ id: r.id, code: String(r.code).toLowerCase() }));
+        // Attribute each sales row (utm) to a SINGLE creative — the longest matching code.
+        const salesByCreative = new Map();
         const consumed = new Set();
+        aggRows.forEach((a, idx) => {
+            let best = null;
+            for (const c of codes) {
+                if (codeMatches(a.utm, c.code) && (!best || c.code.length > best.code.length)) best = c;
+            }
+            if (best) {
+                const cur = salesByCreative.get(best.id) || { sales: 0, revenue: 0 };
+                cur.sales += a.sales; cur.revenue += a.revenue;
+                salesByCreative.set(best.id, cur);
+                consumed.add(idx);
+            }
+        });
         const items = cr.rows.map((r) => {
-            const code = String(r.code).toLowerCase();
-            let sales = 0, revenue = 0, matched = false;
-            aggRows.forEach((a, idx) => {
-                if (a.utm && a.utm.includes(code)) {
-                    sales += a.sales; revenue += a.revenue; matched = true; consumed.add(idx);
-                }
-            });
+            const acc = salesByCreative.get(r.id) || { sales: 0, revenue: 0 };
+            const sales = acc.sales, revenue = acc.revenue, matched = salesByCreative.has(r.id);
             const spend = r.ad_spend != null ? Number(r.ad_spend) : 0;
             const roas = spend > 0 ? revenue / spend : null;
             // Simple verdict to guide scale/kill decisions.
@@ -1064,8 +1102,8 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
             params.push(req.query.status);
             wheres.push(`status = $${params.length}`);
         }
-        if (req.query.locale && LOCALES.includes(String(req.query.locale))) {
-            params.push(req.query.locale);
+        if (req.query.locale && /^[a-z]{2,10}$/i.test(String(req.query.locale))) {
+            params.push(String(req.query.locale).toLowerCase());
             wheres.push(`locale = $${params.length}`);
         }
         if (req.query.duration && DURATIONS.includes(String(req.query.duration))) {

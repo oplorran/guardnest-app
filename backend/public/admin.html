@@ -4187,6 +4187,9 @@
                                 <option value="en">🇺🇸 EN</option>
                                 <option value="es">🇪🇸 ES</option>
                                 <option value="pt">🇧🇷 PT</option>
+                                <option value="fr">🇫🇷 FR</option>
+                                <option value="de">🇩🇪 DE</option>
+                                <option value="it">🇮🇹 IT</option>
                             </select>
                             <select id="criativoHistDuration" class="criativo-select" onchange="loadCriativosHistory()" style="width:auto;">
                                 <option value="">Todas durações</option>
@@ -5851,7 +5854,7 @@ Estou aqui para esclarecer tudo! 😊`
                 <div class="criativo-segment">
                     <div class="criativo-segment-head">🎬 Segmento ${i + 1}${s.label ? ` — ${_criativoEscape(s.label)}` : ''} <span>(~15s)</span></div>
                     ${_criativoField('Copy falada', s.spokenLine)}
-                    ${_criativoVoiceBox(s.voiceScript, { withSettings: false, id: creativeId, seg: i, gender })}
+                    ${_criativoVoiceBox(s.voiceScript || s.spokenLine, { withSettings: false, id: creativeId, seg: i, gender })}
                     ${s.imagePrompt ? `<div class="criativo-prompt-box">${_criativoField('🖼️ Prompt da imagem', s.imagePrompt)}</div>` : ''}
                     <div class="criativo-prompt-box">${_criativoField('🎥 Prompt de vídeo (anima a imagem base acima)', s.videoPrompt)}</div>
                 </div>`).join('');
@@ -6033,7 +6036,7 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                     <div class="criativo-status-row">
                         <button class="criativo-status-btn" onclick="generateVariations(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🧬 Gerar variações</button>
-                        <button class="criativo-status-btn" onclick="translateCriativo(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🌐 Traduzir (3 idiomas)</button>
+                        <button class="criativo-status-btn" onclick="translateCriativo(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🌐 Traduzir (outros idiomas)</button>
                         <button class="criativo-status-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(_criativoBriefing(c))}" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">📄 Copiar briefing</button>
                     </div>
                     ${_criativoProductionControls(c)}
@@ -6109,7 +6112,7 @@ Estou aqui para esclarecer tudo! 😊`
                                <div class="criativo-voice-settings" style="margin:8px 0;">🎚️ <b>Voice settings sugeridas</b> p/ cada segmento (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b>, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>.</div>
                                ${_criativoSegments(c.segments, c.id, c.gender)}`
                             : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
-                               ${_criativoVoiceBox(c.voiceScript, { id: c.id, gender: c.gender })}
+                               ${_criativoVoiceBox(c.voiceScript || c.spokenLine, { id: c.id, gender: c.gender })}
                                ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
                                ${c.imagePrompt ? `<div class="criativo-prompt-box">
                                    ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
@@ -6355,7 +6358,7 @@ Estou aqui para esclarecer tudo! 😊`
                     const s = CRIATIVO_STATUS[k];
                     const n = counts[k] || 0;
                     return `<span class="criativo-count-pill" style="background:${s.color}22; color:${s.color}; border:1px solid ${s.color}55;">${s.icon} ${s.label}: ${n}</span>`;
-                }).join('');
+                }).join('') + `<span class="criativo-count-pill" style="background:#f5c51822; color:#f5c518; border:1px solid #f5c51855;">⭐ Favoritos: ${counts.favorite || 0}</span>`;
                 const items = data.items || [];
                 if (items.length === 0) {
                     container.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Nenhum criativo no histórico ainda.</div>';
@@ -6399,6 +6402,17 @@ Estou aqui para esclarecer tudo! 😊`
                         fieldEl.querySelector('.criativo-field-value').textContent = d.value;
                         const copyBtn = fieldEl.querySelector('.criativo-copy-btn[data-copy]');
                         if (copyBtn) copyBtn.setAttribute('data-copy', d.value);
+                    }
+                    // Regenerating the spoken line also refreshes its voice script — keep the UI in sync.
+                    if (field === 'spokenLine' && d.voiceScript && card) {
+                        const vbox = card.querySelector(`#criativoAudio-${id}-b`);
+                        const voiceWrap = vbox ? vbox.closest('.criativo-voice-box') : null;
+                        if (voiceWrap) {
+                            const vVal = voiceWrap.querySelector('.criativo-field-value');
+                            if (vVal) vVal.textContent = d.voiceScript;
+                            const vCopy = voiceWrap.querySelector('.criativo-copy-btn[data-copy]');
+                            if (vCopy) vCopy.setAttribute('data-copy', d.voiceScript);
+                        }
                     }
                     showToast('Regenerado', 'Campo atualizado', 'success');
                 } else {
@@ -6479,8 +6493,12 @@ Estou aqui para esclarecer tudo! 😊`
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({ adSpend: spend })
                 });
-                if (r.ok) showToast('Salvo', 'Investimento salvo', 'success');
-                else showToast('Erro', 'Falha ao salvar', 'error');
+                if (r.ok) {
+                    showToast('Salvo', 'Investimento salvo', 'success');
+                    // Refresh the sales/ROAS table if it's already loaded.
+                    const salesEl = document.getElementById('criativoSales');
+                    if (salesEl && salesEl.querySelector('.criativo-sales-table')) loadCriativosSales();
+                } else showToast('Erro', 'Falha ao salvar', 'error');
             } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
         }
 
