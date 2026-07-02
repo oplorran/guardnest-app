@@ -303,8 +303,13 @@ The #1 failure mode is WASTED TIME + a MID-CLIP BREATH: the model talks for ~4s,
 - END NEAR THE CLIP END: pace the line so they finish speaking right around the last second — not 4 seconds early. Audio and mouth end together.
 - Write it as basically ONE long flowing sentence (or two clauses joined by "and/but"), NOT 3 separate sentences. NO rapid-fire feature lists (that also breaks AI lip-sync).`}
 
-## VOICE SCRIPT (for the separate voice/TTS step)
-Also return a "voiceScript": the spokenLine rewritten for a text-to-speech / voice generator, with PERFORMANCE CUES in square brackets so the voice sounds emotional and real. Use cues that match this creative's emotion/tone, e.g. [crying], [voice breaking], [whispering], [sniffles], [sighs], [shaky voice], [urgent]. Add natural "..." pauses for a broken/trembling delivery. Example: "[crying] He deleted everything... [voice breaking] but tonight I finally saw the truth." Keep the words identical to spokenLine — only add cues and pauses.
+## VOICE SCRIPT (for ElevenLabs v3 — it PERFORMS bracket audio tags as real emotion)
+Return a "voiceScript": the spokenLine rewritten for ElevenLabs v3 TTS. Add AUDIO TAGS in square brackets placed INLINE, right before the words they should affect, so the delivery sounds genuinely emotional (not flat/robotic). Rules:
+- Use v3-recognized tags that fit the emotion/tone, e.g. [whispers], [crying], [sobbing], [sniffles], [sighs], [exhales shakily], [voice breaking], [shaky voice], [nervously], [hesitant], [sad], [choked up].
+- SPREAD the tags through the line (beginning, middle and near the end) — do NOT stack them all at the start. Aim for 3-5 tags across the line so the emotion builds.
+- Use "..." for trembling/broken pauses, and CAPITALIZE one or two key words for emphasis (e.g. TRUTH, EVERYTHING).
+- Keep the actual spoken words identical to spokenLine — only add tags, pauses and emphasis.
+Example: "[whispers] He deleted everything before I could see... [voice breaking] but tonight, [crying] I finally saw the TRUTH."
 ${isScene ? '- NOTE: this is a SCENE-BASED format (not a talking-head selfie). The on-screen TEXT carries most of the message; keep "spokenLine" short (a line of dialogue or a brief voiceover). Sync any visible dialogue to the mouth.' : ''}
 
 ## GENERIC STRUCTURE (use only where the FORMAT above does not already dictate it)
