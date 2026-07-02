@@ -342,6 +342,28 @@ Correct a common mistake suspicious people make, then give the smarter way (the 
 - HOOK: "Stop snooping through their phone — it never works and they'll notice. Do THIS instead.".
 - STRUCTURE: the wrong way (relatable) → why it fails → the smarter way to find the truth → CTA. Confident, helpful tone.`,
     },
+    podcast: {
+        label: 'Podcast / microfone',
+        scene: 'selfie',
+        block: `FORMAT = PODCAST / MIC TALKING-HEAD (authority + curiosity).
+A clip that looks like it was cut from a podcast/interview: the person sits talking into a LARGE podcast microphone (on a boom arm or desk stand, clearly in front of their mouth), calm and confident, a bit conspiratorial — "let me tell you something most people have no idea about". Modern room / softly-lit studio or office behind them, slightly blurred.
+- FRAMING OVERRIDE (important): this is NOT an arm's-length phone selfie. The camera is on a tripod facing them; their hands are free to gesture; a podcast microphone is a REQUIRED, clearly visible prop in BOTH the imagePrompt and the videoPrompt. Do NOT describe them holding the phone as a selfie.
+- The person talks to camera the WHOLE clip — apply the full lip-sync / timing rules (mouth clearly moving, fills the clip, no dead time).
+- HOOK: a bold, curiosity/authority claim as a BIG top on-screen text overlay (e.g. "How people find out the truth about a partner's phone — without ever touching it"). "hook" = what they say to open.
+- STRUCTURE: bold claim/curiosity hook → the reveal (there's a way to see the truth) → CTA. Authority tone, not crying.
+- OUTFIT: casual-smart (shirt or hoodie); the big hook stays a TOP on-screen text overlay, NOT printed on the shirt.`,
+    },
+    split_app: {
+        label: 'Split: pessoa + prints de app',
+        scene: 'scene',
+        block: `FORMAT = SPLIT-SCREEN (talking head on TOP + phone/app proof on BOTTOM).
+The vertical 9:16 frame is divided in two: the TOP HALF is a person talking/reacting to camera; the BOTTOM HALF shows one or a few phone screens as the "proof" — a row of phone mockups or a screen-recording showing messaging/social app icons and lists (WhatsApp, Instagram, Telegram, Messenger, etc.), notifications, a chat list.
+- LAYOUT: describe BOTH halves explicitly in the imagePrompt AND the videoPrompt, and keep them consistent (same person on top, same phones on bottom). In the video the top-half person talks/reacts while the bottom-half phones are shown or gently scrolled.
+- TOP = the narrator/reactor. Keep the spoken line SHORT (a reaction or a quick voiceover) — the visual proof + on-screen text carry the message, so relaxed lip-sync is fine.
+- BOTTOM = describe the app screens generically and Meta-safe: app ICONS, a chat list, notification banners. Keep ALL chat text vague/blurred/placeholder — never real private data or explicit content.
+- HOOK: big on-screen text over the top half (e.g. "the apps they're hiding", "MESSAGE ON WHATSAPP"). "headline" carries it.
+- Clearly a betrayal/discovery theme but non-explicit and Meta-safe.`,
+    },
 };
 const FORMAT_IDS = Object.keys(FORMATS);
 

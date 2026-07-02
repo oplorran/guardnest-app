@@ -4020,6 +4020,8 @@
                                     <option value="twist">🎭 Plot twist — "achei que era paranoia… não era"</option>
                                     <option value="texting">💬 Conversa animada — a treta nas mensagens</option>
                                     <option value="mito">🚫 Mito vs verdade — "pare de fazer isso"</option>
+                                    <option value="podcast">🎙️ Podcast / microfone — talking-head com autoridade</option>
+                                    <option value="split_app">🖥️ Split: pessoa + prints de app — metade fala, metade prova</option>
                                 </select>
                                 <div id="criativoFormatHint" style="font-size:11px; color:var(--text-muted); margin-top:5px;"></div>
                             </div>
@@ -6479,6 +6481,7 @@ Estou aqui para esclarecer tudo! 😊`
             storytime: 'Storytime', greenscreen: 'Green screen', antes_depois: 'Antes e depois',
             depoimento: 'Depoimento', alerta: 'Alerta', twist: 'Plot twist',
             texting: 'Conversa animada', mito: 'Mito vs verdade',
+            podcast: 'Podcast', split_app: 'Split app',
         };
 
         function toggleCriativoAccordion(cardId) {
@@ -6611,6 +6614,8 @@ Estou aqui para esclarecer tudo! 😊`
             twist: 'Reviravolta: monta uma expectativa e vira: "achei que era paranoia… eu estava certa".',
             texting: 'A conversa aparece animada na tela (balões surgindo) + narração sussurrada reagindo. Sem talking-head.',
             mito: 'Corrige um erro comum e dá o jeito certo: "pare de xeretar o celular — faça ISSO no lugar".',
+            podcast: 'Estilo podcast: pessoa falando num microfone grande, tom de autoridade, hook em texto no topo. Câmera no tripé (não é selfie de braço).',
+            split_app: 'Tela dividida: em cima a pessoa falando/reagindo, embaixo os prints de apps (WhatsApp, Instagram…) como prova. Textos borrados/placeholder e Meta-safe.',
         };
         function onCriativoFormatChange(v) {
             const hint = document.getElementById('criativoFormatHint');
