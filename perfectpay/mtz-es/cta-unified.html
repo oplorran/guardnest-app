@@ -104,7 +104,7 @@
     <script>document.addEventListener('DOMContentLoaded',function(){try{if(typeof GoogleAdsLoader!=='undefined'&&GoogleAdsLoader.load)GoogleAdsLoader.load();}catch(e){}});</script>
     <script>
         // Default product value
-        window.productValue = 97;
+        window.productValue = 47;
         window.checkoutCode = 'KHV461096';
         
         document.addEventListener('DOMContentLoaded', async function() {
@@ -3296,18 +3296,18 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     <button class="tier-cta" onclick="purchaseTier('basic', event)">Obtener Esenciales — $27 →</button>
                 </div>
 
-                <!-- COMPLETE PLAN $97 -->
+                <!-- COMPLETE PLAN $47 -->
                 <div class="tier-card recommended selected" data-tier="complete" onclick="selectTier('complete')" role="button" tabindex="0">
-                    <div class="tier-badge">★ MÁS POPULAR · 75% OFF</div>
+                    <div class="tier-badge">★ MÁS POPULAR · 88% OFF</div>
                     <span class="tier-stamp popular">Mejor valor</span>
                     <div class="tier-icon-wrap">⚡</div>
                     <h3 class="tier-name">Complete</h3>
                     <p class="tier-tagline">Everything you need — for life</p>
                     <div class="tier-anchor-wrap">
                         <span class="tier-anchor">$397</span>
-                        <div class="tier-price"><span class="tier-currency">$</span>97</div>
+                        <div class="tier-price"><span class="tier-currency">$</span>47</div>
                     </div>
-                    <div style="text-align:center;"><span class="tier-save">Save $300 · 75% off</span></div>
+                    <div style="text-align:center;"><span class="tier-save">Save $350 · 88% off</span></div>
                     <div class="tier-tag">Lifetime · Unlimited numbers</div>
                     <ul class="tier-features">
                         <li><span class="ico ico-ok">✅</span><span>Conversaciones en tiempo real</span></li>
@@ -3332,7 +3332,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     </ul>
                     <p class="tier-spots" style="display:flex;align-items:center;gap:8px;justify-content:center;"><span class="dot"></span>Oferta limitada · termina hoy</p>
                     <p style="text-align:center;font-size:12px;color:#6b7280;margin:8px 0 0;">👥 <strong style="color:#374151;">2,847</strong> personas eligieron esto hoy</p>
-                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Obtener Completo Access — $97 →</button>
+                    <button class="tier-cta" onclick="purchaseTier('complete', event)">Obtener Completo Access — $47 →</button>
                 </div>
             </div>
 
@@ -3514,11 +3514,11 @@ body.theme-light .ca-microcopy { color: #b45309; }
             <div class="exit-subtitle">Before you go, lock in your <strong>Full VIP Access</strong> — every feature, every bonus, instant access. <strong style="color:#16a34a;">60-day money-back garantía.</strong></div>
             <div style="display:inline-flex;align-items:baseline;gap:10px;margin:6px 0 14px;">
                 <span style="font-size:14px;color:#9ca3af;text-decoration:line-through;">$147</span>
-                <span style="font-size:28px;font-weight:900;color:#16a34a;">$27</span>
+                <span style="font-size:28px;font-weight:900;color:#16a34a;">$47</span>
                 <span style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;">Last Chance</span>
             </div>
             <div class="exit-timer" id="exitTimer">04:59</div>
-            <button class="exit-cta" onclick="document.getElementById('exitOverlay').classList.remove('show');document.body.style.overflow='';try{window.checkoutLocked=false;}catch(e){}if(typeof selectTier==='function'){selectTier('basic');}proceedToCheckout();">🔓 Unlock Full Access — $97</button>
+            <button class="exit-cta" onclick="document.getElementById('exitOverlay').classList.remove('show');document.body.style.overflow='';try{window.checkoutLocked=false;}catch(e){}if(typeof selectTier==='function'){selectTier('complete');}proceedToCheckout();">🔓 Unlock Full Access — $47</button>
             <button class="exit-dismiss" id="exitDismiss">No thanks, I'll lose the data</button>
         </div>
     </div>
@@ -4010,17 +4010,18 @@ body.theme-light .ca-microcopy { color: #b45309; }
         
         // === selectTier (added by apply_3tier_cta.py) ===
         window.checkoutCodeMap = { basic: 'KHV461096', complete: 'KWL461315' };
-        window.priceMap = { basic: 27, complete: 97 };
+        window.priceMap = { basic: 27, complete: 47 };
         window.selectedTier = 'complete';
-        window.productValue = 97;
-        window.checkoutCode = window.checkoutCodeMap.basic;
+        window.productValue = 47;
+        window.checkoutCode = window.checkoutCodeMap.complete;
 
         // Localized floating-CTA labels (per-tier)
-        window.fctaLabels = { basic: 'Unlock Full Access — $97' };
+        window.fctaLabels = { basic: 'Unlock Essentials — $27', complete: 'Unlock Full Access — $47' };
         window.fctaGuaranteeTxt = 'one-time • 60-day garantía';
         // Tier metadata for sticky CTA & modal sync (i18n-friendly)
         window.tierMeta = {
-            basic: { label: 'VIP Access', anchor: 147, price: 27, warranty: 60, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' }
+            basic: { label: 'Esenciales', anchor: 67, price: 27, warranty: 7, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' },
+            complete: { label: 'Acceso Completo', anchor: 397, price: 47, warranty: 60, color: '#22c55e', grad: 'linear-gradient(135deg,#22c55e,#16a34a)' }
         };
         function syncFloatingCta(tier) {
             var meta = window.tierMeta[tier]; if (!meta) return;
@@ -4764,7 +4765,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
     <!-- Floating CTA for Mobile -->
     <div id="floatingCta" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:1000; padding:10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background:linear-gradient(to top, rgba(0,0,0,0.97), rgba(0,0,0,0.9)); backdrop-filter:blur(12px); border-top:1px solid rgba(233,30,99,0.3);">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; padding:0 4px;">
-            <span style="font-size:13px; color:#e5e5ea; font-weight:600;"><span style="text-decoration:line-through;color:#8e8e93;font-weight:400;">$197</span> → <span style="color:#e91e63;">$27</span></span>
+            <span style="font-size:13px; color:#e5e5ea; font-weight:600;"><span style="text-decoration:line-through;color:#8e8e93;font-weight:400;">$197</span> → <span style="color:#e91e63;">$47</span></span>
             <span style="font-size:11px; color:#8e8e93;">one-time payment • 30-day garantía</span>
         </div>
         <button onclick="handlePurchase()" style="width:100%; padding:14px; background:linear-gradient(135deg,#e91e63,#c2185b); color:#fff; font-size:16px; font-weight:700; border:none; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 20px rgba(233,30,99,0.5); animation:floatPulse 2s infinite;">
