@@ -5857,6 +5857,36 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`).join('');
         }
 
+        // Curated ElevenLabs voices (all verified working). Pick per avatar/occasion.
+        const _CRIATIVO_VOICES = [
+            { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah',   g: 'f', desc: 'suave, intimista' },
+            { id: 'cgSgspJ2msm6clMCkdW9', name: 'Jessica', g: 'f', desc: 'jovem, expressiva' },
+            { id: 'FGY2WhTYpPnrIDTdsKH5', name: 'Laura',   g: 'f', desc: 'jovem, animada' },
+            { id: 'XrExE9yKIg1WjnnlVkGX', name: 'Matilda', g: 'f', desc: 'quente, amigável' },
+            { id: 'Xb7hH8MSUJpSbSDYk0k2', name: 'Alice',   g: 'f', desc: 'britânica, clara' },
+            { id: 'pFZP5JQG7iQjIQuC4Bku', name: 'Lily',    g: 'f', desc: 'britânica, jovem' },
+            { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel',  g: 'f', desc: 'calma, madura' },
+            { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian',   g: 'm', desc: 'grave, maduro' },
+            { id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam',    g: 'm', desc: 'grave, sério' },
+            { id: 'pqHfZKP75CvOlQylNhV4', name: 'Bill',    g: 'm', desc: 'mais velho, confiável' },
+            { id: 'iP95p4xoKVk53GoZ742B', name: 'Chris',   g: 'm', desc: 'casual, próximo' },
+            { id: 'TX3LPaxmHKxFdv7VOQHJ', name: 'Liam',    g: 'm', desc: 'jovem, americano' },
+            { id: 'N2lVS1w4EtoT3dr4eOWO', name: 'Callum',  g: 'm', desc: 'intenso, sério' },
+            { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George',  g: 'm', desc: 'grave, britânico' },
+        ];
+        // Builds the <option> list, pre-selecting a sensible voice for the avatar gender.
+        function _criativoVoiceOptions(gender) {
+            const defF = 'EXAVITQu4vr4xnSDxMaL'; // Sarah
+            const defM = 'nPczCjzI2devNBz1zQrb'; // Brian
+            const sel = gender === 'woman' ? defF : gender === 'man' ? defM : '';
+            const opt = (v) => `<option value="${v.id}"${sel === v.id ? ' selected' : ''}>${v.name} — ${v.desc}</option>`;
+            const fem = _CRIATIVO_VOICES.filter(v => v.g === 'f').map(opt).join('');
+            const masc = _CRIATIVO_VOICES.filter(v => v.g === 'm').map(opt).join('');
+            return `<option value=""${sel === '' ? ' selected' : ''}>🎚️ Padrão do idioma</option>
+                <optgroup label="♀ Femininas">${fem}</optgroup>
+                <optgroup label="♂ Masculinas">${masc}</optgroup>`;
+        }
+
         // Voice/TTS box: the spoken line with performance cues + recommended voice settings + generate-audio.
         function _criativoVoiceBox(voiceScript, opts = {}) {
             if (!voiceScript) return '';
@@ -5865,16 +5895,11 @@ Estou aqui para esclarecer tudo! 😊`
                 ? `<div class="criativo-voice-settings">🎚️ <b>Voice settings sugeridas</b> (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b> para emoção, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>. Cole os cues <code>[ ]</code> junto do texto.</div>`
                 : '';
             const seg = opts.seg != null ? opts.seg : 'null';
+            const segKey = opts.seg != null ? opts.seg : 'b';
             let audioBtn = '';
             if (opts.id) {
-                if (opts.gender === 'man' || opts.gender === 'woman') {
-                    const ic = opts.gender === 'man' ? '♂' : '♀';
-                    audioBtn = `<button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${seg}, this, '${opts.gender}')">🔊 Gerar áudio ${ic}</button>`;
-                } else {
-                    // Gender unknown/AI-chosen: let the user pick which voice to synthesize.
-                    audioBtn = `<button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${seg}, this, 'woman')" title="Voz feminina">🔊 ♀</button>
-                        <button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${seg}, this, 'man')" title="Voz masculina">🔊 ♂</button>`;
-                }
+                audioBtn = `<select id="criativoVoice-${opts.id}-${segKey}" class="criativo-select" style="width:auto; max-width:200px; font-size:12px; padding:5px 8px;" title="Escolha a voz que combina com o avatar">${_criativoVoiceOptions(opts.gender)}</select>
+                    <button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${seg}, this)">🔊 Gerar áudio</button>`;
             }
             return `
                 <div class="criativo-voice-box">
@@ -6382,14 +6407,16 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
-        async function genCriativoAudio(id, seg, btn, gender) {
+        async function genCriativoAudio(id, seg, btn) {
             const old = btn ? btn.textContent : '';
             if (btn) { btn.textContent = '⏳ Gerando...'; btn.disabled = true; }
-            const slot = document.getElementById(`criativoAudio-${id}-${seg != null ? seg : 'b'}`);
+            const segKey = seg != null ? seg : 'b';
+            const slot = document.getElementById(`criativoAudio-${id}-${segKey}`);
+            const voiceSel = document.getElementById(`criativoVoice-${id}-${segKey}`);
             try {
                 const payload = {};
                 if (seg != null) payload.seg = seg;
-                if (gender === 'man' || gender === 'woman') payload.gender = gender;
+                if (voiceSel && voiceSel.value) payload.voiceId = voiceSel.value;
                 const r = await fetch(`${API_URL}/api/admin/criativos/audio/${id}`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
