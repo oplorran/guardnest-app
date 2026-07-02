@@ -2199,6 +2199,7 @@
         .criativo-copyhist-date { font-size: 11px; color: var(--text-muted); margin-left: auto; }
         .criativo-copyhist-del { border-color: rgba(255,90,90,0.4) !important; }
         .criativo-copyhist-text { font-size: 13px; color: var(--text-primary); line-height: 1.5; white-space: pre-wrap; }
+        .criativo-copylab-savebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 4px; border-radius: 8px; background: rgba(255,255,255,0.03); font-size: 12.5px; color: var(--text-muted); }
         .criativo-accordion-meta {
             display: flex;
             align-items: center;

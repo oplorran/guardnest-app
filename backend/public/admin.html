@@ -6608,7 +6608,8 @@ Estou aqui para esclarecer tudo! 😊`
                         <div id="copyLabHooks-${i}" class="criativo-hooklab" style="margin-top:8px;"></div>
                     </div>`;
                 }).join('');
-                if (results) results.innerHTML = diagHtml + cards;
+                const saveBar = `<div class="criativo-copylab-savebar"><span>${d.copies.length} variações geradas</span><button class="criativo-status-btn" style="border:1px solid rgba(52,211,153,0.5); background:transparent; color:#34d399;" onclick="genCopySaveAll(this)">💾 Salvar todas no histórico</button></div>`;
+                if (results) results.innerHTML = diagHtml + saveBar + cards;
             } catch (e) {
                 if (results) results.innerHTML = '';
                 showToast('Erro', 'Falha de rede', 'error');
@@ -6643,6 +6644,36 @@ Estou aqui para esclarecer tudo! 😊`
                 showToast('Erro', 'Falha de rede', 'error');
                 if (btn) { btn.textContent = old; btn.disabled = false; }
             }
+        }
+
+        // Save every generated variation in the current batch to history.
+        async function genCopySaveAll(btn) {
+            const items = _copyLabData.slice();
+            if (!items.length) return;
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.disabled = true; }
+            let ok = 0;
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                if (!item || !item.copy) continue;
+                if (btn) btn.textContent = `⏳ Salvando ${i + 1}/${items.length}...`;
+                try {
+                    const r = await fetch(`${API_URL}/api/admin/criativos/copy-save`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            copy: item.copy, framework: item.framework, hookLine: item.hookLine, angle: item.angle,
+                            changes: item.changes, risk: item.risk, conversionRetention: item.conversionRetention,
+                            mode: _copyLabMode, fidelity: _copyLabFidelityUsed, locale: _copyLabLocale
+                        })
+                    });
+                    if (r.ok) ok++;
+                } catch (e) { /* keep going */ }
+            }
+            if (btn) { btn.textContent = `✓ ${ok} salvas`; }
+            showToast('Copies salvas', `${ok} copies guardadas no histórico.`, 'success');
+            if (document.getElementById('copyHistoryList')) loadCopyHistory();
+            setTimeout(() => { if (btn) { btn.textContent = old || '💾 Salvar todas no histórico'; btn.disabled = false; } }, 2000);
         }
 
         // Improve ONLY the critical/risky points of a variation, then auto re-scan (before/after).
