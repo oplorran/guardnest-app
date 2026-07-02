@@ -6475,7 +6475,9 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
-        // Copy Lab: generate text-only copy variations from a champion reference copy.
+        // Copy Lab: reverse-engineer a champion copy and re-engineer text-only variations.
+        let _copyLabData = [];
+        let _copyLabLocale = 'auto';
         async function genCopyLab(btn) {
             const reference = (document.getElementById('copyLabReference').value || '').trim();
             if (reference.length < 15) { showToast('Copy Lab', 'Cole uma copy de referência (mais completa).', 'warning'); return; }
@@ -6483,11 +6485,12 @@ Estou aqui para esclarecer tudo! 😊`
             let goal = goalSel.value;
             if (goal === '__custom__') goal = (document.getElementById('copyLabGoalCustom').value || '').trim();
             const locale = document.getElementById('copyLabLocale').value || 'auto';
+            _copyLabLocale = locale;
             const count = parseInt(document.getElementById('copyLabCount').value, 10) || 4;
             const results = document.getElementById('copyLabResults');
             const old = btn ? btn.textContent : '';
-            if (btn) { btn.textContent = '⏳ Gerando variações...'; btn.disabled = true; }
-            if (results) results.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">Gerando variações que convertem e duram mais…</div>';
+            if (btn) { btn.textContent = '⏳ Analisando e re-engenharia...'; btn.disabled = true; }
+            if (results) results.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">Diagnosticando o DNA de conversão e re-engenharia das variações (raciocínio profundo, pode levar ~30-60s)…</div>';
             try {
                 const r = await fetch(`${API_URL}/api/admin/criativos/copy`, {
                     method: 'POST',
@@ -6500,31 +6503,101 @@ Estou aqui para esclarecer tudo! 😊`
                     showToast('Copy Lab', _criativoErr(d) || 'Falha ao gerar', 'error');
                     return;
                 }
+                _copyLabData = d.copies;
                 const riskMeta = {
                     low: { c: '#3ac06a', t: '✅ Risco baixo' },
                     medium: { c: '#e0a63a', t: '⚠️ Risco médio' },
                     high: { c: '#ff7a7a', t: '⛔ Risco alto' }
                 };
+
+                // Diagnosis block
+                let diagHtml = '';
+                const diag = d.diagnosis || {};
+                if ((diag.conversionDna && diag.conversionDna.length) || (diag.riskFlags && diag.riskFlags.length) || diag.verdict) {
+                    const dna = (diag.conversionDna || []).map(x => `<li>${_criativoEscape(x)}</li>`).join('');
+                    const flags = (diag.riskFlags || []).map(f => {
+                        const fm = riskMeta[f.severity] || riskMeta.medium;
+                        return `<li><span class="criativo-flag-sev" style="color:${fm.c};">●</span> <b>"${_criativoEscape(f.phrase)}"</b> — ${_criativoEscape(f.why)}</li>`;
+                    }).join('');
+                    diagHtml = `
+                    <div class="criativo-copylab-diag">
+                        <div class="criativo-copylab-diag-title">🧬 Diagnóstico da copy campeã</div>
+                        ${diag.verdict ? `<div class="criativo-copylab-verdict">${_criativoEscape(diag.verdict)}</div>` : ''}
+                        <div class="criativo-copylab-diag-grid">
+                            ${dna ? `<div><h5>✅ Por que converte</h5><ul>${dna}</ul></div>` : ''}
+                            ${flags ? `<div><h5>⛔ O que causa bloqueio</h5><ul class="criativo-flag-list">${flags}</ul></div>` : ''}
+                        </div>
+                    </div>`;
+                }
+
                 const cards = d.copies.map((c, i) => {
                     const rm = riskMeta[c.risk] || riskMeta.medium;
+                    const ret = c.conversionRetention || 0;
+                    const retC = ret >= 80 ? '#3ac06a' : ret >= 60 ? '#e0a63a' : '#ff7a7a';
                     return `
                     <div class="criativo-copylab-card">
                         <div class="criativo-copylab-card-head">
                             <span class="criativo-copylab-num">#${i + 1}</span>
+                            ${c.framework ? `<span class="criativo-copylab-fw">${_criativoEscape(c.framework)}</span>` : ''}
                             ${c.angle ? `<span class="criativo-copylab-angle">${_criativoEscape(c.angle)}</span>` : ''}
                             <span class="criativo-copylab-risk" style="background:${rm.c}22; color:${rm.c}; border:1px solid ${rm.c}55;">${rm.t}</span>
-                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.copy)}">📋 Copiar</button>
                         </div>
+                        ${ret ? `<div class="criativo-copylab-ret"><span>Conversão retida</span><div class="criativo-copylab-bar"><span style="width:${ret}%; background:${retC};"></span></div><b style="color:${retC};">${ret}%</b></div>` : ''}
+                        ${c.hookLine ? `<div class="criativo-copylab-hook">🎯 <b>Hook:</b> ${_criativoEscape(c.hookLine)}</div>` : ''}
                         <div class="criativo-copylab-text">${_criativoEscape(c.copy).replace(/\n/g, '<br>')}</div>
                         ${c.changes ? `<div class="criativo-copylab-changes">🔧 ${_criativoEscape(c.changes)}</div>` : ''}
+                        <div class="criativo-copylab-actions">
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.copy)}">📋 Copiar copy</button>
+                            <button class="criativo-copy-btn" onclick="genCopyHooks(${i}, this)">🎣 Gerar hooks desta copy</button>
+                        </div>
+                        <div id="copyLabHooks-${i}" class="criativo-hooklab" style="margin-top:8px;"></div>
                     </div>`;
                 }).join('');
-                if (results) results.innerHTML = cards;
+                if (results) results.innerHTML = diagHtml + cards;
             } catch (e) {
                 if (results) results.innerHTML = '';
                 showToast('Erro', 'Falha de rede', 'error');
             } finally {
                 if (btn) { btn.textContent = old || '🧪 Gerar variações de copy'; btn.disabled = false; }
+            }
+        }
+
+        // Generate scored hooks from a specific Copy Lab variation.
+        async function genCopyHooks(idx, btn) {
+            const item = _copyLabData[idx];
+            if (!item || !item.copy) return;
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Gerando...'; btn.disabled = true; }
+            const slot = document.getElementById(`copyLabHooks-${idx}`);
+            if (slot) slot.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:6px 0;">Gerando hooks com nota…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/hooks-text`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reference: item.copy, locale: _copyLabLocale, count: 6 })
+                });
+                const d = await r.json();
+                if (!r.ok || !Array.isArray(d.hooks)) {
+                    if (slot) slot.innerHTML = '';
+                    showToast('Hook Lab', _criativoErr(d) || 'Falha ao gerar', 'error');
+                    return;
+                }
+                const scoreColor = (s) => s >= 8 ? '#3ac06a' : s >= 6 ? '#e0a63a' : '#ff7a7a';
+                const rows = d.hooks.map(h => `
+                    <div class="criativo-hook-row">
+                        <span class="criativo-hook-score" style="background:${scoreColor(h.score)}22; color:${scoreColor(h.score)}; border:1px solid ${scoreColor(h.score)}55;">${h.score}</span>
+                        <div class="criativo-hook-text">
+                            <div>${_criativoEscape(h.text)}</div>
+                            ${h.reason ? `<div class="criativo-hook-reason">${_criativoEscape(h.reason)}</div>` : ''}
+                        </div>
+                        <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(h.text)}">📋</button>
+                    </div>`).join('');
+                if (slot) slot.innerHTML = `<div class="criativo-hooklab-box"><div class="criativo-field-label" style="margin-bottom:6px;">🎣 Hooks desta copy (nota 0-10)</div>${rows}</div>`;
+            } catch (e) {
+                if (slot) slot.innerHTML = '';
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '🎣 Gerar hooks desta copy'; btn.disabled = false; }
             }
         }
 

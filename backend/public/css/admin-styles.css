@@ -2142,6 +2142,21 @@
         .criativo-copylab-risk { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 20px; }
         .criativo-copylab-text { font-size: 14px; color: var(--text-primary); line-height: 1.55; white-space: pre-wrap; }
         .criativo-copylab-changes { font-size: 11.5px; color: var(--text-muted); margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.08); }
+        .criativo-copylab-diag { border: 1px solid rgba(139, 92, 246, 0.3); border-radius: var(--radius-md); padding: 14px 16px; background: rgba(139, 92, 246, 0.06); margin-bottom: 4px; }
+        .criativo-copylab-diag-title { font-size: 14px; font-weight: 700; color: #b794f6; margin-bottom: 6px; }
+        .criativo-copylab-verdict { font-size: 13px; color: var(--text-primary); font-style: italic; margin-bottom: 12px; line-height: 1.45; }
+        .criativo-copylab-diag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .criativo-copylab-diag-grid h5 { font-size: 12px; margin: 0 0 6px; color: var(--text-secondary); font-weight: 600; }
+        .criativo-copylab-diag-grid ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-primary); line-height: 1.55; }
+        .criativo-copylab-diag-grid ul.criativo-flag-list { list-style: none; padding-left: 0; }
+        .criativo-copylab-diag-grid ul.criativo-flag-list li { margin-bottom: 6px; }
+        .criativo-flag-sev { margin-right: 4px; }
+        .criativo-copylab-fw { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 20px; background: rgba(139, 92, 246, 0.15); color: #b794f6; border: 1px solid rgba(139, 92, 246, 0.35); }
+        .criativo-copylab-ret { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); margin-bottom: 9px; }
+        .criativo-copylab-bar { flex: 1; max-width: 180px; height: 7px; border-radius: 6px; background: rgba(255,255,255,0.08); overflow: hidden; }
+        .criativo-copylab-bar span { display: block; height: 100%; border-radius: 6px; }
+        .criativo-copylab-hook { font-size: 12.5px; color: var(--text-secondary); margin-bottom: 9px; padding: 7px 10px; background: rgba(245, 197, 24, 0.08); border-left: 3px solid #f5c518; border-radius: 4px; line-height: 1.4; }
+        .criativo-copylab-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
         .criativo-accordion-meta {
             display: flex;
             align-items: center;

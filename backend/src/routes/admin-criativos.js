@@ -571,10 +571,28 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) return { ok: false, status: 503, error: 'ANTHROPIC_API_KEY not configured' };
 
-    const max = Math.max(2000, Math.min(30000, parseInt(maxTokens, 10) || 4000));
+    // Extended thinking: let the model reason deeply before writing (max intelligence).
+    // With thinking enabled, max_tokens must exceed the thinking budget, so we add room on top.
+    const wantThinking = opts && opts.thinkingBudget ? Math.max(1024, parseInt(opts.thinkingBudget, 10) || 0) : 0;
+    let max = Math.max(2000, Math.min(30000, parseInt(maxTokens, 10) || 4000));
+    let thinkingBudget = 0;
+    if (wantThinking) {
+        max = Math.min(32000, max + wantThinking);
+        thinkingBudget = Math.min(wantThinking, max - 1500);
+    }
+
+    const requestBody = {
+        model: MODEL,
+        max_tokens: max,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }],
+    };
+    if (thinkingBudget >= 1024) {
+        requestBody.thinking = { type: 'enabled', budget_tokens: thinkingBudget };
+    }
 
     const ctrl = new AbortController();
-    const tm = setTimeout(() => ctrl.abort(), 150000);
+    const tm = setTimeout(() => ctrl.abort(), 220000);
     try {
         const r = await fetch(ANTHROPIC_URL, {
             method: 'POST',
@@ -583,12 +601,7 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts) {
                 'anthropic-version': '2023-06-01',
                 'content-type': 'application/json',
             },
-            body: JSON.stringify({
-                model: MODEL,
-                max_tokens: max,
-                system: systemPrompt,
-                messages: [{ role: 'user', content: userPrompt }],
-            }),
+            body: JSON.stringify(requestBody),
             signal: ctrl.signal,
         });
         clearTimeout(tm);
@@ -924,7 +937,36 @@ Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON o
     }
 });
 
-// ─────────────────────────────────────── Hook Lab: fresh scored hooks for a creative
+// Shared: generate scroll-stopping hooks scored 0-10, best-first. Uses extended thinking.
+async function generateScoredHooks({ lang, contextBlock, count }) {
+    const sys = `You are a senior direct-response copywriter for paid-social (Meta/TikTok) UGC ads in the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
+Write scroll-stopping first-line HOOKS (the very first thing the person says in the first 3 seconds) in ${lang}.
+RULES: first person; emotional OR curiosity/anger/relief driven; NO emojis; max ~14 words; every hook must be clearly DIFFERENT from the others (different opening words AND different emotional entry point); no rewordings of the same idea; safe for ad moderation (no explicit/sexual wording, no direct 2nd-person accusation).
+Think before writing: consider which psychological triggers stop the scroll fastest in this niche, then rank.
+For EACH hook also return "score" = integer 0-10 = how likely it stops the scroll and drives clicks in THIS niche (be critical, use the FULL range, do not give everything 8-9), and "reason" = max 12 words explaining the score.
+Return ONLY valid JSON, ranked best-first: {"hooks":[{"text":"...","score":8,"reason":"..."}]}`;
+
+    const userPrompt = `${contextBlock}
+
+Generate exactly ${count} fresh hooks. Return ONLY the JSON object.`;
+
+    const result = await callClaude(sys, userPrompt, Math.min(5000, 1200 + count * 220), { raw: true, thinkingBudget: 3000 });
+    if (!result.ok) return { ok: false, status: result.status, error: result.error, detail: result.detail };
+
+    const rawHooks = (result.json && Array.isArray(result.json.hooks)) ? result.json.hooks : [];
+    const hooks = rawHooks
+        .map((h) => ({
+            text: typeof h.text === 'string' ? h.text.trim() : '',
+            score: Math.max(0, Math.min(10, Math.round(Number(h.score)) || 0)),
+            reason: typeof h.reason === 'string' ? h.reason.trim().slice(0, 140) : '',
+        }))
+        .filter((h) => h.text)
+        .sort((a, b) => b.score - a.score);
+    if (!hooks.length) return { ok: false, status: 502, error: 'empty_hooks' };
+    return { ok: true, hooks, usage: result.usage };
+}
+
+// ─────────────────────────────────────── Hook Lab: fresh scored hooks for a saved creative
 router.post('/hooks/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
         await ensureTable();
@@ -936,34 +978,36 @@ router.post('/hooks/:id', authenticateToken, requireAdmin, async (req, res) => {
         if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
         const base = rowToItem(q.rows[0]);
         const lang = localeName(base.locale) || 'English';
-
-        const sys = `You are a senior direct-response copywriter for paid-social (Meta/TikTok) UGC ads in the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
-Write scroll-stopping first-line HOOKS (the very first thing the person says in the first 3 seconds) in ${lang}.
-RULES: first person; emotional OR curiosity/anger/relief driven; NO emojis; max ~14 words; every hook must be clearly DIFFERENT from the others (different opening words AND different emotional entry point); no rewordings of the same idea; safe for ad moderation (no explicit/sexual wording).
-For EACH hook also return "score" = integer 0-10 = how likely it stops the scroll and drives clicks in THIS niche (be critical, use the FULL range, do not give everything 8-9), and "reason" = max 12 words explaining the score.
-Return ONLY valid JSON, ranked best-first: {"hooks":[{"text":"...","score":8,"reason":"..."}]}`;
-
-        const userPrompt = `Creative context to base the hooks on:
+        const contextBlock = `Creative context to base the hooks on:
 - Angle/theme: ${base.angle || '(choose strong angles yourself)'}
 - Current hook: ${base.hook || '(none)'}
-- Offer: ${base.offer || 'ZapSpy — discover the truth about a partner\'s phone activity'}
+- Offer: ${base.offer || 'ZapSpy — discover the truth about a partner\'s phone activity'}`;
 
-Generate exactly ${count} fresh hooks. Return ONLY the JSON object.`;
+        const r = await generateScoredHooks({ lang, contextBlock, count });
+        if (!r.ok) return res.status(r.status || 500).json({ error: r.error, detail: r.detail });
+        return res.json({ success: true, hooks: r.hooks, usage: r.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
 
-        const result = await callClaude(sys, userPrompt, Math.min(4000, 900 + count * 220), { raw: true });
-        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+// ─────────────────────────────────────── Hook Lab: hooks from an arbitrary copy text (e.g. a Copy Lab variation)
+router.post('/hooks-text', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
+        if (!reference || reference.length < 10) return res.status(400).json({ error: 'reference_required' });
+        const count = Math.max(3, Math.min(12, parseInt(body.count, 10) || 6));
+        const localeRaw = typeof body.locale === 'string' ? body.locale.trim() : 'auto';
+        const lang = (!localeRaw || localeRaw === 'auto') ? 'the SAME language as the copy below' : localeName(localeRaw);
+        const contextBlock = `Base the hooks on this ad copy (extract its strongest angles):
+"""
+${reference.slice(0, 3000)}
+"""`;
 
-        const rawHooks = (result.json && Array.isArray(result.json.hooks)) ? result.json.hooks : [];
-        const hooks = rawHooks
-            .map((h) => ({
-                text: typeof h.text === 'string' ? h.text.trim() : '',
-                score: Math.max(0, Math.min(10, Math.round(Number(h.score)) || 0)),
-                reason: typeof h.reason === 'string' ? h.reason.trim().slice(0, 140) : '',
-            }))
-            .filter((h) => h.text)
-            .sort((a, b) => b.score - a.score);
-        if (!hooks.length) return res.status(502).json({ error: 'empty_hooks' });
-        return res.json({ success: true, hooks, usage: result.usage });
+        const r = await generateScoredHooks({ lang, contextBlock, count });
+        if (!r.ok) return res.status(r.status || 500).json({ error: r.error, detail: r.detail });
+        return res.json({ success: true, hooks: r.hooks, usage: r.usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }
@@ -982,24 +1026,38 @@ router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
             ? 'Write every variation in the SAME language as the reference copy.'
             : `Write every variation in ${localeName(localeRaw)}.`;
 
-        const sys = `You are a senior direct-response copywriter AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
+        const sys = `You are an elite direct-response strategist, a UGC ad copywriter, AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
 
-The user has a CHAMPION copy that converts very well but is TOO AGGRESSIVE: it triggers ad-policy flags and account/ad blocks, so the ads have a short lifespan. Your job: produce ${count} distinct variations that KEEP the persuasion, emotional pull and conversion mechanics of the original, but LOWER the ad-policy risk so the ads last much longer.
+The user pastes a CHAMPION copy that converts extremely well but is TOO AGGRESSIVE: it trips ad-policy classifiers and gets ads/accounts blocked, so it burns out fast. Your mission is not to "soften" it blindly — it is to REVERSE-ENGINEER it and RE-ENGINEER it.
 
-TO REDUCE BLOCKS, prefer:
-- First-person story / relatable confession framing instead of accusing the viewer directly ("I felt something was off" vs "your partner is cheating on you").
-- Curiosity, doubt, relief and emotion instead of fear-mongering or direct personal claims.
-- Avoid implying you know something specific about the individual viewer or their partner.
-- Avoid explicit "spy / hack / catch the cheater / track secretly" wording — soften to "find out the truth", "see what's really going on", "stop wondering".
-- No guaranteed outcomes, no illegal-surveillance implications, no shaming of protected attributes.
-- Keep it natural, spoken, human — ready for an editor to record/build a UGC ad.
+WORK IN TWO STAGES (think hard before writing):
+
+STAGE 1 — DIAGNOSIS of the reference copy:
+- conversionDna: the 3-6 specific persuasion mechanisms that make it convert (e.g. open loop, pattern interrupt, specific relatable detail, emotional spike, implied social proof, urgency). Be concrete, tie each to the actual copy.
+- riskFlags: the exact phrases/moves that cause the blocks, each with why it's risky and a severity (low/medium/high). Focus on: direct 2nd-person accusation ("your partner is cheating"), personal-attribute targeting, "spy/hack/track secretly/catch the cheater", guaranteed outcomes, implying illegal surveillance, fear-mongering.
+- verdict: one sharp sentence on the core tension (why it sells AND why it dies).
+
+STAGE 2 — RE-ENGINEER ${count} variations that KEEP the conversionDna but DEFUSE the riskFlags so the ad lasts far longer. Rules:
+- Each variation MUST use a DIFFERENT proven DR framework (e.g. PAS, AIDA, Before-After-Bridge, Open Loop / curiosity gap, Story/confession, Social proof, Problem-agitate, Contrarian/pattern-interrupt). Never repeat a framework.
+- Convert 2nd-person accusation into 1st-person story / relatable confession ("I felt something was off" not "your partner is lying to you").
+- Trade fear/accusation for curiosity, doubt, relief, self-empowerment.
+- Replace "spy/hack/track/catch" with "find out the truth", "see what's really going on", "stop wondering", "get clarity".
+- No guaranteed outcomes, no illegal-surveillance implication, no shaming of protected groups.
+- Natural, spoken, human — ready for an editor to record as UGC. Keep roughly the reference length/structure unless the goal says otherwise. Each variation clearly distinct in opening AND emotional entry point.
 
 ${langInstruction}
-Each variation MUST be clearly DIFFERENT from the others (different opening + emotional entry point), not a light reword. Keep roughly the same length/structure as the reference unless the goal says otherwise.
 
-For EACH variation return: "copy" (the full ready-to-use script text), "angle" (max 8 words describing what makes it different), "changes" (max 14 words on what was softened to avoid blocks), and "risk" = "low" | "medium" | "high" (your honest estimate of remaining ad-policy risk).
+For EACH variation return:
+- "copy": the full ready-to-use script text.
+- "framework": the DR framework used (short label).
+- "hookLine": the single strongest first line to test from this copy.
+- "angle": max 8 words on what makes it different.
+- "changes": max 16 words on what was defused to avoid blocks.
+- "risk": "low" | "medium" | "high" — honest estimate of remaining ad-policy risk.
+- "conversionRetention": integer 0-100 — your honest estimate of how much of the original's converting power this keeps (be critical, use the full range).
 
-Return ONLY valid JSON: {"copies":[{"copy":"...","angle":"...","changes":"...","risk":"low"}]}`;
+Return ONLY valid JSON with this exact shape:
+{"diagnosis":{"conversionDna":["..."],"riskFlags":[{"phrase":"...","why":"...","severity":"high"}],"verdict":"..."},"copies":[{"copy":"...","framework":"...","hookLine":"...","angle":"...","changes":"...","risk":"low","conversionRetention":85}]}`;
 
         const userPrompt = `REFERENCE (champion) copy:
 """
@@ -1008,23 +1066,44 @@ ${reference.slice(0, 4000)}
 
 ${goal ? `Extra objective from the user: ${goal}` : 'Objective: make it last longer in the ad account (fewer blocks) while keeping conversion.'}
 
-Generate exactly ${count} variations. Return ONLY the JSON object.`;
+Diagnose it, then generate exactly ${count} re-engineered variations. Return ONLY the JSON object.`;
 
-        const result = await callClaude(sys, userPrompt, Math.min(9000, 1600 + count * 750), { raw: true });
+        const result = await callClaude(sys, userPrompt, Math.min(12000, 2200 + count * 800), { raw: true, thinkingBudget: 6000 });
         if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 
-        const rawCopies = (result.json && Array.isArray(result.json.copies)) ? result.json.copies : [];
+        const json = result.json || {};
+        const rawCopies = Array.isArray(json.copies) ? json.copies : [];
         const riskOk = { low: 'low', medium: 'medium', high: 'high' };
+        const clampPct = (n) => Math.max(0, Math.min(100, Math.round(Number(n)) || 0));
         const copies = rawCopies
             .map((c) => ({
                 copy: typeof c.copy === 'string' ? c.copy.trim() : '',
+                framework: typeof c.framework === 'string' ? c.framework.trim().slice(0, 60) : '',
+                hookLine: typeof c.hookLine === 'string' ? c.hookLine.trim().slice(0, 200) : '',
                 angle: typeof c.angle === 'string' ? c.angle.trim().slice(0, 120) : '',
-                changes: typeof c.changes === 'string' ? c.changes.trim().slice(0, 200) : '',
+                changes: typeof c.changes === 'string' ? c.changes.trim().slice(0, 220) : '',
                 risk: riskOk[String(c.risk || '').toLowerCase()] || 'medium',
+                conversionRetention: clampPct(c.conversionRetention),
             }))
             .filter((c) => c.copy);
         if (!copies.length) return res.status(502).json({ error: 'empty_copies' });
-        return res.json({ success: true, copies, usage: result.usage });
+
+        const rawDiag = json.diagnosis || {};
+        const diagnosis = {
+            conversionDna: Array.isArray(rawDiag.conversionDna)
+                ? rawDiag.conversionDna.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 200)).slice(0, 8)
+                : [],
+            riskFlags: Array.isArray(rawDiag.riskFlags)
+                ? rawDiag.riskFlags.filter((f) => f && typeof f === 'object').map((f) => ({
+                    phrase: typeof f.phrase === 'string' ? f.phrase.trim().slice(0, 160) : '',
+                    why: typeof f.why === 'string' ? f.why.trim().slice(0, 200) : '',
+                    severity: riskOk[String(f.severity || '').toLowerCase()] || 'medium',
+                })).filter((f) => f.phrase).slice(0, 8)
+                : [],
+            verdict: typeof rawDiag.verdict === 'string' ? rawDiag.verdict.trim().slice(0, 300) : '',
+        };
+
+        return res.json({ success: true, diagnosis, copies, usage: result.usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }
