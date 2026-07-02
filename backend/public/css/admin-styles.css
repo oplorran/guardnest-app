@@ -2179,6 +2179,26 @@
         .criativo-flag-why { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
         .criativo-flag-fix { font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; line-height: 1.45; }
         .criativo-policy-disclaimer { font-size: 10.5px; color: var(--text-muted); margin-top: 12px; font-style: italic; opacity: 0.8; }
+        .criativo-fix-box { border: 1px solid rgba(52, 211, 153, 0.35); border-radius: var(--radius-md); padding: 12px 14px; background: rgba(52, 211, 153, 0.06); }
+        .criativo-fix-note { font-size: 12.5px; color: var(--text-secondary); font-style: italic; margin-bottom: 8px; }
+        .criativo-fix-edits { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+        .criativo-fix-edit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+        .criativo-fix-from { color: #ff9a9a; text-decoration: line-through; }
+        .criativo-fix-arrow { color: var(--text-muted); }
+        .criativo-fix-to { color: #6ee7a8; font-weight: 600; }
+        .criativo-fix-why { color: var(--text-muted); font-size: 11px; font-style: italic; }
+        .criativo-copyhist { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; }
+        .criativo-copyhist-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .criativo-copyhist-cnt { font-size: 12px; color: var(--text-muted); }
+        .criativo-copyhist-list { display: flex; flex-direction: column; gap: 10px; }
+        .criativo-copyhist-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 11px 13px; background: rgba(255,255,255,0.02); }
+        .criativo-copyhist-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .criativo-copyhist-star { background: none; border: none; cursor: pointer; font-size: 18px; color: #f5c518; padding: 0; line-height: 1; }
+        .criativo-copyhist-star.on { filter: drop-shadow(0 0 4px rgba(245,197,24,0.6)); }
+        .criativo-copyhist-tag { font-size: 10.5px; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 20px; }
+        .criativo-copyhist-date { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+        .criativo-copyhist-del { border-color: rgba(255,90,90,0.4) !important; }
+        .criativo-copyhist-text { font-size: 13px; color: var(--text-primary); line-height: 1.5; white-space: pre-wrap; }
         .criativo-accordion-meta {
             display: flex;
             align-items: center;

@@ -119,6 +119,39 @@ function ensureTable() {
     return _tableReady;
 }
 
+// Lazily create the Copy Lab history table (saved text-only copies).
+let _copyTableReady = null;
+function ensureCopyLabTable() {
+    if (_copyTableReady) return _copyTableReady;
+    _copyTableReady = (async () => {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS copy_lab_items (
+                id SERIAL PRIMARY KEY,
+                copy TEXT NOT NULL,
+                framework VARCHAR(80),
+                hook_line TEXT,
+                angle VARCHAR(160),
+                changes TEXT,
+                risk VARCHAR(10),
+                conversion_retention INTEGER DEFAULT 0,
+                mode VARCHAR(20),
+                fidelity VARCHAR(20),
+                locale VARCHAR(20),
+                label VARCHAR(160),
+                favorite BOOLEAN DEFAULT false,
+                created_by VARCHAR(255),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_copy_lab_created_at ON copy_lab_items(created_at DESC);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_copy_lab_favorite ON copy_lab_items(favorite);`);
+    })().catch((e) => {
+        _copyTableReady = null;
+        throw e;
+    });
+    return _copyTableReady;
+}
+
 // Words that reliably trip Meta ad review in this niche -> steer the model away.
 const BANNED_WORDS = [
     'spy',
@@ -1090,6 +1123,174 @@ Return ONLY the JSON object.`;
     }
 });
 
+// ─────────────────────────────────────── Copy Lab: improve only the critical/risky points, keep the rest
+router.post('/copy-fix', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const copy = typeof body.copy === 'string' ? body.copy.trim() : '';
+        if (!copy || copy.length < 15) return res.status(400).json({ error: 'copy_required' });
+        const localeRaw = typeof body.locale === 'string' ? body.locale.trim() : 'auto';
+        const langInstruction = (!localeRaw || localeRaw === 'auto')
+            ? 'Keep the SAME language as the copy.'
+            : `Write in ${localeName(localeRaw)}.`;
+        const riskTargetRaw = String(body.riskTarget || 'low').toLowerCase();
+        const riskTarget = ['keep_punch', 'low', 'min'].includes(riskTargetRaw) ? riskTargetRaw : 'low';
+        const riskLine = {
+            keep_punch: 'Target ad-policy risk: you MAY keep "medium" risk if it preserves the punch.',
+            low: 'Target ad-policy risk: aim for "low".',
+            min: 'Target ad-policy risk: minimize as much as possible.',
+        }[riskTarget];
+        // Optional: risky phrases the user already identified (from a policy scan).
+        const providedFlags = Array.isArray(body.flags)
+            ? body.flags.filter((f) => f && typeof f.phrase === 'string').map((f) => `- "${String(f.phrase).slice(0, 160)}"${f.fix ? ` → suggested: "${String(f.fix).slice(0, 200)}"` : ''}`).slice(0, 10).join('\n')
+            : '';
+
+        const sys = `You are an elite direct-response copywriter AND Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy).
+
+Your task: take ONE ad copy and IMPROVE ONLY its critical/risky points — the phrases that get it blocked — while PRESERVING its meaning, persuasion, emotional pull and conversion power. This is surgical editing, NOT a rewrite.
+
+RULES:
+- Keep the SAME structure, story, tone, length and 90%+ of the exact wording.
+- Change ONLY the specific words/phrases that create ad-policy risk (2nd-person accusation, spy/hack/track/surveillance, promising covert access to someone's private phone data, guaranteed outcomes). Rephrase them so they keep the SAME emotional meaning but are policy-safe (first-person, curiosity, "find out the truth / get clarity / stop wondering").
+- Do NOT weaken the hook or remove persuasion — find safer wording that hits just as hard.
+- ${riskLine}
+${langInstruction}
+
+Return ONLY valid JSON:
+{"copy":"the improved full copy","risk":"low|medium|high","edits":[{"from":"original risky phrase","to":"safer replacement","why":"max 12 words"}],"note":"1 sentence on what changed overall"}`;
+
+        const userPrompt = `Copy to improve (fix only the critical points):
+"""
+${copy.slice(0, 4000)}
+"""
+${providedFlags ? `\nKnown risky phrases to fix first:\n${providedFlags}` : ''}
+
+Return ONLY the JSON object.`;
+
+        const result = await callClaude(sys, userPrompt, 6000, { raw: true, thinkingBudget: 4000 });
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const json = result.json || {};
+        const riskOk = { low: 'low', medium: 'medium', high: 'high' };
+        const improved = {
+            copy: typeof json.copy === 'string' ? json.copy.trim() : '',
+            risk: riskOk[String(json.risk || '').toLowerCase()] || 'medium',
+            note: typeof json.note === 'string' ? json.note.trim().slice(0, 300) : '',
+            edits: Array.isArray(json.edits)
+                ? json.edits.filter((e) => e && typeof e === 'object').map((e) => ({
+                    from: typeof e.from === 'string' ? e.from.trim().slice(0, 200) : '',
+                    to: typeof e.to === 'string' ? e.to.trim().slice(0, 200) : '',
+                    why: typeof e.why === 'string' ? e.why.trim().slice(0, 140) : '',
+                })).filter((e) => e.from || e.to).slice(0, 12)
+                : [],
+        };
+        if (!improved.copy) return res.status(502).json({ error: 'empty_result' });
+        return res.json({ success: true, improved, usage: result.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── Copy Lab history: save / list / favorite / delete
+router.post('/copy-save', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureCopyLabTable();
+        const b = req.body || {};
+        const copy = typeof b.copy === 'string' ? b.copy.trim() : '';
+        if (!copy) return res.status(400).json({ error: 'copy_required' });
+        const clampPct = Math.max(0, Math.min(100, Math.round(Number(b.conversionRetention)) || 0));
+        const riskOk = { low: 'low', medium: 'medium', high: 'high' };
+        const q = await pool.query(
+            `INSERT INTO copy_lab_items (copy, framework, hook_line, angle, changes, risk, conversion_retention, mode, fidelity, locale, label, created_by)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id, created_at`,
+            [
+                copy.slice(0, 8000),
+                (b.framework || '').toString().slice(0, 80),
+                (b.hookLine || '').toString().slice(0, 500),
+                (b.angle || '').toString().slice(0, 160),
+                (b.changes || '').toString().slice(0, 500),
+                riskOk[String(b.risk || '').toLowerCase()] || null,
+                clampPct,
+                (b.mode || '').toString().slice(0, 20),
+                (b.fidelity || '').toString().slice(0, 20),
+                (b.locale || '').toString().slice(0, 20),
+                (b.label || '').toString().slice(0, 160),
+                (req.user && (req.user.email || req.user.username || req.user.id)) ? String(req.user.email || req.user.username || req.user.id).slice(0, 255) : null,
+            ]
+        );
+        return res.json({ success: true, id: q.rows[0].id, createdAt: q.rows[0].created_at });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+router.get('/copy-history', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureCopyLabTable();
+        const favOnly = String(req.query.favorite || '') === '1';
+        const search = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
+        const params = [];
+        const where = [];
+        if (favOnly) where.push('favorite = true');
+        if (search) { params.push(`%${search}%`); where.push(`(copy ILIKE $${params.length} OR angle ILIKE $${params.length} OR label ILIKE $${params.length})`); }
+        const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+        const q = await pool.query(
+            `SELECT id, copy, framework, hook_line, angle, changes, risk, conversion_retention, mode, fidelity, locale, label, favorite, created_at
+             FROM copy_lab_items ${whereSql} ORDER BY created_at DESC LIMIT 300`,
+            params
+        );
+        const items = q.rows.map((r) => ({
+            id: r.id,
+            copy: r.copy,
+            framework: r.framework || '',
+            hookLine: r.hook_line || '',
+            angle: r.angle || '',
+            changes: r.changes || '',
+            risk: r.risk || '',
+            conversionRetention: r.conversion_retention || 0,
+            mode: r.mode || '',
+            fidelity: r.fidelity || '',
+            locale: r.locale || '',
+            label: r.label || '',
+            favorite: !!r.favorite,
+            createdAt: r.created_at,
+        }));
+        const favCount = items.filter((i) => i.favorite).length;
+        return res.json({ success: true, items, total: items.length, favorites: favCount });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+router.post('/copy-favorite/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureCopyLabTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const q = await pool.query(
+            `UPDATE copy_lab_items SET favorite = NOT favorite WHERE id = $1 RETURNING favorite`,
+            [id]
+        );
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        return res.json({ success: true, favorite: q.rows[0].favorite });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+router.delete('/copy-history/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureCopyLabTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const q = await pool.query(`DELETE FROM copy_lab_items WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        return res.json({ success: true });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
 // ─────────────────────────────────────── Copy Lab: variations of a reference copy (text only)
 router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
     try {
@@ -1103,6 +1304,13 @@ router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
         const localeRaw = typeof body.locale === 'string' ? body.locale.trim() : 'auto';
         const fidelityRaw = String(body.fidelity || 'balanced').toLowerCase();
         const fidelity = ['faithful', 'balanced', 'rewrite'].includes(fidelityRaw) ? fidelityRaw : 'balanced';
+        const riskTargetRaw = String(body.riskTarget || 'low').toLowerCase();
+        const riskTarget = ['keep_punch', 'low', 'min'].includes(riskTargetRaw) ? riskTargetRaw : 'low';
+        const riskInstruction = {
+            keep_punch: 'RISK TARGET: KEEP THE PUNCH — you MAY accept "medium" policy risk if lowering it further would weaken conversion. Prioritize selling power over absolute safety.',
+            low: 'RISK TARGET: aim for "low" policy risk while keeping as much conversion as possible.',
+            min: 'RISK TARGET: MINIMIZE policy risk as much as possible (safest possible phrasing), even at some cost to punch.',
+        }[riskTarget];
         const langInstruction = (!localeRaw || localeRaw === 'auto')
             ? (fromScratch ? 'Write every variation in English (unless the brief clearly implies another language).' : 'Write every variation in the SAME language as the reference copy.')
             : `Write every variation in ${localeName(localeRaw)}.`;
@@ -1114,6 +1322,7 @@ router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
 - No guaranteed outcomes, no illegal-surveillance implication, no shaming of protected groups.
 - Natural, spoken, human — ready for an editor to record as UGC.
 
+${riskInstruction}
 ${langInstruction}
 
 For EACH variation return:

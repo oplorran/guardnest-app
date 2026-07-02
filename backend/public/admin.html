@@ -3944,13 +3944,23 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="criativo-field-group" style="margin-top:12px;">
-                                    <label class="criativo-label">Fidelidade à copy original <span style="color:var(--text-muted); font-weight:400;">(só quando você cola uma copy)</span></label>
-                                    <select id="copyLabFidelity" class="criativo-select">
-                                        <option value="faithful">📌 Fiel — quase igual, só troca os trechos que bloqueiam (edição cirúrgica)</option>
-                                        <option value="balanced" selected>⚖️ Equilibrado — reconhecidamente a mesma copy, só mais segura</option>
-                                        <option value="rewrite">🔄 Reescrever — re-engenharia livre, frameworks diferentes (mais distante e mais seguro)</option>
-                                    </select>
+                                <div class="criativo-grid" style="margin-top:12px;">
+                                    <div>
+                                        <label class="criativo-label">Fidelidade à copy original <span style="color:var(--text-muted); font-weight:400;">(só ao colar copy)</span></label>
+                                        <select id="copyLabFidelity" class="criativo-select">
+                                            <option value="faithful">📌 Fiel — quase igual, só troca os trechos que bloqueiam</option>
+                                            <option value="balanced" selected>⚖️ Equilibrado — a mesma copy, só mais segura</option>
+                                            <option value="rewrite">🔄 Reescrever — re-engenharia livre (mais distante e seguro)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="criativo-label">Alvo de risco</label>
+                                        <select id="copyLabRiskTarget" class="criativo-select">
+                                            <option value="keep_punch">🔥 Manter pegada — aceita risco médio pra converter mais</option>
+                                            <option value="low" selected>🛡️ Risco baixo — equilíbrio segurança/conversão</option>
+                                            <option value="min">🧊 Risco mínimo — máxima durabilidade</option>
+                                        </select>
+                                    </div>
                                 </div>
                                 <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
                                     <button class="criativo-generate-btn" style="flex:1; min-width:200px; margin-top:0;" onclick="genCopyLab(this)">🧪 Gerar variações de copy</button>
@@ -3958,6 +3968,18 @@
                                 </div>
                                 <div id="copyLabScanRef" class="criativo-copylab-results"></div>
                                 <div id="copyLabResults" class="criativo-copylab-results"></div>
+
+                                <div class="criativo-copyhist" style="margin-top:20px;">
+                                    <div class="criativo-copyhist-bar">
+                                        <span class="criativo-field-label" style="margin:0;">📚 Copies salvas</span>
+                                        <span id="copyHistoryCount" class="criativo-copyhist-cnt"></span>
+                                        <span style="flex:1;"></span>
+                                        <input id="copyHistorySearch" class="criativo-input" placeholder="Buscar…" style="max-width:160px; padding:6px 10px;" oninput="loadCopyHistory()">
+                                        <button class="criativo-status-btn" style="border:1px solid var(--border);" onclick="toggleCopyHistFav(this)">⭐ Só campeãs</button>
+                                        <button class="criativo-status-btn" style="border:1px solid var(--border);" onclick="loadCopyHistory()">↻ Atualizar</button>
+                                    </div>
+                                    <div id="copyHistoryList" class="criativo-copyhist-list"><div style="color:var(--text-muted); font-size:13px; padding:10px 0;">Clique em "↻ Atualizar" para carregar as copies salvas.</div></div>
+                                </div>
                             </div>
                         </details>
 
@@ -6490,6 +6512,9 @@ Estou aqui para esclarecer tudo! 😊`
         // Copy Lab: reverse-engineer a champion copy and re-engineer text-only variations.
         let _copyLabData = [];
         let _copyLabLocale = 'auto';
+        let _copyLabRiskTarget = 'low';
+        let _copyLabMode = 'reengineer';
+        let _copyLabFidelityUsed = 'balanced';
         async function genCopyLab(btn) {
             const reference = (document.getElementById('copyLabReference').value || '').trim();
             const fromScratch = reference.length < 15;
@@ -6505,6 +6530,9 @@ Estou aqui para esclarecer tudo! 😊`
             const angle = angleEl ? (angleEl.value || '').trim() : '';
             const fidelityEl = document.getElementById('copyLabFidelity');
             const fidelity = fidelityEl ? fidelityEl.value : 'balanced';
+            const riskTargetEl = document.getElementById('copyLabRiskTarget');
+            const riskTarget = riskTargetEl ? riskTargetEl.value : 'low';
+            _copyLabRiskTarget = riskTarget;
             const results = document.getElementById('copyLabResults');
             const old = btn ? btn.textContent : '';
             if (btn) { btn.textContent = fromScratch ? '⏳ Criando copies do zero...' : '⏳ Analisando e re-engenharia...'; btn.disabled = true; }
@@ -6513,7 +6541,7 @@ Estou aqui para esclarecer tudo! 😊`
                 const r = await fetch(`${API_URL}/api/admin/criativos/copy`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reference, goal, locale, count, offer, angle, fidelity })
+                    body: JSON.stringify({ reference, goal, locale, count, offer, angle, fidelity, riskTarget })
                 });
                 const d = await r.json();
                 if (!r.ok || !Array.isArray(d.copies)) {
@@ -6522,6 +6550,8 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
                 _copyLabData = d.copies;
+                _copyLabMode = d.mode || 'reengineer';
+                _copyLabFidelityUsed = fidelity;
                 const isScratch = d.mode === 'scratch';
                 const retLabel = isScratch ? 'Força de conversão prevista' : 'Conversão retida';
                 const riskMeta = {
@@ -6568,9 +6598,12 @@ Estou aqui para esclarecer tudo! 😊`
                         ${c.changes ? `<div class="criativo-copylab-changes">🔧 ${_criativoEscape(c.changes)}</div>` : ''}
                         <div class="criativo-copylab-actions">
                             <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.copy)}">📋 Copiar copy</button>
+                            <button class="criativo-copy-btn" onclick="genCopySave(${i}, this)">💾 Salvar</button>
+                            <button class="criativo-copy-btn" onclick="genCopyFix(${i}, this)">✨ Melhorar pontos críticos</button>
                             <button class="criativo-copy-btn" onclick="genPolicyScan(${i}, this)">🛡️ Simular revisão Meta</button>
                             <button class="criativo-copy-btn" onclick="genCopyHooks(${i}, this)">🎣 Gerar hooks desta copy</button>
                         </div>
+                        <div id="copyLabFix-${i}" style="margin-top:8px;"></div>
                         <div id="copyLabScan-${i}" style="margin-top:8px;"></div>
                         <div id="copyLabHooks-${i}" class="criativo-hooklab" style="margin-top:8px;"></div>
                     </div>`;
@@ -6582,6 +6615,143 @@ Estou aqui para esclarecer tudo! 😊`
             } finally {
                 if (btn) { btn.textContent = old || '🧪 Gerar variações de copy'; btn.disabled = false; }
             }
+        }
+
+        // Save a Copy Lab variation to history.
+        async function genCopySave(idx, btn) {
+            const item = _copyLabData[idx];
+            if (!item || !item.copy) return;
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Salvando...'; btn.disabled = true; }
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/copy-save`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        copy: item.copy, framework: item.framework, hookLine: item.hookLine, angle: item.angle,
+                        changes: item.changes, risk: item.risk, conversionRetention: item.conversionRetention,
+                        mode: _copyLabMode, fidelity: _copyLabFidelityUsed, locale: _copyLabLocale
+                    })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.success) { showToast('Salvar', _criativoErr(d) || 'Falha ao salvar', 'error'); if (btn) { btn.textContent = old; btn.disabled = false; } return; }
+                if (btn) { btn.textContent = '✓ Salvo'; }
+                showToast('Copy salva', 'Copy guardada no histórico.', 'success');
+                if (typeof loadCopyHistory === 'function' && document.getElementById('copyHistoryList')) loadCopyHistory();
+                setTimeout(() => { if (btn) { btn.textContent = old; btn.disabled = false; } }, 1800);
+            } catch (e) {
+                showToast('Erro', 'Falha de rede', 'error');
+                if (btn) { btn.textContent = old; btn.disabled = false; }
+            }
+        }
+
+        // Improve ONLY the critical/risky points of a variation, then auto re-scan (before/after).
+        async function genCopyFix(idx, btn) {
+            const item = _copyLabData[idx];
+            if (!item || !item.copy) return;
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Melhorando...'; btn.disabled = true; }
+            const slot = document.getElementById(`copyLabFix-${idx}`);
+            if (slot) slot.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px 0;">Corrigindo só os pontos críticos, mantendo o significado…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/copy-fix`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ copy: item.copy, locale: _copyLabLocale, riskTarget: _copyLabRiskTarget })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.improved) { if (slot) slot.innerHTML = ''; showToast('Melhorar', _criativoErr(d) || 'Falha', 'error'); return; }
+                const imp = d.improved;
+                // Register the improved copy as a new variation so Salvar/Scan/Hooks work on it too.
+                const newIdx = _copyLabData.length;
+                _copyLabData.push({ copy: imp.copy, framework: 'Pontos críticos corrigidos', hookLine: item.hookLine, angle: item.angle, changes: imp.note || '', risk: imp.risk, conversionRetention: item.conversionRetention });
+                const edits = (imp.edits || []).map(e => `
+                    <div class="criativo-fix-edit">
+                        <span class="criativo-fix-from">${_criativoEscape(e.from)}</span>
+                        <span class="criativo-fix-arrow">→</span>
+                        <span class="criativo-fix-to">${_criativoEscape(e.to)}</span>
+                        ${e.why ? `<span class="criativo-fix-why">${_criativoEscape(e.why)}</span>` : ''}
+                    </div>`).join('');
+                if (slot) slot.innerHTML = `
+                    <div class="criativo-fix-box">
+                        <div class="criativo-field-label" style="margin-bottom:6px;">✨ Versão com pontos críticos corrigidos</div>
+                        ${imp.note ? `<div class="criativo-fix-note">${_criativoEscape(imp.note)}</div>` : ''}
+                        <div class="criativo-copylab-text">${_criativoEscape(imp.copy).replace(/\n/g, '<br>')}</div>
+                        ${edits ? `<div class="criativo-fix-edits">${edits}</div>` : ''}
+                        <div class="criativo-copylab-actions">
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(imp.copy)}">📋 Copiar</button>
+                            <button class="criativo-copy-btn" onclick="genCopySave(${newIdx}, this)">💾 Salvar</button>
+                            <button class="criativo-copy-btn" onclick="genPolicyScan(${newIdx}, this)">🛡️ Reescanear no Meta</button>
+                        </div>
+                        <div id="copyLabScan-${newIdx}" style="margin-top:8px;"></div>
+                    </div>`;
+                // Auto re-scan the improved copy to show the new approval chance.
+                const scanBtn = slot.querySelector(`button[onclick="genPolicyScan(${newIdx}, this)"]`);
+                genPolicyScan(newIdx, scanBtn);
+            } catch (e) {
+                if (slot) slot.innerHTML = '';
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '✨ Melhorar pontos críticos'; btn.disabled = false; }
+            }
+        }
+
+        // ── Copy Lab history ──
+        let _copyHistFavOnly = false;
+        async function loadCopyHistory() {
+            const list = document.getElementById('copyHistoryList');
+            if (!list) return;
+            const searchEl = document.getElementById('copyHistorySearch');
+            const search = searchEl ? (searchEl.value || '').trim() : '';
+            const qs = new URLSearchParams();
+            if (_copyHistFavOnly) qs.set('favorite', '1');
+            if (search) qs.set('q', search);
+            list.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:10px 0;">Carregando…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/copy-history${qs.toString() ? `?${qs}` : ''}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (!r.ok || !Array.isArray(d.items)) { list.innerHTML = `<div style="color:#ff5555;font-size:13px;">${_criativoEscape(_criativoErr(d) || 'Falha')}</div>`; return; }
+                const cntEl = document.getElementById('copyHistoryCount');
+                if (cntEl) cntEl.textContent = `${d.total} salvas · ⭐ ${d.favorites}`;
+                if (!d.items.length) { list.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:10px 0;">Nenhuma copy salva ainda.</div>'; return; }
+                const riskMeta = { low: '#3ac06a', medium: '#e0a63a', high: '#ff7a7a' };
+                list.innerHTML = d.items.map(it => {
+                    const rc = riskMeta[it.risk] || 'var(--text-muted)';
+                    const dt = it.createdAt ? new Date(it.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+                    return `
+                    <div class="criativo-copyhist-card">
+                        <div class="criativo-copyhist-head">
+                            <button class="criativo-copyhist-star ${it.favorite ? 'on' : ''}" onclick="toggleCopyFav(${it.id}, this)" title="Marcar campeã">${it.favorite ? '⭐' : '☆'}</button>
+                            ${it.framework ? `<span class="criativo-copylab-fw">${_criativoEscape(it.framework)}</span>` : ''}
+                            ${it.risk ? `<span class="criativo-copylab-risk" style="background:${rc}22;color:${rc};border:1px solid ${rc}55;">risco ${it.risk}</span>` : ''}
+                            ${it.mode ? `<span class="criativo-copyhist-tag">${it.mode === 'scratch' ? 'do zero' : (it.fidelity || 'reeng.')}</span>` : ''}
+                            <span class="criativo-copyhist-date">${dt}</span>
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(it.copy)}">📋</button>
+                            <button class="criativo-copy-btn criativo-copyhist-del" onclick="deleteCopyHist(${it.id}, this)">🗑️</button>
+                        </div>
+                        <div class="criativo-copyhist-text">${_criativoEscape(it.copy).replace(/\n/g, '<br>')}</div>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                list.innerHTML = '<div style="color:#ff5555;font-size:13px;">Falha de rede</div>';
+            }
+        }
+        function toggleCopyHistFav(el) { _copyHistFavOnly = !_copyHistFavOnly; if (el) el.classList.toggle('active', _copyHistFavOnly); loadCopyHistory(); }
+        async function toggleCopyFav(id, btn) {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/copy-favorite/${id}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (r.ok && d.success) { if (btn) { btn.textContent = d.favorite ? '⭐' : '☆'; btn.classList.toggle('on', d.favorite); } if (_copyHistFavOnly) loadCopyHistory(); else { const cntEl = document.getElementById('copyHistoryCount'); if (cntEl && typeof loadCopyHistory === 'function') loadCopyHistory(); } }
+            } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
+        }
+        async function deleteCopyHist(id, btn) {
+            if (!confirm('Excluir esta copy salva?')) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/copy-history/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (r.ok && d.success) { const card = btn.closest('.criativo-copyhist-card'); if (card) card.remove(); loadCopyHistory(); }
+                else showToast('Excluir', _criativoErr(d) || 'Falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
         }
 
         // Render a Meta Ads review report (bot simulation).
