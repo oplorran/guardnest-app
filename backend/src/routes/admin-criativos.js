@@ -26,7 +26,7 @@ const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-8';
 
 // ElevenLabs (optional) — text-to-speech for the voice script. Enabled only when a key is set.
 const ELEVEN_KEY = process.env.ELEVENLABS_API_KEY || '';
@@ -53,7 +53,9 @@ function voiceForLocale(locale, gender) {
 
 const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
 const PRODUCTION_STAGES = ['copy', 'image', 'video', 'voice', 'lipsync', 'live'];
-const LOCALES = ['en', 'es', 'pt'];
+const LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'de'];
+// Locales the "Translate" button fans out to (the active + roadmap languages).
+const TRANSLATE_LOCALES = ['en', 'es', 'pt', 'fr', 'it'];
 const DURATIONS = ['15', '30', '40'];
 const REGEN_FIELDS = { hook: 'hook', headline: 'headline', spokenLine: 'spoken_line', cta: 'cta', imagePrompt: 'image_prompt', videoPrompt: 'video_prompt', angle: 'angle' };
 
@@ -111,6 +113,7 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS voice_script TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS gender VARCHAR(10);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS meta_ad JSONB;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS thumbnail JSONB;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
@@ -554,6 +557,11 @@ This is what you paste into Meta Ads Manager as the ad's Primary Text, Headline 
 - "headline": ultra short (≤5 words), the clickable headline under the video.
 - "description": one short supporting line (≤12 words).
 
+## THUMBNAIL / COVER FRAME (return in the "thumbnail" object — the ad's cover, which drives most of the CTR)
+The first frame decides if people stop. Recommend the single strongest cover:
+- "frame": which exact moment/frame of the video to freeze as the cover — pick the highest-tension or most emotionally readable beat (e.g. "the close-up right as her eyes well up", "the phone screen with the chat visible", "the BEFORE half of the split-screen"). One sentence.
+- "text": the big cover text to burn on that frame — ultra short (≤6 words), high-contrast, curiosity/emotion driven, in ${lang} (can differ from the headline). NO banned words.
+
 ## EMOTIONAL ARC
 Move from tension/pain/curiosity to a resolved or intriguing payoff. Vary the angle across creatives (suspicion, gaslighting, deleted messages, location mismatch, hidden apps, a friend's tip, almost gave up, peace of mind, being the last to know, relief of knowing, etc.). Do NOT repeat angles within a batch.
 
@@ -624,7 +632,8 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "cta": "on-screen CTA text (reinforced in the last segment)",
       "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",
-      "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },${proofBlock ? `
+      "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },
+      "thumbnail": { "frame": "which frame/moment to use as the cover", "text": "≤6-word big cover text" },${proofBlock ? `
       "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "segments": [
@@ -654,7 +663,8 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "voiceScript": "the spoken line with performance cues in [brackets] for the voice/TTS step",
       "cta": "on-screen CTA text",
       "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",
-      "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },${proofBlock ? `
+      "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },
+      "thumbnail": { "frame": "which frame/moment to use as the cover", "text": "≤6-word big cover text" },${proofBlock ? `
       "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "the complete paste-ready IMAGE prompt following the image template${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
@@ -788,6 +798,18 @@ function parseMetaAd(raw) {
     return { primaryText, headline, description };
 }
 
+/** Normalizes the thumbnail / cover-frame suggestion coming from the model or the DB. */
+function parseThumbnail(raw) {
+    let o = raw;
+    if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { return null; } }
+    if (!o || typeof o !== 'object') return null;
+    const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const frame = str(o.frame, 300);
+    const text = str(o.text, 80);
+    if (!frame && !text) return null;
+    return { frame, text };
+}
+
 function sanitizeCreative(x) {
     const str = (v) => (typeof v === 'string' ? v.trim() : '');
     const variants = Array.isArray(x.hookVariants)
@@ -813,6 +835,7 @@ function sanitizeCreative(x) {
         overlay: str(x.overlay),
         proofInset: parseProofInset(x.proofInset),
         metaAd: parseMetaAd(x.metaAd),
+        thumbnail: parseThumbnail(x.thumbnail),
         imagePrompt: base.imagePrompt,
         videoPrompt: base.videoPrompt,
         segments,
@@ -946,14 +969,15 @@ async function persistCreatives(creatives, meta) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
                 (angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
-                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender, proof_inset, meta_ad)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21,$22,$23)
+                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender, proof_inset, meta_ad, thumbnail)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
              RETURNING id, status, created_at`,
             [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.voiceScript || '', c.cta,
              c.overlay || '', c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
              meta.locale, meta.duration, meta.offer, meta.createdBy,
              meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null, meta.gender || null,
-             c.proofInset ? JSON.stringify(c.proofInset) : null, c.metaAd ? JSON.stringify(c.metaAd) : null]
+             c.proofInset ? JSON.stringify(c.proofInset) : null, c.metaAd ? JSON.stringify(c.metaAd) : null,
+             c.thumbnail ? JSON.stringify(c.thumbnail) : null]
         );
         const id = ins.rows[0].id;
         const code = makeCode(meta.tag || meta.locale, meta.duration, id);
@@ -999,6 +1023,7 @@ function rowToItem(r) {
         overlay: r.overlay || '',
         proofInset: parseProofInset(r.proof_inset),
         metaAd: parseMetaAd(r.meta_ad),
+        thumbnail: parseThumbnail(r.thumbnail),
         imagePrompt: r.image_prompt || '',
         videoPrompt: r.video_prompt,
         segments: parseSegments(r.segments),
@@ -1022,7 +1047,7 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, proof_inset, meta_ad, image_prompt, video_prompt, segments,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, proof_inset, meta_ad, thumbnail, image_prompt, video_prompt, segments,
     locale, duration, offer, status, notes, favorite, batch_label, base_id, format, gender,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
@@ -1122,7 +1147,7 @@ router.post('/translate/:id', authenticateToken, requireAdmin, async (req, res) 
         if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
         const base = rowToItem(q.rows[0]);
         const duration = DURATIONS.includes(base.duration) ? base.duration : '15';
-        const targets = LOCALES.filter((l) => l !== base.locale);
+        const targets = TRANSLATE_LOCALES.filter((l) => l !== base.locale);
 
         const createdBy = (req.user && (req.user.email || req.user.username)) || null;
         const allSaved = [];
@@ -1436,6 +1461,50 @@ Return ONLY the JSON object.`;
             improvements: arr(j.improvements, 4),
         };
         return res.json({ success: true, score, usage: result.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── Improve a creative based on its own weaknesses (score loop)
+router.post('/improve/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        const base = rowToItem(q.rows[0]);
+        const locale = LOCALES.includes(base.locale) ? base.locale : 'en';
+        const duration = DURATIONS.includes(base.duration) ? base.duration : '15';
+
+        const userPrompt = `Below is an EXISTING creative. FIRST, silently diagnose its weaknesses like a ruthless performance strategist (scroll-stopping power of the hook, retention through the middle, offer clarity, CTA strength, authentic emotion vs generic AI feel, Meta moderation risk). THEN produce exactly 1 IMPROVED creative that KEEPS the winning core (same angle, same offer, same format, same language) but FIXES those weaknesses — sharper hook, tighter/continuous spoken line, stronger emotional pull, cleaner CTA, safer wording where risky. Do NOT drift to a different idea; make the SAME creative clearly better.
+
+EXISTING CREATIVE:
+- Angle: ${base.angle}
+- Hook: ${base.hook}
+- Headline: ${base.headline}
+- Spoken line: ${base.spokenLine}
+- CTA: ${base.cta}
+${base.overlay ? `- Overlay: ${base.overlay}` : ''}
+
+Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object (a "creatives" array with exactly 1 improved creative).`;
+
+        const result = await callClaude(
+            buildSystemPrompt({ locale, duration, format: base.format, gender: base.gender }),
+            userPrompt,
+            budgetTokens(1, duration),
+            { thinkingBudget: 4000 }
+        );
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const createdBy = (req.user && (req.user.email || req.user.username)) || null;
+        const saved = await persistCreatives(result.creatives.slice(0, 1), {
+            locale, duration, offer: base.offer,
+            batchLabel: `Melhoria de ${base.code || ('#' + base.id)}`,
+            baseId: base.id, createdBy, usage: result.usage, gender: base.gender, format: base.format,
+        });
+        return res.json({ success: true, creatives: saved, usage: result.usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }
