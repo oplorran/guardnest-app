@@ -969,6 +969,67 @@ Generate exactly ${count} fresh hooks. Return ONLY the JSON object.`;
     }
 });
 
+// ─────────────────────────────────────── Copy Lab: variations of a reference copy (text only)
+router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
+        if (!reference || reference.length < 15) return res.status(400).json({ error: 'reference_required' });
+        const count = Math.max(2, Math.min(8, parseInt(body.count, 10) || 4));
+        const goal = typeof body.goal === 'string' ? body.goal.trim().slice(0, 400) : '';
+        const localeRaw = typeof body.locale === 'string' ? body.locale.trim() : 'auto';
+        const langInstruction = (!localeRaw || localeRaw === 'auto')
+            ? 'Write every variation in the SAME language as the reference copy.'
+            : `Write every variation in ${localeName(localeRaw)}.`;
+
+        const sys = `You are a senior direct-response copywriter AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
+
+The user has a CHAMPION copy that converts very well but is TOO AGGRESSIVE: it triggers ad-policy flags and account/ad blocks, so the ads have a short lifespan. Your job: produce ${count} distinct variations that KEEP the persuasion, emotional pull and conversion mechanics of the original, but LOWER the ad-policy risk so the ads last much longer.
+
+TO REDUCE BLOCKS, prefer:
+- First-person story / relatable confession framing instead of accusing the viewer directly ("I felt something was off" vs "your partner is cheating on you").
+- Curiosity, doubt, relief and emotion instead of fear-mongering or direct personal claims.
+- Avoid implying you know something specific about the individual viewer or their partner.
+- Avoid explicit "spy / hack / catch the cheater / track secretly" wording — soften to "find out the truth", "see what's really going on", "stop wondering".
+- No guaranteed outcomes, no illegal-surveillance implications, no shaming of protected attributes.
+- Keep it natural, spoken, human — ready for an editor to record/build a UGC ad.
+
+${langInstruction}
+Each variation MUST be clearly DIFFERENT from the others (different opening + emotional entry point), not a light reword. Keep roughly the same length/structure as the reference unless the goal says otherwise.
+
+For EACH variation return: "copy" (the full ready-to-use script text), "angle" (max 8 words describing what makes it different), "changes" (max 14 words on what was softened to avoid blocks), and "risk" = "low" | "medium" | "high" (your honest estimate of remaining ad-policy risk).
+
+Return ONLY valid JSON: {"copies":[{"copy":"...","angle":"...","changes":"...","risk":"low"}]}`;
+
+        const userPrompt = `REFERENCE (champion) copy:
+"""
+${reference.slice(0, 4000)}
+"""
+
+${goal ? `Extra objective from the user: ${goal}` : 'Objective: make it last longer in the ad account (fewer blocks) while keeping conversion.'}
+
+Generate exactly ${count} variations. Return ONLY the JSON object.`;
+
+        const result = await callClaude(sys, userPrompt, Math.min(9000, 1600 + count * 750), { raw: true });
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const rawCopies = (result.json && Array.isArray(result.json.copies)) ? result.json.copies : [];
+        const riskOk = { low: 'low', medium: 'medium', high: 'high' };
+        const copies = rawCopies
+            .map((c) => ({
+                copy: typeof c.copy === 'string' ? c.copy.trim() : '',
+                angle: typeof c.angle === 'string' ? c.angle.trim().slice(0, 120) : '',
+                changes: typeof c.changes === 'string' ? c.changes.trim().slice(0, 200) : '',
+                risk: riskOk[String(c.risk || '').toLowerCase()] || 'medium',
+            }))
+            .filter((c) => c.copy);
+        if (!copies.length) return res.status(502).json({ error: 'empty_copies' });
+        return res.json({ success: true, copies, usage: result.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
 // ─────────────────────────────────────── AI cost usage (current month)
 router.get('/usage', authenticateToken, requireAdmin, async (req, res) => {
     try {

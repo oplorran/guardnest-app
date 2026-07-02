@@ -3901,6 +3901,54 @@
                             </ol>
                         </details>
 
+                        <details class="criativo-copylab">
+                            <summary>🧪 Copy Lab — variações a partir de uma copy campeã (só texto, sem vídeo)</summary>
+                            <div class="criativo-copylab-body">
+                                <p class="criativo-copylab-desc">
+                                    Cole uma copy que já <b>vende</b> (mesmo agressiva demais e bloqueando). A IA gera variações que mantêm a conversão mas <b>reduzem o risco de bloqueio</b>, pra durar mais. Só texto — seus editores montam o criativo do jeito deles.
+                                </p>
+                                <label class="criativo-label">Copy de referência (a campeã)</label>
+                                <textarea id="copyLabReference" class="criativo-textarea" rows="6" placeholder="Cole aqui a copy que já converte..."></textarea>
+                                <div class="criativo-grid" style="margin-top:12px;">
+                                    <div>
+                                        <label class="criativo-label">Objetivo</label>
+                                        <select id="copyLabGoal" class="criativo-select" onchange="document.getElementById('copyLabGoalCustom').style.display = this.value === '__custom__' ? 'block' : 'none';">
+                                            <option value="Make it last longer in the ad account (fewer policy flags/blocks) while keeping the conversion power.">🛡️ Durar mais (menos bloqueio) — mantendo conversão</option>
+                                            <option value="Make it softer and more emotional/storytelling, less confrontational, still high-converting.">💧 Mais suave / emocional (storytelling)</option>
+                                            <option value="Lean into curiosity and mystery, tease without accusing, keep click-through high.">🔍 Mais curiosidade / mistério</option>
+                                            <option value="Explore a fresh angle for the same offer, different emotional entry point.">🎯 Novo ângulo (mesma oferta)</option>
+                                            <option value="Make it shorter and more direct, punchy, easy to record as UGC.">✂️ Encurtar / mais direta</option>
+                                            <option value="__custom__">✏️ Escrever meu objetivo (abaixo)</option>
+                                        </select>
+                                        <input id="copyLabGoalCustom" type="text" class="criativo-input" placeholder="ex: manter o gancho mas tirar acusação direta ao viewer" style="display:none; margin-top:6px;">
+                                    </div>
+                                    <div>
+                                        <label class="criativo-label">Idioma</label>
+                                        <select id="copyLabLocale" class="criativo-select">
+                                            <option value="auto">✨ Mesmo idioma da copy colada</option>
+                                            <option value="en">🇺🇸 Inglês</option>
+                                            <option value="es">🇪🇸 Espanhol</option>
+                                            <option value="pt">🇧🇷 Português</option>
+                                            <option value="fr">🇫🇷 Francês</option>
+                                            <option value="de">🇩🇪 Alemão</option>
+                                            <option value="it">🇮🇹 Italiano</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="criativo-label">Quantidade</label>
+                                        <select id="copyLabCount" class="criativo-select">
+                                            <option value="3">3 variações</option>
+                                            <option value="4" selected>4 variações</option>
+                                            <option value="6">6 variações</option>
+                                            <option value="8">8 variações</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button class="criativo-generate-btn" style="margin-top:14px;" onclick="genCopyLab(this)">🧪 Gerar variações de copy</button>
+                                <div id="copyLabResults" class="criativo-copylab-results"></div>
+                            </div>
+                        </details>
+
                         <div class="criativo-field-group">
                             <label class="criativo-label">🎯 Fluxo de vídeo</label>
                             <select id="criativoWorkflow" class="criativo-select">
@@ -6424,6 +6472,59 @@ Estou aqui para esclarecer tudo! 😊`
                 showToast('Erro', 'Falha de rede', 'error');
             } finally {
                 if (btn) { btn.textContent = old || '♻️'; btn.disabled = false; }
+            }
+        }
+
+        // Copy Lab: generate text-only copy variations from a champion reference copy.
+        async function genCopyLab(btn) {
+            const reference = (document.getElementById('copyLabReference').value || '').trim();
+            if (reference.length < 15) { showToast('Copy Lab', 'Cole uma copy de referência (mais completa).', 'warning'); return; }
+            const goalSel = document.getElementById('copyLabGoal');
+            let goal = goalSel.value;
+            if (goal === '__custom__') goal = (document.getElementById('copyLabGoalCustom').value || '').trim();
+            const locale = document.getElementById('copyLabLocale').value || 'auto';
+            const count = parseInt(document.getElementById('copyLabCount').value, 10) || 4;
+            const results = document.getElementById('copyLabResults');
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Gerando variações...'; btn.disabled = true; }
+            if (results) results.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">Gerando variações que convertem e duram mais…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/copy`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reference, goal, locale, count })
+                });
+                const d = await r.json();
+                if (!r.ok || !Array.isArray(d.copies)) {
+                    if (results) results.innerHTML = '';
+                    showToast('Copy Lab', _criativoErr(d) || 'Falha ao gerar', 'error');
+                    return;
+                }
+                const riskMeta = {
+                    low: { c: '#3ac06a', t: '✅ Risco baixo' },
+                    medium: { c: '#e0a63a', t: '⚠️ Risco médio' },
+                    high: { c: '#ff7a7a', t: '⛔ Risco alto' }
+                };
+                const cards = d.copies.map((c, i) => {
+                    const rm = riskMeta[c.risk] || riskMeta.medium;
+                    return `
+                    <div class="criativo-copylab-card">
+                        <div class="criativo-copylab-card-head">
+                            <span class="criativo-copylab-num">#${i + 1}</span>
+                            ${c.angle ? `<span class="criativo-copylab-angle">${_criativoEscape(c.angle)}</span>` : ''}
+                            <span class="criativo-copylab-risk" style="background:${rm.c}22; color:${rm.c}; border:1px solid ${rm.c}55;">${rm.t}</span>
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.copy)}">📋 Copiar</button>
+                        </div>
+                        <div class="criativo-copylab-text">${_criativoEscape(c.copy).replace(/\n/g, '<br>')}</div>
+                        ${c.changes ? `<div class="criativo-copylab-changes">🔧 ${_criativoEscape(c.changes)}</div>` : ''}
+                    </div>`;
+                }).join('');
+                if (results) results.innerHTML = cards;
+            } catch (e) {
+                if (results) results.innerHTML = '';
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '🧪 Gerar variações de copy'; btn.disabled = false; }
             }
         }
 
