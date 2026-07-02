@@ -572,38 +572,43 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts) {
     if (!apiKey) return { ok: false, status: 503, error: 'ANTHROPIC_API_KEY not configured' };
 
     // Extended thinking: let the model reason deeply before writing (max intelligence).
-    // With thinking enabled, max_tokens must exceed the thinking budget, so we add room on top.
+    // Newer Claude models use adaptive thinking + output_config.effort (NOT {type:'enabled',budget_tokens}).
     const wantThinking = opts && opts.thinkingBudget ? Math.max(1024, parseInt(opts.thinkingBudget, 10) || 0) : 0;
-    let max = Math.max(2000, Math.min(30000, parseInt(maxTokens, 10) || 4000));
-    let thinkingBudget = 0;
-    if (wantThinking) {
-        max = Math.min(32000, max + wantThinking);
-        thinkingBudget = Math.min(wantThinking, max - 1500);
-    }
+    const max = Math.max(2000, Math.min(32000, parseInt(maxTokens, 10) || 4000));
+    // effort is soft guidance for adaptive thinking depth (low|medium|high|xhigh|max on Opus 4.8).
+    const effort = wantThinking >= 3000 ? 'high' : 'medium';
 
-    const requestBody = {
+    const baseBody = {
         model: MODEL,
         max_tokens: max,
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }],
     };
-    if (thinkingBudget >= 1024) {
-        requestBody.thinking = { type: 'enabled', budget_tokens: thinkingBudget };
-    }
+    const thinkingBody = wantThinking
+        ? { ...baseBody, thinking: { type: 'adaptive' }, output_config: { effort } }
+        : baseBody;
 
     const ctrl = new AbortController();
     const tm = setTimeout(() => ctrl.abort(), 220000);
+    const doFetch = (bodyObj) => fetch(ANTHROPIC_URL, {
+        method: 'POST',
+        headers: {
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify(bodyObj),
+        signal: ctrl.signal,
+    });
     try {
-        const r = await fetch(ANTHROPIC_URL, {
-            method: 'POST',
-            headers: {
-                'x-api-key': apiKey,
-                'anthropic-version': '2023-06-01',
-                'content-type': 'application/json',
-            },
-            body: JSON.stringify(requestBody),
-            signal: ctrl.signal,
-        });
+        let r = await doFetch(thinkingBody);
+        // If this model rejects the thinking params, gracefully retry once without them.
+        if (!r.ok && wantThinking) {
+            const peek = await r.clone().text().catch(() => '');
+            if (/thinking|output_config|effort/i.test(peek)) {
+                r = await doFetch(baseBody);
+            }
+        }
         clearTimeout(tm);
 
         if (!r.ok) {
