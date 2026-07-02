@@ -256,6 +256,75 @@ A fast, punchy list of 2-3 signs, e.g. "3 signs they're hiding something on thei
 - "spokenLine" briefly runs through the signs (short, punchy, continuous). End on the CTA.
 - Fast pacing; talking to camera or text-on-screen energy.`,
     },
+    storytime: {
+        label: 'Storytime',
+        scene: 'selfie',
+        block: `FORMAT = STORYTIME (narrative hook).
+First person telling a real story to camera, like confiding to a friend — chronological build-up to a payoff.
+- HOOK: drop into the middle of the story, e.g. "So last night I FINALLY caught it, and I still can't believe it…".
+- STRUCTURE: intriguing story open → the build-up (what felt off, the little things) → the moment of discovery → CTA.
+- Talks to camera the whole time (apply lip-sync rules). Keep it a real story with a payoff, not a list.`,
+    },
+    greenscreen: {
+        label: 'Green screen (aponta a prova)',
+        scene: 'scene',
+        block: `FORMAT = GREEN-SCREEN REACT (person + evidence behind them).
+The creator is in front of a BIG screenshot / the site / a chat shown behind them (green-screen style), pointing and reacting to it.
+- HOOK: "Wait — you can actually SEE all this just from their number?".
+- The proof (a chat / dashboard / map) fills the background; the person reacts, points, widens their eyes. Keep the background evidence vague/blurred and Meta-safe.
+- "videoPrompt": person front-and-center talking to camera, large screenshot behind them, gesturing at it. "headline" reinforces the shock.`,
+    },
+    antes_depois: {
+        label: 'Antes e depois',
+        scene: 'selfie',
+        block: `FORMAT = BEFORE / AFTER (transformation).
+Two emotional states in one clip: the anxious "before" (not knowing, paranoid, losing sleep) → the relieved "after" (finally knowing the truth, at peace).
+- HOOK: "Me before I knew the truth… vs. me after.".
+- STRUCTURE: the anxious BEFORE → the turn (found a way to see the truth) → the calm/relieved AFTER → CTA.
+- "headline" can label BEFORE / AFTER. Selfie, with a visible emotional shift on camera.`,
+    },
+    depoimento: {
+        label: 'Depoimento (testemunho)',
+        scene: 'selfie',
+        block: `FORMAT = TESTIMONIAL (grateful, sincere).
+A warm, grateful testimonial to camera — how finding the truth freed them / gave them closure and peace of mind. Calmer than the crying confession.
+- HOOK: "I almost didn't do it… and I'm SO glad I did.".
+- STRUCTURE: the doubt → deciding to try it → how it changed things (relief, closure) → CTA. Authentic and human, never salesy.`,
+    },
+    alerta: {
+        label: 'Alerta / autoridade',
+        scene: 'selfie',
+        block: `FORMAT = PSA / ALERT (calm authority).
+Speak with calm authority, like a warning or a tip, opening with a striking but BELIEVABLE observation (do NOT invent hard statistics).
+- HOOK: "If your partner does THIS with their phone, pay attention…" or "Most people have no idea you can even do this…".
+- STRUCTURE: alert hook → why it matters → the way to find out for sure → CTA. Confident, composed, not crying.`,
+    },
+    twist: {
+        label: 'Plot twist',
+        scene: 'selfie',
+        block: `FORMAT = PLOT TWIST (unexpected reveal).
+Set up one expectation, then flip it with a single clear surprise beat.
+- HOOK: "I thought I was just being paranoid… turns out I was right.".
+- STRUCTURE: set the false assumption ("everyone told me I was crazy") → the twist/reveal → CTA.
+- Talking to camera, with a clear emotional shift at the twist.`,
+    },
+    texting: {
+        label: 'Conversa animada (texting)',
+        scene: 'scene',
+        block: `FORMAT = TEXTING STORY (the chat plays out on screen).
+The ad IS an animated chat conversation appearing on screen (message bubbles popping in one by one), with a short whispered voiceover reacting. NOT a talking head.
+- "headline"/"overlay": the chat is the STAR — describe the vague, partly-blurred, Meta-safe bubbles appearing in sequence (a heart-nicknamed contact, a late timestamp).
+- "spokenLine": a short whispered voiceover reacting to the messages ("no… no way").
+- "videoPrompt": a phone screen with the chat animating in, tense mood; keep all chat text vague/blurred.`,
+    },
+    mito: {
+        label: 'Mito vs verdade',
+        scene: 'selfie',
+        block: `FORMAT = MYTH vs TRUTH ("stop doing this").
+Correct a common mistake suspicious people make, then give the smarter way (the offer).
+- HOOK: "Stop snooping through their phone — it never works and they'll notice. Do THIS instead.".
+- STRUCTURE: the wrong way (relatable) → why it fails → the smarter way to find the truth → CTA. Confident, helpful tone.`,
+    },
 };
 const FORMAT_IDS = Object.keys(FORMATS);
 

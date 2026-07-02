@@ -4012,6 +4012,14 @@
                                     <option value="prova">🧾 Prova/print — reação vendo as mensagens</option>
                                     <option value="pergunta">❓ Pergunta direta — fala com a suspeita do viewer</option>
                                     <option value="sinais">📋 Sinais (lista) — "3 sinais de que…"</option>
+                                    <option value="storytime">📖 Storytime — "deixa eu te contar o que rolou…"</option>
+                                    <option value="greenscreen">🟩 Green screen — apontando pra prova atrás</option>
+                                    <option value="antes_depois">🔄 Antes e depois — da dúvida ao alívio</option>
+                                    <option value="depoimento">🙏 Depoimento — "isso mudou tudo pra mim"</option>
+                                    <option value="alerta">📢 Alerta / autoridade — "se ele faz ISSO, atenção…"</option>
+                                    <option value="twist">🎭 Plot twist — "achei que era paranoia… não era"</option>
+                                    <option value="texting">💬 Conversa animada — a treta nas mensagens</option>
+                                    <option value="mito">🚫 Mito vs verdade — "pare de fazer isso"</option>
                                 </select>
                                 <div id="criativoFormatHint" style="font-size:11px; color:var(--text-muted); margin-top:5px;"></div>
                             </div>
@@ -6293,6 +6301,9 @@ Estou aqui para esclarecer tudo! 😊`
             confissao: 'Confissão', arrependimento: 'Arrependimento', pov: 'POV',
             demonstracao: 'Demonstração', amiga: 'Dica de amiga', confronto: 'Confronto',
             prova: 'Prova/print', pergunta: 'Pergunta', sinais: 'Sinais',
+            storytime: 'Storytime', greenscreen: 'Green screen', antes_depois: 'Antes e depois',
+            depoimento: 'Depoimento', alerta: 'Alerta', twist: 'Plot twist',
+            texting: 'Conversa animada', mito: 'Mito vs verdade',
         };
 
         function toggleCriativoAccordion(cardId) {
@@ -6405,6 +6416,14 @@ Estou aqui para esclarecer tudo! 😊`
             prova: 'Reação vendo as mensagens no celular (borradas/censuradas). "Essas são as mensagens que ele apagou…".',
             pergunta: 'Fala direto com a suspeita do viewer: "Você também sente que algo está errado mas não consegue provar?".',
             sinais: 'Lista rápida: "3 sinais de que estão escondendo algo no celular".',
+            storytime: 'Conta uma história pra câmera com começo, tensão e desfecho: "deixa eu te contar o que rolou ontem à noite…".',
+            greenscreen: 'Pessoa na frente de um print/site grande atrás dela (estilo green screen), apontando e reagindo à prova.',
+            antes_depois: 'Dois estados: o "antes" ansioso (sem saber) → o "depois" aliviado (sabendo a verdade). Bom com rótulo ANTES/DEPOIS.',
+            depoimento: 'Testemunho grato e sincero: "quase não fiz isso e ainda bem que fiz". Mais calmo, sem choro.',
+            alerta: 'Tom de autoridade/aviso: "se seu parceiro faz ISSO com o celular, presta atenção…". Sem inventar estatística.',
+            twist: 'Reviravolta: monta uma expectativa e vira: "achei que era paranoia… eu estava certa".',
+            texting: 'A conversa aparece animada na tela (balões surgindo) + narração sussurrada reagindo. Sem talking-head.',
+            mito: 'Corrige um erro comum e dá o jeito certo: "pare de xeretar o celular — faça ISSO no lugar".',
         };
         function onCriativoFormatChange(v) {
             const hint = document.getElementById('criativoFormatHint');
