@@ -4131,14 +4131,14 @@
                                 <label class="criativo-label">Cenário / contexto da cena</label>
                                 <select id="criativoScene" class="criativo-select" onchange="applyScenePreset(this.value)" style="margin-bottom:8px;">
                                     <option value="">✨ IA escolhe (sozinha no quarto)</option>
-                                    <option value="alone in her bedroom at night">🌙 Sozinha no quarto à noite</option>
+                                    <option value="alone in her bedroom at night, completely alone, no one else in frame">🌙 Sozinha no quarto à noite</option>
                                     <option value="her husband asleep in bed behind her, oblivious">😴 Marido dormindo atrás dela</option>
                                     <option value="her husband in the background secretly texting on his phone, hiding the screen">📱 Marido atrás mexendo no celular escondido</option>
                                     <option value="her partner clearly visible in the background with his arm around another woman, the two of them smiling and leaning close together, both clearly lit and in focus, while she cries in the sharp foreground">💔 Marido com o braço em outra mulher</option>
                                     <option value="her partner clearly visible in the background sitting close to another woman, laughing and talking together, both clearly lit and in focus">💋 Marido rindo/conversando com outra mulher</option>
                                     <option value="her partner clearly visible in the background smiling at his phone showing a photo of another woman, both clearly lit and in focus">📱 Marido sorrindo pra foto de outra mulher</option>
-                                    <option value="sitting alone in her car at night, lit by the phone screen">🚗 Sozinha no carro à noite</option>
-                                    <option value="lying in bed in the middle of the night, unable to sleep">🛏️ Deitada de madrugada sem dormir</option>
+                                    <option value="sitting alone in her car at night, lit by the phone screen, completely alone, no one else in frame">🚗 Sozinha no carro à noite</option>
+                                    <option value="lying in bed in the middle of the night unable to sleep, alone in bed, no one else in frame">🛏️ Deitada de madrugada sem dormir</option>
                                     <option value="__custom__">✏️ Outro (digitar abaixo)</option>
                                 </select>
                                 <input id="criativoSceneCustom" type="text" class="criativo-input" placeholder="descreva o cenário/contexto que quiser..." style="display:none;">
@@ -6195,7 +6195,11 @@ Estou aqui para esclarecer tudo! 😊`
         function _criativoVisualPayload() {
             const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
             const sceneSel = val('criativoScene');
-            const scene = sceneSel === '__custom__' ? val('criativoSceneCustom') : sceneSel;
+            // Empty = "IA escolhe (sozinha no quarto)" — send an explicit alone scene so the
+            // AI doesn't invent a partner in the background on its own.
+            const scene = sceneSel === '__custom__'
+                ? val('criativoSceneCustom')
+                : (sceneSel || 'alone in her bedroom at night, completely alone, no one else in frame');
             return {
                 appearance: val('criativoAppearance'),
                 emotion: val('criativoEmotion'),

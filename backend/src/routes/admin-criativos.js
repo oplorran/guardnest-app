@@ -440,7 +440,7 @@ function buildVisualDirection(visual) {
     if (clean(visual.age)) lines.push(`- Approximate age: ${clean(visual.age)}`);
     if (clean(visual.emotion)) lines.push(`- Primary emotion: ${clean(visual.emotion)}`);
     if (clean(visual.outfit)) lines.push(`- Outfit: ${clean(visual.outfit)}`);
-    if (clean(visual.scene)) lines.push(`- Scene / setting / background action: ${clean(visual.scene)}`);
+    if (clean(visual.scene)) lines.push(`- EXACT scene / setting (this is the COMPLETE description of who & what is in frame): ${clean(visual.scene)}`);
     if (clean(visual.tone)) lines.push(`- Voice tone / delivery of the spoken line: ${clean(visual.tone)}`);
     if (clean(visual.platform)) lines.push(`- Target platform (keep native to it): ${clean(visual.platform)}`);
     if (clean(visual.visualNotes)) lines.push(`- Extra visual notes: ${clean(visual.visualNotes)}`);
@@ -456,8 +456,9 @@ RULES FOR VISUAL DIRECTION:
 3. Scene/background (e.g. "partner cheating in background") MUST appear in BOTH prompts.
 4. Emotion MUST be described in BOTH prompts.
 5. Fill any detail NOT specified yourself, keeping the authentic UGC selfie aesthetic.
-6. If a background person/action is described (e.g. the partner cheating with another woman, a partner secretly texting, a partner asleep), depict it CLEARLY and RECOGNIZABLY — the background person(s) must be visible, well-lit enough to read the action, and in focus (do NOT hide them in darkness or heavy blur). The viewer must instantly understand what is happening behind her. Keep the crying/emotional main subject as the sharp foreground, but the background story must be unmistakable.
-7. IMAGE-MODERATION SAFETY: image generators block explicit/intimate content. When showing infidelity in the background, convey it through SOCIAL, NON-EXPLICIT cues only — e.g. "his arm around another woman", "sitting close and laughing with another woman", "smiling at another woman", "showing a photo of another woman on his phone". NEVER use words like "intimate", "in bed with", "kissing", "making out", "sexual", "nude", "undressed", or any physical-intimacy wording in the prompts, or the image will be rejected. Keep it clearly a betrayal but fully clothed and non-physical.`;
+6. If (AND ONLY IF) a background person/action is described (e.g. the partner cheating with another woman, a partner secretly texting, a partner asleep), depict it CLEARLY and RECOGNIZABLY — the background person(s) must be visible, well-lit enough to read the action, and in focus (do NOT hide them in darkness or heavy blur). The viewer must instantly understand what is happening behind her. Keep the crying/emotional main subject as the sharp foreground, but the background story must be unmistakable.
+7. SCENE IS EXCLUSIVE — follow it EXACTLY, nothing more: the Scene/setting line above is the COMPLETE description of who and what is in the frame. If it does NOT mention another person (e.g. it says "alone in her bedroom", "alone in her car", "lying in bed unable to sleep"), then she is COMPLETELY ALONE — do NOT add a partner, husband, other woman, or any background person or cheating storyline on your own, EVEN THOUGH the product is about catching a cheating partner. Only include a background person when the scene explicitly describes one. Never invent people or actions the scene didn't ask for.
+8. IMAGE-MODERATION SAFETY: image generators block explicit/intimate content. When showing infidelity in the background, convey it through SOCIAL, NON-EXPLICIT cues only — e.g. "his arm around another woman", "sitting close and laughing with another woman", "smiling at another woman", "showing a photo of another woman on his phone". NEVER use words like "intimate", "in bed with", "kissing", "making out", "sexual", "nude", "undressed", or any physical-intimacy wording in the prompts, or the image will be rejected. Keep it clearly a betrayal but fully clothed and non-physical.`;
 }
 
 function buildUserPrompt(params) {
