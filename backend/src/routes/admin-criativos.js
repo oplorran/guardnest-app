@@ -1101,17 +1101,18 @@ router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
         const offer = typeof body.offer === 'string' ? body.offer.trim().slice(0, 800) : '';
         const angle = typeof body.angle === 'string' ? body.angle.trim().slice(0, 200) : '';
         const localeRaw = typeof body.locale === 'string' ? body.locale.trim() : 'auto';
+        const fidelityRaw = String(body.fidelity || 'balanced').toLowerCase();
+        const fidelity = ['faithful', 'balanced', 'rewrite'].includes(fidelityRaw) ? fidelityRaw : 'balanced';
         const langInstruction = (!localeRaw || localeRaw === 'auto')
             ? (fromScratch ? 'Write every variation in English (unless the brief clearly implies another language).' : 'Write every variation in the SAME language as the reference copy.')
             : `Write every variation in ${localeName(localeRaw)}.`;
 
         const commonRules = `RULES for every copy:
-- Each variation MUST use a DIFFERENT proven DR framework (e.g. PAS, AIDA, Before-After-Bridge, Open Loop / curiosity gap, Story/confession, Social proof, Problem-agitate, Contrarian/pattern-interrupt). Never repeat a framework.
 - First-person / relatable confession framing, NOT 2nd-person accusation ("I felt something was off" not "your partner is lying to you").
 - Drive curiosity, doubt, relief, self-empowerment — not fear-mongering or direct personal claims.
 - Replace "spy/hack/track/catch" wording with "find out the truth", "see what's really going on", "stop wondering", "get clarity".
 - No guaranteed outcomes, no illegal-surveillance implication, no shaming of protected groups.
-- Natural, spoken, human — ready for an editor to record as UGC. Each variation clearly distinct in opening AND emotional entry point.
+- Natural, spoken, human — ready for an editor to record as UGC.
 
 ${langInstruction}
 
@@ -1120,9 +1121,26 @@ For EACH variation return:
 - "framework": the DR framework used (short label).
 - "hookLine": the single strongest first line to test from this copy.
 - "angle": max 8 words on what makes it different.
-- "changes": max 16 words${fromScratch ? ' on the persuasion move it leans on' : ' on what was defused to avoid blocks'}.
+- "changes": max 18 words${fromScratch ? ' on the persuasion move it leans on' : ' on the EXACT edits/phrase swaps made vs the original'}.
 - "risk": "low" | "medium" | "high" — honest estimate of ad-policy risk.
 - "conversionRetention": integer 0-100 — ${fromScratch ? 'your honest estimate of this copy\'s conversion strength' : 'how much of the original\'s converting power this keeps'} (be critical, use the full range).`;
+
+        const diversityRule = `- Each variation MUST use a DIFFERENT proven DR framework (e.g. PAS, AIDA, Before-After-Bridge, Open Loop / curiosity gap, Story/confession, Social proof, Problem-agitate, Contrarian/pattern-interrupt). Never repeat a framework. Each clearly distinct in opening AND emotional entry point.`;
+
+        const fidelityBlock = {
+            faithful: `FIDELITY: FAITHFUL — stay as close as possible to the original.
+- Keep the reference copy ALMOST VERBATIM: same structure, same story beats and order, same length, same tone and the same wording everywhere it is safe.
+- Edit ONLY the exact words/phrases that trip the policy blocks (the riskFlags). Leave everything else untouched.
+- The ${count} variations differ from EACH OTHER only by trying DIFFERENT safe replacements for those risky spots — they must read like near-duplicates of the original with surgical swaps, NOT like new copies.
+- Do NOT change the framework, do NOT rewrite, do NOT add/remove sentences beyond the minimal risky ones. It is acceptable to keep "medium" risk if a safer phrasing would kill the punch.
+- For "framework" return "Fiel ao original (edição cirúrgica)". conversionRetention should be HIGH (you kept almost everything).`,
+            balanced: `FIDELITY: BALANCED — recognizably the SAME copy, just safer.
+- Preserve the reference's core structure, main beats, voice and its most memorable lines. It must still read as the SAME copy, only cleaned up.
+- Soften/replace the risky parts and lightly tighten for flow — do NOT switch to a brand-new framework and do NOT invent a different story.
+- The variations explore slightly different SAFE phrasings and openings while staying clearly close to the original.`,
+            rewrite: `FIDELITY: REWRITE — free re-engineering for maximum durability.
+${diversityRule}`,
+        }[fidelity];
 
         let sys;
         let userPrompt;
@@ -1130,6 +1148,8 @@ For EACH variation return:
             sys = `You are an elite direct-response strategist and UGC ad copywriter AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
 
 Create ${count} ORIGINAL, high-converting ad copies (UGC scripts) from scratch for this niche, each strong enough to be a champion, but written to LAST in the ad account (low policy risk). Think hard about the strongest emotional angles before writing.
+
+${diversityRule}
 
 ${commonRules}
 
@@ -1145,7 +1165,7 @@ Generate exactly ${count} original variations. Return ONLY the JSON object.`;
         } else {
             sys = `You are an elite direct-response strategist, a UGC ad copywriter, AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
 
-The user pastes a CHAMPION copy that converts extremely well but is TOO AGGRESSIVE: it trips ad-policy classifiers and gets ads/accounts blocked, so it burns out fast. Your mission is not to "soften" it blindly — it is to REVERSE-ENGINEER it and RE-ENGINEER it.
+The user pastes a CHAMPION copy that converts extremely well but is TOO AGGRESSIVE: it trips ad-policy classifiers and gets ads/accounts blocked, so it burns out fast. Your mission is to REVERSE-ENGINEER it and produce variations that keep the selling power but reduce blocks — following the FIDELITY level below EXACTLY.
 
 WORK IN TWO STAGES (think hard before writing):
 
@@ -1154,7 +1174,9 @@ STAGE 1 — DIAGNOSIS of the reference copy:
 - riskFlags: the exact phrases/moves that cause the blocks, each with why it's risky and a severity (low/medium/high). Focus on: direct 2nd-person accusation ("your partner is cheating"), personal-attribute targeting, "spy/hack/track secretly/catch the cheater", guaranteed outcomes, implying illegal surveillance, fear-mongering.
 - verdict: one sharp sentence on the core tension (why it sells AND why it dies).
 
-STAGE 2 — RE-ENGINEER ${count} variations that KEEP the conversionDna but DEFUSE the riskFlags so the ad lasts far longer. Keep roughly the reference length/structure unless the goal says otherwise.
+STAGE 2 — Produce ${count} variations that KEEP the conversionDna but DEFUSE the riskFlags, respecting the fidelity level.
+
+${fidelityBlock}
 
 ${commonRules}
 
@@ -1166,9 +1188,10 @@ Return ONLY valid JSON with this exact shape:
 ${reference.slice(0, 4000)}
 """
 
-${goal ? `Extra objective from the user: ${goal}` : 'Objective: make it last longer in the ad account (fewer blocks) while keeping conversion.'}
+${goal ? `Extra objective from the user: ${goal}` : 'Objective: reduce ad-policy blocks while keeping conversion.'}
+Fidelity level requested: ${fidelity.toUpperCase()}.
 
-Diagnose it, then generate exactly ${count} re-engineered variations. Return ONLY the JSON object.`;
+Diagnose it, then generate exactly ${count} variations following the ${fidelity.toUpperCase()} fidelity rules. Return ONLY the JSON object.`;
         }
 
         const result = await callClaude(sys, userPrompt, Math.min(12000, 2200 + count * 800), { raw: true, thinkingBudget: 6000 });

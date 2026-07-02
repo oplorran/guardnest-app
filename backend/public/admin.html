@@ -3944,6 +3944,14 @@
                                         </select>
                                     </div>
                                 </div>
+                                <div class="criativo-field-group" style="margin-top:12px;">
+                                    <label class="criativo-label">Fidelidade à copy original <span style="color:var(--text-muted); font-weight:400;">(só quando você cola uma copy)</span></label>
+                                    <select id="copyLabFidelity" class="criativo-select">
+                                        <option value="faithful">📌 Fiel — quase igual, só troca os trechos que bloqueiam (edição cirúrgica)</option>
+                                        <option value="balanced" selected>⚖️ Equilibrado — reconhecidamente a mesma copy, só mais segura</option>
+                                        <option value="rewrite">🔄 Reescrever — re-engenharia livre, frameworks diferentes (mais distante e mais seguro)</option>
+                                    </select>
+                                </div>
                                 <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
                                     <button class="criativo-generate-btn" style="flex:1; min-width:200px; margin-top:0;" onclick="genCopyLab(this)">🧪 Gerar variações de copy</button>
                                     <button class="criativo-status-btn" style="border:1px solid rgba(24,119,242,0.5); background:transparent; color:#4a9eff; padding:0 18px;" onclick="genPolicyScanRef(this)">🛡️ Escanear esta copy (bot do Meta)</button>
@@ -6495,6 +6503,8 @@ Estou aqui para esclarecer tudo! 😊`
             const angleEl = document.getElementById('criativoAngle');
             const offer = offerEl ? (offerEl.value || '').trim() : '';
             const angle = angleEl ? (angleEl.value || '').trim() : '';
+            const fidelityEl = document.getElementById('copyLabFidelity');
+            const fidelity = fidelityEl ? fidelityEl.value : 'balanced';
             const results = document.getElementById('copyLabResults');
             const old = btn ? btn.textContent : '';
             if (btn) { btn.textContent = fromScratch ? '⏳ Criando copies do zero...' : '⏳ Analisando e re-engenharia...'; btn.disabled = true; }
@@ -6503,7 +6513,7 @@ Estou aqui para esclarecer tudo! 😊`
                 const r = await fetch(`${API_URL}/api/admin/criativos/copy`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reference, goal, locale, count, offer, angle })
+                    body: JSON.stringify({ reference, goal, locale, count, offer, angle, fidelity })
                 });
                 const d = await r.json();
                 if (!r.ok || !Array.isArray(d.copies)) {
