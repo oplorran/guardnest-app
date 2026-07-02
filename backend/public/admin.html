@@ -7316,7 +7316,7 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         // ==================== UPSELL CLOAKING ====================
-        const _UP_REASON = { token:'Token (anúncio)', fbc_tx:'fbc/gclid na venda', lead_paid:'fbc/utm pago no lead', no_sale:'Sem venda', no_token:'Sem token', no_signal:'Sem sinal pago' };
+        const _UP_REASON = { token:'Token (anúncio)', fbc_tx:'fbc/gclid na venda', lead_paid:'fbc/utm pago no lead', fbc_tx_fallback:'Fallback: fbc/gclid (sem token)', lead_paid_fallback:'Fallback: fbc/utm lead (sem token)', no_sale:'Sem venda', no_token:'Sem token', no_signal:'Sem sinal pago' };
 
         const _UP_RANGES = [
             { v: 'today', t: 'Hoje' },
@@ -7408,6 +7408,7 @@ Estou aqui para esclarecer tudo! 😊`
                     <span>🟢 Token: <b>${_cloakFmt(br.token)}</b></span>
                     <span>🟢 fbc/gclid venda: <b>${_cloakFmt(br.fbc_tx)}</b></span>
                     <span>🟢 fbc/utm lead: <b>${_cloakFmt(br.lead_paid)}</b></span>
+                    ${(br.fbc_tx_fallback || br.lead_paid_fallback) ? `<span>🔵 Fallback (sem token, mas fbc/utm): <b>${_cloakFmt((br.fbc_tx_fallback||0)+(br.lead_paid_fallback||0))}</b></span>` : ''}
                     <span>🟠 Sem venda: <b>${_cloakFmt(br.no_sale)}</b></span>
                     <span>🟠 Sem token: <b>${_cloakFmt(br.no_token)}</b></span>
                     <span>🟠 Sem sinal: <b>${_cloakFmt(br.no_signal)}</b></span>
@@ -7418,11 +7419,11 @@ Estou aqui para esclarecer tudo! 😊`
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
                     <h3 style="margin:0">Cobertura do token (vendas reais)</h3>
                     <div>
-                        <select id="upCovDays" class="btn-secondary"><option value="3">3 dias</option><option value="7" selected>7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option></select>
-                        <button class="btn-secondary" onclick="loadUpsellCoverage()">Calcular</button>
+                        <select id="upCovDays" class="btn-secondary" onchange="loadUpsellCoverage()">${['3','7','14','30'].map(v => `<option value="${v}" ${String(window.__upCovDays||7)===v?'selected':''}>${v} dias</option>`).join('')}</select>
+                        <button class="btn-secondary" onclick="loadUpsellCoverage()">🔄 Atualizar</button>
                     </div>
                 </div>
-                <div id="upsellCoverage" style="margin-top:12px;color:#888">Clique em "Calcular" para medir a cobertura do token nas compras aprovadas.</div>
+                <div id="upsellCoverage" style="margin-top:12px;color:#888">${window.__upsellCoverageHtml || '<div class="spinner"></div> Carregando cobertura...'}</div>
             </div>
 
             <div class="config-box">
@@ -7430,6 +7431,12 @@ Estou aqui para esclarecer tudo! 😊`
                 <table class="data-table"><thead><tr><th>Quando (Brasília)</th><th>Resultado</th><th>Motivo</th><th>Email</th><th>ppayId</th></tr></thead>
                 <tbody>${recentRows}</tbody></table>
             </div>`;
+            // Coverage report: auto-load on first open and refresh at most every 5 min.
+            // On the 20s panel re-render the cached HTML is already re-injected above,
+            // so it never "disappears" and we don't hammer the (heavy) query.
+            if (!window.__upsellCoverageAt || (Date.now() - window.__upsellCoverageAt) > 300000) {
+                loadUpsellCoverage();
+            }
         }
 
         async function setUpsellTokenOnly(v) {
@@ -7444,7 +7451,9 @@ Estou aqui para esclarecer tudo! 😊`
         async function loadUpsellCoverage() {
             const box = document.getElementById('upsellCoverage');
             const days = (document.getElementById('upCovDays') || {}).value || 7;
-            if (box) box.innerHTML = '<div class="spinner"></div> Calculando...';
+            window.__upCovDays = days;
+            // keep the last result visible while refreshing (avoids the "some" flicker)
+            if (box && !window.__upsellCoverageHtml) box.innerHTML = '<div class="spinner"></div> Calculando...';
             try {
                 const r = await fetch(`${API_URL}/api/admin/upsell/coverage?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } });
                 const d = await r.json();
@@ -7462,7 +7471,10 @@ Estou aqui para esclarecer tudo! 😊`
                         <div><h4 style="margin:0 0 6px">Cobertura por dia</h4><table class="data-table"><thead><tr><th>Dia</th><th>Total</th><th>c/ token</th><th>%</th></tr></thead><tbody>${perDay || '<tr><td colspan="4">-</td></tr>'}</tbody></table></div>
                         <div><h4 style="margin:0 0 6px">Campanhas SEM token (top)</h4><table class="data-table"><thead><tr><th>Campanha</th><th>Compras</th></tr></thead><tbody>${miss || '<tr><td colspan="2">-</td></tr>'}</tbody></table></div>
                     </div>`;
-            } catch (e) { if (box) box.innerHTML = '<span style="color:#ef4444">' + _cloakEscape(e.message) + '</span>'; }
+                // cache so the 20s auto-refresh of the panel re-injects it instead of wiping it
+                window.__upsellCoverageHtml = box.innerHTML;
+                window.__upsellCoverageAt = Date.now();
+            } catch (e) { if (box && !window.__upsellCoverageHtml) box.innerHTML = '<span style="color:#ef4444">' + _cloakEscape(e.message) + '</span>'; }
         }
 
         // ==================== DOMÍNIOS & WHITE PAGES ====================

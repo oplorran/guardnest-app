@@ -188,6 +188,15 @@ app.get('/api/upsell-mode', async (req, res) => {
         // Requires EVERY ad to carry UPSELL_AD_TOKEN inside a utm value, else real
         // buyers see the price. OFF => legacy (fbc/gclid/paid utm/token qualify).
         const tokenOnly = upsellStats.isTokenOnly() && !!adToken;
+        // In token-only mode we still fall back to the legacy paid signals
+        // (fbc/gclid/paid utm) when the unforgeable token did NOT reach the lead.
+        // Today ~25-30% of buyers arrive without the token (it gets lost in some
+        // ad URLs), so a strict gate would show them the price and tank the upsell.
+        // The token stays the preferred, unforgeable signal; the fallback only
+        // rescues proven ad buyers that the token missed. Force the strict gate
+        // (no fallback, max anti-forge) with UPSELL_TOKEN_ONLY_STRICT=1.
+        const tokenStrict = process.env.UPSELL_TOKEN_ONLY_STRICT === '1'
+            || process.env.UPSELL_TOKEN_ONLY_STRICT === 'true';
         const TOKEN_BLOB = `(coalesce(utm_source,'') || ' ' || coalesce(utm_medium,'')
                              || ' ' || coalesce(utm_campaign,'') || ' ' || coalesce(utm_content,'')
                              || ' ' || coalesce(utm_term,''))`;
@@ -215,9 +224,13 @@ app.get('/api/upsell-mode', async (req, res) => {
                 isPaid = r.rows.length > 0;
             }
             if (isPaid) reason = 'token';
-        } else {
+        }
+
+        // Legacy paid signals. Runs normally when NOT token-only, and as a SAFETY
+        // FALLBACK in token-only mode (unless UPSELL_TOKEN_ONLY_STRICT is set).
+        if (!isPaid && !(tokenOnly && tokenStrict)) {
             isPaid = !!(tx.fbc || tx.gclid);
-            if (isPaid) reason = 'fbc_tx';
+            if (isPaid) reason = tokenOnly ? 'fbc_tx_fallback' : 'fbc_tx';
 
             if (!isPaid && email) {
                 const params = [email];
@@ -234,7 +247,7 @@ app.get('/api/upsell-mode', async (req, res) => {
                       LIMIT 1`,
                     params
                 );
-                if (r.rows.length > 0) { isPaid = true; reason = 'lead_paid'; }
+                if (r.rows.length > 0) { isPaid = true; reason = tokenOnly ? 'lead_paid_fallback' : 'lead_paid'; }
             }
 
             if (!isPaid && tx.visitor_id) {
@@ -246,7 +259,7 @@ app.get('/api/upsell-mode', async (req, res) => {
                       LIMIT 1`,
                     [tx.visitor_id]
                 );
-                if (r.rows.length > 0) { isPaid = true; reason = 'lead_paid'; }
+                if (r.rows.length > 0) { isPaid = true; reason = tokenOnly ? 'lead_paid_fallback' : 'lead_paid'; }
             }
         }
 
