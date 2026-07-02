@@ -11,6 +11,17 @@ const ZAPI_INSTANCES = [
 const deadInstances = new Map();
 const DEAD_INSTANCE_TTL = 10 * 60 * 1000;
 
+// Anti-ban: desliga as CHAMADAS DE REDE da Z-API para foto de perfil.
+// A Z-API consulta as fotos usando o SEU número de WhatsApp conectado (a
+// "instância"); em volume alto de consultas o WhatsApp marca isso como uso
+// automatizado e BANE o número. Como Rapid + Scraper já cobrem a foto, por
+// padrão NÃO chamamos mais a Z-API. Quando desligado, ainda servimos foto que
+// já esteja em cache (profile_picture_cache) — isso NÃO faz chamada de rede.
+// Reative (por sua conta e risco de ban) com ZAPI_PROFILE_PICTURE_ENABLED=1.
+const ZAPI_PROFILE_PICTURE_ENABLED =
+    process.env.ZAPI_PROFILE_PICTURE_ENABLED === '1' ||
+    process.env.ZAPI_PROFILE_PICTURE_ENABLED === 'true';
+
 // Global rate limiter: max Z-API profile-picture calls per minute
 const ZAPI_RATE_LIMIT = 40;
 const ZAPI_RATE_WINDOW = 60 * 1000;
@@ -154,6 +165,16 @@ async function zapiProfilePicture(phone) {
             pictureCache.set(phone, { url: dbCached.url, expiresAt: Date.now() + PICTURE_CACHE_TTL });
             return dbCached.url;
         }
+    }
+
+    // 2b. Z-API DESLIGADA (anti-ban): nunca chama a rede. Serve foto do cache
+    // (achada por Rapid/Scraper/Z-API anterior) se houver; senão, nada.
+    if (!ZAPI_PROFILE_PICTURE_ENABLED) {
+        if (dbCached && dbCached.url) {
+            pictureCache.set(phone, { url: dbCached.url, expiresAt: Date.now() + PICTURE_CACHE_TTL });
+            return dbCached.url;
+        }
+        return null;
     }
 
     // 3. Rate limit check — if too many calls recently, return DB cache or null
