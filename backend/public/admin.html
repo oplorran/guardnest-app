@@ -4173,6 +4173,7 @@
                     <div class="section-header" style="margin-top: 36px;">
                         <h3>🗂️ Histórico de Criativos</h3>
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <input id="criativoHistSearch" class="criativo-input" style="width:200px;" placeholder="🔍 Buscar (hook, copy, tag...)" onkeydown="if(event.key==='Enter')loadCriativosHistory()">
                             <select id="criativoHistFilter" class="criativo-select" onchange="loadCriativosHistory()" style="width:auto;">
                                 <option value="">Todos os status</option>
                                 <option value="new">🆕 Novos</option>
@@ -5845,26 +5846,38 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`;
         }
 
-        function _criativoSegments(segments) {
+        function _criativoSegments(segments, creativeId) {
             return segments.map((s, i) => `
                 <div class="criativo-segment">
                     <div class="criativo-segment-head">🎬 Segmento ${i + 1}${s.label ? ` — ${_criativoEscape(s.label)}` : ''} <span>(~15s)</span></div>
                     ${_criativoField('Copy falada', s.spokenLine)}
-                    ${_criativoVoiceBox(s.voiceScript, false)}
+                    ${_criativoVoiceBox(s.voiceScript, { withSettings: false, id: creativeId, seg: i })}
                     ${s.imagePrompt ? `<div class="criativo-prompt-box">${_criativoField('🖼️ Prompt da imagem', s.imagePrompt)}</div>` : ''}
                     <div class="criativo-prompt-box">${_criativoField('🎥 Prompt de vídeo (anima a imagem base acima)', s.videoPrompt)}</div>
                 </div>`).join('');
         }
 
-        // Voice/TTS box: the spoken line with performance cues + recommended voice settings.
-        function _criativoVoiceBox(voiceScript, withSettings = true) {
+        // Voice/TTS box: the spoken line with performance cues + recommended voice settings + generate-audio.
+        function _criativoVoiceBox(voiceScript, opts = {}) {
             if (!voiceScript) return '';
+            const withSettings = opts.withSettings !== false;
             const settings = withSettings
                 ? `<div class="criativo-voice-settings">🎚️ <b>Voice settings sugeridas</b> (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b> para emoção, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>. Cole os cues <code>[ ]</code> junto do texto.</div>`
                 : '';
+            const audioBtn = opts.id
+                ? `<button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${opts.seg != null ? opts.seg : 'null'}, this)">🔊 Gerar áudio</button>`
+                : '';
             return `
                 <div class="criativo-voice-box">
-                    ${_criativoField('🎙️ Script de voz (cole no gerador de áudio)', voiceScript)}
+                    <div class="criativo-field-head">
+                        <span class="criativo-field-label">🎙️ Script de voz (cole no gerador de áudio)</span>
+                        <span style="display:flex; gap:6px;">
+                            ${audioBtn}
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(voiceScript)}">📋 Copiar</button>
+                        </span>
+                    </div>
+                    <div class="criativo-field-value">${_criativoEscape(voiceScript)}</div>
+                    <div class="criativo-audio-slot" id="criativoAudio-${opts.id || 'x'}-${opts.seg != null ? opts.seg : 'b'}"></div>
                     ${settings}
                 </div>`;
         }
@@ -5940,6 +5953,35 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`;
         }
 
+        // One-click briefing text to hand to the editor (CapCut) / video producer.
+        function _criativoBriefing(c) {
+            const L = [];
+            L.push(`=== BRIEFING ${c.code || ''} ===`);
+            const meta = [c.format && (_CRIATIVO_FORMAT_LABELS[c.format] || c.format), c.duration ? c.duration + 's' : '', c.locale ? c.locale.toUpperCase() : ''].filter(Boolean).join(' · ');
+            if (meta) L.push(meta);
+            if (c.angle) L.push(`\nÂNGULO: ${c.angle}`);
+            if (c.hook) L.push(`\nHOOK: ${c.hook}`);
+            if (c.headline) L.push(`HEADLINE (tela): ${c.headline}`);
+            if (c.cta) L.push(`CTA: ${c.cta}`);
+            if (c.segments && c.segments.length) {
+                c.segments.forEach((s, i) => {
+                    L.push(`\n--- SEGMENTO ${i + 1}${s.label ? ' (' + s.label + ')' : ''} ---`);
+                    if (s.spokenLine) L.push(`Fala: ${s.spokenLine}`);
+                    if (s.voiceScript) L.push(`Voz (cues): ${s.voiceScript}`);
+                    if (s.videoPrompt) L.push(`Prompt vídeo: ${s.videoPrompt}`);
+                });
+                if (c.imagePrompt) L.push(`\nPROMPT DA IMAGEM BASE (gerar 1x): ${c.imagePrompt}`);
+            } else {
+                if (c.spokenLine) L.push(`\nFALA: ${c.spokenLine}`);
+                if (c.voiceScript) L.push(`VOZ (cues): ${c.voiceScript}`);
+                if (c.imagePrompt) L.push(`\nPROMPT DA IMAGEM: ${c.imagePrompt}`);
+                if (c.videoPrompt) L.push(`\nPROMPT DO VÍDEO: ${c.videoPrompt}`);
+            }
+            if (c.overlay) L.push(`\nOVERLAY (CapCut): ${c.overlay}`);
+            L.push(`\nVoice settings: Stability ~20%, Style ~80%, Speed ~0.95`);
+            return L.join('\n');
+        }
+
         function _criativoStatusControls(c) {
             if (!c.id) return '';
             const btns = Object.keys(CRIATIVO_STATUS).filter(k => k !== 'new').map(k => {
@@ -5958,6 +6000,7 @@ Estou aqui para esclarecer tudo! 😊`
                     <div class="criativo-status-row">
                         <button class="criativo-status-btn" onclick="generateVariations(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🧬 Gerar variações</button>
                         <button class="criativo-status-btn" onclick="translateCriativo(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🌐 Traduzir (3 idiomas)</button>
+                        <button class="criativo-status-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(_criativoBriefing(c))}" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">📄 Copiar briefing</button>
                     </div>
                     ${_criativoProductionControls(c)}
                     <div class="criativo-notes-row">
@@ -5967,6 +6010,15 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`;
         }
 
+        // Flags words that Higgsfield/Meta image moderation frequently blocks, so you can rewrite before wasting a generation.
+        const _CRIATIVO_RISKY = ['intimate','naked','nude','nudity','bed','in bed','sex','sexual','kissing','kiss','undress','lingerie','underwear','topless','blood','gore','weapon','gun','knife','kill','suicide','drug','cocaine','shirtless','cleavage','seductive','erotic'];
+        function _criativoModerationWarn(c) {
+            const hay = [c.imagePrompt, c.videoPrompt, ...(c.segments || []).map(s => s.videoPrompt)].join(' ').toLowerCase();
+            const found = _CRIATIVO_RISKY.filter(w => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(hay));
+            if (!found.length) return '';
+            return `<div class="criativo-mod-warn">⚠️ <b>Risco de moderação</b> no prompt: <code>${found.map(_criativoEscape).join('</code> <code>')}</code>. O Higgsfield/Meta pode bloquear — reescreva com pistas sociais/sugestivas (ex: "braço em volta de outra mulher", "sentados juntos rindo") em vez de termos explícitos.</div>`;
+        }
+
         function _criativoCard(c, titleLabel, opts = {}) {
             const isOpen = opts.expanded || false;
             const cardId = c.id || 'x';
@@ -5974,15 +6026,19 @@ Estou aqui para esclarecer tudo! 😊`
             const localeBadge = c.locale ? `<span class="criativo-locale-badge">${c.locale.toUpperCase()}</span>` : '';
             const fmtLbl = c.format && _CRIATIVO_FORMAT_LABELS[c.format] ? _CRIATIVO_FORMAT_LABELS[c.format] : '';
             const formatBadge = fmtLbl ? `<span class="criativo-format-badge">${fmtLbl}</span>` : '';
+            const adName = c.code ? (c.code + (c.angle ? ' | ' + String(c.angle).slice(0, 40) : '')) : '';
             const codeBanner = c.code ? `
                     <div class="criativo-code-banner">
                         <div>
                             <span class="criativo-code-label">Tag / nome do arquivo</span>
                             <span class="criativo-code">${_criativoEscape(c.code)}</span>
                         </div>
-                        <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.code)}">📋 Copiar tag</button>
+                        <span style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.code)}">📋 Copiar tag</button>
+                            <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(adName)}" title="Cole no campo Nome do anúncio no Meta">🏷️ Nome p/ Meta</button>
+                        </span>
                     </div>
-                    <div class="criativo-code-hint">💡 Use esta tag como nome do arquivo no Higgsfield e no nome do anúncio no Meta para linkar o vídeo com esta copy depois.</div>` : '';
+                    <div class="criativo-code-hint">💡 Use a <b>tag</b> como nome do arquivo no Higgsfield. No Meta, cole o <b>Nome p/ Meta</b> no campo "Nome do anúncio" — a UTMify manda esse nome pro <code>utm_content</code> e o relatório de vendas linka sozinho.</div>` : '';
             return `
                 <div class="criativo-card criativo-accordion ${isOpen ? 'is-open' : ''}" id="criativoCard-${cardId}">
                     <div class="criativo-accordion-head" onclick="toggleCriativoAccordion('${cardId}')">
@@ -6003,6 +6059,7 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                     <div class="criativo-accordion-body" style="${isOpen ? '' : 'display:none;'}">
                         ${codeBanner}
+                        ${_criativoModerationWarn(c)}
                         ${_criativoField('Hook (falado)', c.hook, { id: c.id, field: 'hook' })}
                         ${(c.hookVariants && c.hookVariants.length) ? `<div class="criativo-hook-variants">
                             <div class="criativo-field-label" style="margin-bottom:6px;">🎯 Variações de hook (A/B)</div>
@@ -6016,9 +6073,9 @@ Estou aqui para esclarecer tudo! 😊`
                                    ${_criativoField('🖼️ Prompt da imagem base (gere 1x e reutilize em todos os segmentos)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
                                </div>` : ''}
                                <div class="criativo-voice-settings" style="margin:8px 0;">🎚️ <b>Voice settings sugeridas</b> p/ cada segmento (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b>, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>.</div>
-                               ${_criativoSegments(c.segments)}`
+                               ${_criativoSegments(c.segments, c.id)}`
                             : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
-                               ${_criativoVoiceBox(c.voiceScript)}
+                               ${_criativoVoiceBox(c.voiceScript, { id: c.id })}
                                ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
                                ${c.imagePrompt ? `<div class="criativo-prompt-box">
                                    ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
@@ -6239,12 +6296,14 @@ Estou aqui para esclarecer tudo! 😊`
             const filter = document.getElementById('criativoHistFilter').value;
             const localeF = (document.getElementById('criativoHistLocale') || {}).value || '';
             const durationF = (document.getElementById('criativoHistDuration') || {}).value || '';
+            const searchF = ((document.getElementById('criativoHistSearch') || {}).value || '').trim();
             container.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando…</div>';
             try {
                 const qs = new URLSearchParams();
                 if (filter) qs.set('status', filter);
                 if (localeF) qs.set('locale', localeF);
                 if (durationF) qs.set('duration', durationF);
+                if (searchF) qs.set('q', searchF);
                 if (_criativoFavOnly) qs.set('favorite', '1');
                 const url = `${API_URL}/api/admin/criativos/history${qs.toString() ? `?${qs.toString()}` : ''}`;
                 const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
@@ -6314,6 +6373,35 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
+        async function genCriativoAudio(id, seg, btn) {
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Gerando...'; btn.disabled = true; }
+            const slot = document.getElementById(`criativoAudio-${id}-${seg != null ? seg : 'b'}`);
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/audio/${id}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(seg != null ? { seg } : {})
+                });
+                if (!r.ok) {
+                    let d = {}; try { d = await r.json(); } catch (_) {}
+                    showToast('Áudio', d.detail || _criativoErr(d) || 'Não foi possível gerar', 'warning');
+                    return;
+                }
+                const blob = await r.blob();
+                const url = URL.createObjectURL(blob);
+                if (slot) {
+                    slot.innerHTML = `<audio controls src="${url}" style="width:100%; margin-top:8px;"></audio>
+                        <a href="${url}" download="voz-${id}${seg != null ? '-seg' + (seg + 1) : ''}.mp3" class="criativo-copy-btn" style="display:inline-block; margin-top:4px;">⬇️ Baixar MP3</a>`;
+                }
+                showToast('Áudio', 'Voz gerada com sucesso', 'success');
+            } catch (e) {
+                showToast('Erro', 'Falha de rede ao gerar áudio', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '🔊 Gerar áudio'; btn.disabled = false; }
+            }
+        }
+
         async function updateStage(id, stage) {
             try {
                 const r = await fetch(`${API_URL}/api/admin/criativos/${id}`, {
@@ -6355,6 +6443,47 @@ Estou aqui para esclarecer tudo! 😊`
 
         function _brl(v) { return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+        const _CRIATIVO_VERDICTS = {
+            winner:  { label: '🏆 Escalar',  color: '#3ac06a' },
+            ok:      { label: '👍 Ok',        color: '#3a8ee0' },
+            kill:    { label: '🔻 Matar',     color: '#ff5555' },
+            selling: { label: '💰 Vendendo',  color: '#00d4aa' },
+            no_data: { label: '— Sem dados',  color: '#888' },
+        };
+        function _criativoVerdict(v) {
+            const s = _CRIATIVO_VERDICTS[v] || _CRIATIVO_VERDICTS.no_data;
+            return `<span class="criativo-badge" style="background:${s.color}22; color:${s.color}; border:1px solid ${s.color}55;">${s.label}</span>`;
+        }
+
+        // "O que está funcionando": performance grouped by angle / format / locale.
+        function _criativoBreakdown(bd) {
+            if (!bd) return '';
+            const fmtName = (k) => (_CRIATIVO_FORMAT_LABELS && _CRIATIVO_FORMAT_LABELS[k]) || k || '—';
+            const block = (title, rows, labelFn) => {
+                const list = (rows || []).filter(r => r.sales > 0 || r.spend > 0).slice(0, 6);
+                if (!list.length) return '';
+                const body = list.map(r => `<tr>
+                    <td>${_criativoEscape(labelFn ? labelFn(r) : (r.label || r.key))}</td>
+                    <td class="num">${r.count}</td>
+                    <td class="num">${r.sales}</td>
+                    <td class="num">${_brl(r.revenue)}</td>
+                    <td class="num">${r.roas != null ? r.roas.toFixed(2) + 'x' : '—'}</td>
+                </tr>`).join('');
+                return `<div class="criativo-breakdown-col">
+                    <h4>${title}</h4>
+                    <table class="criativo-sales-table"><thead><tr><th>Item</th><th class="num">Qtd</th><th class="num">Vendas</th><th class="num">Receita</th><th class="num">ROAS</th></tr></thead>
+                    <tbody>${body}</tbody></table>
+                </div>`;
+            };
+            const cols = [
+                block('🎯 Por ângulo', bd.byAngle),
+                block('🎬 Por formato', bd.byFormat, (r) => fmtName(r.key)),
+                block('🌐 Por idioma', bd.byLocale, (r) => (r.key || '').toUpperCase()),
+            ].filter(Boolean).join('');
+            if (!cols) return '';
+            return `<div class="criativo-breakdown"><div class="criativo-breakdown-title">📊 O que está funcionando</div><div class="criativo-breakdown-grid">${cols}</div></div>`;
+        }
+
         async function loadCriativosSales() {
             const container = document.getElementById('criativoSales');
             if (!container) return;
@@ -6376,7 +6505,7 @@ Estou aqui para esclarecer tudo! 😊`
                     html += '<div style="color:var(--text-muted); padding:12px;">Nenhuma venda casada ainda. Assim que os anúncios com o código no utm_content gerarem vendas, elas aparecem aqui.</div>';
                 } else {
                     html += `<table class="criativo-sales-table"><thead><tr>
-                        <th>Código</th><th>Ângulo</th><th class="num">Vendas</th><th class="num">Receita</th><th class="num">Investido</th><th class="num">ROAS</th><th class="num">CPA</th>
+                        <th>Código</th><th>Ângulo</th><th class="num">Vendas</th><th class="num">Receita</th><th class="num">Investido</th><th class="num">ROAS</th><th class="num">CPA</th><th>Veredito</th>
                         </tr></thead><tbody>`;
                     withSales.forEach(i => {
                         html += `<tr>
@@ -6387,10 +6516,12 @@ Estou aqui para esclarecer tudo! 😊`
                             <td class="num">${_brl(i.adSpend)}</td>
                             <td class="num">${i.roas != null ? i.roas.toFixed(2) + 'x' : '—'}</td>
                             <td class="num">${i.cpa != null ? _brl(i.cpa) : '—'}</td>
+                            <td>${_criativoVerdict(i.verdict)}</td>
                         </tr>`;
                     });
                     html += '</tbody></table>';
                 }
+                html += _criativoBreakdown(d.breakdown);
                 if ((d.unmatched || []).length) {
                     html += `<div class="criativo-code-hint" style="margin-top:14px;">⚠️ Vendas com utm_content que não bate com nenhum código: ${d.unmatched.slice(0,10).map(u => `${_criativoEscape(u.code)} (${u.sales})`).join(', ')}</div>`;
                 }

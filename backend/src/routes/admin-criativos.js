@@ -28,6 +28,11 @@ const pool = require('../database');
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
 
+// ElevenLabs (optional) — text-to-speech for the voice script. Enabled only when a key is set.
+const ELEVEN_KEY = process.env.ELEVENLABS_API_KEY || '';
+const ELEVEN_VOICE = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM'; // Rachel (default)
+const ELEVEN_MODEL = process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
+
 const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
 const PRODUCTION_STAGES = ['copy', 'image', 'video', 'voice', 'lipsync', 'live'];
 const LOCALES = ['en', 'es', 'pt'];
@@ -451,9 +456,13 @@ function buildUserPrompt(params) {
         ctaLine = `\nCTA: use this exact call-to-action as the on-screen "cta" for every creative (translate/localize it naturally to ${lang} if it isn't already, keep it short): "${cta}". In multi-segment creatives, reinforce it in the last segment.`;
     }
 
+    const distinct = (params.count > 1)
+        ? `\n\nDISTINCTNESS (critical): the ${params.count} creatives must be clearly DIFFERENT from each other — each "hook" must open with a different idea and different first words (no shared opening phrase), and use a different emotional entry point (fear, curiosity, anger, relief, doubt...). Do NOT produce near-duplicates or reworded versions of the same hook.`
+        : '';
+
     return `Offer / funnel context: ${offer}
 
-Generate exactly ${params.count} creative(s). ${angle}${ctaLine}
+Generate exactly ${params.count} creative(s). ${angle}${ctaLine}${distinct}
 ${buildVisualDirection(params.visual)}
 
 Remember: language = ${lang}, duration ~${params.duration}s, and return ONLY the JSON object.`;
@@ -520,11 +529,22 @@ function sanitizeCreative(x) {
  * Calls Claude with the given system + user prompt and returns parsed creatives.
  * Returns { ok, creatives, usage } or { ok:false, status, error, detail }.
  */
+// Wrapper: if the response gets truncated (parse_error while stop_reason=max_tokens),
+// retry ONCE automatically with a larger token budget before surfacing the error.
 async function callClaude(systemPrompt, userPrompt, maxTokens) {
+    const first = await callClaudeOnce(systemPrompt, userPrompt, maxTokens);
+    if (first.ok || !first.retryable) return first;
+    const bumped = Math.min(30000, Math.round((parseInt(maxTokens, 10) || 4000) * 1.6));
+    console.warn(`⚠️ Creative response truncated — retrying once with ${bumped} tokens.`);
+    const second = await callClaudeOnce(systemPrompt, userPrompt, bumped);
+    return second;
+}
+
+async function callClaudeOnce(systemPrompt, userPrompt, maxTokens) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) return { ok: false, status: 503, error: 'ANTHROPIC_API_KEY not configured' };
 
-    const max = Math.max(2000, Math.min(24000, parseInt(maxTokens, 10) || 4000));
+    const max = Math.max(2000, Math.min(30000, parseInt(maxTokens, 10) || 4000));
 
     const ctrl = new AbortController();
     const tm = setTimeout(() => ctrl.abort(), 150000);
@@ -573,6 +593,7 @@ async function callClaude(systemPrompt, userPrompt, maxTokens) {
                 ok: false,
                 status: 502,
                 error: 'parse_error',
+                retryable: truncated,
                 detail: truncated
                     ? 'A resposta da IA foi cortada por tamanho. Gere menos criativos por vez (ex: 1-3) ou use uma duração menor.'
                     : 'A IA não retornou um JSON válido. Tente gerar de novo.',
@@ -874,6 +895,7 @@ router.get('/usage', authenticateToken, requireAdmin, async (req, res) => {
             success: true,
             month: { inputTokens: inTok, outputTokens: outTok, count: q.rows[0].n, costUsd: usd, costBrl: usd * USD_TO_BRL },
             rates: { inputPerMTok: PRICE_IN, outputPerMTok: PRICE_OUT, usdToBrl: USD_TO_BRL },
+            audioEnabled: !!ELEVEN_KEY,
         });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'db_error' });
@@ -921,7 +943,7 @@ router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
 
         // All creatives that have a code.
         const cr = await pool.query(
-            `SELECT id, code, angle, hook, status, locale, duration, ad_spend, batch_label
+            `SELECT id, code, angle, hook, status, locale, duration, format, ad_spend, batch_label
              FROM ad_creatives WHERE code IS NOT NULL ORDER BY created_at DESC`
         );
         const consumed = new Set();
@@ -934,6 +956,16 @@ router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
                 }
             });
             const spend = r.ad_spend != null ? Number(r.ad_spend) : 0;
+            const roas = spend > 0 ? revenue / spend : null;
+            // Simple verdict to guide scale/kill decisions.
+            let verdict = 'no_data';
+            if (spend > 0) {
+                if (roas >= 2) verdict = 'winner';
+                else if (roas >= 1) verdict = 'ok';
+                else verdict = 'kill';
+            } else if (sales > 0) {
+                verdict = 'selling';
+            }
             return {
                 id: r.id,
                 code: r.code,
@@ -942,15 +974,37 @@ router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
                 status: r.status,
                 locale: r.locale,
                 duration: r.duration,
+                format: r.format || '',
                 batchLabel: r.batch_label || '',
                 adSpend: spend,
                 sales,
                 revenue,
-                roas: spend > 0 ? revenue / spend : null,
+                roas,
                 cpa: sales > 0 && spend > 0 ? spend / sales : null,
                 matched,
+                verdict,
             };
         });
+
+        // "What's working": aggregate performance by angle / format / locale.
+        const breakdownBy = (keyFn, labelFn) => {
+            const map = new Map();
+            items.forEach((it) => {
+                const key = keyFn(it);
+                if (!key) return;
+                const cur = map.get(key) || { key, label: labelFn ? labelFn(it) : key, sales: 0, revenue: 0, spend: 0, count: 0 };
+                cur.sales += it.sales; cur.revenue += it.revenue; cur.spend += it.adSpend; cur.count += 1;
+                map.set(key, cur);
+            });
+            return Array.from(map.values())
+                .map((g) => ({ ...g, roas: g.spend > 0 ? g.revenue / g.spend : null }))
+                .sort((a, b) => b.revenue - a.revenue || b.sales - a.sales);
+        };
+        const breakdown = {
+            byAngle: breakdownBy((it) => (it.angle || '').trim().toLowerCase(), (it) => it.angle).slice(0, 12),
+            byFormat: breakdownBy((it) => it.format),
+            byLocale: breakdownBy((it) => it.locale),
+        };
 
         // Sales whose utm_content doesn't contain any known creative code.
         const unmatched = aggRows
@@ -964,7 +1018,7 @@ router.get('/sales', authenticateToken, requireAdmin, async (req, res) => {
         totals.roas = totals.spend > 0 ? totals.revenue / totals.spend : null;
 
         items.sort((a, b) => b.revenue - a.revenue || b.sales - a.sales);
-        return res.json({ success: true, days, items, unmatched, totals });
+        return res.json({ success: true, days, items, unmatched, totals, breakdown });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'db_error' });
     }
@@ -992,6 +1046,12 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
         }
         if (String(req.query.favorite) === '1') {
             wheres.push(`favorite = true`);
+        }
+        const term = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
+        if (term) {
+            params.push(`%${term}%`);
+            const p = `$${params.length}`;
+            wheres.push(`(hook ILIKE ${p} OR spoken_line ILIKE ${p} OR headline ILIKE ${p} OR angle ILIKE ${p} OR code ILIKE ${p} OR batch_label ILIKE ${p})`);
         }
         const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
         params.push(limit);
@@ -1100,6 +1160,60 @@ router.patch('/:id', authenticateToken, requireAdmin, async (req, res) => {
         return res.json({ success: true, item: q.rows[0] });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'db_error' });
+    }
+});
+
+// ─────────────────────────────────────── Text-to-speech (ElevenLabs, optional)
+// Turns a creative's voice script into an MP3. Requires ELEVENLABS_API_KEY.
+router.post('/audio/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        if (!ELEVEN_KEY) {
+            return res.status(503).json({ error: 'audio_disabled', detail: 'Configure a variável ELEVENLABS_API_KEY no Railway para gerar áudio aqui.' });
+        }
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const body = req.body || {};
+
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        const item = rowToItem(q.rows[0]);
+
+        // Pick the text: explicit override > a chosen segment's voiceScript > the base voiceScript > spokenLine.
+        let text = typeof body.text === 'string' ? body.text.trim() : '';
+        if (!text && body.seg != null && Array.isArray(item.segments)) {
+            const s = item.segments[parseInt(body.seg, 10)];
+            if (s) text = (s.voiceScript || s.spokenLine || '').trim();
+        }
+        if (!text) text = (item.voiceScript || item.spokenLine || '').trim();
+        if (!text) return res.status(400).json({ error: 'no_text' });
+        text = text.slice(0, 2500);
+
+        const voiceId = (typeof body.voiceId === 'string' && body.voiceId.trim()) ? body.voiceId.trim() : ELEVEN_VOICE;
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 60000);
+        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+            method: 'POST',
+            headers: { 'xi-api-key': ELEVEN_KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+            body: JSON.stringify({
+                text,
+                model_id: ELEVEN_MODEL,
+                voice_settings: { stability: 0.2, similarity_boost: 0.85, style: 0.8, use_speaker_boost: true },
+            }),
+            signal: ctrl.signal,
+        });
+        clearTimeout(tm);
+        if (!r.ok) {
+            const detail = (await r.text().catch(() => '')).slice(0, 300);
+            return res.status(502).json({ error: `elevenlabs_${r.status}`, detail });
+        }
+        const buf = Buffer.from(await r.arrayBuffer());
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Content-Disposition', `inline; filename="${(item.code || 'voz-' + id)}.mp3"`);
+        return res.send(buf);
+    } catch (err) {
+        const msg = err && err.name === 'AbortError' ? 'timeout' : (err && err.message) || 'error';
+        return res.status(500).json({ error: msg });
     }
 });
 
