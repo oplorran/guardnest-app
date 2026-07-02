@@ -3944,7 +3944,11 @@
                                         </select>
                                     </div>
                                 </div>
-                                <button class="criativo-generate-btn" style="margin-top:14px;" onclick="genCopyLab(this)">🧪 Gerar variações de copy</button>
+                                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+                                    <button class="criativo-generate-btn" style="flex:1; min-width:200px; margin-top:0;" onclick="genCopyLab(this)">🧪 Gerar variações de copy</button>
+                                    <button class="criativo-status-btn" style="border:1px solid rgba(24,119,242,0.5); background:transparent; color:#4a9eff; padding:0 18px;" onclick="genPolicyScanRef(this)">🛡️ Escanear esta copy (bot do Meta)</button>
+                                </div>
+                                <div id="copyLabScanRef" class="criativo-copylab-results"></div>
                                 <div id="copyLabResults" class="criativo-copylab-results"></div>
                             </div>
                         </details>
@@ -6548,8 +6552,10 @@ Estou aqui para esclarecer tudo! 😊`
                         ${c.changes ? `<div class="criativo-copylab-changes">🔧 ${_criativoEscape(c.changes)}</div>` : ''}
                         <div class="criativo-copylab-actions">
                             <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(c.copy)}">📋 Copiar copy</button>
+                            <button class="criativo-copy-btn" onclick="genPolicyScan(${i}, this)">🛡️ Simular revisão Meta</button>
                             <button class="criativo-copy-btn" onclick="genCopyHooks(${i}, this)">🎣 Gerar hooks desta copy</button>
                         </div>
+                        <div id="copyLabScan-${i}" style="margin-top:8px;"></div>
                         <div id="copyLabHooks-${i}" class="criativo-hooklab" style="margin-top:8px;"></div>
                     </div>`;
                 }).join('');
@@ -6560,6 +6566,95 @@ Estou aqui para esclarecer tudo! 😊`
             } finally {
                 if (btn) { btn.textContent = old || '🧪 Gerar variações de copy'; btn.disabled = false; }
             }
+        }
+
+        // Render a Meta Ads review report (bot simulation).
+        function _renderPolicyReport(rep) {
+            const riskMeta = {
+                low: { c: '#3ac06a', t: 'BAIXO' },
+                medium: { c: '#e0a63a', t: 'MÉDIO' },
+                high: { c: '#ff7a7a', t: 'ALTO' },
+                critical: { c: '#ff4d4d', t: 'CRÍTICO' }
+            };
+            const rm = riskMeta[rep.riskLevel] || riskMeta.medium;
+            const ch = rep.approvalChance || 0;
+            const chC = ch >= 70 ? '#3ac06a' : ch >= 40 ? '#e0a63a' : '#ff7a7a';
+            const statusIcon = { pass: '✅', warn: '⚠️', fail: '⛔' };
+            const policies = (rep.policies || []).map(p => `
+                <div class="criativo-policy-row">
+                    <span class="criativo-policy-ico">${statusIcon[p.status] || '⚠️'}</span>
+                    <span class="criativo-policy-name">${_criativoEscape(p.name)}</span>
+                    ${p.note ? `<span class="criativo-policy-note">${_criativoEscape(p.note)}</span>` : ''}
+                </div>`).join('');
+            const flags = (rep.flags || []).map(f => {
+                const fm = riskMeta[f.severity] || riskMeta.medium;
+                return `
+                <div class="criativo-flag-card" style="border-left:3px solid ${fm.c};">
+                    <div class="criativo-flag-head">
+                        <span class="criativo-flag-phrase">"${_criativoEscape(f.phrase)}"</span>
+                        <span class="criativo-flag-policy" style="color:${fm.c};">${_criativoEscape(f.policy)}</span>
+                    </div>
+                    ${f.why ? `<div class="criativo-flag-why">${_criativoEscape(f.why)}</div>` : ''}
+                    ${f.fix ? `<div class="criativo-flag-fix">✏️ Sugestão: <b>${_criativoEscape(f.fix)}</b> <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(f.fix)}">📋</button></div>` : ''}
+                </div>`;
+            }).join('');
+            return `
+            <div class="criativo-policy-report">
+                <div class="criativo-policy-top">
+                    <div class="criativo-policy-gauge" style="border-color:${chC};">
+                        <span style="color:${chC};">${ch}%</span>
+                        <small>chance de aprovar</small>
+                    </div>
+                    <div class="criativo-policy-verdict">
+                        <span class="criativo-policy-risk" style="background:${rm.c}22; color:${rm.c}; border:1px solid ${rm.c}55;">Risco ${rm.t}</span>
+                        ${rep.verdict ? `<div class="criativo-policy-verdict-txt">${_criativoEscape(rep.verdict)}</div>` : ''}
+                    </div>
+                </div>
+                ${rep.summary ? `<div class="criativo-policy-summary">${_criativoEscape(rep.summary)}</div>` : ''}
+                ${policies ? `<div class="criativo-policy-list">${policies}</div>` : ''}
+                ${flags ? `<div class="criativo-policy-flags"><div class="criativo-field-label" style="margin:10px 0 6px;">🚩 Trechos sinalizados</div>${flags}</div>` : ''}
+                <div class="criativo-policy-disclaimer">Simulação estimada por IA do comportamento do revisor automático do Meta — não é a decisão oficial da plataforma.</div>
+            </div>`;
+        }
+
+        async function _runPolicyScan(text, locale, slot, btn, labelDefault) {
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Escaneando...'; btn.disabled = true; }
+            if (slot) slot.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px 0;">Simulando revisão do Meta Ads…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/policy-scan`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, locale })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.report) {
+                    if (slot) slot.innerHTML = '';
+                    showToast('Meta Scan', _criativoErr(d) || 'Falha ao escanear', 'error');
+                    return;
+                }
+                if (slot) slot.innerHTML = _renderPolicyReport(d.report);
+            } catch (e) {
+                if (slot) slot.innerHTML = '';
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || labelDefault; btn.disabled = false; }
+            }
+        }
+
+        // Scan the reference/champion copy directly.
+        async function genPolicyScanRef(btn) {
+            const text = (document.getElementById('copyLabReference').value || '').trim();
+            if (text.length < 8) { showToast('Meta Scan', 'Cole uma copy para escanear.', 'warning'); return; }
+            const locale = document.getElementById('copyLabLocale').value || 'auto';
+            await _runPolicyScan(text, locale, document.getElementById('copyLabScanRef'), btn, '🛡️ Escanear esta copy (bot do Meta)');
+        }
+
+        // Scan a specific generated Copy Lab variation.
+        async function genPolicyScan(idx, btn) {
+            const item = _copyLabData[idx];
+            if (!item || !item.copy) return;
+            await _runPolicyScan(item.copy, _copyLabLocale, document.getElementById(`copyLabScan-${idx}`), btn, '🛡️ Simular revisão Meta');
         }
 
         // Generate scored hooks from a specific Copy Lab variation.

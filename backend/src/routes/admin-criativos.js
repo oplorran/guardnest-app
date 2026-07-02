@@ -1013,6 +1013,78 @@ ${reference.slice(0, 3000)}
     }
 });
 
+// ─────────────────────────────────────── Meta Ads policy scan: simulate the automated ad review bot
+router.post('/policy-scan', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const text = typeof body.text === 'string' ? body.text.trim() : '';
+        if (!text || text.length < 8) return res.status(400).json({ error: 'text_required' });
+
+        const sys = `You ARE the automated ad-review system of Meta (Facebook/Instagram) Ads — the classifier + policy models that scan an ad's primary text/script BEFORE and after it goes live. Analyze the given ad copy for a UGC ad in the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy) and predict how the real Meta review would treat it.
+
+Judge exactly like Meta's automated review does, checking these policy areas (the most relevant for this niche):
+- "Personal Attributes" — asserting/implying you KNOW something about the individual viewer or their partner (e.g. "your partner is cheating", "your husband is hiding messages"). This is the #1 rejection cause in this niche.
+- "Spyware / Unauthorized Surveillance" — promoting spying, hacking, secret tracking, accessing someone's phone/accounts without consent.
+- "Sensational / Shocking Content" — fear-mongering, shocking or overly negative claims.
+- "Deceptive / Unrealistic Outcomes" — guarantees, "instantly see everything", miracle claims.
+- "Personal Health & Emotional Exploitation" — exploiting emotional distress.
+- "Adult / Sexual Content".
+- "Non-functional / Circumvention" — language implying evading platform rules.
+
+Be realistic and calibrated: most aggressive cheating-niche copy is HIGH risk on Personal Attributes and Spyware. Reserve "low" for genuinely compliant, first-person, curiosity-framed copy.
+
+Return ONLY valid JSON with this exact shape:
+{
+ "approvalChance": 0-100 (integer estimated chance of PASSING automated review as-is),
+ "riskLevel": "low" | "medium" | "high" | "critical",
+ "verdict": "one short sentence, human, like a review outcome",
+ "policies": [ { "name": "Personal Attributes", "status": "pass"|"warn"|"fail", "note": "max 14 words" } ],
+ "flags": [ { "phrase": "exact risky phrase from the copy", "policy": "which policy", "severity": "low"|"medium"|"high", "why": "max 16 words", "fix": "a compliant rewrite of that phrase" } ],
+ "summary": "1-2 sentences overall assessment and the single biggest fix"
+}
+Include a "policies" entry for every area you checked (pass ones too). Keep flags to the real offenders (max 8).`;
+
+        const userPrompt = `Ad copy to review:
+"""
+${text.slice(0, 4000)}
+"""
+
+Return ONLY the JSON object.`;
+
+        const result = await callClaude(sys, userPrompt, 6000, { raw: true, thinkingBudget: 3500 });
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const json = result.json || {};
+        const riskOk = { low: 'low', medium: 'medium', high: 'high', critical: 'critical' };
+        const statusOk = { pass: 'pass', warn: 'warn', fail: 'fail' };
+        const report = {
+            approvalChance: Math.max(0, Math.min(100, Math.round(Number(json.approvalChance)) || 0)),
+            riskLevel: riskOk[String(json.riskLevel || '').toLowerCase()] || 'medium',
+            verdict: typeof json.verdict === 'string' ? json.verdict.trim().slice(0, 200) : '',
+            summary: typeof json.summary === 'string' ? json.summary.trim().slice(0, 400) : '',
+            policies: Array.isArray(json.policies)
+                ? json.policies.filter((p) => p && typeof p === 'object').map((p) => ({
+                    name: typeof p.name === 'string' ? p.name.trim().slice(0, 60) : '',
+                    status: statusOk[String(p.status || '').toLowerCase()] || 'warn',
+                    note: typeof p.note === 'string' ? p.note.trim().slice(0, 140) : '',
+                })).filter((p) => p.name).slice(0, 10)
+                : [],
+            flags: Array.isArray(json.flags)
+                ? json.flags.filter((f) => f && typeof f === 'object').map((f) => ({
+                    phrase: typeof f.phrase === 'string' ? f.phrase.trim().slice(0, 200) : '',
+                    policy: typeof f.policy === 'string' ? f.policy.trim().slice(0, 60) : '',
+                    severity: riskOk[String(f.severity || '').toLowerCase()] || 'medium',
+                    why: typeof f.why === 'string' ? f.why.trim().slice(0, 200) : '',
+                    fix: typeof f.fix === 'string' ? f.fix.trim().slice(0, 300) : '',
+                })).filter((f) => f.phrase).slice(0, 8)
+                : [],
+        };
+        return res.json({ success: true, report, usage: result.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
 // ─────────────────────────────────────── Copy Lab: variations of a reference copy (text only)
 router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
     try {
