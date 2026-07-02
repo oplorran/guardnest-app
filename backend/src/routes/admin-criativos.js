@@ -766,19 +766,26 @@ function buildUserPrompt(params) {
     // every creative from coming out with the same t-shirt in the same dim bedroom.
     const v = (params.visual && typeof params.visual === 'object') ? params.visual : {};
     const isSet = (k) => typeof v[k] === 'string' && v[k].trim() && v[k].trim() !== '__custom__';
+    const samePerson = !!v.samePerson;
     const varyAxes = [];
     if (!isSet('outfit')) varyAxes.push('OUTFIT — rotate a LOT: plain t-shirt, hoodie (hood up sometimes), oversized worn sweater, tank top / spaghetti-strap, sleep/pajama top, bathrobe fresh from the shower, cardigan, a work blouse. Do NOT put everyone in the same gray t-shirt.');
     if (!isSet('scene')) varyAxes.push('SETTING / BACKGROUND — rotate: bedroom at night, sitting in a car at night, kitchen late at night, in front of a bathroom mirror, on a couch in the dark, a home-office desk, a balcony at night, a hallway, lying in bed. Do NOT always use the same bedroom; change the room, the wall colour, the light source.');
-    if (!isSet('hair')) varyAxes.push('HAIR — rotate: down and messy, messy bun, ponytail, wavy, straight, half-up, damp from a shower.');
-    if (!isSet('appearance')) varyAxes.push('PERSON / AGE / ETHNICITY — vary the individual across creatives (different ethnicities and ages) so it does NOT look like the same actor filmed 5 times.');
+    if (!isSet('hair') && !samePerson) varyAxes.push('HAIR — rotate: down and messy, messy bun, ponytail, wavy, straight, half-up, damp from a shower.');
+    if (!isSet('appearance') && !samePerson) varyAxes.push('PERSON / AGE / ETHNICITY — vary the individual across creatives (different ethnicities and ages) so it does NOT look like the same actor filmed 5 times.');
     if (!isSet('emotion')) varyAxes.push('EMOTION — rotate to match each angle: crying, anxious, numb/empty, angry-hurt, relieved, determined, exhausted.');
     const variety = (params.count > 1 && varyAxes.length)
         ? `\n\nVISUAL VARIETY (critical — they must NOT look like the same clip re-shot): the user left these visual choices open, so DELIBERATELY give each of the ${params.count} creatives a DIFFERENT combination (no two alike) on these axes:\n- ${varyAxes.join('\n- ')}\nAlso vary framing & lighting (close-up vs mid-shot; warm lamp vs cool phone-screen glow vs daylight). When the outfit is NOT a printable shirt/top, put the HEADLINE as an on-screen overlay instead of printing it on the garment. Keep image and video of the SAME creative matching; only the pinned VISUAL DIRECTION items (if any) must stay identical across all creatives.`
         : '';
 
+    // "Same person" series mode: lock the actor (face/hair/ethnicity/age) across the whole batch,
+    // vary only outfit/scene/framing/emotion. Opposite of the default (which also varies the person).
+    const sameBlock = (params.count > 1 && samePerson)
+        ? `\n\nSAME-PERSON SERIES (critical): ALL ${params.count} creatives must feature the EXACT SAME individual — identical face, ${isSet('appearance') ? 'the appearance given in VISUAL DIRECTION' : 'ONE consistent ethnicity/age/face you choose ONCE'}, same hair colour & style${isSet('hair') ? ' (as given)' : ''}. Describe that same person with the SAME wording in EVERY imagePrompt and videoPrompt so the image model keeps the face consistent (this is a recurring character / ad series). Only the OUTFIT, SETTING/BACKGROUND, framing, lighting and emotion may change between creatives; the person must be recognisably the same actor in all of them.`
+        : '';
+
     return `Offer / funnel context: ${offer}
 
-Generate exactly ${params.count} creative(s). ${angle}${ctaLine}${distinct}${variety}
+Generate exactly ${params.count} creative(s). ${angle}${ctaLine}${distinct}${variety}${sameBlock}
 ${buildVisualDirection(params.visual)}
 
 Remember: language = ${lang}, duration ~${params.duration}s, and return ONLY the JSON object.`;

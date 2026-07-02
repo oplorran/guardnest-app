@@ -4187,6 +4187,10 @@
                                     <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:11px;" onclick="loadAvatarPreset()">📂 Carregar preset</button>
                                 </span>
                             </div>
+                            <label style="display:flex; align-items:flex-start; gap:8px; margin:8px 0 4px; font-size:12px; cursor:pointer;">
+                                <input type="checkbox" id="criativoSamePerson" style="margin-top:2px;">
+                                <span>🎭 <b>Manter a MESMA pessoa em todos os criativos</b> (série do mesmo personagem — mesmo rosto/cabelo, variando só roupa, cenário e fala). Deixe desligado para o sistema variar a pessoa também.</span>
+                            </label>
                             <div class="criativo-grid-3">
                                 <div class="criativo-field-group">
                                     <label class="criativo-label">Aparência</label>
@@ -6356,16 +6360,25 @@ Estou aqui para esclarecer tudo! 😊`
                 let inter = 0; a.forEach(w => { if (b.has(w)) inter++; });
                 return inter / (a.size + b.size - inter);
             };
-            const sets = list.map(c => toks((c.hook || '') + ' ' + (c.spokenLine || '')));
-            const pairs = [];
+            const textSets = list.map(c => toks((c.hook || '') + ' ' + (c.spokenLine || '')));
+            const visSets = list.map(c => toks((c.imagePrompt || '') + ' ' + (c.videoPrompt || '') + ' ' + ((c.segments || []).map(s => s.videoPrompt).join(' '))));
+            const textPairs = [];
+            const visPairs = [];
             for (let i = 0; i < list.length; i++) {
                 for (let j = i + 1; j < list.length; j++) {
-                    if (sim(sets[i], sets[j]) >= 0.5) pairs.push([i + 1, j + 1]);
+                    if (sim(textSets[i], textSets[j]) >= 0.5) textPairs.push([i + 1, j + 1]);
+                    if (sim(visSets[i], visSets[j]) >= 0.55) visPairs.push([i + 1, j + 1]);
                 }
             }
-            if (!pairs.length) return '';
-            const txt = pairs.map(p => `#${p[0]}↔#${p[1]}`).join(', ');
-            return `<div class="criativo-mod-warn" style="border-color:#e0a63a;">⚠️ <b>Criativos parecidos no lote</b> (${txt}). Para um teste A/B que valha o orçamento, cada criativo deve abrir com ideia e primeiras palavras diferentes. Regenere o hook dos parecidos ou gere de novo pedindo mais variação.</div>`;
+            if (!textPairs.length && !visPairs.length) return '';
+            const blocks = [];
+            if (textPairs.length) {
+                blocks.push(`<div style="margin-bottom:${visPairs.length ? '6px' : '0'};">📝 <b>Copy parecida</b> (${textPairs.map(p => `#${p[0]}↔#${p[1]}`).join(', ')}) — cada hook deve abrir com <b>ideia e primeiras palavras diferentes</b>. Regenere o hook dos parecidos (🎣 Hook Lab) ou gere de novo pedindo mais variação.</div>`);
+            }
+            if (visPairs.length) {
+                blocks.push(`<div>🎬 <b>Visual parecido</b> (${visPairs.map(p => `#${p[0]}↔#${p[1]}`).join(', ')}) — trocam pouca coisa entre si. Sugestão: mude <b>roupa</b>, <b>cenário/fundo</b> e <b>iluminação</b> nos parecidos (ou use ✨ Melhorar). Deixe os campos visuais em "IA escolhe" que o sistema varia sozinho.</div>`);
+            }
+            return `<div class="criativo-mod-warn" style="border-color:#e0a63a;">⚠️ <b>Criativos parecidos no lote</b> — pra um teste A/B que valha o orçamento, cada um precisa ser distinto:<div style="margin-top:6px; font-weight:400;">${blocks.join('')}</div></div>`;
         }
 
         // Meta ad post text (primary text + headline + description) — paste-ready for Ads Manager.
@@ -6582,6 +6595,8 @@ Estou aqui para esclarecer tudo! 😊`
 
         function _criativoVisualPayload() {
             const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+            const samePersonEl = document.getElementById('criativoSamePerson');
+            const samePerson = !!(samePersonEl && samePersonEl.checked);
             const sceneSel = val('criativoScene');
             // Empty = "IA escolhe (sozinha no quarto)" — send an explicit alone scene so the
             // AI doesn't invent a partner in the background on its own.
@@ -6597,7 +6612,8 @@ Estou aqui para esclarecer tudo! 😊`
                 tone: val('criativoTone'),
                 platform: val('criativoPlatform'),
                 scene: scene,
-                visualNotes: val('criativoVisualNotes')
+                visualNotes: val('criativoVisualNotes'),
+                samePerson: samePerson
             };
         }
 
