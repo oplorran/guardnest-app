@@ -30,8 +30,16 @@ const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-4-1-20250805';
 
 // ElevenLabs (optional) — text-to-speech for the voice script. Enabled only when a key is set.
 const ELEVEN_KEY = process.env.ELEVENLABS_API_KEY || '';
-const ELEVEN_VOICE = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM'; // Rachel (default)
+const ELEVEN_VOICE = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM'; // global default (multilingual)
 const ELEVEN_MODEL = process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
+
+// Pick a voice per creative language for a more native accent. Set ELEVENLABS_VOICE_EN,
+// ELEVENLABS_VOICE_ES, ELEVENLABS_VOICE_FR, ELEVENLABS_VOICE_PT, ELEVENLABS_VOICE_IT, etc.
+// Falls back to the global ELEVENLABS_VOICE_ID when a language isn't mapped.
+function voiceForLocale(locale) {
+    const code = String(locale || '').trim().slice(0, 2).toUpperCase();
+    return (code && process.env[`ELEVENLABS_VOICE_${code}`]) || ELEVEN_VOICE;
+}
 
 const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
 const PRODUCTION_STAGES = ['copy', 'image', 'video', 'voice', 'lipsync', 'live'];
@@ -1189,7 +1197,7 @@ router.post('/audio/:id', authenticateToken, requireAdmin, async (req, res) => {
         if (!text) return res.status(400).json({ error: 'no_text' });
         text = text.slice(0, 2500);
 
-        const voiceId = (typeof body.voiceId === 'string' && body.voiceId.trim()) ? body.voiceId.trim() : ELEVEN_VOICE;
+        const voiceId = (typeof body.voiceId === 'string' && body.voiceId.trim()) ? body.voiceId.trim() : voiceForLocale(item.locale);
         const ctrl = new AbortController();
         const tm = setTimeout(() => ctrl.abort(), 60000);
         const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
