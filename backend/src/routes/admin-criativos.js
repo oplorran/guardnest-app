@@ -298,21 +298,73 @@ function budgetTokens(count, duration) {
 // it straight into the IMAGE prompt (ChatGPT/gpt-image renders it well on a still)
 // and return the exact content so the editor can overlay a crisp version on VIDEO.
 const PROOF_SPECS = {
+    // Conversas & mensagens
     conversation: {
-        label: 'Print de conversa "descoberta"',
+        label: '💬 Print de conversa "descoberta"',
         scene: 'a second phone (or a floating chat screenshot card) pinned in the LOWER corner showing a WhatsApp-style conversation: a few short message bubbles, a contact saved as a heart/nickname, a timestamp and an "online"/"typing…" status. Some bubbles partially blurred.',
     },
+    deleted: {
+        label: '🗑️ Mensagens apagadas recuperadas',
+        scene: 'a chat screenshot card in the LOWER corner with a "recovered deleted messages" banner: 2-3 bubbles marked as restored/undeleted with a small trash-restore icon; most text blurred except a couple of emotionally charged words.',
+    },
+    audio: {
+        label: '🎙️ Áudio / mensagem de voz vazada',
+        scene: 'a voice-message card in the LOWER corner: an audio waveform bubble with a play button, a duration like 0:47 sent late at night, and a tiny partial transcript line below (mostly blurred).',
+    },
+    notification: {
+        label: '📲 Notificação suspeita na tela',
+        scene: 'a phone lock-screen notification banner slid into the LOWER corner: a message from a heart-nicknamed sender with a short blurred preview line and a late-night timestamp. Generic app, no real logo.',
+    },
+    // Contatos & apps
+    contact: {
+        label: '❤️ Contato salvo com apelido suspeito',
+        scene: 'a contact-details card in the LOWER corner: a contact saved with a suspicious nickname/emoji (a heart, "work", a fake name), a tiny avatar and a blurred "last message" line.',
+    },
+    hiddenapp: {
+        label: '🔒 App / cofre escondido revelado',
+        scene: 'a phone home-screen card in the LOWER corner revealing a disguised app: a calculator/vault icon opened to show a secret locked gallery, with a small "hidden" tag. Generic, no real brand.',
+    },
+    gallery: {
+        label: '📸 Galeria / álbum oculto',
+        scene: 'a hidden photo-album card in the LOWER corner: a locked/archived gallery grid with blurred thumbnails, a small lock icon and a "hidden album" label.',
+    },
     spyapp: {
-        label: 'Painel do app espião',
+        label: '📱 Painel do app espião',
         scene: 'a clean, UNBRANDED monitoring dashboard card pinned in the LOWER corner: small activity tiles (messages, last seen online, most-frequent contact) with blurred numbers and a tiny avatar. No real logos.',
     },
+    // Localização
     location: {
-        label: 'Localização no mapa',
+        label: '📍 Localização no mapa',
         scene: 'a map card pinned in the LOWER corner with a location pin dropped on it, a small place/street label and a subtle route line. Generic map look — NO Google/Apple logos.',
     },
     tracking: {
-        label: 'Rastreamento ao vivo',
+        label: '🛰️ Rastreamento ao vivo',
         scene: 'a live-tracking screen card pinned in the LOWER corner: a map with a glowing moving dot, a dotted route trail and a small "LIVE" tag with a timestamp. Generic map look, no logos.',
+    },
+    history: {
+        label: '🧭 Histórico de locais visitados',
+        scene: 'a location-history timeline card in the LOWER corner: a small map with several pins and a list of visited places with times (a couple blurred) and a "timeline" label. Generic map, no logos.',
+    },
+    lastseen: {
+        label: '🕐 "Visto por último" de madrugada',
+        scene: 'a chat-header card in the LOWER corner showing a heart-nicknamed contact with a highlighted "last seen 3:14 AM" / "online" status, the rest blurred.',
+    },
+    // Comportamento & extras
+    calls: {
+        label: '📞 Registro de chamadas (madrugada)',
+        scene: 'a call-log card in the LOWER corner: call entries with a heart-nicknamed contact, long durations and late-night times highlighted, most rows blurred. No real brand.',
+    },
+    receipt: {
+        label: '💳 Comprovante de gasto suspeito',
+        scene: 'a receipt/notification card in the LOWER corner hinting at a suspicious expense (a hotel, a gift, a dinner for two) with a blurred amount and a late timestamp. Generic, no real brand.',
+    },
+    profile: {
+        label: '👥 Perfil / conta secreta',
+        scene: 'a phone card in the LOWER corner revealing a secret second social profile / fake account: a small profile with a slightly different name and a private-photos hint, mostly blurred. No real brand.',
+    },
+    mosaic: {
+        label: '🧩 Mosaico de várias provas',
+        scene: 'a small "case board" collage pinned in the LOWER corner combining 3-4 tiny proof cards (a chat bubble, a map pin, a call entry, a hidden-app icon), most details blurred.',
     },
 };
 
@@ -326,7 +378,7 @@ function buildProofBlock(proofType, lang, copyOnly) {
 
 ## CORNER PROOF INSET (return in "proofInset" AND bake it into the ${copyOnly ? 'VIDEO' : 'IMAGE'} prompt)
 The creative must show a small "proof" pinned in the LOWER corner (bottom-left or bottom-right) — the kind of thing someone "discovered". ${auto
-        ? `Pick the proof type that best fits THIS creative's angle among: a discovered chat, a spy-app dashboard, a location on a map, or live tracking.`
+        ? `Pick the proof type that best fits THIS creative's angle among these keys: ${Object.keys(PROOF_SPECS).join(', ')}. Options: ${Object.values(PROOF_SPECS).map((p) => p.label).join('; ')}.`
         : `Use THIS proof: ${t.label} — ${t.scene}`}
 Rules:
 - ${copyOnly
@@ -334,7 +386,7 @@ Rules:
         : `BAKE the corner inset directly into the "imagePrompt": add the proof card in the lower corner of the still frame, sized ~28-38% of the frame width, slightly tilted, with a soft shadow so it reads as a separate screen. The avatar can glance toward it. Also mention it briefly in the videoPrompt, telling the model to keep that corner inset STATIC/frozen (it must not morph or animate while the person moves).`}
 - Keep any readable text SHORT, believable and Meta-safe (NEVER the banned words; no threats, no explicit accusations). Blur most of it; only 2-4 emotionally-charged words stay legible.
 - The proof is in ${lang}. No real brand logos or app names.
-- Return a "proofInset" object: { "type": "conversation|spyapp|location|tracking", "label": "short label in ${lang}", "content": "the EXACT text/data to show in the inset (message lines, place name, dashboard readout) — ready to type into an image tool or hand to the editor", "editorNote": "one line: for VIDEO, overlay a CRISP legible version of this inset in post, because animating tiny text makes it warp" }.`;
+- Return a "proofInset" object: { "type": "${proofType === 'auto' ? 'exactly one of these keys: ' + Object.keys(PROOF_SPECS).join('|') : proofType}", "label": "short label in ${lang}", "content": "the EXACT text/data to show in the inset (message lines, place name, dashboard readout) — ready to type into an image tool or hand to the editor", "editorNote": "one line: for VIDEO, overlay a CRISP legible version of this inset in post, because animating tiny text makes it warp" }.`;
 }
 
 function buildSystemPrompt(params) {
@@ -474,7 +526,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "cta": "on-screen CTA text (reinforced in the last segment)",
       "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${proofBlock ? `
-      "proofInset": { "type": "conversation|spyapp|location|tracking", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
+      "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "segments": [
         {
@@ -503,7 +555,7 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "voiceScript": "the spoken line with performance cues in [brackets] for the voice/TTS step",
       "cta": "on-screen CTA text",
       "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${proofBlock ? `
-      "proofInset": { "type": "conversation|spyapp|location|tracking", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
+      "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "the complete paste-ready IMAGE prompt following the image template${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
     }
@@ -604,7 +656,7 @@ function parseSegments(raw) {
         .slice(0, 3);
 }
 
-const PROOF_TYPES = ['conversation', 'spyapp', 'location', 'tracking'];
+const PROOF_TYPES = Object.keys(PROOF_SPECS);
 
 /** Normalizes a proof-inset object (or null) coming from the model or the DB. */
 function parseProofInset(raw) {

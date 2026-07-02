@@ -4025,10 +4025,30 @@
                                 <select id="criativoProof" class="criativo-select">
                                     <option value="none">— Nenhuma</option>
                                     <option value="auto">✨ IA escolhe a melhor prova</option>
-                                    <option value="conversation">💬 Print de conversa "descoberta"</option>
-                                    <option value="spyapp">📱 Painel do app espião</option>
-                                    <option value="location">📍 Localização no mapa</option>
-                                    <option value="tracking">🛰️ Rastreamento ao vivo</option>
+                                    <optgroup label="Conversas & mensagens">
+                                        <option value="conversation">💬 Print de conversa "descoberta"</option>
+                                        <option value="deleted">🗑️ Mensagens apagadas recuperadas</option>
+                                        <option value="audio">🎙️ Áudio / mensagem de voz vazada</option>
+                                        <option value="notification">📲 Notificação suspeita na tela</option>
+                                    </optgroup>
+                                    <optgroup label="Contatos & apps">
+                                        <option value="contact">❤️ Contato salvo com apelido suspeito</option>
+                                        <option value="hiddenapp">🔒 App / cofre escondido revelado</option>
+                                        <option value="gallery">📸 Galeria / álbum oculto</option>
+                                        <option value="spyapp">📱 Painel do app espião</option>
+                                    </optgroup>
+                                    <optgroup label="Localização">
+                                        <option value="location">📍 Localização no mapa</option>
+                                        <option value="tracking">🛰️ Rastreamento ao vivo</option>
+                                        <option value="history">🧭 Histórico de locais visitados</option>
+                                        <option value="lastseen">🕐 "Visto por último" de madrugada</option>
+                                    </optgroup>
+                                    <optgroup label="Comportamento & extras">
+                                        <option value="calls">📞 Registro de chamadas (madrugada)</option>
+                                        <option value="receipt">💳 Comprovante de gasto suspeito</option>
+                                        <option value="profile">👥 Perfil / conta secreta</option>
+                                        <option value="mosaic">🧩 Mosaico de várias provas</option>
+                                    </optgroup>
                                 </select>
                                 <div style="font-size:11px; color:var(--text-muted); margin-top:5px;">Injeta o print no canto da imagem (ChatGPT). No vídeo, o editor sobrepõe a versão nítida.</div>
                             </div>
@@ -4132,12 +4152,28 @@
                                     <label class="criativo-label">Aparência</label>
                                     <select id="criativoAppearance" class="criativo-select">
                                         <option value="">✨ IA escolhe</option>
-                                        <option value="a Black woman">🧕🏾 Mulher negra</option>
-                                        <option value="a white woman">👩🏻 Mulher branca</option>
-                                        <option value="a Latina woman">👩🏽 Mulher latina</option>
-                                        <option value="an Asian woman">👩 Mulher asiática</option>
-                                        <option value="a woman with red hair">👩‍🦰 Mulher ruiva</option>
-                                        <option value="a man">👨 Homem</option>
+                                        <optgroup label="Mulher">
+                                            <option value="a Black woman">👩🏿 Mulher negra</option>
+                                            <option value="a white woman">👩🏻 Mulher branca</option>
+                                            <option value="a Latina woman">👩🏽 Mulher latina</option>
+                                            <option value="an Asian woman">👩 Mulher asiática</option>
+                                            <option value="a Middle Eastern woman">🧕 Mulher árabe / Oriente Médio</option>
+                                            <option value="an Indian woman">👩🏾 Mulher indiana</option>
+                                            <option value="a woman with red hair">👩‍🦰 Mulher ruiva</option>
+                                            <option value="a blonde woman">👱‍♀️ Mulher loira</option>
+                                            <option value="a mature woman in her 40s">👩‍🦳 Mulher madura (40+)</option>
+                                        </optgroup>
+                                        <optgroup label="Homem">
+                                            <option value="a Black man">👨🏿 Homem negro</option>
+                                            <option value="a white man">👨🏻 Homem branco</option>
+                                            <option value="a Latino man">👨🏽 Homem latino</option>
+                                            <option value="an Asian man">👨 Homem asiático</option>
+                                            <option value="a Middle Eastern man">🧔🏽 Homem árabe / Oriente Médio</option>
+                                            <option value="an Indian man">👨🏾 Homem indiano</option>
+                                            <option value="a man with a beard">🧔 Homem barbudo</option>
+                                            <option value="a mature man in his 40s">👨‍🦳 Homem maduro (40+)</option>
+                                            <option value="a man">👨 Homem (genérico)</option>
+                                        </optgroup>
                                     </select>
                                 </div>
                                 <div class="criativo-field-group">
@@ -6034,9 +6070,21 @@ Estou aqui para esclarecer tudo! 😊`
 
         const _PROOF_LABEL = {
             conversation: '💬 Print de conversa',
+            deleted: '🗑️ Mensagens apagadas',
+            audio: '🎙️ Áudio vazado',
+            notification: '📲 Notificação suspeita',
+            contact: '❤️ Contato com apelido suspeito',
+            hiddenapp: '🔒 App / cofre escondido',
+            gallery: '📸 Galeria / álbum oculto',
             spyapp: '📱 Painel do app espião',
             location: '📍 Localização no mapa',
-            tracking: '🛰️ Rastreamento ao vivo'
+            tracking: '🛰️ Rastreamento ao vivo',
+            history: '🧭 Histórico de locais',
+            lastseen: '🕐 Visto por último (madrugada)',
+            calls: '📞 Registro de chamadas',
+            receipt: '💳 Gasto suspeito',
+            profile: '👥 Perfil / conta secreta',
+            mosaic: '🧩 Mosaico de provas'
         };
 
         function _criativoStatusBadge(status) {
