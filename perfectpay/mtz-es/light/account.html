@@ -668,7 +668,7 @@ img,video,iframe{max-width:100%;height:auto;}
                         <option value="+692">🇲🇭 +692</option>
                         <option value="+674">🇳🇷 +674</option>
                     </select>
-                    <input type="tel" class="login-input" id="leadPhone" placeholder="Tu número de WhatsApp" autocomplete="tel" inputmode="numeric" style="flex:1; padding-left:16px;">
+                    <input type="tel" class="login-input" id="leadPhone" placeholder="Tu número de WhatsApp (opcional)" autocomplete="tel" inputmode="numeric" style="flex:1; padding-left:16px;">
                 </div>
                 <div class="input-error" id="phoneError">Ingresa un número de teléfono válido</div>
             </div>
@@ -785,10 +785,8 @@ img,video,iframe{max-width:100%;height:auto;}
                 hasError = true;
             }
 
-            if (!leadDigits || leadDigits.length < 6) {
-                document.getElementById('phoneError').classList.add('visible');
-                hasError = true;
-            }
+            /* LEAD_PHONE_V1: lead's own WhatsApp is OPTIONAL now (never blocks signup) */
+            document.getElementById('phoneError').classList.remove('visible');
 
             if (hasError) {
                 document.querySelector('.login-form').style.animation = 'shake 0.5s';
