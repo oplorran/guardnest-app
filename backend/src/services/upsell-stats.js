@@ -48,7 +48,7 @@ function rangeClause(range) {
     }
 }
 
-const EMPTY_REASONS = { token: 0, fbc_tx: 0, lead_paid: 0, no_sale: 0, no_token: 0, no_signal: 0 };
+const EMPTY_REASONS = { token: 0, fbc_tx: 0, lead_paid: 0, fbc_tx_fallback: 0, lead_paid_fallback: 0, no_sale: 0, no_token: 0, no_signal: 0 };
 
 // In-memory mirror (fallback only).
 const stats = {
@@ -160,6 +160,8 @@ async function getStats(range) {
                        bool_or(reason = 'token') AS r_token,
                        bool_or(reason = 'fbc_tx') AS r_fbc,
                        bool_or(reason = 'lead_paid') AS r_lead,
+                       bool_or(reason = 'fbc_tx_fallback') AS r_fbcfb,
+                       bool_or(reason = 'lead_paid_fallback') AS r_leadfb,
                        bool_or(reason = 'no_signal') AS r_nosignal,
                        bool_or(reason = 'no_token') AS r_notoken,
                        bool_or(reason = 'no_sale') AS r_nosale
@@ -175,6 +177,8 @@ async function getStats(range) {
                 count(*) FILTER (WHERE hidden AND r_token)::int AS token,
                 count(*) FILTER (WHERE hidden AND r_fbc AND NOT r_token)::int AS fbc_tx,
                 count(*) FILTER (WHERE hidden AND r_lead AND NOT r_token AND NOT r_fbc)::int AS lead_paid,
+                count(*) FILTER (WHERE hidden AND r_fbcfb AND NOT r_token AND NOT r_fbc AND NOT r_lead)::int AS fbc_tx_fallback,
+                count(*) FILTER (WHERE hidden AND r_leadfb AND NOT r_token AND NOT r_fbc AND NOT r_lead AND NOT r_fbcfb)::int AS lead_paid_fallback,
                 count(*) FILTER (WHERE NOT hidden AND r_nosignal)::int AS no_signal,
                 count(*) FILTER (WHERE NOT hidden AND r_notoken AND NOT r_nosignal)::int AS no_token,
                 count(*) FILTER (WHERE NOT hidden AND r_nosale AND NOT r_nosignal AND NOT r_notoken)::int AS no_sale
@@ -195,6 +199,8 @@ async function getStats(range) {
             token: b.token || 0,
             fbc_tx: b.fbc_tx || 0,
             lead_paid: b.lead_paid || 0,
+            fbc_tx_fallback: b.fbc_tx_fallback || 0,
+            lead_paid_fallback: b.lead_paid_fallback || 0,
             no_sale: b.no_sale || 0,
             no_token: b.no_token || 0,
             no_signal: b.no_signal || 0,
