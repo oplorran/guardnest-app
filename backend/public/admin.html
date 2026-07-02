@@ -4020,7 +4020,18 @@
                                     <option value="man">👨 Homem</option>
                                 </select>
                             </div>
-                            <div></div>
+                            <div>
+                                <label class="criativo-label">🔎 Prova no canto</label>
+                                <select id="criativoProof" class="criativo-select">
+                                    <option value="none">— Nenhuma</option>
+                                    <option value="auto">✨ IA escolhe a melhor prova</option>
+                                    <option value="conversation">💬 Print de conversa "descoberta"</option>
+                                    <option value="spyapp">📱 Painel do app espião</option>
+                                    <option value="location">📍 Localização no mapa</option>
+                                    <option value="tracking">🛰️ Rastreamento ao vivo</option>
+                                </select>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:5px;">Injeta o print no canto da imagem (ChatGPT). No vídeo, o editor sobrepõe a versão nítida.</div>
+                            </div>
                         </div>
 
                         <div class="criativo-grid">
@@ -6021,6 +6032,13 @@ Estou aqui para esclarecer tudo! 😊`
             discarded: { label: 'Descartado', icon: '🗑️', color: '#8b95a5' }
         };
 
+        const _PROOF_LABEL = {
+            conversation: '💬 Print de conversa',
+            spyapp: '📱 Painel do app espião',
+            location: '📍 Localização no mapa',
+            tracking: '🛰️ Rastreamento ao vivo'
+        };
+
         function _criativoStatusBadge(status) {
             const s = CRIATIVO_STATUS[status] || CRIATIVO_STATUS.new;
             return `<span class="criativo-badge" style="background:${s.color}22; color:${s.color}; border:1px solid ${s.color}55;">${s.icon} ${s.label}</span>`;
@@ -6097,6 +6115,10 @@ Estou aqui para esclarecer tudo! 😊`
                 if (c.videoPrompt) L.push(`\nPROMPT DO VÍDEO: ${c.videoPrompt}`);
             }
             if (c.overlay) L.push(`\nOVERLAY (CapCut): ${c.overlay}`);
+            if (c.proofInset && c.proofInset.content) {
+                L.push(`\nPROVA NO CANTO (${_PROOF_LABEL[c.proofInset.type] || c.proofInset.type}): ${c.proofInset.content}`);
+                if (c.proofInset.editorNote) L.push(`  ↳ vídeo: ${c.proofInset.editorNote}`);
+            }
             L.push(`\nVoice settings: Stability ~20%, Style ~80%, Speed ~0.95`);
             return L.join('\n');
         }
@@ -6206,6 +6228,10 @@ Estou aqui para esclarecer tudo! 😊`
                                </div>`}
                         ${c.overlay ? `<div class="criativo-overlay-box">
                             ${_criativoField('🧩 Overlay / CTA na tela (montar no CapCut)', c.overlay)}
+                        </div>` : ''}
+                        ${c.proofInset && c.proofInset.content ? `<div class="criativo-overlay-box" style="border-color:#8e6ae0;">
+                            ${_criativoField(`🔎 Prova no canto — ${_PROOF_LABEL[c.proofInset.type] || 'inset'}`, c.proofInset.content)}
+                            ${c.proofInset.editorNote ? `<div style="font-size:11px; color:var(--text-muted); margin-top:6px;">🎬 Vídeo: ${_criativoEscape(c.proofInset.editorNote)}</div>` : ''}
                         </div>` : ''}
                         ${_criativoStatusControls(c)}
                     </div>
@@ -6370,7 +6396,8 @@ Estou aqui para esclarecer tudo! 😊`
                 copyOnly: copyOnly,
                 format: (document.getElementById('criativoFormat') || {}).value || 'confissao',
                 gender: (document.getElementById('criativoGender') || {}).value || 'auto',
-                workflow: (document.getElementById('criativoWorkflow') || {}).value || 'sync'
+                workflow: (document.getElementById('criativoWorkflow') || {}).value || 'sync',
+                proofInset: (document.getElementById('criativoProof') || {}).value || 'none'
             };
             if (localeSel === '__custom__' && !customLang.trim()) {
                 showToast('Idioma', 'Digite o idioma desejado', 'warning');

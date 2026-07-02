@@ -107,6 +107,7 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS output_tokens INTEGER DEFAULT 0;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS format VARCHAR(30);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS overlay TEXT;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS proof_inset JSONB;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS voice_script TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS gender VARCHAR(10);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
@@ -292,6 +293,50 @@ function budgetTokens(count, duration) {
     return Math.min(28000, 3000 + Math.max(1, count) * (1500 + s * 1800));
 }
 
+// Corner "proof" inset: a small screenshot pinned in the lower corner of the
+// creative (discovered chat / spy dashboard / location / live tracking). We bake
+// it straight into the IMAGE prompt (ChatGPT/gpt-image renders it well on a still)
+// and return the exact content so the editor can overlay a crisp version on VIDEO.
+const PROOF_SPECS = {
+    conversation: {
+        label: 'Print de conversa "descoberta"',
+        scene: 'a second phone (or a floating chat screenshot card) pinned in the LOWER corner showing a WhatsApp-style conversation: a few short message bubbles, a contact saved as a heart/nickname, a timestamp and an "online"/"typing…" status. Some bubbles partially blurred.',
+    },
+    spyapp: {
+        label: 'Painel do app espião',
+        scene: 'a clean, UNBRANDED monitoring dashboard card pinned in the LOWER corner: small activity tiles (messages, last seen online, most-frequent contact) with blurred numbers and a tiny avatar. No real logos.',
+    },
+    location: {
+        label: 'Localização no mapa',
+        scene: 'a map card pinned in the LOWER corner with a location pin dropped on it, a small place/street label and a subtle route line. Generic map look — NO Google/Apple logos.',
+    },
+    tracking: {
+        label: 'Rastreamento ao vivo',
+        scene: 'a live-tracking screen card pinned in the LOWER corner: a map with a glowing moving dot, a dotted route trail and a small "LIVE" tag with a timestamp. Generic map look, no logos.',
+    },
+};
+
+function buildProofBlock(proofType, lang, copyOnly) {
+    const t = proofType === 'auto'
+        ? PROOF_SPECS.conversation // default flavor when auto; the model may swap the type
+        : PROOF_SPECS[proofType];
+    if (!proofType || proofType === 'none' || !t) return '';
+    const auto = proofType === 'auto';
+    return `
+
+## CORNER PROOF INSET (return in "proofInset" AND bake it into the ${copyOnly ? 'VIDEO' : 'IMAGE'} prompt)
+The creative must show a small "proof" pinned in the LOWER corner (bottom-left or bottom-right) — the kind of thing someone "discovered". ${auto
+        ? `Pick the proof type that best fits THIS creative's angle among: a discovered chat, a spy-app dashboard, a location on a map, or live tracking.`
+        : `Use THIS proof: ${t.label} — ${t.scene}`}
+Rules:
+- ${copyOnly
+        ? `Since the user brings their own avatar image, WEAVE the corner inset into the videoPrompt: describe the proof card sitting locked in the lower corner while the person glances/reacts to it. Keep the inset visually STATIC (it must not morph while the person moves).`
+        : `BAKE the corner inset directly into the "imagePrompt": add the proof card in the lower corner of the still frame, sized ~28-38% of the frame width, slightly tilted, with a soft shadow so it reads as a separate screen. The avatar can glance toward it. Also mention it briefly in the videoPrompt, telling the model to keep that corner inset STATIC/frozen (it must not morph or animate while the person moves).`}
+- Keep any readable text SHORT, believable and Meta-safe (NEVER the banned words; no threats, no explicit accusations). Blur most of it; only 2-4 emotionally-charged words stay legible.
+- The proof is in ${lang}. No real brand logos or app names.
+- Return a "proofInset" object: { "type": "conversation|spyapp|location|tracking", "label": "short label in ${lang}", "content": "the EXACT text/data to show in the inset (message lines, place name, dashboard readout) — ready to type into an image tool or hand to the editor", "editorNote": "one line: for VIDEO, overlay a CRISP legible version of this inset in post, because animating tiny text makes it warp" }.`;
+}
+
 function buildSystemPrompt(params) {
     const { locale, duration, copyOnly } = params;
     const clipLen = duration === '15' ? '15' : '15 per segment';
@@ -309,6 +354,8 @@ function buildSystemPrompt(params) {
     const genderLine = gender === 'auto'
         ? 'The narrator/avatar can be a woman OR a man — vary it across creatives.'
         : `The narrator/avatar is a ${gender}. Use ${gender === 'man' ? 'he/him' : 'she/her'} pronouns in the copy and describe a ${gender} in the prompts. Their cheating partner is the ${gender === 'man' ? 'woman (she/her)' : 'man (he/him)'}.`;
+    const proofType = PROOF_TYPES.includes(params.proofInset) || params.proofInset === 'auto' ? params.proofInset : 'none';
+    const proofBlock = buildProofBlock(proofType, lang, copyOnly);
     return `You are a world-class direct-response copywriter and UGC ad creative director for paid social (Meta Ads / Reels / TikTok).
 
 You write short-form video ad creatives for an app that helps people who suspect they are being lied to or cheated on find the truth about what is on someone's phone (messages, deleted texts, locations, social activity) WITHOUT installing anything and without touching the other person's phone. The funnel is already strong; the creative's only job is to STOP THE SCROLL, build curiosity/emotion, and drive the click.
@@ -355,7 +402,7 @@ ${isScene ? '- NOTE: this is a SCENE-BASED format (not a talking-head selfie). T
 Describe the on-screen elements the editor should add on top of the footage, tailored to this format. Include, where it fits:
 - The big TOP TEXT hook (usually = the headline).
 - A UI mockup if relevant (e.g. a phone-number input field with a placeholder like "Enter your partner's number" and a CTA button labeled with the CTA text) — the reference ads use exactly this.
-- Where each element sits (top / center / bottom). Keep it 1-3 short sentences, practical for CapCut.
+- Where each element sits (top / center / bottom). Keep it 1-3 short sentences, practical for CapCut.${proofBlock}
 
 ## EMOTIONAL ARC
 Move from tension/pain/curiosity to a resolved or intriguing payoff. Vary the angle across creatives (suspicion, gaslighting, deleted messages, location mismatch, hidden apps, a friend's tip, almost gave up, peace of mind, being the last to know, relief of knowing, etc.). Do NOT repeat angles within a batch.
@@ -426,8 +473,9 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "cta": "on-screen CTA text (reinforced in the last segment)",
-      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${copyOnly ? '' : `
-      "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)",`}
+      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${proofBlock ? `
+      "proofInset": { "type": "conversation|spyapp|location|tracking", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
+      "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "segments": [
         {
           "label": "hook / turn / cta",
@@ -454,8 +502,9 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "spokenLine": "the full spoken line (the copy they say)",
       "voiceScript": "the spoken line with performance cues in [brackets] for the voice/TTS step",
       "cta": "on-screen CTA text",
-      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${copyOnly ? '' : `
-      "imagePrompt": "the complete paste-ready IMAGE prompt following the image template",`}
+      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${proofBlock ? `
+      "proofInset": { "type": "conversation|spyapp|location|tracking", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
+      "imagePrompt": "the complete paste-ready IMAGE prompt following the image template${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
     }
   ]
@@ -555,6 +604,25 @@ function parseSegments(raw) {
         .slice(0, 3);
 }
 
+const PROOF_TYPES = ['conversation', 'spyapp', 'location', 'tracking'];
+
+/** Normalizes a proof-inset object (or null) coming from the model or the DB. */
+function parseProofInset(raw) {
+    let o = raw;
+    if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { return null; } }
+    if (!o || typeof o !== 'object') return null;
+    const str = (v) => (typeof v === 'string' ? v.trim() : '');
+    const type = PROOF_TYPES.includes(o.type) ? o.type : 'conversation';
+    const content = str(o.content);
+    if (!content) return null;
+    return {
+        type,
+        label: str(o.label),
+        content,
+        editorNote: str(o.editorNote),
+    };
+}
+
 function sanitizeCreative(x) {
     const str = (v) => (typeof v === 'string' ? v.trim() : '');
     const variants = Array.isArray(x.hookVariants)
@@ -578,6 +646,7 @@ function sanitizeCreative(x) {
         voiceScript: base.voiceScript,
         cta: str(x.cta),
         overlay: str(x.overlay),
+        proofInset: parseProofInset(x.proofInset),
         imagePrompt: base.imagePrompt,
         videoPrompt: base.videoPrompt,
         segments,
@@ -711,13 +780,14 @@ async function persistCreatives(creatives, meta) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
                 (angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
-                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21)
+                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender, proof_inset)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21,$22)
              RETURNING id, status, created_at`,
             [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.voiceScript || '', c.cta,
              c.overlay || '', c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
              meta.locale, meta.duration, meta.offer, meta.createdBy,
-             meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null, meta.gender || null]
+             meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null, meta.gender || null,
+             c.proofInset ? JSON.stringify(c.proofInset) : null]
         );
         const id = ins.rows[0].id;
         const code = makeCode(meta.tag || meta.locale, meta.duration, id);
@@ -761,6 +831,7 @@ function rowToItem(r) {
         voiceScript: r.voice_script || '',
         cta: r.cta,
         overlay: r.overlay || '',
+        proofInset: parseProofInset(r.proof_inset),
         imagePrompt: r.image_prompt || '',
         videoPrompt: r.video_prompt,
         segments: parseSegments(r.segments),
@@ -784,7 +855,7 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, proof_inset, image_prompt, video_prompt, segments,
     locale, duration, offer, status, notes, favorite, batch_label, base_id, format, gender,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
@@ -806,6 +877,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const format = resolveFormat(body.format);
     const gender = body.gender === 'man' ? 'man' : body.gender === 'woman' ? 'woman' : 'auto';
     const workflow = body.workflow === 'direct' ? 'direct' : 'sync';
+    const proofInset = (PROOF_TYPES.includes(body.proofInset) || body.proofInset === 'auto') ? body.proofInset : 'none';
 
     if (!customLanguage && !KNOWN_LANGS[locale]) return res.status(400).json({ error: 'invalid_locale' });
     if (!DURATIONS.includes(duration)) return res.status(400).json({ error: 'invalid_duration' });
@@ -814,7 +886,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const storeLocale = tag.toLowerCase().slice(0, 10);
 
     const result = await callClaude(
-        buildSystemPrompt({ locale, duration, languageName, shirtText, copyOnly, format, gender, workflow }),
+        buildSystemPrompt({ locale, duration, languageName, shirtText, copyOnly, format, gender, workflow, proofInset }),
         buildUserPrompt({ offer, locale, duration, angle, count, visual: copyOnly ? null : visual, languageName, cta }),
         budgetTokens(count, duration)
     );
