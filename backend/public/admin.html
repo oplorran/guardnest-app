@@ -6266,6 +6266,10 @@ Estou aqui para esclarecer tudo! 😊`
             if (c.thumbnail && (c.thumbnail.frame || c.thumbnail.text)) {
                 L.push(`\nCAPA/THUMBNAIL: ${c.thumbnail.frame || ''}${c.thumbnail.text ? ` | texto: "${c.thumbnail.text}"` : ''}`);
             }
+            if (Array.isArray(c.broll) && c.broll.length) {
+                L.push(`\n=== B-ROLL / CORTES DE RETENÇÃO (encaixar no meio) ===`);
+                c.broll.forEach((it) => L.push(`${it.at ? '[' + it.at + '] ' : ''}${it.shot}${it.why ? ` (${it.why})` : ''}`));
+            }
             L.push(`\nVoice settings: Stability ~20%, Style ~80%, Speed ~0.95`);
             return L.join('\n');
         }
@@ -6395,6 +6399,24 @@ Estou aqui para esclarecer tudo! 😊`
             </div>`;
         }
 
+        function _criativoBrollBox(c) {
+            const b = c.broll;
+            if (!Array.isArray(b) || !b.length) return '';
+            const rows = b.map((it) => {
+                const at = it.at ? `<span style="display:inline-block; min-width:38px; font-weight:700; color:#3ac06a;">${_criativoEscape(it.at)}</span>` : '';
+                const why = it.why ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">🎯 ${_criativoEscape(it.why)}</div>` : '';
+                return `<div style="display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-top:1px solid rgba(255,255,255,.06);">
+                    ${at}
+                    <div style="flex:1;"><div>${_criativoEscape(it.shot)}</div>${why}</div>
+                    <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(it.shot)}">📋</button>
+                </div>`;
+            }).join('');
+            return `<div class="criativo-overlay-box" style="border-color:#3ac06a;">
+                <div class="criativo-field-label" style="margin-bottom:2px;">🎞️ B-roll / cortes de retenção (encaixe no meio do vídeo, no CapCut)</div>
+                ${rows}
+            </div>`;
+        }
+
         function _criativoCard(c, titleLabel, opts = {}) {
             const isOpen = opts.expanded || false;
             const cardId = c.id || 'x';
@@ -6467,6 +6489,7 @@ Estou aqui para esclarecer tudo! 😊`
                             ${_criativoField(`🔎 Prova no canto — ${_PROOF_LABEL[c.proofInset.type] || 'inset'}`, c.proofInset.content)}
                             ${c.proofInset.editorNote ? `<div style="font-size:11px; color:var(--text-muted); margin-top:6px;">🎬 Vídeo: ${_criativoEscape(c.proofInset.editorNote)}</div>` : ''}
                         </div>` : ''}
+                        ${_criativoBrollBox(c)}
                         ${_criativoMetaAdBox(c)}
                         ${_criativoThumbnailBox(c)}
                         ${_criativoStatusControls(c)}

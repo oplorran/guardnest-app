@@ -114,6 +114,7 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS gender VARCHAR(10);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS meta_ad JSONB;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS thumbnail JSONB;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS broll JSONB;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
@@ -584,6 +585,13 @@ The first frame decides if people stop. Recommend the single strongest cover:
 - "frame": which exact moment/frame of the video to freeze as the cover — pick the highest-tension or most emotionally readable beat (e.g. "the close-up right as her eyes well up", "the phone screen with the chat visible", "the BEFORE half of the split-screen"). One sentence.
 - "text": the big cover text to burn on that frame — ultra short (≤6 words), high-contrast, curiosity/emotion driven, in ${lang} (can differ from the headline). NO banned words.
 
+## B-ROLL / CUTAWAYS (return in the "broll" array — retention beats the editor drops IN mid-video)
+Most viewers drop in the middle. Suggest 2–3 short cutaway/insert shots the editor can splice between the talking-head to re-hook attention and add proof. Each item:
+- "at": rough timestamp to insert it, as "0:04" style (spread them across the video).
+- "shot": the exact insert to film/screenshot — favour phone-native, non-explicit proof: a phone screen lighting up with a notification (blurred sender), a chat thread scrolling with blurred names, a map pin / location ping, an app screenshot with a redacted timeline, a hand hovering over a locked phone, a photo gallery with blurred thumbnails. Keep it Meta-safe (blurred, non-explicit, no real names).
+- "why": one short phrase on the retention/psychological job it does (e.g. "curiosity spike", "concrete proof", "pattern interrupt").
+Make the cutaways consistent with THIS creative's angle and language. Do NOT include cutaways that contradict the scene.
+
 ## EMOTIONAL ARC
 Move from tension/pain/curiosity to a resolved or intriguing payoff. Vary the angle across creatives (suspicion, gaslighting, deleted messages, location mismatch, hidden apps, a friend's tip, almost gave up, peace of mind, being the last to know, relief of knowing, etc.). Do NOT repeat angles within a batch.
 
@@ -655,7 +663,8 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "cta": "on-screen CTA text (reinforced in the last segment)",
       "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",
       "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },
-      "thumbnail": { "frame": "which frame/moment to use as the cover", "text": "≤6-word big cover text" },${proofBlock ? `
+      "thumbnail": { "frame": "which frame/moment to use as the cover", "text": "≤6-word big cover text" },
+      "broll": [ { "at": "0:04", "shot": "the exact cutaway/insert to splice in (Meta-safe, blurred)", "why": "retention job it does" } ],${proofBlock ? `
       "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "segments": [
@@ -686,7 +695,8 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "cta": "on-screen CTA text",
       "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",
       "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },
-      "thumbnail": { "frame": "which frame/moment to use as the cover", "text": "≤6-word big cover text" },${proofBlock ? `
+      "thumbnail": { "frame": "which frame/moment to use as the cover", "text": "≤6-word big cover text" },
+      "broll": [ { "at": "0:04", "shot": "the exact cutaway/insert to splice in (Meta-safe, blurred)", "why": "retention job it does" } ],${proofBlock ? `
       "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "the complete paste-ready IMAGE prompt following the image template${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
@@ -846,6 +856,26 @@ function parseThumbnail(raw) {
     return { frame, text };
 }
 
+/**
+ * Normalizes the B-roll / cutaway suggestions (retention beats the editor can drop mid-video).
+ * Shape: [{ at: "0:04", shot: "phone screen with a notification", why: "curiosity spike" }, ...]
+ */
+function parseBroll(raw) {
+    let o = raw;
+    if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { return null; } }
+    if (!Array.isArray(o)) return null;
+    const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const items = o.map((it) => {
+        if (!it || typeof it !== 'object') return null;
+        const at = str(it.at, 12);
+        const shot = str(it.shot, 240);
+        const why = str(it.why, 160);
+        if (!shot) return null;
+        return { at, shot, why };
+    }).filter(Boolean).slice(0, 4);
+    return items.length ? items : null;
+}
+
 function sanitizeCreative(x) {
     const str = (v) => (typeof v === 'string' ? v.trim() : '');
     const variants = Array.isArray(x.hookVariants)
@@ -872,6 +902,7 @@ function sanitizeCreative(x) {
         proofInset: parseProofInset(x.proofInset),
         metaAd: parseMetaAd(x.metaAd),
         thumbnail: parseThumbnail(x.thumbnail),
+        broll: parseBroll(x.broll),
         imagePrompt: base.imagePrompt,
         videoPrompt: base.videoPrompt,
         segments,
@@ -1005,15 +1036,15 @@ async function persistCreatives(creatives, meta) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
                 (angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
-                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender, proof_inset, meta_ad, thumbnail)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender, proof_inset, meta_ad, thumbnail, broll)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
              RETURNING id, status, created_at`,
             [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.voiceScript || '', c.cta,
              c.overlay || '', c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
              meta.locale, meta.duration, meta.offer, meta.createdBy,
              meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null, meta.gender || null,
              c.proofInset ? JSON.stringify(c.proofInset) : null, c.metaAd ? JSON.stringify(c.metaAd) : null,
-             c.thumbnail ? JSON.stringify(c.thumbnail) : null]
+             c.thumbnail ? JSON.stringify(c.thumbnail) : null, c.broll ? JSON.stringify(c.broll) : null]
         );
         const id = ins.rows[0].id;
         const code = makeCode(meta.tag || meta.locale, meta.duration, id);
@@ -1060,6 +1091,7 @@ function rowToItem(r) {
         proofInset: parseProofInset(r.proof_inset),
         metaAd: parseMetaAd(r.meta_ad),
         thumbnail: parseThumbnail(r.thumbnail),
+        broll: parseBroll(r.broll),
         imagePrompt: r.image_prompt || '',
         videoPrompt: r.video_prompt,
         segments: parseSegments(r.segments),
@@ -1083,7 +1115,7 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, proof_inset, meta_ad, thumbnail, image_prompt, video_prompt, segments,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, proof_inset, meta_ad, thumbnail, broll, image_prompt, video_prompt, segments,
     locale, duration, offer, status, notes, favorite, batch_label, base_id, format, gender,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
