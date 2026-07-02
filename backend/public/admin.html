@@ -3891,14 +3891,16 @@
                         </p>
 
                         <details class="criativo-guide">
-                            <summary>📋 Fluxo de produção recomendado (5 passos) — clique para ver</summary>
+                            <summary>📋 Fluxo de produção recomendado — clique para ver</summary>
+                            <div style="font-size:12px; color:var(--text-muted); margin:6px 0;">🎙️ <b>Fluxo "Kling áudio nativo + relipsync"</b> (recomendado — voz com emoção que casa com a pessoa):</div>
                             <ol class="criativo-guide-list">
-                                <li><b>Gere aqui</b> a copy + prompt de imagem + prompt de vídeo + script de voz.</li>
-                                <li><b>Higgsfield → Image</b>: gere a imagem do avatar com o prompt de imagem.</li>
-                                <li><b>Kling 3.0</b> (Create Video): anime a imagem com o prompt de vídeo (visual real, boca não precisa estar perfeita).</li>
-                                <li><b>Áudio</b>: gere a voz com o "script de voz" (cues de emoção) + voice settings sugeridas. Ou use o Lipsync Studio → Generate speech.</li>
-                                <li><b>Sync Lipsync 2 pro</b> (Video-to-Video): suba o vídeo do Kling + o áudio → boca realista e sincronizada. 🎯</li>
+                                <li><b>Gere aqui</b> a copy + prompt de imagem + prompt de vídeo (com a fala e a direção de voz embutidas).</li>
+                                <li><b>Higgsfield → Image</b>: gere a imagem do avatar (já sai com a prova no canto, se escolhida).</li>
+                                <li><b>Kling</b> (Create Video) com <b>áudio nativo ON</b>: anime a imagem com o prompt de vídeo — o Kling fala com emoção casada à cena.</li>
+                                <li><b>Extraia o áudio</b> do clipe do Kling.</li>
+                                <li><b>Higgsfield Sync Studio</b> (Video-to-Video): suba o vídeo do Kling + <b>o próprio áudio do Kling</b> → boca perfeita mantendo a voz emocional. 🎯</li>
                             </ol>
+                            <div style="font-size:12px; color:var(--text-muted); margin:8px 0 4px;">🥇 <b>Fluxo alternativo "Sync Lipsync" (ElevenLabs):</b> igual acima, mas no passo 4/5 você gera a voz no ElevenLabs com o "script de voz" e sobe esse áudio no lipsync (a voz não casa tão bem com a pessoa).</div>
                         </details>
 
                         <details class="criativo-copylab">
@@ -3986,8 +3988,9 @@
                         <div class="criativo-field-group">
                             <label class="criativo-label">🎯 Fluxo de vídeo</label>
                             <select id="criativoWorkflow" class="criativo-select">
-                                <option value="sync">🥇 Com Sync Lipsync (recomendado) — boca corrigida depois, prompt foca no visual real</option>
-                                <option value="direct">🎬 Vídeo direto no Kling 3.0 — sem etapa de lipsync, prompt força fala contínua</option>
+                                <option value="native">🎙️ Kling áudio nativo + relipsync — Kling fala com emoção casada à cena, depois relipsync com o próprio áudio (sem ElevenLabs) 🎯</option>
+                                <option value="sync">🥇 Com Sync Lipsync — voz no ElevenLabs, boca corrigida depois, prompt foca no visual real</option>
+                                <option value="direct">🎬 Vídeo direto no Kling 3.0 — sem etapa de lipsync, clipe do Kling é o final</option>
                             </select>
                         </div>
 

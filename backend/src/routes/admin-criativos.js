@@ -399,9 +399,10 @@ function buildSystemPrompt(params) {
     const fmtId = resolveFormat(params.format);
     const fmt = FORMATS[fmtId];
     const isScene = fmt.scene === 'scene';
-    // 'sync' = lip-sync is fixed later in a video-to-video lipsync tool, so the base video
-    // only needs natural talking motion + emotion. 'direct' = the Kling clip is final (old behavior).
-    const workflow = params.workflow === 'direct' ? 'direct' : 'sync';
+    // 'sync' = lip-sync is fixed later in a video-to-video lipsync tool with an ElevenLabs voice.
+    // 'direct' = the Kling clip is final (no fix). 'native' = Kling generates NATIVE emotional audio,
+    // then the editor relipsyncs the clip with Kling's OWN audio (no ElevenLabs).
+    const workflow = params.workflow === 'direct' ? 'direct' : (params.workflow === 'native' ? 'native' : 'sync');
     const gender = params.gender === 'man' ? 'man' : params.gender === 'woman' ? 'woman' : 'auto';
     const genderLine = gender === 'auto'
         ? 'The narrator/avatar can be a woman OR a man — vary it across creatives.'
@@ -426,7 +427,12 @@ IMPORTANT: this base video does NOT need perfect lip-sync — the mouth will be 
 - Show the person clearly talking to camera the whole clip (mouth moving naturally, engaged) so the lipsync tool has a talking face to work with — but do NOT obsess over matching exact words.
 - Prioritize AUTHENTIC EMOTION and natural micro-expressions (welling eyes, a trembling lip, a slight head shake) — this is what makes it feel real.
 - They start engaged immediately (no long opening sigh or dead staring), face well-lit and clearly visible.
-- Keep the spokenLine in the prompt as the intended message, but frame it as what they are "saying/confiding", not as a strict lip-sync target.` : `## LIP-SYNC & TIMING RULES (this Kling clip is the FINAL video — sync matters a lot)
+- Keep the spokenLine in the prompt as the intended message, but frame it as what they are "saying/confiding", not as a strict lip-sync target.` : workflow === 'native' ? `## NATIVE AUDIO + EMOTIONAL PERFORMANCE (Kling generates the VOICE itself; the editor relipsyncs it AFTERWARDS with Kling's OWN audio)
+This clip is generated in Kling with NATIVE AUDIO ON — Kling speaks the line itself, so the voice is emotionally welded to the face and the moment. Afterwards the editor extracts Kling's audio and runs a lipsync pass feeding THAT SAME audio (Higgsfield Sync Studio) only to sharpen the mouth. NO ElevenLabs. So the videoPrompt MUST make Kling PERFORM the voice:
+- SPOKEN OUT LOUD: the videoPrompt must explicitly state the character SPEAKS the line OUT LOUD in ${lang} with NATIVE AUDIO / dialogue, so Kling generates the voice (not a silent clip).
+- DESCRIBE THE VOICE (match the avatar): state the voice's ${gender === 'auto' ? 'gender (matching the chosen avatar)' : gender + "'s voice"}, apparent age, and an emotion/tone that MATCHES the scene tension and the proof being shown — e.g. "a trembling young woman's voice, hushed and on the verge of tears" or "a low, shaken man's voice, quiet and urgent". Put this voice description INSIDE the videoPrompt.
+- EMOTION FIRST: the vocal delivery and the face must agree — welling eyes + shaky voice, relief + a soft exhale. The tension in the voice should build like the copy does.
+- CONTINUOUS & CLIP-FILLING (same as a final clip): start talking in the first second (no opening sigh/inhale), one flowing breath-group joined by commas/"and"/"but", finish speaking right around the last second, no mid-clip dead air or hard pause where the model would stop to breathe.` : `## LIP-SYNC & TIMING RULES (this Kling clip is the FINAL video — sync matters a lot)
 The #1 failure mode is WASTED TIME + a MID-CLIP BREATH: the model talks for ~4s, then stops, breathes, and restarts around 8s — and the lip-sync falls apart after that. Fix it by writing a line that FILLS the clip with ONE continuous flow of speech. Obey these:
 - FILL THE CLIP WITH SPEECH: the line must be long enough (see word budget) that they talk almost the entire clip (~14 of the 15 seconds). No long gaps, no idle staring, no dead time.
 - START TALKING IMMEDIATELY: begin the first word within the first second. NO opening sigh, NO deep breath, NO inhale, NO silent staring. The very first frame they are already mid-sentence.
@@ -435,14 +441,15 @@ The #1 failure mode is WASTED TIME + a MID-CLIP BREATH: the model talks for ~4s,
 - END NEAR THE CLIP END: pace the line so they finish speaking right around the last second — not 4 seconds early. Audio and mouth end together.
 - Write it as basically ONE long flowing sentence (or two clauses joined by "and/but"), NOT 3 separate sentences. NO rapid-fire feature lists (that also breaks AI lip-sync).`}
 
-## VOICE SCRIPT (for ElevenLabs v3 — it PERFORMS bracket audio tags as real emotion)
+${workflow === 'native' ? `## VOICE (native — Kling PERFORMS the audio; NO ElevenLabs)
+Return "voiceScript" as a SHORT voice + production direction (NOT TTS tags): describe the voice matching the avatar (gender/apparent age/emotion/tone) and the delivery, then the production step. Format exactly like: "🎙️ Voz: <voice + emotion matching the avatar & the scene tension>. Produção: renderize no Kling com áudio nativo, extraia o áudio e faça o relipsync desse mesmo áudio no Higgsfield Sync Studio (sem ElevenLabs)." Keep it to 1-2 lines.` : `## VOICE SCRIPT (for ElevenLabs v3 — it PERFORMS bracket audio tags as real emotion)
 Return a "voiceScript": the spokenLine rewritten for ElevenLabs v3 TTS. Add AUDIO TAGS in square brackets placed INLINE, right before the words they should affect, so the delivery sounds genuinely emotional (not flat/robotic). Rules:
 - Use v3-recognized tags that fit the emotion/tone, e.g. [whispers], [crying], [sobbing], [sniffles], [sighs], [exhales shakily], [voice breaking], [shaky voice], [nervously], [hesitant], [sad], [choked up].
 - SPREAD the tags through the line (beginning, middle and near the end) — do NOT stack them all at the start. Aim for 3-5 tags across the line so the emotion builds.
 - Use "..." for trembling/broken pauses, and CAPITALIZE one or two key words for emphasis (e.g. TRUTH, EVERYTHING).
 - Keep the actual spoken words identical to spokenLine — only add tags, pauses and emphasis.
 Example: "[whispers] He deleted everything before I could see... [voice breaking] but tonight, [crying] I finally saw the TRUTH."
-${isScene ? '- NOTE: this is a SCENE-BASED format (not a talking-head selfie). The on-screen TEXT carries most of the message; keep "spokenLine" short (a line of dialogue or a brief voiceover). Sync any visible dialogue to the mouth.' : ''}
+${isScene ? '- NOTE: this is a SCENE-BASED format (not a talking-head selfie). The on-screen TEXT carries most of the message; keep "spokenLine" short (a line of dialogue or a brief voiceover). Sync any visible dialogue to the mouth.' : ''}`}
 
 ## GENERIC STRUCTURE (use only where the FORMAT above does not already dictate it)
 1. HOOK: grab attention in the first 3 seconds.
@@ -928,7 +935,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
     const copyOnly = body.copyOnly === true;
     const format = resolveFormat(body.format);
     const gender = body.gender === 'man' ? 'man' : body.gender === 'woman' ? 'woman' : 'auto';
-    const workflow = body.workflow === 'direct' ? 'direct' : 'sync';
+    const workflow = body.workflow === 'direct' ? 'direct' : (body.workflow === 'native' ? 'native' : 'sync');
     const proofInset = (PROOF_TYPES.includes(body.proofInset) || body.proofInset === 'auto') ? body.proofInset : 'none';
 
     if (!customLanguage && !KNOWN_LANGS[locale]) return res.status(400).json({ error: 'invalid_locale' });
