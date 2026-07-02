@@ -3905,10 +3905,10 @@
                             <summary>🧪 Copy Lab — variações a partir de uma copy campeã (só texto, sem vídeo)</summary>
                             <div class="criativo-copylab-body">
                                 <p class="criativo-copylab-desc">
-                                    Cole uma copy que já <b>vende</b> (mesmo agressiva demais e bloqueando). A IA gera variações que mantêm a conversão mas <b>reduzem o risco de bloqueio</b>, pra durar mais. Só texto — seus editores montam o criativo do jeito deles.
+                                    <b>Dois modos:</b> cole uma copy campeã (mesmo agressiva/bloqueando) e a IA reengenharia mantendo a conversão e reduzindo o bloqueio — <b>ou deixe vazio</b> e ela cria copies do <b>zero</b> a partir da oferta + ângulo. Só texto — seus editores montam o criativo do jeito deles.
                                 </p>
-                                <label class="criativo-label">Copy de referência (a campeã)</label>
-                                <textarea id="copyLabReference" class="criativo-textarea" rows="6" placeholder="Cole aqui a copy que já converte..."></textarea>
+                                <label class="criativo-label">Copy de referência (opcional — deixe vazio para criar do zero)</label>
+                                <textarea id="copyLabReference" class="criativo-textarea" rows="6" placeholder="Cole aqui uma copy que já converte... ou deixe vazio para a IA criar do zero (usa a Oferta e o Ângulo definidos acima)."></textarea>
                                 <div class="criativo-grid" style="margin-top:12px;">
                                     <div>
                                         <label class="criativo-label">Objetivo</label>
@@ -6484,22 +6484,26 @@ Estou aqui para esclarecer tudo! 😊`
         let _copyLabLocale = 'auto';
         async function genCopyLab(btn) {
             const reference = (document.getElementById('copyLabReference').value || '').trim();
-            if (reference.length < 15) { showToast('Copy Lab', 'Cole uma copy de referência (mais completa).', 'warning'); return; }
+            const fromScratch = reference.length < 15;
             const goalSel = document.getElementById('copyLabGoal');
             let goal = goalSel.value;
             if (goal === '__custom__') goal = (document.getElementById('copyLabGoalCustom').value || '').trim();
             const locale = document.getElementById('copyLabLocale').value || 'auto';
             _copyLabLocale = locale;
             const count = parseInt(document.getElementById('copyLabCount').value, 10) || 4;
+            const offerEl = document.getElementById('criativoOffer');
+            const angleEl = document.getElementById('criativoAngle');
+            const offer = offerEl ? (offerEl.value || '').trim() : '';
+            const angle = angleEl ? (angleEl.value || '').trim() : '';
             const results = document.getElementById('copyLabResults');
             const old = btn ? btn.textContent : '';
-            if (btn) { btn.textContent = '⏳ Analisando e re-engenharia...'; btn.disabled = true; }
-            if (results) results.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">Diagnosticando o DNA de conversão e re-engenharia das variações (raciocínio profundo, pode levar ~30-60s)…</div>';
+            if (btn) { btn.textContent = fromScratch ? '⏳ Criando copies do zero...' : '⏳ Analisando e re-engenharia...'; btn.disabled = true; }
+            if (results) results.innerHTML = `<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">${fromScratch ? 'Criando copies originais para o nicho (raciocínio profundo, pode levar ~30-60s)…' : 'Diagnosticando o DNA de conversão e re-engenharia das variações (raciocínio profundo, pode levar ~30-60s)…'}</div>`;
             try {
                 const r = await fetch(`${API_URL}/api/admin/criativos/copy`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reference, goal, locale, count })
+                    body: JSON.stringify({ reference, goal, locale, count, offer, angle })
                 });
                 const d = await r.json();
                 if (!r.ok || !Array.isArray(d.copies)) {
@@ -6508,6 +6512,8 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
                 _copyLabData = d.copies;
+                const isScratch = d.mode === 'scratch';
+                const retLabel = isScratch ? 'Força de conversão prevista' : 'Conversão retida';
                 const riskMeta = {
                     low: { c: '#3ac06a', t: '✅ Risco baixo' },
                     medium: { c: '#e0a63a', t: '⚠️ Risco médio' },
@@ -6546,7 +6552,7 @@ Estou aqui para esclarecer tudo! 😊`
                             ${c.angle ? `<span class="criativo-copylab-angle">${_criativoEscape(c.angle)}</span>` : ''}
                             <span class="criativo-copylab-risk" style="background:${rm.c}22; color:${rm.c}; border:1px solid ${rm.c}55;">${rm.t}</span>
                         </div>
-                        ${ret ? `<div class="criativo-copylab-ret"><span>Conversão retida</span><div class="criativo-copylab-bar"><span style="width:${ret}%; background:${retC};"></span></div><b style="color:${retC};">${ret}%</b></div>` : ''}
+                        ${ret ? `<div class="criativo-copylab-ret"><span>${retLabel}</span><div class="criativo-copylab-bar"><span style="width:${ret}%; background:${retC};"></span></div><b style="color:${retC};">${ret}%</b></div>` : ''}
                         ${c.hookLine ? `<div class="criativo-copylab-hook">🎯 <b>Hook:</b> ${_criativoEscape(c.hookLine)}</div>` : ''}
                         <div class="criativo-copylab-text">${_criativoEscape(c.copy).replace(/\n/g, '<br>')}</div>
                         ${c.changes ? `<div class="criativo-copylab-changes">🔧 ${_criativoEscape(c.changes)}</div>` : ''}

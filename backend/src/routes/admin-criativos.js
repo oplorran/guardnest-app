@@ -1090,15 +1090,55 @@ router.post('/copy', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const body = req.body || {};
         const reference = typeof body.reference === 'string' ? body.reference.trim() : '';
-        if (!reference || reference.length < 15) return res.status(400).json({ error: 'reference_required' });
+        const fromScratch = reference.length < 15; // no model copy → create originals
         const count = Math.max(2, Math.min(8, parseInt(body.count, 10) || 4));
         const goal = typeof body.goal === 'string' ? body.goal.trim().slice(0, 400) : '';
+        const offer = typeof body.offer === 'string' ? body.offer.trim().slice(0, 800) : '';
+        const angle = typeof body.angle === 'string' ? body.angle.trim().slice(0, 200) : '';
         const localeRaw = typeof body.locale === 'string' ? body.locale.trim() : 'auto';
         const langInstruction = (!localeRaw || localeRaw === 'auto')
-            ? 'Write every variation in the SAME language as the reference copy.'
+            ? (fromScratch ? 'Write every variation in English (unless the brief clearly implies another language).' : 'Write every variation in the SAME language as the reference copy.')
             : `Write every variation in ${localeName(localeRaw)}.`;
 
-        const sys = `You are an elite direct-response strategist, a UGC ad copywriter, AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
+        const commonRules = `RULES for every copy:
+- Each variation MUST use a DIFFERENT proven DR framework (e.g. PAS, AIDA, Before-After-Bridge, Open Loop / curiosity gap, Story/confession, Social proof, Problem-agitate, Contrarian/pattern-interrupt). Never repeat a framework.
+- First-person / relatable confession framing, NOT 2nd-person accusation ("I felt something was off" not "your partner is lying to you").
+- Drive curiosity, doubt, relief, self-empowerment — not fear-mongering or direct personal claims.
+- Replace "spy/hack/track/catch" wording with "find out the truth", "see what's really going on", "stop wondering", "get clarity".
+- No guaranteed outcomes, no illegal-surveillance implication, no shaming of protected groups.
+- Natural, spoken, human — ready for an editor to record as UGC. Each variation clearly distinct in opening AND emotional entry point.
+
+${langInstruction}
+
+For EACH variation return:
+- "copy": the full ready-to-use script text.
+- "framework": the DR framework used (short label).
+- "hookLine": the single strongest first line to test from this copy.
+- "angle": max 8 words on what makes it different.
+- "changes": max 16 words${fromScratch ? ' on the persuasion move it leans on' : ' on what was defused to avoid blocks'}.
+- "risk": "low" | "medium" | "high" — honest estimate of ad-policy risk.
+- "conversionRetention": integer 0-100 — ${fromScratch ? 'your honest estimate of this copy\'s conversion strength' : 'how much of the original\'s converting power this keeps'} (be critical, use the full range).`;
+
+        let sys;
+        let userPrompt;
+        if (fromScratch) {
+            sys = `You are an elite direct-response strategist and UGC ad copywriter AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
+
+Create ${count} ORIGINAL, high-converting ad copies (UGC scripts) from scratch for this niche, each strong enough to be a champion, but written to LAST in the ad account (low policy risk). Think hard about the strongest emotional angles before writing.
+
+${commonRules}
+
+Return ONLY valid JSON with this exact shape (no diagnosis needed):
+{"copies":[{"copy":"...","framework":"...","hookLine":"...","angle":"...","changes":"...","risk":"low","conversionRetention":85}]}`;
+
+            userPrompt = `Brief for the original copies:
+- Offer / product context: ${offer || 'ZapSpy — discover the truth about a partner\'s phone activity without installing anything or touching their phone.'}
+- Angle/theme: ${angle || '(choose strong, varied angles yourself)'}
+${goal ? `- Extra objective from the user: ${goal}` : ''}
+
+Generate exactly ${count} original variations. Return ONLY the JSON object.`;
+        } else {
+            sys = `You are an elite direct-response strategist, a UGC ad copywriter, AND a Meta/TikTok ad-policy compliance expert for the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
 
 The user pastes a CHAMPION copy that converts extremely well but is TOO AGGRESSIVE: it trips ad-policy classifiers and gets ads/accounts blocked, so it burns out fast. Your mission is not to "soften" it blindly — it is to REVERSE-ENGINEER it and RE-ENGINEER it.
 
@@ -1109,29 +1149,14 @@ STAGE 1 — DIAGNOSIS of the reference copy:
 - riskFlags: the exact phrases/moves that cause the blocks, each with why it's risky and a severity (low/medium/high). Focus on: direct 2nd-person accusation ("your partner is cheating"), personal-attribute targeting, "spy/hack/track secretly/catch the cheater", guaranteed outcomes, implying illegal surveillance, fear-mongering.
 - verdict: one sharp sentence on the core tension (why it sells AND why it dies).
 
-STAGE 2 — RE-ENGINEER ${count} variations that KEEP the conversionDna but DEFUSE the riskFlags so the ad lasts far longer. Rules:
-- Each variation MUST use a DIFFERENT proven DR framework (e.g. PAS, AIDA, Before-After-Bridge, Open Loop / curiosity gap, Story/confession, Social proof, Problem-agitate, Contrarian/pattern-interrupt). Never repeat a framework.
-- Convert 2nd-person accusation into 1st-person story / relatable confession ("I felt something was off" not "your partner is lying to you").
-- Trade fear/accusation for curiosity, doubt, relief, self-empowerment.
-- Replace "spy/hack/track/catch" with "find out the truth", "see what's really going on", "stop wondering", "get clarity".
-- No guaranteed outcomes, no illegal-surveillance implication, no shaming of protected groups.
-- Natural, spoken, human — ready for an editor to record as UGC. Keep roughly the reference length/structure unless the goal says otherwise. Each variation clearly distinct in opening AND emotional entry point.
+STAGE 2 — RE-ENGINEER ${count} variations that KEEP the conversionDna but DEFUSE the riskFlags so the ad lasts far longer. Keep roughly the reference length/structure unless the goal says otherwise.
 
-${langInstruction}
-
-For EACH variation return:
-- "copy": the full ready-to-use script text.
-- "framework": the DR framework used (short label).
-- "hookLine": the single strongest first line to test from this copy.
-- "angle": max 8 words on what makes it different.
-- "changes": max 16 words on what was defused to avoid blocks.
-- "risk": "low" | "medium" | "high" — honest estimate of remaining ad-policy risk.
-- "conversionRetention": integer 0-100 — your honest estimate of how much of the original's converting power this keeps (be critical, use the full range).
+${commonRules}
 
 Return ONLY valid JSON with this exact shape:
 {"diagnosis":{"conversionDna":["..."],"riskFlags":[{"phrase":"...","why":"...","severity":"high"}],"verdict":"..."},"copies":[{"copy":"...","framework":"...","hookLine":"...","angle":"...","changes":"...","risk":"low","conversionRetention":85}]}`;
 
-        const userPrompt = `REFERENCE (champion) copy:
+            userPrompt = `REFERENCE (champion) copy:
 """
 ${reference.slice(0, 4000)}
 """
@@ -1139,6 +1164,7 @@ ${reference.slice(0, 4000)}
 ${goal ? `Extra objective from the user: ${goal}` : 'Objective: make it last longer in the ad account (fewer blocks) while keeping conversion.'}
 
 Diagnose it, then generate exactly ${count} re-engineered variations. Return ONLY the JSON object.`;
+        }
 
         const result = await callClaude(sys, userPrompt, Math.min(12000, 2200 + count * 800), { raw: true, thinkingBudget: 6000 });
         if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
@@ -1160,22 +1186,25 @@ Diagnose it, then generate exactly ${count} re-engineered variations. Return ONL
             .filter((c) => c.copy);
         if (!copies.length) return res.status(502).json({ error: 'empty_copies' });
 
-        const rawDiag = json.diagnosis || {};
-        const diagnosis = {
-            conversionDna: Array.isArray(rawDiag.conversionDna)
-                ? rawDiag.conversionDna.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 200)).slice(0, 8)
-                : [],
-            riskFlags: Array.isArray(rawDiag.riskFlags)
-                ? rawDiag.riskFlags.filter((f) => f && typeof f === 'object').map((f) => ({
-                    phrase: typeof f.phrase === 'string' ? f.phrase.trim().slice(0, 160) : '',
-                    why: typeof f.why === 'string' ? f.why.trim().slice(0, 200) : '',
-                    severity: riskOk[String(f.severity || '').toLowerCase()] || 'medium',
-                })).filter((f) => f.phrase).slice(0, 8)
-                : [],
-            verdict: typeof rawDiag.verdict === 'string' ? rawDiag.verdict.trim().slice(0, 300) : '',
-        };
+        let diagnosis = null;
+        if (!fromScratch) {
+            const rawDiag = json.diagnosis || {};
+            diagnosis = {
+                conversionDna: Array.isArray(rawDiag.conversionDna)
+                    ? rawDiag.conversionDna.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 200)).slice(0, 8)
+                    : [],
+                riskFlags: Array.isArray(rawDiag.riskFlags)
+                    ? rawDiag.riskFlags.filter((f) => f && typeof f === 'object').map((f) => ({
+                        phrase: typeof f.phrase === 'string' ? f.phrase.trim().slice(0, 160) : '',
+                        why: typeof f.why === 'string' ? f.why.trim().slice(0, 200) : '',
+                        severity: riskOk[String(f.severity || '').toLowerCase()] || 'medium',
+                    })).filter((f) => f.phrase).slice(0, 8)
+                    : [],
+                verdict: typeof rawDiag.verdict === 'string' ? rawDiag.verdict.trim().slice(0, 300) : '',
+            };
+        }
 
-        return res.json({ success: true, diagnosis, copies, usage: result.usage });
+        return res.json({ success: true, mode: fromScratch ? 'scratch' : 'reengineer', diagnosis, copies, usage: result.usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }
