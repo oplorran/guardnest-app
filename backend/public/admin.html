@@ -4114,16 +4114,38 @@
                             <label class="criativo-label">Ângulo / tema (opcional — deixe vazio para a IA escolher)</label>
                             <select id="criativoAnglePreset" class="criativo-select" onchange="applyAnglePreset(this.value)" style="margin-bottom:8px;">
                                 <option value="">✨ IA escolhe os ângulos (variado)</option>
-                                <option value="mensagens apagadas">🗑️ Mensagens apagadas</option>
-                                <option value="mudança de comportamento, parceiro distante e diferente">🔀 Mudança de comportamento</option>
-                                <option value="senha nova no celular, ficou secretivo">🔒 Senha nova no celular</option>
-                                <option value="localização não bate com o que ele disse">📍 Localização não bate</option>
-                                <option value="apps de mensagem escondidos">📱 Apps escondidos</option>
-                                <option value="intuição, pressentimento de que algo está errado">🔮 Intuição / pressentimento</option>
-                                <option value="alívio de finalmente saber a verdade, paz de espírito">😮‍💨 Alívio de finalmente saber</option>
-                                <option value="descoberta discreta, sem ninguém saber">🤫 Descoberta discreta</option>
-                                <option value="medo de ser a última a saber da traição">👀 A última a saber</option>
-                                <option value="quase desisti de procurar, mas insisti">🔁 Quase desisti de procurar</option>
+                                <optgroup label="Sinais no celular">
+                                    <option value="mensagens apagadas">🗑️ Mensagens apagadas</option>
+                                    <option value="senha nova no celular, ficou secretivo">🔒 Senha nova no celular</option>
+                                    <option value="apps de mensagem escondidos">📱 Apps escondidos</option>
+                                    <option value="celular sempre virado pra baixo, escondendo a tela">🙈 Celular virado pra baixo</option>
+                                    <option value="contato salvo com nome falso pra disfarçar">🕵️ Contato com nome falso</option>
+                                    <option value="notificações silenciadas de um contato secreto">🔕 Notificações silenciadas</option>
+                                </optgroup>
+                                <optgroup label="Comportamento">
+                                    <option value="mudança de comportamento, parceiro distante e diferente">🔀 Mudança de comportamento</option>
+                                    <option value="localização não bate com o que ele disse">📍 Localização não bate</option>
+                                    <option value="sai da sala e vai pro banheiro pra mexer no celular">🚪 Sai da sala pra atender</option>
+                                    <option value="online de madrugada quando devia estar dormindo">🌙 Online de madrugada</option>
+                                    <option value="chega tarde, viagens de trabalho que não batem">✈️ Viagens que não batem</option>
+                                    <option value="não larga o celular nem pra tomar banho">📵 Não larga o celular</option>
+                                </optgroup>
+                                <optgroup label="Emocional / jornada">
+                                    <option value="intuição, pressentimento de que algo está errado">🔮 Intuição / pressentimento</option>
+                                    <option value="cansada de se sentir louca, ele diz que é paranoia (gaslighting)">🌀 Cansada de parecer louca (gaslighting)</option>
+                                    <option value="medo de ser a última a saber da traição">👀 A última a saber</option>
+                                    <option value="já fui traída antes, não quero passar por isso de novo">💔 Já fui traída antes</option>
+                                    <option value="quase desisti de procurar, mas insisti">🔁 Quase desisti de procurar</option>
+                                    <option value="alívio de finalmente saber a verdade, paz de espírito">😮‍💨 Alívio de finalmente saber</option>
+                                    <option value="só quero paz de espírito pra dormir de novo">🕊️ Só quero paz pra dormir</option>
+                                    <option value="descobri a verdade e segui em frente mais forte">💪 Descobri e segui em frente</option>
+                                </optgroup>
+                                <optgroup label="Prova / como funciona">
+                                    <option value="só com o número dele descobri tudo">🔢 Só com o número</option>
+                                    <option value="descobri sem tocar no celular dele">🙌 Sem tocar no celular dele</option>
+                                    <option value="levei 3 minutos pra ver tudo">⏱️ Em 3 minutos</option>
+                                    <option value="descoberta discreta, ele nunca soube que eu vi">🤫 Ele nunca soube</option>
+                                </optgroup>
                                 <option value="__custom__">✏️ Outro (digitar abaixo)</option>
                             </select>
                             <input id="criativoAngle" type="text" class="criativo-input" placeholder="ex: mensagens apagadas, apps escondidos, localização...">
@@ -4139,6 +4161,11 @@
                                 <option value="Know for sure">✅ Tenha certeza</option>
                                 <option value="Tap to find out">👆 Toque para descobrir</option>
                                 <option value="Discover the truth without touching their phone">📱 Descubra sem tocar no celular</option>
+                                <option value="You deserve the truth">💙 Você merece a verdade</option>
+                                <option value="Trust your gut">🫀 Confie no seu instinto</option>
+                                <option value="In 3 minutes you'll know">⏱️ Em 3 minutos você sabe</option>
+                                <option value="No app to install on their phone">🚫 Sem instalar nada no celular dele</option>
+                                <option value="Sleep peacefully again">🕊️ Volte a dormir em paz</option>
                                 <option value="__none__">🚫 Sem CTA</option>
                                 <option value="__custom__">✏️ Escrever o meu (abaixo)</option>
                             </select>
@@ -4161,7 +4188,7 @@
                             <div class="criativo-grid-3">
                                 <div class="criativo-field-group">
                                     <label class="criativo-label">Aparência</label>
-                                    <select id="criativoAppearance" class="criativo-select">
+                                    <select id="criativoAppearance" class="criativo-select" onchange="syncGenderFromAppearance(this.value)">
                                         <option value="">✨ IA escolhe</option>
                                         <optgroup label="Mulher">
                                             <option value="a Black woman">👩🏿 Mulher negra</option>
@@ -4196,6 +4223,13 @@
                                         <option value="shocked and in disbelief">😱 Chocada</option>
                                         <option value="angry and hurt, holding back tears">😠 Com raiva / magoada</option>
                                         <option value="relieved and finally calm">😮‍💨 Aliviada</option>
+                                        <option value="heartbroken and betrayed, completely devastated">💔 Despedaçada / traída</option>
+                                        <option value="numb and empty, staring blankly, hollow">😶‍🌫️ Entorpecida / vazia</option>
+                                        <option value="determined and done, no more doubts, resolved">😤 Decidida / de saco cheio</option>
+                                        <option value="ashamed and humiliated, trying to stay composed">😔 Envergonhada / humilhada</option>
+                                        <option value="exhausted, hasn't slept, dark circles under her eyes">🥱 Exausta / sem dormir</option>
+                                        <option value="hopeful but nervous, bracing herself for the answer">🤞 Esperançosa mas nervosa</option>
+                                        <option value="putting on a brave face, holding it together but breaking inside">🎭 Fingindo estar bem</option>
                                     </select>
                                 </div>
                                 <div class="criativo-field-group">
@@ -4207,6 +4241,13 @@
                                         <option value="a gray t-shirt">🩶 Camiseta cinza</option>
                                         <option value="a gray hoodie">🧥 Moletom cinza</option>
                                         <option value="a beige tank top">🎽 Regata bege</option>
+                                        <option value="cozy pajamas / sleepwear">🌙 Pijama / roupa de dormir</option>
+                                        <option value="an oversized hoodie with the hood up">🥷 Moletom com capuz na cabeça</option>
+                                        <option value="a cozy knit sweater">🧶 Suéter aconchegante</option>
+                                        <option value="an oversized worn t-shirt, clearly comfortable at home">👚 Camiseta larga surrada</option>
+                                        <option value="a bathrobe, fresh out of the shower">🛁 Roupão (pós-banho)</option>
+                                        <option value="a work blouse / office top">💼 Blusa de trabalho</option>
+                                        <option value="a spaghetti-strap top, at home in the evening">🎀 Blusinha de alcinha</option>
                                     </select>
                                 </div>
                             </div>
@@ -4221,6 +4262,12 @@
                                         <option value="short bob">Curto (chanel)</option>
                                         <option value="curly hair">Cacheado</option>
                                         <option value="hair tied in a ponytail">Rabo de cavalo</option>
+                                        <option value="hair half-up, a bit messy and undone">Preso meio solto (desarrumado)</option>
+                                        <option value="damp hair, fresh from the shower">Molhado (pós-banho)</option>
+                                        <option value="voluminous natural afro curls">Crespo / afro volumoso</option>
+                                        <option value="braided hair">Tranças</option>
+                                        <option value="a short pixie cut">Curtíssimo (pixie)</option>
+                                        <option value="grey/silver hair">Grisalho</option>
                                     </select>
                                 </div>
                                 <div class="criativo-field-group">
@@ -4243,6 +4290,12 @@
                                         <option value="calm and confident">Calma e confiante</option>
                                         <option value="shaky, holding back tears">Trêmula (segurando o choro)</option>
                                         <option value="urgent and intense">Urgente / intensa</option>
+                                        <option value="choked up, voice cracking with emotion">Embargada (voz falhando)</option>
+                                        <option value="cold and flat, emotionally shut down">Fria e séria (sem emoção)</option>
+                                        <option value="indignant, angry disbelief">Indignada / revoltada</option>
+                                        <option value="soft and vulnerable, almost fragile">Doce e vulnerável</option>
+                                        <option value="firm and resolved, matter-of-fact">Decidida / resoluta</option>
+                                        <option value="tired and drained, barely above a whisper">Cansada / exausta</option>
                                     </select>
                                 </div>
                             </div>
@@ -4255,6 +4308,10 @@
                                         <option value="TikTok">TikTok</option>
                                         <option value="Instagram Stories">Instagram Stories</option>
                                         <option value="Facebook Reels">Facebook Reels</option>
+                                        <option value="Facebook Feed">Facebook Feed</option>
+                                        <option value="YouTube Shorts">YouTube Shorts</option>
+                                        <option value="Kwai">Kwai</option>
+                                        <option value="Snapchat">Snapchat</option>
                                     </select>
                                 </div>
                                 <div class="criativo-field-group">
@@ -4270,15 +4327,35 @@
                             <div class="criativo-field-group">
                                 <label class="criativo-label">Cenário / contexto da cena</label>
                                 <select id="criativoScene" class="criativo-select" onchange="applyScenePreset(this.value)" style="margin-bottom:8px;">
-                                    <option value="">✨ IA escolhe (sozinha no quarto)</option>
-                                    <option value="alone in her bedroom at night, completely alone, no one else in frame">🌙 Sozinha no quarto à noite</option>
-                                    <option value="her husband asleep in bed behind her, oblivious">😴 Marido dormindo atrás dela</option>
-                                    <option value="her husband clearly visible in the background secretly texting on his phone, grinning to himself, the phone held naturally toward himself (screen NOT facing the camera), his sneaky guilty body language making it obvious he is hiding something">📱 Marido atrás mexendo no celular escondido</option>
-                                    <option value="her partner clearly visible in the background with his arm around another woman, the two of them smiling and leaning close together, both clearly lit and in focus, while she cries in the sharp foreground">💔 Marido com o braço em outra mulher</option>
-                                    <option value="her partner clearly visible in the background sitting close to another woman, laughing and talking together, both clearly lit and in focus">💋 Marido rindo/conversando com outra mulher</option>
-                                    <option value="her partner clearly visible in the background grinning at his phone and secretly texting, phone held naturally toward himself (screen NOT facing the camera), his delighted sneaky expression making the betrayal obvious">📱 Marido sorrindo/digitando escondido no celular</option>
-                                    <option value="sitting alone in her car at night, lit by the phone screen, completely alone, no one else in frame">🚗 Sozinha no carro à noite</option>
-                                    <option value="lying in bed in the middle of the night unable to sleep, alone in bed, no one else in frame">🛏️ Deitada de madrugada sem dormir</option>
+                                    <option value="">✨ IA escolhe (combina com o avatar)</option>
+                                    <optgroup label="Sozinho(a) — serve p/ qualquer avatar">
+                                        <option value="alone in the bedroom at night, completely alone, no one else in frame">🌙 Sozinho(a) no quarto à noite</option>
+                                        <option value="sitting alone in a car at night, lit by the phone screen, completely alone, no one else in frame">🚗 Sozinho(a) no carro à noite</option>
+                                        <option value="lying in bed in the middle of the night unable to sleep, alone in bed, no one else in frame">🛏️ Deitado(a) de madrugada sem dormir</option>
+                                        <option value="alone in the kitchen late at night, holding the partner's phone, only the phone screen lighting the face">🍽️ Na cozinha de madrugada com o celular do parceiro</option>
+                                        <option value="locked in the bathroom, hiding to check the phone, tense and secretive, no one else in frame">🚽 Trancado(a) no banheiro checando escondido</option>
+                                        <option value="sitting on the couch in the dark late at night, lit only by the phone screen, no one else in frame">🛋️ No sofá no escuro tarde da noite</option>
+                                        <option value="at a home desk late at night, only the screen lighting the face, everyone else asleep, no one else in frame">💻 No escritório de casa, tarde da noite</option>
+                                        <option value="standing on the balcony at night, alone, city lights behind, phone in hand">🌆 Na varanda à noite, sozinho(a)</option>
+                                    </optgroup>
+                                    <optgroup label="Parceiro (homem) ao fundo — p/ avatar MULHER">
+                                        <option value="her husband asleep in bed behind her, oblivious">😴 Marido dormindo atrás dela</option>
+                                        <option value="her husband clearly visible in the background secretly texting on his phone, grinning to himself, the phone held naturally toward himself (screen NOT facing the camera), his sneaky guilty body language making it obvious he is hiding something">📱 Marido atrás mexendo no celular escondido</option>
+                                        <option value="her partner clearly visible in the background with his arm around another woman, the two of them smiling and leaning close together, both clearly lit and in focus, while she cries in the sharp foreground">💔 Marido com o braço em outra mulher</option>
+                                        <option value="her partner clearly visible in the background sitting close to another woman, laughing and talking together, both clearly lit and in focus">💋 Marido rindo/conversando com outra mulher</option>
+                                        <option value="her partner clearly visible in the background grinning at his phone and secretly texting, phone held naturally toward himself (screen NOT facing the camera), his delighted sneaky expression making the betrayal obvious">📱 Marido sorrindo/digitando escondido no celular</option>
+                                        <option value="in bed checking his phone while he showers, the sound of running water in the background, tense she'll get caught">🚿 Vendo o celular dele enquanto ele toma banho</option>
+                                        <option value="her partner in the background by the front door leaving the house, glued to his phone, not even looking at her">🚪 Marido saindo de casa colado no celular</option>
+                                    </optgroup>
+                                    <optgroup label="Parceira (mulher) ao fundo — p/ avatar HOMEM">
+                                        <option value="his wife asleep in bed behind him, oblivious">😴 Esposa dormindo atrás dele</option>
+                                        <option value="his wife clearly visible in the background secretly texting on her phone, smiling to herself, the phone held naturally toward herself (screen NOT facing the camera), her sneaky guilty body language making it obvious she is hiding something">📱 Esposa atrás mexendo no celular escondido</option>
+                                        <option value="his partner clearly visible in the background with her arm around another man, the two of them smiling and leaning close together, both clearly lit and in focus, while he sits hurt in the sharp foreground">💔 Esposa com o braço em outro homem</option>
+                                        <option value="his partner clearly visible in the background sitting close to another man, laughing and talking together, both clearly lit and in focus">💋 Esposa rindo/conversando com outro homem</option>
+                                        <option value="his partner clearly visible in the background grinning at her phone and secretly texting, phone held naturally toward herself (screen NOT facing the camera), her delighted sneaky expression making the betrayal obvious">📱 Esposa sorrindo/digitando escondido no celular</option>
+                                        <option value="in bed checking her phone while she showers, the sound of running water in the background, tense he'll get caught">🚿 Vendo o celular dela enquanto ela toma banho</option>
+                                        <option value="his partner in the background by the front door leaving the house, glued to her phone, not even looking at him">🚪 Esposa saindo de casa colada no celular</option>
+                                    </optgroup>
                                     <option value="__custom__">✏️ Outro (digitar abaixo)</option>
                                 </select>
                                 <input id="criativoSceneCustom" type="text" class="criativo-input" placeholder="descreva o cenário/contexto que quiser..." style="display:none;">
@@ -6178,6 +6255,12 @@ Estou aqui para esclarecer tudo! 😊`
                 L.push(`\nPROVA NO CANTO (${_PROOF_LABEL[c.proofInset.type] || c.proofInset.type}): ${c.proofInset.content}`);
                 if (c.proofInset.editorNote) L.push(`  ↳ vídeo: ${c.proofInset.editorNote}`);
             }
+            if (c.metaAd && (c.metaAd.primaryText || c.metaAd.headline)) {
+                L.push(`\n=== TEXTO DO ANÚNCIO (Meta Ads Manager) ===`);
+                if (c.metaAd.primaryText) L.push(`Texto principal: ${c.metaAd.primaryText}`);
+                if (c.metaAd.headline) L.push(`Título: ${c.metaAd.headline}`);
+                if (c.metaAd.description) L.push(`Descrição: ${c.metaAd.description}`);
+            }
             L.push(`\nVoice settings: Stability ~20%, Style ~80%, Speed ~0.95`);
             return L.join('\n');
         }
@@ -6202,8 +6285,10 @@ Estou aqui para esclarecer tudo! 😊`
                         <button class="criativo-status-btn" onclick="translateCriativo(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🌐 Traduzir (outros idiomas)</button>
                         <button class="criativo-status-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(_criativoBriefing(c))}" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">📄 Copiar briefing</button>
                         <button class="criativo-status-btn" onclick="genCriativoHooks(${c.id}, this)" style="border:1px solid #f5c51855; background:transparent; color:#f5c518;">🎣 Hook Lab (nota)</button>
+                        <button class="criativo-status-btn" onclick="scoreCriativo(${c.id}, this)" style="border:1px solid #3ac06a55; background:transparent; color:#3ac06a;">📊 Score do criativo</button>
                     </div>
                     <div id="criativoHooks-${c.id}" class="criativo-hooklab"></div>
+                    <div id="criativoScore-${c.id}" class="criativo-hooklab"></div>
                     ${_criativoProductionControls(c)}
                     <div class="criativo-notes-row">
                         <textarea id="criativoNotes-${c.id}" class="criativo-textarea" rows="1" placeholder="Anotações (ex: CPA, ROAS, campanha...)">${notes}</textarea>
@@ -6219,6 +6304,56 @@ Estou aqui para esclarecer tudo! 😊`
             const found = _CRIATIVO_RISKY.filter(w => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(hay));
             if (!found.length) return '';
             return `<div class="criativo-mod-warn">⚠️ <b>Risco de moderação</b> no prompt: <code>${found.map(_criativoEscape).join('</code> <code>')}</code>. O Higgsfield/Meta pode bloquear — reescreva com pistas sociais/sugestivas (ex: "braço em volta de outra mulher", "sentados juntos rindo") em vez de termos explícitos.</div>`;
+        }
+
+        // Banned/high-risk terms for Meta TEXT review (loaded from the backend so the list stays in sync).
+        let _CRIATIVO_BANNED = [];
+        async function loadBannedWords() {
+            if (_CRIATIVO_BANNED.length) return;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/banned-words`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const d = await r.json();
+                if (Array.isArray(d.words)) _CRIATIVO_BANNED = d.words;
+            } catch (_) { /* non-blocking */ }
+        }
+        // Scans the COPY (not the image prompt) for banned Meta terms and warns.
+        function _criativoBannedWarn(c) {
+            if (!_CRIATIVO_BANNED.length) return '';
+            const ma = c.metaAd || {};
+            const hay = [c.hook, c.headline, c.spokenLine, c.cta, c.overlay, ma.primaryText, ma.headline, ma.description,
+                ...(c.segments || []).map(s => s.spokenLine)].filter(Boolean).join(' ').toLowerCase();
+            if (!hay) return '';
+            const found = _CRIATIVO_BANNED.filter(w => {
+                const t = String(w).toLowerCase().trim();
+                if (!t) return false;
+                const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                // whole-word for single tokens, plain substring for multi-word phrases
+                return /\s/.test(t) ? hay.includes(t) : new RegExp('\\b' + esc + '\\b').test(hay);
+            });
+            if (!found.length) return '';
+            return `<div class="criativo-mod-warn" style="border-color:#ff5555;">🚫 <b>Palavra(s) banida(s) na copy</b> (alto risco de reprovação no Meta): <code>${found.map(_criativoEscape).join('</code> <code>')}</code>. Troque por termos seguros: "descobrir a verdade", "ver tudo", "sem tocar no celular dele(a)", "parar de duvidar".</div>`;
+        }
+
+        // Meta ad post text (primary text + headline + description) — paste-ready for Ads Manager.
+        function _criativoMetaAdBox(c) {
+            const m = c.metaAd;
+            if (!m || (!m.primaryText && !m.headline && !m.description)) return '';
+            const parts = [];
+            if (m.primaryText) parts.push(`${m.primaryText}`);
+            if (m.headline) parts.push(`Título: ${m.headline}`);
+            if (m.description) parts.push(`Descrição: ${m.description}`);
+            const all = parts.join('\n\n');
+            return `<div class="criativo-overlay-box" style="border-color:#3a7bd5;">
+                <div class="criativo-field-label" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span>📣 Texto do anúncio (Meta) — cole no Ads Manager</span>
+                    <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(all)}">📋 Copiar tudo</button>
+                </div>
+                ${m.primaryText ? _criativoField('Texto principal (acima do vídeo)', m.primaryText) : ''}
+                ${m.headline ? _criativoField('Título (headline do anúncio)', m.headline) : ''}
+                ${m.description ? _criativoField('Descrição', m.description) : ''}
+            </div>`;
         }
 
         function _criativoCard(c, titleLabel, opts = {}) {
@@ -6262,6 +6397,7 @@ Estou aqui para esclarecer tudo! 😊`
                     <div class="criativo-accordion-body" style="${isOpen ? '' : 'display:none;'}">
                         ${codeBanner}
                         ${_criativoModerationWarn(c)}
+                        ${_criativoBannedWarn(c)}
                         ${_criativoField('Hook (falado)', c.hook, { id: c.id, field: 'hook' })}
                         ${(c.hookVariants && c.hookVariants.length) ? `<div class="criativo-hook-variants">
                             <div class="criativo-field-label" style="margin-bottom:6px;">🎯 Variações de hook (A/B)</div>
@@ -6292,6 +6428,7 @@ Estou aqui para esclarecer tudo! 😊`
                             ${_criativoField(`🔎 Prova no canto — ${_PROOF_LABEL[c.proofInset.type] || 'inset'}`, c.proofInset.content)}
                             ${c.proofInset.editorNote ? `<div style="font-size:11px; color:var(--text-muted); margin-top:6px;">🎬 Vídeo: ${_criativoEscape(c.proofInset.editorNote)}</div>` : ''}
                         </div>` : ''}
+                        ${_criativoMetaAdBox(c)}
                         ${_criativoStatusControls(c)}
                     </div>
                 </div>`;
@@ -6363,6 +6500,18 @@ Estou aqui para esclarecer tudo! 😊`
             if (!custom) return;
             if (v === '__custom__') { custom.style.display = ''; custom.value = ''; custom.focus(); }
             else { custom.style.display = 'none'; }
+        }
+
+        // Quando a pessoa escolhe uma Aparência com gênero definido, alinha o Avatar (gênero da copy)
+        // automaticamente, pra não gerar copy com pronomes/parceiro do gênero errado.
+        function syncGenderFromAppearance(v) {
+            const gsel = document.getElementById('criativoGender');
+            if (!gsel || !v) return;
+            const low = v.toLowerCase();
+            let g = null;
+            if (low.includes('woman')) g = 'woman';
+            else if (low.includes('man')) g = 'man';
+            if (g && gsel.value !== g) gsel.value = g;
         }
 
         const _CRIATIVO_VISUAL_IDS = ['criativoAppearance','criativoEmotion','criativoOutfit','criativoHair','criativoAge','criativoTone','criativoPlatform','criativoScene','criativoSceneCustom','criativoVisualNotes'];
@@ -6476,6 +6625,7 @@ Estou aqui para esclarecer tudo! 😊`
             btn.disabled = true;
             status.textContent = 'Gerando… (pode levar ~30-60s)';
             output.innerHTML = '';
+            loadBannedWords();
             try {
                 const res = await fetch(`${API_URL}/api/admin/criativos/generate`, {
                     method: 'POST',
@@ -6520,6 +6670,7 @@ Estou aqui para esclarecer tudo! 😊`
             const durationF = (document.getElementById('criativoHistDuration') || {}).value || '';
             const searchF = ((document.getElementById('criativoHistSearch') || {}).value || '').trim();
             container.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando…</div>';
+            await loadBannedWords();
             try {
                 const qs = new URLSearchParams();
                 if (filter) qs.set('status', filter);
@@ -7044,6 +7195,54 @@ Estou aqui para esclarecer tudo! 😊`
                 showToast('Erro', 'Falha de rede', 'error');
             } finally {
                 if (btn) { btn.textContent = old || '🎣 Hook Lab (nota)'; btn.disabled = false; }
+            }
+        }
+
+        async function scoreCriativo(id, btn) {
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Avaliando...'; btn.disabled = true; }
+            const slot = document.getElementById(`criativoScore-${id}`);
+            if (slot) slot.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">Avaliando potencial de conversão…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/score/${id}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const d = await r.json();
+                if (!r.ok || !d.score) {
+                    if (slot) slot.innerHTML = '';
+                    showToast('Score', _criativoErr(d) || 'Falha ao avaliar', 'error');
+                    return;
+                }
+                const s = d.score;
+                const col = (n) => n >= 8 ? '#3ac06a' : n >= 6 ? '#e0a63a' : '#ff7a7a';
+                const ctrCol = { 'alto': '#3ac06a', 'médio': '#e0a63a', 'baixo': '#ff7a7a' }[s.predictedCtr] || '#e0a63a';
+                const bars = (s.breakdown || []).map(b => `
+                    <div class="criativo-hook-row">
+                        <span class="criativo-hook-score" style="background:${col(b.score)}22; color:${col(b.score)}; border:1px solid ${col(b.score)}55;">${b.score}</span>
+                        <div class="criativo-hook-text">
+                            <div><b>${_criativoEscape(b.name)}</b></div>
+                            ${b.note ? `<div class="criativo-hook-reason">${_criativoEscape(b.note)}</div>` : ''}
+                        </div>
+                    </div>`).join('');
+                const strengths = (s.strengths || []).length ? `<div style="margin-top:8px;"><b style="color:#3ac06a;">✅ Pontos fortes</b><ul style="margin:4px 0 0; padding-left:18px;">${s.strengths.map(x => `<li style="font-size:12px; margin:2px 0;">${_criativoEscape(x)}</li>`).join('')}</ul></div>` : '';
+                const improvements = (s.improvements || []).length ? `<div style="margin-top:8px;"><b style="color:#e0a63a;">🔧 Melhorar</b><ul style="margin:4px 0 0; padding-left:18px;">${s.improvements.map(x => `<li style="font-size:12px; margin:2px 0;">${_criativoEscape(x)}</li>`).join('')}</ul></div>` : '';
+                if (slot) slot.innerHTML = `<div class="criativo-hooklab-box">
+                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap;">
+                        <span class="criativo-hook-score" style="font-size:20px; padding:6px 14px; background:${col(s.overall)}22; color:${col(s.overall)}; border:1px solid ${col(s.overall)}55;">${s.overall}/10</span>
+                        <span style="font-size:13px; color:var(--text);">${_criativoEscape(s.verdict || '')}</span>
+                        <span style="margin-left:auto; font-size:11px; color:${ctrCol}; border:1px solid ${ctrCol}55; padding:3px 8px; border-radius:6px;">CTR previsto: ${_criativoEscape(s.predictedCtr || 'médio')}</span>
+                    </div>
+                    ${bars}
+                    ${strengths}
+                    ${improvements}
+                </div>`;
+            } catch (e) {
+                if (slot) slot.innerHTML = '';
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '📊 Score do criativo'; btn.disabled = false; }
             }
         }
 

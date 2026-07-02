@@ -110,6 +110,7 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS proof_inset JSONB;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS voice_script TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS gender VARCHAR(10);`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS meta_ad JSONB;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
@@ -154,13 +155,21 @@ function ensureCopyLabTable() {
 }
 
 // Words that reliably trip Meta ad review in this niche -> steer the model away.
+// High-risk terms/near-variants for Meta review in this niche (used in the prompt
+// instructions AND exposed to the frontend for an instant deterministic scan).
+// Matching is case-insensitive, whole-word/phrase, and multilingual where it matters.
 const BANNED_WORDS = [
-    'spy',
-    'hack',
-    'catch a cheater',
-    'track your partner',
-    'spyware',
-    'surveillance',
+    'spy', 'spying', 'spyware', 'espionar', 'espião', 'espiã', 'espiar', 'espía', 'espionner',
+    'hack', 'hacking', 'hacker', 'hackear', 'invadir o celular',
+    'catch a cheater', 'catch your', 'cheater', 'pegar o traidor',
+    'track your partner', 'track their', 'gps track', 'rastrear seu', 'rastrear o celular',
+    'surveillance', 'vigilância', 'vigilancia',
+    'monitor their', 'monitor your partner', 'monitorar o celular', 'monitorear',
+    'read their messages', 'read his messages', 'read her messages',
+    'ler as mensagens dele', 'ler as mensagens dela', 'leer sus mensajes',
+    'without their knowledge', 'sem ele saber', 'sem ela saber', 'sin que se entere',
+    'access their phone', 'acessar o celular dele', 'acessar o celular dela',
+    'your partner is cheating', 'seu parceiro está te traindo', 'seu marido está te traindo',
 ];
 
 const WORD_BUDGET = {
@@ -276,12 +285,17 @@ The creator is in front of a BIG screenshot / the site / a chat shown behind the
     },
     antes_depois: {
         label: 'Antes e depois',
-        scene: 'selfie',
-        block: `FORMAT = BEFORE / AFTER (transformation).
-Two emotional states in one clip: the anxious "before" (not knowing, paranoid, losing sleep) → the relieved "after" (finally knowing the truth, at peace).
-- HOOK: "Me before I knew the truth… vs. me after.".
-- STRUCTURE: the anxious BEFORE → the turn (found a way to see the truth) → the calm/relieved AFTER → CTA.
-- "headline" can label BEFORE / AFTER. Selfie, with a visible emotional shift on camera.`,
+        scene: 'scene',
+        block: `FORMAT = BEFORE / AFTER SPLIT-SCREEN (transformation, shown side-by-side).
+This is a VERTICAL SPLIT-SCREEN of the SAME person in TWO states, so the transformation is visible in a single frame (this is the scroll-stopper). CRITICAL: it is NOT one selfie — it MUST be two panels.
+- LAYOUT: split the 9:16 frame into TWO stacked panels (TOP and BOTTOM) — OR left/right — showing the EXACT SAME person (same face, hair, same person) in both:
+  • BEFORE panel = the anxious past: puffy red swollen eyes, exhausted, awake in the dark, cold/dim bluish light, tense worried expression. Small on-screen label "BEFORE" (localize to the language, e.g. "ANTES"/"ANTES").
+  • AFTER panel = the relieved present: calm, rested, soft warm light, a small relieved smile or a peaceful exhale, at peace. Small on-screen label "AFTER" (localized).
+- The two panels MUST be clearly the SAME individual — describe identical face/hair in both so the image model keeps them consistent (one image generation = same person twice).
+- GARMENTS ARE PLAIN (no printed shirt text in this format). The BEFORE/AFTER labels are on-screen TEXT overlays inside each panel, NOT printed on clothing. The "headline" is the overall hook text, added as a top overlay.
+- HOOK: "Me before I knew the truth… vs. me after." / equivalent in the target language.
+- "spokenLine" = a short, quiet voiceover over the split-screen (the message is carried mostly by the visual + labels); keep it short.
+- "videoPrompt": the SAME vertical split-screen, with each panel subtly ALIVE (BEFORE panel: restless, wiping eyes, looking down; AFTER panel: a slow relieved exhale, a soft smile, relaxing). Keep it Meta-safe and non-explicit. Describe the exact same two-panel layout and the same person in both the image and the video prompt so they match.`,
     },
     depoimento: {
         label: 'Depoimento (testemunho)',
@@ -534,6 +548,12 @@ Describe the on-screen elements the editor should add on top of the footage, tai
 - A UI mockup if relevant (e.g. a phone-number input field with a placeholder like "Enter your partner's number" and a CTA button labeled with the CTA text) — the reference ads use exactly this.
 - Where each element sits (top / center / bottom). Keep it 1-3 short sentences, practical for CapCut.${proofBlock}
 
+## META AD TEXT (return in the "metaAd" object — this is the POST copy shown ABOVE/BESIDE the video in the Meta feed, NOT the on-screen text)
+This is what you paste into Meta Ads Manager as the ad's Primary Text, Headline and Description. Write ALL of it in ${lang}, moderation-safe (obey the META MODERATION SAFETY rules), first-person and curiosity-driven, NEVER second-person accusations about the viewer's own partner.
+- "primaryText": the caption above the video. 2-4 short lines, hook in the FIRST line (it truncates ~125 chars in feed, so front-load the intrigue). Story/curiosity tone, 1-2 tasteful emojis MAX, end with a soft CTA. Do NOT accuse the reader ("your husband is cheating") — keep it about the story/discovery.
+- "headline": ultra short (≤5 words), the clickable headline under the video.
+- "description": one short supporting line (≤12 words).
+
 ## EMOTIONAL ARC
 Move from tension/pain/curiosity to a resolved or intriguing payoff. Vary the angle across creatives (suspicion, gaslighting, deleted messages, location mismatch, hidden apps, a friend's tip, almost gave up, peace of mind, being the last to know, relief of knowing, etc.). Do NOT repeat angles within a batch.
 
@@ -603,7 +623,8 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "hookVariants": ["alternative hook 1", "alternative hook 2"],
       "headline": "SHORT shirt/on-screen text (2-5 words)",
       "cta": "on-screen CTA text (reinforced in the last segment)",
-      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${proofBlock ? `
+      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",
+      "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },${proofBlock ? `
       "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "ONE paste-ready IMAGE prompt for the avatar, reused as the base for every segment (pin an explicit outfit + color)${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "segments": [
@@ -632,7 +653,8 @@ Return ONLY a valid JSON object, no markdown, no commentary. Shape:
       "spokenLine": "the full spoken line (the copy they say)",
       "voiceScript": "the spoken line with performance cues in [brackets] for the voice/TTS step",
       "cta": "on-screen CTA text",
-      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",${proofBlock ? `
+      "overlay": "the on-screen overlay/CTA elements to add in the editor (see ON-SCREEN OVERLAY)",
+      "metaAd": { "primaryText": "the post caption above the video (see META AD TEXT)", "headline": "≤5-word clickable headline", "description": "≤12-word supporting line" },${proofBlock ? `
       "proofInset": { "type": "the proof type key (see CORNER PROOF INSET)", "label": "short label", "content": "exact text/data to show in the corner inset", "editorNote": "for VIDEO overlay a crisp version in post" },` : ''}${copyOnly ? '' : `
       "imagePrompt": "the complete paste-ready IMAGE prompt following the image template${proofBlock ? ' — MUST include the corner proof inset baked in' : ''}",`}
       "videoPrompt": "the complete paste-ready VIDEO prompt following the video template"
@@ -668,10 +690,10 @@ RULES FOR VISUAL DIRECTION:
 3. Scene/background (e.g. "partner cheating in background") MUST appear in BOTH prompts.
 4. Emotion MUST be described in BOTH prompts.
 5. Fill any detail NOT specified yourself, keeping the authentic UGC selfie aesthetic.
-6. If (AND ONLY IF) a background person/action is described (e.g. the partner cheating with another woman, a partner secretly texting, a partner asleep), depict it CLEARLY and RECOGNIZABLY — the background person(s) must be visible, well-lit enough to read the action, and in focus (do NOT hide them in darkness or heavy blur). The viewer must instantly understand what is happening behind her. Keep the crying/emotional main subject as the sharp foreground, but the background story must be unmistakable.
-7. SCENE IS EXCLUSIVE — follow it EXACTLY, nothing more: the Scene/setting line above is the COMPLETE description of who and what is in the frame. If it does NOT mention another person (e.g. it says "alone in her bedroom", "alone in her car", "lying in bed unable to sleep"), then she is COMPLETELY ALONE — do NOT add a partner, husband, other woman, or any background person or cheating storyline on your own, EVEN THOUGH the product is about catching a cheating partner. Only include a background person when the scene explicitly describes one. Never invent people or actions the scene didn't ask for.
-8. PHONE REALISM (critical): if anyone in the scene is holding a phone, it MUST be held NATURALLY with the screen facing the PERSON using it — NEVER rotate a phone so its screen faces the camera/viewer, and never describe "a photo of another woman visible on the screen". A phone turned toward the camera looks fake and bugged. Convey what someone is doing on their phone ONLY through their expression, posture and sneaky behavior (grinning, hiding it, angling it away), not by making the screen readable to the viewer.
-9. IMAGE-MODERATION SAFETY: image generators block explicit/intimate content. When showing infidelity in the background, convey it through SOCIAL, NON-EXPLICIT cues only — e.g. "his arm around another woman", "sitting close and laughing with another woman", "smiling at another woman", "showing a photo of another woman on his phone". NEVER use words like "intimate", "in bed with", "kissing", "making out", "sexual", "nude", "undressed", or any physical-intimacy wording in the prompts, or the image will be rejected. Keep it clearly a betrayal but fully clothed and non-physical.`;
+6. If (AND ONLY IF) a background person/action is described (e.g. the partner cheating with someone else, a partner secretly texting, a partner asleep), depict it CLEARLY and RECOGNIZABLY — the background person(s) must be visible, well-lit enough to read the action, and in focus (do NOT hide them in darkness or heavy blur). The viewer must instantly understand what is happening behind the main subject. Keep the emotional main subject as the sharp foreground, but the background story must be unmistakable. Match the genders to the avatar: if the avatar is a woman her cheating partner is a man (with another woman); if the avatar is a man his cheating partner is a woman (with another man).
+7. SCENE IS EXCLUSIVE — follow it EXACTLY, nothing more: the Scene/setting line above is the COMPLETE description of who and what is in the frame. If it does NOT mention another person (e.g. it says "alone in the bedroom", "alone in the car", "lying in bed unable to sleep"), then the subject is COMPLETELY ALONE — do NOT add a partner, spouse, or any other background person or cheating storyline on your own, EVEN THOUGH the product is about catching a cheating partner. Only include a background person when the scene explicitly describes one. Never invent people or actions the scene didn't ask for.
+8. PHONE REALISM (critical): if anyone in the scene is holding a phone, it MUST be held NATURALLY with the screen facing the PERSON using it — NEVER rotate a phone so its screen faces the camera/viewer, and never describe "a photo of another person visible on the screen". A phone turned toward the camera looks fake and bugged. Convey what someone is doing on their phone ONLY through their expression, posture and sneaky behavior (grinning, hiding it, angling it away), not by making the screen readable to the viewer.
+9. IMAGE-MODERATION SAFETY: image generators block explicit/intimate content. When showing infidelity in the background, convey it through SOCIAL, NON-EXPLICIT cues only — e.g. "an arm around another person", "sitting close and laughing with another person", "smiling at another person", "showing a photo of another person on the phone". NEVER use words like "intimate", "in bed with", "kissing", "making out", "sexual", "nude", "undressed", or any physical-intimacy wording in the prompts, or the image will be rejected. Keep it clearly a betrayal but fully clothed and non-physical.`;
 }
 
 function buildUserPrompt(params) {
@@ -753,6 +775,19 @@ function parseProofInset(raw) {
     };
 }
 
+/** Normalizes the Meta ad post text (caption above the video) coming from the model or the DB. */
+function parseMetaAd(raw) {
+    let o = raw;
+    if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { return null; } }
+    if (!o || typeof o !== 'object') return null;
+    const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const primaryText = str(o.primaryText, 700);
+    const headline = str(o.headline, 60);
+    const description = str(o.description, 120);
+    if (!primaryText && !headline && !description) return null;
+    return { primaryText, headline, description };
+}
+
 function sanitizeCreative(x) {
     const str = (v) => (typeof v === 'string' ? v.trim() : '');
     const variants = Array.isArray(x.hookVariants)
@@ -777,6 +812,7 @@ function sanitizeCreative(x) {
         cta: str(x.cta),
         overlay: str(x.overlay),
         proofInset: parseProofInset(x.proofInset),
+        metaAd: parseMetaAd(x.metaAd),
         imagePrompt: base.imagePrompt,
         videoPrompt: base.videoPrompt,
         segments,
@@ -910,14 +946,14 @@ async function persistCreatives(creatives, meta) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
                 (angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
-                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender, proof_inset)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21,$22)
+                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender, proof_inset, meta_ad)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21,$22,$23)
              RETURNING id, status, created_at`,
             [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.voiceScript || '', c.cta,
              c.overlay || '', c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
              meta.locale, meta.duration, meta.offer, meta.createdBy,
              meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null, meta.gender || null,
-             c.proofInset ? JSON.stringify(c.proofInset) : null]
+             c.proofInset ? JSON.stringify(c.proofInset) : null, c.metaAd ? JSON.stringify(c.metaAd) : null]
         );
         const id = ins.rows[0].id;
         const code = makeCode(meta.tag || meta.locale, meta.duration, id);
@@ -962,6 +998,7 @@ function rowToItem(r) {
         cta: r.cta,
         overlay: r.overlay || '',
         proofInset: parseProofInset(r.proof_inset),
+        metaAd: parseMetaAd(r.meta_ad),
         imagePrompt: r.image_prompt || '',
         videoPrompt: r.video_prompt,
         segments: parseSegments(r.segments),
@@ -985,7 +1022,7 @@ function rowToItem(r) {
     };
 }
 
-const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, proof_inset, image_prompt, video_prompt, segments,
+const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, proof_inset, meta_ad, image_prompt, video_prompt, segments,
     locale, duration, offer, status, notes, favorite, batch_label, base_id, format, gender,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
@@ -1152,7 +1189,7 @@ EXISTING CREATIVE:
 
 Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON object.`;
 
-        const result = await callClaude(buildSystemPrompt({ locale, duration }), userPrompt, budgetTokens(1, duration));
+        const result = await callClaude(buildSystemPrompt({ locale, duration, format: base.format, gender: base.gender }), userPrompt, budgetTokens(1, duration));
         if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
         const fresh = result.creatives[0] || {};
         const value = fresh[field];
@@ -1320,6 +1357,85 @@ Return ONLY the JSON object.`;
                 : [],
         };
         return res.json({ success: true, report, usage: result.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── Banned-words list (for the instant client-side scan)
+router.get('/banned-words', authenticateToken, requireAdmin, (req, res) => {
+    res.json({ words: BANNED_WORDS });
+});
+
+// ─────────────────────────────────────── Predictive score of a full saved creative
+router.post('/score/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        const base = rowToItem(q.rows[0]);
+        const lang = localeName(base.locale);
+
+        const sys = `You are a ruthless senior paid-social creative strategist who has scaled UGC ads in the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy). Predict how a SINGLE video ad creative will perform on Meta/TikTok BEFORE spending money on it.
+Judge the WRITTEN creative only (hook, spoken line, headline, CTA, on-screen overlay, and the ad post text). Base ad language: ${lang}.
+Be brutally calibrated and use the FULL 0-10 range — most creatives are 4-7. Reserve 9-10 for genuinely scroll-stopping, high-retention, clear-offer creatives; give low scores to generic/confusing/weak-hook ones. Do NOT be generous.
+Score these axes (0-10 each), then an OVERALL (weighted by your judgment, hook + retention matter most):
+- hook = does the first line stop the scroll in 3s?
+- retention = does the middle keep them watching (curiosity gap, story, no dead time)?
+- clarity = is the offer/what-to-do clear without being spammy?
+- cta = strength and placement of the call-to-action.
+- emotion = authentic emotional pull vs generic AI feel.
+
+Return ONLY valid JSON, ALL text fields written in Brazilian Portuguese (the operator reads Portuguese):
+{
+ "overall": 0-10 integer,
+ "verdict": "one short punchy sentence",
+ "predictedCtr": "baixo" | "médio" | "alto",
+ "breakdown": [ { "name": "Gancho (3s)"|"Retenção"|"Clareza"|"CTA"|"Emoção", "score": 0-10, "note": "max 14 words" } ],
+ "strengths": ["max 3 short bullets"],
+ "improvements": ["max 4 short, ACTIONABLE bullets — concrete rewrites/changes"]
+}`;
+
+        const parts = [
+            `Angle: ${base.angle}`,
+            `Hook: ${base.hook}`,
+            base.headline ? `Headline: ${base.headline}` : '',
+            `Spoken line: ${base.spokenLine}`,
+            base.cta ? `CTA: ${base.cta}` : '',
+            base.overlay ? `On-screen overlay: ${base.overlay}` : '',
+            base.metaAd && base.metaAd.primaryText ? `Meta post text: ${base.metaAd.primaryText}` : '',
+        ].filter(Boolean);
+        const userPrompt = `Creative to score (${lang}, ~${base.duration}s):
+"""
+${parts.join('\n').slice(0, 4000)}
+"""
+
+Return ONLY the JSON object.`;
+
+        const result = await callClaude(sys, userPrompt, 4000, { raw: true, thinkingBudget: 3500 });
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const j = result.json || {};
+        const clamp = (v) => Math.max(0, Math.min(10, Math.round(Number(v)) || 0));
+        const ctrOk = { 'baixo': 'baixo', 'médio': 'médio', 'medio': 'médio', 'alto': 'alto' };
+        const arr = (a, n) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim().slice(0, 180)).slice(0, n) : []);
+        const score = {
+            overall: clamp(j.overall),
+            verdict: typeof j.verdict === 'string' ? j.verdict.trim().slice(0, 200) : '',
+            predictedCtr: ctrOk[String(j.predictedCtr || '').toLowerCase()] || 'médio',
+            breakdown: Array.isArray(j.breakdown)
+                ? j.breakdown.filter((b) => b && typeof b === 'object').map((b) => ({
+                    name: typeof b.name === 'string' ? b.name.trim().slice(0, 40) : '',
+                    score: clamp(b.score),
+                    note: typeof b.note === 'string' ? b.note.trim().slice(0, 160) : '',
+                })).filter((b) => b.name).slice(0, 6)
+                : [],
+            strengths: arr(j.strengths, 3),
+            improvements: arr(j.improvements, 4),
+        };
+        return res.json({ success: true, score, usage: result.usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }
