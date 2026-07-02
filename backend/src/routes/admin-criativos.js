@@ -33,12 +33,22 @@ const ELEVEN_KEY = process.env.ELEVENLABS_API_KEY || '';
 const ELEVEN_VOICE = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM'; // global default (multilingual)
 const ELEVEN_MODEL = process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
 
-// Pick a voice per creative language for a more native accent. Set ELEVENLABS_VOICE_EN,
-// ELEVENLABS_VOICE_ES, ELEVENLABS_VOICE_FR, ELEVENLABS_VOICE_PT, ELEVENLABS_VOICE_IT, etc.
-// Falls back to the global ELEVENLABS_VOICE_ID when a language isn't mapped.
-function voiceForLocale(locale) {
+// Pick a voice by creative language + avatar gender for a native accent and matching voice.
+// Configure per language+gender (best): ELEVENLABS_VOICE_EN_F, ELEVENLABS_VOICE_EN_M, ...
+// or per language only:               ELEVENLABS_VOICE_EN, ELEVENLABS_VOICE_ES, ...
+// or per gender only:                 ELEVENLABS_VOICE_F, ELEVENLABS_VOICE_M
+// Falls back to the global ELEVENLABS_VOICE_ID.
+function voiceForLocale(locale, gender) {
     const code = String(locale || '').trim().slice(0, 2).toUpperCase();
-    return (code && process.env[`ELEVENLABS_VOICE_${code}`]) || ELEVEN_VOICE;
+    const g = gender === 'man' ? 'M' : gender === 'woman' ? 'F' : '';
+    const candidates = [];
+    if (code && g) candidates.push(`ELEVENLABS_VOICE_${code}_${g}`);
+    if (code) candidates.push(`ELEVENLABS_VOICE_${code}`);
+    if (g) candidates.push(`ELEVENLABS_VOICE_${g}`);
+    for (const key of candidates) {
+        if (process.env[key]) return process.env[key];
+    }
+    return ELEVEN_VOICE;
 }
 
 const STATUSES = ['new', 'testing', 'winning', 'sold', 'discarded'];
@@ -98,6 +108,7 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS format VARCHAR(30);`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS overlay TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS voice_script TEXT;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS gender VARCHAR(10);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_created_at ON ad_creatives(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_status ON ad_creatives(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ad_creatives_code ON ad_creatives(code);`);
@@ -636,13 +647,13 @@ async function persistCreatives(creatives, meta) {
         const ins = await pool.query(
             `INSERT INTO ad_creatives
                 (angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
-                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20)
+                 locale, duration, offer, status, created_by, batch_label, base_id, input_tokens, output_tokens, format, gender)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'new',$15,$16,$17,$18,$19,$20,$21)
              RETURNING id, status, created_at`,
             [c.angle, c.hook, JSON.stringify(c.hookVariants || []), c.headline, c.spokenLine, c.voiceScript || '', c.cta,
              c.overlay || '', c.imagePrompt || '', c.videoPrompt, JSON.stringify(c.segments || []),
              meta.locale, meta.duration, meta.offer, meta.createdBy,
-             meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null]
+             meta.batchLabel || null, meta.baseId || null, perIn, perOut, meta.format || null, meta.gender || null]
         );
         const id = ins.rows[0].id;
         const code = makeCode(meta.tag || meta.locale, meta.duration, id);
@@ -662,6 +673,7 @@ async function persistCreatives(creatives, meta) {
             locale: meta.locale,
             duration: meta.duration,
             format: meta.format || '',
+            gender: meta.gender || '',
             batchLabel: meta.batchLabel || '',
             baseId: meta.baseId || null,
             createdAt: ins.rows[0].created_at,
@@ -691,6 +703,7 @@ function rowToItem(r) {
         locale: r.locale,
         duration: r.duration,
         format: r.format || '',
+        gender: r.gender || '',
         offer: r.offer,
         status: r.status,
         notes: r.notes || '',
@@ -708,7 +721,7 @@ function rowToItem(r) {
 }
 
 const SELECT_COLS = `id, code, angle, hook, hook_variants, headline, spoken_line, voice_script, cta, overlay, image_prompt, video_prompt, segments,
-    locale, duration, offer, status, notes, favorite, batch_label, base_id, format,
+    locale, duration, offer, status, notes, favorite, batch_label, base_id, format, gender,
     production_stage, asset_image_url, asset_video_url, ad_spend,
     created_by, created_at, updated_at`;
 
@@ -745,7 +758,7 @@ router.post('/generate', authenticateToken, requireAdmin, async (req, res) => {
 
     const createdBy = (req.user && (req.user.email || req.user.username)) || null;
     try {
-        const saved = await persistCreatives(result.creatives, { locale: storeLocale, tag, duration, offer, batchLabel, createdBy, usage: result.usage, format });
+        const saved = await persistCreatives(result.creatives, { locale: storeLocale, tag, duration, offer, batchLabel, createdBy, usage: result.usage, format, gender });
         return res.json({ success: true, creatives: saved, usage: result.usage, cost: costUsd(result.usage && result.usage.inputTokens, result.usage && result.usage.outputTokens), persisted: true });
     } catch (dbErr) {
         console.error('⚠️ Failed to persist creatives:', dbErr.message);
@@ -787,7 +800,7 @@ Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON o
         const saved = await persistCreatives(result.creatives, {
             locale, duration, offer: base.offer,
             batchLabel: `Variações de ${base.code || ('#' + base.id)}`,
-            baseId: base.id, createdBy, usage: result.usage,
+            baseId: base.id, createdBy, usage: result.usage, gender: base.gender,
         });
         return res.json({ success: true, creatives: saved, usage: result.usage });
     } catch (err) {
@@ -832,7 +845,7 @@ Language = ${localeName(target)}, duration ~${duration}s. Return ONLY the JSON o
             const saved = await persistCreatives(result.creatives.slice(0, 1), {
                 locale: target, duration, offer: base.offer,
                 batchLabel: `Tradução de ${base.code || ('#' + base.id)}`,
-                baseId: base.id, createdBy, usage: result.usage,
+                baseId: base.id, createdBy, usage: result.usage, gender: base.gender,
             });
             allSaved.push(...saved);
         }
@@ -1197,7 +1210,11 @@ router.post('/audio/:id', authenticateToken, requireAdmin, async (req, res) => {
         if (!text) return res.status(400).json({ error: 'no_text' });
         text = text.slice(0, 2500);
 
-        const voiceId = (typeof body.voiceId === 'string' && body.voiceId.trim()) ? body.voiceId.trim() : voiceForLocale(item.locale);
+        // Voice: explicit id > explicit gender override > the creative's stored language+gender.
+        const genderOverride = body.gender === 'man' || body.gender === 'woman' ? body.gender : null;
+        const voiceId = (typeof body.voiceId === 'string' && body.voiceId.trim())
+            ? body.voiceId.trim()
+            : voiceForLocale(item.locale, genderOverride || item.gender);
         const ctrl = new AbortController();
         const tm = setTimeout(() => ctrl.abort(), 60000);
         const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {

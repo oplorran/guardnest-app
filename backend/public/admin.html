@@ -5846,12 +5846,12 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>`;
         }
 
-        function _criativoSegments(segments, creativeId) {
+        function _criativoSegments(segments, creativeId, gender) {
             return segments.map((s, i) => `
                 <div class="criativo-segment">
                     <div class="criativo-segment-head">🎬 Segmento ${i + 1}${s.label ? ` — ${_criativoEscape(s.label)}` : ''} <span>(~15s)</span></div>
                     ${_criativoField('Copy falada', s.spokenLine)}
-                    ${_criativoVoiceBox(s.voiceScript, { withSettings: false, id: creativeId, seg: i })}
+                    ${_criativoVoiceBox(s.voiceScript, { withSettings: false, id: creativeId, seg: i, gender })}
                     ${s.imagePrompt ? `<div class="criativo-prompt-box">${_criativoField('🖼️ Prompt da imagem', s.imagePrompt)}</div>` : ''}
                     <div class="criativo-prompt-box">${_criativoField('🎥 Prompt de vídeo (anima a imagem base acima)', s.videoPrompt)}</div>
                 </div>`).join('');
@@ -5864,9 +5864,18 @@ Estou aqui para esclarecer tudo! 😊`
             const settings = withSettings
                 ? `<div class="criativo-voice-settings">🎚️ <b>Voice settings sugeridas</b> (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b> para emoção, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>. Cole os cues <code>[ ]</code> junto do texto.</div>`
                 : '';
-            const audioBtn = opts.id
-                ? `<button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${opts.seg != null ? opts.seg : 'null'}, this)">🔊 Gerar áudio</button>`
-                : '';
+            const seg = opts.seg != null ? opts.seg : 'null';
+            let audioBtn = '';
+            if (opts.id) {
+                if (opts.gender === 'man' || opts.gender === 'woman') {
+                    const ic = opts.gender === 'man' ? '♂' : '♀';
+                    audioBtn = `<button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${seg}, this, '${opts.gender}')">🔊 Gerar áudio ${ic}</button>`;
+                } else {
+                    // Gender unknown/AI-chosen: let the user pick which voice to synthesize.
+                    audioBtn = `<button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${seg}, this, 'woman')" title="Voz feminina">🔊 ♀</button>
+                        <button class="criativo-copy-btn" onclick="genCriativoAudio(${opts.id}, ${seg}, this, 'man')" title="Voz masculina">🔊 ♂</button>`;
+                }
+            }
             return `
                 <div class="criativo-voice-box">
                     <div class="criativo-field-head">
@@ -6073,9 +6082,9 @@ Estou aqui para esclarecer tudo! 😊`
                                    ${_criativoField('🖼️ Prompt da imagem base (gere 1x e reutilize em todos os segmentos)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
                                </div>` : ''}
                                <div class="criativo-voice-settings" style="margin:8px 0;">🎚️ <b>Voice settings sugeridas</b> p/ cada segmento (Higgsfield Speak / ElevenLabs): Stability <b>baixa (~15–25%)</b>, Similarity/Style <b>alta (~75–90%)</b>, Speed <b>~0.95</b>.</div>
-                               ${_criativoSegments(c.segments, c.id)}`
+                               ${_criativoSegments(c.segments, c.id, c.gender)}`
                             : `${_criativoField('Copy falada', c.spokenLine, { id: c.id, field: 'spokenLine' })}
-                               ${_criativoVoiceBox(c.voiceScript, { id: c.id })}
+                               ${_criativoVoiceBox(c.voiceScript, { id: c.id, gender: c.gender })}
                                ${_criativoField('CTA (texto na tela)', c.cta, { id: c.id, field: 'cta' })}
                                ${c.imagePrompt ? `<div class="criativo-prompt-box">
                                    ${_criativoField('🖼️ Prompt da imagem (avatar inicial)', c.imagePrompt, { id: c.id, field: 'imagePrompt' })}
@@ -6373,15 +6382,18 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
-        async function genCriativoAudio(id, seg, btn) {
+        async function genCriativoAudio(id, seg, btn, gender) {
             const old = btn ? btn.textContent : '';
             if (btn) { btn.textContent = '⏳ Gerando...'; btn.disabled = true; }
             const slot = document.getElementById(`criativoAudio-${id}-${seg != null ? seg : 'b'}`);
             try {
+                const payload = {};
+                if (seg != null) payload.seg = seg;
+                if (gender === 'man' || gender === 'woman') payload.gender = gender;
                 const r = await fetch(`${API_URL}/api/admin/criativos/audio/${id}`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify(seg != null ? { seg } : {})
+                    body: JSON.stringify(payload)
                 });
                 if (!r.ok) {
                     let d = {}; try { d = await r.json(); } catch (_) {}
