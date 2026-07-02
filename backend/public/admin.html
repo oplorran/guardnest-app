@@ -6038,7 +6038,9 @@ Estou aqui para esclarecer tudo! 😊`
                         <button class="criativo-status-btn" onclick="generateVariations(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🧬 Gerar variações</button>
                         <button class="criativo-status-btn" onclick="translateCriativo(${c.id})" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">🌐 Traduzir (outros idiomas)</button>
                         <button class="criativo-status-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(_criativoBriefing(c))}" style="border:1px solid var(--border-accent); background:transparent; color:var(--accent-light);">📄 Copiar briefing</button>
+                        <button class="criativo-status-btn" onclick="genCriativoHooks(${c.id}, this)" style="border:1px solid #f5c51855; background:transparent; color:#f5c518;">🎣 Hook Lab (nota)</button>
                     </div>
+                    <div id="criativoHooks-${c.id}" class="criativo-hooklab"></div>
                     ${_criativoProductionControls(c)}
                     <div class="criativo-notes-row">
                         <textarea id="criativoNotes-${c.id}" class="criativo-textarea" rows="1" placeholder="Anotações (ex: CPA, ROAS, campanha...)">${notes}</textarea>
@@ -6422,6 +6424,43 @@ Estou aqui para esclarecer tudo! 😊`
                 showToast('Erro', 'Falha de rede', 'error');
             } finally {
                 if (btn) { btn.textContent = old || '♻️'; btn.disabled = false; }
+            }
+        }
+
+        // Hook Lab: generate fresh hooks scored 0-10 (best-first) to decide what to test.
+        async function genCriativoHooks(id, btn) {
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Gerando...'; btn.disabled = true; }
+            const slot = document.getElementById(`criativoHooks-${id}`);
+            if (slot) slot.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">Gerando hooks com nota…</div>';
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/hooks/${id}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ count: 6 })
+                });
+                const d = await r.json();
+                if (!r.ok || !Array.isArray(d.hooks)) {
+                    if (slot) slot.innerHTML = '';
+                    showToast('Hook Lab', _criativoErr(d) || 'Falha ao gerar', 'error');
+                    return;
+                }
+                const scoreColor = (s) => s >= 8 ? '#3ac06a' : s >= 6 ? '#e0a63a' : '#ff7a7a';
+                const rows = d.hooks.map(h => `
+                    <div class="criativo-hook-row">
+                        <span class="criativo-hook-score" style="background:${scoreColor(h.score)}22; color:${scoreColor(h.score)}; border:1px solid ${scoreColor(h.score)}55;">${h.score}</span>
+                        <div class="criativo-hook-text">
+                            <div>${_criativoEscape(h.text)}</div>
+                            ${h.reason ? `<div class="criativo-hook-reason">${_criativoEscape(h.reason)}</div>` : ''}
+                        </div>
+                        <button class="criativo-copy-btn" onclick='_criativoCopy(this)' data-copy="${_criativoEscape(h.text)}">📋</button>
+                    </div>`).join('');
+                if (slot) slot.innerHTML = `<div class="criativo-hooklab-box"><div class="criativo-field-label" style="margin-bottom:6px;">🎣 Hooks gerados (nota 0-10, melhores primeiro)</div>${rows}</div>`;
+            } catch (e) {
+                if (slot) slot.innerHTML = '';
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '🎣 Hook Lab (nota)'; btn.disabled = false; }
             }
         }
 

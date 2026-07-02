@@ -557,16 +557,17 @@ function sanitizeCreative(x) {
  */
 // Wrapper: if the response gets truncated (parse_error while stop_reason=max_tokens),
 // retry ONCE automatically with a larger token budget before surfacing the error.
-async function callClaude(systemPrompt, userPrompt, maxTokens) {
-    const first = await callClaudeOnce(systemPrompt, userPrompt, maxTokens);
+async function callClaude(systemPrompt, userPrompt, maxTokens, opts) {
+    const first = await callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts);
     if (first.ok || !first.retryable) return first;
     const bumped = Math.min(30000, Math.round((parseInt(maxTokens, 10) || 4000) * 1.6));
-    console.warn(`⚠️ Creative response truncated — retrying once with ${bumped} tokens.`);
-    const second = await callClaudeOnce(systemPrompt, userPrompt, bumped);
+    console.warn(`⚠️ AI response truncated — retrying once with ${bumped} tokens.`);
+    const second = await callClaudeOnce(systemPrompt, userPrompt, bumped, opts);
     return second;
 }
 
-async function callClaudeOnce(systemPrompt, userPrompt, maxTokens) {
+async function callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts) {
+    const rawMode = opts && opts.raw === true; // return parsed JSON as-is instead of creatives
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) return { ok: false, status: 503, error: 'ANTHROPIC_API_KEY not configured' };
 
@@ -625,6 +626,14 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens) {
                     : 'A IA não retornou um JSON válido. Tente gerar de novo.',
             };
         }
+        const usage = data.usage
+            ? { inputTokens: data.usage.input_tokens || 0, outputTokens: data.usage.output_tokens || 0 }
+            : null;
+
+        if (rawMode) {
+            return { ok: true, json: parsed, usage };
+        }
+
         const list = Array.isArray(parsed.creatives) ? parsed.creatives : [];
         const creatives = list
             .filter((x) => x && typeof x === 'object')
@@ -632,9 +641,6 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens) {
             .filter((c) => c.spokenLine && c.videoPrompt);
         if (creatives.length === 0) return { ok: false, status: 502, error: 'empty_creatives' };
 
-        const usage = data.usage
-            ? { inputTokens: data.usage.input_tokens || 0, outputTokens: data.usage.output_tokens || 0 }
-            : null;
         return { ok: true, creatives, usage };
     } catch (err) {
         clearTimeout(tm);
@@ -913,6 +919,51 @@ Language = ${localeName(locale)}, duration ~${duration}s. Return ONLY the JSON o
             await pool.query(`UPDATE ad_creatives SET ${col} = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [value, id]);
         }
         return res.json({ success: true, field, value, voiceScript: extraVoice || undefined });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+// ─────────────────────────────────────── Hook Lab: fresh scored hooks for a creative
+router.post('/hooks/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+        const count = Math.max(3, Math.min(12, parseInt((req.body || {}).count, 10) || 6));
+
+        const q = await pool.query(`SELECT ${SELECT_COLS} FROM ad_creatives WHERE id = $1`, [id]);
+        if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+        const base = rowToItem(q.rows[0]);
+        const lang = localeName(base.locale) || 'English';
+
+        const sys = `You are a senior direct-response copywriter for paid-social (Meta/TikTok) UGC ads in the "find out the truth about a partner's phone / suspected cheating" niche (product: ZapSpy — see a partner's phone activity without installing anything).
+Write scroll-stopping first-line HOOKS (the very first thing the person says in the first 3 seconds) in ${lang}.
+RULES: first person; emotional OR curiosity/anger/relief driven; NO emojis; max ~14 words; every hook must be clearly DIFFERENT from the others (different opening words AND different emotional entry point); no rewordings of the same idea; safe for ad moderation (no explicit/sexual wording).
+For EACH hook also return "score" = integer 0-10 = how likely it stops the scroll and drives clicks in THIS niche (be critical, use the FULL range, do not give everything 8-9), and "reason" = max 12 words explaining the score.
+Return ONLY valid JSON, ranked best-first: {"hooks":[{"text":"...","score":8,"reason":"..."}]}`;
+
+        const userPrompt = `Creative context to base the hooks on:
+- Angle/theme: ${base.angle || '(choose strong angles yourself)'}
+- Current hook: ${base.hook || '(none)'}
+- Offer: ${base.offer || 'ZapSpy — discover the truth about a partner\'s phone activity'}
+
+Generate exactly ${count} fresh hooks. Return ONLY the JSON object.`;
+
+        const result = await callClaude(sys, userPrompt, Math.min(4000, 900 + count * 220), { raw: true });
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const rawHooks = (result.json && Array.isArray(result.json.hooks)) ? result.json.hooks : [];
+        const hooks = rawHooks
+            .map((h) => ({
+                text: typeof h.text === 'string' ? h.text.trim() : '',
+                score: Math.max(0, Math.min(10, Math.round(Number(h.score)) || 0)),
+                reason: typeof h.reason === 'string' ? h.reason.trim().slice(0, 140) : '',
+            }))
+            .filter((h) => h.text)
+            .sort((a, b) => b.score - a.score);
+        if (!hooks.length) return res.status(502).json({ error: 'empty_hooks' });
+        return res.json({ success: true, hooks, usage: result.usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }

@@ -2121,6 +2121,13 @@
         .criativo-breakdown-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 10px; }
         .criativo-breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
         .criativo-breakdown-col h4 { font-size: 12px; color: var(--text-secondary); margin: 0 0 6px; font-weight: 600; }
+        .criativo-hooklab { margin-top: 8px; }
+        .criativo-hooklab-box { border: 1px solid rgba(245, 197, 24, 0.35); border-radius: var(--radius-md); padding: 12px; background: rgba(245, 197, 24, 0.06); }
+        .criativo-hook-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .criativo-hook-row:last-child { border-bottom: none; }
+        .criativo-hook-score { flex-shrink: 0; min-width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 700; font-size: 14px; }
+        .criativo-hook-text { flex: 1; font-size: 13px; color: var(--text-primary); line-height: 1.35; }
+        .criativo-hook-reason { font-size: 11px; color: var(--text-muted); margin-top: 3px; font-style: italic; }
         .criativo-accordion-meta {
             display: flex;
             align-items: center;
