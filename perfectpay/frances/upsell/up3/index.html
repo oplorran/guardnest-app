@@ -267,7 +267,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <section class="final-cta">
                 <div class="cta-section">
                     <h2 class="cta-title">3 jours, c'est trop long pour attendre la vérité</h2>
-                    <div id="geoPrice" style="display:block; text-align:center; margin:20px 0 8px;">
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
                         <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Offre Limitée</span><br>
                         <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">€47</span><br>
                         <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAIEMENT UNIQUE &nbsp;·&nbsp; ACCÈS À VIE</span>
@@ -290,22 +290,49 @@ img,video,iframe{max-width:100%;height:auto;}
     <script src="upsell4-script.js?v=9.0"></script>
     <script>
 (function(){
-    function reviewMode() {
-        var el = document.getElementById('geoPrice'); if (el) el.style.display = '';
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
         var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].href = '../merci/'; }
+        for (var i = 0; i < links.length; i++) { links[i].href = '../up4/'; }
     }
-    function customerMode() {
-        localStorage.setItem('_cm', '1');
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
         var buy = document.querySelector('.btn-mega');
         var buyHref = buy ? buy.href : '';
         var links = document.querySelectorAll('.decline-link');
         for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+
     }
-    var params = new URLSearchParams(window.location.search);
-    var dominated_by_utm = params.toString() === '' || Array.from(params.keys()).every(function(k) { return k.startsWith('utm_'); });
-    var hasRealParams = window.location.search.length > 1 && !dominated_by_utm;
-    if (hasRealParams) { customerMode(); } else { localStorage.removeItem('_cm'); reviewMode(); }
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            // The one-click upsell renders the instant the card is approved —
+            // often BEFORE PerfectPay's webhook has written the sale to our DB.
+            // A single check loses that race and shows the price to a real ad
+            // buyer. So we re-check with backoff (~30s) until the sale lands;
+            // managers / reviewers have no real sale and keep seeing the price.
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
 })();
 </script>
     <script src="../upsell-tracking.js?v=1.0"></script>
