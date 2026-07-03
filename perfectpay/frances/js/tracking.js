@@ -85,18 +85,21 @@ const WhatSpyTracking = {
      * Track button clicks
      */
     trackButtonClicks: function() {
+        // Skip generic ButtonClick on quiz - we use dedicated quiz events instead
+        if (window.location.pathname.indexOf('/quiz/') !== -1) return;
         document.addEventListener('click', (e) => {
             const button = e.target.closest('button, .btn, [role="button"]');
-            if (button) {
-                const buttonText = button.textContent?.trim().substring(0, 50) || 'Unknown';
-                const buttonClass = button.className || '';
-                
-                this.trackEvent('ButtonClick', {
-                    button_text: buttonText,
-                    button_class: buttonClass,
-                    page: window.location.pathname
-                });
-            }
+            if (!button) return;
+            // Only track buttons explicitly marked for tracking, or primary CTAs
+            const isCta = button.matches('[data-track], .btn-primary, .cta-button, .cta-primary, .cta-final, .checkout-btn, [data-cta]');
+            if (!isCta) return;
+            const buttonText = button.textContent?.trim().substring(0, 50) || 'Unknown';
+            const buttonClass = button.className || '';
+            this.trackEvent('ButtonClick', {
+                button_text: buttonText,
+                button_class: buttonClass,
+                page: window.location.pathname
+            });
         });
     },
     
@@ -126,9 +129,9 @@ const WhatSpyTracking = {
     /**
      * Track AddToCart event (used before checkout) - Standard event
      */
-    trackAddToCart: function(value = 47.00, currency = 'USD') {
+    trackAddToCart: function(value = 47, currency = 'USD') {
         this.trackStandardEvent('AddToCart', {
-            content_name: 'Whats Spy Accès VIP',
+            content_name: 'Whats Spy VIP Access',
             content_category: 'Subscription',
             currency: currency,
             value: value

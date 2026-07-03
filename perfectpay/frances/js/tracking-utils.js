@@ -57,17 +57,15 @@ const TrackingUtils = {
             console.log('[TrackingUtils] Captured ad token:', atk);
         }
 
-        // Capture affiliate ref (PerfectPay/Centerpag/Monetizze affiliate code)
-        // Names commonly used: ref, src, aff, afiliado, afil
-        var affNames = ['ref','src','aff','afiliado','afil'];
-        for (var ai = 0; ai < affNames.length; ai++) {
-            var av = urlParams.get(affNames[ai]);
-            if (av) {
-                localStorage.setItem('affiliateRef', av);
-                localStorage.setItem('pp_ref', av);
-                localStorage.setItem('affiliateRefName', affNames[ai]);
-                var affExp = new Date(new Date().getTime() + 30*24*60*60*1000).toISOString();
-                localStorage.setItem('affiliateRef_exp', affExp);
+        // Capture affiliate ref (PerfectPay/Centerpag/Monetizze affiliate tracking)
+        // Accept ref / src / aff / afiliado / afil
+        var _affNames = ['ref','src','aff','afiliado','afil'];
+        for (var _ai = 0; _ai < _affNames.length; _ai++) {
+            var _av = urlParams.get(_affNames[_ai]);
+            if (_av) {
+                localStorage.setItem('pp_ref', _av);
+                localStorage.setItem('affiliateRef', _av);
+                localStorage.setItem('affiliateRefName', _affNames[_ai]);
                 // sessionStorage = same-tab journey only. Upsell pages use
                 // ONLY this signal to propagate the ref. localStorage is
                 // kept for legacy code but never used for propagation, so
@@ -75,11 +73,11 @@ const TrackingUtils = {
                 // never contaminated by an old affiliate visit.
                 try {
                     sessionStorage.setItem('aff_ref_session', JSON.stringify({
-                        value: av,
-                        paramName: affNames[ai]
+                        value: _av,
+                        paramName: _affNames[_ai]
                     }));
                 } catch (_e) { /* noop */ }
-                console.log('[TrackingUtils] Captured affiliate ref:', affNames[ai] + '=' + av);
+                console.log('[TrackingUtils] Captured affiliate ref:', _affNames[_ai] + '=' + _av);
                 break;
             }
         }
@@ -87,7 +85,7 @@ const TrackingUtils = {
 
     getAffiliateRef: function() {
         return {
-            value: localStorage.getItem('affiliateRef') || null,
+            value: localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref') || null,
             paramName: localStorage.getItem('affiliateRefName') || 'ref'
         };
     },
@@ -98,6 +96,10 @@ const TrackingUtils = {
 
     getAdToken: function() {
         return localStorage.getItem('adToken') || null;
+    },
+
+    getRef: function() {
+        return localStorage.getItem('pp_ref') || null;
     },
     
     /**
@@ -154,11 +156,10 @@ const TrackingUtils = {
             if (fbclid && !params.has('fbclid')) params.set('fbclid', fbclid);
             var atk = localStorage.getItem('adToken');
             if (atk && !params.has('atk')) params.set('atk', atk);
-            // Carry affiliate ref between funnel pages
-            var affRef = localStorage.getItem('affiliateRef');
-            var affName = localStorage.getItem('affiliateRefName') || 'ref';
-            if (affRef && !params.has(affName) && !params.has('ref') && !params.has('src')) {
-                params.set(affName, affRef);
+            var ppRef = localStorage.getItem('affiliateRef') || localStorage.getItem('pp_ref');
+            var ppName = localStorage.getItem('affiliateRefName') || 'ref';
+            if (ppRef && !params.has(ppName) && !params.has('ref') && !params.has('src')) {
+                params.set(ppName, ppRef);
             }
             var qs = params.toString();
             return qs ? base + '?' + qs : base;
