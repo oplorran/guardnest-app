@@ -274,23 +274,31 @@ function isConfigured() {
  */
 async function testGptEndpoints() {
     const credentials = getCredentials();
+    // Broad catalog of candidate text-to-image endpoints to discover what's available on this account.
     const candidates = [
-        'openai/gpt-image-2/text-to-image',
-        'openai/gpt-image-2',
-        'openai/gpt_image_2/text-to-image',
-        'gpt-image-2/text-to-image',
-        'gpt_image_2/text-to-image',
-        'higgsfield-ai/gpt-image-2/text-to-image',
-        'openai/gpt-image/text-to-image',
-        'gpt-image-2',
-        'gpt_image_2'
+        'higgsfield-ai/soul/standard',
+        'bytedance/seedream/v4/text-to-image',
+        'bytedance/seedream/v4/5/text-to-image',
+        'bytedance/seedream/v5/text-to-image',
+        'flux-pro/kontext/max/text-to-image',
+        'black-forest-labs/flux-2/text-to-image',
+        'black-forest-labs/flux/text-to-image',
+        'google/nano-banana/text-to-image',
+        'google/nano-banana-2/text-to-image',
+        'google/nano-banana-pro/text-to-image',
+        'nano-banana-2/text-to-image',
+        'ideogram/v3/text-to-image',
+        'ideogram-ai/ideogram-v3/text-to-image',
+        'recraft-ai/recraft-v3/text-to-image',
+        'reve/text-to-image',
+        'grok/image/text-to-image'
     ];
 
     const results = [];
     for (const endpoint of candidates) {
         const url = `${BASE_URL}/${endpoint}`;
-        // Try with GPT-style params (quality + 1k/2k/4k resolution)
-        const body = { prompt: 'a simple red circle on white background', aspect_ratio: '1:1', quality: 'high', resolution: '2k' };
+        // Send minimal valid-ish body; 404 = missing, 422 = exists but params, 200/202 = works
+        const body = { prompt: 'a simple red circle on white background', aspect_ratio: '1:1', resolution: '1080p' };
         try {
             const response = await fetch(url, {
                 method: 'POST',
@@ -303,10 +311,9 @@ async function testGptEndpoints() {
             });
             let detail = '';
             try { detail = (await response.text()).slice(0, 200); } catch (_) {}
-            // 404 = endpoint doesn't exist; 422 = exists but param issue; 200/202 = works
-            results.push({ endpoint, status: response.status, ok: response.status !== 404, detail });
+            results.push({ endpoint, status: response.status, exists: response.status !== 404, detail });
         } catch (e) {
-            results.push({ endpoint, status: 'error', ok: false, detail: e.message });
+            results.push({ endpoint, status: 'error', exists: false, detail: e.message });
         }
     }
     return results;
