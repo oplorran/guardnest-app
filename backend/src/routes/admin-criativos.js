@@ -2438,6 +2438,19 @@ router.post('/higgsfield/generate-creative', authenticateToken, requireAdmin, as
     }
 });
 
+// Diagnostic: test which GPT Image 2 endpoint works
+router.get('/higgsfield/test-gpt', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        if (!higgsfield.isConfigured()) {
+            return res.status(503).json({ error: 'higgsfield_not_configured' });
+        }
+        const results = await higgsfield.testGptEndpoints();
+        return res.json({ success: true, results });
+    } catch (err) {
+        return res.status(500).json({ error: err.message });
+    }
+});
+
 // Generate media for a saved creative by ID
 router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {

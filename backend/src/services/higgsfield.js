@@ -268,6 +268,50 @@ function isConfigured() {
     return Boolean(HIGGSFIELD_CREDENTIALS);
 }
 
+/**
+ * Diagnostic: try multiple candidate GPT Image 2 endpoints and report which one accepts the request.
+ * Returns an array of { endpoint, status, ok, detail }.
+ */
+async function testGptEndpoints() {
+    const credentials = getCredentials();
+    const candidates = [
+        'openai/gpt-image-2/text-to-image',
+        'openai/gpt-image-2',
+        'openai/gpt_image_2/text-to-image',
+        'gpt-image-2/text-to-image',
+        'gpt_image_2/text-to-image',
+        'higgsfield-ai/gpt-image-2/text-to-image',
+        'openai/gpt-image/text-to-image',
+        'gpt-image-2',
+        'gpt_image_2'
+    ];
+
+    const results = [];
+    for (const endpoint of candidates) {
+        const url = `${BASE_URL}/${endpoint}`;
+        // Try with GPT-style params (quality + 1k/2k/4k resolution)
+        const body = { prompt: 'a simple red circle on white background', aspect_ratio: '1:1', quality: 'high', resolution: '2k' };
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Key ${credentials}`,
+                    'Content-Type': 'application/json',
+                    'User-Agent': 'zapspy-criativos/1.0'
+                },
+                body: JSON.stringify(body)
+            });
+            let detail = '';
+            try { detail = (await response.text()).slice(0, 200); } catch (_) {}
+            // 404 = endpoint doesn't exist; 422 = exists but param issue; 200/202 = works
+            results.push({ endpoint, status: response.status, ok: response.status !== 404, detail });
+        } catch (e) {
+            results.push({ endpoint, status: 'error', ok: false, detail: e.message });
+        }
+    }
+    return results;
+}
+
 function getAvailableModels() {
     return {
         image: [
@@ -286,5 +330,6 @@ module.exports = {
     generateVideo,
     generateCreative,
     isConfigured,
-    getAvailableModels
+    getAvailableModels,
+    testGptEndpoints
 };
