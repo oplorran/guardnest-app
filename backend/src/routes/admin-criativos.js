@@ -2333,6 +2333,7 @@ router.get('/media/status', authenticateToken, requireAdmin, (req, res) => {
         imageModel: imageGen.MODEL,
         videoModel: fal.VIDEO_ENDPOINT,
         videoResolution: fal.RESOLUTION,
+        videoBitrate: fal.BITRATE,
     });
 });
 

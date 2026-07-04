@@ -7,7 +7,8 @@
 //
 // Requires FAL_KEY. Optional overrides:
 //   FAL_VIDEO_MODEL       (default: bytedance/seedance-2.0/image-to-video)
-//   FAL_VIDEO_RESOLUTION  (default: 720p — user confirmed 720p == 1080p visually)
+//   FAL_VIDEO_RESOLUTION  (default: 720p — set 1080p for max sharpness, higher cost)
+//   FAL_VIDEO_BITRATE     (default: high — less compression / sharper than standard)
 //   FAL_VIDEO_ASPECT      (default: auto — infer vertical/landscape from the image)
 //
 // fal.storage.upload is also used to host the GPT Image 2 still (Seedance needs a
@@ -16,6 +17,7 @@
 
 const VIDEO_ENDPOINT = process.env.FAL_VIDEO_MODEL || 'bytedance/seedance-2.0/image-to-video';
 const RESOLUTION = process.env.FAL_VIDEO_RESOLUTION || '720p';
+const BITRATE = process.env.FAL_VIDEO_BITRATE || 'high';
 const ASPECT = process.env.FAL_VIDEO_ASPECT || 'auto';
 
 let _fal = null;
@@ -81,6 +83,7 @@ async function generateVideo({ imageUrl, prompt, duration, resolution, aspectRat
         duration: normalizeDuration(duration),
         aspect_ratio: aspectRatio || ASPECT,
         generate_audio: generateAudio !== false,
+        bitrate_mode: BITRATE,
     };
 
     const result = await fal.subscribe(VIDEO_ENDPOINT, { input });
@@ -94,4 +97,4 @@ async function generateVideo({ imageUrl, prompt, duration, resolution, aspectRat
     return { videoUrl: url, requestId: result.requestId };
 }
 
-module.exports = { uploadImage, generateVideo, isConfigured, RESOLUTION, VIDEO_ENDPOINT };
+module.exports = { uploadImage, generateVideo, isConfigured, RESOLUTION, BITRATE, VIDEO_ENDPOINT };
