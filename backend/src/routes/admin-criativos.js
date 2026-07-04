@@ -2298,4 +2298,203 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
     }
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// HIGGSFIELD INTEGRATION — Image & Video Generation
+// ═══════════════════════════════════════════════════════════════════════════
+
+const higgsfield = require('../services/higgsfield');
+
+// Check if Higgsfield API is configured
+router.get('/higgsfield/status', authenticateToken, requireAdmin, (req, res) => {
+    res.json({
+        configured: higgsfield.isConfigured(),
+        models: higgsfield.getAvailableModels()
+    });
+});
+
+// Generate image from prompt
+router.post('/higgsfield/generate-image', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        if (!higgsfield.isConfigured()) {
+            return res.status(503).json({ error: 'higgsfield_not_configured', message: 'HIGGSFIELD_API_KEY not set' });
+        }
+
+        const { prompt, model = 'gpt-image-2', aspectRatio = '9:16', resolution = '1K' } = req.body;
+        
+        if (!prompt) {
+            return res.status(400).json({ error: 'missing_prompt' });
+        }
+
+        console.log(`[Criativos] Generating image: model=${model}, aspectRatio=${aspectRatio}`);
+
+        const result = await higgsfield.generateImage({
+            prompt,
+            model,
+            aspectRatio,
+            resolution
+        });
+
+        return res.json({
+            success: true,
+            imageUrl: result.url,
+            requestId: result.requestId
+        });
+
+    } catch (err) {
+        console.error('[Criativos] Image generation error:', err);
+        return res.status(500).json({ error: 'generation_failed', message: err.message });
+    }
+});
+
+// Generate video from image
+router.post('/higgsfield/generate-video', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        if (!higgsfield.isConfigured()) {
+            return res.status(503).json({ error: 'higgsfield_not_configured', message: 'HIGGSFIELD_API_KEY not set' });
+        }
+
+        const { imageUrl, prompt, model = 'seedance-2.0', duration = 15 } = req.body;
+        
+        if (!imageUrl || !prompt) {
+            return res.status(400).json({ error: 'missing_params', message: 'imageUrl and prompt required' });
+        }
+
+        console.log(`[Criativos] Generating video: model=${model}, duration=${duration}s`);
+
+        const result = await higgsfield.generateVideo({
+            imageUrl,
+            prompt,
+            model,
+            duration
+        });
+
+        return res.json({
+            success: true,
+            videoUrl: result.url,
+            requestId: result.requestId
+        });
+
+    } catch (err) {
+        console.error('[Criativos] Video generation error:', err);
+        return res.status(500).json({ error: 'generation_failed', message: err.message });
+    }
+});
+
+// Generate complete creative (image + video) in one call
+router.post('/higgsfield/generate-creative', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        if (!higgsfield.isConfigured()) {
+            return res.status(503).json({ error: 'higgsfield_not_configured', message: 'HIGGSFIELD_API_KEY not set' });
+        }
+
+        const { 
+            imagePrompt, 
+            videoPrompt, 
+            imageModel = 'gpt-image-2', 
+            videoModel = 'seedance-2.0',
+            duration = 15 
+        } = req.body;
+        
+        if (!imagePrompt || !videoPrompt) {
+            return res.status(400).json({ error: 'missing_prompts', message: 'imagePrompt and videoPrompt required' });
+        }
+
+        console.log(`[Criativos] Generating full creative: imageModel=${imageModel}, videoModel=${videoModel}`);
+
+        const result = await higgsfield.generateCreative({
+            imagePrompt,
+            videoPrompt,
+            imageModel,
+            videoModel,
+            duration
+        });
+
+        return res.json({
+            success: true,
+            imageUrl: result.imageUrl,
+            videoUrl: result.videoUrl,
+            imageRequestId: result.imageRequestId,
+            videoRequestId: result.videoRequestId
+        });
+
+    } catch (err) {
+        console.error('[Criativos] Full creative generation error:', err);
+        return res.status(500).json({ error: 'generation_failed', message: err.message });
+    }
+});
+
+// Generate media for a saved creative by ID
+router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        if (!higgsfield.isConfigured()) {
+            return res.status(503).json({ error: 'higgsfield_not_configured', message: 'HIGGSFIELD_API_KEY not set' });
+        }
+
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+
+        // Fetch the creative
+        const { rows } = await pool.query(`SELECT * FROM ad_creatives WHERE id = $1`, [id]);
+        if (!rows.length) return res.status(404).json({ error: 'not_found' });
+
+        const creative = rows[0];
+        const data = typeof creative.data === 'string' ? JSON.parse(creative.data) : creative.data;
+
+        const { 
+            imageModel = 'gpt-image-2', 
+            videoModel = 'seedance-2.0',
+            generateImage = true,
+            generateVideo = true 
+        } = req.body;
+
+        const response = { success: true, creativeId: id, code: creative.code };
+
+        // Generate image if requested and we have an imagePrompt
+        if (generateImage && data.imagePrompt) {
+            console.log(`[Criativos] Generating image for creative ${creative.code}...`);
+            const imageResult = await higgsfield.generateImage({
+                prompt: data.imagePrompt,
+                model: imageModel,
+                aspectRatio: '9:16',
+                resolution: '1K'
+            });
+            response.imageUrl = imageResult.url;
+
+            // Update creative with generated image URL
+            data.generatedImageUrl = imageResult.url;
+            data.generatedImageAt = new Date().toISOString();
+        }
+
+        // Generate video if requested and we have a videoPrompt + image
+        if (generateVideo && data.videoPrompt && (response.imageUrl || data.generatedImageUrl)) {
+            const sourceImage = response.imageUrl || data.generatedImageUrl;
+            console.log(`[Criativos] Generating video for creative ${creative.code}...`);
+            const videoResult = await higgsfield.generateVideo({
+                imageUrl: sourceImage,
+                prompt: data.videoPrompt,
+                model: videoModel,
+                duration: data.duration || 15
+            });
+            response.videoUrl = videoResult.url;
+
+            // Update creative with generated video URL
+            data.generatedVideoUrl = videoResult.url;
+            data.generatedVideoAt = new Date().toISOString();
+        }
+
+        // Save updated data back to database
+        await pool.query(
+            `UPDATE ad_creatives SET data = $1, updated_at = NOW() WHERE id = $2`,
+            [JSON.stringify(data), id]
+        );
+
+        return res.json(response);
+
+    } catch (err) {
+        console.error('[Criativos] Generate for creative error:', err);
+        return res.status(500).json({ error: 'generation_failed', message: err.message });
+    }
+});
+
 module.exports = router;
