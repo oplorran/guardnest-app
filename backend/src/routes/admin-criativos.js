@@ -2471,7 +2471,15 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
             if (!imagePrompt) {
                 return res.status(400).json({ 
                     error: 'missing_image_prompt', 
-                    message: 'Este criativo não tem prompt de imagem. Gere um criativo novo ou use a geração manual no Higgsfield.' 
+                    message: 'Este criativo não tem prompt de imagem. Gere um criativo novo ou use a geração manual no Higgsfield.',
+                    debug: {
+                        imagePromptValue: imagePrompt,
+                        imagePromptType: typeof creative.image_prompt,
+                        hasImagePromptCol: 'image_prompt' in creative,
+                        allColumns: Object.keys(creative),
+                        creativeId: id,
+                        code: creative.code
+                    }
                 });
             }
             console.log(`[Criativos] Generating image for creative ${creative.code}...`);
