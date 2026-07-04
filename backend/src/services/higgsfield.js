@@ -105,25 +105,22 @@ async function pollForCompletion(requestId, maxWaitMs = 300000, pollIntervalMs =
  * Generate image using text-to-image model
  */
 // Per-model config: endpoint path + how to build the request body.
-// Different models expect different resolution/quality formats.
+// Verified against this account's cloud.higgsfield.ai API (GPT Image 2/Seedream/Nano
+// are NOT on the developer API — only Soul family + Flux Kontext Max are available).
 const IMAGE_MODELS = {
-    // GPT Image 2 — best text rendering (matches manual generation). Uses 1k/2k/4k + quality.
-    'gpt-image-2': {
-        endpoint: 'openai/gpt-image-2/text-to-image',
-        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, quality: 'high', resolution: '2k' })
-    },
-    // Seedream v4 — photorealistic, good text (documented fallback). Uses 1K/2K.
-    'seedream': {
-        endpoint: 'bytedance/seedream/v4/text-to-image',
-        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '2K' })
-    },
-    // Soul — Higgsfield's own model. Uses 720p/1080p.
-    'soul': {
-        endpoint: 'higgsfield-ai/soul/standard',
-        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '1080p' })
-    },
+    // Flux Kontext Max — BEST text rendering available on the API (matches shirt text well).
     'flux': {
         endpoint: 'flux-pro/kontext/max/text-to-image',
+        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '1080p' })
+    },
+    // Soul V2 — newer Higgsfield model, better aesthetics than Soul v1.
+    'soul-v2': {
+        endpoint: 'higgsfield-ai/soul/v2/standard',
+        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '1080p' })
+    },
+    // Soul v1 — original model (weaker text rendering).
+    'soul': {
+        endpoint: 'higgsfield-ai/soul/standard',
         buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '1080p' })
     }
 };
@@ -150,15 +147,16 @@ async function submitImageModel(cfg, prompt, aspectRatio) {
     return { url: imageUrl, requestId };
 }
 
-async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:16', resolution = '2k' }) {
-    // Normalize model alias
-    const key = (model === 'gpt_image_2') ? 'gpt-image-2'
-        : (model === 'seedream-v4' || model === 'seedream-v4-5') ? 'seedream'
+async function generateImage({ prompt, model = 'flux', aspectRatio = '9:16', resolution = '1080p' }) {
+    // Normalize model aliases. GPT Image 2 / Seedream aren't on the API → map to Flux (best text).
+    const key = (model === 'gpt-image-2' || model === 'gpt_image_2' || model === 'seedream' || model === 'seedream-v4') ? 'flux'
+        : (model === 'soul-v2' || model === 'soul_v2') ? 'soul-v2'
+        : (model === 'flux' || model === 'flux-pro') ? 'flux'
         : model;
 
-    const primary = IMAGE_MODELS[key] || IMAGE_MODELS['gpt-image-2'];
-    // Fallback chain: if GPT Image 2 path is unavailable (404), try Seedream then Soul.
-    const fallbackKeys = key === 'gpt-image-2' ? ['seedream', 'soul'] : ['soul'];
+    const primary = IMAGE_MODELS[key] || IMAGE_MODELS['flux'];
+    // Fallback chain if primary is unavailable.
+    const fallbackKeys = key === 'flux' ? ['soul-v2', 'soul'] : key === 'soul-v2' ? ['flux', 'soul'] : ['flux'];
 
     console.log(`[Higgsfield] Generating image with model ${key} via ${primary.endpoint}`);
     try {
@@ -330,11 +328,60 @@ function getAvailableModels() {
     };
 }
 
+/**
+ * Diagnostic: try candidate image-to-video endpoints to see which are available on this account.
+ */
+async function testVideoEndpoints() {
+    const credentials = getCredentials();
+    // Dashboard shows DoP Lite/Standard/Turbo. Also probe Seedance/Kling in case they're enabled.
+    const candidates = [
+        'higgsfield-ai/dop/standard',
+        'higgsfield-ai/dop/lite',
+        'higgsfield-ai/dop/turbo',
+        'higgsfield-ai/dop/preview',
+        'bytedance/seedance/v1/pro/image-to-video',
+        'bytedance/seedance/v2/image-to-video',
+        'bytedance/seedance/2.0/image-to-video',
+        'bytedance/seedance/v2/pro/image-to-video',
+        'kling-video/v2.1/pro/image-to-video',
+        'kling-video/v3/pro/image-to-video'
+    ];
+
+    const results = [];
+    for (const endpoint of candidates) {
+        const url = `${BASE_URL}/${endpoint}`;
+        // Minimal body; 404 = missing, 422 = exists but params wrong, 200/202 = works
+        const body = {
+            prompt: 'the person looks at the camera and speaks',
+            image_url: 'https://d3u0tzju9qaucj.cloudfront.net/6e1bc92f-3b31-49bf-9316-2436dd09dfb6/f4d39032-22a8-43de-8c3e-8cc019d50161.png',
+            duration: 5
+        };
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Key ${credentials}`,
+                    'Content-Type': 'application/json',
+                    'User-Agent': 'zapspy-criativos/1.0'
+                },
+                body: JSON.stringify(body)
+            });
+            let detail = '';
+            try { detail = (await response.text()).slice(0, 250); } catch (_) {}
+            results.push({ endpoint, status: response.status, exists: response.status !== 404, detail });
+        } catch (e) {
+            results.push({ endpoint, status: 'error', exists: false, detail: e.message });
+        }
+    }
+    return results;
+}
+
 module.exports = {
     generateImage,
     generateVideo,
     generateCreative,
     isConfigured,
     getAvailableModels,
-    testGptEndpoints
+    testGptEndpoints,
+    testVideoEndpoints
 };
