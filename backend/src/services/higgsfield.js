@@ -274,24 +274,22 @@ function isConfigured() {
  */
 async function testGptEndpoints() {
     const credentials = getCredentials();
-    // Broad catalog of candidate text-to-image endpoints to discover what's available on this account.
+    // Candidates based on the models actually shown in this account's cloud dashboard:
+    // Higgsfield Soul, Soul V2 Standard, Flux Kontext Max, Soul Character/Cinema/Reference.
     const candidates = [
         'higgsfield-ai/soul/standard',
-        'bytedance/seedream/v4/text-to-image',
-        'bytedance/seedream/v4/5/text-to-image',
-        'bytedance/seedream/v5/text-to-image',
+        'higgsfield-ai/soul/v2-standard',
+        'higgsfield-ai/soul/v2/standard',
+        'higgsfield-ai/soul-v2/standard',
+        'higgsfield-ai/soul/character',
+        'higgsfield-ai/soul/cinema',
+        'higgsfield-ai/soul/reference',
         'flux-pro/kontext/max/text-to-image',
-        'black-forest-labs/flux-2/text-to-image',
-        'black-forest-labs/flux/text-to-image',
-        'google/nano-banana/text-to-image',
-        'google/nano-banana-2/text-to-image',
-        'google/nano-banana-pro/text-to-image',
-        'nano-banana-2/text-to-image',
-        'ideogram/v3/text-to-image',
-        'ideogram-ai/ideogram-v3/text-to-image',
-        'recraft-ai/recraft-v3/text-to-image',
-        'reve/text-to-image',
-        'grok/image/text-to-image'
+        'flux/kontext/max/text-to-image',
+        'flux-kontext/max/text-to-image',
+        'black-forest-labs/flux-kontext-max/text-to-image',
+        'higgsfield-ai/flux-kontext/max',
+        'higgsfield-ai/popcorn/auto'
     ];
 
     const results = [];
