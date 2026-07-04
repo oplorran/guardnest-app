@@ -2454,6 +2454,11 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
         } = req.body;
 
         // imagePrompt and videoPrompt are stored in separate columns, not in 'data'
+        // Debug: log column names to see what PostgreSQL returns
+        console.log('[Higgsfield] Creative columns:', Object.keys(creative));
+        console.log('[Higgsfield] image_prompt value:', creative.image_prompt);
+        console.log('[Higgsfield] video_prompt value:', creative.video_prompt);
+        
         const imagePrompt = creative.image_prompt;
         const videoPrompt = creative.video_prompt;
         const duration = creative.duration || 15;
