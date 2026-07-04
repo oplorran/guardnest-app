@@ -2453,11 +2453,17 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
             generateVideo = true 
         } = req.body;
 
+        // imagePrompt and videoPrompt are stored in separate columns, not in 'data'
+        const imagePrompt = creative.image_prompt;
+        const videoPrompt = creative.video_prompt;
+        const duration = creative.duration || 15;
+        const existingImageUrl = creative.asset_image_url || data.generatedImageUrl;
+
         const response = { success: true, creativeId: id, code: creative.code };
 
         // Generate image if requested and we have an imagePrompt
         if (generateImage) {
-            if (!data.imagePrompt) {
+            if (!imagePrompt) {
                 return res.status(400).json({ 
                     error: 'missing_image_prompt', 
                     message: 'Este criativo não tem prompt de imagem. Gere um criativo novo ou use a geração manual no Higgsfield.' 
@@ -2465,7 +2471,7 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
             }
             console.log(`[Criativos] Generating image for creative ${creative.code}...`);
             const imageResult = await higgsfield.generateImage({
-                prompt: data.imagePrompt,
+                prompt: imagePrompt,
                 model: imageModel,
                 aspectRatio: '9:16',
                 resolution: '1K'
@@ -2478,14 +2484,26 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
         }
 
         // Generate video if requested and we have a videoPrompt + image
-        if (generateVideo && data.videoPrompt && (response.imageUrl || data.generatedImageUrl)) {
-            const sourceImage = response.imageUrl || data.generatedImageUrl;
+        const sourceImage = response.imageUrl || existingImageUrl;
+        if (generateVideo) {
+            if (!videoPrompt) {
+                return res.status(400).json({ 
+                    error: 'missing_video_prompt', 
+                    message: 'Este criativo não tem prompt de vídeo.' 
+                });
+            }
+            if (!sourceImage) {
+                return res.status(400).json({ 
+                    error: 'missing_image', 
+                    message: 'Gere ou adicione uma imagem primeiro antes de gerar o vídeo.' 
+                });
+            }
             console.log(`[Criativos] Generating video for creative ${creative.code}...`);
             const videoResult = await higgsfield.generateVideo({
                 imageUrl: sourceImage,
-                prompt: data.videoPrompt,
+                prompt: videoPrompt,
                 model: videoModel,
-                duration: data.duration || 15
+                duration
             });
             response.videoUrl = videoResult.url;
 
