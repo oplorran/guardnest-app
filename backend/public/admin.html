@@ -6216,14 +6216,14 @@ Estou aqui para esclarecer tudo! 😊`
                         ${thumb}
                         <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
                             <div style="display:flex; gap:6px;">
-                                <input id="criativoImg-${c.id}" type="text" class="criativo-input" style="font-size:12px;" placeholder="URL da imagem do avatar (Higgsfield)" value="${img}">
+                                <input id="criativoImg-${c.id}" type="text" class="criativo-input" style="font-size:12px;" placeholder="URL da imagem do avatar (GPT Image 2)" value="${img}">
                                 ${c.imagePrompt 
-                                    ? `<button class="btn-secondary higgsfield-btn" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#a855f7,#6366f1);" onclick="generateHiggsImage(${c.id}, this)">🤖 Gerar Imagem</button>`
+                                    ? `<button class="btn-secondary" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#a855f7,#6366f1);" onclick="generateAiImage(${c.id}, this)">🤖 Gerar Imagem</button>`
                                     : `<button class="btn-secondary" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="generateImagePrompt(${c.id}, this)">✨ Gerar Prompt Imagem</button>`}
                             </div>
                             <div style="display:flex; gap:6px;">
                                 <input id="criativoVid-${c.id}" type="text" class="criativo-input" style="font-size:12px;" placeholder="URL do vídeo final" value="${vid}">
-                                <button class="btn-secondary higgsfield-btn" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#ec4899,#f43f5e);" onclick="generateHiggsVideo(${c.id}, this)" ${c.videoPrompt ? '' : 'disabled title="Sem prompt de vídeo"'}>🎬 Gerar Vídeo</button>
+                                <button class="btn-secondary" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#ec4899,#f43f5e);" onclick="generateAiVideo(${c.id}, this)" ${c.videoPrompt ? '' : 'disabled title="Sem prompt de vídeo"'}>🎬 Gerar Vídeo</button>
                                 <button class="btn-secondary" style="padding:6px 12px; font-size:12px; white-space:nowrap;" onclick="saveAsset(${c.id})">💾 Salvar mídia</button>
                             </div>
                             <div style="display:flex; gap:6px; align-items:center;">
@@ -7399,16 +7399,16 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         // ═══════════════════════════════════════════════════════════════════
-        // HIGGSFIELD INTEGRATION — Auto-generate Image & Video
+        // AUTO MEDIA — GPT Image 2 (OpenAI) + Seedance 2.0 (fal.ai)
         // ═══════════════════════════════════════════════════════════════════
 
-        async function generateHiggsImage(id, btn) {
+        async function generateAiImage(id, btn) {
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando imagem...'; }
             try {
-                const r = await fetch(`${API_URL}/api/admin/criativos/higgsfield/generate/${id}`, {
+                const r = await fetch(`${API_URL}/api/admin/criativos/media/generate-image/${id}`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ generateImage: true, generateVideo: false, imageModel: 'gpt-image-2' })
+                    body: JSON.stringify({})
                 });
                 const d = await r.json();
                 if (r.ok && d.imageUrl) {
@@ -7425,7 +7425,7 @@ Estou aqui para esclarecer tudo! 😊`
                 }
             } catch (e) {
                 showToast('Erro', 'Falha de rede ao gerar imagem', 'error');
-                console.error('generateHiggsImage error:', e);
+                console.error('generateAiImage error:', e);
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = '🤖 Gerar Imagem'; }
             }
@@ -7455,7 +7455,7 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
-        async function generateHiggsVideo(id, btn) {
+        async function generateAiVideo(id, btn) {
             // Check if we have an image URL first
             const imgInput = document.getElementById(`criativoImg-${id}`);
             const imageUrl = imgInput ? imgInput.value : '';
@@ -7467,10 +7467,10 @@ Estou aqui para esclarecer tudo! 😊`
 
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando vídeo (~2-5min)...'; }
             try {
-                const r = await fetch(`${API_URL}/api/admin/criativos/higgsfield/generate/${id}`, {
+                const r = await fetch(`${API_URL}/api/admin/criativos/media/generate-video/${id}`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ generateImage: false, generateVideo: true, videoModel: 'seedance-2.0' })
+                    body: JSON.stringify({ imageUrl })
                 });
                 const d = await r.json();
                 if (r.ok && d.videoUrl) {
@@ -7484,41 +7484,9 @@ Estou aqui para esclarecer tudo! 😊`
                 }
             } catch (e) {
                 showToast('Erro', 'Falha de rede ao gerar vídeo', 'error');
-                console.error('generateHiggsVideo error:', e);
+                console.error('generateAiVideo error:', e);
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = '🎬 Gerar Vídeo'; }
-            }
-        }
-
-        async function generateHiggsFull(id, btn) {
-            // Generate both image AND video in sequence
-            if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando imagem + vídeo...'; }
-            try {
-                const r = await fetch(`${API_URL}/api/admin/criativos/higgsfield/generate/${id}`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ generateImage: true, generateVideo: true, imageModel: 'gpt-image-2', videoModel: 'seedance-2.0' })
-                });
-                const d = await r.json();
-                if (r.ok) {
-                    if (d.imageUrl) {
-                        const imgInput = document.getElementById(`criativoImg-${id}`);
-                        if (imgInput) imgInput.value = d.imageUrl;
-                    }
-                    if (d.videoUrl) {
-                        const vidInput = document.getElementById(`criativoVid-${id}`);
-                        if (vidInput) vidInput.value = d.videoUrl;
-                    }
-                    showToast('Criativo Gerado', 'Imagem e vídeo criados com sucesso!', 'success');
-                    await saveAsset(id);
-                } else {
-                    showToast('Erro', d.message || 'Falha ao gerar criativo', 'error');
-                }
-            } catch (e) {
-                showToast('Erro', 'Falha de rede', 'error');
-                console.error('generateHiggsFull error:', e);
-            } finally {
-                if (btn) { btn.disabled = false; btn.textContent = '🚀 Gerar Tudo'; }
             }
         }
 
