@@ -2439,7 +2439,12 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
         if (!rows.length) return res.status(404).json({ error: 'not_found' });
 
         const creative = rows[0];
-        const data = typeof creative.data === 'string' ? JSON.parse(creative.data) : creative.data;
+        let data = {};
+        try {
+            data = typeof creative.data === 'string' ? JSON.parse(creative.data) : (creative.data || {});
+        } catch (e) {
+            data = {};
+        }
 
         const { 
             imageModel = 'gpt-image-2', 
@@ -2451,7 +2456,13 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
         const response = { success: true, creativeId: id, code: creative.code };
 
         // Generate image if requested and we have an imagePrompt
-        if (generateImage && data.imagePrompt) {
+        if (generateImage) {
+            if (!data.imagePrompt) {
+                return res.status(400).json({ 
+                    error: 'missing_image_prompt', 
+                    message: 'Este criativo não tem prompt de imagem. Gere um criativo novo ou use a geração manual no Higgsfield.' 
+                });
+            }
             console.log(`[Criativos] Generating image for creative ${creative.code}...`);
             const imageResult = await higgsfield.generateImage({
                 prompt: data.imagePrompt,
