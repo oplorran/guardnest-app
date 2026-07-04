@@ -7402,8 +7402,127 @@ Estou aqui para esclarecer tudo! 😊`
         // AUTO MEDIA — GPT Image 2 (OpenAI) + Seedance 2.0 (fal.ai)
         // ═══════════════════════════════════════════════════════════════════
 
+        // Real-time progress popup. Progress is time-estimated (the backend waits
+        // for OpenAI/fal to finish in a single request), easing toward ~95% and
+        // snapping to 100% on completion, with staged status messages.
+        function openAiProgress({ title, icon, estimateMs, stages }) {
+            if (!document.getElementById('aiProgressStyles')) {
+                const st = document.createElement('style');
+                st.id = 'aiProgressStyles';
+                st.textContent = `
+                @keyframes aiProgFade{from{opacity:0}to{opacity:1}}
+                @keyframes aiProgSpin{to{transform:rotate(360deg)}}
+                @keyframes aiProgShim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+                @keyframes aiProgPop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+                .ai-prog-overlay{position:fixed;inset:0;background:rgba(6,8,20,.74);backdrop-filter:blur(5px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;animation:aiProgFade .2s ease}
+                .ai-prog-card{width:100%;max-width:440px;background:var(--card-bg,#141428);border:1px solid var(--border,#2a2a44);border-radius:18px;padding:26px 26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:aiProgPop .25s ease}
+                .ai-prog-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+                .ai-prog-spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(168,85,247,.25);border-top-color:#a855f7;animation:aiProgSpin .8s linear infinite;flex:0 0 auto}
+                .ai-prog-icon{font-size:26px;line-height:1}
+                .ai-prog-title{font-size:16px;font-weight:700;color:var(--text-primary,#fff);margin:0}
+                .ai-prog-sub{font-size:12.5px;color:var(--text-muted,#9aa);margin-top:2px}
+                .ai-prog-track{height:12px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 10px}
+                .ai-prog-fill{height:100%;width:0%;border-radius:8px;background:linear-gradient(90deg,#a855f7,#6366f1,#a855f7);background-size:200% 100%;animation:aiProgShim 1.6s linear infinite;transition:width .4s ease}
+                .ai-prog-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted,#9aa)}
+                .ai-prog-preview{margin-top:16px;display:flex;justify-content:center}
+                .ai-prog-preview img,.ai-prog-preview video{max-width:100%;max-height:340px;border-radius:10px;border:1px solid var(--border,#2a2a44)}
+                .ai-prog-btn{margin-top:16px;width:100%;padding:11px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff}
+                .ai-prog-note{margin-top:12px;font-size:11.5px;color:var(--text-muted,#9aa);text-align:center}
+                `;
+                document.head.appendChild(st);
+            }
+            const overlay = document.createElement('div');
+            overlay.className = 'ai-prog-overlay';
+            overlay.innerHTML = `
+                <div class="ai-prog-card" role="dialog" aria-live="polite">
+                    <div class="ai-prog-head">
+                        <div class="ai-prog-spin" data-spin></div>
+                        <div>
+                            <p class="ai-prog-title">${title}</p>
+                            <p class="ai-prog-sub" data-stage>Iniciando…</p>
+                        </div>
+                    </div>
+                    <div class="ai-prog-track"><div class="ai-prog-fill" data-fill></div></div>
+                    <div class="ai-prog-meta"><span data-pct>0%</span><span data-time>0s</span></div>
+                    <div class="ai-prog-preview" data-preview style="display:none"></div>
+                    <div data-actions></div>
+                    <div class="ai-prog-note">Pode deixar rodando — não feche a aba.</div>
+                </div>`;
+            document.body.appendChild(overlay);
+
+            const $ = (sel) => overlay.querySelector(sel);
+            const fill = $('[data-fill]'), pctEl = $('[data-pct]'), timeEl = $('[data-time]'), stageEl = $('[data-stage]');
+            const start = Date.now();
+            const stageList = (stages || []).slice().sort((a, b) => a.at - b.at);
+            let stopped = false;
+
+            const timer = setInterval(() => {
+                const elapsed = Date.now() - start;
+                // Ease toward 95%: fast at first, asymptotic near the estimate.
+                const pct = Math.min(95, 95 * (1 - Math.exp(-elapsed / (estimateMs * 0.5))));
+                fill.style.width = pct.toFixed(1) + '%';
+                pctEl.textContent = Math.round(pct) + '%';
+                timeEl.textContent = Math.round(elapsed / 1000) + 's';
+                let msg = null;
+                for (const s of stageList) { if (elapsed >= s.at) msg = s.text; }
+                if (msg) stageEl.textContent = msg;
+            }, 200);
+
+            function close() { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+            function finish(colorFrom, colorTo, iconChar, stageText) {
+                if (stopped) return; stopped = true;
+                clearInterval(timer);
+                const spin = $('[data-spin]');
+                if (spin) { spin.className = 'ai-prog-icon'; spin.textContent = iconChar; }
+                fill.style.animation = 'none';
+                fill.style.background = `linear-gradient(90deg,${colorFrom},${colorTo})`;
+                fill.style.width = '100%';
+                pctEl.textContent = '100%';
+                stageEl.textContent = stageText;
+                overlay.querySelector('.ai-prog-note').style.display = 'none';
+            }
+
+            return {
+                setStage(text) { if (!stopped) stageEl.textContent = text; },
+                succeed({ type, url, message } = {}) {
+                    finish('#22c55e', '#16a34a', '✅', message || 'Concluído!');
+                    if (url) {
+                        const prev = $('[data-preview]');
+                        prev.style.display = 'flex';
+                        prev.innerHTML = type === 'video'
+                            ? `<video src="${url}" controls autoplay muted loop playsinline></video>`
+                            : `<img src="${url}" alt="preview">`;
+                    }
+                    const act = $('[data-actions]');
+                    const b = document.createElement('button');
+                    b.className = 'ai-prog-btn'; b.textContent = 'Fechar';
+                    b.onclick = close; act.appendChild(b);
+                    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+                },
+                fail(message) {
+                    finish('#ef4444', '#dc2626', '❌', message || 'Falhou');
+                    const act = $('[data-actions]');
+                    const b = document.createElement('button');
+                    b.className = 'ai-prog-btn'; b.style.background = 'linear-gradient(135deg,#ef4444,#dc2626)'; b.textContent = 'Fechar';
+                    b.onclick = close; act.appendChild(b);
+                    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+                },
+                close,
+            };
+        }
+
         async function generateAiImage(id, btn) {
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando imagem...'; }
+            const prog = openAiProgress({
+                title: 'Gerando imagem — GPT Image 2',
+                estimateMs: 35000,
+                stages: [
+                    { at: 0, text: 'Enviando prompt para o GPT Image 2…' },
+                    { at: 8000, text: 'Renderizando o avatar…' },
+                    { at: 22000, text: 'Hospedando a imagem (fal.ai)…' },
+                    { at: 40000, text: 'Quase lá…' },
+                ],
+            });
             try {
                 const r = await fetch(`${API_URL}/api/admin/criativos/media/generate-image/${id}`, {
                     method: 'POST',
@@ -7417,13 +7536,16 @@ Estou aqui para esclarecer tudo! 😊`
                     // Update thumbnail inline (without reloading the list)
                     const thumbImg = document.querySelector(`#criativo-card-${id} .criativo-asset-thumb img, #criativo-thumb-${id}`);
                     if (thumbImg) { thumbImg.src = d.imageUrl; thumbImg.style.display = ''; }
+                    prog.succeed({ type: 'image', url: d.imageUrl, message: 'Imagem criada e salva!' });
                     showToast('Imagem Gerada', 'Imagem criada e salva com sucesso!', 'success');
                     // Auto-save without reloading (keeps card expanded + scroll position)
                     await saveAsset(id, { skipReload: true });
                 } else {
+                    prog.fail(d.message || 'Falha ao gerar imagem');
                     showToast('Erro', d.message || 'Falha ao gerar imagem', 'error');
                 }
             } catch (e) {
+                prog.fail('Falha de rede ao gerar imagem');
                 showToast('Erro', 'Falha de rede ao gerar imagem', 'error');
                 console.error('generateAiImage error:', e);
             } finally {
@@ -7466,6 +7588,17 @@ Estou aqui para esclarecer tudo! 😊`
             }
 
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando vídeo (~2-5min)...'; }
+            const prog = openAiProgress({
+                title: 'Gerando vídeo — Seedance 2.0',
+                estimateMs: 180000,
+                stages: [
+                    { at: 0, text: 'Enviando imagem para o Seedance 2.0…' },
+                    { at: 10000, text: 'Na fila de processamento…' },
+                    { at: 30000, text: 'Animando a cena (isso leva alguns minutos)…' },
+                    { at: 120000, text: 'Sincronizando áudio e lip-sync…' },
+                    { at: 200000, text: 'Finalizando o vídeo…' },
+                ],
+            });
             try {
                 const r = await fetch(`${API_URL}/api/admin/criativos/media/generate-video/${id}`, {
                     method: 'POST',
@@ -7476,13 +7609,16 @@ Estou aqui para esclarecer tudo! 😊`
                 if (r.ok && d.videoUrl) {
                     const input = document.getElementById(`criativoVid-${id}`);
                     if (input) input.value = d.videoUrl;
+                    prog.succeed({ type: 'video', url: d.videoUrl, message: 'Vídeo criado e salvo!' });
                     showToast('Vídeo Gerado', 'Vídeo criado e salvo com sucesso!', 'success');
                     // Auto-save without reloading (keeps card expanded + scroll position)
                     await saveAsset(id, { skipReload: true });
                 } else {
+                    prog.fail(d.message || 'Falha ao gerar vídeo');
                     showToast('Erro', d.message || 'Falha ao gerar vídeo', 'error');
                 }
             } catch (e) {
+                prog.fail('Falha de rede ao gerar vídeo');
                 showToast('Erro', 'Falha de rede ao gerar vídeo', 'error');
                 console.error('generateAiVideo error:', e);
             } finally {
