@@ -1282,7 +1282,22 @@ router.post('/regenerate/:id', authenticateToken, requireAdmin, async (req, res)
         const locale = LOCALES.includes(base.locale) ? base.locale : 'en';
         const duration = DURATIONS.includes(base.duration) ? base.duration : '15';
 
-        const userPrompt = `Here is an EXISTING creative. Keep ALL fields exactly the same EXCEPT regenerate a fresh, clearly different "${field}". Return the FULL creative in the standard JSON shape (a "creatives" array with exactly 1 object), with all other fields unchanged and a NEW "${field}".
+        // Special handling: if regenerating imagePrompt but it's empty, we need to GENERATE it from scratch
+        const isGeneratingMissingImage = field === 'imagePrompt' && !base.imagePrompt;
+        
+        const userPrompt = isGeneratingMissingImage 
+            ? `Create an imagePrompt for this existing creative that has only copy (no image prompt was generated). The imagePrompt must match the creative's tone, angle, and content. Return the FULL creative in the standard JSON shape (a "creatives" array with exactly 1 object), with all fields preserved and a NEW "imagePrompt" that visualizes this creative.
+
+EXISTING CREATIVE:
+- angle: ${base.angle}
+- hook: ${base.hook}
+- headline: ${base.headline}
+- spokenLine: ${base.spokenLine}
+- cta: ${base.cta}
+- videoPrompt: ${base.videoPrompt}
+
+Language = ${localeName(locale)}, duration ~${duration}s. The imagePrompt must describe a person matching the creative's tone (emotional, curious, knowing) in a selfie/talking-head format. Include the headline "${base.headline}" printed on their shirt if appropriate. Return ONLY the JSON object.`
+            : `Here is an EXISTING creative. Keep ALL fields exactly the same EXCEPT regenerate a fresh, clearly different "${field}". Return the FULL creative in the standard JSON shape (a "creatives" array with exactly 1 object), with all other fields unchanged and a NEW "${field}".
 
 EXISTING CREATIVE:
 - angle: ${base.angle}
@@ -2454,11 +2469,6 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
         } = req.body;
 
         // imagePrompt and videoPrompt are stored in separate columns, not in 'data'
-        // Debug: log column names to see what PostgreSQL returns
-        console.log('[Higgsfield] Creative columns:', Object.keys(creative));
-        console.log('[Higgsfield] image_prompt value:', creative.image_prompt);
-        console.log('[Higgsfield] video_prompt value:', creative.video_prompt);
-        
         const imagePrompt = creative.image_prompt;
         const videoPrompt = creative.video_prompt;
         const duration = creative.duration || 15;
@@ -2471,15 +2481,7 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
             if (!imagePrompt) {
                 return res.status(400).json({ 
                     error: 'missing_image_prompt', 
-                    message: 'Este criativo não tem prompt de imagem. Gere um criativo novo ou use a geração manual no Higgsfield.',
-                    debug: {
-                        imagePromptValue: imagePrompt,
-                        imagePromptType: typeof creative.image_prompt,
-                        hasImagePromptCol: 'image_prompt' in creative,
-                        allColumns: Object.keys(creative),
-                        creativeId: id,
-                        code: creative.code
-                    }
+                    message: 'Este criativo não tem prompt de imagem. Clique em "✨ Gerar Prompt Imagem" primeiro, ou gere um criativo novo sem a opção "Já tenho avatar".'
                 });
             }
             console.log(`[Criativos] Generating image for creative ${creative.code}...`);

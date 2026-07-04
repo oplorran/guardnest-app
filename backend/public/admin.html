@@ -6217,7 +6217,9 @@ Estou aqui para esclarecer tudo! 😊`
                         <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
                             <div style="display:flex; gap:6px;">
                                 <input id="criativoImg-${c.id}" type="text" class="criativo-input" style="font-size:12px;" placeholder="URL da imagem do avatar (Higgsfield)" value="${img}">
-                                <button class="btn-secondary higgsfield-btn" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#a855f7,#6366f1);" onclick="generateHiggsImage(${c.id}, this)" ${c.imagePrompt ? '' : 'disabled title="Sem prompt de imagem"'}>🤖 Gerar Imagem</button>
+                                ${c.imagePrompt 
+                                    ? `<button class="btn-secondary higgsfield-btn" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#a855f7,#6366f1);" onclick="generateHiggsImage(${c.id}, this)">🤖 Gerar Imagem</button>`
+                                    : `<button class="btn-secondary" style="padding:6px 12px; font-size:12px; white-space:nowrap; background:linear-gradient(135deg,#f59e0b,#d97706);" onclick="generateImagePrompt(${c.id}, this)">✨ Gerar Prompt Imagem</button>`}
                             </div>
                             <div style="display:flex; gap:6px;">
                                 <input id="criativoVid-${c.id}" type="text" class="criativo-input" style="font-size:12px;" placeholder="URL do vídeo final" value="${vid}">
@@ -7417,6 +7419,30 @@ Estou aqui para esclarecer tudo! 😊`
                 console.error('generateHiggsImage error:', e);
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = '🤖 Gerar Imagem'; }
+            }
+        }
+
+        async function generateImagePrompt(id, btn) {
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando prompt...'; }
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/regenerate/${id}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ field: 'imagePrompt' })
+                });
+                const d = await r.json();
+                if (r.ok && d.value) {
+                    showToast('Prompt Gerado', 'Prompt de imagem criado! Recarregando...', 'success');
+                    // Reload the creatives list to show the new prompt
+                    setTimeout(() => loadCriativos(), 800);
+                } else {
+                    showToast('Erro', d.detail || d.error || 'Falha ao gerar prompt', 'error');
+                }
+            } catch (e) {
+                showToast('Erro', 'Falha de rede ao gerar prompt', 'error');
+                console.error('generateImagePrompt error:', e);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '✨ Gerar Prompt Imagem'; }
             }
         }
 
