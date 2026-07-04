@@ -36,6 +36,16 @@ async function apiRequest(endpoint, body, method = 'POST') {
 
     if (!response.ok) {
         const errorText = await response.text();
+        // Friendly error messages for common issues
+        if (response.status === 521 || response.status === 522 || response.status === 523 || response.status === 524) {
+            throw new Error(`⚠️ Servidor do Higgsfield está temporariamente offline (erro ${response.status}). Tente novamente em alguns minutos ou use o painel do Higgsfield diretamente.`);
+        }
+        if (response.status === 401 || response.status === 403) {
+            throw new Error(`🔑 Chave de API do Higgsfield inválida ou expirada. Verifique HIGGSFIELD_API_KEY no Railway.`);
+        }
+        if (response.status === 429) {
+            throw new Error(`⏳ Limite de requisições do Higgsfield excedido. Aguarde um momento e tente novamente.`);
+        }
         throw new Error(`Higgsfield API error ${response.status}: ${errorText}`);
     }
 
