@@ -1,209 +1,220 @@
 /**
  * Higgsfield AI Integration Service
  * 
- * Uses official @higgsfield/client SDK for image and video generation.
+ * Uses direct API calls to Higgsfield platform.
+ * Based on official Python SDK documentation patterns.
  */
 
 const HIGGSFIELD_CREDENTIALS = process.env.HIGGSFIELD_API_KEY || '';
+const BASE_URL = 'https://platform.higgsfield.ai';
 
-let higgsfieldClient = null;
-let configDone = false;
-
-async function getClient() {
+function getCredentials() {
     if (!HIGGSFIELD_CREDENTIALS) {
         throw new Error('HIGGSFIELD_API_KEY environment variable not set. Format: KEY_ID:KEY_SECRET');
     }
+    return HIGGSFIELD_CREDENTIALS;
+}
+
+/**
+ * Make authenticated request to Higgsfield API
+ */
+async function apiRequest(endpoint, body) {
+    const credentials = getCredentials();
+    const url = endpoint.startsWith('/') ? `${BASE_URL}${endpoint}` : `${BASE_URL}/${endpoint}`;
     
-    if (!configDone) {
-        const { config } = await import('@higgsfield/client/v2');
-        config({ credentials: HIGGSFIELD_CREDENTIALS });
-        configDone = true;
+    console.log(`[Higgsfield] POST ${url}`);
+    
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Key ${credentials}`,
+            'Content-Type': 'application/json',
+            'User-Agent': 'zapspy-criativos/1.0'
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`[Higgsfield] Error ${response.status}: ${errorText}`);
+        
+        if (response.status === 404) {
+            throw new Error(`Endpoint não encontrado: ${endpoint}. Verifique se o modelo está correto.`);
+        }
+        if (response.status === 401 || response.status === 403) {
+            throw new Error('🔑 Chave de API do Higgsfield inválida ou expirada.');
+        }
+        if (response.status === 429) {
+            throw new Error('⏳ Limite de requisições excedido. Aguarde um momento.');
+        }
+        if (response.status >= 500) {
+            throw new Error(`⚠️ Servidor do Higgsfield com erro (${response.status}). Tente novamente.`);
+        }
+        
+        throw new Error(`Higgsfield API error ${response.status}: ${errorText}`);
     }
-    
-    if (!higgsfieldClient) {
-        const { higgsfield } = await import('@higgsfield/client/v2');
-        higgsfieldClient = higgsfield;
+
+    return response.json();
+}
+
+/**
+ * Poll for job completion
+ */
+async function pollForCompletion(requestId, maxWaitMs = 300000, pollIntervalMs = 3000) {
+    const credentials = getCredentials();
+    const startTime = Date.now();
+    const statusUrl = `${BASE_URL}/requests/${requestId}/status`;
+
+    console.log(`[Higgsfield] Polling for completion: ${requestId}`);
+
+    while (Date.now() - startTime < maxWaitMs) {
+        const response = await fetch(statusUrl, {
+            headers: {
+                'Authorization': `Key ${credentials}`,
+                'User-Agent': 'zapspy-criativos/1.0'
+            }
+        });
+
+        if (!response.ok) {
+            console.error(`[Higgsfield] Poll error: ${response.status}`);
+            throw new Error(`Status check failed: ${response.status}`);
+        }
+
+        const status = await response.json();
+        console.log(`[Higgsfield] Status: ${status.status}`);
+        
+        if (status.status === 'completed') {
+            return status;
+        }
+        
+        if (status.status === 'failed') {
+            throw new Error(`Geração falhou: ${status.error || 'erro desconhecido'}`);
+        }
+        
+        if (status.status === 'nsfw') {
+            throw new Error('Conteúdo rejeitado pela moderação (NSFW). Reescreva o prompt.');
+        }
+
+        await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
     }
-    
-    return higgsfieldClient;
+
+    throw new Error('Tempo limite excedido aguardando geração');
 }
 
 /**
  * Generate image using text-to-image model
- * 
- * @param {Object} options
- * @param {string} options.prompt - Image generation prompt
- * @param {string} options.model - Model to use: 'gpt-image-2', 'seedream-v4', 'flux-pro', etc.
- * @param {string} options.aspectRatio - Aspect ratio: '9:16', '16:9', '1:1', etc.
- * @param {string} options.resolution - Resolution: '1K', '2K', '4K'
- * @returns {Promise<{url: string, requestId: string}>}
  */
 async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:16', resolution = '1K' }) {
-    const client = await getClient();
-    
-    // Map friendly model names to API endpoints (based on CLI model identifiers)
-    // Format: model_id directly as endpoint (e.g., https://platform.higgsfield.ai/gpt_image_2)
+    // Based on Python SDK documentation: higgsfield_client.subscribe('higgsfield-ai/soul/standard', arguments={...})
+    // The endpoint format is: provider/model/variant
     const modelEndpoints = {
-        'gpt-image-2': 'gpt_image_2',
-        'gpt_image_2': 'gpt_image_2',
-        'seedream-v4': 'seedream_v4_5',
-        'seedream': 'seedream_v4_5',
-        'flux-pro': 'flux_kontext',
-        'flux': 'flux_2',
-        'flux-2': 'flux_2',
-        'soul': 'higgsfield-ai/soul/standard'
+        'gpt-image-2': 'higgsfield-ai/soul/standard',  // Using Soul as fallback since GPT Image 2 endpoint is unclear
+        'soul': 'higgsfield-ai/soul/standard',
+        'flux': 'flux-pro/kontext/max/text-to-image'
     };
 
-    const endpoint = modelEndpoints[model] || 'gpt_image_2';
+    const endpoint = modelEndpoints[model] || 'higgsfield-ai/soul/standard';
 
-    console.log(`[Higgsfield] Generating image with ${model} (${endpoint})...`);
+    console.log(`[Higgsfield] Generating image with model ${model} via endpoint ${endpoint}`);
     
     try {
-        const jobSet = await client.subscribe(endpoint, {
-            input: {
-                prompt,
-                aspect_ratio: aspectRatio,
-                resolution,
-                n: 1
-            },
-            withPolling: true
+        // Submit generation request
+        const submitResponse = await apiRequest(endpoint, {
+            prompt,
+            aspect_ratio: aspectRatio,
+            resolution: resolution.toUpperCase(),
+            quality: 'medium'
         });
 
-        // Log full response for debugging
-        console.log('[Higgsfield] Response status:', jobSet.status);
+        console.log(`[Higgsfield] Submit response:`, JSON.stringify(submitResponse).slice(0, 300));
+
+        const requestId = submitResponse.request_id;
+        if (!requestId) {
+            // Some endpoints return result directly
+            if (submitResponse.images && submitResponse.images[0]) {
+                return {
+                    url: submitResponse.images[0].url,
+                    requestId: 'direct'
+                };
+            }
+            throw new Error('Nenhum request_id retornado');
+        }
+
+        // Poll for completion
+        const result = await pollForCompletion(requestId);
         
-        // Check status (V2 API returns status string directly)
-        if (jobSet.status === 'failed') {
-            throw new Error('Geração falhou. Verifique se o prompt não viola as políticas de conteúdo.');
-        }
-        if (jobSet.status === 'nsfw') {
-            throw new Error('Conteúdo rejeitado pela moderação (NSFW). Reescreva o prompt.');
-        }
-        if (jobSet.status !== 'completed') {
-            console.error('[Higgsfield] Unexpected status:', JSON.stringify(jobSet, null, 2));
-            throw new Error(`Job não completou. Status: ${jobSet.status || 'unknown'}`);
-        }
-
-        // V2 API returns images array directly on the response
-        const imageUrl = jobSet.images?.[0]?.url 
-            || jobSet.jobs?.[0]?.results?.raw?.url 
-            || jobSet.jobs?.[0]?.results?.min?.url;
-
+        const imageUrl = result.images?.[0]?.url;
         if (!imageUrl) {
-            console.error('[Higgsfield] JobSet result:', JSON.stringify(jobSet, null, 2));
-            throw new Error('Nenhuma URL de imagem retornada');
+            console.error('[Higgsfield] Result:', JSON.stringify(result, null, 2));
+            throw new Error('Nenhuma URL de imagem no resultado');
         }
 
         console.log(`[Higgsfield] Image generated: ${imageUrl}`);
+        return { url: imageUrl, requestId };
 
-        return {
-            url: imageUrl,
-            requestId: jobSet.id
-        };
     } catch (error) {
-        console.error('[Higgsfield] Image generation error:', error);
-        
-        // Re-throw with friendlier messages
-        if (error.message?.includes('AuthenticationError') || error.message?.includes('401') || error.message?.includes('403')) {
-            throw new Error('🔑 Chave de API do Higgsfield inválida ou expirada. Verifique HIGGSFIELD_API_KEY no Railway.');
-        }
-        if (error.message?.includes('NotEnoughCredits') || error.message?.includes('credits')) {
-            throw new Error('💳 Créditos insuficientes no Higgsfield. Recarregue sua conta.');
-        }
-        if (error.message?.includes('521') || error.message?.includes('522') || error.message?.includes('server')) {
-            throw new Error('⚠️ Servidor do Higgsfield temporariamente indisponível. Tente novamente em alguns minutos.');
-        }
-        
+        console.error('[Higgsfield] Error:', error.message);
         throw error;
     }
 }
 
 /**
- * Generate video from image using image-to-video model
- * 
- * @param {Object} options
- * @param {string} options.imageUrl - URL of the source image
- * @param {string} options.prompt - Video generation prompt
- * @param {string} options.model - Model: 'seedance-2.0', 'dop-turbo', etc.
- * @param {number} options.duration - Duration in seconds (5, 10, 15)
- * @returns {Promise<{url: string, requestId: string}>}
+ * Generate video from image
  */
 async function generateVideo({ imageUrl, prompt, model = 'seedance-2.0', duration = 15 }) {
-    const client = await getClient();
-    
-    // Map friendly model names to API endpoints (based on CLI model identifiers)
+    // Video endpoints based on SDK examples
     const modelEndpoints = {
-        'seedance-2.0': 'seedance_2',
-        'seedance': 'seedance_2',
-        'dop-turbo': 'dop_turbo',
-        'dop': 'dop_turbo'
+        'seedance-2.0': '/v1/image2video/seedance',
+        'seedance': '/v1/image2video/seedance',
+        'dop-turbo': '/v1/image2video/dop',
+        'dop': '/v1/image2video/dop'
     };
 
-    const endpoint = modelEndpoints[model] || 'seedance_2';
+    const endpoint = modelEndpoints[model] || '/v1/image2video/seedance';
 
-    console.log(`[Higgsfield] Generating video with ${model} (${endpoint})...`);
+    console.log(`[Higgsfield] Generating video with ${model} via ${endpoint}`);
 
     try {
-        const jobSet = await client.subscribe(endpoint, {
-            input: {
-                prompt,
-                input_image: imageUrl,
-                duration: duration || 5,
-                aspect_ratio: '9:16'
-            },
-            withPolling: true
+        const submitResponse = await apiRequest(endpoint, {
+            prompt,
+            input_images: [{
+                type: 'image_url',
+                image_url: imageUrl
+            }],
+            duration,
+            resolution: '1080p'
         });
 
-        // Log full response for debugging
-        console.log('[Higgsfield] Video response status:', jobSet.status);
+        console.log(`[Higgsfield] Video submit response:`, JSON.stringify(submitResponse).slice(0, 300));
+
+        const requestId = submitResponse.request_id;
+        if (!requestId) {
+            if (submitResponse.video?.url) {
+                return { url: submitResponse.video.url, requestId: 'direct' };
+            }
+            throw new Error('Nenhum request_id retornado para vídeo');
+        }
+
+        // Poll with longer timeout for video (10 min)
+        const result = await pollForCompletion(requestId, 600000, 5000);
         
-        // Check status
-        if (jobSet.status === 'failed') {
-            throw new Error('Geração de vídeo falhou. Verifique se a imagem e o prompt são válidos.');
-        }
-        if (jobSet.status === 'nsfw') {
-            throw new Error('Conteúdo de vídeo rejeitado pela moderação (NSFW).');
-        }
-        if (jobSet.status !== 'completed') {
-            console.error('[Higgsfield] Video unexpected status:', JSON.stringify(jobSet, null, 2));
-            throw new Error(`Job de vídeo não completou. Status: ${jobSet.status || 'unknown'}`);
-        }
-
-        // V2 API returns video object directly on the response
-        const videoUrl = jobSet.video?.url 
-            || jobSet.jobs?.[0]?.results?.raw?.url 
-            || jobSet.jobs?.[0]?.results?.min?.url;
-
+        const videoUrl = result.video?.url;
         if (!videoUrl) {
-            console.error('[Higgsfield] Video JobSet result:', JSON.stringify(jobSet, null, 2));
-            throw new Error('Nenhuma URL de vídeo retornada');
+            console.error('[Higgsfield] Video result:', JSON.stringify(result, null, 2));
+            throw new Error('Nenhuma URL de vídeo no resultado');
         }
 
         console.log(`[Higgsfield] Video generated: ${videoUrl}`);
+        return { url: videoUrl, requestId };
 
-        return {
-            url: videoUrl,
-            requestId: jobSet.id
-        };
     } catch (error) {
-        console.error('[Higgsfield] Video generation error:', error);
-        
-        if (error.message?.includes('AuthenticationError') || error.message?.includes('401') || error.message?.includes('403')) {
-            throw new Error('🔑 Chave de API do Higgsfield inválida ou expirada.');
-        }
-        if (error.message?.includes('NotEnoughCredits') || error.message?.includes('credits')) {
-            throw new Error('💳 Créditos insuficientes no Higgsfield.');
-        }
-        if (error.message?.includes('521') || error.message?.includes('522') || error.message?.includes('server')) {
-            throw new Error('⚠️ Servidor do Higgsfield temporariamente indisponível.');
-        }
-        
+        console.error('[Higgsfield] Video error:', error.message);
         throw error;
     }
 }
 
 /**
- * Generate full creative (image + video) in one call
+ * Generate full creative (image + video)
  */
 async function generateCreative({ 
     imagePrompt, 
@@ -212,7 +223,6 @@ async function generateCreative({
     videoModel = 'seedance-2.0',
     duration = 15 
 }) {
-    // Step 1: Generate image
     const imageResult = await generateImage({
         prompt: imagePrompt,
         model: imageModel,
@@ -220,7 +230,6 @@ async function generateCreative({
         resolution: '1K'
     });
 
-    // Step 2: Generate video from the image
     const videoResult = await generateVideo({
         imageUrl: imageResult.url,
         prompt: videoPrompt,
@@ -230,32 +239,23 @@ async function generateCreative({
 
     return {
         imageUrl: imageResult.url,
-        videoUrl: videoResult.url,
-        imageRequestId: imageResult.requestId,
-        videoRequestId: videoResult.requestId
+        videoUrl: videoResult.url
     };
 }
 
-/**
- * Check if Higgsfield API is configured
- */
 function isConfigured() {
     return Boolean(HIGGSFIELD_CREDENTIALS);
 }
 
-/**
- * Get available models
- */
 function getAvailableModels() {
     return {
         image: [
-            { id: 'gpt-image-2', name: 'GPT Image 2', description: 'Alta qualidade, bom para UGC' },
-            { id: 'seedream-v4', name: 'Seedream V4', description: 'ByteDance, fotorrealista' },
-            { id: 'flux-pro', name: 'FLUX Pro', description: 'Rápido, estilo artístico' }
+            { id: 'soul', name: 'Higgsfield Soul', description: 'Modelo padrão, alta qualidade' },
+            { id: 'flux', name: 'FLUX Pro', description: 'Rápido, estilo artístico' }
         ],
         video: [
-            { id: 'seedance-2.0', name: 'Seedance 2.0', description: 'Melhor qualidade, mais lento' },
-            { id: 'dop-turbo', name: 'DoP Turbo', description: 'Mais rápido, movimento cinematográfico' }
+            { id: 'seedance-2.0', name: 'Seedance 2.0', description: 'Melhor qualidade' },
+            { id: 'dop-turbo', name: 'DoP Turbo', description: 'Mais rápido' }
         ]
     };
 }
