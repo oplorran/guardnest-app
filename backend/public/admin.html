@@ -7378,7 +7378,8 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
         }
 
-        async function saveAsset(id) {
+        async function saveAsset(id, opts) {
+            const skipReload = opts && opts.skipReload;
             const img = (document.getElementById(`criativoImg-${id}`) || {}).value || '';
             const vid = (document.getElementById(`criativoVid-${id}`) || {}).value || '';
             try {
@@ -7387,7 +7388,12 @@ Estou aqui para esclarecer tudo! 😊`
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({ assetImageUrl: img, assetVideoUrl: vid })
                 });
-                if (r.ok) { showToast('Salvo', 'Mídia salva', 'success'); loadCriativosHistory(); }
+                if (r.ok) {
+                    showToast('Salvo', 'Mídia salva', 'success');
+                    // Only reload the whole list on explicit manual save — avoids collapsing
+                    // the expanded card and scrolling away during auto-save after generation.
+                    if (!skipReload) loadCriativosHistory();
+                }
                 else showToast('Erro', 'Falha ao salvar mídia', 'error');
             } catch (e) { showToast('Erro', 'Falha de rede', 'error'); }
         }
@@ -7408,9 +7414,12 @@ Estou aqui para esclarecer tudo! 😊`
                 if (r.ok && d.imageUrl) {
                     const input = document.getElementById(`criativoImg-${id}`);
                     if (input) input.value = d.imageUrl;
-                    showToast('Imagem Gerada', 'Imagem criada com sucesso! Clique em "Salvar mídia" para confirmar.', 'success');
-                    // Auto-save
-                    await saveAsset(id);
+                    // Update thumbnail inline (without reloading the list)
+                    const thumbImg = document.querySelector(`#criativo-card-${id} .criativo-asset-thumb img, #criativo-thumb-${id}`);
+                    if (thumbImg) { thumbImg.src = d.imageUrl; thumbImg.style.display = ''; }
+                    showToast('Imagem Gerada', 'Imagem criada e salva com sucesso!', 'success');
+                    // Auto-save without reloading (keeps card expanded + scroll position)
+                    await saveAsset(id, { skipReload: true });
                 } else {
                     showToast('Erro', d.message || 'Falha ao gerar imagem', 'error');
                 }
@@ -7467,9 +7476,9 @@ Estou aqui para esclarecer tudo! 😊`
                 if (r.ok && d.videoUrl) {
                     const input = document.getElementById(`criativoVid-${id}`);
                     if (input) input.value = d.videoUrl;
-                    showToast('Vídeo Gerado', 'Vídeo criado com sucesso! Clique em "Salvar mídia" para confirmar.', 'success');
-                    // Auto-save
-                    await saveAsset(id);
+                    showToast('Vídeo Gerado', 'Vídeo criado e salvo com sucesso!', 'success');
+                    // Auto-save without reloading (keeps card expanded + scroll position)
+                    await saveAsset(id, { skipReload: true });
                 } else {
                     showToast('Erro', d.message || 'Falha ao gerar vídeo', 'error');
                 }

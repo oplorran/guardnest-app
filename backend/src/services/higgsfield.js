@@ -104,60 +104,80 @@ async function pollForCompletion(requestId, maxWaitMs = 300000, pollIntervalMs =
 /**
  * Generate image using text-to-image model
  */
-async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:16', resolution = '1080p' }) {
-    // Based on Python SDK documentation: higgsfield_client.subscribe('higgsfield-ai/soul/standard', arguments={...})
-    // The endpoint format is: provider/model/variant
-    const modelEndpoints = {
-        'gpt-image-2': 'higgsfield-ai/soul/standard',  // Using Soul as fallback since GPT Image 2 endpoint is unclear
-        'soul': 'higgsfield-ai/soul/standard',
-        'flux': 'flux-pro/kontext/max/text-to-image'
-    };
+// Per-model config: endpoint path + how to build the request body.
+// Different models expect different resolution/quality formats.
+const IMAGE_MODELS = {
+    // GPT Image 2 — best text rendering (matches manual generation). Uses 1k/2k/4k + quality.
+    'gpt-image-2': {
+        endpoint: 'openai/gpt-image-2/text-to-image',
+        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, quality: 'high', resolution: '2k' })
+    },
+    // Seedream v4 — photorealistic, good text (documented fallback). Uses 1K/2K.
+    'seedream': {
+        endpoint: 'bytedance/seedream/v4/text-to-image',
+        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '2K' })
+    },
+    // Soul — Higgsfield's own model. Uses 720p/1080p.
+    'soul': {
+        endpoint: 'higgsfield-ai/soul/standard',
+        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '1080p' })
+    },
+    'flux': {
+        endpoint: 'flux-pro/kontext/max/text-to-image',
+        buildBody: (prompt, aspectRatio) => ({ prompt, aspect_ratio: aspectRatio, resolution: '1080p' })
+    }
+};
 
-    const endpoint = modelEndpoints[model] || 'higgsfield-ai/soul/standard';
+async function submitImageModel(cfg, prompt, aspectRatio) {
+    const body = cfg.buildBody(prompt, aspectRatio);
+    const submitResponse = await apiRequest(cfg.endpoint, body);
+    console.log(`[Higgsfield] Submit response:`, JSON.stringify(submitResponse).slice(0, 300));
 
-    // API expects '720p' or '1080p' for resolution. Map common aliases.
-    const resolutionMap = { '1k': '1080p', '2k': '1080p', '4k': '1080p', '720p': '720p', '1080p': '1080p' };
-    const apiResolution = resolutionMap[String(resolution).toLowerCase()] || '1080p';
+    const requestId = submitResponse.request_id;
+    if (!requestId) {
+        if (submitResponse.images && submitResponse.images[0]) {
+            return { url: submitResponse.images[0].url, requestId: 'direct' };
+        }
+        throw new Error('Nenhum request_id retornado');
+    }
 
-    console.log(`[Higgsfield] Generating image with model ${model} via endpoint ${endpoint}`);
-    
+    const result = await pollForCompletion(requestId);
+    const imageUrl = result.images?.[0]?.url;
+    if (!imageUrl) {
+        console.error('[Higgsfield] Result:', JSON.stringify(result, null, 2));
+        throw new Error('Nenhuma URL de imagem no resultado');
+    }
+    return { url: imageUrl, requestId };
+}
+
+async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:16', resolution = '2k' }) {
+    // Normalize model alias
+    const key = (model === 'gpt_image_2') ? 'gpt-image-2'
+        : (model === 'seedream-v4' || model === 'seedream-v4-5') ? 'seedream'
+        : model;
+
+    const primary = IMAGE_MODELS[key] || IMAGE_MODELS['gpt-image-2'];
+    // Fallback chain: if GPT Image 2 path is unavailable (404), try Seedream then Soul.
+    const fallbackKeys = key === 'gpt-image-2' ? ['seedream', 'soul'] : ['soul'];
+
+    console.log(`[Higgsfield] Generating image with model ${key} via ${primary.endpoint}`);
     try {
-        // Submit generation request
-        const submitResponse = await apiRequest(endpoint, {
-            prompt,
-            aspect_ratio: aspectRatio,
-            resolution: apiResolution,
-            quality: 'medium'
-        });
-
-        console.log(`[Higgsfield] Submit response:`, JSON.stringify(submitResponse).slice(0, 300));
-
-        const requestId = submitResponse.request_id;
-        if (!requestId) {
-            // Some endpoints return result directly
-            if (submitResponse.images && submitResponse.images[0]) {
-                return {
-                    url: submitResponse.images[0].url,
-                    requestId: 'direct'
-                };
-            }
-            throw new Error('Nenhum request_id retornado');
-        }
-
-        // Poll for completion
-        const result = await pollForCompletion(requestId);
-        
-        const imageUrl = result.images?.[0]?.url;
-        if (!imageUrl) {
-            console.error('[Higgsfield] Result:', JSON.stringify(result, null, 2));
-            throw new Error('Nenhuma URL de imagem no resultado');
-        }
-
-        console.log(`[Higgsfield] Image generated: ${imageUrl}`);
-        return { url: imageUrl, requestId };
-
+        return await submitImageModel(primary, prompt, aspectRatio);
     } catch (error) {
-        console.error('[Higgsfield] Error:', error.message);
+        // Only fall back on "endpoint not found" (model unavailable via public API)
+        const notFound = /não encontrado|404|Unavailable model/i.test(error.message || '');
+        if (!notFound) throw error;
+
+        for (const fbKey of fallbackKeys) {
+            const fb = IMAGE_MODELS[fbKey];
+            console.warn(`[Higgsfield] ${key} indisponível, tentando fallback ${fbKey} (${fb.endpoint})`);
+            try {
+                return await submitImageModel(fb, prompt, aspectRatio);
+            } catch (fbErr) {
+                const fbNotFound = /não encontrado|404|Unavailable model/i.test(fbErr.message || '');
+                if (!fbNotFound) throw fbErr;
+            }
+        }
         throw error;
     }
 }
@@ -166,27 +186,24 @@ async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:1
  * Generate video from image
  */
 async function generateVideo({ imageUrl, prompt, model = 'seedance-2.0', duration = 15 }) {
-    // Video endpoints based on SDK examples
+    // Video endpoints (documented format: provider/model/variant/image-to-video)
     const modelEndpoints = {
-        'seedance-2.0': '/v1/image2video/seedance',
-        'seedance': '/v1/image2video/seedance',
-        'dop-turbo': '/v1/image2video/dop',
-        'dop': '/v1/image2video/dop'
+        'seedance-2.0': 'bytedance/seedance/v1/pro/image-to-video',
+        'seedance': 'bytedance/seedance/v1/pro/image-to-video',
+        'dop-turbo': 'higgsfield-ai/dop/standard',
+        'dop': 'higgsfield-ai/dop/standard'
     };
 
-    const endpoint = modelEndpoints[model] || '/v1/image2video/seedance';
+    const endpoint = modelEndpoints[model] || 'bytedance/seedance/v1/pro/image-to-video';
 
     console.log(`[Higgsfield] Generating video with ${model} via ${endpoint}`);
 
     try {
+        // API expects image_url as a plain string
         const submitResponse = await apiRequest(endpoint, {
             prompt,
-            input_images: [{
-                type: 'image_url',
-                image_url: imageUrl
-            }],
-            duration,
-            resolution: '1080p'
+            image_url: imageUrl,
+            duration: duration || 5
         });
 
         console.log(`[Higgsfield] Video submit response:`, JSON.stringify(submitResponse).slice(0, 300));
