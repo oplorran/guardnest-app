@@ -66,17 +66,13 @@ function normalizeDuration(duration) {
     return String(n);
 }
 
-// Generate a video from a hosted image + motion prompt. Returns { videoUrl, requestId }.
-async function generateVideo({ imageUrl, prompt, duration, resolution, aspectRatio, generateAudio } = {}) {
-    requireKey();
-    const fal = getClient();
+function buildVideoInput({ imageUrl, prompt, duration, resolution, aspectRatio, generateAudio }) {
     if (!imageUrl) {
         const e = new Error('URL da imagem base ausente.');
         e.code = 'no_image';
         throw e;
     }
-
-    const input = {
+    return {
         prompt: String(prompt || '').slice(0, 2000),
         image_url: imageUrl,
         resolution: resolution || RESOLUTION,
@@ -85,16 +81,57 @@ async function generateVideo({ imageUrl, prompt, duration, resolution, aspectRat
         generate_audio: generateAudio !== false,
         bitrate_mode: BITRATE,
     };
-
-    const result = await fal.subscribe(VIDEO_ENDPOINT, { input });
-    const video = result && result.data && result.data.video;
-    const url = video && video.url;
-    if (!url) {
-        const e = new Error('fal.ai não retornou o vídeo.');
-        e.detail = JSON.stringify(result && result.data).slice(0, 300);
-        throw e;
-    }
-    return { videoUrl: url, requestId: result.requestId };
 }
 
-module.exports = { uploadImage, generateVideo, isConfigured, RESOLUTION, BITRATE, VIDEO_ENDPOINT };
+// Submit a video job to the fal QUEUE (non-blocking). Returns { requestId }.
+// The queue is used instead of a blocking request so a 2–10 min render never
+// times out the HTTP connection (which previously lost the result AND the credits).
+async function submitVideo(opts = {}) {
+    requireKey();
+    const fal = getClient();
+    const input = buildVideoInput(opts);
+    const res = await fal.queue.submit(VIDEO_ENDPOINT, { input });
+    const requestId = res && (res.request_id || res.requestId);
+    if (!requestId) {
+        const e = new Error('fal.ai não retornou o request_id.');
+        e.detail = JSON.stringify(res).slice(0, 300);
+        throw e;
+    }
+    return { requestId };
+}
+
+// Poll a queued job. Returns { status, videoUrl?, position?, error? }.
+// status ∈ IN_QUEUE | IN_PROGRESS | COMPLETED | (ERROR on failure).
+async function videoStatus(requestId) {
+    requireKey();
+    if (!requestId) {
+        const e = new Error('request_id ausente.');
+        e.code = 'no_request_id';
+        throw e;
+    }
+    const fal = getClient();
+    const s = await fal.queue.status(VIDEO_ENDPOINT, { requestId });
+    const status = s && s.status;
+    const out = { status, position: s && s.queue_position };
+    if (status === 'COMPLETED') {
+        const result = await fal.queue.result(VIDEO_ENDPOINT, { requestId });
+        const url = result && result.data && result.data.video && result.data.video.url;
+        if (!url) {
+            out.status = 'ERROR';
+            out.error = 'fal.ai concluiu mas não retornou o vídeo.';
+        } else {
+            out.videoUrl = url;
+        }
+    }
+    return out;
+}
+
+module.exports = {
+    uploadImage,
+    submitVideo,
+    videoStatus,
+    isConfigured,
+    RESOLUTION,
+    BITRATE,
+    VIDEO_ENDPOINT,
+};

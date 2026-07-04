@@ -7590,32 +7590,64 @@ Estou aqui para esclarecer tudo! 😊`
             if (btn) { btn.disabled = true; btn.textContent = '⏳ Gerando vídeo (~2-5min)...'; }
             const prog = openAiProgress({
                 title: 'Gerando vídeo — Seedance 2.0',
-                estimateMs: 180000,
+                estimateMs: 210000,
                 stages: [
                     { at: 0, text: 'Enviando imagem para o Seedance 2.0…' },
                     { at: 10000, text: 'Na fila de processamento…' },
                     { at: 30000, text: 'Animando a cena (isso leva alguns minutos)…' },
-                    { at: 120000, text: 'Sincronizando áudio e lip-sync…' },
-                    { at: 200000, text: 'Finalizando o vídeo…' },
+                    { at: 150000, text: 'Sincronizando áudio e lip-sync…' },
+                    { at: 240000, text: 'Finalizando o vídeo…' },
                 ],
             });
             try {
+                // 1) Kick off the job on the fal queue (returns immediately).
                 const r = await fetch(`${API_URL}/api/admin/criativos/media/generate-video/${id}`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({ imageUrl })
                 });
                 const d = await r.json();
-                if (r.ok && d.videoUrl) {
-                    const input = document.getElementById(`criativoVid-${id}`);
-                    if (input) input.value = d.videoUrl;
-                    prog.succeed({ type: 'video', url: d.videoUrl, message: 'Vídeo criado e salvo!' });
-                    showToast('Vídeo Gerado', 'Vídeo criado e salvo com sucesso!', 'success');
-                    // Auto-save without reloading (keeps card expanded + scroll position)
-                    await saveAsset(id, { skipReload: true });
-                } else {
-                    prog.fail(d.message || 'Falha ao gerar vídeo');
-                    showToast('Erro', d.message || 'Falha ao gerar vídeo', 'error');
+                if (!r.ok || !d.requestId) {
+                    prog.fail(d.message || 'Falha ao iniciar o vídeo');
+                    showToast('Erro', d.message || 'Falha ao iniciar o vídeo', 'error');
+                    return;
+                }
+
+                // 2) Poll the status until COMPLETED / ERROR (resilient to long renders).
+                const requestId = d.requestId;
+                const deadline = Date.now() + 15 * 60 * 1000; // 15 min safety cap
+                let done = false;
+                while (!done && Date.now() < deadline) {
+                    await new Promise(res => setTimeout(res, 5000));
+                    let s;
+                    try {
+                        const sr = await fetch(`${API_URL}/api/admin/criativos/media/video-status/${id}?requestId=${encodeURIComponent(requestId)}`, {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        s = await sr.json();
+                    } catch (pollErr) {
+                        // Transient network blip — keep polling.
+                        console.warn('video-status poll retry:', pollErr);
+                        continue;
+                    }
+                    if (s.status === 'IN_QUEUE') prog.setStage(s.position != null ? `Na fila (posição ${s.position})…` : 'Na fila de processamento…');
+                    else if (s.status === 'IN_PROGRESS') prog.setStage('Animando a cena (isso leva alguns minutos)…');
+
+                    if (s.status === 'COMPLETED' && s.videoUrl) {
+                        done = true;
+                        const input = document.getElementById(`criativoVid-${id}`);
+                        if (input) input.value = s.videoUrl;
+                        prog.succeed({ type: 'video', url: s.videoUrl, message: 'Vídeo criado e salvo!' });
+                        showToast('Vídeo Gerado', 'Vídeo criado e salvo com sucesso!', 'success');
+                        await saveAsset(id, { skipReload: true });
+                    } else if (s.status === 'ERROR') {
+                        done = true;
+                        prog.fail(s.error || s.message || 'Falha ao gerar vídeo');
+                        showToast('Erro', s.error || s.message || 'Falha ao gerar vídeo', 'error');
+                    }
+                }
+                if (!done) {
+                    prog.fail('O vídeo demorou mais que o esperado. Ele pode ainda concluir — recarregue em alguns minutos.');
                 }
             } catch (e) {
                 prog.fail('Falha de rede ao gerar vídeo');

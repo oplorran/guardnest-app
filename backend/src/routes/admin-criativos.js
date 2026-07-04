@@ -106,6 +106,7 @@ function ensureTable() {
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS ad_spend NUMERIC DEFAULT 0;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS asset_image_url TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS asset_video_url TEXT;`);
+        await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS asset_video_request_id TEXT;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS production_stage VARCHAR(20) DEFAULT 'copy';`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS input_tokens INTEGER DEFAULT 0;`);
         await pool.query(`ALTER TABLE ad_creatives ADD COLUMN IF NOT EXISTS output_tokens INTEGER DEFAULT 0;`);
@@ -2378,7 +2379,9 @@ router.post('/media/generate-image/:id', authenticateToken, requireAdmin, async 
     }
 });
 
-// Animate the avatar still with Seedance 2.0 and save asset_video_url.
+// Kick off video generation on the fal QUEUE (non-blocking). Returns { requestId }.
+// The client then polls /media/video-status/:id to get the result — this avoids
+// holding the HTTP connection open for minutes (which lost results + credits).
 router.post('/media/generate-video/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
         if (!fal.isConfigured()) {
@@ -2407,23 +2410,63 @@ router.post('/media/generate-video/:id', authenticateToken, requireAdmin, async 
             return res.status(400).json({ error: 'missing_video_prompt', message: 'Este criativo não tem prompt de vídeo.' });
         }
 
-        const { videoUrl } = await fal.generateVideo({
+        const { requestId } = await fal.submitVideo({
             imageUrl,
             prompt,
             duration: (req.body && req.body.duration) || item.duration,
         });
 
+        // Persist so the render can be recovered even if the page reloads.
         await pool.query(
-            `UPDATE ad_creatives SET asset_video_url = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
-            [videoUrl, id]
+            `UPDATE ad_creatives SET asset_video_request_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+            [requestId, id]
         );
 
-        return res.json({ success: true, videoUrl });
+        return res.json({ success: true, requestId });
     } catch (err) {
         const status = err && err.code === 'not_configured' ? 503 : 502;
         return res.status(status).json({
             error: err && err.code ? err.code : 'video_error',
-            message: (err && err.message) || 'Falha ao gerar vídeo.',
+            message: (err && err.message) || 'Falha ao iniciar o vídeo.',
+            detail: (err && err.detail) || undefined,
+        });
+    }
+});
+
+// Poll the queued video job. When COMPLETED, saves asset_video_url and returns it.
+router.get('/media/video-status/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        if (!fal.isConfigured()) {
+            return res.status(503).json({ error: 'fal_disabled', message: 'Configure FAL_KEY no Railway.' });
+        }
+        await ensureTable();
+        const id = parseInt(req.params.id, 10);
+        if (!id) return res.status(400).json({ error: 'invalid_id' });
+
+        let requestId = (req.query && req.query.requestId) || '';
+        if (!requestId) {
+            const q = await pool.query(`SELECT asset_video_request_id FROM ad_creatives WHERE id = $1`, [id]);
+            if (q.rowCount === 0) return res.status(404).json({ error: 'not_found' });
+            requestId = q.rows[0].asset_video_request_id || '';
+        }
+        if (!requestId) return res.status(400).json({ error: 'no_request_id', message: 'Nenhum vídeo em processamento.' });
+
+        const out = await fal.videoStatus(requestId);
+
+        if (out.status === 'COMPLETED' && out.videoUrl) {
+            await pool.query(
+                `UPDATE ad_creatives SET asset_video_url = $1, asset_video_request_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+                [out.videoUrl, id]
+            );
+        } else if (out.status === 'ERROR') {
+            await pool.query(`UPDATE ad_creatives SET asset_video_request_id = NULL WHERE id = $1`, [id]);
+        }
+
+        return res.json(out);
+    } catch (err) {
+        return res.status(502).json({
+            error: err && err.code ? err.code : 'status_error',
+            message: (err && err.message) || 'Falha ao consultar status do vídeo.',
             detail: (err && err.detail) || undefined,
         });
     }
