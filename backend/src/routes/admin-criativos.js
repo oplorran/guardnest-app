@@ -2454,12 +2454,6 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
         if (!rows.length) return res.status(404).json({ error: 'not_found' });
 
         const creative = rows[0];
-        let data = {};
-        try {
-            data = typeof creative.data === 'string' ? JSON.parse(creative.data) : (creative.data || {});
-        } catch (e) {
-            data = {};
-        }
 
         const { 
             imageModel = 'gpt-image-2', 
@@ -2468,11 +2462,11 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
             generateVideo = true 
         } = req.body;
 
-        // imagePrompt and videoPrompt are stored in separate columns, not in 'data'
+        // imagePrompt and videoPrompt are stored in separate columns
         const imagePrompt = creative.image_prompt;
         const videoPrompt = creative.video_prompt;
         const duration = creative.duration || 15;
-        const existingImageUrl = creative.asset_image_url || data.generatedImageUrl;
+        const existingImageUrl = creative.asset_image_url;
 
         const response = { success: true, creativeId: id, code: creative.code };
 
@@ -2492,10 +2486,6 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
                 resolution: '1080p'
             });
             response.imageUrl = imageResult.url;
-
-            // Update creative with generated image URL
-            data.generatedImageUrl = imageResult.url;
-            data.generatedImageAt = new Date().toISOString();
         }
 
         // Generate video if requested and we have a videoPrompt + image
@@ -2521,17 +2511,27 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
                 duration
             });
             response.videoUrl = videoResult.url;
-
-            // Update creative with generated video URL
-            data.generatedVideoUrl = videoResult.url;
-            data.generatedVideoAt = new Date().toISOString();
         }
 
-        // Save updated data back to database
-        await pool.query(
-            `UPDATE ad_creatives SET data = $1, updated_at = NOW() WHERE id = $2`,
-            [JSON.stringify(data), id]
-        );
+        // Save generated media URLs to the correct columns
+        if (response.imageUrl || response.videoUrl) {
+            const updates = [];
+            const params = [];
+            let idx = 1;
+            if (response.imageUrl) {
+                updates.push(`asset_image_url = $${idx++}`);
+                params.push(response.imageUrl);
+            }
+            if (response.videoUrl) {
+                updates.push(`asset_video_url = $${idx++}`);
+                params.push(response.videoUrl);
+            }
+            params.push(id);
+            await pool.query(
+                `UPDATE ad_creatives SET ${updates.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${idx}`,
+                params
+            );
+        }
 
         return res.json(response);
 
