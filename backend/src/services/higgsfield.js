@@ -104,7 +104,7 @@ async function pollForCompletion(requestId, maxWaitMs = 300000, pollIntervalMs =
 /**
  * Generate image using text-to-image model
  */
-async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:16', resolution = '1K' }) {
+async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:16', resolution = '1080p' }) {
     // Based on Python SDK documentation: higgsfield_client.subscribe('higgsfield-ai/soul/standard', arguments={...})
     // The endpoint format is: provider/model/variant
     const modelEndpoints = {
@@ -115,6 +115,10 @@ async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:1
 
     const endpoint = modelEndpoints[model] || 'higgsfield-ai/soul/standard';
 
+    // API expects '720p' or '1080p' for resolution. Map common aliases.
+    const resolutionMap = { '1k': '1080p', '2k': '1080p', '4k': '1080p', '720p': '720p', '1080p': '1080p' };
+    const apiResolution = resolutionMap[String(resolution).toLowerCase()] || '1080p';
+
     console.log(`[Higgsfield] Generating image with model ${model} via endpoint ${endpoint}`);
     
     try {
@@ -122,7 +126,7 @@ async function generateImage({ prompt, model = 'gpt-image-2', aspectRatio = '9:1
         const submitResponse = await apiRequest(endpoint, {
             prompt,
             aspect_ratio: aspectRatio,
-            resolution: resolution.toUpperCase(),
+            resolution: apiResolution,
             quality: 'medium'
         });
 

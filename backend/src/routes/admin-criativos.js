@@ -2489,7 +2489,7 @@ router.post('/higgsfield/generate/:id', authenticateToken, requireAdmin, async (
                 prompt: imagePrompt,
                 model: imageModel,
                 aspectRatio: '9:16',
-                resolution: '1K'
+                resolution: '1080p'
             });
             response.imageUrl = imageResult.url;
 
