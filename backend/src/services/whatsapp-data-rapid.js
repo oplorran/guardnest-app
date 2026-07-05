@@ -678,16 +678,14 @@ async function fetchWhatsappDataRapid(phoneDigits) {
  * @returns {Promise<{ name: string|null, fallbackImage: string|null, diag: object }>}
  */
 async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
-    // Na wp-data o `/number` JÁ devolve `profilePic` como URL — então a 2ª chamada
-    // `GET /picture/{phone}` é redundante e só DOBRA o tráfego, estourando o teto
-    // de 5 req/s (429 em massa → circuit breaker) e queimando a cota mensal de 50k.
-    // Por isso o /picture fica DESLIGADO por padrão; reative com
-    // WHATSAPP_DATA_RAPID_PICTURE_FETCH=1 (só útil em host legado que devolvia
-    // profilePic como objeto {success,image_status} em vez de URL).
-    const pictureFetchEnabled =
-        process.env.WHATSAPP_DATA_RAPID_PICTURE_FETCH === '1' ||
-        process.env.WHATSAPP_DATA_RAPID_PICTURE_FETCH === 'true';
-    const skipPictureBinary = !!opts.skipPictureBinary || !pictureFetchEnabled;
+    // IMPORTANTE: na wp-data a FOTO vem principalmente do `GET /picture/{phone}`
+    // (banco de 200GB de fotos do provedor). O `profilePic` do `/number` quase
+    // sempre vem VAZIO por causa do bloqueio do WhatsApp a fotos de não-business,
+    // então o /picture é a fonte real de foto (>30% historicamente). Por isso ele
+    // fica LIGADO por padrão. Desligue só via WHATSAPP_DATA_RAPID_PICTURE_FETCH=0
+    // (ex.: pra poupar cota quando Z-API/Scraper já cobrem a foto).
+    const skipPictureBinary = !!opts.skipPictureBinary
+        || process.env.WHATSAPP_DATA_RAPID_PICTURE_FETCH === '0';
 
     const diag = {
         rapid: {
