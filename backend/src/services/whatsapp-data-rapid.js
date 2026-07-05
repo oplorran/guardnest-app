@@ -1,13 +1,15 @@
 /**
- * RapidAPI whatsapp-data1: nome (leakCheckPro) e imagem de fallback quando Z-API não retorna foto.
- * Chave: RAPIDAPI_KEY (não commitar).
+ * API principal de perfil de WhatsApp (RapidAPI `wp-data.p.rapidapi.com`, provedor
+ * airaudoeduardo/checkleaked — substituiu a antiga `whatsapp-data1` removida do
+ * RapidAPI em Jul/2026). Fornece nome + foto de perfil + osint via `GET /number/{number}`.
+ * O host é resolvido em `rapid-keys.js` (configurável por env `RAPIDAPI_HOST_WHATSAPP_DATA`).
+ * Chave: RAPIDAPI_KEY_WHATSAPP_DATA (ou RAPIDAPI_KEY como fallback — não commitar).
  *
  * Diagnóstico: logs no console; resposta JSON com _debug se WHATSAPP_CHECK_DEBUG=1 no .env.
  */
 
 const util = require('util');
 const { getWhatsappDataConfig } = require('../lib/rapid-keys');
-const RAPID_HOST = 'whatsapp-data1.p.rapidapi.com';
 
 /**
  * Monta headers para a API whatsapp-data1 respeitando o canal ativo.
@@ -329,11 +331,14 @@ function extractDisplayNameFromRapid(data) {
 }
 
 /**
- * A partir de Mai/2026 a API mudou: `profilePic` agora vem como objeto
- * `{ success: true|false, image_status: "..." }` em vez de URL string. Quando
- * `success === true`, a imagem só é obtida via `GET /picture/{phone}` (JPEG
- * binário). O retorno desta função reflete os 3 cenários:
- *   - string → URL pronta (formato legado / urlImage / pictureHistory)
+ * Formato do `profilePic` na resposta do `GET /number/{number}`:
+ *   - wp-data (atual): URL direta `https://pps.whatsapp.net/...` (string) →
+ *     usamos direto (o caller já baixa e serve via /api/avatar).
+ *   - whatsapp-data1 v2 (legado): objeto `{ success, image_status }` — quando
+ *     `success === true`, a imagem vinha só via `GET /picture/{phone}` (JPEG
+ *     binário). Mantido por compat pra não quebrar em rollback via env.
+ * O retorno desta função reflete os 3 cenários:
+ *   - string → URL pronta (wp-data / formato legado / urlImage / pictureHistory)
  *   - { needsBinary: true } → caller deve chamar `_fetchPictureBinary`
  *   - null → sem foto neste contato
  */

@@ -3565,6 +3565,53 @@
                         </div>
                     </div>
 
+                    <!-- ==================== APIs OVERVIEW (consolidado) ==================== -->
+                    <div class="data-panel" style="margin-bottom: 24px;">
+                        <div class="panel-header" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(99, 102, 241, 0.05));">
+                            <div class="panel-title"><h2>🔌 APIs — Uso & Sucesso</h2></div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span id="apiOvPeriodLabel" style="font-size:12px;color:var(--text-muted);"></span>
+                                <button class="btn-secondary" style="padding: 6px 12px;" onclick="loadApisOverview()">🔄</button>
+                            </div>
+                        </div>
+                        <div style="padding: 20px;">
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;" id="apiOvTimeFilters">
+                                <button class="btn-secondary api-period-btn" data-period="1h" style="padding:5px 12px;font-size:12px;">1h</button>
+                                <button class="btn-secondary api-period-btn" data-period="3h" style="padding:5px 12px;font-size:12px;">3h</button>
+                                <button class="btn-secondary api-period-btn active" data-period="today" style="padding:5px 12px;font-size:12px;">Hoje</button>
+                                <button class="btn-secondary api-period-btn" data-period="yesterday" style="padding:5px 12px;font-size:12px;">Ontem</button>
+                                <button class="btn-secondary api-period-btn" data-period="7d" style="padding:5px 12px;font-size:12px;">7 dias</button>
+                                <button class="btn-secondary api-period-btn" data-period="30d" style="padding:5px 12px;font-size:12px;">30 dias</button>
+                                <button class="btn-secondary api-period-btn" data-period="max" style="padding:5px 12px;font-size:12px;">Máximo</button>
+                            </div>
+                            <div class="stats-grid" style="margin-bottom: 20px;">
+                                <div class="stat-card">
+                                    <div class="stat-icon" style="background: linear-gradient(135deg, #6366f1, #4338ca);">🔌</div>
+                                    <div class="stat-content">
+                                        <div class="stat-value" id="apiOvTotalCalls">-</div>
+                                        <div class="stat-label">Chamadas no período</div>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #059669);">🟢</div>
+                                    <div class="stat-content">
+                                        <div class="stat-value" id="apiOvActive">-</div>
+                                        <div class="stat-label">APIs ativas</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="overflow-x: auto;">
+                                <table class="data-table">
+                                    <thead><tr><th>Categoria</th><th>API</th><th>Papel</th><th>Chamadas</th><th>Sucesso</th><th>Taxa</th><th>Latência</th><th>Últ. uso</th><th>Erros</th></tr></thead>
+                                    <tbody id="apiOvTable"><tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">Carregando...</td></tr></tbody>
+                                </table>
+                            </div>
+                            <p style="font-size:11px;color:var(--text-muted);margin-top:10px;">
+                                WhatsApp (wp-data/Z-API/Scraper) vem de <code>whatsapp_check_logs</code>; Meta CAPI de <code>capi_event_logs</code>+<code>capi_purchase_logs</code>; OpenAI/fal.ai/Geo de <code>external_api_logs</code>. Taxa do WhatsApp = % de fotos encontradas sobre tentativas reais.
+                            </p>
+                        </div>
+                    </div>
+
                     <!-- ==================== WHATSAPP PHOTOS ==================== -->
                     <div class="data-panel" style="margin-bottom: 24px;">
                         <div class="panel-header" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));">
@@ -3625,14 +3672,14 @@
                                     <div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">🔄</div>
                                     <div class="stat-content">
                                         <div class="stat-value" id="waRapidSaved">-</div>
-                                        <div class="stat-label">Rapid Fallback (salvou)</div>
+                                        <div class="stat-label">wp-data (salvou)</div>
                                     </div>
                                 </div>
                                 <div class="stat-card">
                                     <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444, #dc2626);">❌</div>
                                     <div class="stat-content">
                                         <div class="stat-value" id="waRapidErrors">-</div>
-                                        <div class="stat-label">Rapid Erros</div>
+                                        <div class="stat-label">Erros wp-data</div>
                                     </div>
                                 </div>
                                 <div class="stat-card">
@@ -3657,14 +3704,14 @@
                                     <div class="stat-icon" style="background: linear-gradient(135deg, #a78bfa, #7c3aed);">🎯</div>
                                     <div class="stat-content">
                                         <div class="stat-value" id="waRapidRate">-</div>
-                                        <div class="stat-label">Taxa Rapid</div>
+                                        <div class="stat-label">Taxa wp-data</div>
                                     </div>
                                 </div>
                                 <div class="stat-card">
                                     <div class="stat-icon" style="background: linear-gradient(135deg, #64748b, #475569);">⏱</div>
                                     <div class="stat-content">
                                         <div class="stat-value" id="waAvgRapidMs">-</div>
-                                        <div class="stat-label">Tempo Médio Rapid</div>
+                                        <div class="stat-label">Tempo Médio wp-data</div>
                                     </div>
                                 </div>
                                 <div class="stat-card">
@@ -3677,7 +3724,7 @@
                             </div>
 
                             <div id="waRapidErrorBreakdown" style="display:none; margin-bottom: 16px;">
-                                <h3 style="margin: 0 0 8px; font-size: 14px; color: var(--text-muted);">Erros RapidAPI</h3>
+                                <h3 style="margin: 0 0 8px; font-size: 14px; color: var(--text-muted);">Erros wp-data (RapidAPI)</h3>
                                 <div id="waRapidErrorList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
                             </div>
 
@@ -5973,7 +6020,7 @@ Estou aqui para esclarecer tudo! 😊`
                 loadGadsConfig();
             }
             else if (tabName === 'users') loadUsers();
-            else if (tabName === 'pixel') { loadPixelStats(); loadPurchaseCAPILogs(); loadCAPIMonitor(); loadCapiFunnel(); loadWhatsAppStats(); }
+            else if (tabName === 'pixel') { loadPixelStats(); loadPurchaseCAPILogs(); loadCAPIMonitor(); loadCapiFunnel(); loadApisOverview(); loadWhatsAppStats(); }
             else if (tabName === 'abtests') loadABTests();
             else if (tabName === 'emailautomations') loadACDashboard();
             else if (tabName === 'cloaking') {
@@ -15828,6 +15875,81 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) {
                 console.error('CAPI funnel error:', e);
                 document.getElementById('capiFunnelTable').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Erro ao carregar dados</td></tr>';
+            }
+        }
+
+        // ==================== APIs OVERVIEW (consolidado) ====================
+        var _apiOvPeriod = 'today';
+
+        (function() {
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('api-period-btn')) {
+                    document.querySelectorAll('.api-period-btn').forEach(function(b) { b.classList.remove('active'); });
+                    e.target.classList.add('active');
+                    _apiOvPeriod = e.target.getAttribute('data-period');
+                    loadApisOverview();
+                }
+            });
+        })();
+
+        function _apiCatColor(cat) {
+            return cat === 'WhatsApp' ? '#10b981'
+                 : cat === 'Tracking' ? '#3b82f6'
+                 : cat === 'IA' ? '#a78bfa'
+                 : cat === 'Geo' ? '#f59e0b' : '#64748b';
+        }
+
+        async function loadApisOverview() {
+            var tbody = document.getElementById('apiOvTable');
+            if (!tbody) return;
+            try {
+                var url = API_URL + '/api/admin/apis-overview?period=' + _apiOvPeriod;
+                const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + authToken } });
+                if (!res.ok) throw new Error('Erro');
+                const data = await res.json();
+                var providers = data.providers || [];
+
+                document.getElementById('apiOvTotalCalls').textContent = parseInt(data.totalCalls || 0).toLocaleString();
+                document.getElementById('apiOvActive').textContent = providers.filter(function(p) { return (p.calls || 0) > 0; }).length + '/' + providers.length;
+                document.getElementById('apiOvPeriodLabel').textContent = data.periodLabel || '';
+
+                if (providers.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted);">Sem dados no período</td></tr>';
+                    return;
+                }
+
+                var html = '';
+                providers.forEach(function(p) {
+                    var catColor = _apiCatColor(p.category);
+                    var cat = '<span style="color:' + catColor + ';font-weight:600;font-size:11px;">' + (p.category || '—') + '</span>';
+                    var calls = parseInt(p.calls || 0).toLocaleString();
+                    var success = p.success != null ? parseInt(p.success).toLocaleString() : '—';
+                    var rate = (p.successRate != null) ? p.successRate + '%' : '—';
+                    var rateColor = (p.successRate == null) ? '#666' : (p.successRate >= 60 ? '#10b981' : p.successRate >= 25 ? '#f59e0b' : '#ef4444');
+                    var lat = (p.avgMs != null) ? (p.avgMs >= 1000 ? (p.avgMs / 1000).toFixed(1) + 's' : p.avgMs + 'ms') : '—';
+                    var last = p.lastUsedAt ? new Date(p.lastUsedAt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
+                    var idle = (p.calls || 0) === 0;
+                    var errs = '—';
+                    if (p.errors && p.errors.length) {
+                        errs = p.errors.slice(0, 3).map(function(e) {
+                            return '<span style="background:rgba(239,68,68,0.1);color:#ef4444;padding:2px 6px;border-radius:4px;font-size:10px;">' + e.error + ' ×' + e.count + '</span>';
+                        }).join(' ');
+                    }
+                    html += '<tr' + (idle ? ' style="opacity:0.5;"' : '') + '>'
+                        + '<td>' + cat + '</td>'
+                        + '<td style="font-weight:600;">' + p.label + (p.role === 'principal' ? ' <span style="background:rgba(99,102,241,0.15);color:#818cf8;padding:1px 6px;border-radius:4px;font-size:10px;">principal</span>' : '') + '</td>'
+                        + '<td style="font-size:11px;color:var(--text-muted);">' + (p.role || '—') + '</td>'
+                        + '<td style="font-family:monospace;">' + calls + '</td>'
+                        + '<td style="font-family:monospace;">' + success + '</td>'
+                        + '<td style="color:' + rateColor + ';font-weight:600;">' + rate + '</td>'
+                        + '<td style="font-size:12px;">' + lat + '</td>'
+                        + '<td style="font-size:11px;color:var(--text-muted);">' + last + '</td>'
+                        + '<td>' + errs + '</td>'
+                        + '</tr>';
+                });
+                tbody.innerHTML = html;
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:#ef4444;">Erro ao carregar</td></tr>';
             }
         }
 

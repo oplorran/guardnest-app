@@ -3,7 +3,20 @@
  * Fallback: RAPIDAPI_KEY para compatibilidade.
  */
 
-const RAPID_WHATSAPP_DATA_HOST = 'whatsapp-data1.p.rapidapi.com';
+// Host da API principal de perfil de WhatsApp (nome + foto + osint).
+// MIGRAÇÃO (Jul/2026): a antiga `whatsapp-data1.p.rapidapi.com` foi removida do
+// RapidAPI pelo provedor (airaudoeduardo/checkleaked) e substituída por
+// `wp-data.p.rapidapi.com` — MESMO provedor, MESMO endpoint `GET /number/{number}`
+// e mesmo formato de resposta (só o `profilePic` volta como URL direta em vez do
+// objeto {success,image_status} da v2). Por isso só o HOST precisa mudar; todo o
+// parsing em whatsapp-data-rapid.js continua compatível.
+// Configurável via env `RAPIDAPI_HOST_WHATSAPP_DATA` pra permitir rollback (ou
+// apontar pro proxy direto) sem redeploy.
+const DEFAULT_WHATSAPP_DATA_HOST = 'wp-data.p.rapidapi.com';
+
+function getRapidWhatsappDataHost() {
+    return (process.env.RAPIDAPI_HOST_WHATSAPP_DATA || DEFAULT_WHATSAPP_DATA_HOST).trim();
+}
 
 function getRapidApiKeyData1() {
     return (process.env.RAPIDAPI_KEY_WHATSAPP_DATA || process.env.RAPIDAPI_KEY || '').trim();
@@ -40,9 +53,10 @@ function getWhatsappDataConfig() {
     if (directBase && directKey) {
         return { baseUrl: directBase, host: null, key: directKey, mode: 'direct' };
     }
+    const host = getRapidWhatsappDataHost();
     return {
-        baseUrl: `https://${RAPID_WHATSAPP_DATA_HOST}`,
-        host: RAPID_WHATSAPP_DATA_HOST,
+        baseUrl: `https://${host}`,
+        host,
         key: getRapidApiKeyData1(),
         mode: 'rapidapi'
     };
@@ -58,6 +72,10 @@ module.exports = {
     getRapidApiKeyScraper,
     getWhatsappDataDirectKey,
     getWhatsappDataConfig,
+    getRapidWhatsappDataHost,
     hasRapidKeyForWhatsAppCheck,
-    RAPID_WHATSAPP_DATA_HOST
+    // Compat: expõe o host resolvido (default wp-data, ou override via env).
+    get RAPID_WHATSAPP_DATA_HOST() {
+        return getRapidWhatsappDataHost();
+    }
 };

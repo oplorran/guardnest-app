@@ -6,6 +6,7 @@
  */
 const http = require('http');
 const https = require('https');
+const { logApiCall } = require('../lib/api-usage-log');
 
 // Local offline GeoIP (MaxMind GeoLite shipped with geoip-lite). Sync, <1ms, no
 // rate limits, no external call — used as the PRIMARY country source for cloaking
@@ -185,6 +186,7 @@ function checkVPNProxyFree(ip) {
 // Returns the rich shape used for CTA personalization, or null.
 async function getDetailedViaIpinfo(cleanIP, token) {
     if (!token || typeof fetch !== 'function') return null;
+    const t0 = Date.now();
     try {
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), 2500);
@@ -193,10 +195,17 @@ async function getDetailedViaIpinfo(cleanIP, token) {
             headers: { 'Accept': 'application/json' }
         });
         clearTimeout(t);
-        if (!r.ok) return null;
+        if (!r.ok) {
+            logApiCall({ provider: 'geo', operation: 'ipinfo', ok: false, statusCode: r.status, durationMs: Date.now() - t0, error: `http_${r.status}` });
+            return null;
+        }
         const j = await r.json();
         const g = j.geo || {};
-        if (!g.city && !g.country_code) return null;
+        if (!g.city && !g.country_code) {
+            logApiCall({ provider: 'geo', operation: 'ipinfo', ok: false, statusCode: 200, durationMs: Date.now() - t0, error: 'no_geo' });
+            return null;
+        }
+        logApiCall({ provider: 'geo', operation: 'ipinfo', ok: true, statusCode: 200, durationMs: Date.now() - t0 });
         return {
             country: g.country || null,
             country_code: g.country_code || null,
@@ -208,6 +217,7 @@ async function getDetailedViaIpinfo(cleanIP, token) {
             isp: (j.as && (j.as.name || j.as.domain)) || null
         };
     } catch (e) {
+        logApiCall({ provider: 'geo', operation: 'ipinfo', ok: false, durationMs: Date.now() - t0, error: e && (e.name === 'AbortError' ? 'timeout' : e.message) });
         return null;
     }
 }
@@ -239,6 +249,7 @@ async function getDetailedGeoFromIP(ip) {
     }
 
     return new Promise((resolve) => {
+        const t0 = Date.now();
         try {
             const options = {
                 method: 'GET',
@@ -260,9 +271,11 @@ async function getDetailedGeoFromIP(ip) {
                         const json = JSON.parse(data);
                         if (json.error || json.message) {
                             console.log('Geolocation36 API error:', json.error || json.message);
+                            logApiCall({ provider: 'geo', operation: 'geolocation36', ok: false, statusCode: res.statusCode, durationMs: Date.now() - t0, error: String(json.error || json.message).slice(0, 120) });
                             resolve(null);
                             return;
                         }
+                        logApiCall({ provider: 'geo', operation: 'geolocation36', ok: true, statusCode: res.statusCode, durationMs: Date.now() - t0 });
                         const result = {
                             country: json.country || json.country_name || null,
                             country_code: json.country_code || json.countryCode || null,
@@ -277,6 +290,7 @@ async function getDetailedGeoFromIP(ip) {
                         resolve(result);
                     } catch (e) {
                         console.log('Geolocation36 parse error:', e.message);
+                        logApiCall({ provider: 'geo', operation: 'geolocation36', ok: false, statusCode: res.statusCode, durationMs: Date.now() - t0, error: 'parse_error' });
                         resolve(null);
                     }
                 });
@@ -284,10 +298,11 @@ async function getDetailedGeoFromIP(ip) {
 
             req.on('error', (e) => {
                 console.log('Geolocation36 request error:', e.message);
+                logApiCall({ provider: 'geo', operation: 'geolocation36', ok: false, durationMs: Date.now() - t0, error: e && e.message });
                 resolve(null);
             });
 
-            req.setTimeout(5000, () => { req.destroy(); resolve(null); });
+            req.setTimeout(5000, () => { req.destroy(); logApiCall({ provider: 'geo', operation: 'geolocation36', ok: false, durationMs: Date.now() - t0, error: 'timeout' }); resolve(null); });
             req.end();
         } catch (e) {
             console.log('Geolocation36 error:', e.message);

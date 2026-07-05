@@ -15,6 +15,8 @@
 // public image_url, and OpenAI only returns base64).
 // ─────────────────────────────────────────────────────────────────────────────
 
+const { logApiCall } = require('../lib/api-usage-log');
+
 const VIDEO_ENDPOINT = process.env.FAL_VIDEO_MODEL || 'bytedance/seedance-2.0/image-to-video';
 const RESOLUTION = process.env.FAL_VIDEO_RESOLUTION || '720p';
 const BITRATE = process.env.FAL_VIDEO_BITRATE || 'high';
@@ -48,11 +50,20 @@ async function uploadImage(buffer, mime = 'image/png') {
     requireKey();
     const fal = getClient();
     const blob = new Blob([buffer], { type: mime });
-    const url = await fal.storage.upload(blob);
+    const t0 = Date.now();
+    let url;
+    try {
+        url = await fal.storage.upload(blob);
+    } catch (e) {
+        logApiCall({ provider: 'fal', operation: 'image_upload', ok: false, durationMs: Date.now() - t0, error: e && e.message });
+        throw e;
+    }
     if (!url) {
+        logApiCall({ provider: 'fal', operation: 'image_upload', ok: false, durationMs: Date.now() - t0, error: 'no_url' });
         const e = new Error('Falha ao hospedar a imagem na fal.ai.');
         throw e;
     }
+    logApiCall({ provider: 'fal', operation: 'image_upload', ok: true, durationMs: Date.now() - t0 });
     return url;
 }
 
@@ -90,13 +101,22 @@ async function submitVideo(opts = {}) {
     requireKey();
     const fal = getClient();
     const input = buildVideoInput(opts);
-    const res = await fal.queue.submit(VIDEO_ENDPOINT, { input });
+    const t0 = Date.now();
+    let res;
+    try {
+        res = await fal.queue.submit(VIDEO_ENDPOINT, { input });
+    } catch (e) {
+        logApiCall({ provider: 'fal', operation: 'video_submit', ok: false, durationMs: Date.now() - t0, error: e && e.message });
+        throw e;
+    }
     const requestId = res && (res.request_id || res.requestId);
     if (!requestId) {
+        logApiCall({ provider: 'fal', operation: 'video_submit', ok: false, durationMs: Date.now() - t0, error: 'no_request_id' });
         const e = new Error('fal.ai não retornou o request_id.');
         e.detail = JSON.stringify(res).slice(0, 300);
         throw e;
     }
+    logApiCall({ provider: 'fal', operation: 'video_submit', ok: true, durationMs: Date.now() - t0 });
     return { requestId };
 }
 
@@ -122,6 +142,12 @@ async function videoStatus(requestId) {
         } else {
             out.videoUrl = url;
         }
+    }
+    // Loga só estados TERMINAIS (não cada poll de fila) — representa o desfecho do render.
+    if (out.status === 'COMPLETED') {
+        logApiCall({ provider: 'fal', operation: 'video_generation', ok: true });
+    } else if (out.status === 'ERROR') {
+        logApiCall({ provider: 'fal', operation: 'video_generation', ok: false, error: out.error || 'render_error' });
     }
     return out;
 }

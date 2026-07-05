@@ -3231,6 +3231,162 @@ router.get('/api/admin/whatsapp-stats', authenticateToken, async (req, res) => {
     }
 });
 
+// ==================== APIs OVERVIEW (consolidado) ====================
+//
+// Visão única de TODAS as APIs externas do sistema, com nº de chamadas, taxa de
+// sucesso, latência média e principais erros no período. Agrega 3 fontes:
+//   - whatsapp_check_logs  → wp-data (perfil WhatsApp), Z-API, Scraper
+//   - capi_event_logs + capi_purchase_logs → Meta CAPI
+//   - external_api_logs    → OpenAI, fal.ai, geolocalização
+router.get('/api/admin/apis-overview', authenticateToken, async (req, res) => {
+    try {
+        const tf = _waTimeFilter(req.query);
+        const wh = tf.clause;
+
+        // 1) Provedores de WhatsApp (a partir de whatsapp_check_logs).
+        // "success" = tentou E encontrou foto; denominador = tentativas reais
+        // (exclui skips por circuit breaker / rate limit, que não são falha da API).
+        const wa = await pool.query(`
+            SELECT
+                SUM(CASE WHEN rapid_attempted THEN 1 ELSE 0 END) AS wpdata_attempted,
+                SUM(CASE WHEN rapid_found THEN 1 ELSE 0 END) AS wpdata_found,
+                SUM(CASE WHEN rapid_attempted
+                          AND COALESCE(rapid_error,'') NOT LIKE '%circuit_breaker%'
+                          AND COALESCE(rapid_error,'') NOT LIKE '%rate_limited%'
+                    THEN 1 ELSE 0 END) AS wpdata_real_attempts,
+                SUM(CASE WHEN rapid_error IS NOT NULL AND rapid_error != '' THEN 1 ELSE 0 END) AS wpdata_errors,
+                ROUND(AVG(CASE WHEN rapid_attempted THEN rapid_duration_ms END)) AS wpdata_ms,
+                SUM(CASE WHEN zapi_found IS NOT NULL THEN 1 ELSE 0 END) AS zapi_calls,
+                SUM(CASE WHEN zapi_found THEN 1 ELSE 0 END) AS zapi_found,
+                SUM(CASE WHEN COALESCE(scraper_attempted,false) THEN 1 ELSE 0 END) AS scraper_attempted,
+                SUM(CASE WHEN COALESCE(scraper_found,false) THEN 1 ELSE 0 END) AS scraper_found,
+                SUM(CASE WHEN scraper_error IS NOT NULL AND scraper_error != '' THEN 1 ELSE 0 END) AS scraper_errors,
+                ROUND(AVG(CASE WHEN COALESCE(scraper_attempted,false) THEN scraper_duration_ms END)) AS scraper_ms,
+                MAX(created_at) AS last_at
+            FROM whatsapp_check_logs
+            WHERE ${wh}
+        `);
+
+        // 2) Meta CAPI — eventos do funil + compras.
+        const capiEvents = await pool.query(`
+            SELECT COUNT(*)::int AS calls,
+                   SUM(CASE WHEN fb_success THEN 1 ELSE 0 END)::int AS ok,
+                   MAX(created_at) AS last_at
+            FROM capi_event_logs WHERE ${wh}
+        `);
+        const capiPurch = await pool.query(`
+            SELECT COUNT(*)::int AS calls,
+                   SUM(CASE WHEN capi_success THEN 1 ELSE 0 END)::int AS ok,
+                   MAX(created_at) AS last_at
+            FROM capi_purchase_logs WHERE ${wh}
+        `);
+
+        // 3) OpenAI / fal.ai / geo — a partir de external_api_logs.
+        const ext = await pool.query(`
+            SELECT provider,
+                   COUNT(*)::int AS calls,
+                   SUM(CASE WHEN success THEN 1 ELSE 0 END)::int AS ok,
+                   ROUND(AVG(duration_ms)) AS avg_ms,
+                   MAX(created_at) AS last_at
+            FROM external_api_logs
+            WHERE ${wh}
+            GROUP BY provider
+        `);
+        // Top erros por provider (external_api_logs)
+        const extErrors = await pool.query(`
+            SELECT provider, COALESCE(error,'unknown') AS error, COUNT(*)::int AS count
+            FROM external_api_logs
+            WHERE ${wh} AND success = false AND error IS NOT NULL
+            GROUP BY provider, error
+            ORDER BY count DESC
+            LIMIT 40
+        `);
+
+        const num = (v) => (v == null ? 0 : parseInt(v, 10) || 0);
+        const rate = (ok, total) => (total > 0 ? Math.round((1000 * ok) / total) / 10 : null);
+        const extMap = {};
+        ext.rows.forEach((r) => { extMap[r.provider] = r; });
+        const errByProvider = {};
+        extErrors.rows.forEach((r) => {
+            (errByProvider[r.provider] = errByProvider[r.provider] || []).push({ error: r.error, count: r.count });
+        });
+
+        const waRow = wa.rows[0] || {};
+        const providers = [];
+
+        // WhatsApp: wp-data (principal)
+        {
+            const calls = num(waRow.wpdata_attempted);
+            const denom = num(waRow.wpdata_real_attempts) || calls;
+            const ok = num(waRow.wpdata_found);
+            providers.push({
+                key: 'wpdata', label: 'WhatsApp API (wp-data)', category: 'WhatsApp',
+                role: 'principal', calls, success: ok, failed: num(waRow.wpdata_errors),
+                successRate: rate(ok, denom), avgMs: num(waRow.wpdata_ms) || null,
+                lastUsedAt: waRow.last_at || null, errors: []
+            });
+        }
+        // WhatsApp: Z-API
+        {
+            const calls = num(waRow.zapi_calls);
+            const ok = num(waRow.zapi_found);
+            providers.push({
+                key: 'zapi', label: 'Z-API (WhatsApp)', category: 'WhatsApp',
+                role: 'fallback foto + envio', calls, success: ok, failed: null,
+                successRate: rate(ok, calls), avgMs: null,
+                lastUsedAt: waRow.last_at || null, errors: []
+            });
+        }
+        // WhatsApp: Scraper
+        {
+            const calls = num(waRow.scraper_attempted);
+            const ok = num(waRow.scraper_found);
+            providers.push({
+                key: 'scraper', label: 'WhatsApp Scraper', category: 'WhatsApp',
+                role: 'fallback foto', calls, success: ok, failed: num(waRow.scraper_errors),
+                successRate: rate(ok, calls), avgMs: num(waRow.scraper_ms) || null,
+                lastUsedAt: waRow.last_at || null, errors: []
+            });
+        }
+        // Meta CAPI (eventos + compras somados)
+        {
+            const calls = num(capiEvents.rows[0]?.calls) + num(capiPurch.rows[0]?.calls);
+            const ok = num(capiEvents.rows[0]?.ok) + num(capiPurch.rows[0]?.ok);
+            const lastA = [capiEvents.rows[0]?.last_at, capiPurch.rows[0]?.last_at].filter(Boolean).sort().pop() || null;
+            providers.push({
+                key: 'facebook_capi', label: 'Meta CAPI', category: 'Tracking',
+                role: 'conversões (eventos + compras)', calls, success: ok, failed: calls - ok,
+                successRate: rate(ok, calls), avgMs: null, lastUsedAt: lastA, errors: []
+            });
+        }
+        // OpenAI / fal / geo (external_api_logs)
+        const extMeta = {
+            openai: { label: 'OpenAI (imagem)', category: 'IA', role: 'geração de imagem' },
+            fal: { label: 'fal.ai (vídeo)', category: 'IA', role: 'geração de vídeo + upload' },
+            geo: { label: 'Geolocalização IP', category: 'Geo', role: 'IPinfo / RapidAPI geo' }
+        };
+        Object.keys(extMeta).forEach((k) => {
+            const r = extMap[k];
+            const meta = extMeta[k];
+            const calls = r ? num(r.calls) : 0;
+            const ok = r ? num(r.ok) : 0;
+            providers.push({
+                key: k, label: meta.label, category: meta.category, role: meta.role,
+                calls, success: ok, failed: calls - ok,
+                successRate: rate(ok, calls), avgMs: r ? (num(r.avg_ms) || null) : null,
+                lastUsedAt: r ? (r.last_at || null) : null,
+                errors: errByProvider[k] || []
+            });
+        });
+
+        const totalCalls = providers.reduce((a, p) => a + (p.calls || 0), 0);
+        res.json({ periodLabel: tf.label, totalCalls, providers });
+    } catch (error) {
+        console.error('APIs overview error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 /**
  * Re-testa amostra de números com rapid_error recente (admin).
  * Body: { hours?: 1-72, limit?: 1-200, delayMs?: 50-2000 }

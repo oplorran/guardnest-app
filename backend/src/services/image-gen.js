@@ -11,6 +11,8 @@
 //   OPENAI_IMAGE_QUALITY (default: high — best text rendering on printed shirts)
 // ─────────────────────────────────────────────────────────────────────────────
 
+const { logApiCall } = require('../lib/api-usage-log');
+
 const OPENAI_URL = 'https://api.openai.com/v1/images/generations';
 const MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2';
 const SIZE = process.env.OPENAI_IMAGE_SIZE || '720x1280';
@@ -79,12 +81,14 @@ async function generateImage({ prompt, size, quality } = {}) {
         return { ok: true, data: await r.json().catch(() => null) };
     };
 
+    const t0 = Date.now();
     let res = await attempt(wantedSize);
     // If the (possibly arbitrary) size was rejected, retry once with a safe size.
     if (!res.ok && res.status === 400 && wantedSize !== FALLBACK_SIZE) {
         res = await attempt(FALLBACK_SIZE);
     }
     if (!res.ok) {
+        logApiCall({ provider: 'openai', operation: 'image_generation', ok: false, statusCode: res.status, durationMs: Date.now() - t0, error: `http_${res.status}` });
         const e = new Error(`OpenAI respondeu ${res.status}.`);
         e.status = res.status;
         e.detail = res.detail;
@@ -94,11 +98,13 @@ async function generateImage({ prompt, size, quality } = {}) {
     const data = res.data;
     const b64 = data && data.data && data.data[0] && data.data[0].b64_json;
     if (!b64) {
+        logApiCall({ provider: 'openai', operation: 'image_generation', ok: false, statusCode: 200, durationMs: Date.now() - t0, error: 'no_image' });
         const e = new Error('OpenAI não retornou imagem.');
         e.detail = JSON.stringify(data).slice(0, 300);
         throw e;
     }
 
+    logApiCall({ provider: 'openai', operation: 'image_generation', ok: true, statusCode: 200, durationMs: Date.now() - t0 });
     return { b64, buffer: Buffer.from(b64, 'base64'), model: MODEL };
 }
 

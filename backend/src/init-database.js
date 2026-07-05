@@ -688,6 +688,25 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS scraper_error VARCHAR(100) DEFAULT NULL`);
         await pool.query(`ALTER TABLE whatsapp_check_logs ADD COLUMN IF NOT EXISTS scraper_duration_ms INTEGER DEFAULT NULL`);
 
+        // Generic external-API call logs — powers the consolidated "APIs" dashboard
+        // for providers that don't have a dedicated log table (OpenAI, fal.ai, geo).
+        // WhatsApp providers keep using whatsapp_check_logs and CAPI uses
+        // capi_event_logs / capi_purchase_logs; the dashboard aggregates all three.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS external_api_logs (
+                id SERIAL PRIMARY KEY,
+                provider VARCHAR(40) NOT NULL,
+                operation VARCHAR(60),
+                success BOOLEAN DEFAULT FALSE,
+                status_code INTEGER,
+                duration_ms INTEGER,
+                error VARCHAR(200),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_external_api_logs_created ON external_api_logs (created_at);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_external_api_logs_provider ON external_api_logs (provider, created_at);`);
+
         console.log('✅ Database ready');
         
         // ==================== CLEANUP: Remove duplicate refund_requests ====================
