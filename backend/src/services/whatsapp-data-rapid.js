@@ -32,6 +32,19 @@ const REQUEST_TIMEOUT_MS = (() => {
 // Timeout da 2ª chamada GET /picture/{phone}. Foto média ~5-30KB, raramente
 // passa de 3s mesmo em horário de pico — 5s é suficiente. Era 8s.
 const PICTURE_TIMEOUT_MS = 5000;
+// Timeout do POST /phone-numbers/bulk-check/full (fonte DB de nome+foto+osint).
+// MEDIDO (Jul/2026): responde em ~0,3–0,8s por vir do banco (sem scraping ao
+// vivo). 6s é folga de sobra; passou disso, cai pro /number ao vivo.
+const DB_FULL_TIMEOUT_MS = (() => {
+    const n = parseInt(process.env.WHATSAPP_RAPID_DB_TIMEOUT_MS || '6000', 10);
+    return Number.isFinite(n) && n >= 1000 && n <= 20000 ? n : 6000;
+})();
+// DB-first: usa o endpoint de banco (bulk-check/full) como fonte primária de
+// nome/osint/URL-de-foto — é ~20x mais rápido que o /number ao vivo (que leva
+// até 10s e estoura sob carga, gerando 429/circuit-breaker). O /number ao vivo
+// vira FALLBACK só quando o número não está no banco (exists:false). Desligue
+// com WHATSAPP_RAPID_DB_FIRST=0 pra voltar ao comportamento anterior (100% ao vivo).
+const DB_FIRST = process.env.WHATSAPP_RAPID_DB_FIRST !== '0';
 // Jitter inicial adicionado antes do 1º request — evita "thundering herd" quando
 // vários telefones chegam ao endpoint /api/whatsapp-check ao mesmo tempo (ex.:
 // pico de tráfego pago) e batem todos juntos no rate limit oficial de 500ms.
@@ -273,6 +286,9 @@ function pickNameFromRapidTopLevel(data) {
         data.name ||
         data.pushName ||
         data.push_name ||
+        data.pushname ||        // wp-data DB (bulk-check/full) usa tudo minúsculo
+        data.shortName ||
+        data.short_name ||
         data.verifiedName ||
         data.verified_name ||
         data.whatsappName ||
@@ -527,6 +543,12 @@ function extractOsintData(data, lc) {
 
     osint.countryCode = data.countryCode || null;
 
+    // wp-data DB (bulk-check/full) traz carrierData estruturado — usa como carrier
+    // quando o aiReport (só no modo FULL) não estiver presente.
+    if (!osint.carrier && data.carrierData && typeof data.carrierData === 'object' && data.carrierData.carrier) {
+        osint.carrier = String(data.carrierData.carrier).trim() || null;
+    }
+
     if (bp?.categories?.[0]?.localized_display_name) {
         osint.businessCategory = bp.categories[0].localized_display_name;
     }
@@ -601,6 +623,90 @@ async function _fetchRapidJsonOnceInner(phoneDigits) {
     } finally {
         clearTimeout(timer);
     }
+}
+
+// ── Fonte DB: POST /phone-numbers/bulk-check/full ────────────────────────────
+// Retorna nome (pushname/shortName) + profilePic (URL) + osint (about,
+// countryCode, carrierData, aboutHistory, faceAnalysis...) direto do banco do
+// provedor, numa única chamada rápida. Requer o número em E.164 COM `+`
+// (sem o `+` a API responde "Invalid phone number format").
+// Passa pelo MESMO rate-limiter + cap de concorrência das demais chamadas.
+async function _fetchDbFullOnce(sanitizedDigits) {
+    const r = await _withInflight(RAPID_RL_MAX_WAIT_MS, () => _fetchDbFullOnceInner(sanitizedDigits));
+    if (r && r.__inflightSkip) {
+        console.log(`📇 Rapid DB-full ${sanitizedDigits}: inflight-cap skip (>${RAPID_MAX_INFLIGHT} em voo)`);
+        return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'rate_limited' };
+    }
+    return r;
+}
+
+async function _fetchDbFullOnceInner(sanitizedDigits) {
+    const slot = await _rateLimitAcquire();
+    if (!slot.ok) {
+        console.log(`📇 Rapid DB-full ${sanitizedDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
+        return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'rate_limited' };
+    }
+    const cfg = getWhatsappDataConfig();
+    const url = `${cfg.baseUrl}/phone-numbers/bulk-check/full`;
+    const t0 = Date.now();
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), DB_FULL_TIMEOUT_MS);
+    try {
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: _waHeaders(cfg, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ numbers: ['+' + sanitizedDigits] }),
+            signal: ac.signal
+        });
+        const durationMs = Date.now() - t0;
+        if (!r.ok) {
+            const snippet = await r.text().catch(() => '');
+            console.log(`📇 Rapid DB-full HTTP ${r.status} (${sanitizedDigits}) ${String(snippet).slice(0, 180)}`);
+            return { ok: false, status: r.status, exists: false, data: null, durationMs, error: `http_${r.status}` };
+        }
+        const body = await r.json().catch(() => null);
+        const row = body && body.success && body.data && Array.isArray(body.data.results) ? body.data.results[0] : null;
+        if (!row) {
+            return { ok: true, status: r.status, exists: false, data: null, durationMs, error: 'no_result_row' };
+        }
+        return {
+            ok: true,
+            status: r.status,
+            exists: row.exists === true,
+            isValid: row.isValid === true,
+            data: row.data && typeof row.data === 'object' ? row.data : null,
+            durationMs,
+            error: row.error || null
+        };
+    } catch (e) {
+        const durationMs = Date.now() - t0;
+        const err = e.name === 'AbortError' ? 'timeout' : e.message;
+        console.log(`📇 Rapid DB-full erro: ${err} (${sanitizedDigits})`);
+        return { ok: false, status: null, exists: false, data: null, durationMs, error: err };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// Wrapper com sanitização + circuit breaker (compartilha o CB da chamada ao vivo:
+// se o provedor está fora, a DB-full também não deve insistir).
+async function _fetchDbFull(phoneDigits) {
+    if (!DB_FIRST) return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'db_first_off' };
+    const key = getWhatsappDataConfig().key;
+    if (!key) return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'no_rapidapi_key' };
+    const sanitized = _sanitizePhoneForRapid(phoneDigits);
+    if (!sanitized) return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'invalid_phone' };
+    if (!_cbCanRequest()) {
+        return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'circuit_breaker_open' };
+    }
+    const r = await _fetchDbFullOnce(sanitized);
+    // CB: sucesso HTTP (mesmo exists:false) reabre; só 429/5xx contam como falha.
+    if (r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429)) {
+        _cbRecordSuccess();
+    } else if (r.status === 429 || (r.status && r.status >= 500)) {
+        _cbRecordFailure();
+    }
+    return r;
 }
 
 function _sanitizePhoneForRapid(phoneDigits) {
@@ -787,6 +893,13 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
             pictureFetchBytes: null,
             pictureFetchError: null,
             error: null,
+            // DB-first (bulk-check/full) — fonte de banco (nome/osint/URL-foto)
+            dataSource: null,              // 'db' | 'live'
+            dbAttempted: false,
+            dbStatus: null,
+            dbExists: null,
+            dbMs: null,
+            dbError: null,
             rapidFullMode:
                 process.env.WHATSAPP_DATA_RAPID_FULL === '1' || process.env.WHATSAPP_DATA_RAPID_FULL === 'true'
         }
@@ -807,36 +920,73 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
     const picturePromise = wantPicture
         ? _fetchPictureBinaryOnce(sanitizedForPic)
         : Promise.resolve(null);
-    const numberPromise = _fetchRapidJson(phoneDigits);
 
-    // A foto (/picture) é rápida (~0,8s); o /number (nome/osint) é lento e
-    // variável (provider-side). Esperamos a foto primeiro e, SE já a temos, damos
-    // ao /number apenas uma JANELA (grace) pra entregar nome/osint — passou disso,
-    // devolvemos com a foto e nome best-effort, sem segurar o funil. A foto NUNCA
-    // é perdida pelo grace (só ativa quando a foto já chegou). Default 0 = espera
-    // o /number sempre (mantém o nome). Ative com WHATSAPP_RAPID_NAME_GRACE_MS.
+    // ── DB-FIRST ─────────────────────────────────────────────────────────────
+    // Dispara a fonte de BANCO (POST bulk-check/full) EM PARALELO com a foto. Ela
+    // traz nome + osint + URL-de-foto do cache do provedor em ~0,3–0,8s (vs até
+    // 10s do /number ao vivo, que estoura sob carga e gera os 429/circuit-breaker).
+    // O /number AO VIVO vira fallback: só roda quando o banco dá MISS
+    // (número fora do cache). Desligue com WHATSAPP_RAPID_DB_FIRST=0.
+    const dbFullPromise = DB_FIRST ? _fetchDbFull(phoneDigits) : null;
+
     const picBinRaw = await picturePromise;
     const NAME_GRACE_MS = (() => {
         const n = parseInt(process.env.WHATSAPP_RAPID_NAME_GRACE_MS || '0', 10);
         return Number.isFinite(n) && n >= 0 && n <= 15000 ? n : 0;
     })();
-    let fetched;
-    if (NAME_GRACE_MS > 0 && picBinRaw && picBinRaw.ok && picBinRaw.dataUrl) {
-        fetched = await Promise.race([
-            numberPromise,
-            new Promise((resolve) => setTimeout(() => resolve({
-                ok: false, noKey: false, status: null, data: null,
-                durationMs: NAME_GRACE_MS, error: 'name_grace_expired', snippet: '', _graced: true
-            }), NAME_GRACE_MS))
-        ]);
-        if (fetched && fetched._graced) {
-            diag.rapid.nameGraceExpired = true;
-            // /number abandonado: evita unhandled rejection do promise pendente.
-            Promise.resolve(numberPromise).catch(() => {});
+
+    let fetched = null;
+    let dataSource = 'live';
+
+    // 1) BANCO primeiro (já em voo, em paralelo com a foto).
+    if (dbFullPromise) {
+        const db = await dbFullPromise;
+        diag.rapid.dbAttempted = true;
+        diag.rapid.dbStatus = db.status;
+        diag.rapid.dbExists = db.exists;
+        diag.rapid.dbMs = db.durationMs;
+        diag.rapid.dbError = db.error;
+        if (db.ok && db.exists && db.data) {
+            // Só é "hit" do banco se a entrada tiver conteúdo útil (nome OU foto).
+            // Entrada MAGRA (exists:true, mas sem nome nem foto) cai pro /number ao
+            // vivo pra tentar enriquecer via leakCheck. Confie só na existência com
+            // WHATSAPP_RAPID_DB_TRUST_EXISTS=1 (menos carga, menos nome).
+            const d = db.data;
+            const dbHasName = !!(d.pushname || d.shortName || d.name || d.pushName || d.push_name);
+            const dbHasPic = typeof d.profilePic === 'string' && d.profilePic.startsWith('http');
+            const trustExists = process.env.WHATSAPP_RAPID_DB_TRUST_EXISTS === '1';
+            if (dbHasName || dbHasPic || trustExists) {
+                fetched = { ok: true, noKey: false, status: db.status, data: db.data, durationMs: db.durationMs, error: null, snippet: '' };
+                dataSource = 'db';
+            } else {
+                diag.rapid.dbThin = true;
+            }
         }
-    } else {
-        fetched = await numberPromise;
     }
+
+    // 2) MISS/erro do banco (ou DB-first off) → /number AO VIVO (com grace opcional).
+    //    O /number é lento e variável; se a foto já chegou, damos só uma JANELA
+    //    (grace) pra ele entregar nome/osint — passou disso, seguimos com a foto.
+    if (!fetched) {
+        const numberPromise = _fetchRapidJson(phoneDigits);
+        if (NAME_GRACE_MS > 0 && picBinRaw && picBinRaw.ok && picBinRaw.dataUrl) {
+            fetched = await Promise.race([
+                numberPromise,
+                new Promise((resolve) => setTimeout(() => resolve({
+                    ok: false, noKey: false, status: null, data: null,
+                    durationMs: NAME_GRACE_MS, error: 'name_grace_expired', snippet: '', _graced: true
+                }), NAME_GRACE_MS))
+            ]);
+            if (fetched && fetched._graced) {
+                diag.rapid.nameGraceExpired = true;
+                // /number abandonado: evita unhandled rejection do promise pendente.
+                Promise.resolve(numberPromise).catch(() => {});
+            }
+        } else {
+            fetched = await numberPromise;
+        }
+    }
+    diag.rapid.dataSource = dataSource;
 
     if (skipPictureBinary) {
         diag.rapid.pictureFetchAttempted = false;
@@ -989,7 +1139,7 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
             : 'sem_foto';
 
     console.log(
-        `\n📇 Rapid OK ${phoneDigits}  ${diag.rapid.durationMs}ms\n` +
+        `\n📇 Rapid OK ${phoneDigits}  ${diag.rapid.durationMs}ms  [${diag.rapid.dataSource || 'live'}]\n` +
             `   leakCheck  rows=${diag.rapid.leakResultCount}  name=${name ? JSON.stringify(name) : 'VAZIO'}  img=${fallbackImage ? 'sim' : 'não'} (${picSummary})\n` +
             `   about=${about ? JSON.stringify(about) : '—'}  business=${isBusiness}  face=${face ? face.gender + '/' + face.age : '—'}\n` +
             `   osint: breaches=${osint.breachesCount}  telegram=${osint.telegramFound}  reverseImg=${osint.reverseImageMatches}  location=${osint.location || '—'}\n` +
