@@ -1978,7 +1978,7 @@ router.post('/api/ab/convert', async (req, res) => {
 router.get('/api/gads-config/:language', async (req, res) => {
     try {
         const lang = req.params.language;
-        if (!['en', 'es', 'pt'].includes(lang)) {
+        if (!['en', 'es', 'pt', 'fr'].includes(lang)) {
             return res.json({ active: false, configs: [] });
         }
         const result = await pool.query(
