@@ -85,8 +85,66 @@ function getRateLimiterState() {
         maxRps: RAPID_MAX_RPS,
         intervalMs: RAPID_RL_INTERVAL_MS,
         maxWaitMs: RAPID_RL_MAX_WAIT_MS,
-        queuedMs: Math.max(0, _rateLimiter.nextSlotAt - now)
+        queuedMs: Math.max(0, _rateLimiter.nextSlotAt - now),
+        maxInflight: RAPID_MAX_INFLIGHT,
+        inflight: _inflight,
+        inflightQueued: _inflightWaiters.length
     };
+}
+
+// ── Concurrency limiter (cap de chamadas EM VOO) ─────────────────────────────
+// MEDIDO ao vivo (Jul/2026): a wp-data 429a rajadas SIMULTÂNEAS — burst de 10
+// chamadas paralelas devolveu 1×200 e 9×429, tolerando só ~2 requests EM VOO ao
+// mesmo tempo (independe do plano; é limite anti-bot do provedor). O rate limiter
+// acima só espaça os INÍCIOS, mas como /number e /picture duram ~1–2s a
+// concorrência ainda estoura e vira 429 em massa → circuit breaker → taxa de foto
+// despenca. Este semáforo limita quantas requests estão em voo ao mesmo tempo.
+// Quando a fila passa do teto de espera, a chamada é PULADA (caller cai pro
+// fallback Z-API/Scraper) em vez de segurar o funil. Ajuste via WHATSAPP_RAPID_MAX_INFLIGHT.
+const RAPID_MAX_INFLIGHT = (() => {
+    const n = parseInt(process.env.WHATSAPP_RAPID_MAX_INFLIGHT || '2', 10);
+    return Number.isFinite(n) && n >= 1 && n <= 20 ? n : 2;
+})();
+let _inflight = 0;
+const _inflightWaiters = [];
+
+// Resolve true quando um slot foi concedido; false se estourou o tempo de espera.
+function _acquireInflight(maxWaitMs) {
+    if (_inflight < RAPID_MAX_INFLIGHT) {
+        _inflight++;
+        return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+        let timer = null;
+        // Ao ser chamado por _releaseInflight, o slot é TRANSFERIDO (não incrementa).
+        const grant = () => { if (timer) clearTimeout(timer); resolve(true); };
+        if (maxWaitMs > 0) {
+            timer = setTimeout(() => {
+                const i = _inflightWaiters.indexOf(grant);
+                if (i >= 0) _inflightWaiters.splice(i, 1);
+                resolve(false);
+            }, maxWaitMs);
+        }
+        _inflightWaiters.push(grant);
+    });
+}
+
+function _releaseInflight() {
+    const next = _inflightWaiters.shift();
+    if (next) next();                 // passa o slot ocupado ao próximo da fila
+    else _inflight = Math.max(0, _inflight - 1);
+}
+
+// Executa `fn` respeitando o cap de concorrência. Se não conseguir slot a tempo,
+// devolve { __inflightSkip: true } para o caller tratar como skip/fallback.
+async function _withInflight(maxWaitMs, fn) {
+    const ok = await _acquireInflight(maxWaitMs);
+    if (!ok) return { __inflightSkip: true };
+    try {
+        return await fn();
+    } finally {
+        _releaseInflight();
+    }
 }
 
 // ── Circuit Breaker ──────────────────────────────────────────────────────────
@@ -368,6 +426,15 @@ function pickRapidProfileImage(data) {
  * processa o buffer in-memory sem fazer um segundo HTTP fetch.
  */
 async function _fetchPictureBinaryOnce(phoneDigits) {
+    const r = await _withInflight(RAPID_RL_MAX_WAIT_MS, () => _fetchPictureBinaryOnceInner(phoneDigits));
+    if (r && r.__inflightSkip) {
+        console.log(`📇 Rapid /picture ${phoneDigits}: inflight-cap skip (>${RAPID_MAX_INFLIGHT} em voo)`);
+        return { ok: false, status: null, dataUrl: null, durationMs: 0, error: 'rate_limited' };
+    }
+    return r;
+}
+
+async function _fetchPictureBinaryOnceInner(phoneDigits) {
     const slot = await _rateLimitAcquire();
     if (!slot.ok) {
         console.log(`📇 Rapid /picture ${phoneDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
@@ -489,6 +556,15 @@ function extractOsintData(data, lc) {
 }
 
 async function _fetchRapidJsonOnce(phoneDigits) {
+    const r = await _withInflight(RAPID_RL_MAX_WAIT_MS, () => _fetchRapidJsonOnceInner(phoneDigits));
+    if (r && r.__inflightSkip) {
+        console.log(`📇 Rapid /number ${phoneDigits}: inflight-cap skip (>${RAPID_MAX_INFLIGHT} em voo)`);
+        return { ok: false, noKey: false, status: null, data: null, durationMs: 0, error: 'rate_limited', snippet: '' };
+    }
+    return r;
+}
+
+async function _fetchRapidJsonOnceInner(phoneDigits) {
     const slot = await _rateLimitAcquire();
     if (!slot.ok) {
         console.log(`📇 Rapid /number ${phoneDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
