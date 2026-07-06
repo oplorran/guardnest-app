@@ -165,7 +165,7 @@ img,video,iframe{max-width:100%;height:auto;}
 <script>
 (function() {
     // Initialize tracking
-    RmkTracking.init('Remarketing - Expired', 'remarketing_expired', 47);
+    RmkTracking.init('Remarketing - Expired', 'remarketing_expired', 67);
 
     // Load target data from localStorage
     var target = RmkTracking.getTargetData();
@@ -285,8 +285,8 @@ function handleCTA() {
     var target = RmkTracking.getTargetData();
     RmkTracking.trackEvent('Lead', {
         content_name: 'Remarketing Expired CTA',
-        value: 47,
-        currency: 'USD'
+        value: 67,
+        currency: 'EUR'
     });
     if (target.phone) {
         var url = '../../cta-unified.html?gender=' + target.gender + '&returning=1';

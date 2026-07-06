@@ -129,13 +129,13 @@ img,video,iframe{max-width:100%;height:auto;}
     <div class="rmk-comparison">
         <div class="rmk-compare-col dimmed">
             <div class="rmk-compare-label">Normal</div>
-            <div class="rmk-compare-price">€47</div>
+            <div class="rmk-compare-price">€67</div>
             <div class="rmk-compare-note">Prix du site</div>
         </div>
         <div class="rmk-compare-col highlight">
             <div class="rmk-compare-label">Votre prix</div>
-            <div class="rmk-compare-price">€23.50</div>
-            <div class="rmk-compare-note">50% DE RÉDUCTION - Exclusif</div>
+            <div class="rmk-compare-price">€37</div>
+            <div class="rmk-compare-note">-45% - Exclusif</div>
         </div>
     </div>
 
@@ -149,8 +149,8 @@ img,video,iframe{max-width:100%;height:auto;}
 
     <!-- CTA -->
     <button class="rmk-cta primary" onclick="handleCheckout()" style="animation:glowPulse 2s ease-in-out infinite;">
-        DÉBLOQUER MAINTENANT - 50% DE RÉDUCTION
-        <span class="rmk-cta-subtitle">Seulement €23.50 - Économisez €23.50 aujourd'hui</span>
+        DÉBLOQUER MAINTENANT - OFFRE EXCLUSIVE
+        <span class="rmk-cta-subtitle">Seulement €37 - Économisez €30 aujourd'hui</span>
     </button>
 
     <!-- Trust Badges -->
@@ -260,14 +260,14 @@ img,video,iframe{max-width:100%;height:auto;}
 <!-- Sticky Footer CTA -->
 <div class="rmk-sticky-footer">
     <button class="rmk-cta primary" onclick="handleCheckout()">
-        DÉBLOQUER MAINTENANT - €23.50 (50% DE RÉDUCTION)
+        DÉBLOQUER MAINTENANT - €37 (-45%)
     </button>
 </div>
 
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Offer', 'remarketing_offer', 23.50);
+    RmkTracking.init('Remarketing - Offer', 'remarketing_offer', 37);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -291,30 +291,30 @@ img,video,iframe{max-width:100%;height:auto;}
 
     // Activity Feed
     startActivityFeed([
-        { emoji: '\uD83D\uDC69', name: 'user_***2k d\'Europe', action: 'vient de débloquer l\'accès complet avec 50% de réduction', time: 'il y a 1 min' },
+        { emoji: '\uD83D\uDC69', name: 'user_***2k d\'Europe', action: 'vient de débloquer l\'accès avec une réduction exclusive', time: 'il y a 1 min' },
         { emoji: '\uD83D\uDC68', name: 'anon_***91 d\'Asie', action: 'a récupéré 89 messages supprimés', time: 'il y a 3 min' },
         { emoji: '\uD83D\uDC69', name: 'user_***7x des Amériques', action: 'a utilisé le lien exclusif à l\'instant', time: 'il y a 2 min' },
         { emoji: '\uD83D\uDC68', name: 'anon_***4r d\'Afrique', action: 'a trouvé des preuves dans les chats cachés', time: 'il y a 5 min' },
-        { emoji: '\uD83D\uDC69', name: 'user_***m3 d\'Océanie', action: 'a économisé €23.50 avec l\'offre spéciale', time: 'il y a 4 min' }
+        { emoji: '\uD83D\uDC69', name: 'user_***m3 d\'Océanie', action: 'a économisé €30 avec l\'offre spéciale', time: 'il y a 4 min' }
     ], 10000);
 
     // Tab title urgency
-    initTabTitle('\uD83C\uDF81 50% DE RÉDUCTION - Ne ratez pas !');
+    initTabTitle('\uD83C\uDF81 OFFRE EXCLUSIVE - Ne ratez pas !');
 
     // Exit intent
     initExitIntent({
         icon: '\uD83C\uDF81',
-        title: 'Attendez ! Vos 50% DE RÉDUCTION sont toujours actifs !',
-        text: 'Cette réduction exclusive ne durera pas. Obtenez l\'accès complet à toutes les conversations cachées et messages supprimés pour seulement €23.50.',
-        ctaLabel: 'OBTENIR 50% DE RÉDUCTION - €23.50',
+        title: 'Attendez ! Votre offre exclusive est toujours active !',
+        text: 'Cette réduction exclusive ne durera pas. Obtenez l\'accès complet à toutes les conversations cachées et messages supprimés pour seulement €37.',
+        ctaLabel: 'OBTENIR L\'OFFRE - €37',
         ctaClass: 'primary',
         ctaAction: 'handleCheckout()'
     });
 })();
 
 function handleCheckout() {
-    RmkTracking.trackInitiateCheckout(23.50, 'Whats Spy VIP - Remarketing 50% OFF');
-    var url = RmkTracking.buildCheckoutUrl('KGQ455954', 23.50);
+    RmkTracking.trackInitiateCheckout(37, 'Whats Spy Basic - Remarketing');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQ9UGE', 37);
     window.location.href = url;
 }
 </script>

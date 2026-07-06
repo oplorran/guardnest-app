@@ -226,7 +226,7 @@
 
     <!-- Secondary CTA - Discount -->
     <button class="rmk-cta secondary" onclick="handleDiscount()" style="border-color:rgba(233,30,99,0.3);color:var(--green-primary);">
-        &#127873; 50% DE RÉDUCTION - Payez seulement $23.50
+        &#127873; MONTANT INFÉRIEUR - Payez seulement €37
         <span class="rmk-cta-subtitle" style="color:var(--text-muted);">Les montants inférieurs ont des taux d'approbation plus élevés</span>
     </button>
 
@@ -293,7 +293,7 @@
 <script src="../js/remarketing-tracking.js"></script>
 <script>
 (function() {
-    RmkTracking.init('Remarketing - Retry', 'remarketing_retry', 47);
+    RmkTracking.init('Remarketing - Retry', 'remarketing_retry', 67);
 
     // Load target data
     var target = RmkTracking.getTargetData();
@@ -320,7 +320,7 @@
         { emoji: '\u2705', name: 'user_***2k d\'Europe', action: 'paiement approuvé au 2e essai !', time: 'il y a 1 min' },
         { emoji: '\u2705', name: 'anon_***91 d\'Asie', action: 'a utilisé une autre carte - succès !', time: 'il y a 3 min' },
         { emoji: '\u2705', name: 'user_***7x des Amériques', action: 'paiement résolu et accès débloqué', time: 'il y a 2 min' },
-        { emoji: '\u2705', name: 'anon_***4r d\'Afrique', action: 'approuvé avec le lien 50% de réduction', time: 'il y a 5 min' },
+        { emoji: '\u2705', name: 'anon_***4r d\'Afrique', action: 'approuvé avec le lien à montant inférieur', time: 'il y a 5 min' },
         { emoji: '\u2705', name: 'user_***m3 d\'Océanie', action: 'a appelé la banque, paiement effectué !', time: 'il y a 4 min' }
     ], 10000);
 
@@ -331,22 +331,22 @@
     initExitIntent({
         icon: '\uD83D\uDCB3',
         title: 'Votre accès est toujours réservé !',
-        text: '94% des utilisateurs résolvent les problèmes de paiement au deuxième essai. Essayez une autre carte ou utilisez notre lien à 50% de réduction pour un montant inférieur.',
-        ctaLabel: 'RÉESSAYER - $47',
+        text: '94% des utilisateurs résolvent les problèmes de paiement au deuxième essai. Essayez une autre carte ou utilisez notre lien à montant inférieur.',
+        ctaLabel: 'RÉESSAYER - €67',
         ctaClass: 'primary',
         ctaAction: 'handleRetry()'
     });
 })();
 
 function handleRetry() {
-    RmkTracking.trackInitiateCheckout(47, 'Whats Spy VIP - Retry Full Price');
-    var url = RmkTracking.buildCheckoutUrl('KKM446018', 47);
+    RmkTracking.trackInitiateCheckout(67, 'Whats Spy Complete - Retry');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQB7N4', 67);
     window.location.href = url;
 }
 
 function handleDiscount() {
-    RmkTracking.trackInitiateCheckout(23.50, 'Whats Spy VIP - Retry 50% OFF');
-    var url = RmkTracking.buildCheckoutUrl('KGQ455954', 23.50);
+    RmkTracking.trackInitiateCheckout(37, 'Whats Spy Basic - Retry');
+    var url = RmkTracking.buildCheckoutUrl('PPU38CQ9UGE', 37);
     window.location.href = url;
 }
 </script>

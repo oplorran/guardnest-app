@@ -146,14 +146,14 @@ const RmkTracking = {
             content_name: contentName,
             content_category: contentCategory,
             value: value || 49,
-            currency: 'USD'
+            currency: 'EUR'
         });
     },
 
     trackInitiateCheckout: function(value, productName) {
         return this.trackEvent('InitiateCheckout', {
             value: value,
-            currency: 'USD',
+            currency: 'EUR',
             content_name: productName,
             content_type: 'product',
             num_items: 1
