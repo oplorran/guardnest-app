@@ -334,7 +334,7 @@ router.get('/api/admin/capi-token-check', authenticateToken, async (req, res) =>
                                 event_time: Math.floor(Date.now() / 1000),
                                 event_id: `token_test_${Date.now()}`,
                                 action_source: 'website',
-                                event_source_url: 'https://perfect.zappdetect.com/',
+                                event_source_url: 'https://go.zappdetect.com/',
                                 user_data: { em: [require('crypto').createHash('sha256').update('tokentest@test.com').digest('hex')] }
                             }],
                             test_event_code: `TOKENCHECK${Date.now()}`

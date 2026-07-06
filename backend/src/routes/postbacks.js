@@ -896,12 +896,12 @@ router.all('/api/postback/monetizze', async (req, res) => {
         let eventSourceUrl;
         if (funnelSource === 'perfectpay') {
             eventSourceUrl = funnelLanguage === 'es' 
-                ? 'https://perfect.zappdetect.com/espanhol/' 
+                ? 'https://go.zappdetect.com/espanhol/' 
                 : funnelLanguage === 'pt'
-                ? 'https://perfect.zappdetect.com/portugues/'
+                ? 'https://go.zappdetect.com/portugues/'
                 : funnelLanguage === 'fr'
-                ? 'https://perfect.zappdetect.com/frances/'
-                : 'https://perfect.zappdetect.com/ingles/';
+                ? 'https://go.zappdetect.com/frances/'
+                : 'https://go.zappdetect.com/ingles/';
         } else if (funnelSource === 'affiliate') {
             eventSourceUrl = funnelLanguage === 'es' 
                 ? 'https://afiliado.whatstalker.com/espanhol/' 
@@ -912,7 +912,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 : funnelLanguage === 'pt'
                 ? 'https://portugues.zappdetect.com/'
                 : funnelLanguage === 'fr'
-                ? 'https://perfect.zappdetect.com/frances/'
+                ? 'https://go.zappdetect.com/frances/'
                 : 'https://ingles.zappdetect.com/';
         }
         
@@ -1662,12 +1662,12 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             };
             
             const eventSourceUrl = funnelLanguage === 'es' 
-                ? 'https://perfect.zappdetect.com/espanhol/' 
+                ? 'https://go.zappdetect.com/espanhol/' 
                 : funnelLanguage === 'pt'
-                ? 'https://perfect.zappdetect.com/portugues/'
+                ? 'https://go.zappdetect.com/portugues/'
                 : funnelLanguage === 'fr'
-                ? 'https://perfect.zappdetect.com/frances/'
-                : 'https://perfect.zappdetect.com/ingles/';
+                ? 'https://go.zappdetect.com/frances/'
+                : 'https://go.zappdetect.com/ingles/';
             const eventId = `perfectpay_${transactionCode}_${statusEnum}`;
             const capiOptions = { language: funnelLanguage, eventTime: saleDate || null };
             

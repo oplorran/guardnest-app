@@ -685,10 +685,10 @@ async function sendMissingCAPIPurchases() {
                 let eventSourceUrl;
                 if (funnelSource === 'perfectpay') {
                     eventSourceUrl = funnelLanguage === 'es' 
-                        ? 'https://perfect.zappdetect.com/espanhol/' 
+                        ? 'https://go.zappdetect.com/espanhol/' 
                         : funnelLanguage === 'pt'
-                        ? 'https://perfect.zappdetect.com/portugues/'
-                        : 'https://perfect.zappdetect.com/ingles/';
+                        ? 'https://go.zappdetect.com/portugues/'
+                        : 'https://go.zappdetect.com/ingles/';
                 } else if (funnelSource === 'affiliate') {
                     eventSourceUrl = funnelLanguage === 'es' 
                         ? 'https://afiliado.whatstalker.com/espanhol/' 
