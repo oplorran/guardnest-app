@@ -683,11 +683,11 @@ img,video,iframe{max-width:100%;height:auto;}
             try {
                 var eventId = 'unlock_' + Date.now() + '_' + Math.random().toString(36).slice(2,9);
                 if (typeof fbq !== 'undefined') {
-                    fbq('track', 'InitiateCheckout', { value: 47, currency: 'USD', content_name: 'Chat Unlock CTA' }, { eventID: eventId });
+                    fbq('track', 'InitiateCheckout', { value: 67, currency: 'EUR', content_name: 'Chat Unlock CTA' }, { eventID: eventId });
                 }
                 if (typeof FacebookCAPI !== 'undefined' && FacebookCAPI.sendToServer) {
                     var ud = (typeof FacebookCAPI.getUserData === 'function') ? FacebookCAPI.getUserData() : {};
-                    FacebookCAPI.sendToServer('InitiateCheckout', eventId, ud, { content_name: 'Chat Unlock CTA', value: 47, currency: 'USD' });
+                    FacebookCAPI.sendToServer('InitiateCheckout', eventId, ud, { content_name: 'Chat Unlock CTA', value: 67, currency: 'EUR' });
                 }
             } catch(e) {}
 

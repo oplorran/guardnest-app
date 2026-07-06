@@ -3305,16 +3305,16 @@ body.theme-dark #vslContainer,
                 FacebookCAPI.trackEvent('Lead', {
                     content_name: 'Phone Number Submitted',
                     content_category: 'WhatsApp Monitoring',
-                    value: 47,
-                    currency: 'USD'
+                    value: 67,
+                    currency: 'EUR'
                 });
             } else if (typeof fbq !== 'undefined') {
                 const leadEventId = 'Lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
                 fbq('track', 'Lead', {
                     content_name: 'Phone Number Submitted',
                     content_category: 'WhatsApp Monitoring',
-                    value: 47,
-                    currency: 'USD'
+                    value: 67,
+                    currency: 'EUR'
                 }, { eventID: leadEventId });
             }
             
@@ -3678,29 +3678,29 @@ body.theme-dark #vslContainer,
                 FacebookCAPI.trackEvent('Lead', {
                     content_name: 'Whats Spy Lead Capture',
                     content_category: 'phone_confirmation',
-                    value: 47,
-                    currency: 'USD'
+                    value: 67,
+                    currency: 'EUR'
                 });
                 FacebookCAPI.trackEvent('CompleteRegistration', {
                     content_name: 'Whats Spy Registration Complete',
                     status: 'completed',
-                    value: 47,
-                    currency: 'USD'
+                    value: 67,
+                    currency: 'EUR'
                 });
             } else if (typeof fbq !== 'undefined') {
                 const leadEventId2 = 'Lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
                 fbq('track', 'Lead', {
                     content_name: 'Whats Spy Lead Capture',
                     content_category: 'phone_confirmation',
-                    value: 47,
-                    currency: 'USD'
+                    value: 67,
+                    currency: 'EUR'
                 }, { eventID: leadEventId2 });
                 const regEventId = 'CompleteRegistration_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
                 fbq('track', 'CompleteRegistration', {
                     content_name: 'Whats Spy Registration Complete',
                     status: 'completed',
-                    value: 47,
-                    currency: 'USD'
+                    value: 67,
+                    currency: 'EUR'
                 }, { eventID: regEventId });
             }
             
