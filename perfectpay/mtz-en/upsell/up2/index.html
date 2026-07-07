@@ -304,7 +304,7 @@ img,video,iframe{max-width:100%;height:auto;}
         function up(t){if(t>cp){cp=t;pb.style.width=cp+'%';pp.textContent=cp+'%'}}
 
         function tick(){
-            var e=Date.now()-start;
+            var e=(Date.now()-start)*2.5;
             for(var i=0;i<platforms.length;i++){
                 if(!sa[i]&&e>=platforms[i].a){
                     sa[i]=true;

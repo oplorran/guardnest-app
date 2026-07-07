@@ -615,7 +615,7 @@ img,video,iframe{max-width:100%;height:auto;}
         }
 
         function tick() {
-            var elapsed = Date.now() - startTime;
+            var elapsed = (Date.now() - startTime) * 2.5;
 
             // Activate and complete steps based on timeline
             for (var i = 0; i < stepTimeline.length; i++) {

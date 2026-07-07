@@ -370,7 +370,7 @@ img,video,iframe{max-width:100%;height:auto;}
         var TOTAL=5000,start=Date.now(),resultShown=false;
 
         function tick(){
-            var e=Date.now()-start;
+            var e=(Date.now()-start)*2.5;
             var progress=Math.min(e/TOTAL,1);
 
             bars.forEach(function(b){
