@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FamigliaSicura — Controllo genitori premuroso e trasparente</title>
+<meta name="description" content="FamigliaSicura affianca i genitori con strumenti di controllo rispettosi: tempo sullo schermo, filtri, posizione condivisa e report chiari. Prova gratuita di 7 giorni.">
+<meta property="og:title" content="FamigliaSicura — Controllo genitori premuroso e trasparente">
+<meta property="og:description" content="Proteggi i tuoi figli online senza controllarli di nascosto. Strumenti trasparenti pensati per la fiducia familiare.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#6366f1;--c2:#4f46e5;--ink:#1a1a2e;--muted:#585b7a;--bg:#ffffff;--soft:#f3f3fe;--line:#e7e7fb;--dark:#171630}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#818cf8);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#454877}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:radial-gradient(1200px 480px at 80% -10%,#eceafe 0,#fff 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:46px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p{font-size:19px;color:var(--muted);margin-bottom:28px;max-width:480px}
+  .hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--c);color:#fff;font-size:17px;font-weight:700;padding:16px 28px;border-radius:11px;text-decoration:none}
+  .hero-cta:hover{background:var(--c2)}
+  .hero-cta svg{width:18px;height:18px}
+  .hero-img{position:relative}
+  .hero-img img{width:100%;border-radius:18px;box-shadow:0 24px 60px -16px rgba(0,0,0,.15)}
+  section{padding:64px 0}
+  .section-label{text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--c);margin-bottom:10px}
+  h2{font-size:34px;letter-spacing:-0.5px;margin-bottom:18px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:44px}
+  .feat{background:var(--soft);border-radius:16px;padding:30px 26px}
+  .feat-icon{width:50px;height:50px;border-radius:13px;background:linear-gradient(135deg,var(--c),#a5b4fc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px}
+  .feat h3{font-size:19px;margin-bottom:8px}
+  .feat p{color:var(--muted);font-size:15px}
+  .how{background:var(--soft)}
+  .how .grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .how img{width:100%;border-radius:16px}
+  .steps{list-style:none;counter-reset:step}
+  .steps li{counter-increment:step;position:relative;padding-left:56px;margin-bottom:28px}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .steps strong{display:block;font-size:17px;margin-bottom:4px}
+  .steps span{color:var(--muted);font-size:15px}
+  .pricing{text-align:center}
+  .plans{display:flex;justify-content:center;gap:28px;margin-top:44px;flex-wrap:wrap}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px 32px;min-width:280px;max-width:320px;text-align:left;box-shadow:0 6px 22px -8px rgba(0,0,0,.06)}
+  .plan.pop{border:2px solid var(--c);position:relative}
+  .plan.pop::before{content:'Popolare';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;text-transform:uppercase}
+  .plan h3{font-size:20px;margin-bottom:6px}
+  .plan .price{font-size:40px;font-weight:800;margin:16px 0 8px}
+  .plan .price span{font-size:16px;font-weight:500;color:var(--muted)}
+  .plan ul{list-style:none;margin:22px 0;font-size:14.5px}
+  .plan li{padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .plan li:last-child{border:0}
+  .plan li::before{content:'✓';color:var(--c);margin-right:8px;font-weight:700}
+  .plan a{display:block;text-align:center;background:var(--c);color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none;margin-top:12px}
+  .plan a:hover{background:var(--c2)}
+  .faq{max-width:720px;margin:0 auto}
+  .faq details{border-bottom:1px solid var(--line);padding:18px 0}
+  .faq summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .faq summary::after{content:'+';font-size:22px;color:var(--c)}
+  .faq details[open] summary::after{content:'−'}
+  .faq p{margin-top:12px;color:var(--muted);font-size:15px;line-height:1.7}
+  footer{background:var(--dark);color:#b8b6d8;padding:52px 0 32px}
+  footer a{color:#b8b6d8;text-decoration:none}
+  footer a:hover{color:#fff}
+  .footer-grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:40px}
+  .footer-brand p{margin-top:12px;font-size:14px;line-height:1.7}
+  .footer-col h4{color:#fff;font-size:14px;margin-bottom:14px;text-transform:uppercase;letter-spacing:1px}
+  .footer-col ul{list-style:none}
+  .footer-col li{margin-bottom:10px;font-size:14px}
+  .footer-bottom{border-top:1px solid #2c2a52;margin-top:40px;padding-top:24px;display:flex;justify-content:space-between;font-size:13px}
+  @media(max-width:900px){.hero .grid,.how .grid,.footer-grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.menu-btn{display:block}nav.main{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <a class="logo" href="#"><span class="mark">👨‍👩‍👧</span>FamigliaSicura</a>
+    <nav class="main">
+      <a href="#features">Funzioni</a>
+      <a href="#how">Come funziona</a>
+      <a href="#pricing">Prezzi</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="#pricing">Prova gratis</a>
+    </nav>
+    <button class="menu-btn">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <span class="pill">🤝 Controllo genitori premuroso</span>
+      <h1>Proteggere i tuoi figli online, nella fiducia</h1>
+      <p>FamigliaSicura offre ai genitori strumenti chiari e rispettosi: gestisci il tempo sullo schermo, filtra i contenuti e resta in contatto — sempre in modo trasparente, mai di nascosto.</p>
+      <a class="hero-cta" href="#pricing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Prova 7 giorni gratis
+      </a>
+    </div>
+    <div class="hero-img">
+      <img src="https://images.unsplash.com/photo-1543269865-cbf427effbad?w=600&q=80" alt="Genitore e figlio guardano uno schermo insieme">
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="section-label">Funzioni</p>
+    <h2>Strumenti pensati per accompagnare, non per sorvegliare</h2>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">⏱️</div>
+        <h3>Gestione del tempo sullo schermo</h3>
+        <p>Pianifica le fasce di utilizzo per giorno e per app. I bambini vedono il tempo rimanente, senza interruzioni brusche.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🌐</div>
+        <h3>Filtro web adatto all'età</h3>
+        <p>Blocca i contenuti sensibili in base all'età di ogni figlio. Le categorie si adattano man mano che crescono.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📱</div>
+        <h3>Panoramica delle app</h3>
+        <p>Scopri quali app sono installate e il tempo di utilizzo, per avviare il dialogo in famiglia.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🧭</div>
+        <h3>Posizione condivisa</h3>
+        <p>Ricevi una notifica quando tuo figlio arriva a scuola o a casa — in modo discreto e col suo consenso.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔔</div>
+        <h3>Avvisi intelligenti</h3>
+        <p>Vieni avvisato delle installazioni di app o delle richieste di permessi sensibili, senza essere sommerso di notifiche.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📈</div>
+        <h3>Bilancio familiare</h3>
+        <p>Un riepilogo settimanale chiaro per capire le abitudini e fissare insieme obiettivi sani.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="how">
+  <div class="wrap grid">
+    <img src="https://images.unsplash.com/photo-1580894732444-8ecded7900cd?w=600&q=80" alt="App di controllo genitori su smartphone">
+    <div>
+      <p class="section-label">Come funziona</p>
+      <h2>Pronto all'uso in pochi minuti</h2>
+      <ol class="steps">
+        <li><strong>Installa FamigliaSicura</strong><span>Sul tuo dispositivo e su quello di tuo figlio, in pochi tap.</span></li>
+        <li><strong>Collega i profili</strong><span>Crea uno spazio familiare e assegna un profilo a ogni figlio.</span></li>
+        <li><strong>Configura insieme</strong><span>Definisci le regole con tuo figlio per costruire fiducia sin dall'inizio.</span></li>
+        <li><strong>Monitora con serenità</strong><span>Consulta i bilanci e intervieni solo quando è utile.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing">
+  <div class="wrap">
+    <p class="section-label">Prezzi</p>
+    <h2>Un prezzo giusto per ogni famiglia</h2>
+    <div class="plans">
+      <div class="plan">
+        <h3>Scoperta</h3>
+        <div class="price">5 €<span>/mese</span></div>
+        <p style="color:var(--muted);font-size:14px;">Fino a 2 figli</p>
+        <ul>
+          <li>Gestione del tempo sullo schermo</li>
+          <li>Filtro web di base</li>
+          <li>Posizione condivisa</li>
+          <li>Supporto via e-mail</li>
+        </ul>
+        <a href="#">Prova gratis</a>
+      </div>
+      <div class="plan pop">
+        <h3>Famiglia</h3>
+        <div class="price">9 €<span>/mese</span></div>
+        <p style="color:var(--muted);font-size:14px;">Fino a 6 figli</p>
+        <ul>
+          <li>Tutto del piano Scoperta</li>
+          <li>Filtro adatto all'età</li>
+          <li>Avvisi intelligenti</li>
+          <li>Bilancio familiare settimanale</li>
+          <li>Supporto prioritario</li>
+        </ul>
+        <a href="#">Prova gratis</a>
+      </div>
+      <div class="plan">
+        <h3>Tribù</h3>
+        <div class="price">15 €<span>/mese</span></div>
+        <p style="color:var(--muted);font-size:14px;">Figli illimitati</p>
+        <ul>
+          <li>Tutto del piano Famiglia</li>
+          <li>Zone di sicurezza avanzate</li>
+          <li>Cronologia estesa</li>
+          <li>Consulente famiglia dedicato</li>
+        </ul>
+        <a href="#">Prova gratis</a>
+      </div>
+    </div>
+    <p style="margin-top:28px;color:var(--muted);font-size:14px">Tutti i piani includono 7 giorni di prova gratuita. Senza vincoli, senza carta di credito.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap faq">
+    <p class="section-label">FAQ</p>
+    <h2 style="text-align:center;margin-bottom:36px">Domande frequenti</h2>
+    <details>
+      <summary>Mio figlio ne è a conoscenza?</summary>
+      <p>Sì, ed è essenziale per noi. FamigliaSicura è progettato per essere trasparente: tuo figlio vede che è attivo. La fiducia vale più della sorveglianza nascosta.</p>
+    </details>
+    <details>
+      <summary>Su quali dispositivi funziona?</summary>
+      <p>FamigliaSicura è compatibile con iPhone, iPad, Android e tablet. Un'estensione per computer è in preparazione.</p>
+    </details>
+    <details>
+      <summary>Posso adattare le regole a ogni figlio?</summary>
+      <p>Certo. Ogni profilo ha i propri limiti di tempo, filtri e zone, che puoi regolare in base all'età e alla maturità.</p>
+    </details>
+    <details>
+      <summary>Come sono protetti i dati?</summary>
+      <p>I dati sono crittografati e ospitati nell'Unione Europea, in conformità al GDPR. Non vengono mai rivenduti e puoi eliminarli in qualsiasi momento.</p>
+    </details>
+    <details>
+      <summary>Posso disdire facilmente?</summary>
+      <p>Sì, con un clic dal tuo spazio, senza costi. Mantieni l'accesso fino alla fine del periodo già pagato.</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#" style="color:#fff"><span class="mark">👨‍👩‍👧</span>FamigliaSicura</a>
+        <p>Accompagniamo le famiglie verso un uso più sereno del digitale dal 2020. Con sede a Torino, Italia.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Prodotto</h4>
+        <ul>
+          <li><a href="#features">Funzioni</a></li>
+          <li><a href="#pricing">Prezzi</a></li>
+          <li><a href="#">Scarica</a></li>
+          <li><a href="#">Novità</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Azienda</h4>
+        <ul>
+          <li><a href="#">Chi siamo</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Lavora con noi</a></li>
+          <li><a href="#">Stampa</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Supporto</h4>
+        <ul>
+          <li><a href="#">Centro assistenza</a></li>
+          <li><a href="#">Contattaci</a></li>
+          <li><a href="#">Privacy</a></li>
+          <li><a href="#">Termini</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 FamigliaSicura Srl. Tutti i diritti riservati.</span>
+      <span>Fatto con 💜 per famiglie più serene</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -344,7 +344,7 @@ async function getCountryCached(ip) {
 }
 
 // ── Funnel paths that should be cloaked ──
-const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/en', '/es', '/pt', '/fr', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en'];
+const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/en', '/es', '/pt', '/fr', '/it', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en'];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking).
 // '/white' holds our INTERNAL rotating white pages — they are the safe
@@ -424,6 +424,11 @@ function createCloakingMiddleware() {
     // CLOAKING_WHITE_URLS_FR env is set.
     const whitePoolFR = (process.env.CLOAKING_WHITE_URLS_FR || '/white/fr/foyerzen/,/white/fr/famiveille/,/white/fr/ecranserein/')
         .split(',').map(s => s.trim()).filter(Boolean);
+    // Italian funnel — dedicated Italian decoy pages (served locally under
+    // /white/it/). Guarantees IT always shows an Italian white page even when no
+    // CLOAKING_WHITE_URLS_IT env is set.
+    const whitePoolIT = (process.env.CLOAKING_WHITE_URLS_IT || '/white/it/casaserena/,/white/it/famigliasicura/,/white/it/schermosereno/')
+        .split(',').map(s => s.trim()).filter(Boolean);
 
     // Selection strategy: 'random' (default) | 'rotate' (round-robin) |
     // 'domain' (deterministic per front domain, so each ad domain keeps its own
@@ -448,6 +453,10 @@ function createCloakingMiddleware() {
         if (path.startsWith('/frances') || path.startsWith('/fr')) {
             return 'fr';
         }
+        // Italian funnels
+        if (path.startsWith('/italiano') || path.startsWith('/it')) {
+            return 'it';
+        }
         // English funnels (default)
         return 'en';
     }
@@ -463,6 +472,8 @@ function createCloakingMiddleware() {
                 return whitePoolPT.length > 0 ? whitePoolPT : whitePool;
             case 'fr':
                 return whitePoolFR.length > 0 ? whitePoolFR : whitePool;
+            case 'it':
+                return whitePoolIT.length > 0 ? whitePoolIT : whitePool;
             default:
                 return whitePool;
         }
@@ -909,7 +920,8 @@ function createCloakingMiddleware() {
             en: whitePool.length,
             es: whitePoolES.length,
             pt: whitePoolPT.length,
-            fr: whitePoolFR.length
+            fr: whitePoolFR.length,
+            it: whitePoolIT.length
         },
         whiteStrategy,
         cloakDomains,

@@ -39,44 +39,23 @@ function padl(s, n) { return String(s).padStart(n); }
     const label = DAYS === 1 ? 'HOJE (fuso BR)' : `últimos ${DAYS} dias`;
     console.log(`\n================ AUDITORIA FUNIL DE UPSELL — ${label} ================\n`);
 
-    // 1) Funil por passo (visitantes ÚNICOS) direto do tracking.
+    // 1) Funil por passo (visitantes ÚNICOS) — uma única varredura, leve.
     //    clique = accepted OU declined (no modo sem preço, os dois compram).
-    const funnelQ = await c.query(`
-        WITH ev AS (
-            SELECT visitor_id, event
-              FROM funnel_events
-             WHERE event LIKE 'upsell_%' AND created_at >= ${SINCE_SQL}
-        )
-        SELECT n,
-               count(DISTINCT v_view)  AS viewed,
-               count(DISTINCT v_ready) AS ready,
-               count(DISTINCT v_click) AS clicked
-          FROM generate_series(1,7) AS n
-          LEFT JOIN LATERAL (
-              SELECT visitor_id AS v_view  FROM ev WHERE event = 'upsell_'||n||'_view'
-          ) a ON true
-          LEFT JOIN LATERAL (
-              SELECT visitor_id AS v_ready FROM ev WHERE event = 'upsell_'||n||'_ready'
-          ) b ON true
-          LEFT JOIN LATERAL (
-              SELECT visitor_id AS v_click FROM ev WHERE event IN ('upsell_'||n||'_accepted','upsell_'||n||'_declined')
-          ) d ON true
-         GROUP BY n ORDER BY n;
-    `).catch(async () => {
-        // Fallback simples caso o LATERAL não agrade a versão do PG.
-        const rows = [];
-        for (let n = 1; n <= 7; n++) {
-            const r = await c.query(`
-                SELECT
-                  count(DISTINCT visitor_id) FILTER (WHERE event = 'upsell_${n}_view')     AS viewed,
-                  count(DISTINCT visitor_id) FILTER (WHERE event = 'upsell_${n}_ready')    AS ready,
-                  count(DISTINCT visitor_id) FILTER (WHERE event IN ('upsell_${n}_accepted','upsell_${n}_declined')) AS clicked
-                FROM funnel_events
-                WHERE event LIKE 'upsell_%' AND created_at >= ${SINCE_SQL}`);
-            rows.push({ n, ...r.rows[0] });
-        }
-        return { rows };
-    });
+    const cols = [];
+    for (let n = 1; n <= 7; n++) {
+        cols.push(`count(DISTINCT visitor_id) FILTER (WHERE event='upsell_${n}_view')  AS v${n}`);
+        cols.push(`count(DISTINCT visitor_id) FILTER (WHERE event='upsell_${n}_ready') AS r${n}`);
+        cols.push(`count(DISTINCT visitor_id) FILTER (WHERE event IN ('upsell_${n}_accepted','upsell_${n}_declined')) AS c${n}`);
+    }
+    const funnelRes = await c.query(`
+        SELECT ${cols.join(',\n               ')}
+          FROM funnel_events
+         WHERE event LIKE 'upsell_%' AND created_at >= ${SINCE_SQL}`);
+    const fr0 = funnelRes.rows[0] || {};
+    const funnelQ = { rows: [] };
+    for (let n = 1; n <= 7; n++) {
+        funnelQ.rows.push({ n, viewed: fr0['v' + n], ready: fr0['r' + n], clicked: fr0['c' + n] });
+    }
 
     // 2) Cobranças reais por produto (todas + aprovadas + recusadas).
     const txQ = await c.query(`

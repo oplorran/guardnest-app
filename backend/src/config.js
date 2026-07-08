@@ -30,6 +30,14 @@ const FB_PIXELS_BY_LANGUAGE = {
             token: process.env.FB_PIXEL_TOKEN_FR || 'EAALZCphpZCmcIBRNf6zlLh4NEttMLWjZBLlIXVvyG7EEYNj0KUZCrlkcgbYLkfwiGfT4ZC9hcpftADrUTZC03Ghzz5bra0B16ZCxdfDs4NfSgL1gFFcWqQP7MUbx8RyUEb8Yq4mwKLExoWAnIiait6ZBb3LH2ZAZBfYnBDw1eUk8olUaLczZBC15t2OAjifiZC4Vi9zlYAZDZD',
             name: 'PIXEL SPY FRANCES'
         }
+    ],
+    // Italian funnel — dedicated pixel "spy italiano 2026".
+    it: [
+        {
+            id: process.env.FB_PIXEL_ID_IT || '2428826447595834',
+            token: process.env.FB_PIXEL_TOKEN_IT || 'EAALZCphpZCmcIBR73A2KJw1ml5AUeVkGicstEpsTnnjKYPzE5QX5vSTYXgVyOS4vQStPvrrcA15bidbP6qZBkmSmoZCBaU3vZCIbHFIB08w8nYvNWMbw1xPKKOE2RoZAHfZAIOUPZB3NXXSQU04mD7IgfXzZCBeLdlIS5ywTNvZCiJZBNYHZAT2NyZAO55cDUhz4tS7ZBdnwZDZD',
+            name: 'PIXEL SPY ITALIANO 2026'
+        }
     ]
 };
 

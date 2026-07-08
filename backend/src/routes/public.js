@@ -1243,7 +1243,7 @@ const capiHandler = async (req, res) => {
         // (es->mx, pt->br, en->us, fr->fr) - improves phone normalization for ~30% of leads
         let resolvedCountry = country;
         if (!resolvedCountry) {
-            const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr' };
+            const langToCountry = { 'es': 'mx', 'pt': 'br', 'en': 'us', 'fr': 'fr', 'it': 'it' };
             resolvedCountry = langToCountry[funnelLanguage] || null;
         }
 
@@ -1978,7 +1978,7 @@ router.post('/api/ab/convert', async (req, res) => {
 router.get('/api/gads-config/:language', async (req, res) => {
     try {
         const lang = req.params.language;
-        if (!['en', 'es', 'pt', 'fr'].includes(lang)) {
+        if (!['en', 'es', 'pt', 'fr', 'it'].includes(lang)) {
             return res.json({ active: false, configs: [] });
         }
         const result = await pool.query(

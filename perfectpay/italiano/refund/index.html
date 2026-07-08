@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Richiesta di Rimborso - Whats Spy</title>
+    <meta name="description" content="Richiedi un rimborso per il tuo acquisto Whats Spy. Elaborazione rapida e sicura.">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    fbq('init', '2428826447595834', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=2428826447595834&ev=PageView&noscript=1"
+    /></noscript>
+    <script src="js/sentry-init.js" defer></script>
+
+<link rel="stylesheet" href="../../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="../../shared/css/funnel-polish.css?v=20260419190100">
+</head>
+<body class="theme-dark">
+    <!-- STEP 0: Security Validation Screen -->
+    <div id="validationScreen" class="validation-screen">
+        <div class="validation-container">
+            <div class="validation-shield">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#10b981" stroke-width="2"/></svg>
+            </div>
+            <h2 class="validation-title">Verifica di sicurezza</h2>
+            <p class="validation-subtitle">Stiamo verificando i tuoi dati d'acquisto per motivi di sicurezza. Ti preghiamo di non chiudere questa pagina.</p>
+            
+            <div class="validation-steps">
+                <div class="v-step active" id="vStep1">
+                    <div class="v-step-icon"><div class="v-spinner"></div></div>
+                    <span>Verifica dei registri d'acquisto...</span>
+                </div>
+                <div class="v-step" id="vStep2">
+                    <div class="v-step-icon"><div class="v-spinner"></div></div>
+                    <span>Convalida delle informazioni dell'account...</span>
+                </div>
+                <div class="v-step" id="vStep3">
+                    <div class="v-step-icon"><div class="v-spinner"></div></div>
+                    <span>Verifica dello stato di idoneità...</span>
+                </div>
+                <div class="v-step" id="vStep4">
+                    <div class="v-step-icon"><div class="v-spinner"></div></div>
+                    <span>Preparazione del modulo sicuro...</span>
+                </div>
+            </div>
+
+            <div class="validation-progress">
+                <div class="validation-progress-bar" id="validationBar"></div>
+            </div>
+            <div class="validation-percent" id="validationPercent">0%</div>
+
+            <div class="validation-notice">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 16v-4M12 8h.01"/></svg>
+                <span>Questa verifica è necessaria per prevenire le richieste fraudolente e proteggere il tuo account.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN FORM (hidden until validation completes) -->
+    <div class="page-container" id="mainContent" style="display:none;">
+        <header class="header">
+            <h1 class="page-title">Richiesta di Rimborso</h1>
+        </header>
+
+        <!-- Progress Steps: 4 steps now -->
+        <div class="progress-container">
+            <div class="progress-step active" data-step="1">
+                <div class="step-number">1</div>
+                <span class="step-label">Personale</span>
+            </div>
+            <div class="progress-line"></div>
+            <div class="progress-step" data-step="2">
+                <div class="step-number">2</div>
+                <span class="step-label">Acquisto</span>
+            </div>
+            <div class="progress-line"></div>
+            <div class="progress-step" data-step="3">
+                <div class="step-number">3</div>
+                <span class="step-label">Commenti</span>
+            </div>
+            <div class="progress-line"></div>
+            <div class="progress-step" data-step="4">
+                <div class="step-number">4</div>
+                <span class="step-label">Convalida</span>
+            </div>
+        </div>
+
+        <div class="form-container">
+            <div class="notice-box">
+                <div class="notice-icon">ℹ</div>
+                <div class="notice-content">
+                    <h3>Importante</h3>
+                    <p>Per elaborare il tuo rimborso, dobbiamo convalidare le tue informazioni d'acquisto. Ti preghiamo di compilare tutti i campi con attenzione per garantire un'elaborazione rapida.</p>
+                </div>
+            </div>
+
+            <form id="refundForm">
+                <!-- Step 1: Personal Info -->
+                <div class="form-step active" data-step="1">
+                    <h2 class="section-title">Informazioni personali</h2>
+                    <p class="section-subtitle">Tutti i campi sono obbligatori per la convalida dell'acquisto</p>
+
+                    <div class="form-group">
+                        <label for="fullName">Nome completo <span class="required">*</span></label>
+                        <input type="text" id="fullName" name="fullName" placeholder="Inserisci il tuo nome completo" required>
+                        <span class="error-message" id="fullNameError"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">E-mail d'acquisto <span class="required">*</span></label>
+                        <input type="email" id="email" name="email" placeholder="Inserisci l'e-mail usata per l'acquisto" required>
+                        <span class="helper-text">Usa la stessa e-mail registrata per l'acquisto</span>
+                        <span class="error-message" id="emailError"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Telefono/WhatsApp <span class="required">*</span></label>
+                        <div class="phone-input-container">
+                            <div class="country-selector" id="countrySelector">
+                                <span class="selected-country" id="selectedCountry">
+                                    <span class="flag">🇫🇷</span>
+                                    <span class="code">+33</span>
+                                    <span class="arrow">▼</span>
+                                </span>
+                                <div class="country-dropdown" id="countryDropdown">
+                                    <input type="text" class="country-search" placeholder="🔍 Cerca un paese..." id="countrySearch">
+                                    <div class="country-list" id="countryList"></div>
+                                </div>
+                            </div>
+                            <input type="tel" id="phone" name="phone" placeholder="Numero di telefono" required>
+                        </div>
+                        <span class="helper-text">Per contattarti in merito al rimborso</span>
+                        <span class="error-message" id="phoneError"></span>
+                    </div>
+
+                    <button type="button" class="btn-primary" onclick="nextStep(2)">
+                        Continua <span class="btn-arrow">→</span>
+                    </button>
+                </div>
+
+                <!-- Step 2: Purchase Details -->
+                <div class="form-step" data-step="2">
+                    <h2 class="section-title">Dettagli dell'acquisto</h2>
+                    <p class="section-subtitle">Aiutaci a individuare rapidamente il tuo acquisto</p>
+
+                    <div class="form-group">
+                        <label for="purchaseDate">Data d'acquisto <span class="required">*</span></label>
+                        <input type="date" id="purchaseDate" name="purchaseDate" required>
+                        <span class="error-message" id="purchaseDateError"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reason">Motivo del rimborso <span class="required">*</span></label>
+                        <select id="reason" name="reason" required>
+                            <option value="">Seleziona il motivo principale</option>
+                            <option value="not_expected">Il prodotto non ha dato i risultati attesi</option>
+                            <option value="technical">Difficoltà tecnica nell'accesso al prodotto</option>
+                            <option value="duplicate">Doppio addebito sulla carta</option>
+                            <option value="unauthorized">Non ho autorizzato questo acquisto</option>
+                            <option value="changed_mind">Ho cambiato idea sull'acquisto</option>
+                            <option value="no_access">Non ho ricevuto l'accesso al prodotto</option>
+                            <option value="other">Altro motivo</option>
+                        </select>
+                        <span class="helper-text">Seleziona il motivo che descrive meglio la tua situazione</span>
+                        <span class="error-message" id="reasonError"></span>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-secondary" onclick="prevStep(1)">
+                            <span class="btn-arrow">←</span> Indietro
+                        </button>
+                        <button type="button" class="btn-primary" onclick="nextStep(3)">
+                            Continua <span class="btn-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Detailed Feedback (NEW - friction step) -->
+                <div class="form-step" data-step="3">
+                    <h2 class="section-title">Commenti dettagliati</h2>
+                    <p class="section-subtitle">Il nostro team ha bisogno di queste informazioni per elaborare la tua richiesta</p>
+
+                    <div class="feedback-notice">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        <div>
+                            <strong>Obbligatorio per l'analisi</strong>
+                            <p>Affinché il nostro team di direzione possa esaminare il tuo caso, ti preghiamo di descrivere in dettaglio cosa è successo. Le descrizioni incomplete ritarderanno l'elaborazione.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="details">Descrivi in dettaglio cosa è successo <span class="required">*</span></label>
+                        <textarea id="details" name="details" placeholder="Spiega in dettaglio: Qual era il problema? Quando è iniziato? Cosa hai provato per risolverlo? Quale risultato ti aspettavi rispetto a ciò che è accaduto?&#10;&#10;Più informazioni fornisci, più rapidamente il nostro team potrà analizzare ed elaborare la tua richiesta." rows="8" required></textarea>
+                        <div class="char-counter">
+                            <span id="charCount">0</span> / 50 caratteri minimo
+                            <span class="char-status" id="charStatus">⚠ Servono più dettagli</span>
+                        </div>
+                        <span class="error-message" id="detailsError"></span>
+                    </div>
+
+                    <div class="security-notice">
+                        <span class="lock-icon">🔒</span>
+                        Le tue informazioni sono protette e saranno utilizzate solo per elaborare il rimborso
+                    </div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-secondary" onclick="prevStep(2)">
+                            <span class="btn-arrow">←</span> Indietro
+                        </button>
+                        <button type="submit" class="btn-primary" id="submitBtn">
+                            Invia la richiesta <span class="btn-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Confirmation - WhatsApp Bridge -->
+                <div class="form-step" data-step="4">
+                    <div class="confirmation-container">
+                        <div class="confirmation-status">
+                            <div class="status-icon pending">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                            </div>
+                            <h2 class="confirmation-title">Richiesta ricevuta. <span class="text-warning">Convalida in attesa.</span></h2>
+                        </div>
+                        
+                        <div class="protocol-box">
+                            <span class="protocol-label">Numero di protocollo</span>
+                            <div class="protocol-number" id="protocolNumber">REF-000000</div>
+                            <button type="button" class="btn-copy" onclick="copyProtocol()">
+                                📋 Copia il protocollo
+                            </button>
+                        </div>
+
+                        <div class="confirmation-message">
+                            <p>La tua richiesta di rimborso è stata registrata. Per procedere con l'analisi e <strong>convalidare la tua identità</strong>, il prossimo passaggio <strong>obbligatorio</strong> è confermare la tua richiesta con uno dei nostri agenti su WhatsApp.</p>
+                        </div>
+
+                        <div class="warning-box">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <p><strong>Le richieste non confermate su WhatsApp entro 24 ore verranno automaticamente annullate per motivi di sicurezza.</strong></p>
+                        </div>
+
+                        <a href="#" id="whatsappBtn" class="btn-whatsapp" target="_blank" rel="noopener">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                            <div class="btn-whatsapp-text">
+                                <strong>Conferma la richiesta su WhatsApp ora</strong>
+                                <span>Passaggio obbligatorio per procedere con il rimborso</span>
+                            </div>
+                        </a>
+
+                        <div class="summary-box">
+                            <div class="summary-item">
+                                <span class="summary-label">Nome:</span>
+                                <span class="summary-value" id="summaryName">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">E-mail:</span>
+                                <span class="summary-value" id="summaryEmail">-</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">Stato:</span>
+                                <span class="summary-value status-pending">⏳ In attesa di conferma su WhatsApp</span>
+                            </div>
+                        </div>
+
+                        <div class="next-steps">
+                            <h3>Cosa succede dopo?</h3>
+                            <div class="next-step-item">
+                                <div class="next-step-num">1</div>
+                                <div>
+                                    <strong>Conferma su WhatsApp</strong>
+                                    <span>Clicca sul pulsante qui sopra per parlare con un agente e convalidare la tua identità</span>
+                                </div>
+                            </div>
+                            <div class="next-step-item">
+                                <div class="next-step-num">2</div>
+                                <div>
+                                    <strong>Verifica dell'identità</strong>
+                                    <span>Il nostro agente verificherà i tuoi dati d'acquisto per sicurezza</span>
+                                </div>
+                            </div>
+                            <div class="next-step-item">
+                                <div class="next-step-num">3</div>
+                                <div>
+                                    <strong>Elaborazione del rimborso</strong>
+                                    <span>Dopo la verifica, il rimborso verrà elaborato entro 7 giorni lavorativi</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="note-box">
+                            <strong>⚠️ Importante:</strong> Se non confermi la tua richiesta su WhatsApp, verrà automaticamente annullata dopo 24 ore. Questa misura serve a prevenire le frodi e a proteggere i nostri clienti.
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <footer class="footer">
+            <p>&copy; 2026 Whats Spy. Tutti i diritti riservati.</p>
+            <div class="footer-links">
+                <a href="../privacy.html">Informativa sulla privacy</a>
+                <a href="../terms.html">Termini di servizio</a>
+            </div>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+    <script src="../js/fc.js" defer></script>
+    <script>
+        if (typeof FacebookCAPI !== 'undefined') {
+            FacebookCAPI.init('Refund Page');
+            FacebookCAPI.trackViewContent('Refund Page', 'Funnel - Refund', 47);
+        }
+    </script>
+</body>
+</html>

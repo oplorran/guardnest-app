@@ -465,10 +465,12 @@ app.use('/ingles', express.static(path.join(funnelPath, 'ingles'), staticOpts));
 app.use('/espanhol', express.static(path.join(funnelPath, 'espanhol'), staticOpts));
 app.use('/portugues', express.static(path.join(funnelPath, 'portugues'), staticOpts));
 app.use('/frances', express.static(path.join(funnelPath, 'frances'), staticOpts));
+app.use('/italiano', express.static(path.join(funnelPath, 'italiano'), staticOpts));
 app.use('/en', express.static(path.join(funnelPath, 'ingles'), staticOpts));
 app.use('/es', express.static(path.join(funnelPath, 'espanhol'), staticOpts));
 app.use('/pt', express.static(path.join(funnelPath, 'portugues'), staticOpts));
 app.use('/fr', express.static(path.join(funnelPath, 'frances'), staticOpts));
+app.use('/it', express.static(path.join(funnelPath, 'italiano'), staticOpts));
 app.use('/mtz-en', express.static(path.join(funnelPath, 'mtz-en'), staticOpts));
 app.use('/mtz-es', express.static(path.join(funnelPath, 'mtz-es'), staticOpts));
 app.use('/whatsapp-profile-photos-women', express.static(path.join(funnelPath, 'whatsapp-profile-photos-women')));
@@ -494,11 +496,11 @@ app.use('/insta-stalker/shared', express.static(path.join(instaStalkerPath, 'sha
 // go.zappdetect.com) these would 404, breaking CTA media and page styles.
 // Map them back to the originating funnel using the Referer header.
 const FUNNEL_LOCAL_ASSET_RE = /^\/(?:imagens|js|css)\//;
-const REFERER_LOCALE_MAP = { en: 'ingles', es: 'espanhol', pt: 'portugues', fr: 'frances' };
+const REFERER_LOCALE_MAP = { en: 'ingles', es: 'espanhol', pt: 'portugues', fr: 'frances', it: 'italiano' };
 app.use((req, res, next) => {
     if (!FUNNEL_LOCAL_ASSET_RE.test(req.path)) return next();
     let funnelDir = 'ingles'; // default keeps prior behaviour for keyword hosts
-    const m = (req.headers.referer || '').match(/\/(mtz-en|mtz-es|ingles|espanhol|portugues|frances|en|es|pt|fr)(?:\/|\?|#|$)/);
+    const m = (req.headers.referer || '').match(/\/(mtz-en|mtz-es|ingles|espanhol|portugues|frances|italiano|en|es|pt|fr|it)(?:\/|\?|#|$)/);
     if (m) funnelDir = REFERER_LOCALE_MAP[m[1]] || m[1];
     return express.static(path.join(funnelPath, funnelDir), { maxAge: '7d' })(req, res, next);
 });
