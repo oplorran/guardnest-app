@@ -1337,7 +1337,13 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         const utmCampaignLower = (utmCampaign || '').toLowerCase();
         const utmSourceLower = (utmSource || '').toLowerCase();
         const utmMediumLower = (utmMedium || '').toLowerCase();
-        if (productNameLower.includes('infidelidad') || productNameLower.includes('recuperación') ||
+        const ppCodeStr = String(productCode || '').toUpperCase();
+        // French PerfectPay product codes (front + up1-7) — strongest FR signal,
+        // independent of UTMs or product-name wording.
+        const frenchProductCodes = ['PPPBEGM6', 'PPPBEGMG', 'PPPBEGMH', 'PPPBEGMI', 'PPPBF334', 'PPPBF335', 'PPPBF336', 'PPPBF337'];
+        if (frenchProductCodes.includes(ppCodeStr)) {
+            funnelLanguage = 'fr';
+        } else if (productNameLower.includes('infidelidad') || productNameLower.includes('recuperación') ||
             productNameLower.includes('visión total') || productNameLower.includes('vision total') ||
             productNameLower.includes('vip sin esperas') || productNameLower.includes('manto invisible') ||
             productNameLower.includes('sala en vivo') || productNameLower.includes('multi-dispositivo') ||
@@ -1363,21 +1369,23 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         
         // Identify product type (front/upsell1-7)
         // PerfectPay English: PPPBE8FE=Front, PPPBE8FH=UP1, PPPBE8FI=UP2, PPPBE8FJ=UP3
+        // PerfectPay French:  PPPBEGM6=Front, PPPBEGMG=UP1, PPPBEGMH=UP2, PPPBEGMI=UP3,
+        //                     PPPBF334=UP4, PPPBF335=UP5, PPPBF336=UP6, PPPBF337=UP7
+        // (ppCodeStr already computed above)
         let productType = 'front';
-        const ppCodeStr = String(productCode || '').toUpperCase();
-        if (ppCodeStr === 'PPPBE8FH' || productNameLower.includes('message vault') || productNameLower.includes('recover')) {
+        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || productNameLower.includes('message vault') || productNameLower.includes('recover') || productNameLower.includes('récupération')) {
             productType = 'upsell1';
-        } else if (ppCodeStr === 'PPPBE8FI' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('social')) {
+        } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('social') || productNameLower.includes('vision totale')) {
             productType = 'upsell2';
-        } else if (ppCodeStr === 'PPPBE8FJ' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority')) {
+        } else if (ppCodeStr === 'PPPBE8FJ' || ppCodeStr === 'PPPBEGMI' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority') || productNameLower.includes("pas d'attente")) {
             productType = 'upsell3';
-        } else if (productNameLower.includes('invisibility') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible')) {
+        } else if (ppCodeStr === 'PPPBF334' || productNameLower.includes('invisibility') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('mode fantôme') || productNameLower.includes('fantome')) {
             productType = 'upsell4';
-        } else if (productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('acceso en vivo')) {
+        } else if (ppCodeStr === 'PPPBF335' || productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('acceso en vivo') || productNameLower.includes('salle en direct')) {
             productType = 'upsell5';
-        } else if (productNameLower.includes('multi-device') || productNameLower.includes('multi-dispositivo')) {
+        } else if (ppCodeStr === 'PPPBF336' || productNameLower.includes('multi-device') || productNameLower.includes('multi-dispositivo') || productNameLower.includes('multi-appareil')) {
             productType = 'upsell6';
-        } else if (productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento')) {
+        } else if (ppCodeStr === 'PPPBF337' || productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productNameLower.includes('analyste comportemental') || productNameLower.includes('analyste de comportement')) {
             productType = 'upsell7';
         }
         
@@ -1404,11 +1412,17 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                     finalPhone = lead.whatsapp;
                     console.log(`📱 PerfectPay: Using WhatsApp from lead: ${finalPhone}`);
                 }
-                // Use lead's funnel_language when we couldn't detect from UTM (e.g. Portuguese funnel)
+                // Use lead's funnel_language when we couldn't detect from UTM (e.g. Portuguese/French funnel)
                 if (funnelLanguage === 'en' && lead.funnel_language) {
                     const leadLang = (lead.funnel_language || '').toLowerCase();
-                    if (leadLang === 'pt' || leadLang === 'pt-br' || leadLang === 'es') {
-                        funnelLanguage = leadLang.startsWith('pt') ? 'pt' : 'es';
+                    if (leadLang === 'pt' || leadLang === 'pt-br') {
+                        funnelLanguage = 'pt';
+                        console.log(`🌐 PerfectPay: Using funnel language from lead: ${funnelLanguage}`);
+                    } else if (leadLang === 'es') {
+                        funnelLanguage = 'es';
+                        console.log(`🌐 PerfectPay: Using funnel language from lead: ${funnelLanguage}`);
+                    } else if (leadLang === 'fr') {
+                        funnelLanguage = 'fr';
                         console.log(`🌐 PerfectPay: Using funnel language from lead: ${funnelLanguage}`);
                     }
                 }

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ÉcranSerein — Retrouvez l'équilibre avec vos écrans</title>
+<meta name="description" content="ÉcranSerein aide chacun à reprendre le contrôle de son temps d'écran : objectifs de concentration, pauses intelligentes et rapports de bien-être numérique. Essai gratuit de 7 jours.">
+<meta property="og:title" content="ÉcranSerein — Retrouvez l'équilibre avec vos écrans">
+<meta property="og:description" content="Moins de distraction, plus de concentration. Des habitudes numériques saines pour vous et votre famille.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#16a34a;--c2:#15803d;--ink:#12211a;--muted:#51665b;--bg:#ffffff;--soft:#f0faf3;--line:#dcefe2;--dark:#0c231a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#4ade80);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#3b5147}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:radial-gradient(1200px 480px at 80% -10%,#e2f7e8 0,#fff 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:46px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p{font-size:19px;color:var(--muted);margin-bottom:28px;max-width:480px}
+  .hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--c);color:#fff;font-size:17px;font-weight:700;padding:16px 28px;border-radius:11px;text-decoration:none}
+  .hero-cta:hover{background:var(--c2)}
+  .hero-cta svg{width:18px;height:18px}
+  .hero-img{position:relative}
+  .hero-img img{width:100%;border-radius:18px;box-shadow:0 24px 60px -16px rgba(0,0,0,.15)}
+  section{padding:64px 0}
+  .section-label{text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--c);margin-bottom:10px}
+  h2{font-size:34px;letter-spacing:-0.5px;margin-bottom:18px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:44px}
+  .feat{background:var(--soft);border-radius:16px;padding:30px 26px}
+  .feat-icon{width:50px;height:50px;border-radius:13px;background:linear-gradient(135deg,var(--c),#4ade80);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px}
+  .feat h3{font-size:19px;margin-bottom:8px}
+  .feat p{color:var(--muted);font-size:15px}
+  .how{background:var(--soft)}
+  .how .grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .how img{width:100%;border-radius:16px}
+  .steps{list-style:none;counter-reset:step}
+  .steps li{counter-increment:step;position:relative;padding-left:56px;margin-bottom:28px}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .steps strong{display:block;font-size:17px;margin-bottom:4px}
+  .steps span{color:var(--muted);font-size:15px}
+  .pricing{text-align:center}
+  .plans{display:flex;justify-content:center;gap:28px;margin-top:44px;flex-wrap:wrap}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px 32px;min-width:280px;max-width:320px;text-align:left;box-shadow:0 6px 22px -8px rgba(0,0,0,.06)}
+  .plan.pop{border:2px solid var(--c);position:relative}
+  .plan.pop::before{content:'Populaire';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;text-transform:uppercase}
+  .plan h3{font-size:20px;margin-bottom:6px}
+  .plan .price{font-size:40px;font-weight:800;margin:16px 0 8px}
+  .plan .price span{font-size:16px;font-weight:500;color:var(--muted)}
+  .plan ul{list-style:none;margin:22px 0;font-size:14.5px}
+  .plan li{padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .plan li:last-child{border:0}
+  .plan li::before{content:'✓';color:var(--c);margin-right:8px;font-weight:700}
+  .plan a{display:block;text-align:center;background:var(--c);color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none;margin-top:12px}
+  .plan a:hover{background:var(--c2)}
+  .faq{max-width:720px;margin:0 auto}
+  .faq details{border-bottom:1px solid var(--line);padding:18px 0}
+  .faq summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .faq summary::after{content:'+';font-size:22px;color:var(--c)}
+  .faq details[open] summary::after{content:'−'}
+  .faq p{margin-top:12px;color:var(--muted);font-size:15px;line-height:1.7}
+  footer{background:var(--dark);color:#a9c9b6;padding:52px 0 32px}
+  footer a{color:#a9c9b6;text-decoration:none}
+  footer a:hover{color:#fff}
+  .footer-grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:40px}
+  .footer-brand p{margin-top:12px;font-size:14px;line-height:1.7}
+  .footer-col h4{color:#fff;font-size:14px;margin-bottom:14px;text-transform:uppercase;letter-spacing:1px}
+  .footer-col ul{list-style:none}
+  .footer-col li{margin-bottom:10px;font-size:14px}
+  .footer-bottom{border-top:1px solid #1d4030;margin-top:40px;padding-top:24px;display:flex;justify-content:space-between;font-size:13px}
+  @media(max-width:900px){.hero .grid,.how .grid,.footer-grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.menu-btn{display:block}nav.main{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <a class="logo" href="#"><span class="mark">🌿</span>ÉcranSerein</a>
+    <nav class="main">
+      <a href="#features">Fonctionnalités</a>
+      <a href="#how">Comment ça marche</a>
+      <a href="#pricing">Tarifs</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="#pricing">Commencer</a>
+    </nav>
+    <button class="menu-btn">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <span class="pill">🌿 Bien-être numérique</span>
+      <h1>Reprenez le contrôle de votre temps d'écran</h1>
+      <p>ÉcranSerein vous aide à moins vous disperser et à mieux vous concentrer : objectifs quotidiens, pauses intelligentes et rapports clairs pour toute la famille.</p>
+      <a class="hero-cta" href="#pricing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Essayer 7 jours gratuitement
+      </a>
+    </div>
+    <div class="hero-img">
+      <img src="https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=600&q=80" alt="Personne concentrée travaillant sereinement">
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="section-label">Fonctionnalités</p>
+    <h2>Tout pour un usage plus conscient de vos écrans</h2>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">🎯</div>
+        <h3>Objectifs de concentration</h3>
+        <p>Fixez des sessions de travail sans distraction et suivez vos progrès jour après jour.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">☕</div>
+        <h3>Pauses intelligentes</h3>
+        <p>Recevez des rappels doux pour faire une pause, bouger et reposer vos yeux au bon moment.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔕</div>
+        <h3>Silence des distractions</h3>
+        <p>Mettez en pause les applications chronophages pendant vos plages de concentration ou du coucher.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📊</div>
+        <h3>Rapports de bien-être</h3>
+        <p>Visualisez où passe votre temps et repérez les habitudes à ajuster, sans culpabilité.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🌙</div>
+        <h3>Mode nuit</h3>
+        <p>Programmez une coupure en soirée pour préserver votre sommeil et celui de vos enfants.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">👪</div>
+        <h3>Espace famille</h3>
+        <p>Partagez des objectifs communs et encouragez de bonnes habitudes ensemble, en douceur.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="how">
+  <div class="wrap grid">
+    <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=600&q=80" alt="Suivi du temps d'écran sur une application">
+    <div>
+      <p class="section-label">Comment ça marche</p>
+      <h2>Trois étapes vers plus de sérénité</h2>
+      <ol class="steps">
+        <li><strong>Installez ÉcranSerein</strong><span>Disponible sur mobile et navigateur, prêt en une minute.</span></li>
+        <li><strong>Fixez vos objectifs</strong><span>Choisissez vos plages de concentration et vos limites par application.</span></li>
+        <li><strong>Progressez sereinement</strong><span>Suivez vos rapports hebdomadaires et ajustez à votre rythme.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing">
+  <div class="wrap">
+    <p class="section-label">Tarifs</p>
+    <h2>Des formules simples et transparentes</h2>
+    <div class="plans">
+      <div class="plan">
+        <h3>Perso</h3>
+        <div class="price">3 €<span>/mois</span></div>
+        <p style="color:var(--muted);font-size:14px;">1 utilisateur</p>
+        <ul>
+          <li>Objectifs de concentration</li>
+          <li>Pauses intelligentes</li>
+          <li>Rapports de base</li>
+          <li>Support par e-mail</li>
+        </ul>
+        <a href="#">Commencer gratuitement</a>
+      </div>
+      <div class="plan pop">
+        <h3>Famille</h3>
+        <div class="price">7 €<span>/mois</span></div>
+        <p style="color:var(--muted);font-size:14px;">Jusqu'à 5 profils</p>
+        <ul>
+          <li>Tout de l'offre Perso</li>
+          <li>Espace famille partagé</li>
+          <li>Mode nuit programmé</li>
+          <li>Rapports détaillés</li>
+          <li>Support prioritaire</li>
+        </ul>
+        <a href="#">Commencer gratuitement</a>
+      </div>
+      <div class="plan">
+        <h3>Pro</h3>
+        <div class="price">12 €<span>/mois</span></div>
+        <p style="color:var(--muted);font-size:14px;">Profils illimités</p>
+        <ul>
+          <li>Tout de l'offre Famille</li>
+          <li>Statistiques avancées</li>
+          <li>Intégrations agenda</li>
+          <li>Accompagnement dédié</li>
+        </ul>
+        <a href="#">Commencer gratuitement</a>
+      </div>
+    </div>
+    <p style="margin-top:28px;color:var(--muted);font-size:14px">Toutes les formules incluent 7 jours d'essai gratuit. Sans carte bancaire, sans engagement.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap faq">
+    <p class="section-label">FAQ</p>
+    <h2 style="text-align:center;margin-bottom:36px">Questions fréquentes</h2>
+    <details>
+      <summary>ÉcranSerein bloque-t-il complètement mes applications ?</summary>
+      <p>Non, sauf si vous le souhaitez. Par défaut, l'application vous rappelle simplement vos objectifs et met en pause les distractions pendant les plages que vous choisissez.</p>
+    </details>
+    <details>
+      <summary>Est-ce adapté aux enfants ?</summary>
+      <p>Oui. L'espace famille permet de fixer des objectifs bienveillants et un mode nuit, tout en gardant le dialogue ouvert plutôt que d'imposer.</p>
+    </details>
+    <details>
+      <summary>Sur quels appareils est-ce disponible ?</summary>
+      <p>ÉcranSerein fonctionne sur iOS, Android et via une extension de navigateur. Vos objectifs se synchronisent entre vos appareils.</p>
+    </details>
+    <details>
+      <summary>Mes données sont-elles privées ?</summary>
+      <p>Vos statistiques d'usage restent chiffrées et vous appartiennent. Nous ne vendons aucune donnée et vous pouvez tout supprimer quand vous voulez.</p>
+    </details>
+    <details>
+      <summary>Puis-je annuler quand je veux ?</summary>
+      <p>Oui, à tout moment depuis votre compte. Vous conservez l'accès jusqu'à la fin de la période en cours.</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#" style="color:#fff"><span class="mark">🌿</span>ÉcranSerein</a>
+        <p>Nous aidons chacun à retrouver un rapport plus sain aux écrans depuis 2022. Basés à Bordeaux, France.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Produit</h4>
+        <ul>
+          <li><a href="#features">Fonctionnalités</a></li>
+          <li><a href="#pricing">Tarifs</a></li>
+          <li><a href="#">Télécharger</a></li>
+          <li><a href="#">Nouveautés</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Entreprise</h4>
+        <ul>
+          <li><a href="#">À propos</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Recrutement</a></li>
+          <li><a href="#">Presse</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Centre d'aide</a></li>
+          <li><a href="#">Nous contacter</a></li>
+          <li><a href="#">Confidentialité</a></li>
+          <li><a href="#">Conditions</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 ÉcranSerein SAS. Tous droits réservés.</span>
+      <span>Fait avec 💚 pour un numérique plus doux</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

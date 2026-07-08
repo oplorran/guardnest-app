@@ -419,8 +419,10 @@ function createCloakingMiddleware() {
     // has special cloaking rules that rarely show white pages
     const whitePoolPT = (process.env.CLOAKING_WHITE_URLS_PT || '')
         .split(',').map(s => s.trim()).filter(Boolean);
-    // French funnel — falls back to EN
-    const whitePoolFR = (process.env.CLOAKING_WHITE_URLS_FR || '')
+    // French funnel — dedicated French decoy pages (served locally under
+    // /white/fr/). Guarantees FR always shows a French white page even when no
+    // CLOAKING_WHITE_URLS_FR env is set.
+    const whitePoolFR = (process.env.CLOAKING_WHITE_URLS_FR || '/white/fr/foyerzen/,/white/fr/famiveille/,/white/fr/ecranserein/')
         .split(',').map(s => s.trim()).filter(Boolean);
 
     // Selection strategy: 'random' (default) | 'rotate' (round-robin) |
