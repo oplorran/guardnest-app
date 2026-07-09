@@ -1350,8 +1350,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // independent of UTMs or product-name wording.
         const frenchProductCodes = ['PPPBEGM6', 'PPPBEGMG', 'PPPBEGMH', 'PPPBEGMI', 'PPPBF334', 'PPPBF335', 'PPPBF336', 'PPPBF337'];
         // Italian PerfectPay product codes (front + up1-7).
-        // TODO: preencher com os codigos reais quando os produtos IT forem criados na PerfectPay.
-        const italianProductCodes = [];
+        const italianProductCodes = ['PPPBEGM8', 'PPPBEGMJ', 'PPPBEGMK', 'PPPBEGML', 'PPPBF3O7', 'PPPBF3O8', 'PPPBF3O9', 'PPPBF3OA'];
         // German PerfectPay product codes (front + up1-7).
         // TODO: preencher com os codigos reais quando os produtos DE forem criados na PerfectPay.
         const germanProductCodes = [];
