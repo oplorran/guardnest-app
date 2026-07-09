@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BildschirmFrieden — Weniger Streit ums Handy, mehr gemeinsame Zeit</title>
+<meta name="description" content="BildschirmFrieden bringt Ruhe in den Medienalltag Ihrer Familie: ausgewogene Bildschirmzeit, klarer Datenschutz und behutsame Schutzfunktionen. 7 Tage kostenlos testen.">
+<meta property="og:title" content="BildschirmFrieden — Weniger Streit ums Handy, mehr gemeinsame Zeit">
+<meta property="og:description" content="Mehr Gelassenheit im digitalen Familienalltag. Bildschirm-Balance, Datenschutz und behutsame Schutzfunktionen.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#6366f1;--c2:#4f46e5;--ink:#1c1b33;--muted:#6b6a85;--bg:#ffffff;--soft:#f2f1fd;--line:#e5e3f7;--dark:#161431}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#a78bfa);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#4a4867}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:radial-gradient(1200px 480px at 80% -10%,#ebe9fe 0,#fff 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:46px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p{font-size:19px;color:var(--muted);margin-bottom:28px;max-width:480px}
+  .hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--c);color:#fff;font-size:17px;font-weight:700;padding:16px 28px;border-radius:11px;text-decoration:none}
+  .hero-cta:hover{background:var(--c2)}
+  .hero-cta svg{width:18px;height:18px}
+  .hero-img{position:relative}
+  .hero-img img{width:100%;border-radius:18px;box-shadow:0 24px 60px -16px rgba(0,0,0,.15)}
+  section{padding:64px 0}
+  .section-label{text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--c);margin-bottom:10px}
+  h2{font-size:34px;letter-spacing:-0.5px;margin-bottom:18px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:44px}
+  .feat{background:var(--soft);border-radius:16px;padding:30px 26px}
+  .feat-icon{width:50px;height:50px;border-radius:13px;background:linear-gradient(135deg,var(--c),#8b5cf6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px}
+  .feat h3{font-size:19px;margin-bottom:8px}
+  .feat p{color:var(--muted);font-size:15px}
+  .how{background:var(--soft)}
+  .how .grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .how img{width:100%;border-radius:16px}
+  .steps{list-style:none;counter-reset:step}
+  .steps li{counter-increment:step;position:relative;padding-left:56px;margin-bottom:28px}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .steps strong{display:block;font-size:17px;margin-bottom:4px}
+  .steps span{color:var(--muted);font-size:15px}
+  .pricing{text-align:center}
+  .plans{display:flex;justify-content:center;gap:28px;margin-top:44px;flex-wrap:wrap}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px 32px;min-width:280px;max-width:320px;text-align:left;box-shadow:0 6px 22px -8px rgba(0,0,0,.06)}
+  .plan.pop{border:2px solid var(--c);position:relative}
+  .plan.pop::before{content:'Beliebt';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;text-transform:uppercase}
+  .plan h3{font-size:20px;margin-bottom:6px}
+  .plan .price{font-size:40px;font-weight:800;margin:16px 0 8px}
+  .plan .price span{font-size:16px;font-weight:500;color:var(--muted)}
+  .plan ul{list-style:none;margin:22px 0;font-size:14.5px}
+  .plan li{padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .plan li:last-child{border:0}
+  .plan li::before{content:'✓';color:var(--c);margin-right:8px;font-weight:700}
+  .plan a{display:block;text-align:center;background:var(--c);color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none;margin-top:12px}
+  .plan a:hover{background:var(--c2)}
+  .faq{max-width:720px;margin:0 auto}
+  .faq details{border-bottom:1px solid var(--line);padding:18px 0}
+  .faq summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .faq summary::after{content:'+';font-size:22px;color:var(--c)}
+  .faq details[open] summary::after{content:'−'}
+  .faq p{margin-top:12px;color:var(--muted);font-size:15px;line-height:1.7}
+  footer{background:var(--dark);color:#b3b0d6;padding:52px 0 32px}
+  footer a{color:#b3b0d6;text-decoration:none}
+  footer a:hover{color:#fff}
+  .footer-grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:40px}
+  .footer-brand p{margin-top:12px;font-size:14px;line-height:1.7}
+  .footer-col h4{color:#fff;font-size:14px;margin-bottom:14px;text-transform:uppercase;letter-spacing:1px}
+  .footer-col ul{list-style:none}
+  .footer-col li{margin-bottom:10px;font-size:14px}
+  .footer-bottom{border-top:1px solid #2c2955;margin-top:40px;padding-top:24px;display:flex;justify-content:space-between;font-size:13px}
+  @media(max-width:900px){.hero .grid,.how .grid,.footer-grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.menu-btn{display:block}nav.main{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <a class="logo" href="#"><span class="mark">🛡️</span>BildschirmFrieden</a>
+    <nav class="main">
+      <a href="#features">Funktionen</a>
+      <a href="#how">So geht's</a>
+      <a href="#pricing">Preise</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="#pricing">Jetzt testen</a>
+    </nav>
+    <button class="menu-btn">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <span class="pill">✨ Ruhe im digitalen Familienalltag</span>
+      <h1>Weniger Streit ums Handy — mehr gemeinsame Zeit</h1>
+      <p>BildschirmFrieden vereint sanfte Bildschirmgrenzen, transparente Datenschutz-Einblicke und behutsame Begleitung. So finden Kinder ihr eigenes Maß und der Familienalltag wird spürbar entspannter.</p>
+      <a class="hero-cta" href="#pricing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        7 Tage kostenlos testen
+      </a>
+    </div>
+    <div class="hero-img">
+      <img src="https://images.unsplash.com/photo-1602052793312-b99c2a9ee797?w=600&q=80" alt="Familie verbringt entspannte gemeinsame Zeit">
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="section-label">Funktionen</p>
+    <h2>Alles für mehr Gelassenheit rund um den Bildschirm</h2>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">🌙</div>
+        <h3>Bildschirmpausen & Ruhezeiten</h3>
+        <p>Planen Sie handyfreie Zonen wie Hausaufgaben, Abendessen und Schlafenszeit. Sanfte Hinweise leiten den Übergang ein.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔎</div>
+        <h3>Datenschutz-Einblick</h3>
+        <p>Erkennen Sie, welche Apps auf Kamera, Mikrofon und Standort zugreifen — mit klarer Warnung bei neuen Berechtigungen.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🧩</div>
+        <h3>Passgenauer Inhaltsfilter</h3>
+        <p>Filtern Sie unpassende Inhalte mit Augenmaß. Das System lernt mit und wächst mit Ihrem Kind mit.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📍</div>
+        <h3>Sanfte Standort-Info</h3>
+        <p>Wissen Sie, wann Ihr Kind sicher angekommen ist — ein beruhigendes Signal statt ständiger Kontrolle.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📊</div>
+        <h3>Ehrliche Wochenbilanz</h3>
+        <p>Sehen Sie in Ruhe, wie die Woche digital verlaufen ist. Keine Bewertung — nur ein guter Gesprächseinstieg.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🤝</div>
+        <h3>Gemeinsam aushandeln</h3>
+        <p>Ist die Zeit vorbei, kann Ihr Kind kurz um mehr bitten. Sie stimmen mit einem Tipp zu oder vertagen es.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="how">
+  <div class="wrap grid">
+    <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=600&q=80" alt="Familie richtet gemeinsam die App ein">
+    <div>
+      <p class="section-label">So geht's</p>
+      <h2>In weniger als 5 Minuten eingerichtet</h2>
+      <ol class="steps">
+        <li><strong>App laden</strong><span>Installieren Sie BildschirmFrieden auf den Geräten von Eltern und Kindern.</span></li>
+        <li><strong>Familie verbinden</strong><span>Laden Sie alle ein und vergeben Sie Rollen — Elternteil, Jugendliche oder Kind.</span></li>
+        <li><strong>Gemeinsam Regeln vereinbaren</strong><span>Legen Sie Ruhezeiten, Inhaltsfilter und Standortzonen zusammen fest.</span></li>
+        <li><strong>Entspannt begleiten</strong><span>Erhalten Sie ruhige Tagesüberblicke und greifen Sie nur ein, wenn es wirklich zählt.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing">
+  <div class="wrap">
+    <p class="section-label">Preise</p>
+    <h2>Klare Tarife für ein entspanntes Familienleben</h2>
+    <div class="plans">
+      <div class="plan">
+        <h3>Ruhe</h3>
+        <div class="price">4 €<span>/Monat</span></div>
+        <p style="color:var(--muted);font-size:14px;">Bis zu 3 Geräte</p>
+        <ul>
+          <li>Bildschirmpausen & Ruhezeiten</li>
+          <li>Einfacher Inhaltsfilter</li>
+          <li>Standort-Info</li>
+          <li>E-Mail-Support</li>
+        </ul>
+        <a href="#">Jetzt testen</a>
+      </div>
+      <div class="plan pop">
+        <h3>Harmonie</h3>
+        <div class="price">8 €<span>/Monat</span></div>
+        <p style="color:var(--muted);font-size:14px;">Bis zu 10 Geräte</p>
+        <ul>
+          <li>Alles aus dem Ruhe-Tarif</li>
+          <li>Datenschutz-Einblick</li>
+          <li>Wochenbilanz</li>
+          <li>Gemeinsam aushandeln</li>
+          <li>Bevorzugter Support</li>
+        </ul>
+        <a href="#">Jetzt testen</a>
+      </div>
+      <div class="plan">
+        <h3>Balance</h3>
+        <div class="price">14 €<span>/Monat</span></div>
+        <p style="color:var(--muted);font-size:14px;">Unbegrenzte Geräte</p>
+        <ul>
+          <li>Alles aus dem Harmonie-Tarif</li>
+          <li>Erweiterte Standortzonen</li>
+          <li>Social-Media-Einblicke</li>
+          <li>Persönliche Beratung</li>
+        </ul>
+        <a href="#">Jetzt testen</a>
+      </div>
+    </div>
+    <p style="margin-top:28px;color:var(--muted);font-size:14px">Alle Tarife enthalten eine 7-tägige kostenlose Testphase. Keine Kreditkarte erforderlich.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap faq">
+    <p class="section-label">FAQ</p>
+    <h2 style="text-align:center;margin-bottom:36px">Häufig gestellte Fragen</h2>
+    <details>
+      <summary>Bemerken meine Kinder, dass die App läuft?</summary>
+      <p>Ja — wir stehen für Offenheit. Ein kleines Schild-Symbol zeigt an, wenn Regeln aktiv sind. Das schafft ehrliche Gespräche über Mediennutzung statt heimlicher Kontrolle.</p>
+    </details>
+    <details>
+      <summary>Kann mein Kind die App löschen?</summary>
+      <p>Unter iOS ist die App über Apples Bildschirmzeit abgesichert. Unter Android verhindert der Geräteverwaltungs-Schutz das Entfernen ohne das Elternpasswort.</p>
+    </details>
+    <details>
+      <summary>Auf welchen Geräten funktioniert es?</summary>
+      <p>BildschirmFrieden läuft auf iPhone, iPad, Android-Smartphones, Tablets und Chromebooks. Anwendungen für Windows und Mac folgen bald.</p>
+    </details>
+    <details>
+      <summary>Welche Daten werden verarbeitet?</summary>
+      <p>Wir erfassen App-Nutzung, besuchte Domains (nicht die vollständigen Adressen) und Standortdaten. Alle Daten sind verschlüsselt und werden niemals verkauft. Eltern können sie jederzeit in den Einstellungen löschen.</p>
+    </details>
+    <details>
+      <summary>Kann ich das Abo jederzeit beenden?</summary>
+      <p>Ja, jederzeit. Keine Vertragsbindung, keine versteckten Gebühren. Sie kündigen im Dashboard und behalten den Zugang bis zum Ende des Abrechnungszeitraums.</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#" style="color:#fff"><span class="mark">🛡️</span>BildschirmFrieden</a>
+        <p>Seit 2022 helfen wir Familien zu mehr Gelassenheit im digitalen Alltag. Sitz in Hamburg, Deutschland.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Produkt</h4>
+        <ul>
+          <li><a href="#features">Funktionen</a></li>
+          <li><a href="#pricing">Preise</a></li>
+          <li><a href="#">Download</a></li>
+          <li><a href="#">Neuigkeiten</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Unternehmen</h4>
+        <ul>
+          <li><a href="#">Über uns</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Karriere</a></li>
+          <li><a href="#">Presse</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Hilfebereich</a></li>
+          <li><a href="#">Kontakt</a></li>
+          <li><a href="#">Datenschutz</a></li>
+          <li><a href="#">AGB</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 BildschirmFrieden GmbH. Alle Rechte vorbehalten.</span>
+      <span>Mit 💜 für Familien überall gemacht</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

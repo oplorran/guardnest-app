@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FamilienSicher — Sicher und ausgeglichen durch den digitalen Alltag</title>
+<meta name="description" content="FamilienSicher begleitet Familien zu einem gesünderen Medienalltag: faire Bildschirmzeiten, klarer Datenschutz und verständliche Schutzfunktionen. Jetzt 7 Tage gratis ausprobieren.">
+<meta property="og:title" content="FamilienSicher — Sicher und ausgeglichen durch den digitalen Alltag">
+<meta property="og:description" content="Ein gesünderer Medienalltag für die ganze Familie. Bildschirm-Balance, Datenschutz und einfühlsame Schutzfunktionen.">
+<meta property="og:type" content="website">
+<style>
+  :root{--c:#2563eb;--c2:#1d4ed8;--ink:#0f1e33;--muted:#5a6b82;--bg:#ffffff;--soft:#eef4ff;--line:#dde7f5;--dark:#0a1730}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65}
+  a{color:inherit}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+  header{background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 0}
+  .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;color:var(--ink);text-decoration:none}
+  .logo .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--c),#60a5fa);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+  nav.main a{margin-left:24px;text-decoration:none;font-size:14.5px;font-weight:600;color:#3a4f6b}
+  nav.main a:hover{color:var(--c)}
+  .nav-cta{margin-left:24px;background:var(--c);color:#fff!important;padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
+  .nav-cta:hover{background:var(--c2)}
+  .menu-btn{display:none;background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink)}
+  .hero{padding:72px 0 60px;background:radial-gradient(1200px 480px at 80% -10%,#e0ebff 0,#fff 60%)}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .pill{display:inline-block;background:var(--soft);color:var(--c2);font-size:13px;font-weight:700;padding:6px 14px;border-radius:30px;margin-bottom:18px}
+  .hero h1{font-size:46px;line-height:1.1;letter-spacing:-1px;margin-bottom:16px}
+  .hero p{font-size:19px;color:var(--muted);margin-bottom:28px;max-width:480px}
+  .hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--c);color:#fff;font-size:17px;font-weight:700;padding:16px 28px;border-radius:11px;text-decoration:none}
+  .hero-cta:hover{background:var(--c2)}
+  .hero-cta svg{width:18px;height:18px}
+  .hero-img{position:relative}
+  .hero-img img{width:100%;border-radius:18px;box-shadow:0 24px 60px -16px rgba(0,0,0,.15)}
+  section{padding:64px 0}
+  .section-label{text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--c);margin-bottom:10px}
+  h2{font-size:34px;letter-spacing:-0.5px;margin-bottom:18px}
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:44px}
+  .feat{background:var(--soft);border-radius:16px;padding:30px 26px}
+  .feat-icon{width:50px;height:50px;border-radius:13px;background:linear-gradient(135deg,var(--c),#3b82f6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px}
+  .feat h3{font-size:19px;margin-bottom:8px}
+  .feat p{color:var(--muted);font-size:15px}
+  .how{background:var(--soft)}
+  .how .grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .how img{width:100%;border-radius:16px}
+  .steps{list-style:none;counter-reset:step}
+  .steps li{counter-increment:step;position:relative;padding-left:56px;margin-bottom:28px}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .steps strong{display:block;font-size:17px;margin-bottom:4px}
+  .steps span{color:var(--muted);font-size:15px}
+  .pricing{text-align:center}
+  .plans{display:flex;justify-content:center;gap:28px;margin-top:44px;flex-wrap:wrap}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px 32px;min-width:280px;max-width:320px;text-align:left;box-shadow:0 6px 22px -8px rgba(0,0,0,.06)}
+  .plan.pop{border:2px solid var(--c);position:relative}
+  .plan.pop::before{content:'Beliebt';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--c);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;text-transform:uppercase}
+  .plan h3{font-size:20px;margin-bottom:6px}
+  .plan .price{font-size:40px;font-weight:800;margin:16px 0 8px}
+  .plan .price span{font-size:16px;font-weight:500;color:var(--muted)}
+  .plan ul{list-style:none;margin:22px 0;font-size:14.5px}
+  .plan li{padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+  .plan li:last-child{border:0}
+  .plan li::before{content:'✓';color:var(--c);margin-right:8px;font-weight:700}
+  .plan a{display:block;text-align:center;background:var(--c);color:#fff;font-weight:700;padding:14px;border-radius:10px;text-decoration:none;margin-top:12px}
+  .plan a:hover{background:var(--c2)}
+  .faq{max-width:720px;margin:0 auto}
+  .faq details{border-bottom:1px solid var(--line);padding:18px 0}
+  .faq summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .faq summary::after{content:'+';font-size:22px;color:var(--c)}
+  .faq details[open] summary::after{content:'−'}
+  .faq p{margin-top:12px;color:var(--muted);font-size:15px;line-height:1.7}
+  footer{background:var(--dark);color:#9db6dc;padding:52px 0 32px}
+  footer a{color:#9db6dc;text-decoration:none}
+  footer a:hover{color:#fff}
+  .footer-grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:40px}
+  .footer-brand p{margin-top:12px;font-size:14px;line-height:1.7}
+  .footer-col h4{color:#fff;font-size:14px;margin-bottom:14px;text-transform:uppercase;letter-spacing:1px}
+  .footer-col ul{list-style:none}
+  .footer-col li{margin-bottom:10px;font-size:14px}
+  .footer-bottom{border-top:1px solid #1c3358;margin-top:40px;padding-top:24px;display:flex;justify-content:space-between;font-size:13px}
+  @media(max-width:900px){.hero .grid,.how .grid,.footer-grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.menu-btn{display:block}nav.main{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <a class="logo" href="#"><span class="mark">🛡️</span>FamilienSicher</a>
+    <nav class="main">
+      <a href="#features">Funktionen</a>
+      <a href="#how">Ablauf</a>
+      <a href="#pricing">Preise</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="#pricing">Gratis testen</a>
+    </nav>
+    <button class="menu-btn">☰</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <span class="pill">👨‍👩‍👧 Medienerziehung mit Herz</span>
+      <h1>Schützen Sie Ihre Familie online — ganz ohne Kontrollzwang</h1>
+      <p>FamilienSicher gibt Eltern verständliche Werkzeuge an die Hand: faire Bildschirmzeiten, transparente Datenschutz-Einblicke und ein Schutzschild, das mitdenkt statt zu bevormunden.</p>
+      <a class="hero-cta" href="#pricing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        7 Tage gratis ausprobieren
+      </a>
+    </div>
+    <div class="hero-img">
+      <img src="https://images.unsplash.com/photo-1484820540004-14229fe36ca4?w=600&q=80" alt="Eltern und Kind schauen gemeinsam auf ein Tablet">
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="section-label">Funktionen</p>
+    <h2>Werkzeuge, die Vertrauen schaffen statt Misstrauen</h2>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">⏰</div>
+        <h3>Faire Zeitbudgets</h3>
+        <p>Vergeben Sie Tagesbudgets pro App oder Kategorie. Freundliche Erinnerungen helfen Kindern, ihre Zeit selbst einzuteilen.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🔐</div>
+        <h3>Berechtigungs-Check</h3>
+        <p>Erkennen Sie auf einen Blick, welche Apps Kamera, Mikrofon oder Standort nutzen. Neue Zugriffe werden sofort gemeldet.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🧭</div>
+        <h3>Altersgerechte Inhalte</h3>
+        <p>Halten Sie unpassende Seiten fern, ohne zu übertreiben. Der Filter passt sich dem Alter Ihres Kindes an.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📍</div>
+        <h3>Ankunfts-Hinweise</h3>
+        <p>Bekommen Sie eine Nachricht, wenn Ihr Kind sicher zu Hause, in der Schule oder beim Training angekommen ist.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📈</div>
+        <h3>Verständliche Auswertungen</h3>
+        <p>Erhalten Sie übersichtliche Wochenrückblicke — ohne Bewertung, dafür als guter Anlass für ein Gespräch.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🙋</div>
+        <h3>Extrazeit anfragen</h3>
+        <p>Wenn das Budget aufgebraucht ist, kann Ihr Kind höflich um mehr Zeit bitten. Sie entscheiden bequem per App.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="how">
+  <div class="wrap grid">
+    <img src="https://images.unsplash.com/photo-1573497491208-6b1acb260507?w=600&q=80" alt="Elternteil richtet die App auf dem Smartphone ein">
+    <div>
+      <p class="section-label">Ablauf</p>
+      <h2>In unter 5 Minuten startklar</h2>
+      <ol class="steps">
+        <li><strong>App installieren</strong><span>Laden Sie FamilienSicher auf die Geräte von Eltern und Kindern.</span></li>
+        <li><strong>Familie einrichten</strong><span>Fügen Sie Mitglieder hinzu und weisen Sie Rollen zu — Elternteil, Jugendliche oder Kind.</span></li>
+        <li><strong>Regeln festlegen</strong><span>Bestimmen Sie Zeitbudgets, Inhaltsfilter und Standortzonen nach Ihren Werten.</span></li>
+        <li><strong>Gelassen begleiten</strong><span>Erhalten Sie tägliche Übersichten und greifen Sie nur bei Bedarf ein.</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing">
+  <div class="wrap">
+    <p class="section-label">Preise</p>
+    <h2>Transparente Tarife für jede Familiengröße</h2>
+    <div class="plans">
+      <div class="plan">
+        <h3>Start</h3>
+        <div class="price">5 €<span>/Monat</span></div>
+        <p style="color:var(--muted);font-size:14px;">Bis zu 3 Geräte</p>
+        <ul>
+          <li>Faire Zeitbudgets</li>
+          <li>Einfacher Inhaltsfilter</li>
+          <li>Ankunfts-Hinweise</li>
+          <li>E-Mail-Support</li>
+        </ul>
+        <a href="#">Gratis testen</a>
+      </div>
+      <div class="plan pop">
+        <h3>Familie</h3>
+        <div class="price">9 €<span>/Monat</span></div>
+        <p style="color:var(--muted);font-size:14px;">Bis zu 12 Geräte</p>
+        <ul>
+          <li>Alles aus dem Start-Tarif</li>
+          <li>Berechtigungs-Check</li>
+          <li>Wochenrückblicke</li>
+          <li>Extrazeit-Anfragen</li>
+          <li>Bevorzugter Support</li>
+        </ul>
+        <a href="#">Gratis testen</a>
+      </div>
+      <div class="plan">
+        <h3>Komplett</h3>
+        <div class="price">15 €<span>/Monat</span></div>
+        <p style="color:var(--muted);font-size:14px;">Unbegrenzte Geräte</p>
+        <ul>
+          <li>Alles aus dem Familie-Tarif</li>
+          <li>Erweiterte Standortzonen</li>
+          <li>Social-Media-Einblicke</li>
+          <li>Persönliche Beratung</li>
+        </ul>
+        <a href="#">Gratis testen</a>
+      </div>
+    </div>
+    <p style="margin-top:28px;color:var(--muted);font-size:14px">Alle Tarife beinhalten eine 7-tägige kostenlose Testphase. Keine Kreditkarte nötig.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap faq">
+    <p class="section-label">FAQ</p>
+    <h2 style="text-align:center;margin-bottom:36px">Häufige Fragen</h2>
+    <details>
+      <summary>Merken meine Kinder, dass die App aktiv ist?</summary>
+      <p>Ja — Offenheit ist uns wichtig. Ein kleines Symbol zeigt an, wenn Regeln gelten. So entsteht ein ehrliches Gespräch über Mediennutzung statt heimlicher Überwachung.</p>
+    </details>
+    <details>
+      <summary>Lässt sich die App vom Kind entfernen?</summary>
+      <p>Unter iOS schützt Apples Bildschirmzeit die App. Unter Android verhindert der Geräteverwaltungs-Schutz eine Deinstallation ohne das Passwort der Eltern.</p>
+    </details>
+    <details>
+      <summary>Auf welchen Geräten läuft FamilienSicher?</summary>
+      <p>Wir unterstützen iPhone, iPad, Android-Smartphones, Tablets und Chromebooks. Versionen für Windows und Mac sind in Vorbereitung.</p>
+    </details>
+    <details>
+      <summary>Welche Daten werden gespeichert?</summary>
+      <p>Wir erfassen App-Nutzung, besuchte Domains (keine vollständigen Adressen) und Standortdaten. Alle Daten sind verschlüsselt und werden nie verkauft. Eltern können sie jederzeit in den Einstellungen löschen.</p>
+    </details>
+    <details>
+      <summary>Ist eine Kündigung jederzeit möglich?</summary>
+      <p>Ja, jederzeit. Keine Mindestlaufzeit, keine versteckten Kosten. Sie kündigen im Dashboard und nutzen den Dienst bis zum Ende des bezahlten Zeitraums.</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#" style="color:#fff"><span class="mark">🛡️</span>FamilienSicher</a>
+        <p>Seit 2020 unterstützen wir Familien bei einem ausgeglichenen Medienalltag. Sitz in München, Deutschland.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Produkt</h4>
+        <ul>
+          <li><a href="#features">Funktionen</a></li>
+          <li><a href="#pricing">Preise</a></li>
+          <li><a href="#">Download</a></li>
+          <li><a href="#">Neuigkeiten</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Unternehmen</h4>
+        <ul>
+          <li><a href="#">Über uns</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Karriere</a></li>
+          <li><a href="#">Presse</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Hilfebereich</a></li>
+          <li><a href="#">Kontakt</a></li>
+          <li><a href="#">Datenschutz</a></li>
+          <li><a href="#">AGB</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2024 FamilienSicher GmbH. Alle Rechte vorbehalten.</span>
+      <span>Mit 💙 für Familien in ganz Europa entwickelt</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

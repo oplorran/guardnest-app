@@ -319,35 +319,40 @@ function generateSuspiciousLocations(city, state, lang) {
         es: ['Gran', 'Real', 'Sol', 'Paraíso', 'Dorado', 'Plaza', 'Jardín', 'Imperial', 'Corona', 'Vista'],
         pt: ['Grand', 'Real', 'Sol', 'Paraíso', 'Dourado', 'Plaza', 'Jardim', 'Imperial', 'Coroa', 'Vista'],
         fr: ['Grand', 'Royal', 'Soleil', 'Paradis', 'Doré', 'Plaza', 'Jardin', 'Impérial', 'Couronne', 'Vista'],
-        it: ['Grand', 'Reale', 'Sole', 'Paradiso', 'Dorato', 'Plaza', 'Giardino', 'Imperiale', 'Corona', 'Vista']
+        it: ['Grand', 'Reale', 'Sole', 'Paradiso', 'Dorato', 'Plaza', 'Giardino', 'Imperiale', 'Corona', 'Vista'],
+        de: ['Grand', 'Royal', 'Sonnen', 'Paradies', 'Gold', 'Plaza', 'Garten', 'Imperial', 'Krone', 'Vista']
     };
     const hotelSuffixes = {
         en: ['Hotel', 'Inn', 'Suites', 'Lodge', 'Resort', 'Plaza Hotel', 'Boutique Hotel'],
         es: ['Hotel', 'Posada', 'Suites', 'Hotel Boutique', 'Resort', 'Hospedaje'],
         pt: ['Hotel', 'Pousada', 'Suítes', 'Hotel Boutique', 'Resort', 'Hospedagem'],
         fr: ['Hôtel', 'Auberge', 'Suites', 'Hôtel Boutique', 'Resort', 'Hébergement'],
-        it: ['Hotel', 'Albergo', 'Suites', 'Hotel Boutique', 'Resort', 'Locanda']
+        it: ['Hotel', 'Albergo', 'Suites', 'Hotel Boutique', 'Resort', 'Locanda'],
+        de: ['Hotel', 'Gasthof', 'Suites', 'Boutique-Hotel', 'Resort', 'Herberge']
     };
     const motelNames = {
         en: ['Motel', 'Motor Inn', 'Roadside Inn', 'Express Motel'],
         es: ['Motel', 'Auto Hotel', 'Hotel Express'],
         pt: ['Motel', 'Auto Hotel', 'Hotel Express'],
         fr: ['Motel', 'Motel Auto', 'Motel Express'],
-        it: ['Motel', 'Auto Hotel', 'Hotel Express']
+        it: ['Motel', 'Auto Hotel', 'Hotel Express'],
+        de: ['Motel', 'Autohotel', 'Express Motel']
     };
     const restaurantPrefixes = {
         en: ['The', 'Little', 'Old', 'Downtown', 'Harbor', 'River', 'Lake'],
         es: ['El', 'La', 'Don', 'Casa', 'Puerto', 'Río', 'Lago'],
         pt: ['O', 'A', 'Dom', 'Casa', 'Porto', 'Rio', 'Lago'],
         fr: ['Le', 'La', 'Chez', 'Vieux', 'Port', 'Rivière', 'Lac'],
-        it: ['Il', 'La', 'Da', 'Vecchio', 'Porto', 'Fiume', 'Lago']
+        it: ['Il', 'La', 'Da', 'Vecchio', 'Porto', 'Fiume', 'Lago'],
+        de: ['Zur', 'Zum', 'Alt', 'Zentrum', 'Hafen', 'Fluss', 'See']
     };
     const restaurantSuffixes = {
         en: ['Bistro', 'Grill', 'Kitchen', 'Tavern', 'Lounge', 'Bar & Grill'],
         es: ['Bistró', 'Parrilla', 'Cocina', 'Taberna', 'Lounge', 'Bar'],
         pt: ['Bistrô', 'Grill', 'Cozinha', 'Taberna', 'Lounge', 'Bar'],
         fr: ['Bistrot', 'Grill', 'Cuisine', 'Taverne', 'Lounge', 'Bar & Grill'],
-        it: ['Bistrò', 'Grill', 'Cucina', 'Taverna', 'Lounge', 'Bar & Grill']
+        it: ['Bistrò', 'Grill', 'Cucina', 'Taverna', 'Lounge', 'Bar & Grill'],
+        de: ['Bistro', 'Grill', 'Küche', 'Taverne', 'Lounge', 'Bar & Grill']
     };
 
     const l = lang || 'en';
@@ -361,12 +366,12 @@ function generateSuspiciousLocations(city, state, lang) {
     const pick = (arr, offset) => arr[(seed + offset) % arr.length];
 
     const locations = [
-        { type: 'hotel', name: `${pick(hp, 0)} ${city} ${pick(hs, 1)}`, visits: Math.floor((seed % 5) + 2), lastSeen: { en: 'Last seen 2 days ago', es: 'Visto hace 2 días', pt: 'Visto há 2 dias', fr: 'Vu il y a 2 jours', it: 'Visto 2 giorni fa' }[l] },
-        { type: 'motel', name: `${city} ${pick(mn, 2)}`, visits: Math.floor((seed % 3) + 1), lastSeen: { en: 'Last seen 5 days ago', es: 'Visto hace 5 días', pt: 'Visto há 5 dias', fr: 'Vu il y a 5 jours', it: 'Visto 5 giorni fa' }[l] },
-        { type: 'hotel', name: `${pick(hp, 3)} ${pick(hs, 4)}`, visits: Math.floor((seed % 4) + 1), lastSeen: { en: 'Last seen 1 week ago', es: 'Visto hace 1 semana', pt: 'Visto há 1 semana', fr: 'Vu il y a 1 semaine', it: 'Visto 1 settimana fa' }[l] },
-        { type: 'restaurant', name: `${pick(rp, 5)} ${pick(rs, 6)}`, visits: Math.floor((seed % 6) + 3), lastSeen: { en: 'Last seen yesterday', es: 'Visto ayer', pt: 'Visto ontem', fr: 'Vu hier', it: 'Visto ieri' }[l] },
-        { type: 'motel', name: `${pick(hp, 7)} ${pick(mn, 0)}`, visits: Math.floor((seed % 2) + 1), lastSeen: { en: 'Last seen 3 days ago', es: 'Visto hace 3 días', pt: 'Visto há 3 dias', fr: 'Vu il y a 3 jours', it: 'Visto 3 giorni fa' }[l] },
-        { type: 'restaurant', name: `${pick(rp, 1)} ${city} ${pick(rs, 2)}`, visits: Math.floor((seed % 7) + 2), lastSeen: { en: 'Last seen today', es: 'Visto hoy', pt: 'Visto hoje', fr: "Vu aujourd'hui", it: 'Visto oggi' }[l] },
+        { type: 'hotel', name: `${pick(hp, 0)} ${city} ${pick(hs, 1)}`, visits: Math.floor((seed % 5) + 2), lastSeen: { en: 'Last seen 2 days ago', es: 'Visto hace 2 días', pt: 'Visto há 2 dias', fr: 'Vu il y a 2 jours', it: 'Visto 2 giorni fa', de: 'Vor 2 Tagen gesehen' }[l] },
+        { type: 'motel', name: `${city} ${pick(mn, 2)}`, visits: Math.floor((seed % 3) + 1), lastSeen: { en: 'Last seen 5 days ago', es: 'Visto hace 5 días', pt: 'Visto há 5 dias', fr: 'Vu il y a 5 jours', it: 'Visto 5 giorni fa', de: 'Vor 5 Tagen gesehen' }[l] },
+        { type: 'hotel', name: `${pick(hp, 3)} ${pick(hs, 4)}`, visits: Math.floor((seed % 4) + 1), lastSeen: { en: 'Last seen 1 week ago', es: 'Visto hace 1 semana', pt: 'Visto há 1 semana', fr: 'Vu il y a 1 semaine', it: 'Visto 1 settimana fa', de: 'Vor 1 Woche gesehen' }[l] },
+        { type: 'restaurant', name: `${pick(rp, 5)} ${pick(rs, 6)}`, visits: Math.floor((seed % 6) + 3), lastSeen: { en: 'Last seen yesterday', es: 'Visto ayer', pt: 'Visto ontem', fr: 'Vu hier', it: 'Visto ieri', de: 'Gestern gesehen' }[l] },
+        { type: 'motel', name: `${pick(hp, 7)} ${pick(mn, 0)}`, visits: Math.floor((seed % 2) + 1), lastSeen: { en: 'Last seen 3 days ago', es: 'Visto hace 3 días', pt: 'Visto há 3 dias', fr: 'Vu il y a 3 jours', it: 'Visto 3 giorni fa', de: 'Vor 3 Tagen gesehen' }[l] },
+        { type: 'restaurant', name: `${pick(rp, 1)} ${city} ${pick(rs, 2)}`, visits: Math.floor((seed % 7) + 2), lastSeen: { en: 'Last seen today', es: 'Visto hoy', pt: 'Visto hoje', fr: "Vu aujourd'hui", it: 'Visto oggi', de: 'Heute gesehen' }[l] },
     ];
 
     return locations;

@@ -903,6 +903,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 ? 'https://go.zappdetect.com/frances/'
                 : funnelLanguage === 'it'
                 ? 'https://go.zappdetect.com/italiano/'
+                : funnelLanguage === 'de'
+                ? 'https://go.zappdetect.com/alemao/'
                 : 'https://go.zappdetect.com/ingles/';
         } else if (funnelSource === 'affiliate') {
             eventSourceUrl = funnelLanguage === 'es' 
@@ -917,6 +919,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 ? 'https://go.zappdetect.com/frances/'
                 : funnelLanguage === 'it'
                 ? 'https://go.zappdetect.com/italiano/'
+                : funnelLanguage === 'de'
+                ? 'https://go.zappdetect.com/alemao/'
                 : 'https://ingles.zappdetect.com/';
         }
         
@@ -1348,10 +1352,15 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // Italian PerfectPay product codes (front + up1-7).
         // TODO: preencher com os codigos reais quando os produtos IT forem criados na PerfectPay.
         const italianProductCodes = [];
+        // German PerfectPay product codes (front + up1-7).
+        // TODO: preencher com os codigos reais quando os produtos DE forem criados na PerfectPay.
+        const germanProductCodes = [];
         if (frenchProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'fr';
         } else if (italianProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'it';
+        } else if (germanProductCodes.includes(ppCodeStr)) {
+            funnelLanguage = 'de';
         } else if (productNameLower.includes('infidelidad') || productNameLower.includes('recuperación') ||
             productNameLower.includes('visión total') || productNameLower.includes('vision total') ||
             productNameLower.includes('vip sin esperas') || productNameLower.includes('manto invisible') ||
@@ -1385,6 +1394,18 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             utmCampaignLower.includes('funnel_it') || utmSourceLower.includes('funnel_it') ||
             utmCampaignLower.includes('italiano') || utmSourceLower.includes('italiano')) {
             funnelLanguage = 'it';
+        } else if (productNameLower.includes('untreue') || productNameLower.includes('detektor') ||
+            productNameLower.includes('wiederherstellung') || productNameLower.includes('vollzugriff') ||
+            productNameLower.includes('vip ohne') || productNameLower.includes('ohne warten') ||
+            productNameLower.includes('tarnkappe') || productNameLower.includes('unsichtbar') ||
+            productNameLower.includes('live-raum') || productNameLower.includes('mehrgeräte') ||
+            productNameLower.includes('multi-gerät') || productNameLower.includes('verhaltensanalyst') ||
+            productNameLower.includes('whats spy') && productNameLower.includes('deutsch') ||
+            utmCampaign === 'de' || utmSource === 'de' || utmMediumLower.includes('funnel_de') ||
+            utmCampaignLower.includes('funnel_de') || utmSourceLower.includes('funnel_de') ||
+            utmCampaignLower.includes('alemao') || utmSourceLower.includes('alemao') ||
+            utmCampaignLower.includes('deutsch') || utmSourceLower.includes('deutsch')) {
+            funnelLanguage = 'de';
         }
         
         // Identify product type (front/upsell1-7)
@@ -1446,6 +1467,9 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                         console.log(`🌐 PerfectPay: Using funnel language from lead: ${funnelLanguage}`);
                     } else if (leadLang === 'it') {
                         funnelLanguage = 'it';
+                        console.log(`🌐 PerfectPay: Using funnel language from lead: ${funnelLanguage}`);
+                    } else if (leadLang === 'de') {
+                        funnelLanguage = 'de';
                         console.log(`🌐 PerfectPay: Using funnel language from lead: ${funnelLanguage}`);
                     }
                 }
@@ -1706,6 +1730,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 ? 'https://go.zappdetect.com/frances/'
                 : funnelLanguage === 'it'
                 ? 'https://go.zappdetect.com/italiano/'
+                : funnelLanguage === 'de'
+                ? 'https://go.zappdetect.com/alemao/'
                 : 'https://go.zappdetect.com/ingles/';
             const eventId = `perfectpay_${transactionCode}_${statusEnum}`;
             const capiOptions = { language: funnelLanguage, eventTime: saleDate || null };

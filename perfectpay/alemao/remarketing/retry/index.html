@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Whats Spy - Schließe deinen Kauf ab</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="shortcut icon" href="../../imagens/icon-site.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/remarketing.css">
+
+    <!-- Meta Pixel -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+    } catch(e) {}
+    fbq('init', 'DE_PIXEL_PLACEHOLDER', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=DE_PIXEL_PLACEHOLDER&ev=PageView&noscript=1"/></noscript>
+
+    <style>
+        .retry-solutions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .retry-solution {
+            background: var(--bg-secondary);
+            border: 1px solid var(--divider);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        .retry-solution-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(233, 30, 99, 0.15);
+            color: var(--green-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .retry-solution-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        .retry-solution-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .retry-card-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            background: rgba(233, 30, 99, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .retry-card-icon svg {
+            width: 32px;
+            height: 32px;
+            stroke: var(--green-primary);
+        }
+        .retry-or-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 0;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .retry-or-divider::before,
+        .retry-or-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--divider);
+        }
+    </style>
+    <script src="../js/sentry-init.js" defer></script>
+
+</head>
+<body>
+
+<div class="rmk-container">
+    <!-- Header -->
+    <div class="rmk-header">
+        <div class="rmk-logo">Whats <span>Spy</span></div>
+    </div>
+
+    <!-- Success-style card -->
+    <div class="rmk-card" style="text-align:center;">
+        <div class="retry-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        </div>
+        <div class="rmk-card-title" style="font-size:20px;margin-bottom:8px;">Zahlungsproblem? Kein Problem!</div>
+        <div class="rmk-card-body" style="text-align:center;">
+            Manchmal werden Zahlungen aufgrund von Sicherheitsprotokollen der Bank oder vorübergehenden Limits abgelehnt. Das ist sehr üblich und lässt sich leicht lösen.
+        </div>
+    </div>
+
+    <!-- Alert Banner -->
+    <div class="rmk-alert-banner success">
+        <div class="rmk-alert-dot"></div>
+        <div class="rmk-alert-text">
+            <strong>Dein Zugang ist weiterhin reserviert.</strong><br>
+            Wir halten deinen Platz frei, während du die Zahlung klärst.
+        </div>
+    </div>
+
+    <!-- Target Card -->
+    <div class="rmk-target-card" id="targetCard" style="display:none;">
+        <div class="rmk-target-avatar" id="targetAvatar"></div>
+        <div class="rmk-target-info">
+            <div class="rmk-target-label">Zugang reserviert für</div>
+            <div class="rmk-target-phone" id="targetPhone"></div>
+            <div class="rmk-target-status" style="color:var(--orange-alert);">Warten auf Abschluss der Zahlung</div>
+        </div>
+    </div>
+
+    <!-- Success Stats -->
+    <div class="rmk-stats-row">
+        <div class="rmk-stat">
+            <div class="rmk-stat-value">94%</div>
+            <div class="rmk-stat-label">Erfolg beim 2. Versuch</div>
+        </div>
+        <div class="rmk-stat">
+            <div class="rmk-stat-value">3.4K</div>
+            <div class="rmk-stat-label">Zahlungen heute</div>
+        </div>
+        <div class="rmk-stat">
+            <div class="rmk-stat-value">100%</div>
+            <div class="rmk-stat-label">Sicher und zuverlässig</div>
+        </div>
+    </div>
+
+    <!-- Solutions -->
+    <div class="rmk-section-title">3 einfache Lösungen</div>
+
+    <div class="retry-solutions">
+        <div class="retry-solution">
+            <div class="retry-solution-number">1</div>
+            <div>
+                <div class="retry-solution-title">Probiere eine andere Karte</div>
+                <div class="retry-solution-text">Verwende eine andere Kredit- oder Debitkarte. Internationale Karten (Visa/Mastercard) haben die höchste Genehmigungsrate.</div>
+            </div>
+        </div>
+        <div class="retry-solution">
+            <div class="retry-solution-number">2</div>
+            <div>
+                <div class="retry-solution-title">Probiere eine andere Zahlungsmethode</div>
+                <div class="retry-solution-text">Verwende PayPal, eine Debitkarte oder eine virtuelle Karte. Alternative Zahlungsmethoden haben bei Online-Käufen oft höhere Genehmigungsraten als Kreditkarten.</div>
+            </div>
+        </div>
+        <div class="retry-solution">
+            <div class="retry-solution-number">3</div>
+            <div>
+                <div class="retry-solution-title">Ruf deine Bank an</div>
+                <div class="retry-solution-text">Deine Bank hat die Transaktion möglicherweise aus Sicherheitsgründen blockiert. Ein kurzer Anruf zur Freigabe löst das Problem meist sofort.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timer -->
+    <div class="rmk-timer">
+        <div class="rmk-timer-label">Die Reservierung läuft ab in</div>
+        <div class="rmk-timer-value" id="countdown">30:00</div>
+    </div>
+
+    <!-- Primary CTA -->
+    <button class="rmk-cta primary" onclick="handleRetry()">
+        ERNEUT VERSUCHEN - Kauf abschließen
+        <span class="rmk-cta-subtitle">Sichere Zahlung - 256-Bit-Verschlüsselung</span>
+    </button>
+
+    <!-- Trust Badges -->
+    <div class="rmk-trust-badges">
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128179;</div>
+            <div class="rmk-trust-badge-text">Visa / Master</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128274;</div>
+            <div class="rmk-trust-badge-text">SSL 256 Bit</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#128737;</div>
+            <div class="rmk-trust-badge-text">30 Tage Rückgabe</div>
+        </div>
+        <div class="rmk-trust-badge">
+            <div class="rmk-trust-badge-icon">&#9989;</div>
+            <div class="rmk-trust-badge-text">Verifiziert durch PerfectPay</div>
+        </div>
+    </div>
+
+    <div class="retry-or-divider">oder probiere einen niedrigeren Betrag</div>
+
+    <!-- Secondary CTA - Discount -->
+    <button class="rmk-cta secondary" onclick="handleDiscount()" style="border-color:rgba(233,30,99,0.3);color:var(--green-primary);">
+        &#127873; NIEDRIGERER BETRAG - Zahle nur €37
+        <span class="rmk-cta-subtitle" style="color:var(--text-muted);">Niedrigere Beträge haben höhere Genehmigungsraten</span>
+    </button>
+
+    <!-- FAQ -->
+    <div class="rmk-card mt-24">
+        <div class="rmk-card-title" style="margin-bottom:16px;">Häufige Fragen</div>
+
+        <div class="rmk-faq-item">
+            <div class="rmk-faq-question">Warum wurde meine Zahlung abgelehnt?</div>
+            <div class="rmk-faq-answer">
+                Banken blockieren Online-Transaktionen oft aus Sicherheitsgründen, besonders bei internationalen Käufen oder ersten Käufen auf einer neuen Plattform. Das ist normal und bedeutet nicht, dass es ein Problem mit deiner Karte gibt.
+            </div>
+        </div>
+
+        <div class="rmk-faq-item">
+            <div class="rmk-faq-question">Ist die Zahlung sicher?</div>
+            <div class="rmk-faq-answer">
+                Ja, zu 100%. Unsere Zahlungen werden über PerfectPay abgewickelt, eine der größten Zahlungsplattformen. Alle Transaktionen nutzen eine 256-Bit-SSL-Verschlüsselung. Deine Daten werden nie auf unseren Servern gespeichert.
+            </div>
+        </div>
+
+        <div class="rmk-faq-item">
+            <div class="rmk-faq-question">Bekomme ich mein Geld zurück, wenn ich nicht zufrieden bin?</div>
+            <div class="rmk-faq-answer">
+                Absolut. Wir bieten eine 30 Tage Geld-zurück-Garantie. Wenn du aus irgendeinem Grund nicht zufrieden bist, fordere einfach eine Rückerstattung an und du erhältst 100% deines Geldes zurück. Ohne Nachfragen.
+            </div>
+        </div>
+
+        <div class="rmk-faq-item">
+            <div class="rmk-faq-question">Wird die Zielperson erfahren, dass ich sie überwache?</div>
+            <div class="rmk-faq-answer">
+                Nein. Whats Spy arbeitet im vollständigen Tarnmodus. Die Zielperson erhält nie eine Benachrichtigung oder einen Hinweis darauf, dass ihre Nachrichten eingesehen werden. Deine Identität ist zu 100% geschützt.
+            </div>
+        </div>
+
+        <div class="rmk-faq-item">
+            <div class="rmk-faq-question">Kann ich PayPal oder eine Debitkarte verwenden?</div>
+            <div class="rmk-faq-answer">
+                Ja. PayPal, Debitkarten und virtuelle Karten werden akzeptiert und haben bei Online-Käufen oft höhere Genehmigungsraten. Der Zugang ist an dein Whats-Spy-Konto gebunden, nicht an die verwendete Zahlungsmethode.
+            </div>
+        </div>
+    </div>
+
+    <!-- Guarantee -->
+    <div class="rmk-guarantee mt-16">
+        <div class="rmk-guarantee-icon">&#128737;</div>
+        <div class="rmk-guarantee-text">
+            <strong>30 Tage Geld-zurück-Garantie.</strong> Volle Rückerstattung, wenn du nicht zufrieden bist. Ohne Nachfragen.
+        </div>
+    </div>
+
+    <div class="rmk-social-proof">
+        <span class="rmk-live-dot"></span>
+        <span id="liveCount">280</span> Zahlungen heute erfolgreich abgewickelt
+    </div>
+
+    <div class="rmk-footer">
+        Whats Spy - Sichere Aufklärungsplattform<br>
+        Sichere Zahlung abgewickelt über PerfectPay.<br>
+        &copy; <script>document.write(new Date().getFullYear())</script> Whats Spy. Alle Rechte vorbehalten.
+    </div>
+</div>
+
+<script src="../js/remarketing-tracking.js"></script>
+<script>
+(function() {
+    RmkTracking.init('Remarketing - Retry', 'remarketing_retry', 67);
+
+    // Load target data
+    var target = RmkTracking.getTargetData();
+    if (target.phone) {
+        document.getElementById('targetCard').style.display = 'flex';
+        document.getElementById('targetPhone').textContent = target.phone;
+        document.getElementById('targetAvatar').textContent = target.gender === 'female' ? '\uD83D\uDC69' : '\uD83D\uDC68';
+    }
+
+    // Countdown timer - 30 minutes (persistent with localStorage)
+    startTimer('countdown', 1800, function() {
+        document.getElementById('countdown').textContent = 'ABGELAUFEN';
+    }, 'rmk_countdown_retry');
+
+    // Live counter
+    var liveEl = document.getElementById('liveCount');
+    setInterval(function() {
+        var n = 280 + Math.floor(Math.random() * 40);
+        liveEl.textContent = n.toLocaleString();
+    }, 5000);
+
+    // Activity Feed - success stories
+    startActivityFeed([
+        { emoji: '\u2705', name: 'user_***2k aus Europa', action: 'Zahlung beim 2. Versuch genehmigt!', time: 'vor 1 Min.' },
+        { emoji: '\u2705', name: 'anon_***91 aus Asien', action: 'hat eine andere Karte verwendet - Erfolg!', time: 'vor 3 Min.' },
+        { emoji: '\u2705', name: 'user_***7x aus Amerika', action: 'Zahlung gelöst und Zugang freigeschaltet', time: 'vor 2 Min.' },
+        { emoji: '\u2705', name: 'anon_***4r aus Afrika', action: 'mit dem Link für den niedrigeren Betrag genehmigt', time: 'vor 5 Min.' },
+        { emoji: '\u2705', name: 'user_***m3 aus Ozeanien', action: 'hat die Bank angerufen, Zahlung erfolgt!', time: 'vor 4 Min.' }
+    ], 10000);
+
+    // Tab title
+    initTabTitle('\u2705 Zahlungsproblem gelöst - Schließe jetzt ab');
+
+    // Exit intent
+    initExitIntent({
+        icon: '\uD83D\uDCB3',
+        title: 'Dein Zugang ist weiterhin reserviert!',
+        text: '94% der Nutzer lösen Zahlungsprobleme beim zweiten Versuch. Probiere eine andere Karte oder nutze unseren Link für den niedrigeren Betrag.',
+        ctaLabel: 'ERNEUT VERSUCHEN - €67',
+        ctaClass: 'primary',
+        ctaAction: 'handleRetry()'
+    });
+})();
+
+function handleRetry() {
+    RmkTracking.trackInitiateCheckout(67, 'Whats Spy Complete - Retry');
+    var url = RmkTracking.buildCheckoutUrl('DE_CHECKOUT_FRONT_COMPLETE', 67);
+    window.location.href = url;
+}
+
+function handleDiscount() {
+    RmkTracking.trackInitiateCheckout(37, 'Whats Spy Basic - Retry');
+    var url = RmkTracking.buildCheckoutUrl('DE_CHECKOUT_FRONT_BASIC', 37);
+    window.location.href = url;
+}
+</script>
+
+</body>
+</html>

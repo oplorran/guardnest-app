@@ -1,0 +1,4150 @@
+<!DOCTYPE html>
+<!-- GEO_PROPAGATION_V1 -->
+<html lang="de">
+<head>
+    <script src="../shared/js/geo.js"></script>
+    <!-- DOSSIER_V1: coherent, deterministic case stats (same numbers as the conversations screen) -->
+    <script src="/shared/js/dossier.js"></script>
+    <!-- Capture fbclid and poll for _fbp cookie ASAP -->
+    <script>
+    (function() {
+        var m = window.location.search.match(/[?&]fbclid=([^&]+)/);
+        if (m) {
+            var fbc = 'fb.1.' + Date.now() + '.' + decodeURIComponent(m[1]);
+            try { localStorage.setItem('_fbc', fbc); } catch(e) {}
+        }
+        var polls = 0;
+        var pi = setInterval(function() {
+            var c = document.cookie.match(/_fbp=([^;]+)/);
+            if (c) { try { localStorage.setItem('_fbp', c[1]); } catch(e) {} clearInterval(pi); }
+            if (++polls > 25) clearInterval(pi);
+        }, 200);
+    })();
+    </script>
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Whats Spy - Wiederherstellung von WhatsApp-Nachrichten</title>
+    <meta name="description" content="Whats Spy - Stelle gelöschte WhatsApp-Nachrichten wieder her und entdecke die Wahrheit. Finde heraus, was man dir verheimlicht.">
+    <link rel="shortcut icon" href="imagens/icon-site.png">
+    <!-- Performance: preconnect to critical 3rd parties (VSL, Pixel, fonts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+    <link rel="preconnect" href="https://www.facebook.com" crossorigin>
+    <link rel="preconnect" href="https://scripts.converteai.net" crossorigin>
+    <link rel="preconnect" href="https://images.converteai.net" crossorigin>
+    <link rel="preconnect" href="https://cdn.converteai.net" crossorigin>
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+    <!-- Meta Pixel (topo do head para definir _fbp o mais cedo possível) -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    fbq('init', 'DE_PIXEL_PLACEHOLDER', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=DE_PIXEL_PLACEHOLDER&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Shared CSS -->
+    <link rel="stylesheet" href="css/global.css">
+    
+    <!-- Shared Audio & Vibration Systems -->
+    <script src="js/audio-vibration.js" defer></script>
+    
+    <!-- Enhanced Tracking -->
+    <script src="js/tracking-utils.js" defer></script>
+    <script src="js/funnel-config.js"></script>
+    <script>if(typeof TrackingUtils!=='undefined')TrackingUtils.captureUTMs();</script>
+    <script src="js/tracking.js" defer></script>
+    <script src="js/funnel-tracking.js" defer></script>
+    <script src="js/google-ads-loader.js" defer></script>
+    
+    <script>
+        if (window.location.search.includes('reset=1')) {
+            localStorage.clear();
+            window.location.href = window.location.pathname;
+        }
+
+        // ========== REAL GEOLOCATION ==========
+        const GeoLocation = {
+            userCity: 'Unknown',
+            userCountry: 'US',
+            userLat: 0,
+            userLon: 0,
+            init: async function() {
+                try {
+                    // Use IP API for geolocation
+                    const response = await fetch('https://ipapi.co/json/');
+                    const data = await response.json();
+                    this.userCity = data.city || '';
+                    this.userCountry = data.country_code || 'US';
+                    this.userLat = data.latitude || 0;
+                    this.userLon = data.longitude || 0;
+                    localStorage.setItem('userGeo', JSON.stringify({
+                        city: this.userCity,
+                        country: this.userCountry,
+                        lat: this.userLat,
+                        lon: this.userLon
+                    }));
+                    // Save individual geo keys for CAPI and Advanced Matching
+                    localStorage.setItem('userCity', this.userCity);
+                    localStorage.setItem('userState', data.region || '');
+                    if (!localStorage.getItem('userCountryCode')) {
+                        localStorage.setItem('userCountryCode', this.userCountry);
+                    }
+                } catch(e) {
+                    // geo error silenced
+                }
+            },
+            getDistance: function() {
+                // Return realistic random distance
+                return (Math.random() * 15 + 2).toFixed(1);
+            }
+        };
+
+        // Initialize systems
+        document.addEventListener('DOMContentLoaded', () => {
+            WhatsAppAudio.init();
+            GeoLocation.init().then(() => {
+                var countryMap = {'US':'+1','CA':'+1','GB':'+44','AU':'+61','NZ':'+64','IE':'+353','ZA':'+27','IN':'+91','PK':'+92','BD':'+880','PH':'+63','NG':'+234','KE':'+254','GH':'+233','MX':'+52','CO':'+57','AR':'+54','CL':'+56','PE':'+51','VE':'+58','EC':'+593','BR':'+55','PT':'+351','ES':'+34','FR':'+33','DE':'+49','IT':'+39','NL':'+31','BE':'+32','SE':'+46','NO':'+47','DK':'+45','FI':'+358','PL':'+48','RO':'+40','CZ':'+420','AT':'+43','CH':'+41','RU':'+7','UA':'+380','TR':'+90','SA':'+966','AE':'+971','EG':'+20','IL':'+972','JP':'+81','KR':'+82','CN':'+86','TW':'+886','TH':'+66','VN':'+84','MY':'+60','SG':'+65','ID':'+62','HK':'+852','SN':'+221','CI':'+225','CM':'+237','TZ':'+255','UG':'+256','ET':'+251','MZ':'+258','AO':'+244','CD':'+243','MA':'+212','TN':'+216','DZ':'+213','LY':'+218','SD':'+249','ZW':'+263','ZM':'+260','BW':'+267','NA':'+264','RW':'+250','MG':'+261','DO':'+1','PA':'+507','CR':'+506','GT':'+502','HN':'+504','SV':'+503','NI':'+505','BO':'+591','PY':'+595','UY':'+598','CU':'+53','JM':'+1','TT':'+1','HT':'+509','PR':'+1','GR':'+30','HR':'+385','RS':'+381','BG':'+359','HU':'+36','SK':'+421','SI':'+386','LT':'+370','LV':'+371','EE':'+372','IS':'+354','GE':'+995','AZ':'+994','AM':'+374','KZ':'+7','UZ':'+998','MM':'+95','KH':'+855','LA':'+856','LK':'+94','NP':'+977','AF':'+93','IQ':'+964','IR':'+98','JO':'+962','LB':'+961','KW':'+965','QA':'+974','BH':'+973','OM':'+968','YE':'+967'};
+                var cc = localStorage.getItem('userCountryCode') || 'US';
+                var dialCode = countryMap[cc];
+                if (dialCode) {
+                    var sel = document.getElementById('countryCode');
+                    for (var i = 0; i < sel.options.length; i++) {
+                        if (sel.options[i].value === dialCode && sel.options[i].text.includes(cc)) { sel.selectedIndex = i; break; }
+                    }
+                    if (sel.value !== dialCode) {
+                        for (var i = 0; i < sel.options.length; i++) {
+                            if (sel.options[i].value === dialCode) { sel.selectedIndex = i; break; }
+                        }
+                    }
+                }
+                    try { sel.dispatchEvent(new Event("change")); } catch(e) {} /* ZS_PH_DDI_SYNC_APPLIED */
+            }).catch(() => {});
+        });
+
+        // Activate audio on first click
+        document.addEventListener('click', () => {
+            if (WhatsAppAudio.audioContext && WhatsAppAudio.audioContext.state === 'suspended') {
+                WhatsAppAudio.audioContext.resume();
+            }
+        }, { once: true });
+    </script>
+
+    <!-- Facebook CAPI Client -->
+    <script src="js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Phone Capture');
+                FacebookCAPI.trackViewContent('Phone Capture', 'Funnel - Lead Step', 47);
+            }
+        });
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #E9EDEF;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 15px;
+            padding-top: 25px;
+            padding-bottom: 40px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Logo */
+        .logo-text {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .logo-text svg {
+            width: 44px;
+            height: 44px;
+        }
+
+        /* Loading Screen */
+        .loading-container {
+            text-align: center;
+            padding: 30px 20px;
+        }
+
+        .loading-icon {
+            margin-bottom: 24px;
+        }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            stroke: var(--brand-primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes bfPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .loading-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #E9EDEF;
+            margin-bottom: 8px;
+        }
+
+        .loading-subtitle {
+            font-size: 14px;
+            color: #8696A0;
+            margin-bottom: 30px;
+        }
+
+        .loading-progress-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .loading-progress-bar {
+            flex: 1;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .loading-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--brand-primary), var(--brand-primary-strong));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .loading-percent {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--brand-primary);
+            min-width: 40px;
+        }
+
+        .loading-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: left;
+        }
+
+        .loading-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            font-size: 14px;
+            color: #8696A0;
+            transition: all 0.3s ease;
+        }
+
+        .loading-step.active {
+            background: rgba(0, 168, 132, 0.1);
+            color: #E9EDEF;
+        }
+
+        .loading-step.completed {
+            background: rgba(0, 168, 132, 0.15);
+            color: var(--brand-primary);
+        }
+
+        .loading-step .step-icon {
+            font-size: 18px;
+        }
+
+        /* Headlines */
+        h1 {
+            font-size: clamp(24px, 6vw, 32px);
+            font-weight: 800;
+            line-height: 1.25;
+            margin-bottom: 14px;
+            color: #E9EDEF;
+        }
+
+        h1 .highlight {
+            color: var(--brand-primary);
+        }
+
+        h1 .red {
+            color: #ef4444;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #8696a0;
+            margin-bottom: 28px;
+            line-height: 1.5;
+        }
+
+        .subtitle strong {
+            color: #ef4444;
+        }
+
+        /* Stats Badge */
+        .stats-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 10px 18px;
+            border-radius: 30px;
+            margin-bottom: 28px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .stats-badge .dot {
+            width: 10px;
+            height: 10px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .stats-badge span {
+            font-size: 14px;
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        /* Phone Input Section */
+        .phone-section {
+            background: rgba(17, 27, 33, 0.8);
+            border-radius: 20px;
+            padding: 28px 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(0, 168, 132, 0.2);
+        }
+
+        .phone-section h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 18px;
+            color: #E9EDEF;
+        }
+
+        .phone-input-wrapper {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .country-select {
+            font-family: inherit;
+            background: #1f2c33;
+            border: 2px solid #2a3942;
+            border-radius: 14px;
+            padding: 14px 12px;
+            color: #E9EDEF;
+            font-size: 16px;
+            cursor: pointer;
+            min-width: 100px;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238696a0' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+
+        .country-select:focus {
+            outline: none;
+            border-color: var(--brand-primary);
+        }
+
+        .phone-input {
+            font-family: inherit;
+            flex: 1 1 0;
+            min-width: 0;
+            background: #1f2c33;
+            border: 2px solid #2a3942;
+            border-radius: 14px;
+            padding: 14px 16px;
+            color: #E9EDEF;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        .phone-input:focus {
+            outline: none;
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.15);
+        }
+
+        .phone-input::placeholder {
+            color: #667781;
+        }
+
+        /* Features Checkboxes */
+        .features-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: rgba(31, 44, 51, 0.6);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .feature-item:hover {
+            background: rgba(31, 44, 51, 0.9);
+        }
+
+        .feature-item.active {
+            background: rgba(0, 168, 132, 0.1);
+            border: 1px solid rgba(0, 168, 132, 0.3);
+        }
+
+        .feature-item.deleted {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .feature-checkbox {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 2px solid #3b4a54;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .feature-item.active .feature-checkbox {
+            background: var(--brand-primary);
+            border-color: var(--brand-primary);
+        }
+
+        .feature-item.deleted .feature-checkbox {
+            background: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .feature-checkbox svg {
+            width: 14px;
+            height: 14px;
+            color: white;
+            opacity: 0;
+        }
+
+        .feature-item.active .feature-checkbox svg,
+        .feature-item.deleted .feature-checkbox svg {
+            opacity: 1;
+        }
+
+        .feature-text {
+            flex: 1;
+        }
+
+        .feature-text strong {
+            display: block;
+            font-size: 14px;
+            color: #E9EDEF;
+            margin-bottom: 2px;
+        }
+
+        .feature-text span {
+            font-size: 12px;
+            color: #8696a0;
+        }
+
+        .feature-text .red {
+            color: #ef4444;
+        }
+
+        .feature-badge {
+            background: #ef4444;
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Spy Button */
+        .spy-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 168, 132, 0.3);
+        }
+
+        .spy-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(0, 168, 132, 0.4);
+        }
+
+        .spy-btn:active {
+            transform: translateY(0);
+        }
+
+        .spy-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Trust Badges */
+        .trust-section {
+            margin-top: 28px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .trust-badges {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .trust-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #8696a0;
+        }
+
+        .trust-badge svg {
+            width: 18px;
+            height: 18px;
+            color: var(--brand-primary);
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Confirmation Screen */
+        .profile-card {
+            background: rgba(17, 27, 33, 0.9);
+            border-radius: 20px;
+            padding: 28px 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(0, 168, 132, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+        }
+
+        .profile-avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            border: 3px solid var(--brand-primary);
+            object-fit: cover;
+            transition: filter 0.3s ease;
+            margin-bottom: 4px;
+        }
+        .profile-avatar.blurred {
+            filter: blur(12px);
+            -webkit-filter: blur(12px);
+        }
+        .bf-target-avatar.blurred {
+            filter: blur(8px);
+            -webkit-filter: blur(8px);
+        }
+
+        .profile-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--brand-primary);
+        }
+
+        .profile-number {
+            font-size: 22px;
+            font-weight: 700;
+            color: #E9EDEF;
+        }
+
+        .profile-city {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            color: #8696A0;
+        }
+
+        .profile-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 168, 132, 0.15);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--brand-primary);
+            margin: 4px 0;
+        }
+
+        .profile-status .dot {
+            width: 7px;
+            height: 7px;
+            background: var(--brand-primary);
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        .profile-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: center;
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        .profile-info-item {
+            background: rgba(31, 44, 51, 0.6);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .profile-info-item .value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #E9EDEF;
+        }
+
+        .profile-info-item .value.red {
+            color: #ef4444;
+        }
+
+        .profile-info-item .label {
+            font-size: 11px;
+            color: #8696a0;
+            margin-top: 2px;
+        }
+
+        .confirm-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 20px rgba(0, 168, 132, 0.3);
+        }
+
+        .back-btn {
+            background: transparent;
+            border: 2px solid #3b4a54;
+            color: #8696a0;
+            padding: 14px;
+            border-radius: 14px;
+            width: 100%;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* ===== BRUTE FORCE SCREEN ===== */
+        .bf-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 40px 20px 20px;
+            background: #0a0a0a;
+            position: relative;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .bf-card {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .bf-card * { min-width: 0; }
+        .bf-card .bf-form,
+        .bf-card .bf-log,
+        .bf-card .bf-intel,
+        .bf-card .bf-meta {
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .bf-target-profile{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:20px;}
+        .bf-target-avatar{width:50px;height:50px;border-radius:50%;object-fit:cover;border:2px solid var(--brand-primary);flex-shrink:0;}
+        .bf-target-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+        .bf-target-name{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .bf-target-detail{font-size:11px;color:rgba(255,255,255,0.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.6;}
+        .bf-target-icon{font-size:11px;margin-right:2px;}
+
+        .bf-logo {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .bf-logo svg {
+            width: 40px;
+            height: 40px;
+            color: var(--brand-primary);
+            filter: drop-shadow(0 0 15px rgba(0, 168, 132, 0.4));
+        }
+
+        .bf-logo-text {
+            font-family: 'Inter', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--brand-primary);
+            margin-top: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .bf-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .bf-input-wrap {
+            position: relative;
+            margin-bottom: 0;
+        }
+
+        .bf-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(0, 168, 132, 0.25);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            color: #e9edef;
+            background: rgba(10,15,13,0.9);
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        .bf-input:focus, .bf-input.bf-active {
+            border-color: rgba(0, 168, 132, 0.6);
+        }
+
+        .bf-input.bf-error {
+            border-color: rgba(239,68,68,0.6);
+            animation: bfShake 0.4s ease;
+        }
+
+        @keyframes bfShake {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-6px); }
+            30% { transform: translateX(5px); }
+            45% { transform: translateX(-4px); }
+            60% { transform: translateX(3px); }
+            75% { transform: translateX(-2px); }
+        }
+
+        .bf-input.bf-success {
+            border-color: rgba(0, 168, 132, 0.8);
+            box-shadow: 0 0 12px rgba(0, 168, 132, 0.2);
+        }
+
+        .bf-indicator {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: none;
+        }
+
+        .bf-indicator.testing {
+            display: block;
+            background: #3b82f6;
+            animation: bfPulse 1.5s infinite;
+        }
+
+        .bf-indicator.error {
+            display: block;
+            background: #ef4444;
+        }
+
+        .bf-indicator.success {
+            display: block;
+            background: var(--brand-primary);
+        }
+
+        @keyframes bfPulse {
+            0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+            50% { opacity: 0.4; transform: translateY(-50%) scale(0.8); }
+        }
+
+        .bf-error-msg {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            font-size: 12px;
+            color: #ef4444;
+            opacity: 0;
+            transform: translateY(-5px);
+            transition: opacity 0.2s, transform 0.2s;
+            pointer-events: none;
+        }
+
+        .bf-error-msg.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .bf-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: rgba(10,15,13,0.8);
+            border: 1px solid rgba(0, 168, 132, 0.15);
+            border-radius: 10px;
+        }
+
+        .bf-status-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-strong));
+            flex-shrink: 0;
+        }
+
+        .bf-status-icon svg {
+            width: 14px;
+            height: 14px;
+            color: #fff;
+        }
+
+        .bf-status-icon .bf-spinner {
+            animation: bfSpin 1s linear infinite;
+        }
+
+        @keyframes bfSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .bf-status-text h4 {
+            font-size: 14px;
+            font-weight: 500;
+            color: #9ca3af;
+            margin: 0;
+        }
+
+        .bf-status-text p {
+            font-size: 12px;
+            color: #6b7280;
+            margin: 4px 0 0 0;
+        }
+
+        .bf-progress-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .bf-progress-track {
+            flex: 1;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bf-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--brand-primary), var(--brand-primary-strong));
+            border-radius: 4px;
+            transition: width 0.3s ease-out;
+        }
+
+        .bf-progress-percent {
+            color: var(--brand-primary);
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 36px;
+            text-align: right;
+            font-family: 'Courier New', monospace;
+        }
+
+        .bf-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            padding: 0 4px;
+        }
+
+        .bf-attempts {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .bf-attempts strong {
+            color: var(--brand-primary);
+            font-weight: 600;
+        }
+
+        .bf-speed {
+            font-size: 12px;
+            color: #6b7280;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+        }
+
+        .bf-speed strong {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .bf-log {
+            margin-top: 14px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid rgba(0, 168, 132, 0.1);
+            border-radius: 8px;
+            padding: 10px 12px;
+            max-height: 140px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            font-size: 11px;
+            line-height: 1.6;
+            color: #4b5563;
+            scrollbar-width: none;
+        }
+
+        .bf-log::-webkit-scrollbar { display: none; }
+
+        .bf-log-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bf-log-line.rejected { color: #6b7280; }
+        .bf-log-line.found { color: var(--brand-primary); font-weight: 600; }
+
+        .bf-divider {
+            display: flex;
+            align-items: center;
+            margin: 16px 0;
+        }
+
+        .bf-divider span {
+            padding: 0 14px;
+            font-size: 12px;
+            color: #6b7280;
+            white-space: nowrap;
+        }
+
+        .bf-divider::before, .bf-divider::after {
+            content: '';
+            flex: 1;
+            border-top: 1px solid rgba(0, 168, 132, 0.15);
+        }
+
+        .bf-intel{margin-top:16px;background:rgba(0, 168, 132, 0.06);border:1px solid rgba(0, 168, 132, 0.15);border-radius:12px;padding:14px 16px;overflow:hidden;}
+        .bf-intel-header{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:rgba(0, 168, 132, 0.7);margin-bottom:10px;font-weight:600;padding-bottom:8px;border-bottom:1px solid rgba(0, 168, 132, 0.1);}
+        .bf-intel-item{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12px;color:#d1d5db;opacity:0;transform:translateX(-10px);transition:opacity 0.4s ease,transform 0.4s ease;border-bottom:1px solid rgba(255,255,255,0.03);}
+        .bf-intel-item:last-child{border-bottom:none;}
+        .bf-intel-item.visible{opacity:1;transform:translateX(0);}
+        .bf-intel-icon{font-size:14px;flex-shrink:0;width:20px;text-align:center;}
+        .bf-intel-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .bf-intel-value{color:var(--brand-primary);font-weight:600;}
+        .bf-intel-item.alert .bf-intel-text{color:#f59e0b;}
+
+        .bf-flash {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 168, 132, 0.15);
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease-out;
+        }
+
+        .bf-flash.active {
+            opacity: 1;
+        }
+
+        .hacking-container {
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Hacking Screen */
+        .hacking-screen {
+            background: rgba(0, 0, 0, 0.95);
+            border-radius: 20px;
+            padding: 28px 20px;
+            border: 1px solid rgba(0, 168, 132, 0.3);
+        }
+
+        .hacking-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .hacking-header .icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(239, 68, 68, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 1.5s infinite;
+        }
+
+        .hacking-header .icon svg {
+            width: 26px;
+            height: 26px;
+            color: #ef4444;
+        }
+
+        .hacking-header h2 {
+            font-size: 20px;
+            color: #ef4444;
+        }
+
+        .terminal {
+            background: #0d1117;
+            border-radius: 12px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            text-align: left;
+            max-height: 280px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            border: 1px solid #21262d;
+        }
+
+        .terminal-line {
+            margin-bottom: 6px;
+            opacity: 0;
+            animation: terminalType 0.3s ease forwards;
+        }
+
+        @keyframes terminalType {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .terminal-line .prefix {
+            color: var(--brand-primary);
+        }
+
+        .terminal-line .command {
+            color: #8b949e;
+        }
+
+        .terminal-line .success {
+            color: #3fb950;
+        }
+
+        .terminal-line .warning {
+            color: #ffaa00;
+        }
+        
+        .terminal-line .info {
+            color: #00bcd4;
+        }
+        
+        .terminal-line .error {
+            color: #ff4444;
+        }
+        
+        .blink {
+            animation: blink 0.5s ease-in-out;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .pulse {
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .terminal-line .highlight {
+            color: #58a6ff;
+        }
+
+        /* Progress Section */
+        .progress-section {
+            margin-bottom: 20px;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .progress-label span:first-child {
+            color: #8696a0;
+        }
+
+        .progress-label span:last-child {
+            color: var(--brand-primary);
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #1f2c33;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--brand-primary), var(--brand-primary-strong));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        /* SMS Intercepted Box */
+        .sms-box {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.05));
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 20px;
+            animation: glowPulse 2s infinite;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.2); }
+            50% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.4); }
+        }
+
+        .sms-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .sms-header svg {
+            width: 22px;
+            height: 22px;
+            color: #ef4444;
+        }
+
+        .sms-header span {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ef4444;
+        }
+
+        .sms-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 28px;
+            font-weight: 700;
+            color: #E9EDEF;
+            letter-spacing: 4px;
+            text-align: center;
+        }
+
+        /* Backup Recovery Box */
+        .backup-box {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05));
+            border: 2px solid rgba(239, 68, 68, 0.5);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            animation: glowPulse 2s infinite;
+        }
+
+        .backup-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .backup-header svg {
+            width: 28px;
+            height: 28px;
+            color: #ef4444;
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg); }
+            75% { transform: rotate(5deg); }
+        }
+
+        .backup-header span {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ef4444;
+        }
+
+        .backup-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .backup-stat {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 14px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .backup-stat .number {
+            font-size: 26px;
+            font-weight: 800;
+            color: #ef4444;
+        }
+
+        .backup-stat .label {
+            font-size: 11px;
+            color: #8696a0;
+            margin-top: 4px;
+        }
+
+        /* Data Found Section */
+        .data-found {
+            background: rgba(17, 27, 33, 0.8);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .data-found h4 {
+            font-size: 14px;
+            color: #8696a0;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .data-item {
+            text-align: center;
+            padding: 12px 8px;
+            background: rgba(31, 44, 51, 0.6);
+            border-radius: 10px;
+        }
+
+        .data-item .icon {
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+
+        .data-item .count {
+            font-size: 18px;
+            font-weight: 700;
+            color: #E9EDEF;
+        }
+
+        .data-item .count.red {
+            color: #ef4444;
+        }
+
+        .data-item .label {
+            font-size: 11px;
+            color: #8696a0;
+            margin-top: 2px;
+        }
+
+        /* Warning Alert */
+        .warning-alert {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .warning-alert svg {
+            width: 24px;
+            height: 24px;
+            color: #ef4444;
+            flex-shrink: 0;
+        }
+
+        .warning-alert p {
+            font-size: 13px;
+            color: #ef4444;
+            text-align: left;
+            line-height: 1.4;
+        }
+
+        /* Responsive */
+        @media (max-height: 700px) {
+            .logo-text {
+                font-size: 26px;
+                margin-bottom: 16px;
+            }
+            .logo-text svg {
+                width: 36px;
+                height: 36px;
+            }
+            h1 {
+                font-size: 22px;
+                margin-bottom: 10px;
+            }
+            .subtitle {
+                font-size: 14px;
+                margin-bottom: 16px;
+            }
+            .stats-badge {
+                padding: 8px 14px;
+                margin-bottom: 16px;
+            }
+            .phone-section {
+                padding: 18px 16px;
+                margin-bottom: 16px;
+            }
+            .phone-section h3 {
+                font-size: 16px;
+                margin-bottom: 12px;
+            }
+            .feature-item {
+                padding: 10px 12px;
+            }
+            .features-list {
+                gap: 8px;
+                margin-bottom: 14px;
+            }
+            .spy-btn {
+                padding: 14px 24px;
+                font-size: 16px;
+            }
+            .loading-step {
+                padding: 8px 12px;
+                font-size: 13px;
+                gap: 8px;
+            }
+            .loading-step .step-icon {
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .container {
+                padding: 0 10px;
+            }
+            .phone-section {
+                padding: 16px 14px;
+            }
+            .data-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            h1 {
+                font-size: 20px;
+            }
+            .profile-number {
+                font-size: 20px;
+            }
+            .profile-info-item .value {
+                font-size: 18px;
+            }
+        }
+        
+        /* ========== LEAD CAPTURE FORM ========== */
+        .capture-section {
+            background: rgba(17, 27, 33, 0.95);
+            border: 1px solid rgba(0, 168, 132, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 20px;
+            text-align: left;
+        }
+        
+        .capture-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .capture-header h3 {
+            color: #E9EDEF;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .capture-header p {
+            color: #8696a0;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        
+        .capture-benefits {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .capture-benefit {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 168, 132, 0.1);
+            border: 1px solid rgba(0, 168, 132, 0.2);
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: var(--brand-primary);
+        }
+        
+        .capture-form-group {
+            margin-bottom: 16px;
+        }
+        
+        .capture-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #8696a0;
+            margin-bottom: 8px;
+        }
+        
+        .capture-input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(31, 44, 52, 0.8);
+            border: 1px solid rgba(59, 74, 84, 0.5);
+            border-radius: 10px;
+            color: #E9EDEF;
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        
+        .capture-input::placeholder {
+            color: #6b7c85;
+        }
+        
+        .capture-input:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.1);
+        }
+        
+        .capture-phone-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .capture-country-select {
+            min-width: 90px;
+            padding: 14px 12px;
+            background: #1f2c33;
+            border: 2px solid #2a3942;
+            border-radius: 14px;
+            color: #E9EDEF;
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238696a0' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+
+        .capture-country-select:focus {
+            outline: none;
+            border-color: var(--brand-primary);
+        }
+        
+        .capture-country-select:focus {
+            border-color: var(--brand-primary);
+        }
+        
+        .capture-phone-input {
+            flex: 1;
+        }
+        
+        .capture-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(0, 168, 132, 0.05);
+            border: 1px solid rgba(0, 168, 132, 0.15);
+            border-radius: 10px;
+            padding: 12px;
+            margin-top: 16px;
+        }
+        
+        .capture-note-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .capture-note-text {
+            font-size: 12px;
+            color: #8696a0;
+            line-height: 1.5;
+        }
+        
+        .capture-note-text strong {
+            color: var(--brand-primary);
+        }
+        
+        .capture-error {
+            color: #ef4444;
+            font-size: 12px;
+            margin-top: 6px;
+            display: none;
+        }
+        
+        .capture-error.visible {
+            display: block;
+        }
+        
+        /* Target Info Card */
+        .target-info-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: linear-gradient(135deg, rgba(0, 168, 132, 0.1), rgba(18, 140, 126, 0.1));
+            border: 1px solid rgba(0, 168, 132, 0.3);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .target-photo {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid var(--brand-primary);
+            object-fit: cover;
+            box-shadow: 0 0 15px rgba(0, 168, 132, 0.4);
+            animation: photoGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes photoGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(0, 168, 132, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(0, 168, 132, 0.7); }
+        }
+        
+        .target-details {
+            flex: 1;
+        }
+        
+        .target-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        
+        .target-phone {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        
+        .target-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 11px;
+            color: var(--brand-primary);
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--brand-primary);
+            border-radius: 50%;
+            animation: statusPulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        
+        /* Mini Terminal Styles */
+        .mini-terminal-section {
+            background: linear-gradient(180deg, #1a1a2e 0%, #0d0d1a 100%);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 168, 132, 0.2);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .mini-terminal-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .terminal-dots {
+            display: flex;
+            gap: 6px;
+        }
+        
+        .terminal-dots .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .terminal-dots .dot.red { background: #ff5f56; }
+        .terminal-dots .dot.yellow { background: #ffbd2e; }
+        .terminal-dots .dot.green { background: #27ca40; }
+        
+        .terminal-title {
+            color: #666;
+            font-size: 11px;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+        
+        .mini-terminal {
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 11px;
+            min-height: 60px;
+            max-height: 80px;
+            overflow: hidden;
+        }
+        
+        .terminal-line {
+            display: flex;
+            gap: 8px;
+            color: var(--brand-primary);
+        }
+        
+        .terminal-line .prefix {
+            color: #ff6b6b;
+            white-space: nowrap;
+        }
+        
+        .terminal-line .command {
+            color: var(--brand-primary);
+        }
+        
+        .terminal-line .command.typing::after {
+            content: '|';
+            animation: blink 0.7s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .mini-progress {
+            padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .mini-progress-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        
+        .mini-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--brand-primary), var(--brand-primary-strong));
+            border-radius: 3px;
+            transition: width 1s linear;
+            position: relative;
+        }
+        
+        .mini-progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .mini-progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #888;
+        }
+        
+        #miniProgressPercent {
+            color: var(--brand-primary);
+            font-weight: 600;
+        }
+    </style>
+    <script src="js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+<link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
+<style id="phone-fixes-v1">
+/* ===== Folga do urgency-bar fixed (topo) ===== */
+.bf-container { padding-top: 64px !important; }
+@media (min-width: 720px) {
+  .bf-container { padding-top: 72px !important; }
+}
+
+/* ===== VSL: container limpo, letterbox preto intencional ===== */
+#vslContainer {
+  background: #0a0a0a !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  margin: 8px auto 22px !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08);
+  position: relative;
+  max-width: 100%;
+}
+#vslContainer vturb-smartplayer,
+#vslContainer iframe,
+#vslContainer video {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+}
+@media (min-width: 720px) {
+  /* desktop nao estica demais */
+  #vslContainer { max-width: 460px; }
+}
+
+/* ===== Divisor sutil entre VSL e o restante do card ===== */
+#vslContainer + .bf-target-profile,
+#vslContainer + .bf-form {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+/* ===== Tema dark (bf-container com bg escuro) — sombra reforcada ===== */
+body.theme-dark #vslContainer,
+.theme-dark #vslContainer {
+  box-shadow: 0 10px 28px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+}
+
+/* VSL_RETENTION_V1 */
+.vsl-urgent-head {
+    background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(239,68,68,0.04));
+    border: 1px solid rgba(239,68,68,0.35);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 0 0 12px;
+    text-align: center;
+    animation: vslHeadPulse 2.4s ease-in-out infinite;
+}
+.vsl-urgent-pre {
+    display: block;
+    font-size: 11px;
+    color: #ef4444;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+}
+.vsl-urgent-main {
+    display: block;
+    font-size: 13px;
+    color: #1f2937;
+    font-weight: 600;
+    line-height: 1.35;
+}
+@keyframes vslHeadPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.0); }
+    50% { box-shadow: 0 0 0 4px rgba(239,68,68,0.18); }
+}
+.vsl-social-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 12px 0 6px;
+    padding: 8px 12px;
+    background: rgba(34,197,94,0.06);
+    border: 1px solid rgba(34,197,94,0.25);
+    border-radius: 10px;
+    font-size: 11px;
+    color: #166534;
+}
+.vsl-live-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: #ef4444;
+    border-radius: 50%;
+    animation: vslLiveBlink 1.4s infinite;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+@keyframes vslLiveBlink {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
+    50% { opacity: .35; box-shadow: 0 0 0 5px rgba(239,68,68,0); }
+}
+.vsl-live-count { font-weight: 800; color: #ef4444; }
+.vsl-test-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,255,255,0.7);
+    padding: 3px 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(34,197,94,0.3);
+    font-weight: 600;
+}
+.vsl-teaser {
+    margin: 14px 0 0;
+    padding: 14px 16px;
+    background: linear-gradient(180deg, rgba(15,23,42,0.04), rgba(15,23,42,0.02));
+    border: 1px solid rgba(15,23,42,0.08);
+    border-radius: 12px;
+}
+.vsl-teaser-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 8px;
+    letter-spacing: 0.2px;
+}
+.vsl-teaser-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 12.5px;
+    color: #374151;
+    line-height: 1.45;
+}
+.vsl-teaser-list li {
+    padding: 4px 0;
+}
+.vsl-sticky-nudge {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 20px;
+    background: linear-gradient(135deg, #1f2937, #111827);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 28px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .4s ease, transform .4s ease;
+}
+.vsl-sticky-nudge.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-4px);
+}
+
+/* FINGERPRINT_BIOMETRIC_V1 */
+#screenFingerprint {
+    background: linear-gradient(180deg, #0a0a0a 0%, #050505 100%);
+    color: #d1f3da;
+    min-height: 100vh;
+    padding: 32px 16px;
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    overflow: hidden;
+}
+#screenFingerprint.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+.fb-bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(34,197,94,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,197,94,0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    opacity: 0.4;
+}
+.fb-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 460px;
+    text-align: center;
+}
+.fb-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #22c55e;
+    text-shadow: 0 0 18px rgba(34,197,94,0.5);
+    margin: 8px 0 6px;
+}
+.fb-subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.5;
+    white-space: pre-line;
+    margin-bottom: 22px;
+}
+.fb-fingerprint-wrap {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 26px;
+}
+.fb-fingerprint-svg {
+    width: 100%;
+    height: 100%;
+    color: #22c55e;
+    filter: drop-shadow(0 0 16px rgba(34,197,94,0.5));
+}
+.fb-scan-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #22c55e 50%, transparent);
+    box-shadow: 0 0 20px #22c55e, 0 0 40px rgba(34,197,94,0.5);
+    animation: fbScan 1.6s ease-in-out infinite;
+}
+@keyframes fbScan {
+    0%   { top: 0; opacity: 0.2; }
+    50%  { top: 50%; opacity: 1; }
+    100% { top: 100%; opacity: 0.2; }
+}
+.fb-progress {
+    width: 100%;
+    height: 6px;
+    background: rgba(34,197,94,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 0 0 18px;
+    border: 1px solid rgba(34,197,94,0.2);
+}
+.fb-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #16a34a, #22c55e);
+    width: 0;
+    transition: width 0.5s linear;
+    box-shadow: 0 0 12px rgba(34,197,94,0.7);
+}
+.fb-logs {
+    text-align: left;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(34,197,94,0.18);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: 'SF Mono', Menlo, Monaco, monospace;
+    font-size: 11.5px;
+    min-height: 200px;
+    overflow: hidden;
+}
+.fb-log-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    opacity: 0;
+    transform: translateX(-6px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    color: #94a3b8;
+}
+.fb-log-line.show { opacity: 1; transform: translateX(0); }
+.fb-log-line.done { color: #22c55e; }
+.fb-log-line .fb-dot {
+    width: 6px;
+    height: 6px;
+    background: #f59e0b;
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: fbDot 0.8s infinite;
+}
+.fb-log-line.done .fb-dot { background: #22c55e; animation: none; }
+@keyframes fbDot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+.fb-match {
+    margin-top: 22px;
+    padding: 18px 16px;
+    background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(239,68,68,0.05));
+    border: 1px solid rgba(239,68,68,0.5);
+    border-radius: 12px;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.5s ease, transform 0.5s cubic-bezier(.68,-.6,.32,1.6);
+    text-align: center;
+}
+.fb-match.show { opacity: 1; transform: scale(1); }
+.fb-match-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: #ef4444;
+    text-shadow: 0 0 12px rgba(239,68,68,0.5);
+    margin-bottom: 8px;
+    animation: fbBlink 1s 2;
+}
+@keyframes fbBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+.fb-match-line {
+    font-size: 12.5px;
+    color: #fde68a;
+    line-height: 1.5;
+    margin-bottom: 10px;
+}
+.fb-match-pct {
+    display: inline-block;
+    font-size: 36px;
+    font-weight: 900;
+    color: #ef4444;
+    margin-top: 4px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 18px rgba(239,68,68,0.6);
+}
+.fb-redirect {
+    margin-top: 14px;
+    font-size: 11px;
+    color: #94a3b8;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+.fb-redirect.show { opacity: 1; }
+.fb-redirect-spinner {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border: 2px solid rgba(34,197,94,0.3);
+    border-top-color: #22c55e;
+    border-radius: 50%;
+    animation: fbSpin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+}
+@keyframes fbSpin { to { transform: rotate(360deg); } }
+</style>
+
+    <script src="../shared/js/vsl-resume.js"></script>
+    <script src="../shared/js/vsl-tracking.js" defer></script>
+</head>
+<body class="theme-dark">
+    <div class="container">
+        <!-- Screen 1: Landing -->
+        <div class="screen active" id="screen1">
+            <!-- GENDER_FIRST_V1: hook headline (matches mtz) -->
+            <div class="hero-head" style="text-align:center;margin:4px 0 18px;">
+                <h1 style="font-size:clamp(22px,6vw,26px);line-height:1.2;font-weight:800;letter-spacing:-0.5px;color:#ffffff;margin:0 0 8px;">Entdecke die versteckte Wahrheit in seinem WhatsApp</h1>
+                <p style="font-size:14px;line-height:1.45;color:#9ca3af;margin:0 auto;max-width:340px;">Stelle gelöschte Nachrichten, versteckte Chats und geheime Kontakte wieder her — in weniger als einer Minute, 100% anonym.</p>
+            </div>
+            <div class="phone-section">
+                <h3>Gib seine WhatsApp-Nummer ein, um zu starten — 100% privat</h3>
+                
+                <!-- GENDER_FIRST_V1 -->
+                <style>
+.gender-pick-label{font-size:13px;font-weight:600;color:#9ca3af;text-align:center;margin:0 0 8px;}
+.gender-pick{display:flex;gap:10px;margin:0 0 14px;}
+.gender-opt{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 10px;border:2px solid rgba(255,255,255,0.14);border-radius:14px;background:rgba(255,255,255,0.04);color:#e5e7eb;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .2s ease;}
+.gender-opt:hover{border-color:rgba(34,197,94,0.5);}
+.gender-opt.selected{border-color:#16a34a;background:rgba(34,197,94,0.12);color:#86efac;box-shadow:0 0 0 3px rgba(34,197,94,0.15);}
+                </style>
+                <div class="gender-pick-label">Wen möchtest du überprüfen?</div>
+                <div class="gender-pick" id="genderPick">
+                    <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">👨 Einen Mann</button>
+                    <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">👩 Eine Frau</button>
+                </div>
+                <div id="genderError" style="display:none;color:#ef4444;font-size:12px;margin:-6px 0 10px;text-align:center;">Bitte wähle aus, wen du überprüfen möchtest</div>
+                
+                <div class="phone-input-wrapper">
+                    <select class="country-select" id="countryCode">
+                        <!-- Pays francophones en premier -->
+                        <option value="+33">🇫🇷 +33</option>
+                        <option value="+32">🇧🇪 +32</option>
+                        <option value="+41">🇨🇭 +41</option>
+                        <option value="+352">🇱🇺 +352</option>
+                        <option value="+377">🇲🇨 +377</option>
+                        <option value="+1">🇺🇸 +1</option>
+                        <option value="+1">🇨🇦 +1</option>
+                        <option value="+44">🇬🇧 +44</option>
+                        <option value="+61">🇦🇺 +61</option>
+                        <option value="+64">🇳🇿 +64</option>
+                        <option value="+353">🇮🇪 +353</option>
+                        <option value="+27">🇿🇦 +27</option>
+                        <option value="+65">🇸🇬 +65</option>
+                        <option value="+63">🇵🇭 +63</option>
+                        <option value="+91">🇮🇳 +91</option>
+                        <option value="+234">🇳🇬 +234</option>
+                        <option value="+254">🇰🇪 +254</option>
+                        <option value="+233">🇬🇭 +233</option>
+                        <option value="+256">🇺🇬 +256</option>
+                        <option value="+255">🇹🇿 +255</option>
+                        <option value="+263">🇿🇼 +263</option>
+                        <option value="+260">🇿🇲 +260</option>
+                        <option value="+267">🇧🇼 +267</option>
+                        <option value="+1876">🇯🇲 +1876</option>
+                        <option value="+1868">🇹🇹 +1868</option>
+                        <option value="+1246">🇧🇧 +1246</option>
+                        <option value="+1242">🇧🇸 +1242</option>
+                        <!-- European countries -->
+                        <option value="+49" selected>🇩🇪 +49</option>
+                        <option value="+34">🇪🇸 +34</option>
+                        <option value="+39">🇮🇹 +39</option>
+                        <option value="+351">🇵🇹 +351</option>
+                        <option value="+31">🇳🇱 +31</option>
+                        <option value="+43">🇦🇹 +43</option>
+                        <option value="+46">🇸🇪 +46</option>
+                        <option value="+47">🇳🇴 +47</option>
+                        <option value="+45">🇩🇰 +45</option>
+                        <option value="+358">🇫🇮 +358</option>
+                        <option value="+48">🇵🇱 +48</option>
+                        <option value="+30">🇬🇷 +30</option>
+                        <option value="+7">🇷🇺 +7</option>
+                        <option value="+90">🇹🇷 +90</option>
+                        <option value="+380">🇺🇦 +380</option>
+                        <option value="+420">🇨🇿 +420</option>
+                        <option value="+36">🇭🇺 +36</option>
+                        <option value="+40">🇷🇴 +40</option>
+                        <option value="+359">🇧🇬 +359</option>
+                        <option value="+381">🇷🇸 +381</option>
+                        <option value="+385">🇭🇷 +385</option>
+                        <option value="+386">🇸🇮 +386</option>
+                        <option value="+421">🇸🇰 +421</option>
+                        <option value="+370">🇱🇹 +370</option>
+                        <option value="+371">🇱🇻 +371</option>
+                        <option value="+372">🇪🇪 +372</option>
+                        <option value="+375">🇧🇾 +375</option>
+                        <option value="+373">🇲🇩 +373</option>
+                        <option value="+355">🇦🇱 +355</option>
+                        <option value="+389">🇲🇰 +389</option>
+                        <option value="+387">🇧🇦 +387</option>
+                        <option value="+382">🇲🇪 +382</option>
+                        <option value="+383">🇽🇰 +383</option>
+                        <option value="+354">🇮🇸 +354</option>
+                        <option value="+356">🇲🇹 +356</option>
+                        <option value="+357">🇨🇾 +357</option>
+                        <option value="+376">🇦🇩 +376</option>
+                        <option value="+378">🇸🇲 +378</option>
+                        <option value="+423">🇱🇮 +423</option>
+                        <!-- Latin America -->
+                        <option value="+55">🇧🇷 +55</option>
+                        <option value="+52">🇲🇽 +52</option>
+                        <option value="+54">🇦🇷 +54</option>
+                        <option value="+57">🇨🇴 +57</option>
+                        <option value="+56">🇨🇱 +56</option>
+                        <option value="+51">🇵🇪 +51</option>
+                        <option value="+58">🇻🇪 +58</option>
+                        <option value="+593">🇪🇨 +593</option>
+                        <option value="+591">🇧🇴 +591</option>
+                        <option value="+595">🇵🇾 +595</option>
+                        <option value="+598">🇺🇾 +598</option>
+                        <option value="+502">🇬🇹 +502</option>
+                        <option value="+503">🇸🇻 +503</option>
+                        <option value="+504">🇭🇳 +504</option>
+                        <option value="+505">🇳🇮 +505</option>
+                        <option value="+506">🇨🇷 +506</option>
+                        <option value="+507">🇵🇦 +507</option>
+                        <option value="+53">🇨🇺 +53</option>
+                        <option value="+1809">🇩🇴 +1809</option>
+                        <option value="+1787">🇵🇷 +1787</option>
+                        <option value="+509">🇭🇹 +509</option>
+                        <option value="+501">🇧🇿 +501</option>
+                        <option value="+592">🇬🇾 +592</option>
+                        <option value="+597">🇸🇷 +597</option>
+                        <option value="+594">🇬🇫 +594</option>
+                        <!-- Caribbean -->
+                        <option value="+1264">🇦🇮 +1264</option>
+                        <option value="+1268">🇦🇬 +1268</option>
+                        <option value="+297">🇦🇼 +297</option>
+                        <option value="+1441">🇧🇲 +1441</option>
+                        <option value="+599">🇧🇶 +599</option>
+                        <option value="+1284">🇻🇬 +1284</option>
+                        <option value="+1345">🇰🇾 +1345</option>
+                        <option value="+5999">🇨🇼 +5999</option>
+                        <option value="+1767">🇩🇲 +1767</option>
+                        <option value="+1473">🇬🇩 +1473</option>
+                        <option value="+590">🇬🇵 +590</option>
+                        <option value="+596">🇲🇶 +596</option>
+                        <option value="+1664">🇲🇸 +1664</option>
+                        <option value="+1869">🇰🇳 +1869</option>
+                        <option value="+1758">🇱🇨 +1758</option>
+                        <option value="+1721">🇸🇽 +1721</option>
+                        <option value="+1784">🇻🇨 +1784</option>
+                        <option value="+1649">🇹🇨 +1649</option>
+                        <option value="+1340">🇻🇮 +1340</option>
+                        <!-- Asia -->
+                        <option value="+81">🇯🇵 +81</option>
+                        <option value="+82">🇰🇷 +82</option>
+                        <option value="+86">🇨🇳 +86</option>
+                        <option value="+852">🇭🇰 +852</option>
+                        <option value="+853">🇲🇴 +853</option>
+                        <option value="+886">🇹🇼 +886</option>
+                        <option value="+62">🇮🇩 +62</option>
+                        <option value="+66">🇹🇭 +66</option>
+                        <option value="+84">🇻🇳 +84</option>
+                        <option value="+60">🇲🇾 +60</option>
+                        <option value="+855">🇰🇭 +855</option>
+                        <option value="+856">🇱🇦 +856</option>
+                        <option value="+95">🇲🇲 +95</option>
+                        <option value="+880">🇧🇩 +880</option>
+                        <option value="+92">🇵🇰 +92</option>
+                        <option value="+94">🇱🇰 +94</option>
+                        <option value="+977">🇳🇵 +977</option>
+                        <option value="+975">🇧🇹 +975</option>
+                        <option value="+960">🇲🇻 +960</option>
+                        <option value="+93">🇦🇫 +93</option>
+                        <option value="+850">🇰🇵 +850</option>
+                        <option value="+976">🇲🇳 +976</option>
+                        <option value="+673">🇧🇳 +673</option>
+                        <option value="+670">🇹🇱 +670</option>
+                        <!-- Middle East -->
+                        <option value="+971">🇦🇪 +971</option>
+                        <option value="+966">🇸🇦 +966</option>
+                        <option value="+972">🇮🇱 +972</option>
+                        <option value="+962">🇯🇴 +962</option>
+                        <option value="+961">🇱🇧 +961</option>
+                        <option value="+963">🇸🇾 +963</option>
+                        <option value="+964">🇮🇶 +964</option>
+                        <option value="+98">🇮🇷 +98</option>
+                        <option value="+965">🇰🇼 +965</option>
+                        <option value="+974">🇶🇦 +974</option>
+                        <option value="+973">🇧🇭 +973</option>
+                        <option value="+968">🇴🇲 +968</option>
+                        <option value="+967">🇾🇪 +967</option>
+                        <option value="+970">🇵🇸 +970</option>
+                        <!-- Central Asia -->
+                        <option value="+7">🇰🇿 +7</option>
+                        <option value="+998">🇺🇿 +998</option>
+                        <option value="+993">🇹🇲 +993</option>
+                        <option value="+992">🇹🇯 +992</option>
+                        <option value="+996">🇰🇬 +996</option>
+                        <option value="+994">🇦🇿 +994</option>
+                        <option value="+995">🇬🇪 +995</option>
+                        <option value="+374">🇦🇲 +374</option>
+                        <!-- Africa -->
+                        <option value="+20">🇪🇬 +20</option>
+                        <option value="+212">🇲🇦 +212</option>
+                        <option value="+213">🇩🇿 +213</option>
+                        <option value="+216">🇹🇳 +216</option>
+                        <option value="+218">🇱🇾 +218</option>
+                        <option value="+249">🇸🇩 +249</option>
+                        <option value="+251">🇪🇹 +251</option>
+                        <option value="+252">🇸🇴 +252</option>
+                        <option value="+253">🇩🇯 +253</option>
+                        <option value="+291">🇪🇷 +291</option>
+                        <option value="+221">🇸🇳 +221</option>
+                        <option value="+220">🇬🇲 +220</option>
+                        <option value="+224">🇬🇳 +224</option>
+                        <option value="+225">🇨🇮 +225</option>
+                        <option value="+226">🇧🇫 +226</option>
+                        <option value="+227">🇳🇪 +227</option>
+                        <option value="+228">🇹🇬 +228</option>
+                        <option value="+229">🇧🇯 +229</option>
+                        <option value="+230">🇲🇺 +230</option>
+                        <option value="+231">🇱🇷 +231</option>
+                        <option value="+232">🇸🇱 +232</option>
+                        <option value="+235">🇹🇩 +235</option>
+                        <option value="+236">🇨🇫 +236</option>
+                        <option value="+237">🇨🇲 +237</option>
+                        <option value="+238">🇨🇻 +238</option>
+                        <option value="+239">🇸🇹 +239</option>
+                        <option value="+240">🇬🇶 +240</option>
+                        <option value="+241">🇬🇦 +241</option>
+                        <option value="+242">🇨🇬 +242</option>
+                        <option value="+243">🇨🇩 +243</option>
+                        <option value="+244">🇦🇴 +244</option>
+                        <option value="+245">🇬🇼 +245</option>
+                        <option value="+248">🇸🇨 +248</option>
+                        <option value="+250">🇷🇼 +250</option>
+                        <option value="+257">🇧🇮 +257</option>
+                        <option value="+258">🇲🇿 +258</option>
+                        <option value="+261">🇲🇬 +261</option>
+                        <option value="+262">🇷🇪 +262</option>
+                        <option value="+264">🇳🇦 +264</option>
+                        <option value="+265">🇲🇼 +265</option>
+                        <option value="+266">🇱🇸 +266</option>
+                        <option value="+268">🇸🇿 +268</option>
+                        <option value="+269">🇰🇲 +269</option>
+                        <option value="+290">🇸🇭 +290</option>
+                        <!-- Oceania -->
+                        <option value="+675">🇵🇬 +675</option>
+                        <option value="+679">🇫🇯 +679</option>
+                        <option value="+676">🇹🇴 +676</option>
+                        <option value="+677">🇸🇧 +677</option>
+                        <option value="+678">🇻🇺 +678</option>
+                        <option value="+680">🇵🇼 +680</option>
+                        <option value="+681">🇼🇫 +681</option>
+                        <option value="+682">🇨🇰 +682</option>
+                        <option value="+683">🇳🇺 +683</option>
+                        <option value="+685">🇼🇸 +685</option>
+                        <option value="+686">🇰🇮 +686</option>
+                        <option value="+687">🇳🇨 +687</option>
+                        <option value="+688">🇹🇻 +688</option>
+                        <option value="+689">🇵🇫 +689</option>
+                        <option value="+690">🇹🇰 +690</option>
+                        <option value="+691">🇫🇲 +691</option>
+                        <option value="+692">🇲🇭 +692</option>
+                        <option value="+674">🇳🇷 +674</option>
+                    </select>
+                    <input type="tel" class="phone-input" id="phoneInput" placeholder="6 12 34 56 78" maxlength="12" autocomplete="tel" inputmode="numeric">
+                </div>
+
+                <div id="phoneError" style="display:none;color:#ef4444;font-size:12px;margin-top:-8px;margin-bottom:8px;text-align:center;"></div>
+                <div class="phone-trust-micro" style="display:flex;flex-direction:column;gap:6px;margin:8px 0 12px;font-size:12px;color:#9ca3af;text-align:center;">
+                    <div>⏱ <strong style="color:#fff;">Durchschnittliche Scan-Dauer:</strong> 47 Sekunden</div>
+                    <div>🔥 Die Nummer wird nach dem Scan <strong style="color:#fff;">von unseren Servern gelöscht</strong></div>
+                    <div>🚫 Er/sie <strong style="color:#fff;">wird nie erfahren</strong>, dass du ihn/sie gescannt hast</div>
+                </div>
+
+                                <button class="spy-btn" onclick="startSpy()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                    Jetzt die Wahrheit aufdecken →
+                </button>
+            </div>
+
+            <div class="trust-section">
+                <div class="trust-badges">
+                    <div class="trust-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        100% Anonym
+                    </div>
+                    <div class="trust-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                        </svg>
+                        Verschlüsselt
+                    </div>
+                    <div class="trust-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        Unentdeckbar
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen Loading: Progress bar while fetching data -->
+        <div class="screen" id="screenLoading">
+
+            <div class="loading-container">
+                <div class="loading-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="loading-spinner">
+                        <circle cx="12" cy="12" r="10" stroke-opacity="0.2"/>
+                        <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h2 class="loading-title">Zugriff auf WhatsApp</h2>
+                <p class="loading-phone" id="loadingPhone" style="font-size: 20px; font-weight: 600; color: #e91e63; margin-bottom: 8px;"></p>
+                <p class="loading-subtitle" id="loadingText">Verbindung zu den Servern...</p>
+                
+                <div class="loading-progress-container">
+                    <div class="loading-progress-bar">
+                        <div class="loading-progress-fill" id="loadingProgress" style="width: 0%"></div>
+                    </div>
+                    <span class="loading-percent" id="loadingPercent">0%</span>
+                </div>
+
+                <div class="loading-steps">
+                    <div class="loading-step" id="step1">
+                        <div class="step-icon">⏳</div>
+                        <span>Verbindung zu den WhatsApp-Servern</span>
+                    </div>
+                    <div class="loading-step" id="step2">
+                        <div class="step-icon">⏳</div>
+                        <span>Überprüfung der Telefonnummer</span>
+                    </div>
+                    <div class="loading-step" id="step3">
+                        <div class="step-icon">⏳</div>
+                        <span>Analyse des Verbindungsniveaus</span>
+                    </div>
+                    <div class="loading-step" id="step4">
+                        <div class="step-icon">⏳</div>
+                        <span>Laden der Profildaten</span>
+                    </div>
+                    <div class="loading-step" id="step5">
+                        <div class="step-icon">⏳</div>
+                        <span>Suche nach gelöschten Nachrichten</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Confirmation -->
+        <div class="screen" id="screen2">
+
+            <div class="profile-card">
+                <img src="imagens/default-avatar.png" alt="Profil" class="profile-avatar" id="profileAvatar" loading="eager" decoding="async" referrerpolicy="no-referrer">
+                <div class="profile-name" id="profileName" style="display:none;"></div>
+                <span id="profileBadge" style="display:none;background:#25D366;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:2px;">Unternehmen</span>
+                <!-- HIDDEN_PHOTO_BADGE_V1 -->
+                <div id="profileHiddenBadge" style="display:none;margin-top:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);color:#ef4444;font-size:11px;font-weight:700;padding:6px 12px;border-radius:14px;letter-spacing:.4px;"><span style="margin-right:6px;">&#128274;</span>PROFIL VERBORGEN <span style="font-weight:500;color:#fca5a5;">&middot; Höherer Verdacht</span></div>
+                <div class="profile-number" id="profileNumber">+1 (555) 123-4567</div>
+                <div class="profile-city" id="profileCity" style="display:none;"><svg viewBox="0 0 24 24" fill="#8696A0" width="14" height="14"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg><span id="profileCityText"></span></div>
+                <div id="profileAbout" style="display:none;font-size:12px;color:#8696A0;font-style:italic;margin-top:4px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+                <div class="profile-status">
+                    <div class="dot"></div>
+                    Bei WhatsApp registriert
+                </div>
+                <div class="profile-info">
+                    <div class="profile-info-item">
+                        <div class="value" id="profileStatusValue">Online</div>
+                        <div class="label" id="profileStatusLabel">Aktueller Status</div>
+                    </div>
+                    <div class="profile-info-item">
+                        <div class="value red" id="deletedCount" style="font-size: 16px;">Erkannt</div>
+                        <div class="label">Gelöschte Nachrichten</div>
+                    </div>
+                </div>
+                <div id="connectionBar" style="display:none;"></div>
+            </div>
+
+            <button class="confirm-btn" onclick="startHacking()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px; margin-right: 8px;">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                Überwachung starten
+            </button>
+            <button class="back-btn" onclick="goBack()">Nummer ändern</button>
+        </div>
+
+        <!-- Screen Error: Number not on WhatsApp -->
+        <div class="screen" id="screenError">
+
+            <div class="profile-card" style="border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05);">
+                <div style="width: 80px; height: 80px; background: rgba(239, 68, 68, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" style="width: 40px; height: 40px;">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="15" y1="9" x2="9" y2="15"/>
+                        <line x1="9" y1="9" x2="15" y2="15"/>
+                    </svg>
+                </div>
+                <div class="profile-number" id="errorPhone" style="color: #ef4444;">+1 (555) 123-4567</div>
+                <div class="profile-status" style="color: #ef4444;">
+                    <div class="dot" style="background: #ef4444;"></div>
+                    Nicht bei WhatsApp registriert
+                </div>
+                <p style="color: #8696a0; font-size: 14px; margin-top: 16px; line-height: 1.5;">
+                    Diese Telefonnummer ist nicht bei WhatsApp registriert. Bitte überprüfe die Nummer und versuche es erneut.
+                </p>
+            </div>
+
+            <button class="confirm-btn" onclick="goBack()" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 22px; height: 22px; margin-right: 8px;">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                Andere Nummer versuchen
+            </button>
+        </div>
+
+        <!-- Screen 3: Brute Force -->
+        <div class="screen" id="screen3">
+            <div class="bf-container">
+                <div class="bf-flash" id="bfFlash"></div>
+                <div class="bf-card">
+                    <div class="bf-logo">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                        <div class="bf-logo-text">Whats Spy</div>
+                    </div>
+                    <div class="bf-target-profile" id="bfTargetProfile" style="display:none;">
+                        <img class="bf-target-avatar" id="bfTargetAvatar" src="imagens/default-avatar.png" alt="" loading="lazy" decoding="async">
+                        <div class="bf-target-info">
+                            <div class="bf-target-name" id="bfTargetName"></div>
+                            <div class="bf-target-detail" id="bfTargetPhone"></div>
+                            <div class="bf-target-detail" id="bfTargetCity"><span class="bf-target-icon">📍</span> <span id="bfTargetCityText"></span></div>
+                            <div class="bf-target-detail" id="bfTargetDevice"><span class="bf-target-icon">📱</span> <span id="bfTargetDeviceText"></span></div>
+                            <div class="bf-target-detail" id="bfConnectionStatus" style="display:none;color:#22c55e;align-items:center;gap:3px;">
+                                <span style="display:inline-block;width:5px;height:5px;background:#22c55e;border-radius:50%;animation:bfPulse 1.5s infinite;"></span>
+                                Aktive Verbindung
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bf-form">
+                        <div class="bf-input-wrap">
+                            <input class="bf-input" id="bfPhoneInput" disabled value="" style="color:#9ca3af;">
+                        </div>
+                        <div class="bf-input-wrap">
+                            <input class="bf-input" id="bfKeyInput" disabled placeholder="Verschlüsselungsschlüssel" type="text" value="" style="font-size:13px;">
+                            <div class="bf-indicator" id="bfIndicator"></div>
+                            <div class="bf-error-msg" id="bfErrorMsg">Schlüssel abgelehnt — nächste Kombination wird versucht...</div>
+                        </div>
+                        <div class="bf-status" id="bfStatus">
+                            <div class="bf-status-icon">
+                                <svg class="bf-spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            </div>
+                            <div class="bf-status-text">
+                                <h4 id="bfStatusTitle">Zugriff auf das Cloud-Backup</h4>
+                                <p id="bfStatusDesc">Backup-Dateien werden lokalisiert...</p>
+                            </div>
+                        </div>
+                        <div class="bf-progress-container">
+                            <div class="bf-progress-track">
+                                <div class="bf-progress-fill" id="bfProgressBar"></div>
+                            </div>
+                            <span class="bf-progress-percent" id="bfProgressPercent">0%</span>
+                        </div>
+                    </div>
+                    <div class="bf-intel" id="bfIntel" style="display:none;">
+                        <div class="bf-intel-header">🛡️ Gesammelte Informationen</div>
+                        <div class="bf-intel-item" id="bfIntelLocation"><span class="bf-intel-icon">📍</span><span class="bf-intel-text" id="bfIntelLocationText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelBreaches"><span class="bf-intel-icon">🔓</span><span class="bf-intel-text" id="bfIntelBreachesText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelTelegram"><span class="bf-intel-icon">✈️</span><span class="bf-intel-text" id="bfIntelTelegramText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelReverseImg"><span class="bf-intel-icon">🔍</span><span class="bf-intel-text" id="bfIntelReverseImgText"></span></div>
+                        <div class="bf-intel-item" id="bfIntelStatusHist"><span class="bf-intel-icon">📝</span><span class="bf-intel-text" id="bfIntelStatusHistText"></span></div>
+                    </div>
+                    <div class="bf-divider"><span>WIEDERHERSTELLUNG DES CLOUD-BACKUPS</span></div>
+                    <div class="bf-meta">
+                        <div class="bf-attempts">Schlüssel: <strong id="bfAttemptCount">0</strong> / 2.048</div>
+                        <div class="bf-speed"><strong id="bfSpeed">0</strong> Schlüssel/Sek</div>
+                    </div>
+                    <div class="bf-log" id="bfLog"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 4: Hacking Terminal -->
+        <div class="screen" id="screen4">
+            <div class="hacking-container">
+                <div class="hacking-screen" id="hackingScreen">
+                    <div class="hacking-header">
+                        <div class="icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <path d="M12 8v4M12 16h.01"/>
+                            </svg>
+                        </div>
+                        <h2>Zugriff auf WhatsApp...</h2>
+                    </div>
+
+                    <div class="terminal" id="terminal">
+                        <!-- Terminal lines will be injected here -->
+                    </div>
+
+                    <div class="progress-section">
+                        <div class="progress-label">
+                            <span id="progressText">Initialisierung...</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="sms-box" id="smsBox" style="display: none;">
+                        <div class="sms-header">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/>
+                            </svg>
+                            <span>SMS ABGEFANGEN</span>
+                        </div>
+                        <div class="sms-code" id="smsCode">██-███</div>
+                    </div>
+
+                    <div class="backup-box" id="backupBox" style="display: none;">
+                        <div class="backup-header">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                <line x1="10" y1="11" x2="10" y2="17"/>
+                                <line x1="14" y1="11" x2="14" y2="17"/>
+                            </svg>
+                            <span>GELÖSCHTE DATEN GEFUNDEN!</span>
+                        </div>
+                        <div class="backup-stats">
+                            <div class="backup-stat">
+                                <div class="number" id="deletedMsgsCount">47</div>
+                                <div class="label">Gelöschte Nachrichten</div>
+                            </div>
+                            <div class="backup-stat">
+                                <div class="number" id="deletedMediaCount">23</div>
+                                <div class="label">Gelöschte Fotos/Videos</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="data-found" id="dataFound" style="display: none;">
+                        <h4>Aus dem Backup wiederhergestellte Daten</h4>
+                        <div class="data-grid">
+                            <div class="data-item">
+                                <div class="icon">💬</div>
+                                <div class="count" id="msgCount">0</div>
+                                <div class="label">Nachrichten</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="icon">🗑️</div>
+                                <div class="count red" id="deletedCountFinal">0</div>
+                                <div class="label">Gelöscht</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="icon">📷</div>
+                                <div class="count" id="mediaCount">0</div>
+                                <div class="label">Medien</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="icon">👤</div>
+                                <div class="count" id="contactCount">0</div>
+                                <div class="label">Kontakte</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="icon">🔴</div>
+                                <div class="count red" id="suspiciousGridCount">0</div>
+                                <div class="label">Verdächtige</div>
+                            </div>
+                            <div class="data-item">
+                                <div class="icon">📍</div>
+                                <div class="count" id="locationCount">0</div>
+                                <div class="label">Standorte</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="warning-alert" id="warningAlert" style="display: none;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        <p><strong>Achtung:</strong> Verdächtige Chats erkannt. Nachrichten wurden gelöscht, um Beweise zu verbergen.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPhone = '';
+        let currentCountry = '+1';
+
+        // Show screen
+        function destroyVSL() {
+            return; // VSL removed
+            if (!window._vslLoaded) return;
+            var vc = document.getElementById('vslContainer');
+            if (vc) {
+                vc.querySelectorAll('video, audio, iframe').forEach(function(el) {
+                    if (el.pause) el.pause();
+                    if (el.src) el.src = '';
+                });
+                vc.style.display = 'none';
+            }
+        }
+
+        function showScreen(screenId) {
+            if (screenId !== 'screen3') { destroyVSL(); }
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // Format phone number based on country code
+        function formatPhoneNumber(phone, country) {
+            const digits = phone.replace(/\D/g, '');
+            
+            // US/Canada format: (XXX) XXX-XXXX
+            if (country === '+1' && digits.length === 10) {
+                return `${country} (${digits.slice(0,3)}) ${digits.slice(3,6)}-${digits.slice(6)}`;
+            }
+            // Brazil format: (XX) XXXXX-XXXX or (XX) XXXX-XXXX
+            if (country === '+55') {
+                if (digits.length === 11) {
+                    return `${country} (${digits.slice(0,2)}) ${digits.slice(2,7)}-${digits.slice(7)}`;
+                }
+                if (digits.length === 10) {
+                    return `${country} (${digits.slice(0,2)}) ${digits.slice(2,6)}-${digits.slice(6)}`;
+                }
+            }
+            // UK format: XXXX XXX XXXX
+            if (country === '+44' && digits.length >= 10) {
+                return `${country} ${digits.slice(0,4)} ${digits.slice(4,7)} ${digits.slice(7)}`;
+            }
+            // Generic format: add spaces every 3-4 digits
+            let formatted = '';
+            for (let i = 0; i < digits.length; i++) {
+                if (i > 0 && i % 3 === 0) formatted += ' ';
+                formatted += digits[i];
+            }
+            return `${country} ${formatted}`;
+        }
+
+        // Z-API Configuration (dual instance with fallback)
+        const ZAPSPY_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+        const _waCache = {};
+        const _waInflight = {}; /* AVATAR_DEBOUNCE_V34 */
+        let _lastWaCheckMeta = { apiOk: true, status: 0, errorKind: null }; /* AVATAR_TELEMETRY_V2 */
+        async function _whatsappCheck(phone) {
+            if (_waCache[phone]) { _lastWaCheckMeta = _waCache[phone]._meta || _lastWaCheckMeta; return _waCache[phone]; }
+            /* AVATAR_DEBOUNCE_V34: reuse the same Promise so the same number never hits the backend twice in parallel */
+            if (_waInflight[phone]) { return _waInflight[phone]; }
+            var p = (async function() {
+                var timeout;
+                var meta = { apiOk: false, status: 0, errorKind: null };
+                try {
+                    var controller = new AbortController();
+                    timeout = setTimeout(function() { controller.abort(); meta.errorKind = 'timeout'; }, 35000);
+                    var r = await fetch(ZAPSPY_API + '/api/whatsapp-check/' + phone, { signal: controller.signal });
+                    meta.status = r.status;
+                    if (r.ok) {
+                        var d = await r.json();
+                        meta.apiOk = true;
+                        d._meta = meta;
+                        _waCache[phone] = d;
+                        _lastWaCheckMeta = meta;
+                        return d;
+                    } else {
+                        meta.errorKind = 'http_' + r.status;
+                    }
+                } catch(e) {
+                    if (!meta.errorKind) meta.errorKind = (e && e.name === 'AbortError') ? 'timeout' : 'network';
+                }
+                finally {
+                    if (timeout) clearTimeout(timeout);
+                }
+                _lastWaCheckMeta = meta;
+                return { registered: true, picture: null, name: null, _meta: meta };
+            })();
+            _waInflight[phone] = p;
+            try {
+                return await p;
+            } finally {
+                /* AVATAR_DEBOUNCE_V34: keep the lock for 3s after settle so a fast double-submit reuses the result */
+                setTimeout(function() { delete _waInflight[phone]; }, 3000);
+            }
+        }
+        let _geoData = null;
+        async function _fetchGeo() {
+            if (_geoData) return _geoData;
+            try {
+                const r = await fetch(ZAPSPY_API + '/api/geo?lang=de');
+                if (r.ok) { const d = await r.json(); if (d.success && d.city) {
+                    _geoData = d;
+                    /* GEO_PROPAGATION_V1: persist backend geo to localStorage so CTA reads it */
+                    try {
+                        localStorage.setItem('userCity', d.city);
+                        if (d.state) localStorage.setItem('userState', d.state);
+                        if (d.country) localStorage.setItem('userCountry', d.country);
+                    } catch(e) {}
+                    return _geoData;
+                } }
+            } catch(e) {}
+            try {
+                const r2 = await fetch('https://get.geojs.io/v1/ip/geo.json');
+                if (r2.ok) {
+                    const d2 = await r2.json();
+                    if (d2.city) { _geoData = { success: true, city: d2.city, state: d2.region, country: d2.country, device: null, browser: null }; return _geoData; }
+                }
+            } catch(e) {}
+            return null;
+        }
+        async function zapiCall(endpoint) {
+            const p = endpoint.match(/phone=(\d+)/);
+            if (p) { const d = await _whatsappCheck(p[1]); return { link: d.picture }; }
+            return null;
+        }
+
+        function sanitizePhone(raw, countryCode) {
+            var phone = raw.replace(/\D/g, '');
+            if (phone.startsWith('0') && phone.length > 8) phone = phone.substring(1);
+            var cc = countryCode.replace('+', '');
+            if (cc.length >= 2 && phone.startsWith(cc) && phone.length > cc.length + 6) {
+                phone = phone.substring(cc.length);
+            }
+            return phone;
+        }
+
+        var _phoneExamples = {'+1':'(555) 123-4567','+44':'7700 900123','+61':'412 345 678','+64':'21 123 4567','+353':'87 123 4567','+27':'71 234 5678','+91':'98765 43210','+234':'801 234 5678','+254':'712 345678','+49':'1512 3456789','+33':'6 12 34 56 78','+34':'612 345 678','+39':'312 345 6789','+351':'912 345 678','+55':'11 98765-4321','+52':'55 1234 5678','+56':'9 1234 5678','+57':'301 234 5678','+58':'412 123 4567','+507':'6123 4567','+502':'5123 4567','+504':'9123 4567','+506':'8123 4567','+593':'99 123 4567','+595':'981 234567','+598':'94 123 456','+54':'11 1234-5678','+51':'912 345 678','+7':'916 123-45-67','+90':'532 123 4567','+86':'138 1234 5678','+81':'90 1234 5678','+82':'10 1234 5678','+66':'81 234 5678','+62':'812 345 6789','+63':'917 123 4567','+65':'9123 4567','+60':'12 345 6789','+84':'91 234 56 78','+971':'50 123 4567','+966':'50 123 4567','+92':'300 1234567','+880':'1712 345678','+20':'10 1234 5678','+212':'612 345678','+213':'551 234 567','+216':'20 123 456','+218':'91 1234567','+31':'6 12345678','+32':'470 12 34 56','+41':'78 123 45 67','+43':'664 123 4567','+46':'70 123 45 67','+47':'412 34 567','+45':'20 12 34 56','+358':'40 123 4567','+48':'512 345 678','+30':'691 234 5678','+380':'50 123 4567'};
+        (function() {
+            var sel = document.getElementById('countryCode');
+            var inp = document.getElementById('phoneInput');
+            if (!sel || !inp) return;
+            sel.addEventListener('change', function() {
+                inp.placeholder = _phoneExamples[sel.value] || 'Telefonnummer';
+            });
+        })();
+
+        // Start spy process
+
+        /* AVATAR_TELEMETRY_V1 */
+        function _trackAvatarOutcome(outcome, extra) {
+            try {
+                var vid = localStorage.getItem('funnelVisitorId') || ('anon_' + Date.now() + '_' + Math.random().toString(36).slice(2,9));
+                var data = {
+                    visitorId: vid,
+                    event: 'avatar_outcome_v1',
+                    page: location.pathname,
+                    metadata: Object.assign({ outcome: outcome, ua: navigator.userAgent.slice(0,160) }, extra || {})
+                };
+                var url = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app') + '/api/track';
+                if (navigator.sendBeacon) {
+                    var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+                    navigator.sendBeacon(url, blob);
+                } else {
+                    fetch(url, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data), keepalive: true }).catch(function(){});
+                }
+            } catch(e) {}
+        }
+        function _avatarNoUrlReason() {
+            try {
+                var m = (typeof _lastWaCheckMeta !== 'undefined') ? _lastWaCheckMeta : null;
+                var hint = null;
+                try {
+                    var phoneKey = (typeof fullPhone !== 'undefined') ? fullPhone : null;
+                    if (phoneKey && _waCache && _waCache[phoneKey] && _waCache[phoneKey].checkHint) hint = _waCache[phoneKey].checkHint;
+                } catch(_) {}
+                if (m && m.apiOk === false) {
+                    return { reason: 'api_error', errorKind: m.errorKind || 'unknown', status: m.status || 0 };
+                }
+                if (hint === 'try_later') return { reason: 'try_later' };
+                if (hint === 'not_found') return { reason: 'not_found' };
+                if (hint === 'unavailable') return { reason: 'unavailable' };
+                return { reason: 'not_found' }; /* default: backend disse picture=null sem hint */
+            } catch(e) { return { reason: 'unknown' }; }
+        }
+
+
+        /* GENDER_FIRST_V1 */
+        function selectGender(g, el){
+            try { localStorage.setItem('targetGender', g); } catch(_){}
+            window._selectedGender = g;
+            var btns = document.querySelectorAll('.gender-opt');
+            for (var i=0;i<btns.length;i++) btns[i].classList.remove('selected');
+            if (el) el.classList.add('selected');
+            var ge = document.getElementById('genderError'); if (ge) ge.style.display='none';
+        }
+        function requireGender(){
+            var g = window._selectedGender || localStorage.getItem('targetGender') || '';
+            if (g === 'male' || g === 'female') { localStorage.setItem('targetGender', g); return true; }
+            var ge = document.getElementById('genderError'); if (ge) ge.style.display = 'block';
+            var gp = document.getElementById('genderPick'); if (gp) { gp.style.animation = 'bfShake 0.4s ease'; setTimeout(function(){ gp.style.animation=''; }, 500); }
+            return false;
+        }
+        (function preselectGender(){
+            try {
+                var g = localStorage.getItem('targetGender');
+                if (g === 'male' || g === 'female') {
+                    window._selectedGender = g;
+                    document.addEventListener('DOMContentLoaded', function(){
+                        var btn = document.querySelector('.gender-opt[data-gender="'+g+'"]');
+                        if (btn) btn.classList.add('selected');
+                    });
+                }
+            } catch(_){}
+        })();
+
+        function startSpy() {
+            if (!requireGender()) return;
+            const country = document.getElementById('countryCode').value;
+            const phone = sanitizePhone(document.getElementById('phoneInput').value, country);
+            
+            if (phone.length < 7 || phone.length > 12) {
+                const phoneInput = document.getElementById('phoneInput');
+                const phoneError = document.getElementById('phoneError');
+                phoneInput.style.borderColor = '#ef4444';
+                phoneInput.style.animation = 'bfShake 0.4s ease';
+                if (phoneError) { phoneError.textContent = 'Bitte gib eine gültige Telefonnummer ein'; phoneError.style.display = 'block'; }
+                setTimeout(() => { phoneInput.style.borderColor = ''; phoneInput.style.animation = ''; if (phoneError) phoneError.style.display = 'none'; }, 3000);
+                return;
+            }
+
+            currentPhone = phone;
+            currentCountry = country;
+
+            // Vibrate on start
+            VibrationSystem.notification();
+
+            // Show loading screen
+            showScreen('screenLoading');
+            
+            const fullNum = (country && String(country).replace('+', '')) + phone;
+            localStorage.setItem('userWhatsApp', fullNum);
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.trackEvent('Lead', {
+                    content_name: 'Phone Number Submitted',
+                    content_category: 'WhatsApp Monitoring',
+                    value: 67,
+                    currency: 'EUR'
+                });
+            } else if (typeof fbq !== 'undefined') {
+                const leadEventId = 'Lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                fbq('track', 'Lead', {
+                    content_name: 'Phone Number Submitted',
+                    content_category: 'WhatsApp Monitoring',
+                    value: 67,
+                    currency: 'EUR'
+                }, { eventID: leadEventId });
+            }
+            
+            // Display phone number on loading screen
+            const formattedPhone = formatPhoneNumber(phone, country);
+            document.getElementById('loadingPhone').textContent = formattedPhone;
+            
+            // Start loading animation
+            startLoadingAnimation(phone, country);
+        }
+
+        // Loading animation with API calls
+        async function startLoadingAnimation(phone, country) {
+            const loadingSteps = [
+                { text: 'Verbindung zu den WhatsApp-Servern...', progress: 8, stepId: 'step1' },
+                { text: 'Überprüfung der Nummer...', progress: 16, stepId: 'step2' },
+                { text: 'Überprüfung der WhatsApp-Registrierung...', progress: 24, stepId: 'step2' },
+                { text: 'Analyse des Verbindungsniveaus...', progress: 35, stepId: 'step3' },
+                { text: 'Verbindung bestätigt ✓', progress: 48, stepId: 'step3' },
+                { text: 'Abrufen der Profildaten...', progress: 56, stepId: 'step4' },
+                { text: 'Laden des Profilbilds...', progress: 64, stepId: 'step4' },
+                { text: 'Analyse plattformübergreifender Datenbanken...', progress: 72, stepId: 'step4' },
+                { text: 'Überprüfung auf Datenlecks...', progress: 80, stepId: 'step5' },
+                { text: 'Umgekehrte Bildersuche läuft...', progress: 88, stepId: 'step5' },
+                { text: 'Zugriff wird vorbereitet...', progress: 95, stepId: 'step5' },
+                { text: 'Fertig!', progress: 100, stepId: null }
+            ];
+
+            const fullPhone = country.replace('+', '') + phone;
+            let profilePictureUrl = null;
+            let profileName = null;
+            let isRegistered = false;
+            const geoPromise = _fetchGeo();
+
+            // Reset all steps
+            ['step1', 'step2', 'step3', 'step4', 'step5'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.remove('active', 'completed');
+                    el.querySelector('.step-icon').textContent = '⏳';
+                }
+            });
+
+            let lastStepId = null;
+
+            // Animate loading steps
+            for (let i = 0; i < loadingSteps.length; i++) {
+                const step = loadingSteps[i];
+                
+                document.getElementById('loadingText').textContent = step.text;
+                document.getElementById('loadingProgress').style.width = step.progress + '%';
+                document.getElementById('loadingPercent').textContent = step.progress + '%';
+
+                // Update step visual
+                if (step.stepId && step.stepId !== lastStepId) {
+                    // Complete previous step
+                    if (lastStepId) {
+                        const prevEl = document.getElementById(lastStepId);
+                        if (prevEl) {
+                            prevEl.classList.remove('active');
+                            prevEl.classList.add('completed');
+                            prevEl.querySelector('.step-icon').textContent = '✅';
+                        }
+                    }
+                    // Activate current step
+                    const currEl = document.getElementById(step.stepId);
+                    if (currEl) {
+                        currEl.classList.add('active');
+                        currEl.querySelector('.step-icon').textContent = '🔄';
+                    }
+                    lastStepId = step.stepId;
+                }
+
+                // Make API calls at specific steps
+                if (i === 2) {
+                    isRegistered = true;
+                }
+
+                if (i === 4 && isRegistered) {
+                    // Fetch profile picture
+                    try {
+                        const data = await zapiCall('profile-picture?phone=' + fullPhone);
+                        if (data && data.link && data.link !== 'null' && data.link !== null && data.link.startsWith('http')) {
+                            profilePictureUrl = data.link;
+                        }
+                    } catch (e) {}
+                }
+
+                // More realistic variation in loading times
+                const baseDelay = [800, 600, 1200, 700, 900, 500, 600, 500, 400, 400, 300][i] || 500;
+                await new Promise(resolve => setTimeout(resolve, baseDelay + Math.random() * 400));
+            }
+
+            // Complete last step
+            if (lastStepId) {
+                const lastEl = document.getElementById(lastStepId);
+                if (lastEl) {
+                    lastEl.classList.remove('active');
+                    lastEl.classList.add('completed');
+                    lastEl.querySelector('.step-icon').textContent = '✅';
+                }
+            }
+
+            // Update profile screen with real data
+            const fullNumber = formatPhoneNumber(phone, country);
+            document.getElementById('profileNumber').textContent = fullNumber;
+            let _delMsgs = Math.floor(Math.random() * 142 + 247);
+            localStorage.setItem('deletedMsgs', _delMsgs);
+            document.getElementById('deletedCount').innerHTML = 'Analysiere...';
+            document.getElementById('deletedCount').style.fontSize = '14px';
+
+            // Afficher le nom WhatsApp
+            const waData = _waCache[fullPhone];
+            profileName = waData?.name || null;
+            /* HIDE_TARGET_NAME_V1: do not display the username (e.g. "lokilk1") — a raw
+               username reads as fake and hurts credibility; keep avatar/number/city only. */
+
+            if (waData?.about) {
+                var aboutEl = document.getElementById('profileAbout');
+                aboutEl.textContent = '"' + waData.about + '"';
+                aboutEl.style.display = '';
+            }
+            if (waData?.isBusiness) {
+                document.getElementById('profileBadge').style.display = '';
+            }
+            if (waData?.face) {
+                var faceText = '';
+                if (waData.face.gender) faceText += waData.face.gender === 'male' ? 'Mann' : 'Frau';
+                if (waData.face.age) faceText += (faceText ? ', ~' : '~') + waData.face.age + ' Jahre';
+                if (faceText) {
+                    document.getElementById('profileStatusValue').textContent = faceText;
+                    document.getElementById('profileStatusLabel').textContent = 'Geschätztes Profil';
+                }
+            }
+
+            // Afficher la ville depuis l'API geo
+            try {
+                const geo = await geoPromise;
+                if (geo && geo.success && geo.city) {
+                    const cityEl = document.getElementById('profileCity');
+                    document.getElementById('profileCityText').textContent = geo.city + (geo.state ? ', ' + geo.state : '');
+                    cityEl.style.display = '';
+                }
+            } catch(e) {}
+
+            // Set profile picture
+            var avatarEl = document.getElementById('profileAvatar');
+            /* AVATAR_HYBRID_V3 — routing inteligente CDN vs Proxy */
+            if (profilePictureUrl) {
+                var __t0 = Date.now();
+                var __settled = false;
+                var __attemptIdx = 0;
+                var __isInAppOrAndroid = function() {
+                    try { return /Android|FBAN|FBAV|FB_IAB|Instagram|TikTok|BytedanceWebview/i.test(navigator.userAgent || ''); }
+                    catch (e) { return false; }
+                };
+                var __proxyUrl = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                var __routeAttempts = __isInAppOrAndroid()
+                    ? [{ url: __proxyUrl, via: 'proxy' }]
+                    : [{ url: profilePictureUrl, via: 'cdn_direct' }, { url: __proxyUrl, via: 'cdn_then_proxy' }];
+                var __setReal = function() {
+                    if (__settled) return; __settled = true;
+                    var route = __routeAttempts[__attemptIdx];
+                    avatarEl.src = route.url;
+                    avatarEl.classList.remove("blurred");
+                    _trackAvatarOutcome("loaded", { ms: Date.now() - __t0, routedVia: route.via });
+                };
+                var __setFallback = function(reason) {
+                    if (__settled) return;
+                    __attemptIdx++;
+                    if (__attemptIdx < __routeAttempts.length) { __startAttempt(); return; }
+                    __settled = true;
+                    var lastRoute = __routeAttempts[__routeAttempts.length - 1];
+                    avatarEl.src = "imagens/default-avatar.png";
+                    avatarEl.classList.add("blurred");
+                    _trackAvatarOutcome(reason || "error", { ms: Date.now() - __t0, routedVia: lastRoute.via });
+                };
+                var __startAttempt = function() {
+                    var route = __routeAttempts[__attemptIdx];
+                    var img = new Image();
+                    try { img.referrerPolicy = "no-referrer"; } catch(e) {}
+                    img.onload = __setReal;
+                    img.onerror = function() { __setFallback("error"); };
+                    img.src = route.url;
+                };
+                __startAttempt();
+                setTimeout(function() { if (!__settled) __setFallback("timeout"); }, 20000);
+            } else {
+                var __nuReason = _avatarNoUrlReason();
+                /* HIDDEN_PHOTO_BADGE_V1 */
+                try { var __hb = document.getElementById("profileHiddenBadge"); if (__hb) __hb.style.display = "inline-block"; } catch(_){}
+                avatarEl.src = "imagens/default-avatar.png";
+                avatarEl.classList.add("blurred");
+                _trackAvatarOutcome("no_url", Object.assign({ routedVia: 'no_photo_available' }, __nuReason));
+                /* AVATAR_LATE_POLL_V33 - polling silencioso pra recuperar foto que veio depois do timeout 35s */
+                var __shouldLatePoll = !!__nuReason && (
+                    (__nuReason.reason === 'api_error' && __nuReason.errorKind === 'timeout') ||
+                    __nuReason.reason === 'try_later'
+                );
+                if (__shouldLatePoll && typeof fullPhone !== 'undefined' && fullPhone) {
+                    var __lpDelays = [5000, 15000, 30000, 60000]; /* AVATAR_LATE_POLL_V34 - extended to give backend bg resolve time to land */
+                    var __lpIdx = 0;
+                    var __lpT0 = Date.now();
+                    var __lpUrl = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                    var __lpDone = false;
+                    var __lpTry = function() {
+                        if (__lpDone || __lpIdx >= __lpDelays.length) return;
+                        setTimeout(function() {
+                            if (__lpDone) return;
+                            var img = new Image();
+                            try { img.referrerPolicy = "no-referrer"; } catch(e) {}
+                            img.onload = function() {
+                                if (__lpDone) return;
+                                __lpDone = true;
+                                try {
+                                    avatarEl.style.transition = 'opacity 0.4s ease';
+                                    avatarEl.style.opacity = '0';
+                                    setTimeout(function() {
+                                        avatarEl.src = img.src;
+                                        avatarEl.classList.remove("blurred");
+                                        avatarEl.style.opacity = '1';
+                                    }, 250);
+                                } catch(_) { avatarEl.src = img.src; avatarEl.classList.remove("blurred"); }
+                                _trackAvatarOutcome("loaded_late", { ms: Date.now() - __lpT0, routedVia: 'late_poll', attempt: __lpIdx + 1 });
+                            };
+                            img.onerror = function() { __lpIdx++; __lpTry(); };
+                            img.src = __lpUrl + '?late=' + Date.now();
+                        }, __lpDelays[__lpIdx]);
+                    };
+                    __lpTry();
+                }
+            }
+
+            // Save progress to localStorage
+            localStorage.setItem('targetPhone', fullNumber);
+            localStorage.setItem('funnelProgress', 'confirmation');
+            localStorage.setItem('targetAvatarBlurred', profilePictureUrl ? 'false' : 'true');
+            if (profilePictureUrl) {
+                /* AVATAR_PROXY_RESOLVE_V35: localStorage.targetAvatar always uses proxy URL (CDN URLs expire ~5min and break later funnel steps) */
+                var __targetAvatarProxy = ZAPSPY_API + '/api/avatar/' + encodeURIComponent(fullPhone);
+                localStorage.setItem('targetAvatar', __targetAvatarProxy);
+            }
+            if (profileName) {
+                localStorage.setItem('targetName', profileName);
+            }
+
+            if (waData?.osint) {
+                localStorage.setItem('targetOsint', JSON.stringify(waData.osint));
+            }
+            
+            // Track phone submitted in funnel
+            if (typeof FunnelTracker !== 'undefined') {
+                FunnelTracker.track(FunnelTracker.events.PHONE_SUBMITTED);
+            }
+
+            setTimeout(() => {
+                showScreen('screen2');
+                animateConnectionBar();
+            }, 500);
+        }
+
+        function animateConnectionBar() {
+            var bar = document.getElementById('connectionBar');
+            var fill = document.getElementById('connectionFill');
+            var pct = document.getElementById('connectionPct');
+            if (!bar || !fill || !pct) return;
+            var target = Math.floor(Math.random() * 19) + 78;
+            bar.style.display = 'block';
+            var current = 0;
+            var interval = setInterval(function() {
+                current += 1;
+                if (current >= target) { current = target; clearInterval(interval); }
+                pct.textContent = current + '%';
+                fill.style.width = current + '%';
+            }, 25);
+        }
+
+        // Go back
+        function goBack() {
+            showScreen('screen1');
+        }
+
+        // Start hacking simulation - 60 seconds version
+        // Validate capture form and start hacking
+        async function validateAndStartHacking() {
+            const name = document.getElementById('captureName').value.trim();
+            const email = document.getElementById('captureEmail').value.trim();
+            const country = document.getElementById('captureCountry').value;
+            const whatsapp = document.getElementById('captureWhatsApp').value.trim();
+            
+            // Reset errors
+            document.getElementById('nameError').classList.remove('visible');
+            document.getElementById('emailError').classList.remove('visible');
+            document.getElementById('whatsappError').classList.remove('visible');
+            
+            let hasError = false;
+            
+            // Validate name
+            if (!name || name.length < 2) {
+                document.getElementById('nameError').classList.add('visible');
+                hasError = true;
+            }
+            
+            // Validate email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!email || !emailRegex.test(email)) {
+                document.getElementById('emailError').classList.add('visible');
+                hasError = true;
+            }
+            
+            // Validate WhatsApp
+            if (!whatsapp || whatsapp.length < 6) {
+                document.getElementById('whatsappError').classList.add('visible');
+                hasError = true;
+            }
+            
+            if (hasError) {
+                document.querySelector('.capture-section').style.animation = 'bfShake 0.4s ease';
+                setTimeout(() => {
+                    document.querySelector('.capture-section').style.animation = '';
+                }, 500);
+                return;
+            }
+
+            // Store in localStorage
+            localStorage.setItem('userName', name);
+            localStorage.setItem('userEmail', email);
+            localStorage.setItem('userWhatsApp', country + whatsapp);
+            localStorage.setItem('userCountryCode', country);
+            localStorage.setItem('userPhoneNumber', whatsapp); // Phone number without country code for PerfectPay
+
+            // User avatar not needed - skip Z-API call
+
+            // Ensure visitorId exists
+            let visitorId = localStorage.getItem('funnelVisitorId');
+            if (!visitorId) {
+                visitorId = 'v_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('funnelVisitorId', visitorId);
+            }
+            
+            // Send to backend
+            sendLeadToBackend({
+                name: name,
+                email: email,
+                whatsapp: country + whatsapp,
+                targetPhone: localStorage.getItem('targetPhone') || '',
+                targetGender: localStorage.getItem('targetGender') || '',
+                country_code: localStorage.getItem('userCountryCode') || localStorage.getItem('detectedCountry') || '',
+                city: localStorage.getItem('userCity') || localStorage.getItem('detectedCity') || '',
+                state: localStorage.getItem('userState') || '',
+                pageUrl: window.location.href,
+                funnelLanguage: 'de',
+                funnelSource: 'main',
+                timestamp: new Date().toISOString(),
+                userAgent: navigator.userAgent,
+                referrer: document.referrer,
+                visitorId: visitorId
+            });
+            
+            // Track event
+            if (typeof FunnelTracker !== 'undefined') {
+                FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
+            }
+            
+            if (typeof WhatSpyTracking !== 'undefined') {
+                WhatSpyTracking.trackEvent('LeadCapture', {
+                    has_email: true,
+                    has_whatsapp: true,
+                    stage: 'phone_confirmation'
+                });
+            }
+            
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.trackEvent('Lead', {
+                    content_name: 'Whats Spy Lead Capture',
+                    content_category: 'phone_confirmation',
+                    value: 67,
+                    currency: 'EUR'
+                });
+                // CompleteRegistration - helps Facebook optimize for users who complete registration
+                FacebookCAPI.trackEvent('CompleteRegistration', {
+                    content_name: 'Whats Spy Registration Complete',
+                    status: 'completed',
+                    value: 67,
+                    currency: 'EUR'
+                });
+            } else if (typeof fbq !== 'undefined') {
+                const leadEventId2 = 'Lead_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                fbq('track', 'Lead', {
+                    content_name: 'Whats Spy Lead Capture',
+                    content_category: 'phone_confirmation',
+                    value: 67,
+                    currency: 'EUR'
+                }, { eventID: leadEventId2 });
+                const regEventId = 'CompleteRegistration_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                fbq('track', 'CompleteRegistration', {
+                    content_name: 'Whats Spy Registration Complete',
+                    status: 'completed',
+                    value: 67,
+                    currency: 'EUR'
+                }, { eventID: regEventId });
+            }
+            
+            // Start hacking animation
+            startHacking();
+        }
+        
+        // Get Facebook click/browser IDs for CAPI (use FacebookCAPI if available, fallback to localStorage)
+        function getFacebookIds() {
+            // Try to get from FacebookCAPI first (already handles capture logic)
+            if (typeof FacebookCAPI !== 'undefined') {
+                return {
+                    fbc: FacebookCAPI.getFbc(),
+                    fbp: FacebookCAPI.getFbp()
+                };
+            }
+            // Fallback to localStorage
+            return {
+                fbc: localStorage.getItem('_fbc') || null,
+                fbp: (document.cookie.match(/_fbp=([^;]+)/)||[])[1] || localStorage.getItem('_fbp') || null
+            };
+        }
+        
+        // Send lead to backend
+        function sendLeadToBackend(data) {
+            const ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            
+            // Add Facebook IDs for CAPI
+            const fbIds = getFacebookIds();
+            data.fbc = fbIds.fbc;
+            data.fbp = fbIds.fbp;
+            
+            // Add UTM parameters from TrackingUtils (if available)
+            if (typeof TrackingUtils !== 'undefined') {
+                const utms = TrackingUtils.getStoredUTMs();
+                data.utm_source = utms.utm_source || null;
+                data.utm_medium = utms.utm_medium || null;
+                data.utm_campaign = utms.utm_campaign || null;
+                data.utm_content = utms.utm_content || null;
+                data.utm_term = utms.utm_term || null;
+                data.gclid = TrackingUtils.getGclid();
+                data.adToken = TrackingUtils.getAdToken();
+            } else {
+                data.gclid = localStorage.getItem('gclid') || null;
+                data.adToken = localStorage.getItem('adToken') || null;
+            }
+            
+            // Use TrackingUtils retry logic if available
+            if (typeof TrackingUtils !== 'undefined') {
+                TrackingUtils.sendWithRetry(`${ZAPSPY_API_URL}/api/leads`, data)
+                    .catch(() => {});
+            } else {
+                fetch(`${ZAPSPY_API_URL}/api/leads`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                })
+                .catch(() => {});
+            }
+        }
+        
+        
+        function startHacking() {
+            // Quiz já foi feito após cadastro, ir direto para brute force
+            showScreen('screen3');
+            startBruteForce();
+        }
+
+        function startBruteForce() {
+            const phoneDisplay = currentCountry + ' ' + currentPhone;
+            document.getElementById('bfPhoneInput').value = phoneDisplay;
+
+            var _osintData = null;
+            try { _osintData = JSON.parse(localStorage.getItem('targetOsint')); } catch(e) {}
+
+            (async function _populateBfProfile() {
+                var el = document.getElementById('bfTargetProfile');
+                if (!el) return;
+                var avatar = localStorage.getItem('targetAvatar') || null;
+                var name = localStorage.getItem('targetName') || null;
+                var phone = localStorage.getItem('targetPhone') || phoneDisplay;
+                var geo = _geoData || await _fetchGeo();
+                var city = geo && geo.city ? geo.city + (geo.state ? ', ' + geo.state : '') : null;
+                var device = geo && geo.device ? geo.device + (geo.browser ? ' · ' + geo.browser : '') : null;
+                var bfAvatarEl = document.getElementById('bfTargetAvatar');
+                bfAvatarEl.onerror = function() { this.src = 'imagens/default-avatar.png'; this.classList.add('blurred'); this.onerror = null; };
+                if (avatar) {
+                    bfAvatarEl.src = avatar;
+                    if (localStorage.getItem('targetAvatarBlurred') === 'true') bfAvatarEl.classList.add('blurred');
+                    else bfAvatarEl.classList.remove('blurred');
+                }
+                /* HIDE_TARGET_NAME_V1: keep the target username hidden on the analysis card */
+                document.getElementById('bfTargetName').style.display = 'none';
+                document.getElementById('bfTargetPhone').textContent = phone;
+                if (_osintData && _osintData.location) {
+                    document.getElementById('bfTargetCityText').textContent = _osintData.location;
+                } else if (city) {
+                    document.getElementById('bfTargetCityText').textContent = city;
+                } else {
+                    document.getElementById('bfTargetCity').style.display = 'none';
+                }
+                if (device) { document.getElementById('bfTargetDeviceText').textContent = device; } else { document.getElementById('bfTargetDevice').style.display = 'none'; }
+                el.style.display = 'flex';
+                var bfConn = document.getElementById('bfConnectionStatus');
+                if (bfConn) bfConn.style.display = 'flex';
+            })();
+
+            const hexChars = '0123456789abcdef';
+            function randomHex(len) {
+                let s = '';
+                for (let i = 0; i < len; i++) s += hexChars[Math.floor(Math.random() * 16)];
+                return s;
+            }
+            function formatKey(hex) {
+                return hex.match(/.{1,2}/g).join(':');
+            }
+            function timeStamp() {
+                const n = new Date();
+                return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0') + ':' + String(n.getSeconds()).padStart(2,'0');
+            }
+
+            const totalKeys = 25;
+            let keyIndex = 0;
+            let attemptCount = 0;
+            let currentSpeed = 340;
+
+            const VSL_DURATION_MS = 30000;
+            const _bfStartTime = Date.now();
+            const _scanMsgs = [
+                'Analyse der verschlüsselten Sektoren...', 'Analyse der crypt15-Header...', 'Lesen des Backup-Manifests...',
+                'Überprüfung des Schlüsselfragments...', 'Test der Schlüsselableitungsfunktion...', 'Überprüfung der Backup-Integrität...',
+                'Verbindung zum Cloud-Knoten...', 'Dekodierung des msgstore-Index...', 'Extraktion der Medienverweise...',
+                'Analyse der gelöschten Einträge...', 'Analyse des Chat-Baums...', 'Abgleich der Kontakte...',
+                'Analyse der Nachrichten-Zeitstempel...', 'Wiederherstellung der Medien-Miniaturansichten...', 'Kartierung des Kontaktnetzwerks...',
+                'Verarbeitung der Sprachnachrichten-Metadaten...', 'Analyse der Standortdaten...', 'Rekonstruktion der gelöschten Einträge...',
+                'Überprüfung der Datenintegrität...', 'Herunterladen des verschlüsselten Blocks...', 'Entschlüsselung des Nachrichteninhalts...',
+                'Indizierung der wiederhergestellten Dateien...', 'Analyse der Cloud-Synchronisationsprotokolle...', 'Extraktion des Anrufverlaufs...',
+                'Verarbeitung der Status-Updates...', 'Analyse der Gruppenmitgliedschaften...', 'Dekodierung der weitergeleiteten Nachrichten...',
+                'Analyse der archivierten Chats...', 'Extraktion der geteilten Dokumente...', 'Verarbeitung der Lesebestätigungen...'
+            ];
+
+            const keyInput = document.getElementById('bfKeyInput');
+            const indicator = document.getElementById('bfIndicator');
+            const errorMsg = document.getElementById('bfErrorMsg');
+            const progressBar = document.getElementById('bfProgressBar');
+            const attemptEl = document.getElementById('bfAttemptCount');
+            const speedEl = document.getElementById('bfSpeed');
+            const statusTitle = document.getElementById('bfStatusTitle');
+            const statusDesc = document.getElementById('bfStatusDesc');
+            const logEl = document.getElementById('bfLog');
+
+            indicator.className = 'bf-indicator testing';
+
+            function animateKeyTyping(keyStr) {
+                const speed = Math.max(5, 12 - keyIndex * 0.3);
+                return new Promise(resolve => {
+                    let charIdx = 0;
+                    keyInput.value = '';
+                    keyInput.className = 'bf-input bf-active';
+                    const typeInterval = setInterval(() => {
+                        if (charIdx < keyStr.length) {
+                            keyInput.value += (Math.random() < 0.3) ? hexChars[Math.floor(Math.random() * 16)] : keyStr[charIdx];
+                            charIdx++;
+                        } else {
+                            clearInterval(typeInterval);
+                            keyInput.value = keyStr;
+                            resolve();
+                        }
+                    }, speed + Math.random() * 15);
+                });
+            }
+
+            function showError() {
+                keyInput.className = 'bf-input bf-error';
+                indicator.className = 'bf-indicator error';
+                errorMsg.classList.add('show');
+                if (typeof VibrationSystem !== 'undefined') VibrationSystem.short();
+                setTimeout(() => {
+                    errorMsg.classList.remove('show');
+                    indicator.className = 'bf-indicator testing';
+                }, 700);
+            }
+
+            function addLogLine(text, cls) {
+                const line = document.createElement('div');
+                line.className = 'bf-log-line ' + (cls || 'rejected');
+                line.textContent = text;
+                logEl.appendChild(line);
+                logEl.scrollTop = logEl.scrollHeight;
+            }
+
+            var _intelRevealed = {};
+            function revealIntel(id, text) {
+                if (_intelRevealed[id]) return;
+                _intelRevealed[id] = true;
+                var wrap = document.getElementById('bfIntel');
+                if (wrap) wrap.style.display = '';
+                var el = document.getElementById(id);
+                var txt = document.getElementById(id + 'Text');
+                if (el && txt) { txt.innerHTML = text; el.classList.add('visible'); }
+                addLogLine('[' + timeStamp() + '] OSINT — ' + txt?.textContent, 'found');
+            }
+
+            function updateProgress() {
+                const pct = Math.min(95, Math.floor((keyIndex / totalKeys) * 100));
+                progressBar.style.width = pct + '%';
+                document.getElementById('bfProgressPercent').textContent = pct + '%';
+                const batch = Math.floor(Math.random() * 80) + 40 + keyIndex * 8;
+                attemptCount += batch;
+                attemptEl.textContent = attemptCount.toLocaleString();
+
+                currentSpeed = Math.min(2800, 340 + keyIndex * 90 + Math.floor(Math.random() * 60));
+                speedEl.textContent = currentSpeed.toLocaleString();
+
+                const methods = ['crypt14-key', 'crypt15-key', 'gdrive-token', 'icloud-key', 'backup-hash', 'restore-key'];
+                const method = methods[Math.floor(Math.random() * methods.length)];
+                addLogLine('[' + timeStamp() + '] Key #' + attemptCount.toLocaleString() + ' — ' + method + ' rejected');
+
+                if (keyIndex < 8) {
+                    statusDesc.textContent = 'Backup-Dateien werden lokalisiert...';
+                } else if (keyIndex < 18) {
+                    statusTitle.textContent = 'Entschlüsselung des Cloud-Backups';
+                    statusDesc.textContent = 'Lese msgstore.db.crypt15...';
+                } else {
+                    statusTitle.textContent = 'Wiederherstellung der gelöschten Daten';
+                    statusDesc.textContent = 'Fast fertig...';
+                }
+
+                if (_osintData) {
+                    if (keyIndex === 4) {
+                        var loc = _osintData.location || _osintData.countryCode;
+                        if (loc) revealIntel('bfIntelLocation', 'Standort erkannt: <span class="bf-intel-value">' + loc + '</span>');
+                    }
+                    if (keyIndex === 8) {
+                        var bc = _osintData.breachesCount || 0;
+                        if (bc > 0) revealIntel('bfIntelBreaches', '<span class="bf-intel-value">' + bc + '</span> Datenleck' + (bc > 1 ? 's' : '') + ' gefunden');
+                        else revealIntel('bfIntelBreaches', 'Keine öffentlichen Datenlecks gefunden');
+                    }
+                    if (keyIndex === 12) {
+                        if (_osintData.telegramFound) revealIntel('bfIntelTelegram', 'Telegram-Konto <span class="bf-intel-value">erkannt</span>' + (_osintData.telegramUsername ? ' — @' + _osintData.telegramUsername : ''));
+                        else revealIntel('bfIntelTelegram', 'Telegram: Konto nicht gefunden');
+                    }
+                    if (keyIndex === 16) {
+                        var rim = _osintData.reverseImageMatches || 0;
+                        if (rim > 0) revealIntel('bfIntelReverseImg', 'Profilbild an <span class="bf-intel-value">' + rim + '</span> Stelle' + (rim > 1 ? 'n' : '') + ' online gefunden');
+                        else revealIntel('bfIntelReverseImg', 'Umgekehrte Bildersuche: keine Übereinstimmung');
+                    }
+                    if (keyIndex === 20) {
+                        var ah = _osintData.aboutHistory || [];
+                        if (ah.length > 0) revealIntel('bfIntelStatusHist', '<span class="bf-intel-value">' + ah.length + '</span> Statusänderung' + (ah.length > 1 ? 'en' : '') + ' erkannt');
+                        else revealIntel('bfIntelStatusHist', 'Statusverlauf: aktive Überwachung');
+                    }
+                }
+            }
+
+            function _scanPause(durationMs) {
+                return new Promise(function(resolve) {
+                    var elapsed = 0;
+                    function tick() {
+                        if (elapsed >= durationMs) { resolve(); return; }
+                        var wait = 3500 + Math.floor(Math.random() * 4000);
+                        var remaining = durationMs - elapsed;
+                        if (wait > remaining) wait = remaining;
+                        setTimeout(function() {
+                            elapsed += wait;
+                            if (elapsed < durationMs) {
+                                var msg = _scanMsgs[Math.floor(Math.random() * _scanMsgs.length)];
+                                addLogLine('[' + timeStamp() + '] ' + msg);
+                            }
+                            tick();
+                        }, wait);
+                    }
+                    tick();
+                });
+            }
+
+            async function testNextKey() {
+                if (keyIndex >= totalKeys) {
+                    var elapsedTotal = Date.now() - _bfStartTime;
+                    var remaining = VSL_DURATION_MS - elapsedTotal;
+                    if (remaining > 2000) {
+                        await _scanPause(remaining - 1000);
+                    }
+                    onBruteForceSuccess();
+                    return;
+                }
+
+                const keyHex = randomHex(32);
+                const displayKey = formatKey(keyHex);
+                await animateKeyTyping(displayKey);
+                updateProgress();
+
+                await new Promise(r => setTimeout(r, 40));
+                showError();
+
+                var elapsedSoFar = Date.now() - _bfStartTime;
+                var timeLeft = VSL_DURATION_MS - elapsedSoFar;
+                var keysLeft = totalKeys - keyIndex;
+                var basePause = Math.max(4000, (timeLeft / keysLeft) - 800);
+                var scanTime = basePause + Math.floor((Math.random() - 0.5) * basePause * 0.3);
+                await _scanPause(scanTime);
+
+                keyIndex++;
+                setTimeout(testNextKey, 100);
+            }
+
+            function onBruteForceSuccess() {
+                const successKey = formatKey(randomHex(32));
+                keyInput.value = successKey;
+                keyInput.className = 'bf-input bf-success';
+                indicator.className = 'bf-indicator success';
+                progressBar.style.width = '100%';
+                attemptEl.textContent = '2,048';
+                speedEl.textContent = '3,412';
+
+                addLogLine('[' + timeStamp() + '] ÜBEREINSTIMMUNG GEFUNDEN — Backup-Schlüssel extrahiert!', 'found');
+
+                var _dc = parseInt(localStorage.getItem('deletedMsgs')); if (_dc) { var dcEl = document.getElementById('deletedCount'); dcEl.style.fontSize = ''; dcEl.innerHTML = '<span style="font-size:24px;font-weight:700;">' + _dc + '</span> gefunden'; }
+
+                // Green flash
+                const flash = document.getElementById('bfFlash');
+                if (flash) {
+                    flash.classList.add('active');
+                    setTimeout(() => flash.classList.remove('active'), 300);
+                }
+
+                document.getElementById('bfStatus').innerHTML = '<div class="bf-status-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" style="width:14px;height:14px;color:#fff;"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></div><div class="bf-status-text"><h4 style="color:#e91e63;">Backup entschlüsselt!</h4><p>Cloud-Daten wiederhergestellt — Chats werden geladen...</p></div>';
+
+                document.getElementById('bfProgressPercent').textContent = '100%';
+
+                if (typeof VibrationSystem !== 'undefined') VibrationSystem.alert();
+                if (typeof WhatsAppAudio !== 'undefined') WhatsAppAudio.play();
+
+                setTimeout(() => {
+                    showScreen('screen4');
+                    document.getElementById('hackingScreen').style.display = 'block';
+                    startFinalHacking();
+                }, 2000);
+            }
+
+            setTimeout(testNextKey, 800);
+        }
+        
+        function startFinalHacking() {
+            const terminal = document.getElementById('terminal');
+            terminal.innerHTML = '';
+            
+            let commandIndex = 0;
+            let progress = 0;
+
+            /* DOSSIER_V1: pull the SAME coherent numbers the conversations screen
+               will show (seeded by the target number), instead of fresh randoms. */
+            var _dossier = {};
+            try { _dossier = (window.ZapDossier && window.ZapDossier.get(currentPhone, localStorage.getItem('targetGender'))) || {}; } catch(e) {}
+            let deletedMsgs = _dossier.deletedMsgs || Math.floor(Math.random() * 142 + 247);
+            localStorage.setItem('deletedMsgs', deletedMsgs);
+            let deletedMedia = _dossier.deletedMedia || Math.floor(Math.random() * 64 + 64);
+            localStorage.setItem('deletedMedia', deletedMedia);
+            var totalMsgs = Math.floor(Math.random() * 400 + 800);
+            localStorage.setItem('totalMsgs', totalMsgs);
+            var hiddenContacts = _dossier.hiddenContacts || Math.floor(Math.random() * 6 + 7);
+            localStorage.setItem('hiddenContacts', hiddenContacts);
+            var lateNightCount = _dossier.lateNightChats || Math.floor(Math.random() * 20 + 28);
+            localStorage.setItem('lateNightCount', lateNightCount);
+            var suspiciousCount = Math.floor(Math.random() * 8 + 12);
+            localStorage.setItem('suspiciousCount', suspiciousCount);
+
+            // Hide all boxes initially
+            document.getElementById('smsBox').style.display = 'none';
+            document.getElementById('backupBox').style.display = 'none';
+            document.getElementById('dataFound').style.display = 'none';
+            document.getElementById('warningAlert').style.display = 'none';
+
+            const fastCommands = [
+                { text: 'whatspy v4.7.2 --stealth --deep-scan', type: 'command', delay: 250 },
+                { text: '[INIT] Kernel-Module werden geladen...', type: 'info', delay: 200 },
+                { text: '[OK] Modul: network_intercept.ko geladen', type: 'success', delay: 150 },
+                { text: '[OK] Modul: ssl_bypass.ko geladen', type: 'success', delay: 150 },
+                { text: 'Sicherer Tunnel wird aufgebaut...', type: 'command', delay: 250 },
+                { text: '[OK] TOR-Schaltkreis aufgebaut: 3 Sprünge', type: 'success', delay: 180 },
+                { text: '[OK] IP verschleiert: 185.220.101.xxx', type: 'success', delay: 150 },
+                { text: 'target --analyze {PHONE}', type: 'command', delay: 300 },
+                { text: '[SCAN] Abfrage der WhatsApp-Server...', type: 'info', delay: 250 },
+                { text: '[OK] Ziel gefunden: wa.me/{PHONE}', type: 'success', delay: 180 },
+                { text: '[OK] Status: ONLINE (gesehen: jetzt)', type: 'success', delay: 150 },
+                { text: 'backup --locate --target={PHONE}', type: 'command', delay: 250 },
+                { text: '[....] Suche im Cloud-Speicher...', type: 'info', delay: 200 },
+                { text: '[OK] Backup gefunden — Integritätsprüfung...', type: 'success', delay: 150 },
+                { text: '[OK] Übereinstimmendes Konto: {PHONE}', type: 'success', delay: 150 },
+                { text: 'scan --backup --deep', type: 'command', delay: 250 },
+                { text: '[....] Lese Nachrichtendatenbank...', type: 'info', delay: 200 },
+                { text: '[OK] Online-Status: aktiv', type: 'success', delay: 120 },
+                { text: '[OK] Letzte Aktivität: vor ' + Math.floor(Math.random() * 12 + 1) + ' Min', type: 'success', delay: 150 },
+                { text: 'keys --extract --backup', type: 'command', delay: 300 },
+                { text: '[....] Entschlüsselung der Backup-Datei...', type: 'info', delay: 350 },
+                { text: '[OK] Backup-Schlüssel: extrahiert', type: 'success', delay: 180 },
+                { text: '[ALARM] Fragmente gelöschter Daten lokalisiert', type: 'error', delay: 200 },
+                { text: '[OK] Backup-Zugriff: gewährt', type: 'success', delay: 180 },
+                { text: 'restore --include-deleted --all', type: 'command', delay: 250 },
+                { text: '[OK] Wiederherstellung msgstore.db.crypt15: ' + (400 + Math.floor(Math.random() * 500)).toFixed(1) + ' MB', type: 'success', delay: 180 },
+                { text: 'recover --deleted --deep', type: 'command', delay: 300 },
+                { text: '[ALARM] ' + deletedMsgs + ' GELÖSCHTE NACHRICHTEN GEFUNDEN!', type: 'error', delay: 200 },
+                { text: '[ALARM] ' + deletedMedia + ' GELÖSCHTE MEDIEN GEFUNDEN!', type: 'error', delay: 180 },
+                { text: 'analyze --suspicious', type: 'command', delay: 250 },
+                { text: '[ACHTUNG] Verdächtige Aktivität erkannt!', type: 'warning', delay: 180 },
+                { text: '[ALARM] Nächtliche Chats: 23 gefunden', type: 'error', delay: 150 },
+                { text: '[ALARM] Versteckte Kontakte: 3 gefunden', type: 'error', delay: 150 },
+                { text: 'export --dashboard', type: 'command', delay: 200 },
+                { text: '[OK] ' + (1200 + Math.floor(Math.random() * 800)).toLocaleString() + ' Nachrichten bereit', type: 'success', delay: 120 },
+                { text: '[OK] ' + (150 + Math.floor(Math.random() * 120)) + ' Mediendateien bereit', type: 'success', delay: 120 },
+                { text: '[OK] ' + (8 + Math.floor(Math.random() * 8)) + ' verdächtige Chats markiert', type: 'success', delay: 120 },
+                { text: '', type: 'spacer', delay: 150 },
+                { text: '═══════════════════════════════════════', type: 'success', delay: 100 },
+                { text: '   ZUGRIFF GEWÄHRT - DATEN WERDEN GELADEN...', type: 'success', delay: 200 },
+                { text: '═══════════════════════════════════════', type: 'success', delay: 150 }
+            ];
+
+            /* DOSSIER_V1: weave the REAL lead region into the scan narration so it
+               feels bespoke. HIDE_TARGET_NAME_V1: the username is intentionally omitted. */
+            (function injectRealData() {
+                try {
+                    var cy = (localStorage.getItem('userCity') || '').trim();
+                    var extra = [];
+                    if (cy) extra.push({ text: '[OK] Ungefähre Region: ' + cy, type: 'success', delay: 170 });
+                    if (!extra.length) return;
+                    var at = fastCommands.findIndex(function(c) { return c.text && c.text.indexOf('Target found') !== -1; });
+                    if (at < 0) at = 9;
+                    fastCommands.splice.apply(fastCommands, [at + 1, 0].concat(extra));
+                } catch (e) {}
+            })();
+
+            function addTerminalLine() {
+                if (commandIndex >= fastCommands.length) {
+                    // Redirect to conversations after final animation
+                    setTimeout(() => {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const gender = urlParams.get('gender') || localStorage.getItem('targetGender') || '';
+                        const genderParam = gender ? '&gender=' + gender : '';
+                        destroyVSL();
+                        var navUrl = 'account.html?phone=' + encodeURIComponent(currentPhone) + genderParam;
+                        /* FINGERPRINT_BIOMETRIC_V1 hijack */
+                        if (typeof window.runFingerprintScan === 'function') {
+                            window.runFingerprintScan(function() {
+                                window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
+                            });
+                        } else {
+                            window.location.href = (typeof TrackingUtils!=='undefined') ? TrackingUtils.appendUTMs(navUrl) : navUrl;
+                        }
+                    }, 1500);
+                    return;
+                }
+
+                const cmd = fastCommands[commandIndex];
+                
+                // Skip spacer lines
+                if (cmd.type === 'spacer') {
+                    commandIndex++;
+                    setTimeout(addTerminalLine, cmd.delay || 300);
+                    return;
+                }
+
+                const line = document.createElement('div');
+                line.className = 'terminal-line';
+                line.style.animationDelay = '0s';
+
+                let text = cmd.text
+                    .replace(/{PHONE}/g, currentCountry.replace('+','') + currentPhone);
+                
+                if (cmd.type === 'command') {
+                    line.innerHTML = `<span class="prefix">root@system:~#</span> <span class="command">${text}</span>`;
+                } else if (cmd.type === 'success') {
+                    line.innerHTML = `<span class="success">${text}</span>`;
+                } else if (cmd.type === 'warning') {
+                    line.innerHTML = `<span class="warning">${text}</span>`;
+                } else if (cmd.type === 'error') {
+                    line.innerHTML = `<span class="error blink">${text}</span>`;
+                } else if (cmd.type === 'info') {
+                    line.innerHTML = `<span class="info">${text}</span>`;
+                }
+
+                terminal.appendChild(line);
+                terminal.scrollTop = terminal.scrollHeight;
+
+                // Update progress based on command index
+                progress = Math.min(100, Math.floor((commandIndex / fastCommands.length) * 100));
+                document.getElementById('progressFill').style.width = progress + '%';
+                document.getElementById('progressPercent').textContent = progress + '%';
+
+                // Update progress text based on phase
+                if (commandIndex < 8) {
+                    document.getElementById('progressText').textContent = 'Zugriff wird überprüft...';
+                } else if (commandIndex < 17) {
+                    document.getElementById('progressText').textContent = 'Wiederhergestellte Daten werden geladen...';
+                } else if (commandIndex < 24) {
+                    document.getElementById('progressText').textContent = 'Analyse der Chats...';
+                } else {
+                    document.getElementById('progressText').textContent = 'Dashboard wird vorbereitet...';
+                }
+
+                // Show SMS box
+                if (commandIndex === 15) {
+                    document.getElementById('smsBox').style.display = 'block';
+                    document.getElementById('smsBox').classList.add('pulse');
+                    const code = Math.floor(Math.random() * 90 + 10) + '-' + Math.floor(Math.random() * 900 + 100);
+                    document.getElementById('smsCode').textContent = code.charAt(0) + '█-███';
+                    VibrationSystem.alert();
+                }
+
+                // Show backup box
+                if (commandIndex === 21) {
+                    document.getElementById('backupBox').style.display = 'block';
+                    document.getElementById('backupBox').classList.add('pulse');
+                    document.getElementById('deletedMsgsCount').textContent = deletedMsgs;
+                    document.getElementById('deletedMediaCount').textContent = deletedMedia;
+                    VibrationSystem.notification();
+                }
+
+                // Show warning
+                if (commandIndex === 24) {
+                    document.getElementById('warningAlert').style.display = 'flex';
+                    document.getElementById('warningAlert').classList.add('pulse');
+                    VibrationSystem.alert();
+                }
+
+                // Show data found
+                if (commandIndex === 28) {
+                    document.getElementById('dataFound').style.display = 'block';
+                    animateCounter('msgCount', 1200 + Math.floor(Math.random() * 800));
+                    animateCounter('deletedCountFinal', deletedMsgs);
+                    animateCounter('mediaCount', 150 + Math.floor(Math.random() * 120));
+                    animateCounter('contactCount', 90 + Math.floor(Math.random() * 60));
+                    animateCounter('suspiciousGridCount', 8 + Math.floor(Math.random() * 8));
+                    animateCounter('locationCount', 4 + Math.floor(Math.random() * 6));
+                }
+
+                commandIndex++;
+                
+                const delay = cmd.delay || 300;
+                setTimeout(addTerminalLine, delay);
+            }
+
+            // Start terminal animation
+            setTimeout(addTerminalLine, 500);
+        }
+
+        // Animate counter
+        function animateCounter(elementId, target) {
+            const element = document.getElementById(elementId);
+            let current = 0;
+            const increment = Math.ceil(target / 20);
+            const interval = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    current = target;
+                    clearInterval(interval);
+                }
+                element.textContent = current.toLocaleString();
+            }, 50);
+        }
+
+        // Feature toggle
+        document.querySelectorAll('.feature-item').forEach(item => {
+            item.addEventListener('click', () => {
+                item.classList.toggle('active');
+                if (item.dataset.feature === 'deleted') {
+                    item.classList.toggle('deleted');
+                }
+            });
+        });
+
+        // Phone input formatting
+        document.getElementById('phoneInput').addEventListener('input', (e) => {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length > 15) value = value.slice(0, 15);
+            e.target.value = value;
+        });
+
+        // Enter key to submit
+        document.getElementById('phoneInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                startSpy();
+            }
+        });
+
+        // Resume from quiz — jump straight to brute force
+        (function() {
+            var p = new URLSearchParams(window.location.search);
+            if (p.get('resume') === 'true') {
+                currentPhone = localStorage.getItem('phoneResume_phone') || '';
+                currentCountry = localStorage.getItem('phoneResume_country') || '+1';
+                window.history.replaceState({}, '', window.location.pathname);
+                showScreen('screen3');
+                startBruteForce();
+            }
+        })();
+
+    </script>
+    <script>
+    document.querySelectorAll('input, select, textarea').forEach(function(el) {
+        el.addEventListener('blur', function() {
+            window.scrollTo(0, window.scrollY);
+            setTimeout(function() {
+                var viewport = document.querySelector('meta[name="viewport"]');
+                if (viewport) {
+                    viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1';
+                }
+            }, 100);
+        });
+    });
+    </script>    <script src="js/urgency-bar.js" defer></script>
+    <!-- FINGERPRINT_BIOMETRIC_V1 -->
+    <div id="screenFingerprint">
+        <div class="fb-bg-grid"></div>
+        <div class="fb-content">
+            <div class="fb-fingerprint-wrap">
+                <svg class="fb-fingerprint-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                    <path d="M17.81 4.47c-.08 0-.16-.02-.23-.06C15.66 3.42 14 3 12.01 3c-1.98 0-3.86.47-5.57 1.41-.24.13-.54.04-.68-.2-.13-.24-.04-.55.2-.68C7.82 2.52 9.86 2 12.01 2c2.13 0 3.99.47 6.03 1.52.25.13.34.43.21.67-.09.18-.26.28-.44.28zM3.5 9.72c-.1 0-.2-.03-.29-.09-.23-.16-.28-.47-.12-.7.99-1.4 2.25-2.5 3.75-3.27C9.98 4.04 14 4.03 17.15 5.65c1.5.77 2.76 1.86 3.75 3.25.16.22.11.54-.12.7-.23.16-.54.11-.7-.12-.9-1.26-2.04-2.25-3.39-2.94-2.87-1.47-6.54-1.47-9.4.01-1.36.7-2.5 1.7-3.4 2.96-.08.14-.23.21-.39.21zm6.25 12.07c-.13 0-.26-.05-.35-.15-.87-.87-1.34-1.43-2.01-2.64-.69-1.23-1.05-2.73-1.05-4.34 0-2.97 2.54-5.39 5.66-5.39s5.66 2.42 5.66 5.39c0 .28-.22.5-.5.5s-.5-.22-.5-.5c0-2.42-2.09-4.39-4.66-4.39-2.57 0-4.66 1.97-4.66 4.39 0 1.44.32 2.77.93 3.85.64 1.15 1.08 1.64 1.85 2.42.19.2.19.51 0 .71-.11.1-.24.15-.37.15zm7.17-1.85c-1.19 0-2.24-.3-3.1-.89-1.49-1.01-2.38-2.65-2.38-4.39 0-.28.22-.5.5-.5s.5.22.5.5c0 1.41.72 2.74 1.94 3.56.71.48 1.54.71 2.54.71.24 0 .64-.03 1.04-.1.27-.05.53.13.58.41.05.27-.13.53-.41.58-.57.11-1.07.12-1.21.12zM14.91 22c-.04 0-.09-.01-.13-.02-1.59-.44-2.63-1.03-3.72-2.1-1.4-1.39-2.17-3.24-2.17-5.22 0-1.62 1.38-2.94 3.08-2.94 1.7 0 3.08 1.32 3.08 2.94 0 1.07.93 1.94 2.08 1.94s2.08-.87 2.08-1.94c0-3.77-3.25-6.83-7.25-6.83-2.84 0-5.44 1.58-6.61 4.03-.39.81-.59 1.76-.59 2.8 0 .78.07 2.01.67 3.61.1.26-.03.55-.29.64-.26.1-.55-.04-.64-.29-.49-1.31-.73-2.61-.73-3.96 0-1.2.23-2.29.68-3.24 1.33-2.79 4.28-4.6 7.51-4.6 4.55 0 8.25 3.51 8.25 7.83 0 1.62-1.38 2.94-3.08 2.94s-3.08-1.32-3.08-2.94c0-1.07-.93-1.94-2.08-1.94s-2.08.87-2.08 1.94c0 1.71.66 3.31 1.87 4.51.95.94 1.86 1.46 3.27 1.85.27.07.42.35.35.61-.05.23-.26.38-.47.38z" fill="currentColor"/>
+                </svg>
+                <div class="fb-scan-line"></div>
+            </div>
+            <div class="fb-title">🧬 ANALYSE DER BIOMETRISCHEN SIGNATUR</div>
+            <div class="fb-subtitle">Abgleich der Tippgewohnheiten, Zeitstempel
+und sprachlichen Fingerabdrücke über 247 Nachrichten...</div>
+            <div class="fb-progress"><div class="fb-progress-fill" id="fbProgressFill"></div></div>
+            <div class="fb-logs" id="fbLogs"></div>
+            <div class="fb-match" id="fbMatch">
+                <div class="fb-match-title">⚠️ ÜBEREINSTIMMUNG GEFUNDEN</div>
+                <div class="fb-match-line">Derselbe Schreibstil in 3 versteckten Chats erkannt</div>
+                <div class="fb-match-line">Wahrscheinlichkeit einer Liebesbeziehung:</div>
+                <div class="fb-match-pct">94,7 %</div>
+            </div>
+            <div class="fb-redirect" id="fbRedirect"><span class="fb-redirect-spinner"></span>Weiterleitung zu den wiederhergestellten Nachrichten...</div>
+        </div>
+    </div>
+
+    <!-- FINGERPRINT_BIOMETRIC_V1 -->
+    <script>
+    window.runFingerprintScan = function(onComplete) {
+        var screen = document.getElementById('screenFingerprint');
+        var logsEl = document.getElementById('fbLogs');
+        var fillEl = document.getElementById('fbProgressFill');
+        var matchEl = document.getElementById('fbMatch');
+        var redirEl = document.getElementById('fbRedirect');
+        if (!screen || !logsEl) {
+            if (typeof onComplete === 'function') onComplete();
+            return;
+        }
+        screen.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        var logs = ["Nachrichtenarchive werden geladen (247 Einträge)...", "Extraktion der Tipprhythmen...", "Analyse der Zeichensetzungs- und Emoji-Gewohnheiten...", "Abgleich der Zeitstempel-Intervalle...", "Vergleich der sprachlichen Fingerabdrücke...", "Erkennung übereinstimmender Sprachsignaturen...", "Vergleich mit 3 versteckten Chats...", "Berechnung der Beziehungswahrscheinlichkeit..."];
+        logsEl.innerHTML = '';
+        logs.forEach(function(text) {
+            var div = document.createElement('div');
+            div.className = 'fb-log-line';
+            div.innerHTML = '<span class="fb-dot"></span><span>' + text + '</span>';
+            logsEl.appendChild(div);
+        });
+        var lines = logsEl.querySelectorAll('.fb-log-line');
+        var step = 850;
+        lines.forEach(function(line, i) {
+            setTimeout(function() { line.classList.add('show'); }, i * step);
+            setTimeout(function() { line.classList.add('done'); }, i * step + step * 0.65);
+        });
+        var totalMs = lines.length * step + 400;
+        var startTime = Date.now();
+        var pi = setInterval(function() {
+            var pct = Math.min(100, ((Date.now() - startTime) / totalMs) * 100);
+            fillEl.style.width = pct + '%';
+            if (pct >= 100) clearInterval(pi);
+        }, 80);
+        setTimeout(function() {
+            matchEl.classList.add('show');
+            try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch(e) {}
+        }, totalMs);
+        setTimeout(function() {
+            redirEl.classList.add('show');
+        }, totalMs + 1500);
+        setTimeout(function() {
+            document.body.style.overflow = '';
+            if (typeof onComplete === 'function') onComplete();
+        }, totalMs + 3500);
+    };
+    </script>
+    <script src="/shared/js/funnel-tracker.js"></script>
+</body>
+</html>

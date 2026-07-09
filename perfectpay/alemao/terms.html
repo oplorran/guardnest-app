@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Nutzungsbedingungen - Whats Spy</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    fbq('init', 'DE_PIXEL_PLACEHOLDER', userData);
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=DE_PIXEL_PLACEHOLDER&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Terms of Service');
+            }
+        });
+    </script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0a0a;
+            color: #e9edef;
+            min-height: 100vh;
+            line-height: 1.7;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--brand-primary);
+            text-decoration: none;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        .last-updated {
+            color: #8696a0;
+            font-size: 14px;
+            margin-bottom: 40px;
+        }
+        h2 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            color: var(--brand-primary);
+        }
+        p {
+            margin-bottom: 15px;
+            color: #a0a0a0;
+        }
+        ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+        li {
+            margin-bottom: 8px;
+            color: #a0a0a0;
+        }
+        .footer {
+            margin-top: 60px;
+            padding-top: 30px;
+            border-top: 1px solid #2a2a2a;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+    <script src="js/sentry-init.js" defer></script>
+
+<link rel="stylesheet" href="../shared/css/zapspy.css?v=20260419190100">
+<link rel="stylesheet" href="../shared/css/funnel-bridge.css?v=20260419190100">
+<link rel="stylesheet" href="../shared/css/funnel-polish.css?v=20260419190100">
+</head>
+<body class="theme-dark">
+    <div class="container">
+        <a href="index.html" class="back-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Zurück zur Startseite
+        </a>
+
+        <h1>Nutzungsbedingungen</h1>
+        <p class="last-updated">Zuletzt aktualisiert: <script>document.write(new Date().toLocaleDateString('de-DE', {day: 'numeric', month: 'long', year: 'numeric'}))</script></p>
+
+        <h2>1. Annahme der Bedingungen</h2>
+        <p>Indem du auf Whats Spy zugreifst und es nutzt, akzeptierst du diese Nutzungsbedingungen und verpflichtest dich, sie einzuhalten. Wenn du diesen Bedingungen nicht zustimmst, nutze unsere Dienste bitte nicht.</p>
+
+        <h2>2. Beschreibung des Dienstes</h2>
+        <p>Whats Spy bietet Dienste zur digitalen Überwachung und Informationswiederherstellung. Unsere Plattform ist für Bildungs- und Informationszwecke konzipiert.</p>
+
+        <h2>3. Pflichten des Nutzers</h2>
+        <p>Durch die Nutzung unseres Dienstes erklärst du dich damit einverstanden:</p>
+        <ul>
+            <li>den Dienst ausschließlich zu rechtmäßigen Zwecken zu nutzen</li>
+            <li>keine geltenden Gesetze oder Vorschriften zu verletzen</li>
+            <li>die Rechte Dritter nicht zu verletzen</li>
+            <li>bei der Registrierung korrekte Informationen anzugeben</li>
+            <li>die Vertraulichkeit deines Kontos zu wahren</li>
+        </ul>
+
+        <h2>4. Zahlung und Rückerstattungen</h2>
+        <p>Alle Käufe unterliegen unserer 30-tägigen Geld-zurück-Garantie. Wenn du aus irgendeinem Grund mit unserem Dienst nicht zufrieden bist, kontaktiere unser Support-Team innerhalb von 30 Tagen nach dem Kauf für eine vollständige Rückerstattung.</p>
+
+        <h2>5. Geistiges Eigentum</h2>
+        <p>Alle Inhalte, Funktionen und Funktionalitäten von Whats Spy gehören uns und sind durch internationale Urheberrechts-, Markenrechts- und andere Gesetze zum Schutz geistigen Eigentums geschützt.</p>
+
+        <h2>6. Haftungsbeschränkung</h2>
+        <p>Whats Spy haftet nicht für indirekte, zufällige, besondere, Folge- oder Strafschäden, die aus deiner Nutzung oder der Unfähigkeit, den Dienst zu nutzen, entstehen.</p>
+
+        <h2>7. Haftungsausschluss</h2>
+        <p>Der Dienst wird „wie besehen" ohne jegliche ausdrückliche oder stillschweigende Gewährleistung bereitgestellt. Wir garantieren nicht, dass der Dienst ununterbrochen, sicher oder fehlerfrei ist.</p>
+
+        <h2>8. Änderungen der Bedingungen</h2>
+        <p>Wir behalten uns das Recht vor, diese Bedingungen jederzeit zu ändern. Änderungen treten unmittelbar nach ihrer Veröffentlichung in Kraft. Deine fortgesetzte Nutzung des Dienstes nach den Änderungen gilt als Annahme der neuen Bedingungen.</p>
+
+        <h2>9. Anwendbares Recht</h2>
+        <p>Diese Bedingungen unterliegen den geltenden Gesetzen und werden entsprechend ausgelegt, ohne Berücksichtigung kollisionsrechtlicher Grundsätze.</p>
+
+        <h2>10. Kontaktinformationen</h2>
+        <p>Bei Fragen zu diesen Nutzungsbedingungen kontaktiere uns bitte unter:</p>
+        <p><strong>E-Mail:</strong> support@Whats Spy</p>
+
+        <div class="footer">
+            <p>&copy; <script>document.write(new Date().getFullYear())</script> Whats Spy. Alle Rechte vorbehalten.</p>
+        </div>
+    </div>
+</body>
+</html>

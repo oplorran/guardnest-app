@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Multi-Geräte-Lizenz - Überwache bis zu 3 Geräte</title>
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    
+    fbq('init', 'DE_PIXEL_PLACEHOLDER', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=DE_PIXEL_PLACEHOLDER&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="../../js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Upsell 6 - Multi-Device License');
+                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 47);
+            }
+        });
+    </script>
+    
+    <meta name="description" content="Erweitere deine Überwachung auf 3 Geräte. Überwache mehrere Handys und Tablets von einem einzigen Dashboard aus.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📱</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
+    <style>
+    .device-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#0a1628 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .device-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .device-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
+    .device-icon{font-size:38px;margin-bottom:10px;animation:devicePulse 1.5s ease-in-out infinite;letter-spacing:4px}
+    @keyframes devicePulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(59,130,246,.4))}50%{transform:scale(1.05);filter:drop-shadow(0 0 20px rgba(59,130,246,.8))}}
+    .device-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
+    .device-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
+    .device-steps{background:rgba(255,255,255,.04);border:1px solid rgba(59,130,246,.15);border-radius:14px;padding:18px;margin-bottom:16px;text-align:left}
+    .device-step{display:flex;align-items:center;gap:10px;padding:8px 0;font-family:'DM Sans',sans-serif;font-size:13px;color:rgba(255,255,255,.3);transition:all .5s ease}
+    .device-step.active{color:rgba(255,255,255,.7)}
+    .device-step.done{color:#4ade80}
+    .device-step.success{color:#4ade80;font-weight:600}
+    .dstep-indicator{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .4s ease}
+    .device-step.active .dstep-indicator{border-color:rgba(59,130,246,.6);background:rgba(59,130,246,.15)}
+    .device-step.done .dstep-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
+    .device-step.success .dstep-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
+    .device-progress{width:100%;height:4px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden;margin-top:12px}
+    .device-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width .3s ease}
+    .device-result{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(59,130,246,.06),rgba(59,130,246,.12));border:1px solid rgba(59,130,246,.3)}
+    .device-result.visible{display:block;animation:resultAppear .7s cubic-bezier(.22,1,.36,1)}
+    @keyframes resultAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .device-result-icon{font-size:26px;display:block;margin-bottom:6px;animation:deviceBounce .6s ease-in-out infinite alternate}
+    @keyframes deviceBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+    .device-result-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#60a5fa;margin-bottom:4px;letter-spacing:.5px}
+    .device-result-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
+    .device-result-text strong{color:#fff}
+    .page.hidden-content{opacity:1;pointer-events:auto}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+    <script src="../../js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+    <script src="/shared/js/upsell-affiliate.js?v=1" defer></script>
+</head>
+<body>
+    <div class="device-overlay" id="deviceOverlay">
+        <div class="device-container">
+            <div class="device-icon">📱📱📱</div>
+            <h2 class="device-title">Deine Lizenz wird erweitert...</h2>
+            <p class="device-subtitle">Dein Konto wird aktualisiert, um die Multi-Geräte-Überwachung zu unterstützen.</p>
+
+            <div class="device-steps">
+                <div class="device-step" id="dstep1">
+                    <span class="dstep-indicator" id="dind1"></span>
+                    <span>Validierung deiner Lizenz für das Hauptgerät</span>
+                </div>
+                <div class="device-step" id="dstep2">
+                    <span class="dstep-indicator" id="dind2"></span>
+                    <span>Generierung des Lizenzschlüssels #2</span>
+                </div>
+                <div class="device-step" id="dstep3">
+                    <span class="dstep-indicator" id="dind3"></span>
+                    <span>Generierung des Lizenzschlüssels #3</span>
+                </div>
+                <div class="device-step" id="dstep4">
+                    <span class="dstep-indicator" id="dind4"></span>
+                    <span>Synchronisierung aller Lizenzen mit deinem Konto</span>
+                </div>
+                <div class="device-step" id="dstep5">
+                    <span class="dstep-indicator" id="dind5"></span>
+                    <span>✅ Multi-Geräte-Zugang freigeschaltet</span>
+                </div>
+                <div class="device-progress">
+                    <div class="device-progress-bar" id="deviceProgressBar"></div>
+                </div>
+            </div>
+
+            <div class="device-result" id="deviceResult">
+                <span class="device-result-icon">📱</span>
+                <div class="device-result-title">LIZENZ-ERWEITERUNG VERFÜGBAR</div>
+                <div class="device-result-text"><strong>Dein aktueller Plan deckt nur ein einziges Gerät ab.</strong> Die meisten Nutzer überwachen 2 bis 3 Geräte. Füge deinem Konto jetzt zusätzliche Geräteplätze hinzu.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page" id="mainPage">
+        <main class="content">
+            <section class="hero">
+                <h1 class="main-title">📱 Und was, wenn sie ein zweites Handy haben?</h1>
+                
+                <div class="intro-section">
+                    <p class="problem-text">🔍 <strong>Du überwachst nur ein einziges Gerät. Aber was, wenn sie für ihre Geheimnisse ein zweites Handy nutzen?</strong> Was ist mit ihrem Tablet? Oder wenn du noch jemand anderen überwachen musst? Lass keine blinden Flecken zu.</p>
+                    
+                    <p class="solution-text">📱 <strong>Mit der Multi-Geräte-Lizenz:</strong> Überwache bis zu <strong>3 Geräte</strong> — alles von einem einzigen Dashboard aus. Deck ihr Haupt-Handy, Zweit-Handy und Tablet ab. Oder überwache mehrere Personen. <strong>Keine blinden Flecken.</strong></p>
+                </div>
+            </section>
+
+            <section class="ai-features-section">
+                <div class="ai-features-card">
+                    <h2 class="ai-features-title">📱 Multi-Geräte-Funktionen</h2>
+                    <div class="ai-features-grid">
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">📱</span>
+                            <span class="ai-feature-name">3 Geräteplätze</span>
+                            <span class="ai-feature-desc">Überwache bis zu 3 verschiedene Handys oder Tablets gleichzeitig.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🔄</span>
+                            <span class="ai-feature-name">Einheitliches Dashboard</span>
+                            <span class="ai-feature-desc">Sieh alle Geräte an einem Ort und wechsle sofort zwischen ihnen.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">💰</span>
+                            <span class="ai-feature-name">3 Geräte inklusive</span>
+                            <span class="ai-feature-desc">Eine einzige Aktivierung deckt 3 Geräteplätze ab statt nur einem.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🔀</span>
+                            <span class="ai-feature-name">Jederzeit wechseln</span>
+                            <span class="ai-feature-desc">Wechsle die überwachten Geräte, wann immer du willst.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">👨‍👩‍👧</span>
+                            <span class="ai-feature-name">Mehrere Ziele</span>
+                            <span class="ai-feature-desc">Überwache bei Bedarf verschiedene Personen (Partner, Kind, Mitarbeiter).</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">⚡</span>
+                            <span class="ai-feature-name">Sofortige Aktivierung</span>
+                            <span class="ai-feature-desc">Neue Geräte sind in weniger als 2 Minuten überwachungsbereit.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="comparison-section">
+                <div class="comparison-card">
+                    <h2 class="comparison-title">📱 Einzellizenz vs. Multi-Geräte</h2>
+                    <div class="comparison-grid">
+                        <div class="comparison-item manual">
+                            <span class="comparison-icon">1️⃣</span>
+                            <div class="comparison-text">
+                                <strong>Einzellizenz:</strong>
+                                <p>• Nur 1 Gerät<br>• Blinde Flecken bei anderen Geräten<br>• Nur 1 Geräteplatz<br>• Begrenzte Überwachungsreichweite</p>
+                            </div>
+                        </div>
+                        <div class="comparison-item ai">
+                            <span class="comparison-icon">📱</span>
+                            <div class="comparison-text">
+                                <strong>Multi-Geräte-Lizenz:</strong>
+                                <p>• Bis zu 3 Geräte<br>• Vollständige Abdeckung<br>• 3 Geräte inklusive<br>• Vollständige Überwachungsreichweite</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="benefits">
+                <div class="benefits-card">
+                    <h2 class="benefits-title">📱 Das ist in der Multi-Geräte-Lizenz enthalten:</h2>
+                    <div class="benefits-grid">
+                        <div class="benefit-item">
+                            <span class="benefit-icon">📱</span>
+                            <span class="benefit-text"><strong>3 Geräteplätze:</strong> Handys und Tablets, jede Kombination</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔄</span>
+                            <span class="benefit-text"><strong>Einheitliches Dashboard:</strong> Alle Geräte an einem Ort</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">💰</span>
+                            <span class="benefit-text"><strong>3 Geräte inklusive:</strong> Eine Aktivierung deckt alle deine Plätze ab</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔀</span>
+                            <span class="benefit-text"><strong>Jederzeit wechseln:</strong> Wechsle die Geräte, wann es nötig ist</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">👨‍👩‍👧</span>
+                            <span class="benefit-text"><strong>Mehrere Ziele:</strong> Überwache verschiedene Personen</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">⚡</span>
+                            <span class="benefit-text"><strong>Sofortige Einrichtung:</strong> Neue Geräte in weniger als 2 Minuten bereit</span>
+                        </div>
+                    </div>
+                    
+                    <p class="benefits-summary">📱 Lass keine blinden Flecken zu. Deck all ihre Geräte von einem einzigen Dashboard aus ab.</p>
+                </div>
+            </section>
+
+            <section class="final-cta">
+                <div class="cta-section">
+                    <h2 class="cta-title">Und was, wenn ihre Geheimnisse auf einem anderen Gerät sind?</h2>
+                    <p class="cta-text">Dein Konto überwacht derzeit nur ein einziges Gerät. Aber die meisten Menschen haben mehrere Handys. Füge die Multi-Geräte-Lizenz hinzu für vollständige Abdeckung — keine blinden Flecken, keine versteckten Geheimnisse.</p>
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Begrenztes Angebot</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">€47</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">EINMALZAHLUNG &nbsp;·&nbsp; LEBENSLANGER ZUGANG</span>
+                    </div>
+                    
+                    <div class="cta-buttons">
+<a href='https://go.centerpag.com/DE_CHECKOUT_UP6?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Multi-Geräte-Lizenz zu deinem Konto hinzufügen" role="button">Ja, Multi-Geräte-Lizenz zu meinem Konto hinzufügen</a>
+                <a href="https://go.centerpag.com/DE_CHECKOUT_UP6?upsell=true" class="decline-link">Nein danke, ich brauche keine Multi-Geräte-Lizenz</a>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <div class="smallprint">© <span id="year"></span> Whats Spy. Alle Rechte vorbehalten.</div>
+        </footer>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell1-script.js?v=9.0"></script>
+    <script src="../upsell-tracking.js?v=2.0"></script>
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].href = '../up7/'; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+
+    }
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            // The one-click upsell renders the instant the card is approved —
+            // often BEFORE PerfectPay's webhook has written the sale to our DB.
+            // A single check loses that race and shows the price to a real ad
+            // buyer. So we re-check with backoff (~30s) until the sale lands;
+            // managers / reviewers have no real sale and keep seeing the price.
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
+</script>
+    <script>
+    (function(){
+        var o=document.getElementById('deviceOverlay'),m=document.getElementById('mainPage'),
+            pb=document.getElementById('deviceProgressBar'),result=document.getElementById('deviceResult');
+        if(!o||!m)return;
+
+        var steps=[
+            {el:document.getElementById('dstep1'),ind:document.getElementById('dind1'),time:700},
+            {el:document.getElementById('dstep2'),ind:document.getElementById('dind2'),time:1500},
+            {el:document.getElementById('dstep3'),ind:document.getElementById('dind3'),time:2300},
+            {el:document.getElementById('dstep4'),ind:document.getElementById('dind4'),time:3200},
+            {el:document.getElementById('dstep5'),ind:document.getElementById('dind5'),time:3800}
+        ];
+
+        var TOTAL=5000,start=Date.now(),resultShown=false,currentStep=-1;
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            var progress=Math.min(e/TOTAL,1);
+            pb.style.width=(progress*100)+'%';
+
+            for(var i=0;i<steps.length;i++){
+                if(e>=steps[i].time&&i>currentStep){
+                    currentStep=i;
+                    for(var j=0;j<i;j++){
+                        steps[j].el.className='device-step done';
+                        steps[j].ind.textContent='✓';
+                    }
+                    if(i===4){
+                        steps[i].el.className='device-step success';
+                        steps[i].ind.textContent='✓';
+                    } else {
+                        steps[i].el.className='device-step active';
+                        steps[i].ind.textContent='●';
+                    }
+                }
+            }
+
+            if(e>=4200&&!resultShown){
+                resultShown=true;
+                result.classList.add('visible');
+                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            }
+
+            if(e>=TOTAL){
+                setTimeout(function(){
+                    o.classList.add('fade-out');
+                    m.classList.remove('hidden-content');
+                    m.classList.add('reveal-content');
+                    setTimeout(function(){o.style.display='none'},800);
+                },500);
+                return;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Danke für deinen Kauf von Whats Spy! Dein Whats Spy Konto wurde aktiviert. Überprüfe deine E-Mails für deine Zugangsdaten.">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Whats Spy — Dein Zugang ist bereit</title>
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    
+    // Advanced Matching - get user data from localStorage
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    
+    fbq('init', 'DE_PIXEL_PLACEHOLDER', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=DE_PIXEL_PLACEHOLDER&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="../../js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Thank You Page');
+                // Track ViewContent for CAPI
+                FacebookCAPI.trackViewContent('Thank You Page', 'Funnel - Thank You', 47);
+            }
+        });
+    </script>
+    
+    <link rel="stylesheet" href="thankyou-styles.css">
+    <script src="../../js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+    <script src="/shared/js/upsell-affiliate.js?v=1" defer></script>
+</head>
+<body>
+    <div class="container">
+        <div class="success-header">
+            <div class="checkmark"></div>
+            <h1>Danke für deinen Kauf von Whats Spy!</h1>
+            <p class="subtitle">Dein Whats Spy Konto wurde aktiviert und dein Zugang ist bereit</p>
+        </div>
+
+        <div class="email-info">
+            ⚡ <strong>Wichtig:</strong> Überprüfe deinen Posteingang auf deine Login-Daten. Wenn du sie nicht siehst, schau in deinem Spam-Ordner nach.
+        </div>
+
+        <div class="members-area-alert">
+            <div class="members-icon">🎓</div>
+            <div>
+                <h3>Exklusiver Mitgliederbereich mit Video-Tutorials!</h3>
+                <p>Zusätzlich zum Zugang zu Whats Spy erhältst du <strong>exklusiven Zugang zu unserem Mitgliederbereich</strong> mit:</p>
+                <ul>
+                    <li>✓ Schritt-für-Schritt-Video-Tutorials zur Nutzung aller Funktionen</li>
+                    <li>✓ Fortgeschrittene Überwachungsstrategien und -techniken</li>
+                    <li>✓ Tipps zum Erkennen verdächtiger Verhaltensweisen</li>
+                    <li>✓ Regelmäßige Updates mit neuen Funktionen</li>
+                </ul>
+                <p class="email-notice">📧 <strong>Dein Zugang zum Mitgliederbereich wird in den nächsten 10 Minuten an deine E-Mail gesendet!</strong></p>
+            </div>
+        </div>
+
+        <div class="access-card">
+            <h2 class="access-title">
+                📱 So greifst du auf Whats Spy zu
+            </h2>
+
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Überprüfe deine E-Mails</h3>
+                    <p>Wir haben deinen exklusiven Zugangslink und deine Login-Daten an die E-Mail-Adresse gesendet, die du bei der Anmeldung angegeben hast. Die E-Mail sollte innerhalb von 5 Minuten ankommen.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Greife auf dein Dashboard zu</h3>
+                    <p>Nutze den Link in deiner E-Mail, um auf dein persönliches Dashboard zuzugreifen, wo du sofort mit der Überwachung beginnen kannst.</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Gib die Zielnummer ein</h3>
+                    <p>Sobald du eingeloggt bist, gib einfach die Telefonnummer ein, die du überwachen möchtest, und lass unsere fortschrittliche KI-Technologie den Rest erledigen.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="warning-box">
+            <span class="warning-icon">⚠️</span>
+            <div>
+                <strong>Datenschutzhinweis:</strong> Nutze Whats Spy verantwortungsvoll und im Einklang mit den örtlichen Gesetzen. Dieses Tool ist ausschließlich für rechtmäßige Überwachungszwecke bestimmt.
+            </div>
+        </div>
+
+        <div class="testimonial">
+            <p>„Ich habe endlich die Wahrheit herausgefunden, nach der ich gesucht habe. Whats Spy hat mir die Gewissheit gegeben, die ich brauchte. Die Oberfläche ist unglaublich einfach zu bedienen, und die Nachrichtenwiederherstellungsfunktion ist unglaublich!"</p>
+            <div class="testimonial-author">- Sophie M., Verifizierte Kundin</div>
+        </div>
+
+        <div class="testimonial">
+            <p>„Jeder Cent hat sich gelohnt! Die Echtzeit-Verfolgung und die Wiederherstellung gelöschter Nachrichten haben mir geholfen zu verstehen, was wirklich vor sich ging. Professioneller und diskreter Service."</p>
+            <div class="testimonial-author">- Michael R., Verifizierter Kunde</div>
+        </div>
+
+        <div class="support-section">
+            <h2>Brauchst du Hilfe? Wir sind für dich da</h2>
+            <p class="support-subtitle">Unser Support-Team ist rund um die Uhr verfügbar, um dir bei all deinen Fragen zu helfen</p>
+            
+            <div class="support-info">
+                <div class="support-item">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                    </svg>
+                    <a href="mailto:suportwhatsdetect@gmail.com" class="support-email">suportwhatsdetect@gmail.com</a>
+                </div>
+                <div class="support-item">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <span>Support des Mitgliederbereichs</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>© <span id="current-year"></span> Whats Spy. Alle Rechte vorbehalten.</p>
+            <p class="footer-disclaimer">Dieses Produkt ist nicht mit WhatsApp Inc. verbunden.</p>
+        </div>
+    </div>
+
+    <script>
+        // Set dynamic year
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // Add staggered fade-in animation to elements
+        (function() {
+            var animatedElements = document.querySelectorAll('.step, .testimonial, .warning-box');
+            for (var i = 0; i < animatedElements.length; i++) {
+                animatedElements[i].style.animationDelay = (i * 0.15) + 's';
+                animatedElements[i].classList.add('fade-in-up');
+            }
+        })();
+    </script>
+    <script src="../../js/tracking-utils.js" defer></script>
+    <script src="../../js/google-ads-loader.js"></script>
+    <script>
+    // Fire Google Ads Purchase conversion on thank-you page
+    if (typeof GoogleAdsLoader !== 'undefined') {
+        setTimeout(function() {
+            if (GoogleAdsLoader.configs && GoogleAdsLoader.configs.length) {
+                GoogleAdsLoader.sendConversion('', 0, 'EUR');
+            }
+        }, 2000);
+    }
+    </script>
+    <script src="../upsell-tracking.js?v=1.0"></script>
+</body>
+</html>

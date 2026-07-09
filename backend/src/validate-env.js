@@ -29,6 +29,7 @@ function validateEnv() {
         { name: 'FB_PIXEL_TOKEN_PT', desc: 'Facebook Pixel token for Portuguese funnel' },
         { name: 'FB_PIXEL_TOKEN_FR', desc: 'Facebook Pixel token for French funnel' },
         { name: 'FB_PIXEL_TOKEN_IT', desc: 'Facebook Pixel token for Italian funnel' },
+        { name: 'FB_PIXEL_TOKEN_DE', desc: 'Facebook Pixel token for German funnel' },
         { name: 'ZAPI_INSTANCE_ID', desc: 'Z-API instance for WhatsApp (using fallback)' },
         { name: 'ZAPI_TOKEN', desc: 'Z-API token (using fallback)' },
         { name: 'FRONTEND_URL', desc: 'Allowed CORS origins (using defaults)' },
