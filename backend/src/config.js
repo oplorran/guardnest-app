@@ -43,9 +43,9 @@ const FB_PIXELS_BY_LANGUAGE = {
     // the real German pixel once provided (env FB_PIXEL_ID_DE optional).
     de: [
         {
-            id: process.env.FB_PIXEL_ID_DE || 'PLACEHOLDER_PIXEL_DE',
-            token: process.env.FB_PIXEL_TOKEN_DE || '',
-            name: 'PIXEL SPY ALEMAO'
+            id: process.env.FB_PIXEL_ID_DE || '1042189908225707',
+            token: process.env.FB_PIXEL_TOKEN_DE || 'EAALZCphpZCmcIBRza1x5yEiB0ZBv77RDhiNZCHLQW4iZAFZA1xkrlmEk2hyImt42Tund0n2ZBOh3FT14y623LPzNZBaVNun1eEbI7ilqkGoRlMQOOVcLd6VxSFW8v6FTZBUrBnWUqTjvdVleOOcxyJydzS5dMmcjpPLa1V9srXzdHtTK8ZCYPRK4GT6FnFjpHz6dSZCZBQZDZD',
+            name: 'PIXEL SPY ALEMAO 2026'
         }
     ]
 };
