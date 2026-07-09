@@ -105,7 +105,7 @@
     <script>
         // Default product value
         window.productValue = 67;
-        window.checkoutCode = 'DE_CHECKOUT_FRONT_BASIC';
+        window.checkoutCode = 'PPU38CQE202';
         
         document.addEventListener('DOMContentLoaded', async function() {
             // Initialize Facebook CAPI with current product value
@@ -4013,7 +4013,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
 
         
         // === selectTier (added by apply_3tier_cta.py) ===
-        window.checkoutCodeMap = { basic: 'DE_CHECKOUT_FRONT_BASIC', complete: 'DE_CHECKOUT_FRONT_COMPLETE' };
+        window.checkoutCodeMap = { basic: 'PPU38CQE202', complete: 'PPU38CQE23H' };
         window.priceMap = { basic: 37, complete: 67 };
         window.selectedTier = 'complete';
         window.productValue = 67;
@@ -4133,7 +4133,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             setTimeout(function() { checkoutLocked = false; }, 6000);
             // Get current product value
             const currentValue = window.productValue || 67;
-            const currentCheckoutCode = window.checkoutCode || 'DE_CHECKOUT_FRONT_BASIC';
+            const currentCheckoutCode = window.checkoutCode || 'PPU38CQE202';
             
             if (typeof FacebookCAPI !== 'undefined') {
                 FacebookCAPI.trackAddToCart(currentValue, 'Whats Spy VIP Access');

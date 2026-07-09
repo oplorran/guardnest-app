@@ -1352,8 +1352,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // Italian PerfectPay product codes (front + up1-7).
         const italianProductCodes = ['PPPBEGM8', 'PPPBEGMJ', 'PPPBEGMK', 'PPPBEGML', 'PPPBF3O7', 'PPPBF3O8', 'PPPBF3O9', 'PPPBF3OA'];
         // German PerfectPay product codes (front + up1-7).
-        // TODO: preencher com os codigos reais quando os produtos DE forem criados na PerfectPay.
-        const germanProductCodes = [];
+        const germanProductCodes = ['PPPBF3OE', 'PPPBF3OF', 'PPPBF3OG', 'PPPBF3OH', 'PPPBF3OI', 'PPPBF3OJ', 'PPPBF3OK', 'PPPBF3OL'];
         if (frenchProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'fr';
         } else if (italianProductCodes.includes(ppCodeStr)) {
@@ -1413,19 +1412,19 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         //                     PPPBF334=UP4, PPPBF335=UP5, PPPBF336=UP6, PPPBF337=UP7
         // (ppCodeStr already computed above)
         let productType = 'front';
-        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || productNameLower.includes('message vault') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale')) {
+        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || ppCodeStr === 'PPPBF3OF' || productNameLower.includes('message vault') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale') || productNameLower.includes('genesung')) {
             productType = 'upsell1';
-        } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || ppCodeStr === 'PPPBEGMK' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('social') || productNameLower.includes('vision totale') || productNameLower.includes('visione totale')) {
+        } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || ppCodeStr === 'PPPBEGMK' || ppCodeStr === 'PPPBF3OG' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('social') || productNameLower.includes('vision totale') || productNameLower.includes('visione totale') || productNameLower.includes('rundum-sicht') || productNameLower.includes('rundum')) {
             productType = 'upsell2';
-        } else if (ppCodeStr === 'PPPBE8FJ' || ppCodeStr === 'PPPBEGMI' || ppCodeStr === 'PPPBEGML' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority') || productNameLower.includes("pas d'attente") || productNameLower.includes('nessuna attesa')) {
+        } else if (ppCodeStr === 'PPPBE8FJ' || ppCodeStr === 'PPPBEGMI' || ppCodeStr === 'PPPBEGML' || ppCodeStr === 'PPPBF3OH' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority') || productNameLower.includes("pas d'attente") || productNameLower.includes('nessuna attesa') || productNameLower.includes('keine wartezeit') || productNameLower.includes('wartezeit')) {
             productType = 'upsell3';
-        } else if (ppCodeStr === 'PPPBF334' || ppCodeStr === 'PPPBF3O7' || productNameLower.includes('invisibility') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('mode fantôme') || productNameLower.includes('fantome') || productNameLower.includes('modalità invisibile') || productNameLower.includes('invisibile')) {
+        } else if (ppCodeStr === 'PPPBF334' || ppCodeStr === 'PPPBF3O7' || ppCodeStr === 'PPPBF3OI' || productNameLower.includes('invisibility') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('mode fantôme') || productNameLower.includes('fantome') || productNameLower.includes('modalità invisibile') || productNameLower.includes('invisibile') || productNameLower.includes('unsichtbarkeitsmodus') || productNameLower.includes('unsichtbar')) {
             productType = 'upsell4';
-        } else if (ppCodeStr === 'PPPBF335' || ppCodeStr === 'PPPBF3O8' || productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('acceso en vivo') || productNameLower.includes('salle en direct') || productNameLower.includes('stanza in diretta') || productNameLower.includes('in diretta')) {
+        } else if (ppCodeStr === 'PPPBF335' || ppCodeStr === 'PPPBF3O8' || ppCodeStr === 'PPPBF3OJ' || productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('acceso en vivo') || productNameLower.includes('salle en direct') || productNameLower.includes('stanza in diretta') || productNameLower.includes('in diretta') || productNameLower.includes('live-raum')) {
             productType = 'upsell5';
-        } else if (ppCodeStr === 'PPPBF336' || ppCodeStr === 'PPPBF3O9' || productNameLower.includes('multi-device') || productNameLower.includes('multi-dispositivo') || productNameLower.includes('multi-appareil')) {
+        } else if (ppCodeStr === 'PPPBF336' || ppCodeStr === 'PPPBF3O9' || ppCodeStr === 'PPPBF3OK' || productNameLower.includes('multi-device') || productNameLower.includes('multi-dispositivo') || productNameLower.includes('multi-appareil') || productNameLower.includes('multi-gerät')) {
             productType = 'upsell6';
-        } else if (ppCodeStr === 'PPPBF337' || ppCodeStr === 'PPPBF3OA' || productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productNameLower.includes('analyste comportemental') || productNameLower.includes('analyste de comportement') || productNameLower.includes('analista comportamentale')) {
+        } else if (ppCodeStr === 'PPPBF337' || ppCodeStr === 'PPPBF3OA' || ppCodeStr === 'PPPBF3OL' || productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productNameLower.includes('analyste comportemental') || productNameLower.includes('analyste de comportement') || productNameLower.includes('analista comportamentale') || productNameLower.includes('verhaltensanalyst')) {
             productType = 'upsell7';
         }
         
