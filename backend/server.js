@@ -425,6 +425,21 @@ app.get('/go/:slug', async (req, res) => {
     }
 });
 
+// Email coupon redirect (Wave 4 EN). Keeps the email link on our own trusted
+// domain (go.zappdetect.com, exactly like recovery emails 1-3 that land in
+// Promotions) instead of exposing the raw PerfectPay checkout link, which
+// Gmail flags as spam/phishing. 302s to the $27 coupon checkout, forwarding
+// email + utm params so attribution and upsell identity-forwarding keep working.
+app.get('/ingles/remarketing/unlock', (req, res) => {
+    const dest = new URL('https://go.centerpag.com/PPU38CQE3JJ');
+    const q = req.query || {};
+    if (q.email) dest.searchParams.set('email', String(q.email));
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'src']) {
+        if (q[k]) dest.searchParams.set(k, String(q[k]));
+    }
+    res.redirect(302, dest.toString());
+});
+
 // ==================== CLOAKING ====================
 
 // Load IPinfo privacy DB in the background (for VPN/datacenter cloaking filters).
