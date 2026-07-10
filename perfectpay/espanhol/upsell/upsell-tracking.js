@@ -297,6 +297,42 @@ const UpsellTracker = {
         }
     },
     
+    // Forward the buyer's identity (email + visitorId) into the NEXT upsell hop.
+    // PerfectPay redirects the 1-click to a STATIC "Link do Upsell" URL, so if we
+    // do NOT push email/vid into the checkout link, the next page cannot identify
+    // the buyer once localStorage is lost (in-app browsers / iOS ITP) and wrongly
+    // shows the price (review mode) → buyer drops. This mirrors the front checkout
+    // (cta-unified) which already appends these params so PerfectPay forwards them.
+    forwardIdentity: function() {
+        const params = new URLSearchParams(window.location.search);
+        let email = params.get('email') || params.get('e') || '';
+        if (!email) {
+            try { email = localStorage.getItem('userEmail') || ''; } catch (e) { email = ''; }
+        }
+        const vid = this.getVisitorId();
+
+        function withParam(url, key, val) {
+            if (!val) return url;
+            if (new RegExp('[?&]' + key + '=').test(url)) return url; // already present
+            return url + (url.indexOf('?') === -1 ? '?' : '&') + key + '=' + encodeURIComponent(val);
+        }
+
+        // Buy buttons → PerfectPay checkout. Append so PerfectPay forwards to the
+        // next page's URL. Order-safe: runs before the inline __pb() copies buyHref
+        // onto the decline links, so that copy inherits the identity too.
+        document.querySelectorAll('a[href*="centerpag.com"], .btn-primary.btn-mega, .btn-mega').forEach(function(a) {
+            if (!a.href || a.href.indexOf('centerpag.com') === -1) return;
+            a.href = withParam(withParam(a.href, 'email', email), 'vid', vid);
+        });
+
+        // Skip/decline links point to same-domain ../upN/ pages. Carry identity
+        // forward there too, so a "no thanks" hop keeps the buyer identified.
+        document.querySelectorAll('.decline-link, a[href*="/up2/"], a[href*="/up3/"], a[href*="/up4/"], a[href*="/up5/"], a[href*="/up6/"], a[href*="/up7/"]').forEach(function(a) {
+            if (!a.href || a.href.indexOf('centerpag.com') !== -1) return;
+            a.href = withParam(withParam(a.href, 'email', email), 'vid', vid);
+        });
+    },
+    
     // Setup click listeners
     setupListeners: function() {
         const self = this;
@@ -473,6 +509,7 @@ const UpsellTracker = {
         // Setup click listeners when DOM is ready
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', () => {
+                self.forwardIdentity();
                 self.setupListeners();
                 self.setupEngagementTracking();
                 
@@ -484,6 +521,7 @@ const UpsellTracker = {
                 }
             });
         } else {
+            this.forwardIdentity();
             this.setupListeners();
             this.setupEngagementTracking();
             
