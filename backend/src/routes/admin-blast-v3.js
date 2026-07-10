@@ -62,16 +62,17 @@ async function acApiV1Post(action, formData) {
 
 // ==================== EMAIL TEMPLATES ====================
 
-// Wave 4 (EN) coupon link. To stay out of spam, the email links to OUR trusted
-// domain (go.zappdetect.com/ingles/remarketing/unlock — same domain as emails
-// 1-3 that reach Promotions) which then 302-redirects to the $27 PerfectPay
-// coupon checkout. Linking straight to go.centerpag.com got the email flagged.
-const COUPON_REDIRECT_EN = 'https://go.zappdetect.com/ingles/remarketing/unlock';
+// Wave 4 (EN) coupon page. To stay out of spam, the email links to a REAL page
+// on our own domain (go.zappdetect.com/ingles/remarketing/unlock/ — same domain
+// and same page style as emails 1-3 that reach Promotions). The $27 coupon
+// checkout link only appears on the page's buy button, which Gmail does not
+// follow. Linking straight to go.centerpag.com (even via a 302) got flagged.
+const COUPON_PAGE_EN = 'https://go.zappdetect.com/ingles/remarketing/unlock/';
 
 function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
-    // Wave 4 (EN): CTA points to our redirect, which forwards to the coupon
-    // checkout. We append email/utm (+ ad token) so attribution and the upsell
-    // identity-forwarding (email -> up1 -> up2...) keep working end to end.
+    // Wave 4 (EN): CTA points to our coupon page; its buy button forwards to the
+    // coupon checkout. We append email/utm (+ ad token) so attribution and the
+    // upsell identity-forwarding (email -> up1 -> up2...) keep working end to end.
     if (emailNum === 4 && language === 'en') {
         const cp = new URLSearchParams({
             email: '%EMAIL%',
@@ -82,7 +83,7 @@ function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
             src: 'ac_blast',
         });
         if (AD_TOKEN) cp.set('utm_term', AD_TOKEN);
-        return `${COUPON_REDIRECT_EN}?${cp.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+        return `${COUPON_PAGE_EN}?${cp.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
     }
     const pages = { 1: 'offer', 2: 'lastchance', 3: 'expired' };
     const page = pages[emailNum] || 'offer';
