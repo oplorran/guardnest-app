@@ -62,7 +62,27 @@ async function acApiV1Post(action, formData) {
 
 // ==================== EMAIL TEMPLATES ====================
 
+// Wave 4 (EN) coupon checkout link — the $27 discount is baked into this
+// PerfectPay link. Buyers land straight on the discounted checkout; after the
+// purchase PerfectPay forwards them to up1 as usual.
+const COUPON_CHECKOUT_EN = 'https://go.centerpag.com/PPU38CQE3JJ';
+
 function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
+    // Wave 4 (EN): CTA goes straight to the coupon checkout link. We append
+    // email/utm (+ ad token) so attribution and the upsell identity-forwarding
+    // (email -> up1 -> up2...) keep working just like the normal checkout.
+    if (emailNum === 4 && language === 'en') {
+        const cp = new URLSearchParams({
+            email: '%EMAIL%',
+            utm_source: `email_blast_${language}`,
+            utm_medium: 'email',
+            utm_campaign: BLAST_CATEGORY,
+            utm_content: `blast_email${emailNum}`,
+            src: 'ac_blast',
+        });
+        if (AD_TOKEN) cp.set('utm_term', AD_TOKEN);
+        return `${COUPON_CHECKOUT_EN}?${cp.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+    }
     const pages = { 1: 'offer', 2: 'lastchance', 3: 'expired' };
     const page = pages[emailNum] || 'offer';
 
@@ -145,6 +165,17 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
                 ],
                 cta: `Access Before Removal`,
                 signoff: `Wishing you clarity,<br>The ZapSpy.ai Team`,
+            },
+            4: {
+                greeting: `Hi %FIRSTNAME%,`,
+                paragraphs: [
+                    `You started a search on ZapSpy but never unlocked the full report — so we've reserved a special price for you.`,
+                    `You can get full access for just <strong>$27 instead of $47</strong> — over 40% off. The discount is already applied to your link, so there's nothing to type in.`,
+                    `Just tap the button below to unlock everything our system found on the number you searched.`,
+                    `As always, your purchase is covered by our satisfaction guarantee.`,
+                ],
+                cta: `Unlock My Report — $27`,
+                signoff: `— The ZapSpy.ai Team`,
             },
         },
         es: {
@@ -242,6 +273,7 @@ const SUBJECTS = {
         1: 'We found something in your search...',
         2: 'Your report expires soon — important update',
         3: '[Final Notice] Your analysis will be deleted',
+        4: 'Your report is now $27 (over 40% off)',
     },
     es: {
         1: 'Encontramos algo en tu búsqueda...',
@@ -422,7 +454,7 @@ router.get('/api/admin/dispatch/blast3/preview/:language', authenticateToken, (r
     const lang = req.params.language;
     const emailNum = parseInt(req.query.emailNum || '1', 10);
     if (!['en', 'es'].includes(lang)) return res.status(400).send('Invalid language');
-    if (![1, 2, 3].includes(emailNum)) return res.status(400).send('emailNum must be 1, 2, or 3');
+    if (![1, 2, 3, 4].includes(emailNum)) return res.status(400).send('emailNum must be 1, 2, 3, or 4');
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.send(buildEmailHtml(lang, emailNum));
 });
@@ -435,7 +467,7 @@ router.get('/api/admin/dispatch/blast3/preview-public/:language', (req, res) => 
     const lang = req.params.language;
     const emailNum = parseInt(req.query.emailNum || '1', 10);
     if (!['en', 'es'].includes(lang)) return res.status(400).send('Invalid language');
-    if (![1, 2, 3].includes(emailNum)) return res.status(400).send('emailNum must be 1, 2, or 3');
+    if (![1, 2, 3, 4].includes(emailNum)) return res.status(400).send('emailNum must be 1, 2, 3, or 4');
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.send(buildEmailHtml(lang, emailNum));
 });

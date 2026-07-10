@@ -49,6 +49,7 @@ const SUBJECTS = {
         1: 'We found something in your search...',
         2: 'Your report expires soon — important update',
         3: '[Final Notice] Your analysis will be deleted',
+        4: 'Your report is now $27 (over 40% off)',
     },
     es: {
         1: 'Encontramos algo en tu búsqueda...',
@@ -213,7 +214,9 @@ async function modeCreateAssets() {
             listId = await createListIfMissing(language, listId);
             console.log(`  list_id = ${listId}`);
 
-            for (const num of [1, 2, 3]) {
+            // EN also has email#4 (coupon $27 one-off). ES keeps 1-3.
+            const nums = language === 'en' ? [1, 2, 3, 4] : [1, 2, 3];
+            for (const num of nums) {
                 if (map[language][num]?.campaignId) {
                     console.log(`  email#${num} ✓ already exists (cid=${map[language][num].campaignId} mid=${map[language][num].messageId})`);
                     // ensure list_id is in the row (in case it was missing)
@@ -278,7 +281,8 @@ async function modeTest() {
     const emailNum = parseInt(flags.num || '1', 10);
     if (!target || !language) { console.error('Uso: --email=X --lang=en|es [--num=1|2|3]'); process.exit(1); }
     if (!['en', 'es'].includes(language)) { console.error('lang invalido'); process.exit(1); }
-    if (![1, 2, 3].includes(emailNum)) { console.error('num invalido'); process.exit(1); }
+    if (![1, 2, 3, 4].includes(emailNum)) { console.error('num invalido'); process.exit(1); }
+    if (emailNum === 4 && language !== 'en') { console.error('email#4 (cupom $27) so existe em EN'); process.exit(1); }
 
     await withDb(async c => {
         const map = await loadAssets(c);
@@ -382,7 +386,8 @@ async function modeSend() {
     const delayMs = Math.max(100, parseInt(flags.delay || '250', 10));
 
     if (!['en', 'es'].includes(language)) { console.error('--lang=en|es'); process.exit(1); }
-    if (![1, 2, 3].includes(emailNum)) { console.error('--num=1|2|3'); process.exit(1); }
+    if (![1, 2, 3, 4].includes(emailNum)) { console.error('--num=1|2|3|4'); process.exit(1); }
+    if (emailNum === 4 && language !== 'en') { console.error('email#4 (cupom $27) so existe em EN'); process.exit(1); }
 
     await withDb(async c => {
         const map = await loadAssets(c);
