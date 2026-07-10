@@ -169,12 +169,12 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
             4: {
                 greeting: `Hi %FIRSTNAME%,`,
                 paragraphs: [
-                    `You started a search on ZapSpy but never unlocked the full report — so we've reserved a special price for you.`,
-                    `You can get full access for just <strong>$27 instead of $47</strong> — over 40% off. The discount is already applied to your link, so there's nothing to type in.`,
-                    `Just tap the button below to unlock everything our system found on the number you searched.`,
+                    `You started a search on ZapSpy but never opened the full report — it's still saved in your account.`,
+                    `To help you finish, we've lowered your price: you can unlock everything for 27 dollars (it's usually 47). The lower price is already linked to your account, so there's nothing to enter.`,
+                    `Just tap the button below to see everything our system found on the number you searched.`,
                     `As always, your purchase is covered by our satisfaction guarantee.`,
                 ],
-                cta: `Unlock My Report — $27`,
+                cta: `Open My Report`,
                 signoff: `— The ZapSpy.ai Team`,
             },
         },
@@ -273,7 +273,7 @@ const SUBJECTS = {
         1: 'We found something in your search...',
         2: 'Your report expires soon — important update',
         3: '[Final Notice] Your analysis will be deleted',
-        4: 'Your report is now $27 (over 40% off)',
+        4: 'Your report is still saved for you',
     },
     es: {
         1: 'Encontramos algo en tu búsqueda...',

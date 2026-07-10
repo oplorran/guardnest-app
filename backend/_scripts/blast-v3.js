@@ -49,7 +49,7 @@ const SUBJECTS = {
         1: 'We found something in your search...',
         2: 'Your report expires soon — important update',
         3: '[Final Notice] Your analysis will be deleted',
-        4: 'Your report is now $27 (over 40% off)',
+        4: 'Your report is still saved for you',
     },
     es: {
         1: 'Encontramos algo en tu búsqueda...',
@@ -205,9 +205,14 @@ async function createCampaign(language, emailNum, listId, messageId) {
 }
 
 async function modeCreateAssets() {
+    // --force recria mesmo se ja existir; --lang/--num restringem a 1 asset.
+    const force = !!flags.force;
+    const onlyLang = flags.lang || null;
+    const onlyNum = flags.num ? parseInt(flags.num, 10) : null;
     await withDb(async c => {
         const map = await loadAssets(c);
         for (const language of ['en', 'es']) {
+            if (onlyLang && language !== onlyLang) continue;
             console.log(`\n━━━ ${language.toUpperCase()} ━━━`);
             // share 1 list per language
             let listId = map[language][1]?.listId || map[language][2]?.listId || map[language][3]?.listId || null;
@@ -215,9 +220,10 @@ async function modeCreateAssets() {
             console.log(`  list_id = ${listId}`);
 
             // EN also has email#4 (coupon $27 one-off). ES keeps 1-3.
-            const nums = language === 'en' ? [1, 2, 3, 4] : [1, 2, 3];
+            let nums = language === 'en' ? [1, 2, 3, 4] : [1, 2, 3];
+            if (onlyNum) nums = nums.filter(n => n === onlyNum);
             for (const num of nums) {
-                if (map[language][num]?.campaignId) {
+                if (!force && map[language][num]?.campaignId) {
                     console.log(`  email#${num} ✓ already exists (cid=${map[language][num].campaignId} mid=${map[language][num].messageId})`);
                     // ensure list_id is in the row (in case it was missing)
                     await saveAsset(c, language, num, listId, map[language][num].messageId, map[language][num].campaignId);
