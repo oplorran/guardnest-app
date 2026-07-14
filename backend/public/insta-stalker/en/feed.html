@@ -8,10 +8,10 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fa7e1e'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=3">
-    <script src="js/pixel-loader.js?v=3"></script>
-    <script src="js/instagram-api.js?v=3"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=3"></script>
+    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=4">
+    <script src="js/pixel-loader.js?v=4"></script>
+    <script src="js/instagram-api.js?v=4"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=4"></script>
     <style>
         /* ---- IG light shell (overrides the theme's pink page bg for the feed look) ---- */
         body { background: #efefef; }
@@ -294,7 +294,7 @@
         posts = readJSON('feed_real_posts', ['instagram_posts']) || [];
         // Feed no angulo "ciume": pessoas REAIS do genero OPOSTO ao alvo que ele
         // segue (alvo homem -> mulheres que ele segue).
-        people = (window.InstaPeople ? window.InstaPeople.getSuspects(10) : []).filter(function (u) { return u && u.username; });
+        people = (window.InstaPeople ? window.InstaPeople.getSuspects(18) : []).filter(function (u) { return u && u.username; });
         if (!people.length) {
             var following = readJSON('instagram_following') || [];
             var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
@@ -366,11 +366,12 @@
             '<span class="st-add">+</span></div>' +
             '<div class="st-name">Your story</div></div>';
 
-        var count = Math.min(8, Math.max(5, people.length));
+        // Mais stories de mulheres reais que o alvo segue (ate 14).
+        var count = Math.min(14, Math.max(8, people.length));
         var used = people.slice(0, count);
-        // ensure at least 5 by recycling if too few
-        if (used.length < 5 && people.length) {
-            while (used.length < 5) used.push(people[used.length % people.length]);
+        // garante um minimo reciclando se houver pouquissimas
+        if (used.length < 6 && people.length) {
+            while (used.length < 6) used.push(people[used.length % people.length]);
         }
         used.forEach(function (u, i) {
             var seen = i % 4 === 3 ? ' seen' : '';
@@ -437,8 +438,14 @@
         var uname = esc(u.username || 'user');
         var avFb = esc(initials(u.username || u.full_name || 'user'));
         var av = real || avFb;
-        var likes = fmt(Math.floor(400 + Math.random() * 4200));
+        var likesN = Math.floor(400 + Math.random() * 4200);
         var cap = followCaptions[i % followCaptions.length];
+        // Gatilho de ciume: em parte dos posts, mostra que o ALVO curtiu a foto
+        // dela ("Liked by @alvo and N others") -> implica interacao do parceiro.
+        var likedByTarget = (i % 2 === 0);
+        var likesLine = likedByTarget
+            ? 'Liked by <b>' + esc(TARGET) + '</b> and ' + fmt(likesN) + ' others'
+            : fmt(likesN) + ' likes';
         var media = real
             ? '<img class="post-media" src="' + esc(real) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
             : '<div class="post-media ph-empty"></div>';
@@ -449,8 +456,8 @@
                 '<span class="ph-more">···</span>' +
             '</div>' +
             media +
-            '<div class="post-actions">' + heartSvg(i % 2 === 1) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
-            '<div class="post-likes">' + likes + ' likes</div>' +
+            '<div class="post-actions">' + heartSvg(likedByTarget) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
+            '<div class="post-likes">' + likesLine + '</div>' +
             '<div class="post-caption"><b>' + uname + '</b> ' + esc(cap) + '</div>' +
             '<div class="post-time">' + (1 + (i % 5)) + ' days ago</div>' +
         '</article>';
@@ -540,20 +547,32 @@
         function nextFollow() { var u = people.length ? people[fIdx % people.length] : null; fIdx++; return u; }
         function nextBrand() { var b = BRANDS[bIdx % BRANDS.length]; bIdx++; return b; }
 
+        var block = 0;
         var valid = posts.filter(function (p) { return p && p.post; });
-        if (valid.length) {
-            valid.slice(0, 12).forEach(function (item, i) {
-                html += postCard(item, i);
-                // intercala: apos o 1o post do alvo, um patrocinado; depois amigos
-                if (i === 0) html += sponsoredCard(nextBrand(), 0);
-                else if (i % 2 === 1) { var f = nextFollow(); if (f) html += followPostCard(f, i); }
-                else if (i % 3 === 0) html += sponsoredCard(nextBrand(), i);
-            });
-        } else {
-            // Sem posts reais do alvo: monta feed com amigos + patrocinados
-            for (var i = 0; i < 8; i++) {
-                if (i % 3 === 1) { html += sponsoredCard(nextBrand(), i); }
-                else { var f2 = nextFollow(); if (f2) html += followPostCard(f2, i); else html += sponsoredCard(nextBrand(), i); }
+
+        // 1) Posts reais do alvo, e apos CADA um uma mulher real que ele segue
+        //    (gatilho de ciume). 1 anuncio no topo para parecer feed real.
+        valid.slice(0, 6).forEach(function (item, i) {
+            html += postCard(item, i); block++;
+            if (i === 0) { html += sponsoredCard(nextBrand(), block++); }
+            var f = nextFollow(); if (f) { html += followPostCard(f, block++); }
+        });
+
+        // 2) Enche o resto do feed com MAIS fotos de mulheres reais (ate ~10 no
+        //    total) intercalando um anuncio a cada 4 blocos.
+        var womenTarget = Math.min(people.length || 0, 12);
+        var guard = 0;
+        while (fIdx < womenTarget && guard++ < 40) {
+            var f2 = nextFollow(); if (!f2) break;
+            html += followPostCard(f2, block++);
+            if (block % 4 === 0) html += sponsoredCard(nextBrand(), block++);
+        }
+
+        // 3) Fallback extremo: nada real ainda -> garante conteudo com anuncios.
+        if (!html) {
+            for (var k = 0; k < 6; k++) {
+                if (k % 3 === 1) html += sponsoredCard(nextBrand(), k);
+                else { var f3 = nextFollow(); html += f3 ? followPostCard(f3, k) : sponsoredCard(nextBrand(), k); }
             }
         }
         host.innerHTML = html;

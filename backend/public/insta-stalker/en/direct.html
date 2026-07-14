@@ -8,11 +8,11 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fa7e1e'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=3">
-    <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=3">
-    <script src="js/pixel-loader.js?v=3"></script>
-    <script src="js/instagram-api.js?v=3"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=3"></script>
+    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=4">
+    <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=4">
+    <script src="js/pixel-loader.js?v=4"></script>
+    <script src="js/instagram-api.js?v=4"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=4"></script>
     <style>
         body { background: #efefef; }
         .ig-app {
@@ -157,7 +157,7 @@
     </section>
 </div>
 
-<script src="/insta-stalker/shared/js/geo-locations-widget.js?v=3" defer></script>
+<script src="/insta-stalker/shared/js/geo-locations-widget.js?v=4" defer></script>
 <script>
 (function () {
     'use strict';
@@ -196,7 +196,7 @@
     var profile = readJSON('instagram_profile') || {};
     var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
     // Mesmos "suspeitos" (genero oposto real que o alvo segue) usados no feed/chats
-    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(6) : []).filter(function (u) { return u && u.username; });
+    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(12) : []).filter(function (u) { return u && u.username; });
     if (!people.length) {
         var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
         var following = readJSON('instagram_following') || [];
@@ -252,13 +252,13 @@
     /* ---------------- Notes ---------------- */
     (function renderNotes() {
         var host = el('notes');
-        var texts = ['who\u2019s up?', 'miss this', 'our secret', 'call me 🙈', 'thinking of u'];
+        var texts = ['who\u2019s up?', 'miss this', 'our secret', 'call me 🙈', 'thinking of u', 'up late? 👀', 'delete this after'];
         var html = '';
         // "your note" first using target avatar
         html += '<div class="note"><div class="bubble">Your note</div>' +
             '<img src="' + esc(proxy(profile.profile_pic_url)) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
             '<div class="n-name">You</div></div>';
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < 7; i++) {
             var u = people[i % Math.max(1, people.length)] || {};
             var uname = esc((u.username || 'user').slice(0, 9));
             html += '<div class="note"><div class="bubble">' + esc(texts[i]) + '</div>' +
@@ -281,35 +281,42 @@
         'you don\u2019t want to miss this…',
         'shared their location 📍',
         'reacted to your message',
-        'sent a voice message 🔒'
+        'sent a voice message 🔒',
+        'liked 3 of your photos ❤️',
+        '2 missed video calls 📞',
+        'sent a photo 🔒'
     ];
-    var times = ['16 min', '1h', 'yesterday', '3d', '1w'];
+    var times = ['16 min', '1h', 'yesterday', '3d', '1w', '2h', 'yesterday', '4d'];
+    var CHAT_PAGES = 5; // quantidade de chats reais disponiveis (chat-1..5)
 
     (function renderConvs() {
         var host = el('convList');
         var html = '';
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < 8; i++) {
             var u = people[i % Math.max(1, people.length)] || {};
             var n = i + 1;
             var badge = '';
             if (i === 0 || i === 1) badge = '<span class="badge badge-danger">⚠️ SUSPICIOUS MESSAGE</span>';
             else if (i === 2) badge = '<span class="badge badge-warn">📍 SUSPICIOUS LOCATION</span>';
-            var dots = i < 3 ? '<span class="cv-dot"></span>' : '';
+            else if (i === 5) badge = '<span class="badge badge-danger">⚠️ FLIRTY MESSAGE</span>';
+            var dots = i < 4 ? '<span class="cv-dot"></span>' : '';
             html += '<div class="conv" data-n="' + n + '">' +
                 '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"><span class="cv-lock">🔒</span></div>' +
                 '<div class="cv-body">' +
                     '<div class="cv-name">' + esc(maskName(u)) + '</div>' +
-                    '<div class="cv-preview">' + esc(previews[i]) + '</div>' +
+                    '<div class="cv-preview">' + esc(previews[i % previews.length]) + '</div>' +
                     (badge ? '<div class="cv-badges">' + badge + '</div>' : '') +
                 '</div>' +
-                '<div class="cv-right"><span class="cv-time">' + esc(times[i]) + '</span>' + dots + '</div>' +
+                '<div class="cv-right"><span class="cv-time">' + esc(times[i % times.length]) + '</span>' + dots + '</div>' +
             '</div>';
         }
         host.innerHTML = html;
         Array.prototype.forEach.call(host.querySelectorAll('.conv'), function (row) {
             row.addEventListener('click', function () {
-                var n = row.getAttribute('data-n');
-                location.href = carry('chat-' + n + '.html');
+                var n = parseInt(row.getAttribute('data-n'), 10);
+                // so os 5 primeiros tem chat real; os demais (locked) vao ao CTA
+                if (n >= 1 && n <= CHAT_PAGES) location.href = carry('chat-' + n + '.html');
+                else goCta();
             });
         });
     })();

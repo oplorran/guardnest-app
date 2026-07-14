@@ -26,11 +26,25 @@
         + 'juan luis jorge manuel pablo sergio alberto alejandro fernando javier ');
     var FEMALE_SET = toSet(FEMALE);
     var MALE_SET = toSet(MALE);
+    // listas ordenadas do maior p/ menor nome (prefixo mais especifico primeiro)
+    var FEMALE_LIST = toList(FEMALE);
+    var MALE_LIST = toList(MALE);
 
     function toSet(str) {
         var o = Object.create(null);
         str.trim().split(/\s+/).forEach(function (n) { if (n) o[n] = 1; });
         return o;
+    }
+    function toList(str) {
+        return str.trim().split(/\s+/).filter(function (n) { return n && n.length >= 4; })
+            .sort(function (a, b) { return b.length - a.length; });
+    }
+    // Retorna 'female'/'male' se o token (handle concatenado) comeca com um
+    // primeiro nome conhecido. Ex.: "mariacosta" -> female, "carloslima" -> male.
+    function startsWithKnown(tk) {
+        for (var i = 0; i < FEMALE_LIST.length; i++) if (tk.indexOf(FEMALE_LIST[i]) === 0) return 'female';
+        for (var j = 0; j < MALE_LIST.length; j++) if (tk.indexOf(MALE_LIST[j]) === 0) return 'male';
+        return null;
     }
 
     function normalize(s) {
@@ -59,6 +73,15 @@
             if (!t || t.length < 2) continue;
             if (FEMALE_SET[t]) return 'female';
             if (MALE_SET[t]) return 'male';
+        }
+        // Handles concatenados (ex.: "mariacosta", "julianasilva", "carloslima"):
+        // testa se o token COMECA com um nome conhecido (>=4 letras p/ evitar
+        // falsos positivos curtos).
+        for (var c = 0; c < candidates.length; c++) {
+            var tk = candidates[c];
+            if (!tk || tk.length < 5) continue;
+            var g = startsWithKnown(tk);
+            if (g) return g;
         }
         // Fallback fraco por terminacao (nomes latinos): termina em 'a' -> feminino
         var main = candidates[0] || '';
@@ -122,7 +145,7 @@
     function getSuspects(min) {
         min = min || 6;
         var targetG = getTargetGender();
-        var want = opposite(targetG); // genero que queremos mostrar
+        var want = opposite(targetG); // genero que queremos mostrar (mulheres p/ alvo homem)
 
         // seguir = quem o alvo segue (mais relevante); depois seguidores
         var following = readArr('instagram_following');
@@ -133,19 +156,30 @@
 
         var withGender = pool.filter(function (p) { return p.profile_pic_url; });
 
-        var matched = [], others = [];
+        // Separa em: genero desejado (ex.: mulheres), ambiguos (unknown) e o
+        // MESMO genero do alvo (ex.: homens). Nunca queremos "encher" a lista
+        // de suspeitos com o mesmo genero do alvo — isso quebra o gatilho de
+        // ciume ("as mulheres que ELE segue"). Preferimos: desejado > ambiguo,
+        // e so caimos para mesmo-genero/fallback se nao houver NADA.
+        var wanted = [], unknowns = [], sameG = [];
         withGender.forEach(function (p) {
             var g = guessGender(p);
-            if (want && g === want) matched.push(p);
-            else others.push(p);
+            if (want && g === want) wanted.push(p);
+            else if (g === 'unknown' || !want) unknowns.push(p);
+            else sameG.push(p);
         });
 
-        var result = matched.slice();
-        // completa com os demais reais (mantendo ordem) ate atingir o minimo
-        for (var i = 0; i < others.length && result.length < min; i++) result.push(others[i]);
+        var result = wanted.slice();
+        // completa com ambiguos (podem ser do genero desejado, nome incerto)
+        for (var i = 0; i < unknowns.length && result.length < min; i++) result.push(unknowns[i]);
 
-        // ultimo recurso: nomes de fallback do genero desejado
-        if (result.length < min) {
+        // Se ainda nao ha NENHUM real do genero desejado/ambiguo, ai sim usamos
+        // o mesmo genero (melhor mostrar pessoas reais do que nada) e por fim
+        // nomes de fallback.
+        if (result.length === 0) {
+            for (var k = 0; k < sameG.length && result.length < min; k++) result.push(sameG[k]);
+        }
+        if (result.length === 0) {
             var fb = (want === 'male') ? FALLBACK_M : FALLBACK_F;
             for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
         }
