@@ -9,6 +9,13 @@ const router = express.Router();
 const pool = require('../database');
 const { getDetailedGeoFromIP } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
+const { FB_PIXELS_BY_LANGUAGE } = require('../config');
+
+// Fallback: se o INSTA_PIXEL_ID_*/TOKEN nao estiver setado no ambiente, usa o
+// pixel dedicado do funil SPY do mesmo idioma (ja configurado em config.js).
+// Assim o tracking do insta-stalker funciona sem env extra e pode ser
+// sobrescrito por INSTA_PIXEL_ID_EN/ES quando quiser um pixel separado.
+const spyPixel = (lang) => (FB_PIXELS_BY_LANGUAGE[lang] && FB_PIXELS_BY_LANGUAGE[lang][0]) || {};
 
 // RapidAPI Config - usa mesma key do ZapSpy ou key separada
 const PRO_SOCIAL_HOST = 'pro-social.p.rapidapi.com';
@@ -691,8 +698,8 @@ router.get('/config', (req, res) => {
     const legacyEs = process.env.INSTA_CHECKOUT_URL_ES;
 
     res.json({
-        pixel_id_es: process.env.INSTA_PIXEL_ID_ES || 'YOUR_PIXEL_ID_ES',
-        pixel_id_en: process.env.INSTA_PIXEL_ID_EN || 'YOUR_PIXEL_ID_EN',
+        pixel_id_es: process.env.INSTA_PIXEL_ID_ES || spyPixel('es').id || 'YOUR_PIXEL_ID_ES',
+        pixel_id_en: process.env.INSTA_PIXEL_ID_EN || spyPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
         // English — two tiers
         checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN_BASIC',
@@ -725,13 +732,12 @@ router.post('/capi', async (req, res) => {
         return res.status(400).json({ error: 'event_name required' });
     }
 
-    // Get the right pixel token based on language
-    const pixelId = language === 'en' 
-        ? process.env.INSTA_PIXEL_ID_EN 
-        : process.env.INSTA_PIXEL_ID_ES;
-    const accessToken = language === 'en'
-        ? process.env.INSTA_PIXEL_TOKEN_EN
-        : process.env.INSTA_PIXEL_TOKEN_ES;
+    // Get the right pixel token based on language (com fallback ao pixel SPY)
+    const lang = language === 'en' ? 'en' : 'es';
+    const pixelId = (lang === 'en' ? process.env.INSTA_PIXEL_ID_EN : process.env.INSTA_PIXEL_ID_ES)
+        || spyPixel(lang).id;
+    const accessToken = (lang === 'en' ? process.env.INSTA_PIXEL_TOKEN_EN : process.env.INSTA_PIXEL_TOKEN_ES)
+        || spyPixel(lang).token;
 
     if (!pixelId || !accessToken || pixelId.includes('YOUR_')) {
         console.log('⚠️ Insta Stalker CAPI: Pixel not configured for', language);
