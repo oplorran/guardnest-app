@@ -234,6 +234,37 @@ async function proSocialPosts(id_user, max_id = null) {
     return json;
 }
 
+// Retorna ate `limit` URLs de FOTOS reais (alta resolucao) dos posts de um
+// usuario. Usado para deixar as fotos das "mulheres" no feed NITIDAS (a foto
+// de perfil e so 150px). Best-effort: retorna [] em qualquer erro.
+async function fetchBestPostImages(id_user, limit = 1) {
+    try {
+        if (!id_user) return [];
+        const json = await proSocialPosts(id_user);
+        const arr = json?.items || json?.posts || json?.data?.posts || [];
+        const out = [];
+        for (let i = 0; i < arr.length && out.length < limit; i++) {
+            const p = (arr[i].node || arr[i]) || {};
+            // pula videos (usamos a thumb) e carrosseis pegam a 1a midia
+            let cands = p.image_versions2?.candidates;
+            if ((!cands || !cands.length) && p.carousel_media && p.carousel_media[0]) {
+                cands = p.carousel_media[0].image_versions2?.candidates;
+            }
+            if (!Array.isArray(cands) || !cands.length) continue;
+            const isHeic = (c) => (c?.url || '').toLowerCase().includes('.heic');
+            const best = cands.slice().sort((a, b) => {
+                const pa = isHeic(a) ? 1 : 0, pb = isHeic(b) ? 1 : 0;
+                if (pa !== pb) return pa - pb;
+                return (b.width || 0) - (a.width || 0);
+            })[0];
+            if (best?.url) out.push(best.url);
+        }
+        return out;
+    } catch (e) {
+        return [];
+    }
+}
+
 async function proSocialFollowers(username_or_id, max_id = null) {
     await apiRateLimiter.waitIfNeeded();
     const params = new URLSearchParams({ username_or_id: String(username_or_id) });
@@ -449,6 +480,7 @@ async function fetchCompleteData(username) {
                                  f.profile_pic_url || 
                                  './imagens/perfil-sem-foto.jpeg';
                 return {
+                    pk: f.pk || f.id || f.user_id || null,
                     username: f.username || '',
                     full_name: f.full_name || '',
                     profile_pic_url: profilePic,
@@ -540,6 +572,7 @@ async function fetchCompleteData(username) {
                                      f.profile_pic_url || 
                                      './imagens/perfil-sem-foto.jpeg';
                     return {
+                        pk: f.pk || f.id || f.user_id || null,
                         username: f.username || '',
                         full_name: f.full_name || '',
                         profile_pic_url: profilePic,
@@ -1052,6 +1085,8 @@ if (typeof window !== 'undefined') {
         fetchPostLikers,
         penetrateProfile,
         
+        fetchBestPostImages,
+
         // Aliases
         fetchInstagramProfile: fetchProfileByUsername,
         fetchFollowersAndPostsFromStalkea: fetchCompleteData,
