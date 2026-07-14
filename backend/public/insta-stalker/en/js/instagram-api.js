@@ -965,6 +965,10 @@ if (typeof window !== 'undefined') {
     window.PLACEHOLDER_AVATAR = PLACEHOLDER_AVATAR;
     window.initialsAvatar = initialsAvatar;
     window.isNoPhoto = isNoPhoto;
+    // Haptic feedback (SPYGRAM-style) — buzzes on key actions on mobile.
+    window.buzz = function (pattern) {
+        try { if (navigator.vibrate) navigator.vibrate(pattern || 15); } catch (e) {}
+    };
     window.InstagramAPI = {
         initialsAvatar,
         isNoPhoto,

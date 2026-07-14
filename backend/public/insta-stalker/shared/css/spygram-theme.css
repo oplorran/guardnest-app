@@ -12,11 +12,11 @@
     --yellow: #ffd600;
     --purple: #7638fa;
 
-    /* Brand gradient (yellow -> orange -> pink -> purple) used on primary CTAs */
-    --grad-brand: linear-gradient(100deg, #ffb800 0%, #ff7a00 26%, #ff0069 64%, #7638fa 100%);
+    /* Brand gradient — EXACT SPYGRAM stop values (yellow -> orange 27% -> pink 66% -> purple) */
+    --grad-brand: linear-gradient(100deg, #ffd600, #ff7a00 27%, #ff0069 66%, #7638fa);
     --grad-brand-soft: linear-gradient(100deg, #ffc74d 0%, #ff9a3d 30%, #ff4d8d 66%, #9d6bff 100%);
     /* Instagram official gradient (used on the "open Instagram" pill / logo) */
-    --grad-ig: linear-gradient(100deg, #ffd600 0%, #ff7a00 27%, #ff0069 66%, #7638fa 100%);
+    --grad-ig: linear-gradient(100deg, #ffd600, #ff7a00 27%, #ff0069 66%, #7638fa);
 
     /* Surfaces */
     --bg-page: #fff8f6;                 /* soft warm base */
@@ -26,6 +26,7 @@
         radial-gradient(circle at 48% 92%, rgba(118,56,250,.10), transparent 34%),
         linear-gradient(135deg, #fffaf7, #fff3f7 44%, #f8fbff);
     --surface: #ffffff;
+    --surface-glass: rgba(255, 255, 255, .92);   /* SPYGRAM glass card surface */
     --surface-2: #f7f8fa;
     --surface-dark: #0e1113;            /* dark inset panels (terminal / evidence) */
 
@@ -146,12 +147,14 @@ body::before {
 
 /* ---------- Cards ---------- */
 .card {
-    background: var(--surface);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
+    background: var(--surface-glass);              /* SPYGRAM: rgba(255,255,255,.92) */
+    border-radius: var(--radius-lg);               /* 24px */
+    box-shadow: 0 24px 70px rgba(107, 29, 84, .14);/* SPYGRAM --v4-shadow */
     padding: 20px;
     margin-bottom: 16px;
-    border: 1px solid rgba(255,255,255,.6);
+    border: 1px solid rgba(225, 48, 108, .16);     /* SPYGRAM --v4-border (pink-tinted) */
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
     animation: cardEntrance .5s cubic-bezier(.22,.61,.36,1) both;
 }
 @keyframes cardEntrance {
@@ -193,22 +196,23 @@ body::before {
 .btn-gradient {
     position: relative;
     overflow: hidden;
+    isolation: isolate;
     background: var(--grad-brand);
-    background-size: 160% 100%;
     color: var(--on-grad);
-    box-shadow: var(--shadow-glow);
-    animation: btnGlow 2.8s ease-in-out infinite;
+    /* SPYGRAM .v4-btn-gradient resting shadow + .v4-btn-attention glow pulse */
+    box-shadow: 0 16px 36px rgba(255,0,105,.24), 0 8px 20px rgba(255,122,0,.16);
+    animation: btnGlow 2.4s ease-in-out infinite;
 }
-/* shimmer sweep across gradient buttons */
+/* shimmer sweep across gradient buttons — EXACT SPYGRAM v4-btn-shimmer */
 .btn-gradient::after {
     content: "";
-    position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+    position: absolute; top: 0; bottom: 0; left: 0; width: 42%;
     background: linear-gradient(120deg, transparent, rgba(255,255,255,.55), transparent);
-    transform: translateX(-160%) skewX(-22deg);
+    transform: translate(-160%) skew(-22deg);
     animation: btnShimmer 3.4s ease-in-out infinite;
     pointer-events: none;
 }
-.btn-gradient.glow { animation: btnGlowStrong 2s ease-in-out infinite; }
+.btn-gradient.glow { animation: btnGlow 2.4s ease-in-out infinite; }
 .btn-success { background: var(--success); color: #fff; box-shadow: 0 10px 26px rgba(18,183,106,.28); }
 .btn-danger { background: var(--danger); color: #fff; }
 .btn-outline {
@@ -221,21 +225,23 @@ body::before {
 .btn-sm { padding: 11px 16px; font-size: 14px; }
 .btn-ig { background: var(--grad-ig); color: #fff; }
 
+/* EXACT SPYGRAM v4-btn-glow-pulse */
 @keyframes btnGlow {
-    0%, 100% { box-shadow: 0 10px 25px rgba(225,48,108,.35), 0 0 0 0 rgba(255,0,105,.5); }
-    50% { box-shadow: 0 16px 38px rgba(225,48,108,.5), 0 0 0 8px rgba(255,0,105,0); }
+    0%, 100% { box-shadow: 0 10px 25px rgba(225,48,108,.35), 0 0 0 0 rgba(255,0,105,.55); }
+    50% { box-shadow: 0 18px 42px rgba(225,48,108,.55), 0 0 0 10px rgba(255,0,105,0); }
 }
-@keyframes btnGlowStrong {
-    0%, 100% { box-shadow: 0 12px 28px rgba(225,48,108,.45), 0 0 0 0 rgba(118,56,250,.5); }
-    50% { box-shadow: 0 20px 46px rgba(118,56,250,.55), 0 0 0 12px rgba(255,0,105,0); }
-}
+/* EXACT SPYGRAM v4-btn-shimmer */
 @keyframes btnShimmer {
-    0% { transform: translateX(-160%) skewX(-22deg); }
-    55%, 100% { transform: translateX(320%) skewX(-22deg); }
+    0% { transform: translate(-160%) skew(-22deg); }
+    60%, 100% { transform: translate(260%) skew(-22deg); }
 }
+/* SPYGRAM floating decorative elements */
+@keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.floaty { animation: floatY 3.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
     .btn-gradient, .btn-gradient.glow { animation: none; }
     .btn-gradient::after { display: none; }
+    .floaty { animation: none; }
 }
 
 /* ---------- Badges / pills ---------- */

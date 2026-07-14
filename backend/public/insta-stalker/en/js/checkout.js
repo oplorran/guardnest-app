@@ -67,6 +67,7 @@
     }
 
     window.goToCheckout = function (plan, username) {
+        if (window.buzz) window.buzz([25, 40, 25]);
         plan = (plan === 'basic') ? 'basic' : 'complete';
         return loadConfig().then(function (config) {
             username = username ||
