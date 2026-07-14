@@ -5,22 +5,29 @@
    ============================================================= */
 
 :root {
-    /* Brand gradient (orange -> pink -> purple) used on primary CTAs */
-    --grad-brand: linear-gradient(90deg, #ff9d2f 0%, #ff4d8d 52%, #a24bff 100%);
-    --grad-brand-soft: linear-gradient(90deg, #ffb35c 0%, #ff6ba0 55%, #b06bff 100%);
+    /* Vibrant Instagram palette */
+    --pink: #ff0069;
+    --red: #e1306c;
+    --orange: #ff7a00;
+    --yellow: #ffd600;
+    --purple: #7638fa;
+
+    /* Brand gradient (yellow -> orange -> pink -> purple) used on primary CTAs */
+    --grad-brand: linear-gradient(100deg, #ffb800 0%, #ff7a00 26%, #ff0069 64%, #7638fa 100%);
+    --grad-brand-soft: linear-gradient(100deg, #ffc74d 0%, #ff9a3d 30%, #ff4d8d 66%, #9d6bff 100%);
     /* Instagram official gradient (used on the "open Instagram" pill / logo) */
-    --grad-ig: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
+    --grad-ig: linear-gradient(100deg, #ffd600 0%, #ff7a00 27%, #ff0069 66%, #7638fa 100%);
 
     /* Surfaces */
-    --bg-page: #fff5f7;                 /* soft pink base */
-    --bg-page-grad: radial-gradient(120% 60% at 50% 0%, #ffe6ec 0%, #fdeede 34%, #ffffff 100%);
+    --bg-page: #fff8f6;                 /* soft warm base */
+    --bg-page-grad: linear-gradient(160deg, #fffaf7 0%, #fff3f7 44%, #f8fbff 100%);
     --surface: #ffffff;
     --surface-2: #f7f8fa;
     --surface-dark: #0e1113;            /* dark inset panels (terminal / evidence) */
 
     /* Text */
-    --text: #14161a;
-    --text-muted: #6b7280;
+    --text: #171421;
+    --text-muted: #675f73;
     --text-faint: #9aa0a8;
     --on-grad: #ffffff;
 
@@ -34,15 +41,16 @@
     --info: #4f5bd5;
 
     /* Borders / radius / shadow */
-    --border: #ececf0;
-    --border-strong: #e0e0e6;
+    --border: rgba(23, 20, 33, .08);
+    --border-strong: #e6dfe6;
     --radius-sm: 12px;
     --radius: 18px;
     --radius-lg: 24px;
     --radius-pill: 999px;
-    --shadow-sm: 0 2px 8px rgba(20, 22, 26, .06);
-    --shadow: 0 8px 24px rgba(20, 22, 26, .08);
-    --shadow-lg: 0 18px 48px rgba(162, 75, 255, .16);
+    --shadow-sm: 0 2px 8px rgba(107, 29, 84, .07);
+    --shadow: 0 12px 34px rgba(107, 29, 84, .10);
+    --shadow-lg: 0 24px 70px rgba(107, 29, 84, .18);
+    --shadow-glow: 0 12px 30px rgba(225, 48, 108, .38);
 
     /* Layout */
     --app-max: 480px;
@@ -112,6 +120,15 @@ body {
     box-shadow: var(--shadow);
     padding: 20px;
     margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,.6);
+    animation: cardEntrance .5s cubic-bezier(.22,.61,.36,1) both;
+}
+@keyframes cardEntrance {
+    0% { opacity: 0; transform: translateY(24px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .card { animation: none; }
 }
 .card-tight { padding: 14px; }
 .card-title {
@@ -143,11 +160,24 @@ body {
 }
 .btn:active { transform: scale(.98); }
 .btn-gradient {
+    position: relative;
+    overflow: hidden;
     background: var(--grad-brand);
+    background-size: 160% 100%;
     color: var(--on-grad);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-glow);
+    animation: btnGlow 2.8s ease-in-out infinite;
 }
-.btn-gradient.glow { animation: ctaGlow 2.2s ease-in-out infinite; }
+/* shimmer sweep across gradient buttons */
+.btn-gradient::after {
+    content: "";
+    position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,.55), transparent);
+    transform: translateX(-160%) skewX(-22deg);
+    animation: btnShimmer 3.4s ease-in-out infinite;
+    pointer-events: none;
+}
+.btn-gradient.glow { animation: btnGlowStrong 2s ease-in-out infinite; }
 .btn-success { background: var(--success); color: #fff; box-shadow: 0 10px 26px rgba(18,183,106,.28); }
 .btn-danger { background: var(--danger); color: #fff; }
 .btn-outline {
@@ -160,9 +190,21 @@ body {
 .btn-sm { padding: 11px 16px; font-size: 14px; }
 .btn-ig { background: var(--grad-ig); color: #fff; }
 
-@keyframes ctaGlow {
-    0%, 100% { box-shadow: 0 10px 26px rgba(255, 77, 141, .30); }
-    50% { box-shadow: 0 14px 40px rgba(162, 75, 255, .55); }
+@keyframes btnGlow {
+    0%, 100% { box-shadow: 0 10px 25px rgba(225,48,108,.35), 0 0 0 0 rgba(255,0,105,.5); }
+    50% { box-shadow: 0 16px 38px rgba(225,48,108,.5), 0 0 0 8px rgba(255,0,105,0); }
+}
+@keyframes btnGlowStrong {
+    0%, 100% { box-shadow: 0 12px 28px rgba(225,48,108,.45), 0 0 0 0 rgba(118,56,250,.5); }
+    50% { box-shadow: 0 20px 46px rgba(118,56,250,.55), 0 0 0 12px rgba(255,0,105,0); }
+}
+@keyframes btnShimmer {
+    0% { transform: translateX(-160%) skewX(-22deg); }
+    55%, 100% { transform: translateX(320%) skewX(-22deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .btn-gradient, .btn-gradient.glow { animation: none; }
+    .btn-gradient::after { display: none; }
 }
 
 /* ---------- Badges / pills ---------- */
@@ -305,7 +347,16 @@ body {
     position: relative; aspect-ratio: 1; border-radius: var(--radius-sm);
     overflow: hidden; background: var(--surface-2);
 }
-.evidence img { width: 100%; height: 100%; object-fit: cover; filter: blur(14px); transform: scale(1.15); }
+.evidence img { width: 100%; height: 100%; object-fit: cover; filter: blur(14px); transform: scale(1.15); animation: revealBlur 4.5s ease-in-out infinite; }
+@keyframes revealBlur {
+    0% { filter: blur(16px); }
+    25% { filter: blur(10px); }
+    50% { filter: blur(5px); }
+    65% { filter: blur(3px); }
+    78% { filter: blur(7px); }
+    100% { filter: blur(16px); }
+}
+@media (prefers-reduced-motion: reduce) { .evidence img { animation: none; } }
 .evidence .lock {
     position: absolute; inset: 0; display: grid; place-items: center;
     color: #fff; font-size: 22px; background: rgba(0,0,0,.18);
@@ -374,6 +425,37 @@ body {
 /* Fade / slide entrance */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .fade-up { animation: fadeUp .4s ease both; }
+
+/* Glitch headline (RGB split) — add class="glitch" to a heading */
+.glitch { position: relative; animation: glitchText 3.6s steps(1) infinite; }
+@keyframes glitchText {
+    0%   { text-shadow: none; transform: none; }
+    6%   { text-shadow: -2px 0 var(--pink), 2px 0 var(--purple); transform: skewX(-2deg); }
+    12%  { text-shadow: 2px 0 var(--pink), -2px 0 var(--purple); transform: none; }
+    18%  { text-shadow: -1px 0 var(--pink), 1px 0 var(--purple); transform: skewX(1deg); }
+    24%  { text-shadow: none; transform: none; }
+    100% { text-shadow: none; transform: none; }
+}
+
+/* Full-screen scanline overlay — add an empty <div class="scanline"></div> */
+.scanline { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+.scanline::before {
+    content: ""; position: absolute; left: 0; right: 0; height: 120px;
+    background: linear-gradient(180deg, transparent, rgba(255,0,105,.10) 45%, rgba(118,56,250,.10) 55%, transparent);
+    animation: scanMove 5.5s linear infinite;
+}
+@keyframes scanMove { 0% { transform: translateY(-140px); } 100% { transform: translateY(100vh); } }
+
+/* Soft pulsing border-glow (add class="glow-border") */
+.glow-border { animation: borderGlow 2.6s ease-in-out infinite; }
+@keyframes borderGlow {
+    0%, 100% { box-shadow: var(--shadow-sm); }
+    50% { box-shadow: 0 0 22px rgba(255,0,105,.28), inset 0 0 12px rgba(255,0,105,.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glitch, .scanline::before, .glow-border { animation: none; }
+}
 
 /* Modal overlay */
 .overlay {
