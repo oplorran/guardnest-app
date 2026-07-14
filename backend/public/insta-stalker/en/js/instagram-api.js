@@ -127,6 +127,40 @@ function getProxyImageUrlLight(imageUrl) {
     return getProxyImageUrl(imageUrl);
 }
 
+// Reescreve o token de tamanho das URLs do CDN do Instagram (ex.: s150x150)
+// para uma resolucao maior. O CDN costuma servir a versao maior, o que da
+// fotos NITIDAS no feed em vez de esticar a miniatura de 150px.
+function upgradeIgImageSize(url, size) {
+    if (!url || typeof url !== 'string' || !url.startsWith('http')) return url;
+    size = size || 640;
+    var tag = size + 'x' + size;
+    // s150x150 / p150x150 / s320x320 ... (largura == altura, valores pequenos)
+    return url.replace(/([sp])(120|150|160|240|320|480)x\2/g, '$1' + tag);
+}
+
+// Foto em alta para o FEED: sobe a resolucao da origem e entrega ja recortada
+// no tamanho de exibicao (quadrado) com boa qualidade, via weserv.
+function getProxyImageUrlHi(imageUrl, size) {
+    size = size || 720;
+    if (!imageUrl || imageUrl.trim() === '' || isNoPhoto(imageUrl)) return '';
+    if (imageUrl.startsWith('data:')) return imageUrl;
+    if (imageUrl.startsWith('./') || imageUrl.startsWith('../')) return '';
+    if (imageUrl.startsWith('/')) return imageUrl;
+    if (!imageUrl.startsWith('http')) return imageUrl;
+    if (imageUrl.indexOf('cors.php') > -1 || imageUrl.indexOf('igapi') > -1) {
+        var m = imageUrl.match(/[?&]url=(.+)$/i);
+        if (m && m[1]) {
+            var inner = m[1];
+            try { if (/%[0-9a-f]{2}/i.test(inner)) inner = decodeURIComponent(inner); } catch (e) {}
+            imageUrl = inner;
+        }
+    }
+    imageUrl = upgradeIgImageSize(imageUrl, 640);
+    if (imageUrl.includes('images.weserv.nl')) return imageUrl;
+    var cleanUrl = imageUrl.replace(/^https?:\/\//, '');
+    return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}&w=${size}&h=${size}&fit=cover&q=82`;
+}
+
 function getProxyImageUrlCorsProxy(imageUrl) {
     if (!imageUrl || !imageUrl.startsWith('http')) return imageUrl || PLACEHOLDER_AVATAR;
     return `https://corsproxy.io/?${encodeURIComponent(imageUrl)}`;
@@ -987,6 +1021,8 @@ if (typeof window !== 'undefined') {
         
         // Image proxy
         getProxyImageUrl,
+        getProxyImageUrlHi,
+        upgradeIgImageSize,
         getProxyImageUrlLight,
         getProxyImageUrlWeserv,
         getProxyImageUrlCorsProxy,
@@ -1022,6 +1058,8 @@ if (typeof window !== 'undefined') {
 
     // Global exports
     window.getProxyImageUrl = getProxyImageUrl;
+    window.getProxyImageUrlHi = getProxyImageUrlHi;
+    window.upgradeIgImageSize = upgradeIgImageSize;
     window.getProxyImageUrlLight = getProxyImageUrlLight;
     window.getProxyImageUrlWeserv = getProxyImageUrlWeserv;
     window.getProxyImageUrlCorsProxy = getProxyImageUrlCorsProxy;
