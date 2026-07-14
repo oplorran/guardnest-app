@@ -19,17 +19,28 @@
         .top-pill .live { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1s infinite; }
         @keyframes blink { 50% { opacity: .25; } }
 
-        .video-box {
+        .console-box {
             position: relative; border-radius: var(--radius); overflow: hidden;
-            background: linear-gradient(135deg, #241a2e, #10131a); aspect-ratio: 16/11;
-            display: grid; place-items: center; color: #fff; text-align: center;
+            background: radial-gradient(120% 90% at 50% 0%, #2a1830 0%, #14101c 55%, #0b0d13 100%);
+            color: #fff; padding: 14px 16px 34px; min-height: 260px;
         }
-        .video-box .vb-cap { position: absolute; top: 12px; left: 0; right: 0; font-size: 13px; font-weight: 800; color: #ff6ba0; letter-spacing: .03em; }
-        .video-box .vb-title { font-size: 18px; font-weight: 900; padding: 0 24px; }
-        .video-box .vb-play { width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; font-size: 24px; margin: 12px auto 0; }
-        .video-box .vb-foot { position: absolute; bottom: 10px; left: 0; right: 0; font-size: 11px; color: #ff8fae; }
-        .video-box .vb-scan { position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg,transparent,#ff4d8d,transparent); animation: scan 2.4s linear infinite; }
+        .console-box .cb-scan { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg,transparent,#ff4d8d,transparent); animation: scan 2.4s linear infinite; z-index: 3; }
         @keyframes scan { 0%{ top: 0; } 100%{ top: 100%; } }
+        .console-box .cb-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+        .console-box .cb-live { color: #ff6ba0; display: inline-flex; align-items: center; gap: 7px; }
+        .console-box .cb-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff2d3c; box-shadow: 0 0 0 0 rgba(255,45,60,.7); animation: pulse 1.3s infinite; }
+        @keyframes pulse { 0%{ box-shadow: 0 0 0 0 rgba(255,45,60,.7);} 70%{ box-shadow: 0 0 0 8px rgba(255,45,60,0);} 100%{ box-shadow: 0 0 0 0 rgba(255,45,60,0);} }
+        .console-box .cb-target { color: #b9a9ff; }
+        .console-box .cb-radar { position: relative; width: 96px; height: 96px; margin: 16px auto 14px; display: grid; place-items: center; }
+        .console-box .cb-avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.25); background: #241a2e; position: relative; z-index: 2; }
+        .console-box .cb-ping { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,77,141,.55); animation: ping 2s ease-out infinite; }
+        .console-box .cb-ping.d2 { animation-delay: 1s; }
+        @keyframes ping { 0%{ transform: scale(.6); opacity: .9;} 100%{ transform: scale(1.5); opacity: 0;} }
+        .console-box .cb-term { font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.7; min-height: 78px; color: #9fe8c0; }
+        .console-box .cb-term .ln { white-space: nowrap; overflow: hidden; }
+        .console-box .cb-term .ln .ok { color: #7ef0b4; }
+        .console-box .cb-term .cur::after { content: "▋"; color: #ff6ba0; animation: blink 1s steps(1) infinite; }
+        .console-box .cb-foot { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 11px; color: #ff8fae; }
 
         .mini-profile { display: flex; align-items: center; gap: 12px; }
         .mini-profile img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; padding: 2px; background: var(--grad-ig); }
@@ -57,14 +68,19 @@
     <div class="center" style="margin-bottom:14px;"><span class="top-pill"><span class="live"></span> ACCESS IN PROGRESS</span></div>
 
     <div class="card">
-        <div class="video-box">
-            <div class="vb-scan"></div>
-            <div class="vb-cap">▶ WATCH WHILE WE ACCESS @<span id="capUser">profile</span></div>
-            <div>
-                <div class="vb-title">Have you ever felt that knot in your stomach when they're glued to Instagram?</div>
-                <div class="vb-play">▶</div>
+        <div class="console-box">
+            <div class="cb-scan"></div>
+            <div class="cb-top">
+                <span class="cb-live"><span class="cb-dot"></span> LIVE INTERCEPTION</span>
+                <span class="cb-target">@<span id="capUser">profile</span></span>
             </div>
-            <div class="vb-foot">● Do not leave this page until access is granted</div>
+            <div class="cb-radar">
+                <img id="cbAvatar" class="cb-avatar" src="" alt="">
+                <span class="cb-ping"></span>
+                <span class="cb-ping d2"></span>
+            </div>
+            <div class="cb-term" id="cbTerm"></div>
+            <div class="cb-foot">● Do not close this page until access is granted</div>
         </div>
     </div>
 
@@ -123,12 +139,14 @@
     el('capUser').textContent = username;
     el('mpName').textContent = '@' + username;
 
-    // Fill mini profile from stored data
+    // Fill mini profile + console avatar from stored data
+    var profAvatar = '';
     try {
         var prof = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
         if (prof && prof.username) {
             if (prof.profile_pic_url && IG.getProxyImageUrl) {
-                var a = el('mpAvatar'); a.src = IG.getProxyImageUrl(prof.profile_pic_url);
+                profAvatar = IG.getProxyImageUrl(prof.profile_pic_url);
+                var a = el('mpAvatar'); a.src = profAvatar;
                 a.onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; };
             }
             el('mpName').textContent = '@' + prof.username;
@@ -136,6 +154,39 @@
             el('mpFollowers').textContent = fmt(prof.follower_count);
         }
     } catch (e) {}
+    (function () {
+        var cb = el('cbAvatar');
+        if (cb) { cb.src = profAvatar || (window.PLACEHOLDER_AVATAR || ''); cb.onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; }; }
+    })();
+
+    // Typewriter console lines (cinematic interception)
+    (function typeConsole() {
+        var host = el('cbTerm'); if (!host) return;
+        var lines = [
+            '> target @' + username + ' located',
+            '> bypassing session token <span class="ok">OK</span>',
+            '> intercepting Direct inbox <span class="ok">OK</span>',
+            '> decrypting media vault <span class="ok">OK</span>',
+            '> triangulating GPS pings <span class="ok">OK</span>'
+        ];
+        var li = 0;
+        function nextLine() {
+            if (li >= lines.length) return;
+            var div = document.createElement('div');
+            div.className = 'ln cur';
+            host.appendChild(div);
+            // keep only last 4 visible
+            while (host.children.length > 4) host.removeChild(host.firstChild);
+            var full = lines[li], txt = full.replace(/<[^>]+>/g, ''), pos = 0;
+            var prev = div.previousElementSibling; if (prev) prev.classList.remove('cur');
+            var t = setInterval(function () {
+                pos++;
+                if (pos <= txt.length) { div.textContent = txt.slice(0, pos); }
+                else { clearInterval(t); div.innerHTML = full; li++; setTimeout(nextLine, 350); }
+            }, 34);
+        }
+        nextLine();
+    })();
 
     // Fire Lead (user engaged deep into the funnel)
     try {

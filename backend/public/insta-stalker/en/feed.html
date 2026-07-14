@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=1">
     <script src="js/pixel-loader.js"></script>
     <script src="js/instagram-api.js"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=1"></script>
     <style>
         /* ---- IG light shell (overrides the theme's pink page bg for the feed look) ---- */
         body { background: #efefef; }
@@ -118,6 +119,38 @@
         /* ---- Intercept toast (theme .rt-toast) wrapper ---- */
         .rt-wrap { padding: 14px; border-bottom: 1px solid #dbdbdb; }
         .rt-toast { animation: fadeUp .5s ease both; }
+
+        /* ---- Suspicious activity card ---- */
+        .act-card { border-bottom: 1px solid #dbdbdb; }
+        .post-head .ph-av.flag { position: relative; }
+        .post-head .ph-av.flag img { filter: blur(3px); }
+        .post-head .ph-av.flag::after {
+            content: "🔒"; position: absolute; inset: 0; display: grid; place-items: center;
+            font-size: 13px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6);
+        }
+        .act-badge {
+            font-size: 10px; font-weight: 800; color: var(--danger);
+            background: var(--danger-soft); padding: 2px 7px; border-radius: 999px; margin-left: 4px;
+        }
+        .post-head .ph-sub b { color: #262626; font-weight: 700; }
+        .act-media {
+            aspect-ratio: 16/10;
+            background: linear-gradient(135deg,#f7d9e6,#e3d5ff 45%,#d5e6ff);
+            position: relative; display: grid; place-items: center;
+        }
+        .act-media::after {
+            content: "🔒 Locked activity"; color: rgba(38,38,38,.6);
+            font-weight: 800; font-size: 14px;
+        }
+        .act-foot {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; padding: 12px 14px; font-size: 13px; font-weight: 700; color: #8e8e8e;
+        }
+        .act-btn {
+            border: none; cursor: pointer; color: #fff; font-weight: 800; font-size: 13px;
+            padding: 8px 16px; border-radius: 999px; background: var(--grad-brand);
+            box-shadow: 0 6px 16px rgba(255,77,141,.3);
+        }
 
         /* ---- Preview limit banner ---- */
         .limit-banner {
@@ -263,9 +296,14 @@
     var profile = readJSON('instagram_profile') || {};
     var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
     var posts = readJSON('feed_real_posts', ['instagram_posts']) || [];
-    var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
-    var following = readJSON('instagram_following') || [];
-    var people = followers.concat(following).filter(function (u) { return u && u.username && u.profile_pic_url; });
+    // "Suspects" = pessoas REAIS do genero oposto ao alvo que ele segue.
+    // Sao as pessoas que o parceiro(a) do usuario vai reconhecer -> realismo.
+    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(8) : []).filter(function (u) { return u && u.username; });
+    if (!people.length) {
+        var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
+        var following = readJSON('instagram_following') || [];
+        people = followers.concat(following).filter(function (u) { return u && u.username && u.profile_pic_url; });
+    }
 
     var targetAvatar = proxy(profile.profile_pic_url);
 
@@ -330,15 +368,19 @@
             while (used.length < 5) used.push(people[used.length % people.length]);
         }
         used.forEach(function (u, i) {
-            var seen = i % 3 === 2 ? ' seen' : '';
-            var interacted = (i === 1 || i === 3);
-            var badge = interacted ? '<span class="st-badge">interacted</span>' : '';
+            var seen = i % 4 === 3 ? ' seen' : '';
+            // As primeiras pessoas (suspeitos do genero oposto) recebem selo de alerta
+            var badge = (i === 0) ? '<span class="st-badge">recent DM</span>'
+                      : (i === 2) ? '<span class="st-badge">liked 12x</span>' : '';
             var uname = esc((u.username || 'user').slice(0, 10));
-            html += '<div class="story"><div class="ring' + seen + '">' +
+            html += '<div class="story" data-cta="1"><div class="ring' + seen + '">' +
                 '<img src="' + esc(proxy(u.profile_pic_url)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
                 badge + '</div><div class="st-name">' + uname + '</div></div>';
         });
         host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('[data-cta]'), function (n) {
+            n.addEventListener('click', goCta);
+        });
     })();
 
     /* ---------------- Feed posts ---------------- */
@@ -365,7 +407,6 @@
         var p = (item && item.post) || {};
         var uname = esc(item.username || TARGET);
         var av = proxy(item.profile_pic_url || profile.profile_pic_url);
-        var sponsored = i === 0 ? '<span class="ph-sub"> · Sponsored</span>' : '';
         var likes = fmt(p.like_count || Math.floor(1200 + Math.random() * 9000));
         var caption = esc((p.caption || '').split('\n')[0]).slice(0, 140);
         var mediaUrl = p.image_url || p.display_url || '';
@@ -376,8 +417,8 @@
         return '<article class="post">' +
             '<div class="post-head">' +
                 '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
-                '<div><div class="ph-name">' + uname + (profile.is_verified ? ' <span class="ph-verif">✔</span>' : '') + sponsored + '</div>' +
-                (i === 0 ? '<div class="ph-sub">Suggested for you</div>' : '') + '</div>' +
+                '<div><div class="ph-name">' + uname + (profile.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div>' +
+                '<div class="ph-sub">Original post</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
             media +
@@ -385,6 +426,34 @@
             '<div class="post-likes">' + likes + ' likes</div>' +
             (caption ? '<div class="post-caption"><b>' + uname + '</b> ' + caption + ' <span class="pc-more">more</span></div>' : '') +
             '<div class="post-time">' + esc(timeAgo(p.taken_at)) + '</div>' +
+        '</article>';
+    }
+
+    /* Card de "atividade suspeita": intercala pessoas REAIS do genero
+       oposto que o alvo segue, com um gancho bloqueado. */
+    function suspectName(u) {
+        var base = (u.full_name || u.username || 'user').trim();
+        var parts = base.split(/\s+/);
+        var first = parts[0] || 'user';
+        var head = first.slice(0, 3);
+        var tail = parts.length > 1 ? ' ' + parts[parts.length - 1] : '';
+        return esc(head + '***' + tail);
+    }
+    function activityCard(u, kind) {
+        var av = proxy(u.profile_pic_url);
+        var name = suspectName(u);
+        var line, sub;
+        if (kind === 'likes') { line = 'liked <b>14 recent photos</b> of'; sub = 'Mostly late-night activity'; }
+        else if (kind === 'dm') { line = 'has been exchanging <b>private messages</b> with'; sub = '23 messages in the last 3 days'; }
+        else { line = 'keeps viewing the stories of'; sub = 'Every day this week'; }
+        return '<article class="post act-card">' +
+            '<div class="post-head">' +
+                '<span class="ph-av flag"><img src="' + esc(av) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
+                '<div><div class="ph-name">' + esc(TARGET) + ' <span class="act-badge">⚠️ flagged</span></div>' +
+                '<div class="ph-sub">' + line + ' <b>' + name + '</b></div></div>' +
+            '</div>' +
+            '<div class="act-media ph-blur"></div>' +
+            '<div class="act-foot"><span>🔒 ' + sub + '</span><button class="act-btn" type="button" data-cta="1">Reveal</button></div>' +
         '</article>';
     }
 
@@ -407,19 +476,36 @@
     (function renderFeed() {
         var host = el('feed');
         var html = '';
+        var kinds = ['dm', 'likes', 'stories'];
+        var sIdx = 0;
+        function nextSuspect() {
+            var u = people.length ? people[sIdx % people.length] : null;
+            sIdx++;
+            return u;
+        }
         var valid = posts.filter(function (p) { return p && p.post; });
         if (valid.length) {
             valid.slice(0, 12).forEach(function (item, i) {
                 html += postCard(item, i);
                 if (i === 0) html += '<div class="rt-wrap" id="interceptSlot"></div>';
+                // intercala atividade suspeita a cada ~2 posts reais
+                if (i % 2 === 1) {
+                    var u = nextSuspect();
+                    if (u) html += activityCard(u, kinds[(i / 2 | 0) % kinds.length]);
+                }
             });
         } else {
             for (var i = 0; i < 4; i++) {
                 html += placeholderCard(i);
                 if (i === 0) html += '<div class="rt-wrap" id="interceptSlot"></div>';
+                var u2 = nextSuspect();
+                if (u2 && i < 3) html += activityCard(u2, kinds[i % kinds.length]);
             }
         }
         host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('[data-cta]'), function (n) {
+            n.addEventListener('click', goCta);
+        });
     })();
 
     /* ---------------- Intercept toast (geo) ---------------- */

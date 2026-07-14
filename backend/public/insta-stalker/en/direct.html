@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=1">
     <script src="js/pixel-loader.js"></script>
     <script src="js/instagram-api.js"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=1"></script>
     <style>
         body { background: #efefef; }
         .ig-app {
@@ -194,9 +195,13 @@
 
     var profile = readJSON('instagram_profile') || {};
     var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
-    var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
-    var following = readJSON('instagram_following') || [];
-    var people = following.concat(followers).filter(function (u) { return u && u.username && u.profile_pic_url; });
+    // Mesmos "suspeitos" (genero oposto real que o alvo segue) usados no feed/chats
+    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(6) : []).filter(function (u) { return u && u.username; });
+    if (!people.length) {
+        var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
+        var following = readJSON('instagram_following') || [];
+        people = following.concat(followers).filter(function (u) { return u && u.username && u.profile_pic_url; });
+    }
 
     el('dmUser').textContent = '@' + TARGET;
 

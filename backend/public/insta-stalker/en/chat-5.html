@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=1">
     <script src="js/pixel-loader.js"></script>
     <script src="js/instagram-api.js"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=1"></script>
     <style>
         body { background: #eef0f3; }
         .dm { width: 100%; max-width: 480px; margin: 0 auto; background: #ffffff; min-height: 100vh; position: relative; padding-bottom: 148px; }
@@ -164,10 +165,13 @@
         return head + '*****' + (last ? ' ' + last : '');
     }
     (function initPeer() {
-        var pool = readArr('instagram_following');
-        if (!pool.length) pool = readArr('followers');
-        if (!pool.length) pool = readArr('instagram_followers');
-        var peer = pool.length ? pool[PEER_PICK % pool.length] : FALLBACK;
+        var peer = (window.InstaPeople && window.InstaPeople.getSuspect(PEER_PICK)) || null;
+        if (!peer) {
+            var pool = readArr('instagram_following');
+            if (!pool.length) pool = readArr('followers');
+            if (!pool.length) pool = readArr('instagram_followers');
+            peer = pool.length ? pool[PEER_PICK % pool.length] : FALLBACK;
+        }
         el('peerName').textContent = maskName(peer.full_name || peer.username || FALLBACK.full_name);
         var av = el('avatar');
         var url = peer.profile_pic_url;

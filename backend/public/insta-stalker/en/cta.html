@@ -14,6 +14,7 @@
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <script src="js/pixel-loader.js"></script>
     <script src="js/instagram-api.js"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=1"></script>
     <script src="js/checkout.js"></script>
 
     <style>
@@ -46,6 +47,17 @@
         .guarantee .g-ic { font-size: 26px; }
         .guarantee .g-t { font-weight: 800; font-size: 14px; }
         .guarantee .g-s { font-size: 12px; color: var(--text-muted); }
+
+        /* Frequent contacts (blurred real follows) */
+        .contact-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .contact-row:last-child { border-bottom: 0; }
+        .contact-av { position: relative; width: 46px; height: 46px; flex: none; }
+        .contact-av img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: blur(5px); background: var(--surface-2); }
+        .contact-av .clk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+        .contact-body { flex: 1; min-width: 0; }
+        .contact-name { font-weight: 800; font-size: 14px; }
+        .contact-sub { font-size: 12px; color: var(--text-muted); }
+        .contact-score { font-size: 12px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 4px 10px; border-radius: 999px; flex: none; }
     </style>
 </head>
 <body>
@@ -87,6 +99,14 @@
         <div class="stat-row"><span><span class="stat-ic">👁️</span> Saved / archived stories</span><span class="stat-num" id="sStories">12</span></div>
         <div class="stat-row"><span><span class="stat-ic">📍</span> Suspicious locations</span><span class="stat-num" id="sLoc">3</span></div>
         <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">8 of these activities</b> were classified as <b>critical</b>.</p>
+    </div>
+
+    <!-- Most frequent private contacts (real opposite-gender follows) -->
+    <div class="card" id="contactsCard" style="display:none;">
+        <div class="card-title">Most frequent private contacts</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">These accounts had the <b class="text-danger">highest private interaction</b> with this profile in the last 30 days.</p>
+        <div id="contactsList"></div>
+        <button class="btn btn-gradient" style="margin-top:12px;" onclick="scrollToPlans()">🔓 Reveal who they are</button>
     </div>
 
     <!-- Private media -->
@@ -264,6 +284,31 @@
             d.addEventListener('click', window.scrollToPlans);
             grid.appendChild(d);
         }
+    })();
+
+    // Most frequent private contacts: real opposite-gender follows, blurred
+    (function contacts() {
+        var list = (window.InstaPeople ? window.InstaPeople.getSuspects(4) : []).filter(function (u) { return u && u.username; });
+        if (!list.length) return;
+        var host = el('contactsList'); if (!host) return;
+        function mask(u) {
+            var base = (u.full_name || u.username || 'user').trim();
+            var parts = base.split(/\s+/);
+            return (parts[0] || 'user').slice(0, 3) + '***' + (parts.length > 1 ? ' ' + parts[parts.length - 1] : '');
+        }
+        var subs = ['247 private interactions', '189 late-night messages', '156 story replies', '132 shared media'];
+        var html = '';
+        list.slice(0, 4).forEach(function (u, i) {
+            var av = IG.getProxyImageUrl ? IG.getProxyImageUrl(u.profile_pic_url) : (u.profile_pic_url || (window.PLACEHOLDER_AVATAR || ''));
+            html += '<div class="contact-row">' +
+                '<div class="contact-av"><img src="' + av + '" alt="" onerror="this.onerror=null;this.src=\'' + (window.PLACEHOLDER_AVATAR || '') + '\'"><span class="clk">🔒</span></div>' +
+                '<div class="contact-body"><div class="contact-name">' + mask(u) + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
+                '<span class="contact-score">' + (98 - i * 7) + '% match</span>' +
+            '</div>';
+        });
+        host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.contact-row'), function (r) { r.addEventListener('click', window.scrollToPlans); });
+        var card = el('contactsCard'); if (card) card.style.display = '';
     })();
 
     // Audio waveforms (random bars)
