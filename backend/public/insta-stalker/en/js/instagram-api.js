@@ -94,14 +94,25 @@ function getProxyImageUrl(imageUrl) {
     if (imageUrl.startsWith('data:')) return imageUrl;
     if (imageUrl.startsWith('./') || imageUrl.startsWith('../')) return '';
     if (imageUrl.startsWith('/')) return imageUrl;
-    if (imageUrl.includes('/api/insta/proxy-img') || imageUrl.includes('images.weserv.nl')) {
-        return imageUrl;
-    }
     if (!imageUrl.startsWith('http')) return imageUrl;
-    // Route through our backend proxy: it sends the `Referer: instagram.com`
-    // header the IG CDN requires (weserv-direct fails on signed URLs), with a
-    // weserv + transparent-GIF fallback chain server-side.
-    return `${API_BASE}/proxy-img?url=${encodeURIComponent(imageUrl)}`;
+    // Some responses wrap the real image in the provider's CORS proxy
+    // (cdn.igapi.ru/cors.php?url=<REAL>). That wrapper works via curl but does
+    // NOT render reliably in a browser <img>. Unwrap it to the inner scontent
+    // URL, which weserv can serve.
+    if (imageUrl.indexOf('cors.php') > -1 || imageUrl.indexOf('igapi') > -1) {
+        const m = imageUrl.match(/[?&]url=(.+)$/i);
+        if (m && m[1]) {
+            let inner = m[1];
+            try { if (/%[0-9a-f]{2}/i.test(inner)) inner = decodeURIComponent(inner); } catch (e) {}
+            imageUrl = inner;
+        }
+    }
+    if (imageUrl.includes('images.weserv.nl')) return imageUrl;
+    // Proxy via weserv.nl — runs on weserv's servers from the visitor's browser
+    // (not our datacenter box, which the IG CDN blocks).
+    const cleanUrl = imageUrl.replace(/^https?:\/\//, '');
+    const heicFix = imageUrl.toLowerCase().includes('.heic') ? '&output=jpg' : '';
+    return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}${heicFix}`;
 }
 
 function getProxyImageUrlWeserv(imageUrl) {
@@ -258,7 +269,7 @@ async function fetchProfileByUsername(username) {
 
         let userData;
         try {
-            userData = await proSocialInfoByUsername(cleanUsername, true);
+            userData = await proSocialInfoByUsername(cleanUsername, false);
         } catch (e) {
             const id = await proSocialUserId(cleanUsername);
             userData = await proSocialInfo(id);
@@ -306,7 +317,7 @@ async function fetchCompleteData(username) {
 
         try {
             try {
-                profileData = await proSocialInfoByUsername(cleanUsername, true);
+                profileData = await proSocialInfoByUsername(cleanUsername, false);
                 console.log('✅ [STEP 1] Perfil obtido via userinfo_username');
             } catch (e1) {
                 console.warn('⚠️ [STEP 1] userinfo_username falhou:', e1?.message);
