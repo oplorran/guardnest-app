@@ -215,6 +215,16 @@
     function el(id) { return document.getElementById(id); }
     function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
     function proxy(u) { return (IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u) || PH; }
+    // When a post image fails, swap it for a clean blurred "locked" block
+    // (an <img> can't render the ::after "Locked content" label, so replace the node).
+    window.__postImgFail = function (img) {
+        try {
+            img.onerror = null;
+            var d = document.createElement('div');
+            d.className = 'post-media ph-blur';
+            if (img.parentNode) img.parentNode.replaceChild(d, img);
+        } catch (e) {}
+    };
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
     function onerr(img) { img.onerror = function () { this.onerror = null; this.src = PH; }; }
 
@@ -360,7 +370,7 @@
         var caption = esc((p.caption || '').split('\n')[0]).slice(0, 140);
         var mediaUrl = p.image_url || p.display_url || '';
         var media = mediaUrl
-            ? '<img class="post-media" src="' + esc(proxy(mediaUrl)) + '" alt="post" loading="lazy" onerror="this.onerror=null;this.classList.add(\'ph-blur\');this.removeAttribute(\'src\');">'
+            ? '<img class="post-media" src="' + esc(proxy(mediaUrl)) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
             : '<div class="post-media ph-blur"></div>';
 
         return '<article class="post">' +
