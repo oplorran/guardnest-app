@@ -276,8 +276,12 @@ async function fetchProfileByUsername(username) {
         }
         const id = userData?.pk || userData?.id || (await proSocialUserId(cleanUsername));
 
-        const profilePicUrl = userData?.hd_profile_pic_url_info?.url ||
-                             userData?.profile_pic_url ||
+        // A versao normal (150px) e MUITO mais confiavel no proxy weserv do que
+        // a HD (URL assinada grande que costuma dar 403). Preferimos a normal
+        // para exibir e guardamos a HD como reserva (profile_pic_url_hd).
+        const profilePicHd = userData?.hd_profile_pic_url_info?.url || '';
+        const profilePicUrl = userData?.profile_pic_url ||
+                             profilePicHd ||
                              PLACEHOLDER_AVATAR;
 
         const profile = {
@@ -286,6 +290,7 @@ async function fetchProfileByUsername(username) {
             full_name: userData?.full_name || '',
             biography: userData?.biography || '',
             profile_pic_url: profilePicUrl,
+            profile_pic_url_hd: profilePicHd,
             is_verified: !!(userData?.is_verified),
             is_private: !!(userData?.is_private),
             is_business: !!(userData?.is_business),
