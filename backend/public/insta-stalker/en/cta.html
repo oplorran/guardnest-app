@@ -16,6 +16,8 @@
     <script src="js/instagram-api.js?v=4"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=4"></script>
     <script src="js/checkout.js?v=4"></script>
+    <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=4" defer></script>
 
     <style>
         .rep-profile { text-align: center; }
@@ -29,6 +31,18 @@
         .social-proof { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-muted); margin-top: 12px; }
         .social-proof .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: blink 1.2s infinite; }
         @keyframes blink { 50% { opacity: .3; } }
+
+        /* Verdict banner */
+        .verdict { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg,#ffe7ee,#f3e9ff);
+            border: 1px solid #f3c9dd; border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 14px; }
+        .verdict .v-ic { font-size: 30px; line-height: 1; }
+        .verdict .v-t { font-weight: 900; font-size: 16px; color: #b30b56; letter-spacing: -.01em; }
+        .verdict .v-s { font-size: 13px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+        /* Scarcity */
+        .scarcity { background: var(--danger-soft); border: 1px solid #f3c9dd; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+        .scarcity .sc-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-bar { height: 7px; border-radius: 999px; background: #f0d3de; margin-top: 8px; overflow: hidden; }
+        .scarcity .sc-bar i { display: block; height: 100%; width: 82%; border-radius: 999px; background: linear-gradient(90deg,#fa7e1e,#d62976); }
 
         .wave { display: flex; align-items: center; gap: 10px; background: var(--surface-dark); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: #e7eef0; }
         .wave .play { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
@@ -72,6 +86,15 @@
 
     <div class="center" style="margin:6px 0 14px;">
         <span class="brand-logo"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-a">Gram&nbsp;</span><span class="brand-b">Detect</span></span>
+    </div>
+
+    <!-- Verdict banner -->
+    <div class="verdict fade-up">
+        <div class="v-ic">⚠️</div>
+        <div>
+            <div class="v-t">Signs of possible infidelity were found</div>
+            <div class="v-s">Our system flagged <b id="vFlags">14</b> high-risk activities on <b id="vUser">@profile</b> in the last 30 days.</div>
+        </div>
     </div>
 
     <!-- Profile + verdict -->
@@ -152,6 +175,11 @@
         <div class="center" style="margin:6px 0 14px;">
             <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Unlock the full report</div>
             <div class="muted" style="font-size:14px;">Choose your access level</div>
+        </div>
+
+        <div class="scarcity">
+            <div class="sc-top"><span>🔥 Limited spots at this price today</span><span id="scLeft">7 left</span></div>
+            <div class="sc-bar"><i></i></div>
         </div>
 
         <div class="plans">
@@ -246,6 +274,9 @@
     el('mediaCount').textContent = nMedia + ' media';
     el('scanned').textContent = fmt(3800 + (seed % 1600));
     el('usingNow').textContent = 280 + (seed % 220);
+    if (el('vFlags')) el('vFlags').textContent = 8 + (seed % 12);
+    if (el('vUser')) el('vUser').textContent = '@' + username;
+    if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' left';
 
     // Profile card
     try {

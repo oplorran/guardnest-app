@@ -12,6 +12,8 @@
     <script src="js/pixel-loader.js?v=4"></script>
     <script src="js/instagram-api.js?v=4"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=4"></script>
+    <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=4" defer></script>
     <style>
         /* ---- IG light shell (overrides the theme's pink page bg for the feed look) ---- */
         body { background: #efefef; }
@@ -160,6 +162,34 @@
             padding: 0 4px; border-radius: 999px; background: #ff3040; color: #fff;
             font-size: 10px; font-weight: 800; display: grid; place-items: center; border: 2px solid #fff;
         }
+
+        /* ---- Story viewer (blurred -> tap to unlock) ---- */
+        #storyViewer { position: fixed; inset: 0; z-index: 10001; background: #000; display: none; cursor: pointer; }
+        #storyViewer.show { display: block; animation: svfade .2s ease; }
+        @keyframes svfade { from { opacity: 0; } to { opacity: 1; } }
+        #storyViewer .sv-photo { width: 100%; height: 100%; object-fit: cover; filter: blur(26px) brightness(.6); transform: scale(1.1); }
+        #storyViewer .sv-progress { position: absolute; top: 8px; left: 10px; right: 10px; height: 3px; background: rgba(255,255,255,.3); border-radius: 3px; overflow: hidden; z-index: 3; }
+        #storyViewer .sv-progress i { display: block; height: 100%; width: 35%; background: #fff; border-radius: 3px; animation: svbar 12s linear forwards; }
+        @keyframes svbar { from { width: 0; } to { width: 100%; } }
+        #storyViewer .sv-head { position: absolute; top: 18px; left: 12px; right: 12px; z-index: 3; display: flex; align-items: center; gap: 9px; color: #fff; }
+        #storyViewer .sv-av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; filter: blur(3px); border: 1.5px solid rgba(255,255,255,.7); }
+        #storyViewer .sv-name { font-weight: 700; font-size: 14px; }
+        #storyViewer .sv-time { font-size: 13px; opacity: .8; }
+        #storyViewer .sv-x { margin-left: auto; font-size: 20px; padding: 4px 8px; }
+        #storyViewer .sv-lock { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: #fff; }
+        #storyViewer .sv-lockic { font-size: 46px; }
+        #storyViewer .sv-lockt { font-size: 15px; font-weight: 600; opacity: .92; }
+        #storyViewer .sv-btn { margin-top: 8px; border: 0; border-radius: 14px; padding: 14px 22px; font-size: 15px; font-weight: 800; color: #fff; cursor: pointer; background: linear-gradient(135deg,#fa7e1e,#d62976 55%,#4f5bd5); box-shadow: 0 12px 28px rgba(214,41,118,.45); }
+
+        /* ---- Feed jealousy flags ---- */
+        .pm-wrap { position: relative; }
+        .feed-flag { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(214,41,118,.94); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .01em;
+            padding: 5px 10px; border-radius: 999px; box-shadow: 0 4px 14px rgba(214,41,118,.4); cursor: pointer; backdrop-filter: blur(2px); }
+        .post-alert { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; padding: 9px 12px; cursor: pointer;
+            background: linear-gradient(135deg,#fff2f6,#f2ecff); border: 1px solid #f3c9dd; border-radius: 12px;
+            font-size: 12.5px; font-weight: 700; color: #b30b56; }
+        .post-alert span { margin-left: auto; color: #d62976; font-weight: 800; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -377,12 +407,42 @@
             var seen = i % 4 === 3 ? ' seen' : '';
             var uname = esc((u.username || 'user').slice(0, 10));
             var fb = esc(initials(u.username || u.full_name || 'user'));
-            html += '<div class="story"><div class="ring' + seen + '">' +
-                '<img src="' + esc(avatar(u.profile_pic_url, u.username || u.full_name)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + fb + '\'">' +
+            var pic = esc(avatar(u.profile_pic_url, u.username || u.full_name));
+            html += '<div class="story" data-user="' + uname + '" data-pic="' + pic + '"><div class="ring' + seen + '">' +
+                '<img src="' + pic + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + fb + '\'">' +
                 '</div><div class="st-name">' + uname + '</div></div>';
         });
         host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.story:not(.you)'), function (s) {
+            s.addEventListener('click', function () { openStory(s.getAttribute('data-user'), s.getAttribute('data-pic')); });
+        });
     }
+
+    /* ---------------- Story viewer (blurred -> tap to unlock -> CTA) ---------------- */
+    var __storyEl = null;
+    function openStory(uname, pic) {
+        if (window.buzz) window.buzz(12);
+        if (!__storyEl) {
+            __storyEl = document.createElement('div');
+            __storyEl.id = 'storyViewer';
+            __storyEl.innerHTML =
+                '<div class="sv-progress"><i></i></div>' +
+                '<div class="sv-head"><img class="sv-av" alt=""><span class="sv-name"></span><span class="sv-time"></span><span class="sv-x">✕</span></div>' +
+                '<img class="sv-photo" alt="">' +
+                '<div class="sv-lock"><div class="sv-lockic">🔒</div><div class="sv-lockt">This story is private</div>' +
+                '<button class="sv-btn" type="button">👁 Tap to reveal this story</button></div>';
+            document.body.appendChild(__storyEl);
+            __storyEl.querySelector('.sv-x').addEventListener('click', function (e) { e.stopPropagation(); closeStory(); });
+            __storyEl.querySelector('.sv-btn').addEventListener('click', goCta);
+            __storyEl.addEventListener('click', goCta);
+        }
+        __storyEl.querySelector('.sv-av').src = pic;
+        __storyEl.querySelector('.sv-photo').src = pic;
+        __storyEl.querySelector('.sv-name').textContent = uname;
+        __storyEl.querySelector('.sv-time').textContent = (2 + Math.floor(Math.random() * 20)) + 'h';
+        __storyEl.classList.add('show');
+    }
+    function closeStory() { if (__storyEl) __storyEl.classList.remove('show'); }
 
     /* ---------------- Feed posts ---------------- */
     function heartSvg(liked) {
@@ -446,9 +506,15 @@
         var likesLine = likedByTarget
             ? 'Liked by <b>' + esc(TARGET) + '</b> and ' + fmt(likesN) + ' others'
             : fmt(likesN) + ' likes';
-        var media = real
+        var flagged = (i % 3 === 0);
+        var innerMedia = real
             ? '<img class="post-media" src="' + esc(real) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
             : '<div class="post-media ph-empty"></div>';
+        var flagChip = flagged ? '<span class="feed-flag" data-cta="1">⚠️ ' + (32 + (i * 7) % 90) + ' private interactions</span>' : '';
+        var media = '<div class="pm-wrap">' + innerMedia + flagChip + '</div>';
+        var alertLine = flagged
+            ? '<div class="post-alert" data-cta="1">⚠️ Your partner interacts a lot with <b>@' + uname + '</b> <span>See why &rsaquo;</span></div>'
+            : '';
         return '<article class="post">' +
             '<div class="post-head">' +
                 '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + avFb + '\'"></span>' +
@@ -459,6 +525,7 @@
             '<div class="post-actions">' + heartSvg(likedByTarget) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
             '<div class="post-likes">' + likesLine + '</div>' +
             '<div class="post-caption"><b>' + uname + '</b> ' + esc(cap) + '</div>' +
+            alertLine +
             '<div class="post-time">' + (1 + (i % 5)) + ' days ago</div>' +
         '</article>';
     }
@@ -577,6 +644,10 @@
         }
         host.innerHTML = html;
         initCarousels();
+        // Selos/alertas de ciume levam direto ao CTA (alta intencao)
+        Array.prototype.forEach.call(host.querySelectorAll('[data-cta]'), function (n) {
+            n.addEventListener('click', function (e) { e.stopPropagation(); goCta(); });
+        });
     }
 
     /* ---------------- Render + auto-heal ---------------- */
