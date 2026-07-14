@@ -425,6 +425,38 @@ app.get('/go/:slug', async (req, res) => {
     }
 });
 
+// ==================== SMS SHORT LINK ====================
+// Redirect curto usado nos SMS (blast de recuperação). Fica ANTES do cloaking e
+// do static para o Express casar /r/:code primeiro. Não expõe o email na URL do
+// SMS: a identidade fica só no banco (sms_links) e é reidratada aqui no clique.
+app.get('/r/:code', async (req, res) => {
+    const OFFER = {
+        en: 'https://go.zappdetect.com/ingles/remarketing/offer/',
+        es: 'https://go.zappdetect.com/espanhol/remarketing/offer/',
+    };
+    try {
+        const r = await pool.query(
+            `UPDATE sms_links SET clicks = clicks + 1, last_click_at = NOW()
+             WHERE code = $1 RETURNING email, language`,
+            [req.params.code]
+        );
+        if (r.rows.length === 0) return res.redirect(302, OFFER.en);
+        const { email, language } = r.rows[0];
+        const lang = language === 'es' ? 'es' : 'en';
+        const url = new URL(OFFER[lang]);
+        url.searchParams.set('utm_source', `sms_blast_${lang}`);
+        url.searchParams.set('utm_medium', 'sms');
+        url.searchParams.set('utm_campaign', 'sms_recovery_v1');
+        url.searchParams.set('utm_content', 'sms1');
+        url.searchParams.set('src', 'sms_blast');
+        if (email) url.searchParams.set('email', email);
+        return res.redirect(302, url.toString());
+    } catch (e) {
+        console.error('SMS short-link error:', e.message);
+        return res.redirect(302, OFFER.en);
+    }
+});
+
 // ==================== CLOAKING ====================
 
 // Load IPinfo privacy DB in the background (for VPN/datacenter cloaking filters).
