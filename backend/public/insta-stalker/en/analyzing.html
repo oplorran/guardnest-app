@@ -134,6 +134,13 @@
     var qs = new URLSearchParams(location.search);
     var username = (qs.get('username') || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
 
+    // Busca os dados completos (perfil + posts + seguidores + quem o alvo segue)
+    // AQUI, nesta pagina, que fica aberta 9-22s. Antes rodava no index e a
+    // navegacao imediata para ca CANCELAVA os fetches -> feed sem fotos reais.
+    if (IG.fetchCompleteData && username && username !== 'profile') {
+        try { IG.fetchCompleteData(username).catch(function () {}); } catch (e) {}
+    }
+
     function el(id) { return document.getElementById(id); }
     function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
 
@@ -199,7 +206,7 @@
 
     // Progress + steps animation
     var TOTAL_MS = 9000;       // duracao visual "normal"
-    var MAX_WAIT_MS = 22000;   // teto: nunca segura o usuario alem disso
+    var MAX_WAIT_MS = 26000;   // teto: nunca segura o usuario alem disso
     var start = Date.now();
     var stepEls = document.querySelectorAll('.step-line');
     var detectStatus = document.querySelectorAll('.dc-status');
@@ -208,10 +215,12 @@
     // Os dados reais (perfil + posts + seguindo) sao buscados em background na
     // pagina anterior e levam ~12-15s com rate-limit. Seguramos a barra em 96%
     // ate eles chegarem para o feed abrir ja com fotos reais (nao fallback).
+    // So liberamos quando temos a lista de quem o alvo SEGUE (ou, na falta dela,
+    // os seguidores) — e o que povoa as fotos reais de mulheres no feed. Os posts
+    // (STEP 2) chegam antes do following (STEP 4); esperar so por posts abriria o
+    // feed cedo demais, com pessoas de fallback (iniciais) em vez de fotos reais.
     function dataReady() {
         try {
-            var f = JSON.parse(localStorage.getItem('feed_real_posts') || '[]');
-            if (Array.isArray(f) && f.length) return true;
             var g = JSON.parse(localStorage.getItem('instagram_following') || '[]');
             if (Array.isArray(g) && g.length) return true;
             var fo = JSON.parse(localStorage.getItem('followers') || '[]');

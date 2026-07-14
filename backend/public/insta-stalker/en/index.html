@@ -378,8 +378,9 @@
         if (typeof trackProfileSearch === 'function') trackProfileSearch(p.username);
         if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [p.username], content_type: 'profile' });
         if (IG.captureInstaLead) IG.captureInstaLead(p.username, 'en');
-        // background: fetch full data for the feed/direct pages
-        if (IG.fetchCompleteData) { try { IG.fetchCompleteData(p.username).catch(function () {}); } catch (e) {} }
+        // NOTA: a busca completa (fetchCompleteData) roda no analyzing.html, que
+        // fica aberto 9-22s. Se rodasse aqui, o location.href abaixo cancelaria
+        // os fetches em andamento e o feed abriria sem fotos reais.
         // go to analysis screen
         location.href = carryParams('analyzing.html?username=' + encodeURIComponent(p.username));
     }
