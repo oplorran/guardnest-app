@@ -926,21 +926,27 @@ async function autoDriveBlasts() {
         for (const lang of ['en', 'es']) {
             if (blastStatus[lang].running) continue; // already sending this language
 
-            // Pick the lowest email# that still has a real backlog. An email# that
-            // is drained (<= residual) AND has sat for >= gap is considered finished,
-            // so we look at the next one.
+            // Pick the target email#. Two passes so a daily TRICKLE of new leads on
+            // #1 can never block the huge #2/#3 backlogs (the old bug: it locked on
+            // #1 forever because #1 always had a few pending + a recent send).
+            //   Pass 1 — lowest # with a SUBSTANTIAL backlog (> residual). These are
+            //            always worth a run; lowest-first keeps the sequence order.
+            //   Pass 2 — nothing substantial left, so drain a trickle: lowest # with
+            //            any backlog that hasn't been sent within the gap window
+            //            (prevents hammering tiny 1-10 lead batches every 5 min).
+            const pend = {};
+            for (let n = 1; n <= 3; n++) pend[n] = await pendingAudienceCount(lang, n);
+
             let target = null;
             for (let n = 1; n <= 3; n++) {
-                const pend = await pendingAudienceCount(lang, n);
-                if (pend === 0) continue;
-                if (pend <= residual) {
+                if (pend[n] > residual) { target = n; break; }
+            }
+            if (!target) {
+                for (let n = 1; n <= 3; n++) {
+                    if (pend[n] === 0) continue;
                     const last = await lastBlastSentAt(lang, n);
-                    const drainedForGap = !last || (Date.now() - last.getTime()) >= gapMs;
-                    if (drainedForGap) continue; // finished long enough → advance to next #
-                    // else: just drained, still inside the gap window → hold (don't start n+1)
+                    if (!last || (Date.now() - last.getTime()) >= gapMs) { target = n; break; }
                 }
-                target = n;
-                break;
             }
             if (!target) continue;
 
