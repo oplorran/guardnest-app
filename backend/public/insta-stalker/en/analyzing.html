@@ -141,15 +141,17 @@
     el('mpName').textContent = '@' + username;
 
     // Fill mini profile + console avatar from stored data
+    var initials = window.initialsAvatar || function () { return window.PLACEHOLDER_AVATAR || ''; };
+    var fallbackAv = initials(username);
     var profAvatar = '';
     try {
         var prof = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
         if (prof && prof.username) {
             if (prof.profile_pic_url && IG.getProxyImageUrl) {
-                profAvatar = IG.getProxyImageUrl(prof.profile_pic_url);
-                var a = el('mpAvatar'); a.src = profAvatar;
-                a.onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; };
+                profAvatar = IG.getProxyImageUrl(prof.profile_pic_url) || '';
             }
+            var a = el('mpAvatar'); a.src = profAvatar || fallbackAv;
+            a.onerror = function () { this.onerror = null; this.src = fallbackAv; };
             el('mpName').textContent = '@' + prof.username;
             el('mpPosts').textContent = fmt(prof.media_count);
             el('mpFollowers').textContent = fmt(prof.follower_count);
@@ -157,7 +159,7 @@
     } catch (e) {}
     (function () {
         var cb = el('cbAvatar');
-        if (cb) { cb.src = profAvatar || (window.PLACEHOLDER_AVATAR || ''); cb.onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; }; }
+        if (cb) { cb.src = profAvatar || fallbackAv; cb.onerror = function () { this.onerror = null; this.src = fallbackAv; }; }
     })();
 
     // Typewriter console lines (cinematic interception)
@@ -196,15 +198,34 @@
     } catch (e) {}
 
     // Progress + steps animation
-    var TOTAL_MS = 9000;
+    var TOTAL_MS = 9000;       // duracao visual "normal"
+    var MAX_WAIT_MS = 22000;   // teto: nunca segura o usuario alem disso
     var start = Date.now();
     var stepEls = document.querySelectorAll('.step-line');
     var detectStatus = document.querySelectorAll('.dc-status');
     var detectResults = ['80 flagged conversations', '35 hidden files', '3 undisclosed locations'];
 
+    // Os dados reais (perfil + posts + seguindo) sao buscados em background na
+    // pagina anterior e levam ~12-15s com rate-limit. Seguramos a barra em 96%
+    // ate eles chegarem para o feed abrir ja com fotos reais (nao fallback).
+    function dataReady() {
+        try {
+            var f = JSON.parse(localStorage.getItem('feed_real_posts') || '[]');
+            if (Array.isArray(f) && f.length) return true;
+            var g = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (Array.isArray(g) && g.length) return true;
+            var fo = JSON.parse(localStorage.getItem('followers') || '[]');
+            if (Array.isArray(fo) && fo.length) return true;
+        } catch (e) {}
+        return false;
+    }
+    var redirected = false;
+
     function tick() {
         var elapsed = Date.now() - start;
-        var p = Math.min(100, Math.round((elapsed / TOTAL_MS) * 100));
+        var raw = Math.round((elapsed / TOTAL_MS) * 100);
+        var canFinish = dataReady() || elapsed >= MAX_WAIT_MS;
+        var p = canFinish ? Math.min(100, raw) : Math.min(96, raw);
         el('bar').style.width = p + '%';
         el('pct').textContent = p + '%';
 
@@ -228,7 +249,8 @@
             }
         });
 
-        if (p >= 100) {
+        if (p >= 100 && !redirected) {
+            redirected = true;
             var url = 'feed.html?username=' + encodeURIComponent(username);
             ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
                 var v = qs.get(k); if (v) url += '&' + k + '=' + encodeURIComponent(v);

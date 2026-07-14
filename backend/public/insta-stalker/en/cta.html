@@ -255,9 +255,11 @@
         el('repPosts').textContent = fmt(prof.media_count);
         el('repFollowers').textContent = fmt(prof.follower_count);
         el('repFollowing').textContent = fmt(prof.following_count);
-        if (prof.profile_pic_url && IG.getProxyImageUrl) {
-            var av = el('repAvatar'); av.src = IG.getProxyImageUrl(prof.profile_pic_url);
-            av.onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; };
+        var initFb = (window.initialsAvatar ? window.initialsAvatar(prof.username || username) : (window.PLACEHOLDER_AVATAR || ''));
+        if (IG.getProxyImageUrl) {
+            var av = el('repAvatar');
+            av.src = IG.getProxyImageUrl(prof.profile_pic_url) || initFb;
+            av.onerror = function () { this.onerror = null; this.src = initFb; };
         }
     } catch (e) { el('repUser').textContent = '@' + username; }
 
@@ -271,9 +273,10 @@
             var d = document.createElement('div');
             d.className = 'evidence' + (i % 3 === 0 ? ' flagged' : '');
             var src = (posts[i] && posts[i].post && posts[i].post.image_url) ? posts[i].post.image_url : '';
-            if (src && IG.getProxyImageUrl) {
+            var psrc = (src && IG.getProxyImageUrl) ? IG.getProxyImageUrl(src) : '';
+            if (psrc) {
                 var img = document.createElement('img');
-                img.src = IG.getProxyImageUrl(src);
+                img.src = psrc;
                 img.onerror = function () { this.style.display = 'none'; };
                 d.appendChild(img);
             } else {
@@ -299,9 +302,10 @@
         var subs = ['247 private interactions', '189 late-night messages', '156 story replies', '132 shared media'];
         var html = '';
         list.slice(0, 4).forEach(function (u, i) {
-            var av = IG.getProxyImageUrl ? IG.getProxyImageUrl(u.profile_pic_url) : (u.profile_pic_url || (window.PLACEHOLDER_AVATAR || ''));
+            var fb = (window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : (window.PLACEHOLDER_AVATAR || ''));
+            var av = (IG.getProxyImageUrl ? IG.getProxyImageUrl(u.profile_pic_url) : u.profile_pic_url) || fb;
             html += '<div class="contact-row">' +
-                '<div class="contact-av"><img src="' + av + '" alt="" onerror="this.onerror=null;this.src=\'' + (window.PLACEHOLDER_AVATAR || '') + '\'"><span class="clk">🔒</span></div>' +
+                '<div class="contact-av"><img src="' + av + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\'"><span class="clk">🔒</span></div>' +
                 '<div class="contact-body"><div class="contact-name">' + mask(u) + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
                 '<span class="contact-score">' + (98 - i * 7) + '% match</span>' +
             '</div>';

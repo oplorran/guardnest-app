@@ -322,8 +322,10 @@
     }
 
     function renderConfirm(p) {
-        el('pcAvatar').src = (IG.getProxyImageUrl ? IG.getProxyImageUrl(p.profile_pic_url) : p.profile_pic_url);
-        el('pcAvatar').onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; };
+        var initials = window.initialsAvatar || function () { return window.PLACEHOLDER_AVATAR || ''; };
+        var fb = initials(p.username);
+        el('pcAvatar').src = (IG.getProxyImageUrl ? IG.getProxyImageUrl(p.profile_pic_url) : p.profile_pic_url) || fb;
+        el('pcAvatar').onerror = function () { this.onerror = null; this.src = fb; };
         el('pcName').textContent = p.full_name || p.username;
         el('pcUser').textContent = '@' + p.username;
         el('pcPosts').textContent = fmt(p.media_count);

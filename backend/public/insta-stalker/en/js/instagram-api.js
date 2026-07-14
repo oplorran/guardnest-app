@@ -61,24 +61,47 @@ class RateLimiter {
 
 const apiRateLimiter = new RateLimiter(5, 60000, 2000);
 
-// Placeholder SVG
+// Sentinel used across the funnel when the API had no real picture.
+const NO_PHOTO_SENTINELS = ['perfil-sem-foto', 'sem-foto'];
+function isNoPhoto(u) {
+    if (!u) return true;
+    const s = String(u).toLowerCase();
+    return NO_PHOTO_SENTINELS.some(k => s.includes(k));
+}
+
+// Deterministic "initials" avatar (colored gradient circle + first letter),
+// like a real Instagram account without a profile photo. Far more convincing
+// than a "no photo" box, and never a broken image.
+function initialsAvatar(nameOrUser) {
+    const s = String(nameOrUser || 'user').replace(/^@+/, '').trim();
+    const letter = (s.charAt(0) || 'u').toUpperCase();
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    const hue = h % 360;
+    const c1 = `hsl(${hue} 68% 62%)`;
+    const c2 = `hsl(${(hue + 38) % 360} 70% 48%)`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><text x="50%" y="50%" text-anchor="middle" dy=".36em" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="96" font-weight="700">${letter}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// Generic placeholder kept for back-compat; now a neutral gray (no text).
 const PLACEHOLDER_AVATAR = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#999" font-size="14">sem foto</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#e9eaee"/></svg>'
 );
 
 function getProxyImageUrl(imageUrl) {
-    if (!imageUrl || imageUrl.trim() === '') return PLACEHOLDER_AVATAR;
-    if (imageUrl.startsWith('data:') || imageUrl.startsWith('./') || imageUrl.startsWith('/') || imageUrl.startsWith('../')) {
-        return imageUrl;
-    }
+    if (!imageUrl || imageUrl.trim() === '' || isNoPhoto(imageUrl)) return '';
+    if (imageUrl.startsWith('data:')) return imageUrl;
+    if (imageUrl.startsWith('./') || imageUrl.startsWith('../')) return '';
+    if (imageUrl.startsWith('/')) return imageUrl;
     if (imageUrl.includes('/api/insta/proxy-img') || imageUrl.includes('images.weserv.nl')) {
         return imageUrl;
     }
     if (!imageUrl.startsWith('http')) return imageUrl;
-    // Use weserv.nl directly — faster and more reliable than our proxy
-    const cleanUrl = imageUrl.replace(/^https?:\/\//, '');
-    const heicFix = imageUrl.toLowerCase().includes('.heic') ? '&output=jpg' : '';
-    return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}${heicFix}`;
+    // Route through our backend proxy: it sends the `Referer: instagram.com`
+    // header the IG CDN requires (weserv-direct fails on signed URLs), with a
+    // weserv + transparent-GIF fallback chain server-side.
+    return `${API_BASE}/proxy-img?url=${encodeURIComponent(imageUrl)}`;
 }
 
 function getProxyImageUrlWeserv(imageUrl) {
@@ -929,7 +952,11 @@ async function fetchInstagramData(username) {
 
 if (typeof window !== 'undefined') {
     window.PLACEHOLDER_AVATAR = PLACEHOLDER_AVATAR;
+    window.initialsAvatar = initialsAvatar;
+    window.isNoPhoto = isNoPhoto;
     window.InstagramAPI = {
+        initialsAvatar,
+        isNoPhoto,
         // Core functions
         fetchInstagramData,
         fetchProfileByUsername,

@@ -100,7 +100,13 @@
 
         /* ---- Sponsored post ---- */
         .sp-media { width: 100%; aspect-ratio: 1; display: grid; place-items: center; position: relative; overflow: hidden; }
-        .sp-media .sp-logo { max-width: 52%; max-height: 34%; object-fit: contain; filter: drop-shadow(0 6px 20px rgba(0,0,0,.35)); }
+        .sp-media .sp-plate {
+            width: 62%; height: 62%; border-radius: 26px; background: #fff;
+            display: grid; place-items: center; box-shadow: 0 16px 40px rgba(0,0,0,.18);
+        }
+        .sp-media .sp-logo { max-width: 74%; max-height: 54%; object-fit: contain; }
+        .sp-media .sp-brandname { position: absolute; bottom: 16px; font-weight: 800; color: #fff; font-size: 15px; letter-spacing: .03em; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+        .sp-media .sp-fallback { font-size: 30px; font-weight: 900; letter-spacing: -0.02em; color: #262626; }
         .sp-cta {
             display: flex; align-items: center; justify-content: space-between;
             padding: 11px 14px; background: #fafafa; border-top: 1px solid #efefef;
@@ -213,7 +219,12 @@
 
     function el(id) { return document.getElementById(id); }
     function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
-    function proxy(u) { return (IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u) || PH; }
+    var initials = window.initialsAvatar || function () { return PH; };
+    function proxy(u) { return (IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u) || ''; }
+    // Avatar that never breaks: real (proxied) photo when available, else a
+    // colored initials avatar (looks like a real account with no profile pic).
+    function avatar(u, name) { return proxy(u) || initials(name); }
+    function hasPhoto(u) { return !!proxy(u); }
     // If a post image fails, replace it with a neutral gray block (no "locked"
     // label) so the feed still looks like a real, unblocked Instagram feed.
     window.__postImgFail = function (img) {
@@ -262,17 +273,17 @@
     var profile = readJSON('instagram_profile') || {};
     var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
     var posts = readJSON('feed_real_posts', ['instagram_posts']) || [];
-    // Feed realista: pessoas do MESMO genero que o alvo segue (amigos) — o
-    // feed parece o Instagram normal do alvo. O angulo "suspeito" (genero
-    // oposto) fica so nas DMs / relatorio.
-    var people = (window.InstaPeople ? window.InstaPeople.getSameGenderFollows(8) : []).filter(function (u) { return u && u.username; });
+    // Feed no angulo "ciume": pessoas REAIS do genero OPOSTO ao alvo que ele
+    // segue (alvo homem -> mulheres que ele segue). E o que gera impacto e
+    // parece um Instagram real do alvo, cheio de perfis do sexo oposto.
+    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(10) : []).filter(function (u) { return u && u.username; });
     if (!people.length) {
         var following = readJSON('instagram_following') || [];
         var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
-        people = following.concat(followers).filter(function (u) { return u && u.username && u.profile_pic_url; });
+        people = following.concat(followers).filter(function (u) { return u && u.username; });
     }
 
-    var targetAvatar = proxy(profile.profile_pic_url);
+    var targetAvatar = avatar(profile.profile_pic_url, TARGET);
 
     /* ---------------- Lead tracking ---------------- */
     try {
@@ -314,7 +325,7 @@
     (function () {
         var a = el('navAv');
         a.src = targetAvatar;
-        onerr(a);
+        a.onerror = function () { this.onerror = null; this.src = initials(TARGET); };
     })();
 
     /* ---------------- Stories ---------------- */
@@ -323,7 +334,7 @@
         var html = '';
         // target first
         html += '<div class="story you"><div class="ring" style="position:relative;">' +
-            '<img src="' + esc(targetAvatar) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
+            '<img src="' + esc(targetAvatar) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(initials(TARGET)) + '\'">' +
             '<span class="st-add">+</span></div>' +
             '<div class="st-name">Your story</div></div>';
 
@@ -336,8 +347,9 @@
         used.forEach(function (u, i) {
             var seen = i % 4 === 3 ? ' seen' : '';
             var uname = esc((u.username || 'user').slice(0, 10));
+            var fb = esc(initials(u.username || u.full_name || 'user'));
             html += '<div class="story"><div class="ring' + seen + '">' +
-                '<img src="' + esc(proxy(u.profile_pic_url)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
+                '<img src="' + esc(avatar(u.profile_pic_url, u.username || u.full_name)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + fb + '\'">' +
                 '</div><div class="st-name">' + uname + '</div></div>';
         });
         host.innerHTML = html;
@@ -366,17 +378,18 @@
     function postCard(item, i) {
         var p = (item && item.post) || {};
         var uname = esc(item.username || TARGET);
-        var av = proxy(item.profile_pic_url || profile.profile_pic_url);
+        var av = avatar(item.profile_pic_url || profile.profile_pic_url, item.username || TARGET);
+        var avFb = esc(initials(item.username || TARGET));
         var likes = fmt(p.like_count || Math.floor(1200 + Math.random() * 9000));
         var caption = esc((p.caption || '').split('\n')[0]).slice(0, 140);
-        var mediaUrl = p.image_url || p.display_url || '';
+        var mediaUrl = proxy(p.image_url || p.display_url || '');
         var media = mediaUrl
-            ? '<img class="post-media" src="' + esc(proxy(mediaUrl)) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
+            ? '<img class="post-media" src="' + esc(mediaUrl) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
             : '<div class="post-media ph-empty"></div>';
 
         return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
+                '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + avFb + '\'"></span>' +
                 '<div><div class="ph-name">' + uname + (profile.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
@@ -392,18 +405,22 @@
        real como midia. Da a sensacao de feed real do Instagram. */
     var followCaptions = ['Sunday vibes ☀️', 'missing this place already', 'good times with good people ❤️', 'new week, new goals ✨', 'weekend recap 📸', 'grateful 🙏', 'best day 💫'];
     function followPostCard(u, i) {
-        var av = proxy(u.profile_pic_url);
+        var real = proxy(u.profile_pic_url);           // '' se nao houver foto real
         var uname = esc(u.username || 'user');
-        var name = esc(u.full_name || u.username || 'user');
+        var avFb = esc(initials(u.username || u.full_name || 'user'));
+        var av = real || avFb;
         var likes = fmt(Math.floor(400 + Math.random() * 4200));
         var cap = followCaptions[i % followCaptions.length];
+        var media = real
+            ? '<img class="post-media" src="' + esc(real) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
+            : '<div class="post-media ph-empty"></div>';
         return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av"><img src="' + av + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
+                '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + avFb + '\'"></span>' +
                 '<div><div class="ph-name">' + uname + (u.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
-            '<img class="post-media" src="' + av + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">' +
+            media +
             '<div class="post-actions">' + heartSvg(i % 2 === 1) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
             '<div class="post-likes">' + likes + ' likes</div>' +
             '<div class="post-caption"><b>' + uname + '</b> ' + esc(cap) + '</div>' +
@@ -425,18 +442,21 @@
         { name: 'Spotify', handle: 'spotify', domain: 'spotify.com', c1: '#1db954', c2: '#0b6b30', cap: 'Your soundtrack, everywhere 🎧', cta: 'Get 3 months free' },
         { name: 'Red Bull', handle: 'redbull', domain: 'redbull.com', c1: '#001489', c2: '#0b0b3a', cap: 'Gives you wiiings ⚡', cta: 'Learn more' }
     ];
-    function brandLogo(domain) { return 'https://logo.clearbit.com/' + domain + '?size=200'; }
+    function brandLogo(domain) { return 'https://logo.clearbit.com/' + domain + '?size=256'; }
     function sponsoredCard(b, i) {
         var likes = fmt(Math.floor(9000 + Math.random() * 60000));
         var logo = brandLogo(b.domain);
+        // logo em placa branca (logos escuros somem em fundo escuro); se o logo
+        // nao carregar, cai para o nome da marca em texto — sempre legivel.
         return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av"><img src="' + logo + '" alt="' + esc(b.name) + '" style="background:#fff" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
+                '<span class="ph-av"><img src="' + logo + '" alt="' + esc(b.name) + '" style="background:#fff" onerror="this.onerror=null;this.src=\'' + esc(initials(b.name)) + '\'"></span>' +
                 '<div><div class="ph-name">' + esc(b.handle) + ' <span class="ph-verif">✔</span></div><div class="ph-sub">Sponsored</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
             '<div class="sp-media" style="background:linear-gradient(135deg,' + b.c1 + ',' + b.c2 + ')">' +
-                '<img class="sp-logo" src="' + logo + '" alt="' + esc(b.name) + '" onerror="this.style.display=\'none\'">' +
+                '<div class="sp-plate"><img class="sp-logo" src="' + logo + '" alt="' + esc(b.name) + '" onerror="this.onerror=null;this.outerHTML=\'<span class=&quot;sp-fallback&quot;>' + esc(b.name) + '</span>\'"></div>' +
+                '<span class="sp-brandname">' + esc(b.name) + '</span>' +
             '</div>' +
             '<div class="sp-cta"><span>' + esc(b.cta) + '</span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></div>' +
             '<div class="post-actions">' + heartSvg(false) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
