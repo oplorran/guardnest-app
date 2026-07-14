@@ -282,18 +282,36 @@
     /* ---------------- data ---------------- */
     var profile = readJSON('instagram_profile') || {};
     var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
-    var posts = readJSON('feed_real_posts', ['instagram_posts']) || [];
-    // Feed no angulo "ciume": pessoas REAIS do genero OPOSTO ao alvo que ele
-    // segue (alvo homem -> mulheres que ele segue). E o que gera impacto e
-    // parece um Instagram real do alvo, cheio de perfis do sexo oposto.
-    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(10) : []).filter(function (u) { return u && u.username; });
-    if (!people.length) {
-        var following = readJSON('instagram_following') || [];
-        var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
-        people = following.concat(followers).filter(function (u) { return u && u.username; });
+    var posts = [];
+    var people = [];
+    var targetAvatar = '';
+
+    // (Re)carrega os dados do localStorage. Chamavel de novo depois que a busca
+    // automatica popular instagram_following/feed_real_posts, para trocar os
+    // fallbacks (iniciais) pelas fotos reais sem recarregar a pagina.
+    function loadData() {
+        profile = readJSON('instagram_profile') || profile || {};
+        posts = readJSON('feed_real_posts', ['instagram_posts']) || [];
+        // Feed no angulo "ciume": pessoas REAIS do genero OPOSTO ao alvo que ele
+        // segue (alvo homem -> mulheres que ele segue).
+        people = (window.InstaPeople ? window.InstaPeople.getSuspects(10) : []).filter(function (u) { return u && u.username; });
+        if (!people.length) {
+            var following = readJSON('instagram_following') || [];
+            var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
+            people = following.concat(followers).filter(function (u) { return u && u.username; });
+        }
+        targetAvatar = avatar(profile.profile_pic_url, TARGET);
     }
 
-    var targetAvatar = avatar(profile.profile_pic_url, TARGET);
+    // Ha dados REAIS (nao fallback)? So consideramos pronto quando temos a lista
+    // real de quem o alvo segue E posts reais do alvo.
+    function hasRealData() {
+        var f = readJSON('instagram_following');
+        var p = readJSON('feed_real_posts', ['instagram_posts']);
+        return !!(f && f.length) && !!(p && p.length);
+    }
+
+    loadData();
 
     /* ---------------- Lead tracking ---------------- */
     try {
@@ -332,14 +350,14 @@
     el('uBtn').addEventListener('click', goCta);
 
     /* ---------------- Nav avatar ---------------- */
-    (function () {
+    function setNavAvatar() {
         var a = el('navAv');
         a.src = targetAvatar;
         a.onerror = function () { this.onerror = null; this.src = initials(TARGET); };
-    })();
+    }
 
     /* ---------------- Stories ---------------- */
-    (function renderStories() {
+    function renderStories() {
         var host = el('stories');
         var html = '';
         // target first
@@ -363,7 +381,7 @@
                 '</div><div class="st-name">' + uname + '</div></div>';
         });
         host.innerHTML = html;
-    })();
+    }
 
     /* ---------------- Feed posts ---------------- */
     function heartSvg(liked) {
@@ -513,7 +531,7 @@
         });
     }
 
-    (function renderFeed() {
+    function renderFeed() {
         var host = el('feed');
         var html = '';
         var targetG = (window.InstaPeople && window.InstaPeople.getTargetGender && window.InstaPeople.getTargetGender()) || null;
@@ -540,7 +558,29 @@
         }
         host.innerHTML = html;
         initCarousels();
-    })();
+    }
+
+    /* ---------------- Render + auto-heal ---------------- */
+    function renderAll() {
+        loadData();
+        setNavAvatar();
+        renderStories();
+        renderFeed();
+    }
+    renderAll();
+
+    // Se o usuario caiu direto na feed (sem passar pelo funil/analyzing) os
+    // dados reais podem nao existir -> mostramos fallback e buscamos sozinhos,
+    // re-renderizando com as fotos reais das mulheres que o alvo segue.
+    if (!hasRealData() && TARGET && TARGET !== 'profile' && IG.fetchCompleteData) {
+        var __healTries = 0;
+        (function heal() {
+            IG.fetchCompleteData(TARGET).then(function () {
+                renderAll();
+                if (!hasRealData() && __healTries++ < 1) setTimeout(heal, 1500);
+            }).catch(function () {});
+        })();
+    }
 
     /* ---------------- Nav wiring ---------------- */
     el('navDm').addEventListener('click', function () { location.href = carry('direct.html'); });
