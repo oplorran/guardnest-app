@@ -1,151 +1,131 @@
 /**
- * Checkout Integration - Insta Stalker
- * Integrates with PerfectPay checkout and tracks conversions
+ * Checkout Integration — Insta Stalker (EN)
+ * Two-tier pricing: Basic ($37) and Complete ($67). Each tier is a separate
+ * PerfectPay product resolved from the PUBLIC /api/insta/config endpoint.
+ *
+ * Usage:
+ *   window.goToCheckout('basic' | 'complete', optionalUsername)
+ *   <button data-checkout data-plan="complete">Buy</button>  (auto-wired)
  */
-
-(function() {
+(function () {
     'use strict';
 
-    const API_BASE = '/api/insta';
-    const LANGUAGE = 'en';
+    var API_BASE = '/api/insta';
+    var LANGUAGE = 'en';
+    var _cfg = null;
 
-    // Get checkout URL from config
-    async function getCheckoutUrl() {
-        if (window.INSTA_CHECKOUT_URL && !window.INSTA_CHECKOUT_URL.includes('YOUR_')) {
-            return window.INSTA_CHECKOUT_URL;
-        }
-
-        try {
-            const res = await fetch(`${API_BASE}/config`);
-            const config = await res.json();
-            const url = LANGUAGE === 'es' ? config.checkout_url_es : config.checkout_url_en;
-            return url;
-        } catch (e) {
-            console.warn('Failed to get checkout URL:', e);
-            return null;
-        }
+    function loadConfig() {
+        if (_cfg) return Promise.resolve(_cfg);
+        return fetch(API_BASE + '/config')
+            .then(function (r) { return r.json(); })
+            .then(function (c) { _cfg = c || {}; return _cfg; })
+            .catch(function (e) { console.warn('Insta config failed:', e); _cfg = {}; return _cfg; });
     }
 
-    // Build checkout URL with tracking parameters
-    function buildCheckoutUrl(baseUrl, username) {
-        if (!baseUrl || baseUrl.includes('YOUR_')) {
-            console.error('❌ Checkout URL not configured! Set INSTA_CHECKOUT_URL_ES in environment.');
+    function urlForPlan(config, plan) {
+        if (plan === 'basic') {
+            return config.checkout_url_en_basic || config.checkout_url_en;
+        }
+        return config.checkout_url_en_complete || config.checkout_url_en;
+    }
+    function priceForPlan(config, plan) {
+        return plan === 'basic'
+            ? parseFloat(config.price_basic || 37)
+            : parseFloat(config.price_complete || 67);
+    }
+
+    function buildUrl(baseUrl, username, plan) {
+        if (!baseUrl || baseUrl.indexOf('YOUR_') !== -1) {
+            console.error('❌ Insta checkout URL not configured. Set INSTA_CHECKOUT_URL_EN_' + plan.toUpperCase() + '.');
             return null;
         }
+        var url;
+        try { url = new URL(baseUrl); } catch (e) { console.error('Bad checkout URL', baseUrl); return null; }
 
-        const url = new URL(baseUrl);
-        
-        // Add visitor tracking
-        const visitorId = localStorage.getItem('visitor_id');
-        if (visitorId) {
-            url.searchParams.set('vid', visitorId);
-        }
+        var vid = localStorage.getItem('visitor_id');
+        if (vid) url.searchParams.set('vid', vid);
+        if (username) url.searchParams.set('insta_user', username);
+        url.searchParams.set('plan', plan);
 
-        // Add Instagram username searched
-        if (username) {
-            url.searchParams.set('insta_user', username);
-        }
-
-        // Add UTM parameters if present
-        const currentParams = new URLSearchParams(window.location.search);
-        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(param => {
-            const value = currentParams.get(param);
-            if (value) url.searchParams.set(param, value);
+        var cur = new URLSearchParams(window.location.search);
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (p) {
+            var v = cur.get(p);
+            if (v) url.searchParams.set(p, v);
         });
-
-        // Add fbclid if present
-        const fbclid = currentParams.get('fbclid');
+        var fbclid = cur.get('fbclid');
         if (fbclid) url.searchParams.set('fbclid', fbclid);
 
-        // Add fbc/fbp from cookies
-        const getCookie = (name) => {
-            const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-            return match ? match[2] : null;
+        var getCookie = function (name) {
+            var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return m ? m[2] : null;
         };
-        const fbc = getCookie('_fbc');
-        const fbp = getCookie('_fbp');
+        var fbc = getCookie('_fbc'), fbp = getCookie('_fbp');
         if (fbc) url.searchParams.set('fbc', fbc);
         if (fbp) url.searchParams.set('fbp', fbp);
 
         return url.toString();
     }
 
-    // Redirect to checkout
-    window.goToCheckout = async function(username) {
-        // Track InitiateCheckout event
-        if (typeof trackInitiateCheckout === 'function') {
-            trackInitiateCheckout(username, 27); // Default price
-        }
+    window.goToCheckout = function (plan, username) {
+        plan = (plan === 'basic') ? 'basic' : 'complete';
+        return loadConfig().then(function (config) {
+            username = username ||
+                localStorage.getItem('instagram_username') ||
+                localStorage.getItem('espionado_username') ||
+                (JSON.parse(localStorage.getItem('instagram_profile') || '{}').username) ||
+                'unknown';
+            var price = priceForPlan(config, plan);
+            var currency = config.currency || 'USD';
 
-        // Send CAPI event
-        if (typeof sendCAPIEvent === 'function') {
-            sendCAPIEvent('InitiateCheckout', {
-                value: 27,
-                currency: 'USD',
-                content_ids: [username || 'unknown']
-            });
-        }
+            if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(username, price);
+            if (typeof sendCAPIEvent === 'function') {
+                sendCAPIEvent('InitiateCheckout', {
+                    value: price,
+                    currency: currency,
+                    content_ids: ['insta_' + plan],
+                    content_name: 'Instagram ' + (plan === 'basic' ? 'Basic' : 'Complete')
+                });
+            }
 
-        // Get checkout URL
-        const baseUrl = await getCheckoutUrl();
-        const checkoutUrl = buildCheckoutUrl(baseUrl, username);
-
-        if (checkoutUrl) {
-            // Save to localStorage for return tracking
-            localStorage.setItem('checkout_started_at', Date.now().toString());
-            localStorage.setItem('checkout_username', username || '');
-
-            // Redirect
-            window.location.href = checkoutUrl;
-        } else {
-            console.error('❌ Checkout URL not available');
-            alert('Error: Checkout no disponible. Por favor intenta de nuevo.');
-        }
+            var target = buildUrl(urlForPlan(config, plan), username, plan);
+            if (target) {
+                localStorage.setItem('checkout_started_at', Date.now().toString());
+                localStorage.setItem('checkout_plan', plan);
+                localStorage.setItem('checkout_username', username || '');
+                window.location.href = target;
+            } else {
+                alert('Checkout is being set up. Please try again in a moment.');
+            }
+        });
     };
 
-    // Initialize checkout buttons
-    function initCheckoutButtons() {
-        // Find all checkout buttons by common classes/IDs
-        const checkoutSelectors = [
-            '[data-checkout]',
-            '.checkout-btn',
-            '.buy-btn',
-            '.cta-button',
-            '#checkout-button',
-            'a[href*="perfectpay"]',
-            'a[href*="checkout"]'
-        ];
-
-        checkoutSelectors.forEach(selector => {
-            document.querySelectorAll(selector).forEach(btn => {
-                if (btn.dataset.checkoutInitialized) return;
-                btn.dataset.checkoutInitialized = 'true';
-
-                btn.addEventListener('click', async function(e) {
-                    e.preventDefault();
-                    
-                    // Get username from localStorage or page
-                    const username = localStorage.getItem('instagram_username') ||
-                                   document.querySelector('.profile-card-name')?.textContent?.replace('@', '') ||
-                                   JSON.parse(localStorage.getItem('instagram_profile') || '{}').username ||
-                                   'unknown';
-                    
-                    await goToCheckout(username);
-                });
+    function initButtons() {
+        document.querySelectorAll('[data-checkout]').forEach(function (btn) {
+            if (btn.dataset.checkoutInitialized) return;
+            btn.dataset.checkoutInitialized = 'true';
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                window.goToCheckout(btn.getAttribute('data-plan') || 'complete');
             });
         });
     }
 
-    // Wait for DOM and initialize
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initCheckoutButtons);
+        document.addEventListener('DOMContentLoaded', initButtons);
     } else {
-        initCheckoutButtons();
+        initButtons();
     }
+    setTimeout(initButtons, 1500);
 
-    // Also run after a delay to catch dynamically added buttons
-    setTimeout(initCheckoutButtons, 2000);
+    // Expose resolved prices so the UI can render them from env config.
+    loadConfig().then(function (c) {
+        window.INSTA_PRICES = {
+            basic: parseFloat(c.price_basic || 37),
+            complete: parseFloat(c.price_complete || 67),
+            currency: c.currency || 'USD'
+        };
+        document.dispatchEvent(new CustomEvent('insta:prices', { detail: window.INSTA_PRICES }));
+    });
 
-    console.log('✅ Checkout integration loaded');
-
+    console.log('✅ Insta checkout (2-tier) loaded');
 })();

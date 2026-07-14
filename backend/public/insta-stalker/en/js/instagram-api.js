@@ -191,7 +191,7 @@ async function proSocialFollowers(username_or_id, max_id = null) {
 // LEAD CAPTURE
 // ===================================
 
-async function captureInstaLead(username_searched, language = 'es') {
+async function captureInstaLead(username_searched, language = 'en') {
     try {
         const getCookie = (name) => {
             const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -274,7 +274,7 @@ async function fetchCompleteData(username) {
         console.log('🔎 [STEP 1] Buscando perfil:', cleanUsername);
 
         // Capture lead
-        captureInstaLead(cleanUsername, 'es');
+        captureInstaLead(cleanUsername, 'en');
 
         let profileData = null;
         let userId = null;

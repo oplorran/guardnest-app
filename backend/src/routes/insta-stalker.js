@@ -678,14 +678,38 @@ router.post('/lead', async (req, res) => {
 
 /**
  * GET /api/insta/config
- * Get frontend config (pixel ID, etc) - PROTECTED: Admin only
+ * Public frontend config: pixel IDs (already public) + checkout URLs + prices.
+ * PUBLIC on purpose — the pixel-loader and checkout run for anonymous visitors,
+ * so this must NOT require auth. Never expose CAPI access tokens here.
+ *
+ * Two-tier pricing (Basic $37 / Complete $67). Each tier has its own PerfectPay
+ * product. Falls back to the legacy single URL, then a placeholder, so the
+ * front-end degrades gracefully until the real products are created.
  */
-router.get('/config', authenticateToken, (req, res) => {
+router.get('/config', (req, res) => {
+    const legacyEn = process.env.INSTA_CHECKOUT_URL_EN;
+    const legacyEs = process.env.INSTA_CHECKOUT_URL_ES;
+
     res.json({
         pixel_id_es: process.env.INSTA_PIXEL_ID_ES || 'YOUR_PIXEL_ID_ES',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || 'YOUR_PIXEL_ID_EN',
-        checkout_url_es: process.env.INSTA_CHECKOUT_URL_ES || 'https://pay.perfectpay.com.br/YOUR_CHECKOUT_ES',
-        checkout_url_en: process.env.INSTA_CHECKOUT_URL_EN || 'https://pay.perfectpay.com.br/YOUR_CHECKOUT_EN',
+
+        // English — two tiers
+        checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN_BASIC',
+        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN_COMPLETE',
+
+        // Spanish — two tiers
+        checkout_url_es_basic: process.env.INSTA_CHECKOUT_URL_ES_BASIC || legacyEs || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES_BASIC',
+        checkout_url_es_complete: process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || legacyEs || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES_COMPLETE',
+
+        // Back-compat single URL (older pages)
+        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN',
+        checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES',
+
+        price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
+        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
+        currency: process.env.INSTA_CURRENCY || 'USD',
+
         capi_enabled: process.env.INSTA_CAPI_ENABLED === 'true'
     });
 });

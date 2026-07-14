@@ -48,35 +48,55 @@ INSTA_PIXEL_TOKEN_EN=YOUR_PIXEL_TOKEN_EN
 INSTA_CAPI_ENABLED=true
 
 # ======================================
-# CHECKOUT (OBRIGATÓRIO)
+# CHECKOUT (OBRIGATÓRIO) — 2 PLANOS
 # ======================================
+# Cada plano é um produto separado no PerfectPay:
+#   Basic    = $37
+#   Complete = $67 (com bônus)
 
-# URL do checkout PerfectPay (Espanhol)
-INSTA_CHECKOUT_URL_ES=https://pay.perfectpay.com.br/PPU3xxxx
+# Inglês
+INSTA_CHECKOUT_URL_EN_BASIC=https://go.perfectpay.com.br/PPU3xxxxBASIC
+INSTA_CHECKOUT_URL_EN_COMPLETE=https://go.perfectpay.com.br/PPU3xxxxCOMPLETE
 
-# URL do checkout PerfectPay (Inglês)
-INSTA_CHECKOUT_URL_EN=https://pay.perfectpay.com.br/PPU3yyyy
+# Espanhol
+INSTA_CHECKOUT_URL_ES_BASIC=https://go.perfectpay.com.br/PPU3yyyyBASIC
+INSTA_CHECKOUT_URL_ES_COMPLETE=https://go.perfectpay.com.br/PPU3yyyyCOMPLETE
+
+# Preços exibidos no front (default 37 / 67, moeda USD)
+INSTA_PRICE_BASIC=37
+INSTA_PRICE_COMPLETE=67
+INSTA_CURRENCY=USD
+
+# (Opcional / legado) URL única — usada como fallback se as de plano não existirem
+# INSTA_CHECKOUT_URL_EN=https://go.perfectpay.com.br/PPU3yyyy
+# INSTA_CHECKOUT_URL_ES=https://go.perfectpay.com.br/PPU3xxxx
 ```
 
-## Fluxo do Funil
+> A rota `GET /api/insta/config` é **pública** (o pixel e o checkout rodam para visitantes anônimos). Ela retorna apenas pixel IDs (que já são públicos) e URLs de checkout — **nunca** os tokens de CAPI.
 
-1. **Landing** (`index.html`)
-   - Usuário digita @username do Instagram
+## Fluxo do Funil (redesign SPYGRAM, tema claro)
+
+1. **Landing + Quiz** (`index.html`)
+   - Quiz de 3 etapas (o que descobrir / gênero / modo invisível)
+   - Usuário digita @username do Instagram + modal de confirmação do perfil real
    - Evento: `ViewContent` (busca iniciada)
 
-2. **Feed** (`feed.html`)
-   - Mostra posts reais do perfil
-   - Stories simulados (blur)
-   - Evento: `Lead` capturado no backend
+2. **Análise** (`analyzing.html`)
+   - "Quebra de senha" / túnel seguro / autenticação com barras de progresso + vídeo
+   - Auto-redirect para o feed
+   - Evento: `Lead`
 
-3. **Direct** (`direct.html`)
-   - Mostra DMs simuladas (fake, com blur)
-   - Gera curiosidade
+3. **Feed** (`feed.html`)
+   - Posts reais do perfil + stories/urgência + notificações de geo real
+   - Selos de conteúdo suspeito
 
-4. **CTA** (`cta.html`)
-   - Página de venda com timer
-   - Mostra perfil investigado
-   - Botão de checkout
+4. **Direct** (`direct.html`) + **Chats** (`chat-1..5.html`)
+   - DMs simuladas com selos "SUSPICIOUS MESSAGE" / "SUSPICIOUS LOCATION"
+   - Threads com blur/áudio/localização + modal de desbloqueio
+
+5. **Relatório / CTA** (`cta.html`)
+   - Relatório rico: resumo, palavras-chave, áudios, fotos, mapa, FAQ, prova social
+   - **2 planos**: Basic $37 / Complete $67 (com bônus)
    - Evento: `InitiateCheckout`
 
 ## API Endpoints (Pro-Social RapidAPI)

@@ -6,7 +6,7 @@
 (function() {
     // Check if on home page (don't redirect from there)
     const currentPage = window.location.pathname;
-    if (currentPage.includes('inicio1.html') || currentPage.includes('index.html')) {
+    if (currentPage.includes('index.html') || currentPage.endsWith('/insta-en/') || currentPage.endsWith('/insta-en')) {
         return; // Allow access to home page
     }
 
@@ -23,7 +23,7 @@
         if (!isLocalhost) {
             // No username saved and NOT on localhost - redirect to home
             console.log('⚠️ User did not confirm Instagram. Redirecting to home...');
-            window.location.href = 'inicio1.html';
+            window.location.href = 'index.html';
             return;
         } else {
             console.log('🔧 [DEV MODE] Localhost/local network detected - allowing access without username');

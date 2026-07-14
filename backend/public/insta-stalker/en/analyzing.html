@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#ffe6ec">
+    <title>Accessing profile… — ZappDetect</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314161a'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle'%3E%F0%9F%95%B5%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=1">
+    <script src="js/pixel-loader.js"></script>
+    <script src="js/instagram-api.js"></script>
+    <style>
+        .top-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--grad-brand); color: #fff; font-weight: 800; font-size: 13px;
+            padding: 8px 18px; border-radius: var(--radius-pill); letter-spacing: .04em;
+        }
+        .top-pill .live { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: .25; } }
+
+        .video-box {
+            position: relative; border-radius: var(--radius); overflow: hidden;
+            background: linear-gradient(135deg, #241a2e, #10131a); aspect-ratio: 16/11;
+            display: grid; place-items: center; color: #fff; text-align: center;
+        }
+        .video-box .vb-cap { position: absolute; top: 12px; left: 0; right: 0; font-size: 13px; font-weight: 800; color: #ff6ba0; letter-spacing: .03em; }
+        .video-box .vb-title { font-size: 18px; font-weight: 900; padding: 0 24px; }
+        .video-box .vb-play { width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; font-size: 24px; margin: 12px auto 0; }
+        .video-box .vb-foot { position: absolute; bottom: 10px; left: 0; right: 0; font-size: 11px; color: #ff8fae; }
+        .video-box .vb-scan { position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg,transparent,#ff4d8d,transparent); animation: scan 2.4s linear infinite; }
+        @keyframes scan { 0%{ top: 0; } 100%{ top: 100%; } }
+
+        .mini-profile { display: flex; align-items: center; gap: 12px; }
+        .mini-profile img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; padding: 2px; background: var(--grad-ig); }
+        .mini-profile .mp-name { font-weight: 800; font-size: 15px; }
+        .mini-profile .mp-sub { color: var(--text-muted); font-size: 12px; }
+        .mini-profile .mp-stats { margin-left: auto; text-align: right; font-size: 12px; color: var(--text-muted); }
+        .mini-profile .mp-stats b { color: var(--text); }
+
+        .step-line { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 13px; color: #9fb0b6; opacity: .35; transition: opacity .3s ease; }
+        .step-line.active { opacity: 1; color: #e7eef0; }
+        .step-line.done { opacity: 1; color: #7ef0b4; }
+        .step-line .si { width: 20px; text-align: center; }
+
+        .detect-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; }
+        .detect-card .dc-ic { width: 34px; height: 34px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); display: grid; place-items: center; font-size: 17px; flex: none; }
+        .detect-card .dc-body { flex: 1; }
+        .detect-card .dc-title { font-weight: 800; font-size: 14px; }
+        .detect-card .dc-status { font-size: 12px; color: var(--text-muted); }
+        .detect-card .dc-spin { width: 18px; height: 18px; border: 2.5px solid #f0e6f5; border-top-color: #ff4d8d; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div class="center" style="margin-bottom:14px;"><span class="top-pill"><span class="live"></span> ACCESS IN PROGRESS</span></div>
+
+    <div class="card">
+        <div class="video-box">
+            <div class="vb-scan"></div>
+            <div class="vb-cap">▶ WATCH WHILE WE ACCESS @<span id="capUser">profile</span></div>
+            <div>
+                <div class="vb-title">Have you ever felt that knot in your stomach when they're glued to Instagram?</div>
+                <div class="vb-play">▶</div>
+            </div>
+            <div class="vb-foot">● Do not leave this page until access is granted</div>
+        </div>
+    </div>
+
+    <div class="card mini-profile" id="miniProfile">
+        <img id="mpAvatar" src="" alt="">
+        <div>
+            <div class="mp-name" id="mpName">@profile</div>
+            <div class="mp-sub">PROFILE / PRIVATE</div>
+        </div>
+        <div class="mp-stats"><b id="mpPosts">0</b> posts · <b id="mpFollowers">0</b> followers</div>
+    </div>
+
+    <div class="card panel-dark">
+        <div class="progress-row" style="color:#e7eef0;"><span>● Real-time access</span><span class="pct" id="pct">1%</span></div>
+        <div class="progress"><i id="bar"></i></div>
+        <div style="margin-top:12px;" id="steps">
+            <div class="step-line" data-i="0"><span class="si">🔒</span> Connecting to encrypted servers…</div>
+            <div class="step-line" data-i="1"><span class="si">🛰️</span> Establishing a secure tunnel with the device…</div>
+            <div class="step-line" data-i="2"><span class="si">🛡️</span> Verifying connection integrity…</div>
+            <div class="step-line" data-i="3"><span class="si">🔑</span> Authenticating access key…</div>
+            <div class="step-line" data-i="4"><span class="si">🧬</span> Breaking account encryption…</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Suspicious data detected:</div>
+        <div class="detect-card">
+            <div class="dc-ic">💬</div>
+            <div class="dc-body"><div class="dc-title">Suspicious messages</div><div class="dc-status" data-st="0">Waiting for analysis…</div></div>
+            <div class="dc-spin"></div>
+        </div>
+        <div class="detect-card">
+            <div class="dc-ic">🖼️</div>
+            <div class="dc-body"><div class="dc-title">Suspicious images</div><div class="dc-status" data-st="1">Waiting for analysis…</div></div>
+            <div class="dc-spin"></div>
+        </div>
+        <div class="detect-card">
+            <div class="dc-ic">📍</div>
+            <div class="dc-body"><div class="dc-title">Suspicious locations</div><div class="dc-status" data-st="2">Waiting for analysis…</div></div>
+            <div class="dc-spin"></div>
+        </div>
+        <p class="muted center" style="font-size:12px;margin:12px 0 0;">Data is processed in real time and is strictly confidential.</p>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var IG = window.InstagramAPI || {};
+    var qs = new URLSearchParams(location.search);
+    var username = (qs.get('username') || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
+
+    function el(id) { return document.getElementById(id); }
+    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
+
+    el('capUser').textContent = username;
+    el('mpName').textContent = '@' + username;
+
+    // Fill mini profile from stored data
+    try {
+        var prof = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
+        if (prof && prof.username) {
+            if (prof.profile_pic_url && IG.getProxyImageUrl) {
+                var a = el('mpAvatar'); a.src = IG.getProxyImageUrl(prof.profile_pic_url);
+                a.onerror = function () { this.onerror = null; this.src = window.PLACEHOLDER_AVATAR || ''; };
+            }
+            el('mpName').textContent = '@' + prof.username;
+            el('mpPosts').textContent = fmt(prof.media_count);
+            el('mpFollowers').textContent = fmt(prof.follower_count);
+        }
+    } catch (e) {}
+
+    // Fire Lead (user engaged deep into the funnel)
+    try {
+        if (typeof trackLead === 'function') trackLead(username);
+        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [username], content_type: 'profile' });
+    } catch (e) {}
+
+    // Progress + steps animation
+    var TOTAL_MS = 9000;
+    var start = Date.now();
+    var stepEls = document.querySelectorAll('.step-line');
+    var detectStatus = document.querySelectorAll('.dc-status');
+    var detectResults = ['80 flagged conversations', '35 hidden files', '3 undisclosed locations'];
+
+    function tick() {
+        var elapsed = Date.now() - start;
+        var p = Math.min(100, Math.round((elapsed / TOTAL_MS) * 100));
+        el('bar').style.width = p + '%';
+        el('pct').textContent = p + '%';
+
+        var activeStep = Math.min(stepEls.length - 1, Math.floor((p / 100) * stepEls.length));
+        stepEls.forEach(function (s, i) {
+            s.classList.remove('active', 'done');
+            if (i < activeStep) s.classList.add('done');
+            else if (i === activeStep) s.classList.add('active');
+        });
+
+        // Detect cards flip to "found" as we progress
+        detectStatus.forEach(function (d, i) {
+            var threshold = 40 + i * 18;
+            if (p >= threshold && !d.dataset.done) {
+                d.dataset.done = '1';
+                d.textContent = detectResults[i];
+                d.style.color = 'var(--danger)';
+                d.style.fontWeight = '700';
+                var spin = d.closest('.detect-card').querySelector('.dc-spin');
+                if (spin) spin.outerHTML = '<span style="color:var(--danger);font-size:18px;">⚠️</span>';
+            }
+        });
+
+        if (p >= 100) {
+            var url = 'feed.html?username=' + encodeURIComponent(username);
+            ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
+                var v = qs.get(k); if (v) url += '&' + k + '=' + encodeURIComponent(v);
+            });
+            var admin = qs.get('admin'); if (admin) url += '&admin=' + encodeURIComponent(admin);
+            setTimeout(function () { location.href = url; }, 500);
+            return;
+        }
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
