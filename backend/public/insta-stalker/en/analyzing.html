@@ -61,6 +61,38 @@
         .detect-card .dc-status { font-size: 12px; color: var(--text-muted); }
         .detect-card .dc-spin { width: 18px; height: 18px; border: 2.5px solid #f0e6f5; border-top-color: #ff4d8d; border-radius: 50%; animation: spin 1s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---- Brute-force password cracking ---- */
+        .crack-box {
+            background: linear-gradient(160deg, #1a1022, #0b0d13);
+            border: 1px solid rgba(255,77,141,.22);
+            color: #dfe7f0; border-radius: var(--radius); padding: 16px;
+        }
+        .crack-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+        .crack-head .crack-live { color: #ff6ba0; display: inline-flex; align-items: center; gap: 7px; }
+        .crack-head .crack-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff2d3c; box-shadow: 0 0 0 0 rgba(255,45,60,.7); animation: pulse 1.3s infinite; }
+        .crack-head .crack-user { color: #b9a9ff; }
+        .crack-row {
+            display: flex; align-items: center; gap: 12px; margin: 14px 0 10px;
+            background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+            border-radius: 12px; padding: 13px 15px;
+        }
+        .crack-row .crack-label { font-size: 10px; color: #8b93a7; text-transform: uppercase; letter-spacing: .1em; flex: none; }
+        .crack-row .crack-pass {
+            font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+            font-size: 18px; font-weight: 700; color: #7ef0b4; letter-spacing: 1px; flex: 1;
+            overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+        }
+        .crack-row .crack-pass.hit { color: #25d366; text-shadow: 0 0 14px rgba(37,211,102,.65); }
+        .crack-row .crack-key { font-size: 18px; flex: none; }
+        .crack-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+        .crack-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff2d8d, #ff7a3b); transition: width .18s ease; }
+        .crack-meta {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 11px; color: #8b93a7; margin-top: 9px;
+            font-family: 'SFMono-Regular', ui-monospace, Menlo, monospace;
+        }
+        .crack-meta #crackStatus.ok { color: #25d366; font-weight: 800; letter-spacing: .04em; }
     </style>
 </head>
 <body>
@@ -83,6 +115,20 @@
             <div class="cb-term" id="cbTerm"></div>
             <div class="cb-foot">● Do not close this page until access is granted</div>
         </div>
+    </div>
+
+    <div class="card crack-box">
+        <div class="crack-head">
+            <span class="crack-live">BRUTE-FORCE LOGIN</span>
+            <span class="crack-user">@<span id="crackUser">profile</span></span>
+        </div>
+        <div class="crack-row">
+            <span class="crack-label">password</span>
+            <span class="crack-pass" id="crackPass">••••••••</span>
+            <span class="crack-key" id="crackKey">🔓</span>
+        </div>
+        <div class="crack-bar"><i id="crackBar"></i></div>
+        <div class="crack-meta"><span id="crackTries">0 combinations tested</span><span id="crackStatus">testing…</span></div>
     </div>
 
     <div class="card mini-profile" id="miniProfile">
@@ -196,6 +242,40 @@
             }, 34);
         }
         nextLine();
+    })();
+
+    // Brute-force password cracking animation (penetration into the account)
+    (function crackPassword() {
+        var passEl = el('crackPass'), triesEl = el('crackTries'), stEl = el('crackStatus'), barEl = el('crackBar'), keyEl = el('crackKey');
+        var uEl = el('crackUser'); if (uEl) uEl.textContent = username;
+        if (!passEl || !triesEl || !barEl) return;
+        var wordlist = ['123456', 'password', 'instagram', 'iloveyou', 'qwerty', username + '123',
+            'summer2024', 'babygirl', 'princess', '666666', 'abc123', 'loveyou', '000000',
+            username + '@insta', 'myinsta', 'sunshine', username + '2024', 'redlips', 'secret1'];
+        var charset = 'abcdefghijklmnopqrstuvwxyz0123456789@#!';
+        var tries = 0, stopped = false;
+        var target = 240000 + Math.floor(Math.random() * 380000);
+        function rnd(len) { var s = ''; for (var i = 0; i < len; i++) s += charset[Math.floor(Math.random() * charset.length)]; return s; }
+        var iv = setInterval(function () {
+            if (stopped) return;
+            tries += Math.floor(1800 + Math.random() * 9000);
+            triesEl.textContent = tries.toLocaleString('en-US') + ' combinations tested';
+            passEl.textContent = Math.random() < 0.5
+                ? wordlist[Math.floor(Math.random() * wordlist.length)]
+                : rnd(6 + Math.floor(Math.random() * 5));
+            barEl.style.width = Math.min(96, (tries / target) * 100) + '%';
+        }, 85);
+        function finish() {
+            if (stopped) return; stopped = true; clearInterval(iv);
+            var found = wordlist[Math.floor(Math.random() * wordlist.length)];
+            passEl.textContent = found; passEl.classList.add('hit');
+            if (keyEl) keyEl.textContent = '✅';
+            barEl.style.width = '100%';
+            stEl.textContent = 'PASSWORD CRACKED'; stEl.classList.add('ok');
+            triesEl.textContent = tries.toLocaleString('en-US') + ' combinations tested';
+            if (window.buzz) window.buzz([30, 50, 30]);
+        }
+        setTimeout(finish, 6500 + Math.random() * 2500);
     })();
 
     // Fire Lead (user engaged deep into the funnel)

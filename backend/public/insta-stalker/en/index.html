@@ -396,6 +396,13 @@
             localStorage.setItem('instagram_username', p.username);
             if (IG.saveProfileToStorage) IG.saveProfileToStorage(p);
         } catch (e) {}
+        // Nova analise => timer do feed comeca do zero. Sem isso, um prazo/flag
+        // de teste anterior (salvos no localStorage) faz o feed pular direto
+        // para o CTA em vez de abrir feed -> directs -> chats.
+        try {
+            localStorage.removeItem('insta_feed_deadline');
+            localStorage.removeItem('cta_timer_expired');
+        } catch (e) {}
         // tracking
         if (typeof trackProfileSearch === 'function') trackProfileSearch(p.username);
         if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [p.username], content_type: 'profile' });
