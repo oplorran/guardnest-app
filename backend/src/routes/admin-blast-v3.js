@@ -934,16 +934,25 @@ async function autoDriveBlasts() {
             //   Pass 2 — nothing substantial left, so drain a trickle: lowest # with
             //            any backlog that hasn't been sent within the gap window
             //            (prevents hammering tiny 1-10 lead batches every 5 min).
-            const pend = {};
-            for (let n = 1; n <= 3; n++) pend[n] = await pendingAudienceCount(lang, n);
+            // Probe each email# with the SAME bounded audience query used to send
+            // (getBlastAudience has a LIMIT, so it stays fast on the huge base). The
+            // old full COUNT (pendingAudienceCount) could stall/behave oddly, which
+            // let the driver get stuck on #1. Here we just need "substantial (> residual)"
+            // vs "trickle" vs "empty". Probe cheaply (LIMIT residual+1), fetch full later.
+            const cnt = {};
+            for (let n = 1; n <= 3; n++) {
+                const probe = await getBlastAudience(lang, n, residual + 1);
+                cnt[n] = probe.length;
+            }
+            console.log(`[blast-auto] ${lang} backlog probe: #1=${cnt[1]} #2=${cnt[2]} #3=${cnt[3]} (residual=${residual})`);
 
             let target = null;
             for (let n = 1; n <= 3; n++) {
-                if (pend[n] > residual) { target = n; break; }
+                if (cnt[n] > residual) { target = n; break; }
             }
             if (!target) {
                 for (let n = 1; n <= 3; n++) {
-                    if (pend[n] === 0) continue;
+                    if (cnt[n] === 0) continue;
                     const last = await lastBlastSentAt(lang, n);
                     if (!last || (Date.now() - last.getTime()) >= gapMs) { target = n; break; }
                 }
