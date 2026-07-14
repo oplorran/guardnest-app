@@ -100,6 +100,13 @@
             var quiz = JSON.parse(localStorage.getItem('insta_quiz') || '{}');
             if (quiz && (quiz.gender === 'male' || quiz.gender === 'female')) return quiz.gender;
         } catch (e) {}
+        // Fallback: sem quiz, inferimos o genero do PROPRIO alvo pelo perfil e
+        // mostramos o oposto. Evita mostrar o genero errado em acesso direto.
+        try {
+            var p = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
+            var tg = guessGender({ full_name: p.full_name, username: p.username });
+            if (tg === 'male' || tg === 'female') return tg;
+        } catch (e) {}
         return null;
     }
 
