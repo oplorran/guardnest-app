@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
-    <title>Feed — ZappDetect</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314161a'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle'%3E%F0%9F%95%B5%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <title>Feed — Gram Detect</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fa7e1e'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=1">
@@ -96,16 +96,17 @@
         .post-head .ph-sub { font-size: 12px; color: #8e8e8e; font-weight: 400; }
         .post-head .ph-more { margin-left: auto; color: #262626; font-size: 20px; font-weight: 700; letter-spacing: 2px; }
         .post-media { width: 100%; aspect-ratio: 1; background: #efefef; display: block; object-fit: cover; }
-        .post-media.ph-blur {
-            aspect-ratio: 1; background:
-              linear-gradient(135deg,#f7d9e6,#e3d5ff 45%,#d5e6ff);
-            position: relative; overflow: hidden; display: grid; place-items: center;
+        .post-media.ph-empty { aspect-ratio: 1; background: linear-gradient(135deg,#f0f1f4,#e6e8ec); }
+
+        /* ---- Sponsored post ---- */
+        .sp-media { width: 100%; aspect-ratio: 1; display: grid; place-items: center; position: relative; overflow: hidden; }
+        .sp-media .sp-logo { max-width: 52%; max-height: 34%; object-fit: contain; filter: drop-shadow(0 6px 20px rgba(0,0,0,.35)); }
+        .sp-cta {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 14px; background: #fafafa; border-top: 1px solid #efefef;
+            font-size: 14px; font-weight: 700; color: #262626; cursor: pointer;
         }
-        .post-media.ph-blur::after {
-            content: "🔒 Locked content";
-            color: rgba(38,38,38,.55); font-weight: 800; font-size: 15px;
-            backdrop-filter: blur(2px);
-        }
+        .sp-cta svg { width: 18px; height: 18px; stroke: #8e8e8e; }
         .post-actions { display: flex; align-items: center; gap: 16px; padding: 10px 14px 4px; }
         .post-actions svg { width: 26px; height: 26px; stroke: #262626; cursor: pointer; }
         .post-actions svg.liked { fill: #ff3040; stroke: #ff3040; }
@@ -116,51 +117,17 @@
         .post-caption .pc-more { color: #8e8e8e; }
         .post-time { padding: 0 14px 12px; font-size: 11px; color: #8e8e8e; text-transform: uppercase; letter-spacing: .02em; }
 
-        /* ---- Intercept toast (theme .rt-toast) wrapper ---- */
-        .rt-wrap { padding: 14px; border-bottom: 1px solid #dbdbdb; }
-        .rt-toast { animation: fadeUp .5s ease both; }
-
-        /* ---- Suspicious activity card ---- */
-        .act-card { border-bottom: 1px solid #dbdbdb; }
-        .post-head .ph-av.flag { position: relative; }
-        .post-head .ph-av.flag img { filter: blur(3px); }
-        .post-head .ph-av.flag::after {
-            content: "🔒"; position: absolute; inset: 0; display: grid; place-items: center;
-            font-size: 13px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6);
-        }
-        .act-badge {
-            font-size: 10px; font-weight: 800; color: var(--danger);
-            background: var(--danger-soft); padding: 2px 7px; border-radius: 999px; margin-left: 4px;
-        }
         .post-head .ph-sub b { color: #262626; font-weight: 700; }
-        .act-media {
-            aspect-ratio: 16/10;
-            background: linear-gradient(135deg,#f7d9e6,#e3d5ff 45%,#d5e6ff);
-            position: relative; display: grid; place-items: center;
-        }
-        .act-media::after {
-            content: "🔒 Locked activity"; color: rgba(38,38,38,.6);
-            font-weight: 800; font-size: 14px;
-        }
-        .act-foot {
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 10px; padding: 12px 14px; font-size: 13px; font-weight: 700; color: #8e8e8e;
-        }
-        .act-btn {
-            border: none; cursor: pointer; color: #fff; font-weight: 800; font-size: 13px;
-            padding: 8px 16px; border-radius: 999px; background: var(--grad-brand);
-            box-shadow: 0 6px 16px rgba(255,77,141,.3);
-        }
 
-        /* ---- Preview limit banner ---- */
-        .limit-banner {
-            margin: 16px 14px; padding: 22px 18px; text-align: center;
-            border: 1px solid var(--border); border-radius: var(--radius-lg);
-            background: linear-gradient(135deg,#fff2f6,#f2ecff); box-shadow: var(--shadow-sm);
+        /* ---- "You're all caught up" ---- */
+        .caught-up { text-align: center; padding: 34px 24px 20px; }
+        .caught-up .cu-check {
+            width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 12px;
+            display: grid; place-items: center; font-size: 24px; color: #0095f6;
+            border: 2px solid #0095f6;
         }
-        .limit-banner .lb-lock { font-size: 30px; }
-        .limit-banner h3 { font-size: 18px; font-weight: 900; margin: 8px 0 6px; letter-spacing: -0.01em; color: var(--text); }
-        .limit-banner p { color: var(--text-muted); font-size: 14px; margin: 0 0 16px; line-height: 1.5; }
+        .caught-up h3 { font-size: 17px; font-weight: 700; margin: 0 0 4px; color: #262626; }
+        .caught-up p { color: #8e8e8e; font-size: 14px; margin: 0; }
 
         /* ---- Bottom nav ---- */
         .ig-nav {
@@ -209,12 +176,11 @@
     <!-- Feed -->
     <main id="feed"></main>
 
-    <!-- Preview limit banner -->
-    <section class="limit-banner">
-        <div class="lb-lock">🔒</div>
-        <h3>You've seen all the free posts</h3>
-        <p>Become VIP to unlock every hidden photo, private DM and real-time location this profile is trying to hide.</p>
-        <button class="btn btn-gradient glow" id="vipBtn" type="button">🔓 UNLOCK FULL ACCESS</button>
+    <!-- "All caught up" (real Instagram element) -->
+    <section class="caught-up">
+        <div class="cu-check">✓</div>
+        <h3>You're all caught up</h3>
+        <p>You've seen all new posts from the last 3 days.</p>
     </section>
 </div>
 
@@ -248,13 +214,13 @@
     function el(id) { return document.getElementById(id); }
     function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
     function proxy(u) { return (IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u) || PH; }
-    // When a post image fails, swap it for a clean blurred "locked" block
-    // (an <img> can't render the ::after "Locked content" label, so replace the node).
+    // If a post image fails, replace it with a neutral gray block (no "locked"
+    // label) so the feed still looks like a real, unblocked Instagram feed.
     window.__postImgFail = function (img) {
         try {
             img.onerror = null;
             var d = document.createElement('div');
-            d.className = 'post-media ph-blur';
+            d.className = 'post-media ph-empty';
             if (img.parentNode) img.parentNode.replaceChild(d, img);
         } catch (e) {}
     };
@@ -296,13 +262,14 @@
     var profile = readJSON('instagram_profile') || {};
     var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
     var posts = readJSON('feed_real_posts', ['instagram_posts']) || [];
-    // "Suspects" = pessoas REAIS do genero oposto ao alvo que ele segue.
-    // Sao as pessoas que o parceiro(a) do usuario vai reconhecer -> realismo.
-    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(8) : []).filter(function (u) { return u && u.username; });
+    // Feed realista: pessoas do MESMO genero que o alvo segue (amigos) — o
+    // feed parece o Instagram normal do alvo. O angulo "suspeito" (genero
+    // oposto) fica so nas DMs / relatorio.
+    var people = (window.InstaPeople ? window.InstaPeople.getSameGenderFollows(8) : []).filter(function (u) { return u && u.username; });
     if (!people.length) {
-        var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
         var following = readJSON('instagram_following') || [];
-        people = followers.concat(following).filter(function (u) { return u && u.username && u.profile_pic_url; });
+        var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
+        people = following.concat(followers).filter(function (u) { return u && u.username && u.profile_pic_url; });
     }
 
     var targetAvatar = proxy(profile.profile_pic_url);
@@ -342,7 +309,6 @@
     setInterval(tickTimer, 1000);
 
     el('uBtn').addEventListener('click', goCta);
-    el('vipBtn').addEventListener('click', goCta);
 
     /* ---------------- Nav avatar ---------------- */
     (function () {
@@ -369,18 +335,12 @@
         }
         used.forEach(function (u, i) {
             var seen = i % 4 === 3 ? ' seen' : '';
-            // As primeiras pessoas (suspeitos do genero oposto) recebem selo de alerta
-            var badge = (i === 0) ? '<span class="st-badge">recent DM</span>'
-                      : (i === 2) ? '<span class="st-badge">liked 12x</span>' : '';
             var uname = esc((u.username || 'user').slice(0, 10));
-            html += '<div class="story" data-cta="1"><div class="ring' + seen + '">' +
+            html += '<div class="story"><div class="ring' + seen + '">' +
                 '<img src="' + esc(proxy(u.profile_pic_url)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
-                badge + '</div><div class="st-name">' + uname + '</div></div>';
+                '</div><div class="st-name">' + uname + '</div></div>';
         });
         host.innerHTML = html;
-        Array.prototype.forEach.call(host.querySelectorAll('[data-cta]'), function (n) {
-            n.addEventListener('click', goCta);
-        });
     })();
 
     /* ---------------- Feed posts ---------------- */
@@ -412,13 +372,12 @@
         var mediaUrl = p.image_url || p.display_url || '';
         var media = mediaUrl
             ? '<img class="post-media" src="' + esc(proxy(mediaUrl)) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
-            : '<div class="post-media ph-blur"></div>';
+            : '<div class="post-media ph-empty"></div>';
 
         return '<article class="post">' +
             '<div class="post-head">' +
                 '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
-                '<div><div class="ph-name">' + uname + (profile.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div>' +
-                '<div class="ph-sub">Original post</div></div>' +
+                '<div><div class="ph-name">' + uname + (profile.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
             media +
@@ -429,110 +388,90 @@
         '</article>';
     }
 
-    /* Card de "atividade suspeita": intercala pessoas REAIS do genero
-       oposto que o alvo segue, com um gancho bloqueado. */
-    function suspectName(u) {
-        var base = (u.full_name || u.username || 'user').trim();
-        var parts = base.split(/\s+/);
-        var first = parts[0] || 'user';
-        var head = first.slice(0, 3);
-        var tail = parts.length > 1 ? ' ' + parts[parts.length - 1] : '';
-        return esc(head + '***' + tail);
-    }
-    function activityCard(u, kind) {
+    /* Post de alguem que o alvo segue (mesmo genero) — usa a foto de perfil
+       real como midia. Da a sensacao de feed real do Instagram. */
+    var followCaptions = ['Sunday vibes ☀️', 'missing this place already', 'good times with good people ❤️', 'new week, new goals ✨', 'weekend recap 📸', 'grateful 🙏', 'best day 💫'];
+    function followPostCard(u, i) {
         var av = proxy(u.profile_pic_url);
-        var name = suspectName(u);
-        var line, sub;
-        if (kind === 'likes') { line = 'liked <b>14 recent photos</b> of'; sub = 'Mostly late-night activity'; }
-        else if (kind === 'dm') { line = 'has been exchanging <b>private messages</b> with'; sub = '23 messages in the last 3 days'; }
-        else { line = 'keeps viewing the stories of'; sub = 'Every day this week'; }
-        return '<article class="post act-card">' +
+        var uname = esc(u.username || 'user');
+        var name = esc(u.full_name || u.username || 'user');
+        var likes = fmt(Math.floor(400 + Math.random() * 4200));
+        var cap = followCaptions[i % followCaptions.length];
+        return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av flag"><img src="' + esc(av) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
-                '<div><div class="ph-name">' + esc(TARGET) + ' <span class="act-badge">⚠️ flagged</span></div>' +
-                '<div class="ph-sub">' + line + ' <b>' + name + '</b></div></div>' +
+                '<span class="ph-av"><img src="' + av + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
+                '<div><div class="ph-name">' + uname + (u.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div></div>' +
+                '<span class="ph-more">···</span>' +
             '</div>' +
-            '<div class="act-media ph-blur"></div>' +
-            '<div class="act-foot"><span>🔒 ' + sub + '</span><button class="act-btn" type="button" data-cta="1">Reveal</button></div>' +
+            '<img class="post-media" src="' + av + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">' +
+            '<div class="post-actions">' + heartSvg(i % 2 === 1) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
+            '<div class="post-likes">' + likes + ' likes</div>' +
+            '<div class="post-caption"><b>' + uname + '</b> ' + esc(cap) + '</div>' +
+            '<div class="post-time">' + (1 + (i % 5)) + ' days ago</div>' +
         '</article>';
     }
 
-    function placeholderCard(i) {
-        var likes = fmt(Math.floor(1500 + Math.random() * 8000));
+    /* Post "patrocinado" de marca real — logo via Clearbit + look de anuncio.
+       Gera aparencia de feed real (Instagram sempre mistura ads). */
+    var BRANDS_F = [
+        { name: 'Sephora', handle: 'sephora', domain: 'sephora.com', c1: '#111', c2: '#3a3a3a', cap: 'New arrivals just dropped 💄 Discover your next favorite.', cta: 'Shop now' },
+        { name: 'Zara', handle: 'zara', domain: 'zara.com', c1: '#000', c2: '#2b2b2b', cap: 'The new collection is here. Made for you.', cta: 'Shop now' },
+        { name: 'Gymshark', handle: 'gymshark', domain: 'gymshark.com', c1: '#111', c2: '#e0245e', cap: 'Train like never before. New drop live now.', cta: 'Learn more' },
+        { name: 'Starbucks', handle: 'starbucks', domain: 'starbucks.com', c1: '#00704a', c2: '#0b3d2e', cap: 'Your fall favorites are back ☕', cta: 'Order now' }
+    ];
+    var BRANDS_M = [
+        { name: 'Nike', handle: 'nike', domain: 'nike.com', c1: '#111', c2: '#3a3a3a', cap: 'Just Do It. New arrivals in now.', cta: 'Shop now' },
+        { name: 'Adidas', handle: 'adidas', domain: 'adidas.com', c1: '#000', c2: '#2b2b2b', cap: 'Impossible is nothing. Gear up.', cta: 'Shop now' },
+        { name: 'Spotify', handle: 'spotify', domain: 'spotify.com', c1: '#1db954', c2: '#0b6b30', cap: 'Your soundtrack, everywhere 🎧', cta: 'Get 3 months free' },
+        { name: 'Red Bull', handle: 'redbull', domain: 'redbull.com', c1: '#001489', c2: '#0b0b3a', cap: 'Gives you wiiings ⚡', cta: 'Learn more' }
+    ];
+    function brandLogo(domain) { return 'https://logo.clearbit.com/' + domain + '?size=200'; }
+    function sponsoredCard(b, i) {
+        var likes = fmt(Math.floor(9000 + Math.random() * 60000));
+        var logo = brandLogo(b.domain);
         return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av"><img src="' + esc(targetAvatar) + '" alt="' + esc(TARGET) + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
-                '<div><div class="ph-name">' + esc(TARGET) + '</div><div class="ph-sub">Private post</div></div>' +
+                '<span class="ph-av"><img src="' + logo + '" alt="' + esc(b.name) + '" style="background:#fff" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'"></span>' +
+                '<div><div class="ph-name">' + esc(b.handle) + ' <span class="ph-verif">✔</span></div><div class="ph-sub">Sponsored</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
-            '<div class="post-media ph-blur"></div>' +
-            '<div class="post-actions">' + heartSvg(i % 2 === 0) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
+            '<div class="sp-media" style="background:linear-gradient(135deg,' + b.c1 + ',' + b.c2 + ')">' +
+                '<img class="sp-logo" src="' + logo + '" alt="' + esc(b.name) + '" onerror="this.style.display=\'none\'">' +
+            '</div>' +
+            '<div class="sp-cta"><span>' + esc(b.cta) + '</span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></div>' +
+            '<div class="post-actions">' + heartSvg(false) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
             '<div class="post-likes">' + likes + ' likes</div>' +
-            '<div class="post-caption"><b>' + esc(TARGET) + '</b> This post is hidden from the public. <span class="pc-more">more</span></div>' +
-            '<div class="post-time">Recently</div>' +
+            '<div class="post-caption"><b>' + esc(b.handle) + '</b> ' + esc(b.cap) + '</div>' +
+            '<div class="post-time">Sponsored</div>' +
         '</article>';
     }
 
     (function renderFeed() {
         var host = el('feed');
         var html = '';
-        var kinds = ['dm', 'likes', 'stories'];
-        var sIdx = 0;
-        function nextSuspect() {
-            var u = people.length ? people[sIdx % people.length] : null;
-            sIdx++;
-            return u;
-        }
+        var targetG = (window.InstaPeople && window.InstaPeople.getTargetGender && window.InstaPeople.getTargetGender()) || null;
+        var BRANDS = (targetG === 'male') ? BRANDS_M : BRANDS_F;
+        var fIdx = 0, bIdx = 0;
+        function nextFollow() { var u = people.length ? people[fIdx % people.length] : null; fIdx++; return u; }
+        function nextBrand() { var b = BRANDS[bIdx % BRANDS.length]; bIdx++; return b; }
+
         var valid = posts.filter(function (p) { return p && p.post; });
         if (valid.length) {
             valid.slice(0, 12).forEach(function (item, i) {
                 html += postCard(item, i);
-                if (i === 0) html += '<div class="rt-wrap" id="interceptSlot"></div>';
-                // intercala atividade suspeita a cada ~2 posts reais
-                if (i % 2 === 1) {
-                    var u = nextSuspect();
-                    if (u) html += activityCard(u, kinds[(i / 2 | 0) % kinds.length]);
-                }
+                // intercala: apos o 1o post do alvo, um patrocinado; depois amigos
+                if (i === 0) html += sponsoredCard(nextBrand(), 0);
+                else if (i % 2 === 1) { var f = nextFollow(); if (f) html += followPostCard(f, i); }
+                else if (i % 3 === 0) html += sponsoredCard(nextBrand(), i);
             });
         } else {
-            for (var i = 0; i < 4; i++) {
-                html += placeholderCard(i);
-                if (i === 0) html += '<div class="rt-wrap" id="interceptSlot"></div>';
-                var u2 = nextSuspect();
-                if (u2 && i < 3) html += activityCard(u2, kinds[i % kinds.length]);
+            // Sem posts reais do alvo: monta feed com amigos + patrocinados
+            for (var i = 0; i < 8; i++) {
+                if (i % 3 === 1) { html += sponsoredCard(nextBrand(), i); }
+                else { var f2 = nextFollow(); if (f2) html += followPostCard(f2, i); else html += sponsoredCard(nextBrand(), i); }
             }
         }
         host.innerHTML = html;
-        Array.prototype.forEach.call(host.querySelectorAll('[data-cta]'), function (n) {
-            n.addEventListener('click', goCta);
-        });
-    })();
-
-    /* ---------------- Intercept toast (geo) ---------------- */
-    (function intercept() {
-        var slot = el('interceptSlot');
-        if (!slot) return;
-        function render(city, state) {
-            var loc = esc(city) + (state ? ', ' + esc(state) : '');
-            slot.innerHTML = '<div class="rt-toast"><span class="rt-dot"></span>' +
-                '<div><b>CONNECTION INTERCEPTED</b><br>' +
-                'The target\u2019s device just connected via mobile network near <span class="rt-hl">' + loc + '</span>.</div></div>';
-        }
-        var done = false;
-        var timeout = setTimeout(function () { if (!done) { done = true; render('your area', ''); } }, 4000);
-        fetch('/api/insta/geo-locations?lang=en&target=' + encodeURIComponent(TARGET), { credentials: 'same-origin' })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-                if (done) return;
-                done = true; clearTimeout(timeout);
-                var geo = (data && data.geo) || {};
-                render(geo.city || 'your area', geo.state || geo.region || '');
-            })
-            .catch(function () {
-                if (done) return;
-                done = true; clearTimeout(timeout);
-                render('your area', '');
-            });
     })();
 
     /* ---------------- Nav wiring ---------------- */

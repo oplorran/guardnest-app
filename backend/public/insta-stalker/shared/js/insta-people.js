@@ -159,10 +159,38 @@
         return list[index % list.length];
     }
 
+    /**
+     * Pessoas do MESMO genero do alvo que ele segue (amigos) — usadas no
+     * feed para dar aparencia de Instagram real. Cai para qualquer follow.
+     */
+    function getSameGenderFollows(min) {
+        min = min || 6;
+        var targetG = getTargetGender(); // queremos MESMO genero do alvo
+        var following = readArr('instagram_following');
+        var followers = dedupe(readArr('followers').concat(readArr('instagram_followers')));
+        var pool = dedupe(following.concat(followers))
+            .filter(function (p) { return p && p.username && p.profile_pic_url; });
+
+        var matched = [], others = [];
+        pool.forEach(function (p) {
+            var g = guessGender(p);
+            if (targetG && g === targetG) matched.push(p);
+            else others.push(p);
+        });
+        var result = matched.slice();
+        for (var i = 0; i < others.length && result.length < min; i++) result.push(others[i]);
+        if (result.length < min) {
+            var fb = (targetG === 'male') ? FALLBACK_M : FALLBACK_F;
+            for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
+        }
+        return result;
+    }
+
     w.InstaPeople = {
         guessGender: guessGender,
         getTargetGender: getTargetGender,
         getSuspects: getSuspects,
-        getSuspect: getSuspect
+        getSuspect: getSuspect,
+        getSameGenderFollows: getSameGenderFollows
     };
 })(window);
