@@ -8,12 +8,12 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fa7e1e'/%3E%3Cstop offset='0.5' stop-color='%23d62976'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=6">
-    <script src="js/pixel-loader.js?v=6"></script>
-    <script src="js/instagram-api.js?v=6"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=6"></script>
+    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=7">
+    <script src="js/pixel-loader.js?v=7"></script>
+    <script src="js/instagram-api.js?v=7"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=7"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
-    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=6" defer></script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=7" defer></script>
     <style>
         /* ---- IG light shell (overrides the theme's pink page bg for the feed look) ---- */
         body { background: #efefef; }
@@ -274,6 +274,17 @@
             if (img.parentNode) img.parentNode.replaceChild(d, img);
         } catch (e) {}
     };
+    // Foto em alta falhou? tenta a versao normal (150px, sempre funciona) antes
+    // de cair no bloco cinza, para a imagem nunca sumir.
+    window.__mediaFallback = function (img) {
+        var fb = img.getAttribute('data-fb');
+        if (fb && img.getAttribute('src') !== fb) {
+            img.removeAttribute('data-fb');
+            img.src = fb;
+            return;
+        }
+        window.__postImgFail(img);
+    };
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
     function onerr(img) { img.onerror = function () { this.onerror = null; this.src = PH; }; }
 
@@ -510,7 +521,7 @@
             : fmt(likesN) + ' likes';
         var flagged = (i % 3 === 0);
         var innerMedia = real
-            ? '<img class="post-media" src="' + esc(real) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
+            ? '<img class="post-media" src="' + esc(real) + '" data-fb="' + esc(avSmall) + '" alt="" loading="lazy" onerror="window.__mediaFallback(this)">'
             : '<div class="post-media ph-empty"></div>';
         var flagChip = flagged ? '<span class="feed-flag" data-cta="1">⚠️ ' + (32 + (i * 7) % 90) + ' private interactions</span>' : '';
         var media = '<div class="pm-wrap">' + innerMedia + flagChip + '</div>';

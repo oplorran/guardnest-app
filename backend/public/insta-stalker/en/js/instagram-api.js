@@ -155,7 +155,9 @@ function getProxyImageUrlHi(imageUrl, size) {
             imageUrl = inner;
         }
     }
-    imageUrl = upgradeIgImageSize(imageUrl, 640);
+    // NAO reescrever o token de tamanho: as URLs do CDN do IG sao ASSINADAS e
+    // mudar s150x150 invalida a assinatura (403 -> imagem some). Deixamos o
+    // weserv fazer o upscale da URL original (que funciona) e recortar quadrado.
     if (imageUrl.includes('images.weserv.nl')) return imageUrl;
     var cleanUrl = imageUrl.replace(/^https?:\/\//, '');
     return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}&w=${size}&h=${size}&fit=cover&q=82`;
