@@ -455,6 +455,27 @@ async function fetchCompleteData(username) {
             console.error('❌ [STEP 4] Erro ao buscar following:', error);
         }
 
+        // STEP 4b: Fallback para contas PRIVADAS (ou sem lista utilizavel).
+        // Uma conta privada esconde following/followers -> a API responde
+        // "Private account" e ambas as listas vem vazias. Sem isso, o feed/DMs
+        // caem em nomes FALSOS sem foto (ana.rocha, julia.mendes... com caixas
+        // cinza), o que quebra o realismo. Aqui buscamos "similar users":
+        // contas PUBLICAS REAIS relacionadas ao alvo (com foto), que funcionam
+        // mesmo quando o alvo e privado. Assim sempre mostramos gente real.
+        if ((!followingData || followingData.length === 0) && (!followersData || followersData.length === 0)) {
+            console.warn('⚠️ [STEP 4b] Sem following/followers (provavel conta privada). Buscando similar users...');
+            try {
+                const sim = await fetchSimilarUsers(userId);
+                if (Array.isArray(sim) && sim.length > 0) {
+                    followingData = sim;
+                    followersData = sim;
+                    console.log('✅ [STEP 4b] Similar users usados como fallback:', sim.length);
+                }
+            } catch (e) {
+                console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
+            }
+        }
+
         // STEP 5: Build data
         console.log('🔨 [STEP 5] Montando dados finais...');
         

@@ -153,20 +153,29 @@
         return out;
     }
 
-    /* Fallback names (usados so se a API nao trouxe following utilizavel) */
+    /* Fallback names — ULTIMO recurso, so se a API nao trouxe NINGUEM (nem
+       following, nem followers, nem similar users). Agora com FOTO local do
+       nosso acervo para nunca aparecer caixa cinza / foto quebrada. */
+    var IMG = '/insta-stalker/shared/imagens/';
     var FALLBACK_F = [
-        { username: 'ana.rocha', full_name: 'Ana Rocha' },
-        { username: 'julia.mendes', full_name: 'Julia Mendes' },
-        { username: 'carol.dias', full_name: 'Carol Dias' },
-        { username: 'bea.almeida', full_name: 'Beatriz Almeida' },
-        { username: 'lari.souza', full_name: 'Larissa Souza' }
+        { username: 'ana.rocha', full_name: 'Ana Rocha', profile_pic_url: IMG + '1mulher.jpg' },
+        { username: 'julia.mendes', full_name: 'Julia Mendes', profile_pic_url: IMG + '2mulher.jpg' },
+        { username: 'carol.dias', full_name: 'Carol Dias', profile_pic_url: IMG + '3mulher.jpg' },
+        { username: 'bea.almeida', full_name: 'Beatriz Almeida', profile_pic_url: IMG + '4mulher.jpg' },
+        { username: 'lari.souza', full_name: 'Larissa Souza', profile_pic_url: IMG + '5mulher.jpg' },
+        { username: 'manu.castro', full_name: 'Manuela Castro', profile_pic_url: IMG + '6mulher.jpg' },
+        { username: 'rafa.oliveira', full_name: 'Rafaela Oliveira', profile_pic_url: IMG + '7mulher.jpg' },
+        { username: 'bru.martins', full_name: 'Bruna Martins', profile_pic_url: IMG + '8mulher.jpg' }
     ];
     var FALLBACK_M = [
-        { username: 'bruno.dias', full_name: 'Bruno Dias' },
-        { username: 'diego.ramos', full_name: 'Diego Ramos' },
-        { username: 'lucas.pereira', full_name: 'Lucas Pereira' },
-        { username: 'rafa.lima', full_name: 'Rafael Lima' },
-        { username: 'gui.costa', full_name: 'Guilherme Costa' }
+        { username: 'bruno.dias', full_name: 'Bruno Dias', profile_pic_url: IMG + 'men1.jpg' },
+        { username: 'diego.ramos', full_name: 'Diego Ramos', profile_pic_url: IMG + 'men2.jpg' },
+        { username: 'lucas.pereira', full_name: 'Lucas Pereira', profile_pic_url: IMG + 'men3.jpg' },
+        { username: 'rafa.lima', full_name: 'Rafael Lima', profile_pic_url: IMG + 'men4.jpg' },
+        { username: 'gui.costa', full_name: 'Guilherme Costa', profile_pic_url: IMG + 'men5.jpg' },
+        { username: 'thiago.melo', full_name: 'Thiago Melo', profile_pic_url: IMG + 'men6.jpg' },
+        { username: 'pedro.alves', full_name: 'Pedro Alves', profile_pic_url: IMG + 'men7.jpg' },
+        { username: 'caio.santos', full_name: 'Caio Santos', profile_pic_url: IMG + 'men8.jpg' }
     ];
 
     /**
