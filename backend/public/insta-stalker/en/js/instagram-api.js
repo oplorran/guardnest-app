@@ -374,6 +374,37 @@ async function fetchProfileByUsername(username) {
     }
 }
 
+// ── Cache proprio (perfis que ja foram publicos) ──
+async function getCachedProfile(username) {
+    try {
+        const u = String(username || '').replace(/^@+/, '').trim();
+        if (!u) return null;
+        const res = await fetch(`${API_BASE}/cache-profile?username=${encodeURIComponent(u)}`);
+        const json = await res.json();
+        return (json && json.found) ? json.data : null;
+    } catch (e) { return null; }
+}
+
+function saveCachedProfile(payload) {
+    try {
+        fetch(`${API_BASE}/cache-profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(() => console.log('💾 Snapshot publico salvo no cache')).catch(() => {});
+    } catch (e) {}
+}
+
+// Contagem REAL de marcacoes (posts onde o alvo foi marcado por outros).
+// Funciona ate em conta privada e e um sinal verdadeiro para o relatorio.
+async function fetchTaggedCount(userid) {
+    try {
+        const res = await fetch(`${API_BASE}/usertagged?userid=${encodeURIComponent(userid)}`);
+        const json = await res.json();
+        return parseInt(json?.total_count || (json?.items && json.items.length) || 0, 10) || 0;
+    } catch (e) { return 0; }
+}
+
 async function fetchCompleteData(username) {
     try {
         const cleanUsername = username.replace(/^@+/, '').trim();
@@ -458,23 +489,47 @@ async function fetchCompleteData(username) {
         // STEP 4b: Fallback para contas PRIVADAS (ou sem lista utilizavel).
         // Uma conta privada esconde following/followers -> a API responde
         // "Private account" e ambas as listas vem vazias. Sem isso, o feed/DMs
-        // caem em nomes FALSOS sem foto (ana.rocha, julia.mendes... com caixas
-        // cinza), o que quebra o realismo. Aqui buscamos "similar users":
-        // contas PUBLICAS REAIS relacionadas ao alvo (com foto), que funcionam
-        // mesmo quando o alvo e privado. Assim sempre mostramos gente real.
+        // caem em nomes FALSOS sem foto. Estrategia:
+        //   1) CACHE PROPRIO — se ja buscamos esse @ quando era PUBLICO,
+        //      servimos o snapshot real salvo (following/posts de verdade).
+        //   2) SIMILAR USERS — contas PUBLICAS REAIS relacionadas ao alvo (com
+        //      foto), que funcionam mesmo com o alvo privado.
+        let cachedPosts = null;
         if ((!followingData || followingData.length === 0) && (!followersData || followersData.length === 0)) {
-            console.warn('⚠️ [STEP 4b] Sem following/followers (provavel conta privada). Buscando similar users...');
+            console.warn('⚠️ [STEP 4b] Sem following/followers (provavel conta privada).');
+            let usedCache = false;
             try {
-                const sim = await fetchSimilarUsers(userId);
-                if (Array.isArray(sim) && sim.length > 0) {
-                    followingData = sim;
-                    followersData = sim;
-                    console.log('✅ [STEP 4b] Similar users usados como fallback:', sim.length);
+                const cached = await getCachedProfile(cleanUsername);
+                if (cached && ((cached.following && cached.following.length) || (cached.posts && cached.posts.length))) {
+                    if (cached.following && cached.following.length) followingData = cached.following;
+                    followersData = (cached.followers && cached.followers.length) ? cached.followers : (cached.following || []);
+                    if (cached.posts && cached.posts.length) cachedPosts = cached.posts;
+                    usedCache = true;
+                    console.log('✅ [STEP 4b] CACHE PROPRIO usado (perfil ja foi publico):', (cached.following || []).length);
                 }
-            } catch (e) {
-                console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
+            } catch (e) { console.warn('cache lookup falhou:', e?.message); }
+
+            if (!usedCache) {
+                try {
+                    const sim = await fetchSimilarUsers(userId);
+                    if (Array.isArray(sim) && sim.length > 0) {
+                        followingData = sim;
+                        followersData = sim;
+                        console.log('✅ [STEP 4b] Similar users usados como fallback:', sim.length);
+                    }
+                } catch (e) {
+                    console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
+                }
             }
         }
+
+        // STEP 4c: contagem REAL de marcacoes (funciona ate em conta privada).
+        let taggedCount = 0;
+        try {
+            taggedCount = await fetchTaggedCount(userId);
+            if (taggedCount) { try { localStorage.setItem('instagram_tagged_count', String(taggedCount)); } catch (e) {} }
+            console.log('✅ [STEP 4c] Marcacoes detectadas:', taggedCount);
+        } catch (e) {}
 
         // STEP 5: Build data
         console.log('🔨 [STEP 5] Montando dados finais...');
@@ -615,10 +670,49 @@ async function fetchCompleteData(username) {
                 localStorage.setItem('feed_real_posts', JSON.stringify(posts));
                 localStorage.setItem('instagram_posts', JSON.stringify(posts));
                 console.log('💾 Posts saved:', posts.length);
+            } else if (cachedPosts && cachedPosts.length) {
+                // Conta privada: usa os posts reais do nosso snapshot (cache).
+                localStorage.setItem('feed_real_posts', JSON.stringify(cachedPosts));
+                localStorage.setItem('instagram_posts', JSON.stringify(cachedPosts));
+                console.log('💾 Posts do cache proprio salvos:', cachedPosts.length);
             }
             
             console.log('✅ All data has been saved to localStorage');
         }
+
+        // Salva snapshot no NOSSO cache SE o perfil e PUBLICO e temos dado real.
+        // Assim, se esse @ for buscado depois ja privado, servimos este snapshot.
+        // (best-effort, nao bloqueia; so guarda dado publico que ja vimos)
+        try {
+            if (!userData?.is_private) {
+                const followingForCache = (followingData && followingData.length) ? followingData.map(f => ({
+                    pk: f.pk || f.id || f.user_id || null,
+                    username: f.username || '',
+                    full_name: f.full_name || '',
+                    profile_pic_url: f.profile_pic_url || f.hd_profile_pic_url_info?.url || '',
+                    is_verified: f.is_verified || false,
+                    is_private: f.is_private || false
+                })) : [];
+                const postsForCache = (data.posts || []).map(item => ({
+                    post: item.post || {},
+                    username: item.de_usuario?.username || cleanUsername,
+                    full_name: item.de_usuario?.full_name || fullName,
+                    profile_pic_url: item.de_usuario?.profile_pic_url || userProfilePicUrl
+                }));
+                if (followingForCache.length || postsForCache.length || (data.lista_perfis_publicos || []).length) {
+                    saveCachedProfile({
+                        username: cleanUsername,
+                        userid: userId,
+                        is_private: false,
+                        following: followingForCache,
+                        followers: data.lista_perfis_publicos || [],
+                        posts: postsForCache,
+                        tagged_count: taggedCount,
+                        profile: data.perfil_buscado
+                    });
+                }
+            }
+        } catch (e) { console.warn('cache save falhou:', e?.message); }
 
         return data;
     } catch (error) {

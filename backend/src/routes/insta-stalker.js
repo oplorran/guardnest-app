@@ -1002,4 +1002,94 @@ router.get('/geo-locations', async (req, res) => {
     }
 });
 
+// ══════════════════════════════════════════════════════════════
+// CACHE PROPRIO DE PERFIS PUBLICOS
+// Quando um perfil e buscado enquanto PUBLICO, guardamos um snapshot
+// (following/followers/posts). Se o mesmo perfil for buscado depois ja
+// PRIVADO (a API bloqueia), servimos o snapshot. So armazena dado publico
+// que ja vimos — nada de "furar" perfil privado. Melhor esforco: nunca
+// derruba o funil se o banco falhar.
+// ══════════════════════════════════════════════════════════════
+let _instaCacheTableReady = false;
+async function ensureInstaCacheTable() {
+    if (_instaCacheTableReady) return;
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS insta_profile_cache (
+            username VARCHAR(255) PRIMARY KEY,
+            userid VARCHAR(64),
+            is_private BOOLEAN DEFAULT false,
+            data JSONB,
+            updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+    `);
+    _instaCacheTableReady = true;
+}
+
+/**
+ * GET /api/insta/cache-profile?username=...
+ * Retorna o snapshot publico salvo (se existir).
+ */
+router.get('/cache-profile', async (req, res) => {
+    try {
+        const username = String(req.query.username || '').replace(/^@+/, '').trim().toLowerCase();
+        if (!username) return res.status(400).json({ found: false, error: 'username required' });
+        await ensureInstaCacheTable();
+        const r = await pool.queryRetry(
+            'SELECT data, updated_at FROM insta_profile_cache WHERE username = $1',
+            [username]
+        );
+        if (!r.rows.length) return res.json({ found: false });
+        return res.json({ found: true, data: r.rows[0].data, updated_at: r.rows[0].updated_at });
+    } catch (e) {
+        console.error('cache-profile GET error:', e.message);
+        return res.json({ found: false });
+    }
+});
+
+/**
+ * POST /api/insta/cache-profile
+ * Salva/atualiza snapshot de um perfil PUBLICO (com conteudo real).
+ */
+router.post('/cache-profile', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const username = String(b.username || '').replace(/^@+/, '').trim().toLowerCase();
+        if (!username) return res.status(400).json({ saved: false, error: 'username required' });
+
+        const following = Array.isArray(b.following) ? b.following : [];
+        const followers = Array.isArray(b.followers) ? b.followers : [];
+        const posts = Array.isArray(b.posts) ? b.posts : [];
+
+        // So guarda snapshot com conteudo REAL (perfil publico). Nunca sobrescreve
+        // um snapshot bom com um vazio.
+        if (!following.length && !followers.length && !posts.length) {
+            return res.json({ saved: false, reason: 'empty' });
+        }
+
+        const data = {
+            following: following.slice(0, 80),
+            followers: followers.slice(0, 80),
+            posts: posts.slice(0, 24),
+            tagged_count: parseInt(b.tagged_count || 0, 10) || 0,
+            profile: b.profile || null
+        };
+
+        await ensureInstaCacheTable();
+        await pool.queryRetry(`
+            INSERT INTO insta_profile_cache (username, userid, is_private, data, updated_at)
+            VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
+            ON CONFLICT (username) DO UPDATE SET
+                userid = EXCLUDED.userid,
+                is_private = EXCLUDED.is_private,
+                data = EXCLUDED.data,
+                updated_at = CURRENT_TIMESTAMP
+        `, [username, String(b.userid || ''), !!b.is_private, JSON.stringify(data)]);
+
+        return res.json({ saved: true });
+    } catch (e) {
+        console.error('cache-profile POST error:', e.message);
+        return res.json({ saved: false, error: e.message });
+    }
+});
+
 module.exports = router;
