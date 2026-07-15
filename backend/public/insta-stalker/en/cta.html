@@ -130,6 +130,41 @@
         .trust-badges { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-muted); }
         .trust-badges span { display: inline-flex; align-items: center; gap: 5px; }
         .loss-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 16px 8px 4px; font-style: italic; line-height: 1.5; }
+
+        /* ---- Comparison vs other apps/methods ---- */
+        .cmp-wrap { overflow-x: auto; margin: 0 -4px; }
+        .cmp-apps { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .cmp-apps th, .cmp-apps td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+        .cmp-apps th:first-child, .cmp-apps td:first-child { text-align: left; font-weight: 600; }
+        .cmp-apps thead th { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+        .cmp-apps thead th.us { color: var(--danger); }
+        .cmp-apps col.us-col, .cmp-apps .us { background: var(--danger-soft); }
+        .cmp-apps .us-name { color: var(--danger); font-weight: 900; }
+        .cmp-apps .yes { color: var(--success); font-weight: 800; }
+        .cmp-apps .no { color: #c0397a; opacity: .55; }
+
+        /* ---- Video testimonials ---- */
+        .vid-grid { display: flex; flex-direction: column; gap: 12px; }
+        .vid { display: flex; gap: 12px; align-items: center; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; cursor: pointer; }
+        .vid .v-thumb { position: relative; width: 96px; height: 64px; border-radius: 10px; flex: none; background: linear-gradient(135deg,#fa7e1e,#d62976 55%,#4f5bd5); display: grid; place-items: center; overflow: hidden; }
+        .vid .v-thumb .v-play { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; color: #d62976; font-size: 13px; padding-left: 2px; }
+        .vid .v-thumb .v-dur { position: absolute; bottom: 4px; right: 5px; font-size: 10px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 4px; border-radius: 4px; }
+        .vid .v-meta { flex: 1; min-width: 0; }
+        .vid .v-name { font-weight: 800; font-size: 13.5px; }
+        .vid .v-name .v-badge { color: var(--success); font-size: 11px; font-weight: 700; }
+        .vid .v-quote { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
+
+        /* ---- Exit / retention modal ---- */
+        @keyframes exfade { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+        .exit-ov { position: fixed; inset: 0; z-index: 10050; background: rgba(20,10,20,.62); display: none; align-items: center; justify-content: center; padding: 22px; }
+        .exit-ov.show { display: flex; }
+        .exit-card { background: #fff; border-radius: 20px; padding: 26px 20px 20px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.35); position: relative; animation: exfade .22s ease; }
+        .exit-card .ex-x { position: absolute; top: 8px; right: 14px; font-size: 22px; color: var(--text-faint); cursor: pointer; line-height: 1; }
+        .exit-card .ex-ic { font-size: 42px; }
+        .exit-card h3 { font-size: 21px; font-weight: 900; margin: 6px 0 6px; letter-spacing: -.01em; }
+        .exit-card p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin: 0 0 14px; }
+        .exit-card .ex-lost { background: var(--danger-soft); border-radius: 12px; padding: 11px; font-size: 13px; color: #b30b56; font-weight: 700; margin-bottom: 16px; }
+        .exit-card .ex-no { display: block; margin-top: 12px; font-size: 12.5px; color: var(--text-faint); background: none; border: 0; cursor: pointer; width: 100%; }
     </style>
 </head>
 <body>
@@ -367,6 +402,32 @@
         </div>
     </div>
 
+    <!-- Comparison vs other methods -->
+    <div class="card">
+        <div class="card-title">Why Gram Detect wins</div>
+        <div class="cmp-wrap">
+            <table class="cmp-apps">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="us">Gram&nbsp;Detect</th>
+                        <th>Spy apps<br>(mSpy…)</th>
+                        <th>Private<br>investigator</th>
+                        <th>Just<br>asking</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>No app to install</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>Works with only the @username</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                    <tr><td>Target never notified</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+                    <tr><td>Deleted DMs &amp; hidden media</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Result in minutes</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Price</td><td class="us us-name">$37</td><td class="no">$50+/mo</td><td class="no">$500+</td><td class="no">—</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- Without / With -->
     <div class="card">
         <div class="card-title">What changes after you know the truth</div>
@@ -392,6 +453,17 @@
         </div>
     </div>
 
+    <!-- Video testimonials -->
+    <div class="card">
+        <div class="card-title">Real people, real results</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Watch what users found — tap to play.</p>
+        <div class="vid-grid" id="vidGrid">
+            <div class="vid" data-quote="I had a feeling for months. The report showed everything in under 5 minutes."><div class="v-thumb"><span class="v-play">▶</span><span class="v-dur">0:38</span></div><div class="v-meta"><div class="v-name">Chloe R. <span class="v-badge">✔ verified</span></div><div class="v-quote">“I had a feeling for months…”</div></div></div>
+            <div class="vid" data-quote="The deleted messages were the proof I could never get on my own. Eye-opening."><div class="v-thumb"><span class="v-play">▶</span><span class="v-dur">0:52</span></div><div class="v-meta"><div class="v-name">Daniel P. <span class="v-badge">✔ verified</span></div><div class="v-quote">“The deleted messages were the proof…”</div></div></div>
+            <div class="vid" data-quote="Seeing the accounts and locations gave me clarity. Worth every dollar."><div class="v-thumb"><span class="v-play">▶</span><span class="v-dur">0:41</span></div><div class="v-meta"><div class="v-name">Megan S. <span class="v-badge">✔ verified</span></div><div class="v-quote">“Seeing the accounts and locations…”</div></div></div>
+        </div>
+    </div>
+
     <!-- Testimonials -->
     <div class="card">
         <div class="card-title">What people are saying <span class="ts-stars" style="font-size:13px;">★★★★★</span> <span class="muted" style="font-size:12px;font-weight:400;">4.9 / 5</span></div>
@@ -413,6 +485,19 @@
         <a href="/insta-stalker/shared/legal/terms-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Terms of Use</a>
         ·
         <a href="/insta-stalker/shared/legal/privacy-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Privacy Policy</a>
+    </div>
+</div>
+
+<!-- Exit / retention modal -->
+<div class="exit-ov" id="exitOv">
+    <div class="exit-card">
+        <span class="ex-x" id="exitX">✕</span>
+        <div class="ex-ic">⚠️</div>
+        <h3>Wait — your report is about to lock</h3>
+        <p>In a few seconds the private messages, hidden photos and locations we found will be sealed again.</p>
+        <div class="ex-lost">🔒 <b id="exitLost">45 private photos</b> &amp; <b id="exitLost2">80 messages</b> will be hidden</div>
+        <button class="btn btn-gradient glow" id="exitUnlock" style="width:100%;">🔓 Keep my access — unlock now</button>
+        <button class="ex-no" id="exitNo">No, I'll lose the access</button>
     </div>
 </div>
 
@@ -573,6 +658,45 @@
             setTimeout(upd, 1000);
         }
         upd();
+    })();
+
+    // Video testimonials: tap reveals the full written quote (transcript)
+    Array.prototype.forEach.call(document.querySelectorAll('.vid'), function (v) {
+        v.addEventListener('click', function () {
+            var q = v.getAttribute('data-quote'); if (!q) return;
+            var qEl = v.querySelector('.v-quote'); if (qEl) qEl.textContent = '\u201C' + q + '\u201D';
+            var play = v.querySelector('.v-play'); if (play) play.textContent = '\u2016';
+            if (window.buzz) window.buzz(10);
+        });
+    });
+
+    // Exit / retention modal (mobile: back button + inactivity; desktop: exit intent)
+    (function exitModal() {
+        var ov = el('exitOv'); if (!ov) return;
+        var shown = false;
+        try { if (sessionStorage.getItem('insta_cta_exit') === '1') shown = true; } catch (e) {}
+        if (el('exitLost')) el('exitLost').textContent = nMedia + ' private photos';
+        if (el('exitLost2')) el('exitLost2').textContent = nMsgs + ' messages';
+        function show() {
+            if (shown) return; shown = true;
+            try { sessionStorage.setItem('insta_cta_exit', '1'); } catch (e) {}
+            ov.classList.add('show');
+            if (window.buzz) window.buzz([20, 40, 20]);
+        }
+        function hide() { ov.classList.remove('show'); }
+        var u = el('exitUnlock'); if (u) u.addEventListener('click', function () { hide(); window.scrollToPlans(); });
+        var x = el('exitX'); if (x) x.addEventListener('click', hide);
+        var no = el('exitNo'); if (no) no.addEventListener('click', hide);
+        ov.addEventListener('click', function (e) { if (e.target === ov) hide(); });
+        // Desktop: mouse leaves the top of the viewport
+        document.addEventListener('mouseout', function (e) { if (e.clientY <= 0 && !e.relatedTarget) show(); });
+        // Mobile: trap the back button once
+        try { history.pushState(null, '', location.href); } catch (e) {}
+        window.addEventListener('popstate', function () {
+            if (!shown) { show(); try { history.pushState(null, '', location.href); } catch (e) {} }
+        });
+        // Fallback: nudge after inactivity if never triggered
+        setTimeout(show, 45000);
     })();
 
     // FAQ
