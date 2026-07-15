@@ -120,25 +120,36 @@ body::before {
 .brand-logo {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 800;
-    font-size: 20px;
-    letter-spacing: -0.02em;
+    gap: 9px;
+    font-weight: 900;
+    font-size: 23px;
+    letter-spacing: -0.035em;
+    line-height: 1;
 }
 .brand-logo .brand-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
     background: var(--grad-ig);
     display: grid;
     place-items: center;
     color: #fff;
-    box-shadow: 0 4px 12px rgba(214, 41, 118, .28);
+    box-shadow: 0 6px 16px rgba(214, 41, 118, .32);
     flex: none;
+    position: relative;
+    overflow: hidden;
 }
-.brand-logo .brand-icon svg { width: 62%; height: 62%; display: block; }
+/* subtle sheen on the app-icon */
+.brand-logo .brand-icon::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.35), transparent 45%);
+    pointer-events: none;
+}
+.brand-logo .brand-icon svg { width: 60%; height: 60%; display: block; position: relative; z-index: 1; }
+.brand-logo .brand-word { display: inline-flex; align-items: baseline; }
 .brand-logo .brand-a { color: var(--text); }
 .brand-logo .brand-b {
+    margin-left: .16em;
     background: var(--grad-ig);
     -webkit-background-clip: text;
     background-clip: text;
@@ -187,7 +198,7 @@ body::before {
     font-weight: 800;
     font-size: 16px;
     padding: 16px 20px;
-    border-radius: var(--radius-pill);
+    border-radius: 14px;
     text-decoration: none;
     transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
     -webkit-tap-highlight-color: transparent;
