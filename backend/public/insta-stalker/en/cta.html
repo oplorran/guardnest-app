@@ -264,7 +264,7 @@
     <!-- Private media -->
     <div class="card">
         <div class="card-title">Private photos &amp; videos</div>
-        <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger" id="mediaCount">35 media</b> sent in private conversations were detected. All locked until access is unlocked.</p>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger" id="mediaCount">35 media</b> exchanged privately with the accounts they interact with most were recovered. Blurred until you unlock.</p>
         <div class="evidence-grid" id="mediaGrid"></div>
         <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 See suspicious photos</button>
     </div>
@@ -568,19 +568,57 @@
         }
     } catch (e) { el('repUser').textContent = '@' + username; }
 
-    // Blurred media evidence grid (uses target's own posts if available, else gradient tiles)
+    // Blurred "recovered private media" grid. Igual ao concorrente: mostra fotos
+    // borradas de pessoas do GENERO OPOSTO ao alvo (mulheres se o alvo e homem;
+    // homens se e mulher) — as pessoas com quem ele/ela mais interage. Usa a foto
+    // real do post (cache da feed) ou a foto de perfil. Fallback: posts do alvo.
     (function media() {
-        var grid = el('mediaGrid');
-        var posts = [];
-        try { posts = JSON.parse(localStorage.getItem('feed_real_posts') || localStorage.getItem('instagram_posts') || '[]'); } catch (e) {}
+        var grid = el('mediaGrid'); if (!grid) return;
         var count = 6;
+
+        var womenCache = {};
+        try { womenCache = JSON.parse(localStorage.getItem('women_post_photos') || '{}') || {}; } catch (e) {}
+        var suspects = (window.InstaPeople ? window.InstaPeople.getSuspects(9) : []).filter(function (u) { return u && u.username; });
+        var imgs = [];
+        suspects.forEach(function (u) {
+            var raw = womenCache[u.username] || u.profile_pic_url || '';
+            var p = (raw && IG.getProxyImageUrl) ? IG.getProxyImageUrl(raw) : '';
+            if (p && imgs.indexOf(p) === -1) imgs.push(p);
+        });
+
+        // Fallback 1: posts do proprio alvo.
+        if (!imgs.length) {
+            var posts = [];
+            try { posts = JSON.parse(localStorage.getItem('feed_real_posts') || localStorage.getItem('instagram_posts') || '[]'); } catch (e) {}
+            posts.forEach(function (pp) {
+                var src = pp && pp.post && pp.post.image_url;
+                var p = (src && IG.getProxyImageUrl) ? IG.getProxyImageUrl(src) : '';
+                if (p) imgs.push(p);
+            });
+        }
+
+        // Fallback 2 (acervo proprio, sempre disponivel): fotos borradas do genero
+        // OPOSTO ao alvo (mulheres se o alvo e homem; homens se e mulher) + contexto
+        // (motel/carro). Garante uma grade cheia e convincente mesmo sem dados reais.
+        var BASE = '/insta-stalker/shared/imagens/';
+        var women = ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'];
+        var men = ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg'];
+        var ctx = ['motel.png', 'motel3.jpg', 'car1.png', 'motel5.jpg', 'car2.png'];
+        var targetG = window.InstaPeople ? window.InstaPeople.getTargetGender() : null;
+        var fallbackPool = (targetG === 'female' ? men : women).map(function (f) { return BASE + f; });
+        fallbackPool.splice(2, 0, BASE + ctx[0]);
+        fallbackPool.splice(5, 0, BASE + ctx[1]);
+        for (var fi = 0; fi < fallbackPool.length && imgs.length < count; fi++) {
+            if (imgs.indexOf(fallbackPool[fi]) === -1) imgs.push(fallbackPool[fi]);
+        }
+
         for (var i = 0; i < count; i++) {
             var d = document.createElement('div');
             d.className = 'evidence' + (i % 3 === 0 ? ' flagged' : '');
-            var src = (posts[i] && posts[i].post && posts[i].post.image_url) ? posts[i].post.image_url : '';
-            var psrc = (src && IG.getProxyImageUrl) ? IG.getProxyImageUrl(src) : '';
+            var psrc = imgs.length ? imgs[i % imgs.length] : '';
             if (psrc) {
                 var img = document.createElement('img');
+                img.referrerPolicy = 'no-referrer';
                 img.src = psrc;
                 img.onerror = function () { this.style.display = 'none'; };
                 d.appendChild(img);
