@@ -343,7 +343,7 @@
         for (var i = 0; i < 7; i++) {
             var u = people[i % Math.max(1, people.length)] || {};
             var uname = esc((u.username || 'user').slice(0, 9));
-            html += '<div class="note" data-i="' + i + '" style="cursor:pointer;"><div class="bubble">' + esc(texts[i]) + '</div>' +
+            html += '<div class="note" role="button" tabindex="0" data-i="' + i + '" style="cursor:pointer;"><div class="bubble">' + esc(texts[i]) + '</div>' +
                 '<img src="' + esc(proxy(u.profile_pic_url)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
                 '<div class="n-name">' + uname + '</div></div>';
         }
@@ -395,7 +395,7 @@
             var unread = i < 5;
             var dots = unread ? '<span class="cv-dot"></span>' : '';
             var online = onlineIdx[i] ? '<span class="cv-online"></span>' : '';
-            html += '<div class="conv" data-i="' + i + '">' +
+            html += '<div class="conv" role="button" tabindex="0" data-i="' + i + '">' +
                 '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' + online + '<span class="cv-lockmini">🔒</span></div>' +
                 '<div class="cv-body">' +
                     '<div class="cv-name">' + esc(nameOf(u)) + '</div>' +
