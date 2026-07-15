@@ -104,6 +104,50 @@
         .vip-banner .vb-lock { font-size: 30px; }
         .vip-banner h3 { font-size: 18px; font-weight: 900; margin: 8px 0 6px; color: var(--text); letter-spacing: -0.01em; }
         .vip-banner p { color: var(--text-muted); font-size: 14px; margin: 0 0 16px; line-height: 1.5; }
+
+        /* ---- locked-conversation popup ---- */
+        .conv { position: relative; }
+        .conv .cv-lockmini {
+            position: absolute; bottom: 2px; right: 2px; width: 20px; height: 20px;
+            border-radius: 50%; background: rgba(0,0,0,.62); display: grid; place-items: center;
+            font-size: 10px; border: 2px solid #fff;
+        }
+        .lock-pop {
+            position: fixed; inset: 0; z-index: 200; display: none;
+            align-items: flex-end; justify-content: center;
+            background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+        }
+        .lock-pop.open { display: flex; animation: lpFade .2s ease; }
+        @keyframes lpFade { from { opacity: 0; } to { opacity: 1; } }
+        .lock-card {
+            width: 100%; max-width: 480px; background: #fff;
+            border-radius: 24px 24px 0 0; padding: 14px 20px calc(24px + env(safe-area-inset-bottom));
+            box-shadow: 0 -14px 44px rgba(0,0,0,.22); animation: lpUp .3s cubic-bezier(.2,.8,.3,1);
+        }
+        @keyframes lpUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .lock-card .lc-grip { width: 42px; height: 4px; border-radius: 99px; background: #dbdbdb; margin: 0 auto 16px; }
+        .lock-card .lc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .lock-card .lc-av { position: relative; flex: none; }
+        .lock-card .lc-av img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; background: #efefef; }
+        .lock-card .lc-av .lc-lockic {
+            position: absolute; inset: 0; display: grid; place-items: center;
+            background: rgba(0,0,0,.34); border-radius: 50%; font-size: 18px;
+        }
+        .lock-card .lc-name { font-weight: 800; font-size: 16px; color: #262626; display: flex; align-items: center; gap: 5px; }
+        .lock-card .lc-name .v { color: #3897f0; font-size: 13px; }
+        .lock-card .lc-sub { font-size: 12.5px; color: #4cd137; font-weight: 700; }
+        .lock-card .lc-teaser {
+            position: relative; background: #f4f4f5; border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 14px; overflow: hidden;
+        }
+        .lc-bub { max-width: 82%; padding: 9px 12px; border-radius: 16px; font-size: 13px; line-height: 1.35; margin-bottom: 8px;
+            filter: blur(5px); -webkit-user-select: none; user-select: none; pointer-events: none; }
+        .lc-bub.them { background: #efeff0; color: #262626; border-bottom-left-radius: 5px; }
+        .lc-bub.me { background: linear-gradient(120deg,#7638fa,#d62976); color: #fff; margin-left: auto; border-bottom-right-radius: 5px; }
+        .lc-count { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #262626; font-weight: 600; margin-top: 4px; }
+        .lc-count b { color: #d62976; }
+        .lock-card .lc-cta { width: 100%; margin: 2px 0 6px; }
+        .lock-card .lc-note { text-align: center; font-size: 12px; color: #8e8e8e; margin: 0; }
+        .lock-card .lc-close { display: block; margin: 12px auto 0; background: none; border: none; color: #8e8e8e; font-size: 13px; font-weight: 600; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -149,6 +193,32 @@
         <p>Unlock every message, audio and photo in this inbox — including deleted ones.</p>
         <button class="btn btn-gradient glow" id="vipBtn" type="button">🔓 UNLOCK FULL INBOX</button>
     </section>
+</div>
+
+<!-- ===== LOCKED CONVERSATION POPUP ===== -->
+<div class="lock-pop" id="lockPop">
+    <div class="lock-card">
+        <div class="lc-grip"></div>
+        <div class="lc-head">
+            <span class="lc-av">
+                <img id="lcAv" src="" alt="">
+                <span class="lc-lockic">🔒</span>
+            </span>
+            <div>
+                <div class="lc-name"><span id="lcName">—</span><span class="v">✔</span></div>
+                <div class="lc-sub">● Active now · <span id="lcUnread">3</span> unread</div>
+            </div>
+        </div>
+        <div class="lc-teaser">
+            <div class="lc-bub them">last night was incredible… when can I see you again? 🙈</div>
+            <div class="lc-bub me">delete these after you read them, ok? 🤫</div>
+            <div class="lc-bub them">sent 2 photos · tap to view</div>
+            <div class="lc-count">🔒 <span><b>47 messages</b>, 3 photos &amp; 2 audios hidden — including deleted</span></div>
+        </div>
+        <button class="btn btn-gradient glow lc-cta" id="lcUnlock" type="button">🔓 UNLOCK THIS CONVERSATION</button>
+        <p class="lc-note">See every message, photo &amp; voice note — even the ones they erased.</p>
+        <button class="lc-close" id="lcClose" type="button">Not now</button>
+    </div>
 </div>
 
 <script>
@@ -204,6 +274,29 @@
         location.href = carry('cta.html');
     }
 
+    /* ---------------- Locked-conversation popup ---------------- */
+    function nameOfSafe(u) {
+        var full = (u && u.full_name || '').trim();
+        if (full) return full;
+        return ((u && u.username) || 'user').replace(/^@+/, '');
+    }
+    function openLock(u) {
+        u = u || {};
+        var img = el('lcAv');
+        if (img) { img.src = proxy(u.profile_pic_url); img.onerror = function () { this.onerror = null; this.src = PH; }; }
+        el('lcName').textContent = nameOfSafe(u);
+        try { el('lcUnread').textContent = String(2 + Math.floor(Math.random() * 6)); } catch (e) {}
+        el('lockPop').classList.add('open');
+        if (window.buzz) window.buzz(20);
+        try { if (typeof trackLead === 'function') trackLead(TARGET); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [TARGET], content_type: 'locked_conversation' }); } catch (e) {}
+    }
+    function closeLock() { el('lockPop').classList.remove('open'); }
+
+    el('lcUnlock').addEventListener('click', goCta);
+    el('lcClose').addEventListener('click', closeLock);
+    el('lockPop').addEventListener('click', function (e) { if (e.target === this) closeLock(); });
+
     /* ---------------- Lead tracking ---------------- */
     try {
         if (typeof trackLead === 'function') trackLead(TARGET);
@@ -248,11 +341,17 @@
         for (var i = 0; i < 7; i++) {
             var u = people[i % Math.max(1, people.length)] || {};
             var uname = esc((u.username || 'user').slice(0, 9));
-            html += '<div class="note"><div class="bubble">' + esc(texts[i]) + '</div>' +
+            html += '<div class="note" data-i="' + i + '" style="cursor:pointer;"><div class="bubble">' + esc(texts[i]) + '</div>' +
                 '<img src="' + esc(proxy(u.profile_pic_url)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
                 '<div class="n-name">' + uname + '</div></div>';
         }
         host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.note[data-i]'), function (nd) {
+            nd.addEventListener('click', function () {
+                var i = parseInt(nd.getAttribute('data-i'), 10) || 0;
+                openLock(people[i % Math.max(1, people.length)] || {});
+            });
+        });
     })();
 
     /* ---------------- Conversations ---------------- */
@@ -266,24 +365,23 @@
     // Previews que soam como mensagens reais de IG, mas escancaram o clima de
     // affair (persuasao sem os selos artificiais de "SUSPICIOUS").
     var previews = [
-        'miss you already 🙈',
-        'You: come over tonight?',
+        'last night was 🔥 miss you already 🙈',
+        'You: come over tonight? he\u2019s not home',
         'don\u2019t tell anyone about this 🤫',
-        'sent a voice message',
-        'You: can\u2019t stop thinking about you',
-        'liked your photo ❤️',
+        'sent a voice message · 0:47',
+        'You: can\u2019t stop thinking about last time…',
+        'are you alone right now? 😏',
         'delete this after you read 👀',
         'sent a photo',
-        '2 missed video calls',
-        'You: 😍😍',
-        'call me when you\u2019re alone',
-        'you up? 🌙',
-        'reacted 🔥 to your message',
-        'our little secret'
+        '2 missed video calls · 01:12 am',
+        'You: 😍 you looked so good last night',
+        'call me when you\u2019re alone 🌙',
+        'send me another one like that 😳',
+        'reacted 🔥 to your photo',
+        'our little secret 🤫'
     ];
     var times = ['now', '2 min', '12 min', '48 min', '1h', '2h', '3h', 'yesterday', 'yesterday', '1d', '2d', '3d', '5d', '1w'];
     var onlineIdx = { 0: 1, 2: 1, 4: 1, 7: 1 };
-    var CHAT_PAGES = 5; // quantidade de chats reais disponiveis (chat-1..5)
     var CONV_COUNT = 14;
 
     (function renderConvs() {
@@ -295,8 +393,8 @@
             var unread = i < 5;
             var dots = unread ? '<span class="cv-dot"></span>' : '';
             var online = onlineIdx[i] ? '<span class="cv-online"></span>' : '';
-            html += '<div class="conv" data-n="' + n + '">' +
-                '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' + online + '</div>' +
+            html += '<div class="conv" data-i="' + i + '">' +
+                '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' + online + '<span class="cv-lockmini">🔒</span></div>' +
                 '<div class="cv-body">' +
                     '<div class="cv-name">' + esc(nameOf(u)) + '</div>' +
                     '<div class="cv-preview' + (unread ? ' unread' : '') + '">' + esc(previews[i % previews.length]) + ' · ' + esc(times[i % times.length]) + '</div>' +
@@ -307,10 +405,9 @@
         host.innerHTML = html;
         Array.prototype.forEach.call(host.querySelectorAll('.conv'), function (row) {
             row.addEventListener('click', function () {
-                var n = parseInt(row.getAttribute('data-n'), 10);
-                // so os 5 primeiros tem chat real; os demais (locked) vao ao CTA
-                if (n >= 1 && n <= CHAT_PAGES) location.href = carry('chat-' + n + '.html');
-                else goCta();
+                var i = parseInt(row.getAttribute('data-i'), 10) || 0;
+                var u = people[i % Math.max(1, people.length)] || {};
+                openLock(u);
             });
         });
     })();
