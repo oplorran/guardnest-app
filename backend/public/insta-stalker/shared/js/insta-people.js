@@ -15,15 +15,41 @@
         + 'leticia amanda juliana patricia claudia sandra monica carla luana livia manuela helena '
         + 'alice cecilia clara emma emily olivia ava mia charlotte amelia harper evelyn abigail '
         + 'ella scarlett grace chloe victoria riley aria lily zoe hannah lillian addison layla '
-        + 'natalie madison eleanor lucia martina paula elena carmen rosa cristina raquel nuria marta '
-        + 'irene alba noa vega jimena valeria ximena regina renata alejandra guadalupe ');
+        + 'natalie madison eleanor lucia martina elena carmen rosa cristina raquel nuria marta '
+        + 'irene alba noa vega jimena valeria ximena regina renata alejandra guadalupe '
+        // ---- BR/PT extras (cobertura ampla p/ barrar homens no feed feminino) ----
+        + 'aline adriana agatha alessandra amora anaclara anabeatriz bianca barbara carolzinha '
+        + 'catarina cibele cintia dandara debora eduarda elaine eliane emanuela emanuelly fabiana '
+        + 'flavia gabrielle geovana gessica giovana jaqueline jessica joana joyce karina katia '
+        + 'kelly ketlin ketlyn lara larah laryssa lorena luana luciana luiza luna maisa marcela '
+        + 'margarida marina marisa maya mayara michele michelle milena mirella natalia nathalia '
+        + 'nayara nicole patricia priscila rafaela raiane rayane rayssa rebeca rita roberta sabrina '
+        + 'simone stephanie stefany tais taina tatiane thais thaina thainara vanessa vitoria vivian '
+        + 'viviane yara yasmin isadora isabel isabelly ingrid heloisa hadassa gizele erica denise '
+        + 'cristiane aparecida polyana polly poliana sabrine dayane dayana suelen suellen sabrinna '
+        + 'brenda bruninha carolaine caroline duda dudinha franciele francieli graziela greice '
+        + 'hellen helo jenifer jennifer kamila camyla lais leidiane liviaa lorrany maiara mari '
+        + 'marianne nathaly rihanna sammy samara sarinha thabata thayna vitorinha yanca yanka '
+        // ---- EN extras ----
+        + 'mackenzie brooklyn savannah paisley kinsley naomi aubrey allison aaliyah gabriella anna '
+        + 'leah audrey bella claire skylar lucy paige alaia stella nova aurora hailey ');
     var MALE = ('joao jose antonio francisco carlos pedro paulo lucas luiz marcos rafael daniel '
         + 'marcelo bruno felipe rodrigo gabriel gustavo eduardo leonardo mateus matheus vinicius '
         + 'thiago tiago andre fernando fabio diego alex alexandre ricardo roberto sergio miguel '
         + 'james john robert michael william david richard joseph thomas charles chris christopher '
-        + 'daniel matthew anthony mark donald steven paul andrew josh joshua kevin brian george '
+        + 'matthew anthony mark donald steven paul andrew josh joshua kevin brian george '
         + 'edward ronald tim jason jeff ryan jacob gary nicholas eric jonathan stephen larry justin '
-        + 'juan luis jorge manuel pablo sergio alberto alejandro fernando javier ');
+        + 'juan luis jorge manuel pablo alberto alejandro javier '
+        // ---- BR/PT extras (nomes/apelidos masculinos comuns) ----
+        + 'arthur artur ramon raimundo caio davi davy enzo heitor bernardo murilo gael theo '
+        + 'benicio benjamin benny guilherme gui henrique igor ivan joaquim kaua kauan kaua caue '
+        + 'lorenzo nicolas otavio pietro samuel vitor victor wesley wellington wallace emerson '
+        + 'everton anderson alan allan cristiano cristian jonas juliano leandro marlon mauricio '
+        + 'nelson renan ronaldo wagner washington cauan erick erik hugo raul valentim yuri wender '
+        + 'wanderson claudio cesar sidney silas saulo tomas vagner adriano edson elias evandro '
+        + 'fabricio geraldo gilberto guto ismael jefferson kleber luan magno magnun natan osvaldo '
+        + 'reginaldo rogerio rubens sandro sebastiao valdir wladimir well wellinton weslei douglas '
+        + 'denis dennis welington maicon maykon jhon jhonatan jonatan robson rodolfo rian ');
     var FEMALE_SET = toSet(FEMALE);
     var MALE_SET = toSet(MALE);
     // listas ordenadas do maior p/ menor nome (prefixo mais especifico primeiro)
