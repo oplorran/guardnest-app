@@ -679,6 +679,11 @@ async function fetchCompleteData(username) {
             console.log('✅ All data has been saved to localStorage');
         }
 
+        // Marca o DONO dos dados salvos. A pagina analyzing usa isso para detectar
+        // quando o localStorage tem dados de outro perfil e limpar antes de abrir
+        // o feed (evita mostrar seguidores/posts do alvo anterior).
+        try { if (cleanUsername) localStorage.setItem('instagram_data_owner', cleanUsername); } catch (e) {}
+
         // STEP 4c (background): contagem REAL de marcacoes. Fire-and-forget —
         // roda DEPOIS dos saves criticos para nunca atrasar as fotos do feed.
         // A pagina de CTA le instagram_tagged_count so mais tarde.

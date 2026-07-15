@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=16"></script>
+    <script src="js/instagram-api.js?v=17"></script>
     <style>
         .top-pill {
             display: inline-flex; align-items: center; gap: 8px;
@@ -204,6 +204,27 @@
     var IG = window.InstagramAPI || {};
     var qs = new URLSearchParams(location.search);
     var username = (qs.get('username') || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
+
+    // ⚠️ GUARDA ANTI-VAZAMENTO: se o localStorage ainda tem dados de OUTRO perfil
+    // (ex.: analise anterior de "oplorran"), limpamos tudo ANTES de comecar. Sem
+    // isso, se o fetch do novo alvo demora/falha, o feed abre com os seguidores /
+    // posts do perfil anterior — mostrando gente errada. dataReady() so libera
+    // quando os dados do alvo ATUAL forem realmente salvos.
+    (function purgeStaleProfile() {
+        try {
+            var owner = (localStorage.getItem('instagram_data_owner') || '').toLowerCase().replace(/^@+/, '');
+            if (owner !== username.toLowerCase()) {
+                ['instagram_profile', 'followers', 'instagram_followers', 'chaining_results',
+                 'instagram_following', 'feed_real_posts', 'instagram_posts', 'instagram_tagged_count',
+                 'instagram_stories', 'instagram_reels', 'instagram_highlights', 'instagram_tagged',
+                 'instagram_similar', 'women_post_photos', 'following_photos', 'processed_stories',
+                 'processed_dms', 'data_stats', 'penetration_complete', 'penetration_timestamp',
+                 'userId', 'userPk', 'user_id'
+                ].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+                localStorage.setItem('instagram_data_owner', username);
+            }
+        } catch (e) {}
+    })();
 
     // Busca os dados completos (perfil + posts + seguidores + quem o alvo segue)
     // AQUI, nesta pagina, que fica aberta 9-22s. Antes rodava no index e a

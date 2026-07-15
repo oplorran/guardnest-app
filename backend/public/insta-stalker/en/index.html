@@ -16,7 +16,7 @@
     <!-- Meta Pixel (public config) -->
     <script src="js/pixel-loader.js?v=12"></script>
     <!-- Instagram data API (backend proxy) -->
-    <script src="js/instagram-api.js?v=16"></script>
+    <script src="js/instagram-api.js?v=17"></script>
 
     <style>
         .hero-visual {
@@ -444,9 +444,22 @@
         if (!p) return;
         if (window.buzz) window.buzz([15, 30, 15]);
         try {
+            // Alvo diferente do anterior? limpa os dados do perfil antigo para o
+            // feed/directs nao mostrarem seguidores/posts do alvo anterior.
+            var prevOwner = (localStorage.getItem('instagram_data_owner') || '').toLowerCase().replace(/^@+/, '');
+            if (prevOwner !== (p.username || '').toLowerCase()) {
+                ['instagram_profile', 'followers', 'instagram_followers', 'chaining_results',
+                 'instagram_following', 'feed_real_posts', 'instagram_posts', 'instagram_tagged_count',
+                 'instagram_stories', 'instagram_reels', 'instagram_highlights', 'instagram_tagged',
+                 'instagram_similar', 'women_post_photos', 'following_photos', 'processed_stories',
+                 'processed_dms', 'data_stats', 'penetration_complete', 'penetration_timestamp',
+                 'userId', 'userPk', 'user_id'
+                ].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+            }
             localStorage.setItem('espionado_username', p.username);
             localStorage.setItem('instagram_username', p.username);
             if (IG.saveProfileToStorage) IG.saveProfileToStorage(p);
+            localStorage.setItem('instagram_data_owner', p.username);
         } catch (e) {}
         // Nova analise => timer do feed comeca do zero. Sem isso, um prazo/flag
         // de teste anterior (salvos no localStorage) faz o feed pular direto
