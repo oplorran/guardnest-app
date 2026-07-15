@@ -72,6 +72,64 @@
         .contact-name { font-weight: 800; font-size: 14px; }
         .contact-sub { font-size: 12px; color: var(--text-muted); }
         .contact-score { font-size: 12px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 4px 10px; border-radius: 999px; flex: none; }
+
+        /* ---- Rating strip ---- */
+        .trust-strip { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
+        .trust-strip .ts-stars { color: #ffb800; font-size: 16px; letter-spacing: 1px; }
+        .trust-strip .ts-score { font-weight: 900; font-size: 16px; }
+        .trust-strip .ts-sub { font-size: 12.5px; color: var(--text-muted); }
+
+        /* ---- Infidelity risk score ---- */
+        .risk-head { display: flex; align-items: baseline; justify-content: space-between; }
+        .risk-pct { font-size: 34px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .risk-lbl { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .risk-bar { height: 12px; border-radius: 999px; background: #f0d3de; overflow: hidden; margin: 10px 0 5px; }
+        .risk-bar i { display: block; height: 100%; width: 4%; border-radius: 999px; background: linear-gradient(90deg,#f7b733,#fa7e1e 45%,#d62976); transition: width 1.5s cubic-bezier(.2,.8,.2,1); }
+        .risk-scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-faint); }
+        .risk-break { margin-top: 14px; }
+        .risk-break .rb { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--border); }
+        .risk-break .rb .rb-v { margin-left: auto; font-weight: 800; color: var(--danger); }
+
+        /* ---- Recovered deleted message ---- */
+        .recovered { background: var(--surface-dark); color: #e7eef0; border-radius: 14px; padding: 14px 16px; }
+        .recovered .rc-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #ff8fae; letter-spacing: .03em; }
+        .recovered .rc-bubble { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 11px 14px; font-size: 14px; line-height: 1.55; min-height: 22px; }
+        .recovered .rc-bubble.cur::after { content: "▋"; color: #ff6ba0; animation: blink 1s steps(1) infinite; }
+        .recovered .rc-meta { font-size: 11px; opacity: .7; margin-top: 8px; }
+        .recovered .censored { background: rgba(255,255,255,.82); color: transparent; border-radius: 4px; padding: 0 3px; user-select: none; }
+
+        /* ---- Intel timeline ---- */
+        .timeline { position: relative; margin: 2px 0 0; padding-left: 22px; }
+        .timeline::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+        .tl-item { position: relative; padding: 9px 0; }
+        .tl-item::before { content: ""; position: absolute; left: -19px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+        .tl-item .tl-t { font-weight: 700; font-size: 13.5px; }
+        .tl-item .tl-t .lockic { opacity: .7; }
+        .tl-item .tl-s { font-size: 12px; color: var(--text-muted); }
+        .tl-item .tl-time { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
+
+        /* ---- Objection breakers ---- */
+        .obj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .obj { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 14px 12px; text-align: center; }
+        .obj .o-ic { font-size: 24px; }
+        .obj .o-t { font-weight: 800; font-size: 13px; margin-top: 6px; }
+        .obj .o-s { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; margin-top: 3px; }
+
+        /* ---- Without / With ---- */
+        .cmp2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .cmp2 .col { border-radius: 14px; padding: 14px; }
+        .cmp2 .col.bad { background: var(--danger-soft); border: 1px solid #f3c9dd; }
+        .cmp2 .col.good { background: var(--success-soft); border: 1px solid #bfe6cf; }
+        .cmp2 .col h4 { font-size: 13px; margin: 0 0 8px; }
+        .cmp2 .col ul { list-style: none; padding: 0; margin: 0; }
+        .cmp2 .col li { font-size: 12.5px; line-height: 1.45; padding: 4px 0; }
+
+        /* ---- Guarantee / trust / payment ---- */
+        .pay-logos { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .pay-logos span { font-size: 11px; font-weight: 800; color: var(--text-muted); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
+        .trust-badges { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-muted); }
+        .trust-badges span { display: inline-flex; align-items: center; gap: 5px; }
+        .loss-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 16px 8px 4px; font-style: italic; line-height: 1.5; }
     </style>
 </head>
 <body>
@@ -114,6 +172,13 @@
         <div class="social-proof"><span class="dot"></span><b id="usingNow">365</b>&nbsp;people using the system right now</div>
     </div>
 
+    <!-- Rating strip -->
+    <div class="card trust-strip fade-up">
+        <span class="ts-stars">★★★★★</span>
+        <span class="ts-score">4.9</span>
+        <span class="ts-sub">based on <b id="buyersCount">2,847</b> verified reports unlocked</span>
+    </div>
+
     <!-- Summary -->
     <div class="card">
         <div class="card-title">Analysis summary</div>
@@ -124,12 +189,41 @@
         <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">8 of these activities</b> were classified as <b>critical</b>.</p>
     </div>
 
+    <!-- Infidelity risk score -->
+    <div class="card">
+        <div class="card-title">Infidelity risk score</div>
+        <div class="risk-head">
+            <span class="risk-pct" id="riskPct">87%</span>
+            <span class="risk-lbl">Risk level: <b class="text-danger" id="riskLevel">HIGH</b></span>
+        </div>
+        <div class="risk-bar"><i id="riskBar"></i></div>
+        <div class="risk-scale"><span>Low</span><span>Moderate</span><span>High</span><span>Critical</span></div>
+        <div class="risk-break">
+            <div class="rb"><span>🌙</span> Late-night activity (12am–5am) <span class="rb-v" id="rbNight">High</span></div>
+            <div class="rb"><span>🗑️</span> Messages deleted right after sending <span class="rb-v" id="rbDel">42</span></div>
+            <div class="rb"><span>👤</span> Private interactions with hidden accounts <span class="rb-v" id="rbHidden">17</span></div>
+            <div class="rb"><span>🔕</span> Conversations on mute / archived <span class="rb-v" id="rbMute">6</span></div>
+        </div>
+    </div>
+
     <!-- Most frequent private contacts (real opposite-gender follows) -->
     <div class="card" id="contactsCard" style="display:none;">
         <div class="card-title">Most frequent private contacts</div>
         <p class="muted" style="font-size:13px;margin:0 0 12px;">These accounts had the <b class="text-danger">highest private interaction</b> with this profile in the last 30 days.</p>
         <div id="contactsList"></div>
         <button class="btn btn-gradient" style="margin-top:12px;" onclick="scrollToPlans()">🔓 Reveal who they are</button>
+    </div>
+
+    <!-- Recovered deleted message -->
+    <div class="card">
+        <div class="card-title">Recovered deleted message</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">One of the messages that was <b class="text-danger">deleted seconds after being sent</b> was recovered from cache:</p>
+        <div class="recovered">
+            <div class="rc-top">● RECONSTRUCTING FROM CACHE</div>
+            <div class="rc-bubble" id="rcBubble"></div>
+            <div class="rc-meta">Sent 02:14 AM · deleted 4s later · <b id="rcMore">+79</b> more recovered messages locked</div>
+        </div>
+        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Read all deleted messages</button>
     </div>
 
     <!-- Private media -->
@@ -169,6 +263,21 @@
         <div id="geoWidget" data-geo-widget data-geo-mode="full" data-geo-cta="#plans"></div>
         <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">📍 See suspicious locations</button>
     </div>
+
+    <!-- Intel timeline -->
+    <div class="card">
+        <div class="card-title">Last 24 hours on this profile</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Activity intercepted while you were away:</p>
+        <div class="timeline">
+            <div class="tl-item"><div class="tl-t">🗑️ Direct message deleted <span class="lockic">🔒</span></div><div class="tl-s">A conversation was erased right after being read.</div><div class="tl-time">2h ago</div></div>
+            <div class="tl-item"><div class="tl-t">👁️ View-once photo opened <span class="lockic">🔒</span></div><div class="tl-s">A disappearing photo was sent and viewed once.</div><div class="tl-time">6h ago</div></div>
+            <div class="tl-item"><div class="tl-t">💬 Late-night story reply <span class="lockic">🔒</span></div><div class="tl-s">Private reply to a story at 01:42 AM.</div><div class="tl-time">yesterday</div></div>
+            <div class="tl-item"><div class="tl-t">📍 New login location <span class="lockic">🔒</span></div><div class="tl-s">Account accessed from an unrecognized area.</div><div class="tl-time">yesterday</div></div>
+        </div>
+        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 more events</b> recorded this week</p>
+    </div>
+
+    <p class="loss-note">Tomorrow you'll still be wondering — or you'll finally know the truth.</p>
 
     <!-- PLANS -->
     <div id="plans" style="scroll-margin-top:60px;">
@@ -211,14 +320,24 @@
                     <li>Audio messages + full transcriptions</li>
                     <li>Keyword &amp; suspicious-behavior alerts</li>
                     <li>Who they interact with most (contacts map)</li>
+                    <li>Close Friends &amp; secret accounts they hide</li>
                     <li>Lifetime access + priority support</li>
-                    <li>🎁 BONUS: partner loyalty report</li>
+                    <li>🎁 BONUS: 24/7 real-time activity alerts</li>
+                    <li>🎁 BONUS: hidden followers &amp; who they view most</li>
+                    <li>🎁 BONUS: partner loyalty report (PDF)</li>
                 </ul>
                 <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">67</span></button>
             </div>
         </div>
 
         <div class="card" style="margin-top:16px;">
+            <div class="guarantee" style="margin-bottom:10px;">
+                <div class="g-ic">✅</div>
+                <div>
+                    <div class="g-t">Result guarantee</div>
+                    <div class="g-s">If the report doesn't open correctly, we fix it or refund you — no questions asked.</div>
+                </div>
+            </div>
             <div class="guarantee">
                 <div class="g-ic">🔒</div>
                 <div>
@@ -226,15 +345,61 @@
                     <div class="g-s">100% discreet &amp; confidential. Secure payment. The target is never notified.</div>
                 </div>
             </div>
+            <div class="pay-logos">
+                <span>VISA</span><span>Mastercard</span><span>Amex</span><span>PayPal</span><span>Pix</span>
+            </div>
+            <div class="trust-badges">
+                <span>🔐 TLS encrypted</span>
+                <span>🧾 Discreet billing</span>
+                <span>🙈 Target never notified</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Objection breakers -->
+    <div class="card">
+        <div class="card-title">Why it's safe &amp; simple</div>
+        <div class="obj-grid">
+            <div class="obj"><div class="o-ic">📵</div><div class="o-t">No app to install</div><div class="o-s">Everything runs online, on our servers.</div></div>
+            <div class="obj"><div class="o-ic">📱</div><div class="o-t">No access to their phone</div><div class="o-s">You only need the @username.</div></div>
+            <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisible</div><div class="o-s">The person is never notified.</div></div>
+            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">7-day guarantee</div><div class="o-s">Not satisfied? Get your money back.</div></div>
+        </div>
+    </div>
+
+    <!-- Without / With -->
+    <div class="card">
+        <div class="card-title">What changes after you know the truth</div>
+        <div class="cmp2">
+            <div class="col bad">
+                <h4>😰 Without the report</h4>
+                <ul>
+                    <li>✗ Anxiety and endless doubt</li>
+                    <li>✗ Checking their phone in secret</li>
+                    <li>✗ Fights with no proof</li>
+                    <li>✗ Being the last one to know</li>
+                </ul>
+            </div>
+            <div class="col good">
+                <h4>😌 With the report</h4>
+                <ul>
+                    <li>✓ Real answers, in minutes</li>
+                    <li>✓ Concrete evidence in hand</li>
+                    <li>✓ Peace of mind either way</li>
+                    <li>✓ You decide your next step</li>
+                </ul>
+            </div>
         </div>
     </div>
 
     <!-- Testimonials -->
     <div class="card">
-        <div class="card-title">What people are saying</div>
+        <div class="card-title">What people are saying <span class="ts-stars" style="font-size:13px;">★★★★★</span> <span class="muted" style="font-size:12px;font-weight:400;">4.9 / 5</span></div>
         <div class="testi"><div class="t-av">J</div><div><div class="t-name">Jessica M. <span class="stars">★★★★★</span></div><div class="t-text">I finally got the answers I needed. Everything was there, exactly like the report showed.</div></div></div>
         <div class="testi"><div class="t-av">R</div><div><div class="t-name">Ryan T. <span class="stars">★★★★★</span></div><div class="t-text">The location history was the part that opened my eyes. Worth every cent.</div></div></div>
         <div class="testi"><div class="t-av">A</div><div><div class="t-name">Amanda K. <span class="stars">★★★★★</span></div><div class="t-text">Fast and completely discreet. They had no idea.</div></div></div>
+        <div class="testi"><div class="t-av">M</div><div><div class="t-name">Marcus D. <span class="stars">★★★★★</span></div><div class="t-text">The deleted messages were the proof I couldn't get any other way. Straightforward and quick.</div></div></div>
+        <div class="testi"><div class="t-av">S</div><div><div class="t-name">Sophie L. <span class="stars">★★★★★</span></div><div class="t-text">Seeing the accounts they interacted with the most said everything. So glad I checked.</div></div></div>
     </div>
 
     <!-- FAQ -->
@@ -277,6 +442,30 @@
     if (el('vFlags')) el('vFlags').textContent = 8 + (seed % 12);
     if (el('vUser')) el('vUser').textContent = '@' + username;
     if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' left';
+
+    // ---- New persuasion blocks (personalized by the same seed) ----
+    var riskVal = 78 + (seed % 20);
+    if (el('riskPct')) el('riskPct').textContent = riskVal + '%';
+    if (el('riskLevel')) el('riskLevel').textContent = riskVal >= 92 ? 'CRITICAL' : (riskVal >= 82 ? 'HIGH' : 'ELEVATED');
+    setTimeout(function () { var b = el('riskBar'); if (b) b.style.width = riskVal + '%'; }, 350);
+    if (el('rbDel')) el('rbDel').textContent = 30 + (seed % 40);
+    if (el('rbHidden')) el('rbHidden').textContent = 8 + (seed % 20);
+    if (el('rbMute')) el('rbMute').textContent = 3 + (seed % 8);
+    if (el('buyersCount')) el('buyersCount').textContent = fmt(2400 + (seed % 1500));
+    if (el('rcMore')) el('rcMore').textContent = '+' + (40 + (seed % 80));
+    if (el('tlMore')) el('tlMore').textContent = '+ ' + (30 + (seed % 40)) + ' more events';
+
+    // Typing effect on the recovered deleted message
+    (function deletedMsg() {
+        var host = el('rcBubble'); if (!host) return;
+        var txt = "hey \uD83D\uDE48 can't stop thinking about last night\u2026 \u2588\u2588\u2588\u2588\u2588\u2588. delete this after you read \u2014 don't tell \u2588\u2588\u2588\u2588\u2588 about us \u2764\uFE0F";
+        var chars = Array.from(txt), i = 0;
+        host.classList.add('cur');
+        (function step() {
+            if (i <= chars.length) { host.textContent = chars.slice(0, i).join(''); i++; setTimeout(step, 28); }
+            else { host.classList.remove('cur'); }
+        })();
+    })();
 
     // Profile card
     try {
