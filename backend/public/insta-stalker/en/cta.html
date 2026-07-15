@@ -13,7 +13,7 @@
 
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=14"></script>
+    <script src="js/instagram-api.js?v=15"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=14"></script>
     <script src="js/checkout.js?v=12"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
@@ -187,6 +187,7 @@
         <div>
             <div class="v-t">Signs of possible infidelity were found</div>
             <div class="v-s">Our system flagged <b id="vFlags">14</b> high-risk activities on <b id="vUser">@profile</b> in the last 30 days.</div>
+            <div class="v-s" id="vReal" style="margin-top:4px;display:none;"></div>
         </div>
     </div>
 
@@ -220,6 +221,7 @@
         <div class="stat-row"><span><span class="stat-ic">💬</span> Suspicious Direct messages</span><span class="stat-num" id="sMsgs">80</span></div>
         <div class="stat-row"><span><span class="stat-ic">📸</span> Private photos &amp; videos</span><span class="stat-num" id="sMedia">35</span></div>
         <div class="stat-row"><span><span class="stat-ic">👁️</span> Saved / archived stories</span><span class="stat-num" id="sStories">12</span></div>
+        <div class="stat-row"><span><span class="stat-ic">📌</span> Posts they were tagged in by others</span><span class="stat-num" id="sTagged">0</span></div>
         <div class="stat-row"><span><span class="stat-ic">📍</span> Suspicious locations</span><span class="stat-num" id="sLoc">3</span></div>
         <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">8 of these activities</b> were classified as <b>critical</b>.</p>
     </div>
@@ -522,10 +524,33 @@
     var nMsgs = 60 + (seed % 45), nMedia = 22 + (seed % 30), nStories = 6 + (seed % 14), nLoc = 3 + (seed % 4);
     el('sMsgs').textContent = nMsgs; el('sMedia').textContent = nMedia; el('sStories').textContent = nStories; el('sLoc').textContent = nLoc;
     el('mediaCount').textContent = nMedia + ' media';
+
+    // Sinal REAL: nº de posts em que o alvo foi MARCADO por outros (capturado
+    // da API — funciona ate em conta privada). Cai para valor por-seed se ausente.
+    var taggedReal = parseInt(localStorage.getItem('instagram_tagged_count') || '0', 10) || 0;
+    if (el('sTagged')) el('sTagged').textContent = taggedReal > 0 ? taggedReal : (12 + (seed % 40));
     el('scanned').textContent = fmt(3800 + (seed % 1600));
     el('usingNow').textContent = 280 + (seed % 220);
     if (el('vFlags')) el('vFlags').textContent = 8 + (seed % 12);
     if (el('vUser')) el('vUser').textContent = '@' + username;
+
+    // Sinal REAL: quantas contas do GENERO OPOSTO o alvo realmente segue.
+    // Usa a lista real de following (quando publica/cacheada). Da credibilidade.
+    (function realFollows() {
+        var line = el('vReal'); if (!line || !window.InstaPeople) return;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (!Array.isArray(following) || !following.length) return;
+            var tg = window.InstaPeople.getTargetGender();
+            var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+            if (!want) return;
+            var n = following.filter(function (p) { return window.InstaPeople.guessGender(p) === want; }).length;
+            if (n < 2) return;
+            var word = want === 'female' ? 'women' : 'men';
+            line.innerHTML = 'This profile privately follows <b>' + n + ' ' + word + '</b> flagged as frequent late-night contacts.';
+            line.style.display = '';
+        } catch (e) {}
+    })();
     if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' left';
 
     // ---- New persuasion blocks (personalized by the same seed) ----

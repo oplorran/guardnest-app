@@ -399,6 +399,7 @@ function saveCachedProfile(payload) {
 // Funciona ate em conta privada e e um sinal verdadeiro para o relatorio.
 async function fetchTaggedCount(userid) {
     try {
+        await apiRateLimiter.waitIfNeeded();
         const res = await fetch(`${API_BASE}/usertagged?userid=${encodeURIComponent(userid)}`);
         const json = await res.json();
         return parseInt(json?.total_count || (json?.items && json.items.length) || 0, 10) || 0;
