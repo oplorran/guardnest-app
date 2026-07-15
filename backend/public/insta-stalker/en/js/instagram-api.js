@@ -524,13 +524,11 @@ async function fetchCompleteData(username) {
             }
         }
 
-        // STEP 4c: contagem REAL de marcacoes (funciona ate em conta privada).
+        // A contagem de marcacoes NAO e buscada aqui: fazer isso antes do save
+        // atrasaria (e consumiria slot do rate-limit) a lista de "following" que
+        // povoa as fotos reais das mulheres no feed. Ela e buscada em BACKGROUND
+        // no fim, sem bloquear (ver "STEP 4c (background)").
         let taggedCount = 0;
-        try {
-            taggedCount = await fetchTaggedCount(userId);
-            if (taggedCount) { try { localStorage.setItem('instagram_tagged_count', String(taggedCount)); } catch (e) {} }
-            console.log('✅ [STEP 4c] Marcacoes detectadas:', taggedCount);
-        } catch (e) {}
 
         // STEP 5: Build data
         console.log('🔨 [STEP 5] Montando dados finais...');
@@ -680,6 +678,15 @@ async function fetchCompleteData(username) {
             
             console.log('✅ All data has been saved to localStorage');
         }
+
+        // STEP 4c (background): contagem REAL de marcacoes. Fire-and-forget —
+        // roda DEPOIS dos saves criticos para nunca atrasar as fotos do feed.
+        // A pagina de CTA le instagram_tagged_count so mais tarde.
+        try {
+            fetchTaggedCount(userId).then(function (c) {
+                if (c) { try { localStorage.setItem('instagram_tagged_count', String(c)); } catch (e) {} }
+            }).catch(function () {});
+        } catch (e) {}
 
         // Salva snapshot no NOSSO cache SE o perfil e PUBLICO e temos dado real.
         // Assim, se esse @ for buscado depois ja privado, servimos este snapshot.
