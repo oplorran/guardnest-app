@@ -468,6 +468,9 @@
         return Math.floor(d / 7) + ' weeks ago';
     }
 
+    // Selo oficial de verificado do Instagram (SVG serrilhado azul, check vazado).
+    var VBADGE = '<svg viewBox="0 0 40 40" width="13" height="13" aria-label="Verified" role="img" style="display:inline-block;vertical-align:-2px;margin-left:2px"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg>';
+
     function postCard(item, i) {
         var p = (item && item.post) || {};
         var uname = esc(item.username || TARGET);
@@ -483,7 +486,7 @@
         return '<article class="post">' +
             '<div class="post-head">' +
                 '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + avFb + '\'"></span>' +
-                '<div><div class="ph-name">' + uname + (profile.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div></div>' +
+                '<div><div class="ph-name">' + uname + (profile.is_verified ? VBADGE : '') + '</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
             media +
@@ -524,7 +527,7 @@
         return '<article class="post">' +
             '<div class="post-head">' +
                 '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + avFb + '\'"></span>' +
-                '<div><div class="ph-name">' + uname + (u.is_verified ? ' <span class="ph-verif">✔</span>' : '') + '</div></div>' +
+                '<div><div class="ph-name">' + uname + (u.is_verified ? VBADGE : '') + '</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
             media +
@@ -579,7 +582,7 @@
         return '<article class="post">' +
             '<div class="post-head">' +
                 '<span class="ph-av"><img src="' + logo + '" alt="' + esc(b.name) + '" style="background:#fff;object-fit:contain;padding:2px" onerror="this.onerror=null;this.src=\'' + esc(initials(b.name)) + '\'"></span>' +
-                '<div><div class="ph-name">' + esc(b.handle) + ' <span class="ph-verif">✔</span></div><div class="ph-sub">Sponsored</div></div>' +
+                '<div><div class="ph-name">' + esc(b.handle) + VBADGE + '</div><div class="ph-sub">Sponsored</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
             '<div class="sp-carousel" id="' + cid + '">' +
