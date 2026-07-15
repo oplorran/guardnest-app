@@ -143,7 +143,12 @@
         .cmp-apps .yes { color: var(--success); font-weight: 800; }
         .cmp-apps .no { color: #c0397a; opacity: .55; }
 
-        /* ---- Video testimonials ---- */
+        /* ---- Video testimonials (VTurb players) ---- */
+        .vt-grid { display: flex; flex-direction: column; gap: 14px; }
+        .vt-item { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+        .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; border-radius: 10px; overflow: hidden; }
+
+        /* ---- Video testimonials (legacy fake, unused) ---- */
         .vid-grid { display: flex; flex-direction: column; gap: 12px; }
         .vid { display: flex; gap: 12px; align-items: center; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; cursor: pointer; }
         .vid .v-thumb { position: relative; width: 96px; height: 64px; border-radius: 10px; flex: none; background: linear-gradient(135deg,#fa7e1e,#d62976 55%,#4f5bd5); display: grid; place-items: center; overflow: hidden; }
@@ -455,16 +460,30 @@
         </div>
     </div>
 
-    <!-- Video testimonials -->
+    <!-- Video testimonials (real VTurb / ConverteAI players) -->
     <div class="card">
-        <div class="card-title">Real people, real results</div>
-        <p class="muted" style="font-size:13px;margin:0 0 12px;">Watch what users found — tap to play.</p>
-        <div class="vid-grid" id="vidGrid">
-            <div class="vid" data-quote="I had a feeling for months. The report showed everything in under 5 minutes."><div class="v-thumb"><span class="v-play">▶</span><span class="v-dur">0:38</span></div><div class="v-meta"><div class="v-name">Chloe R. <span class="v-badge">✔ verified</span></div><div class="v-quote">“I had a feeling for months…”</div></div></div>
-            <div class="vid" data-quote="The deleted messages were the proof I could never get on my own. Eye-opening."><div class="v-thumb"><span class="v-play">▶</span><span class="v-dur">0:52</span></div><div class="v-meta"><div class="v-name">Daniel P. <span class="v-badge">✔ verified</span></div><div class="v-quote">“The deleted messages were the proof…”</div></div></div>
-            <div class="vid" data-quote="Seeing the accounts and locations gave me clarity. Worth every dollar."><div class="v-thumb"><span class="v-play">▶</span><span class="v-dur">0:41</span></div><div class="v-meta"><div class="v-name">Megan S. <span class="v-badge">✔ verified</span></div><div class="v-quote">“Seeing the accounts and locations…”</div></div></div>
+        <div class="card-title">🎥 Real people, real results</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Watch what users found when they discovered the truth.</p>
+        <div class="vt-grid">
+            <div class="vt-item"><vturb-smartplayer id="vid-69ea899eeae9df9d91a72796" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-69ea89a69473e88e641905de" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-69ea89acc0499600c50add8f" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-69ea89a23ddf72965955f9e8" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-69ea89969c356ea99e8fcff8" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
         </div>
+        <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--danger);font-weight:700;">↓ Unlock your own report below</p>
     </div>
+    <script>
+        (function () {
+            var ids = ['69ea899eeae9df9d91a72796', '69ea89a69473e88e641905de', '69ea89acc0499600c50add8f', '69ea89a23ddf72965955f9e8', '69ea89969c356ea99e8fcff8'];
+            ids.forEach(function (id) {
+                var s = document.createElement('script');
+                s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
+                s.async = true;
+                document.head.appendChild(s);
+            });
+        })();
+    </script>
 
     <!-- Testimonials -->
     <div class="card">
