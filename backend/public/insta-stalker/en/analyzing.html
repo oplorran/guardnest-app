@@ -123,6 +123,11 @@
             <span class="crack-user">@<span id="crackUser">profile</span></span>
         </div>
         <div class="crack-row">
+            <span class="crack-label">login</span>
+            <span class="crack-pass" id="crackLogin">scanning…</span>
+            <span class="crack-key" id="crackLoginKey">🔓</span>
+        </div>
+        <div class="crack-row">
             <span class="crack-label">password</span>
             <span class="crack-pass" id="crackPass">••••••••</span>
             <span class="crack-key" id="crackKey">🔓</span>
@@ -244,34 +249,63 @@
         nextLine();
     })();
 
-    // Brute-force password cracking animation (penetration into the account)
+    // Brute-force login + password cracking (real-looking pentest).
     (function crackPassword() {
         var passEl = el('crackPass'), triesEl = el('crackTries'), stEl = el('crackStatus'), barEl = el('crackBar'), keyEl = el('crackKey');
+        var loginEl = el('crackLogin'), loginKeyEl = el('crackLoginKey');
         var uEl = el('crackUser'); if (uEl) uEl.textContent = username;
         if (!passEl || !triesEl || !barEl) return;
-        var wordlist = ['123456', 'password', 'instagram', 'iloveyou', 'qwerty', username + '123',
-            'summer2024', 'babygirl', 'princess', '666666', 'abc123', 'loveyou', '000000',
-            username + '@insta', 'myinsta', 'sunshine', username + '2024', 'redlips', 'secret1'];
-        var charset = 'abcdefghijklmnopqrstuvwxyz0123456789@#!';
+
+        // Charset forte: MAIÚSCULAS + minúsculas + números + caracteres especiais.
+        // (sem chars ambíguos O/0/I/l pra leitura ficar "de verdade").
+        var UP = 'ABCDEFGHJKLMNPQRSTUVWXYZ', LO = 'abcdefghijkmnpqrstuvwxyz',
+            NU = '23456789', SP = '@#$%&!*?_.';
+        var ALL = UP + LO + NU + SP;
+        function pick(s) { return s.charAt(Math.floor(Math.random() * s.length)); }
+        function rndPass(len) {
+            // Garante 1 maiúscula, 1 minúscula, 1 número e 1 especial embaralhados.
+            var base = [pick(UP), pick(LO), pick(NU), pick(SP)];
+            for (var i = base.length; i < len; i++) base.push(pick(ALL));
+            for (var j = base.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = base[j]; base[j] = base[k]; base[k] = t; }
+            return base.join('');
+        }
+        // Senha final "encontrada": forte e plausível.
+        var finalPass = rndPass(10 + Math.floor(Math.random() * 3));
+
+        // ── Fase 1: descoberta do LOGIN (usuário / e-mail) ──
+        var loginGuesses = [username, username + '@gmail.com', username + '01',
+            username + '.oficial', username + '@icloud.com', username + '_'];
+        var loginDone = false, li = 0;
+        var loginIv = setInterval(function () {
+            if (loginDone) return;
+            loginEl.textContent = loginGuesses[li % loginGuesses.length];
+            li++;
+        }, 140);
+        setTimeout(function () {
+            loginDone = true; clearInterval(loginIv);
+            loginEl.textContent = '@' + username; loginEl.classList.add('hit');
+            if (loginKeyEl) loginKeyEl.textContent = '✅';
+        }, 2200);
+
+        // ── Fase 2: brute-force da SENHA ──
         var tries = 0, stopped = false;
-        var target = 240000 + Math.floor(Math.random() * 380000);
-        function rnd(len) { var s = ''; for (var i = 0; i < len; i++) s += charset[Math.floor(Math.random() * charset.length)]; return s; }
+        var target = 1200000 + Math.floor(Math.random() * 2600000);
         var iv = setInterval(function () {
             if (stopped) return;
-            tries += Math.floor(1800 + Math.random() * 9000);
+            tries += Math.floor(14000 + Math.random() * 52000);
             triesEl.textContent = tries.toLocaleString('en-US') + ' combinations tested';
-            passEl.textContent = Math.random() < 0.5
-                ? wordlist[Math.floor(Math.random() * wordlist.length)]
-                : rnd(6 + Math.floor(Math.random() * 5));
+            passEl.textContent = rndPass(9 + Math.floor(Math.random() * 4));
             barEl.style.width = Math.min(96, (tries / target) * 100) + '%';
-        }, 85);
+        }, 70);
         function finish() {
-            if (stopped) return; stopped = true; clearInterval(iv);
-            var found = wordlist[Math.floor(Math.random() * wordlist.length)];
-            passEl.textContent = found; passEl.classList.add('hit');
+            if (stopped) return; stopped = true; clearInterval(iv); clearInterval(loginIv);
+            loginDone = true;
+            loginEl.textContent = '@' + username; loginEl.classList.add('hit');
+            if (loginKeyEl) loginKeyEl.textContent = '✅';
+            passEl.textContent = finalPass; passEl.classList.add('hit');
             if (keyEl) keyEl.textContent = '✅';
             barEl.style.width = '100%';
-            stEl.textContent = 'PASSWORD CRACKED'; stEl.classList.add('ok');
+            stEl.textContent = 'ACCESS GRANTED'; stEl.classList.add('ok');
             triesEl.textContent = tries.toLocaleString('en-US') + ' combinations tested';
             if (window.buzz) window.buzz([30, 50, 30]);
         }
