@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Gram Detect - Live Activity Radar</title>
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    
+    fbq('init', '726299943423075', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=726299943423075&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="/en/js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Upsell 5 - Live Room & Camera');
+                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 39);
+            }
+        });
+    </script>
+    
+    <meta name="description" content="Real-time radar of their Instagram: get alerted the second they go online, open a DM, or post a close-friends story.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
+    <style>
+    .live-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a0a1e 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .live-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .live-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
+    .live-icon{font-size:44px;margin-bottom:10px;animation:micPulse 1.5s ease-in-out infinite}
+    @keyframes micPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(239,68,68,.4))}50%{transform:scale(1.1);filter:drop-shadow(0 0 20px rgba(239,68,68,.8))}}
+    .live-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
+    .live-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
+    .live-steps{background:rgba(255,255,255,.04);border:1px solid rgba(239,68,68,.15);border-radius:14px;padding:18px;margin-bottom:16px;text-align:left}
+    .live-step{display:flex;align-items:center;gap:10px;padding:8px 0;font-family:'DM Sans',sans-serif;font-size:13px;color:rgba(255,255,255,.3);transition:all .5s ease}
+    .live-step.active{color:rgba(255,255,255,.7)}
+    .live-step.done{color:#4ade80}
+    .live-step.success{color:#4ade80;font-weight:600}
+    .lstep-indicator{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .4s ease}
+    .live-step.active .lstep-indicator{border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.15)}
+    .live-step.done .lstep-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
+    .live-step.success .lstep-indicator{border-color:#4ade80;background:rgba(74,222,128,.15)}
+    .live-progress{width:100%;height:4px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden;margin-top:12px}
+    .live-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#ef4444,#f87171);transition:width .3s ease}
+    .live-result{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(74,222,128,.06),rgba(74,222,128,.12));border:1px solid rgba(74,222,128,.3)}
+    .live-result.visible{display:block;animation:resultAppear .7s cubic-bezier(.22,1,.36,1)}
+    @keyframes resultAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .live-result-icon{font-size:26px;display:block;margin-bottom:6px;animation:micBounce .6s ease-in-out infinite alternate}
+    @keyframes micBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+    .live-result-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#4ade80;margin-bottom:4px;letter-spacing:.5px}
+    .live-result-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
+    .live-result-text strong{color:#fff}
+    .page.hidden-content{opacity:1;pointer-events:auto}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+    <script src="/en/js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+    <script src="/shared/js/upsell-affiliate.js?v=1" defer></script>
+</head>
+<body>
+    <div class="live-overlay" id="liveOverlay">
+        <div class="live-container">
+            <div class="live-icon">🔴</div>
+            <h2 class="live-title">Establishing Live Activity Connection...</h2>
+            <p class="live-subtitle">Connecting to the target's real-time Instagram activity stream.</p>
+
+            <div class="live-steps">
+                <div class="live-step" id="lstep1">
+                    <span class="lstep-indicator" id="lind1"></span>
+                    <span>Scanning account activity signals</span>
+                </div>
+                <div class="live-step" id="lstep2">
+                    <span class="lstep-indicator" id="lind2"></span>
+                    <span>Establishing encrypted real-time channel</span>
+                </div>
+                <div class="live-step" id="lstep3">
+                    <span class="lstep-indicator" id="lind3"></span>
+                    <span>Hooking online / last-seen status</span>
+                </div>
+                <div class="live-step" id="lstep4">
+                    <span class="lstep-indicator" id="lind4"></span>
+                    <span>Hooking DM & story activity</span>
+                </div>
+                <div class="live-step" id="lstep5">
+                    <span class="lstep-indicator" id="lind5"></span>
+                    <span>✅ Live radar ready — awaiting your activation</span>
+                </div>
+                <div class="live-progress">
+                    <div class="live-progress-bar" id="liveProgressBar"></div>
+                </div>
+            </div>
+
+            <div class="live-result" id="liveResult">
+                <span class="live-result-icon">🔴</span>
+                <div class="live-result-title">LIVE ACTIVITY SERVICE AVAILABLE</div>
+                <div class="live-result-text"><strong>Your report is currently limited to stored data.</strong> Add Live Activity Radar to see what they're doing on Instagram RIGHT NOW.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page" id="mainPage">
+        <main class="content">
+            <section class="hero">
+                <h1 class="main-title">🔴 See What They're Doing On Instagram RIGHT NOW — Live</h1>
+                
+                <div class="intro-section">
+                    <p class="problem-text">📱 <strong>Your report tells you what happened yesterday.</strong> Live Activity Radar tells you what's happening RIGHT NOW. You've been reading stored DMs and past activity — but what about this very moment?</p>
+                    
+                    <p class="solution-text">🔴 <strong>With Live Activity Radar:</strong> get a real-time feed that lights up the instant they <strong>come online, open a DM, add a close-friends story or like someone's photo</strong>. No delay, no waiting — you see it as it happens.</p>
+                </div>
+            </section>
+
+            <section class="ai-features-section">
+                <div class="ai-features-card">
+                    <h2 class="ai-features-title">🔴 Real-Time Activity Features</h2>
+                    <div class="ai-features-grid">
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🟢</span>
+                            <span class="ai-feature-name">Online Radar</span>
+                            <span class="ai-feature-desc">Instant alert the moment they go online or become active.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">💬</span>
+                            <span class="ai-feature-name">DM Activity</span>
+                            <span class="ai-feature-desc">See when they're typing or opening Direct messages in real-time.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">👁️</span>
+                            <span class="ai-feature-name">Story & Close Friends</span>
+                            <span class="ai-feature-desc">Know the second they post — including Close Friends-only stories.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">❤️</span>
+                            <span class="ai-feature-name">Like & Follow Feed</span>
+                            <span class="ai-feature-desc">Live stream of what they like and who they start following.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🔕</span>
+                            <span class="ai-feature-name">Silent & Invisible</span>
+                            <span class="ai-feature-desc">They never get any notification that you're watching.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">⏰</span>
+                            <span class="ai-feature-name">Late-Night Alerts</span>
+                            <span class="ai-feature-desc">Get pinged when they're active at suspicious hours.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="comparison-section">
+                <div class="comparison-card">
+                    <h2 class="comparison-title">📱 Stored Report vs Live Activity</h2>
+                    <div class="comparison-grid">
+                        <div class="comparison-item manual">
+                            <span class="comparison-icon">📱</span>
+                            <div class="comparison-text">
+                                <strong>Without Live Radar:</strong>
+                                <p>• Only stored data<br>• Know what they DID<br>• Find out hours later<br>• Always 1 step behind</p>
+                            </div>
+                        </div>
+                        <div class="comparison-item ai">
+                            <span class="comparison-icon">🔴</span>
+                            <div class="comparison-text">
+                                <strong>With Live Activity Radar:</strong>
+                                <p>• Live online status<br>• See what they're doing NOW<br>• Instant real-time alerts<br>• Always one step ahead</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="benefits">
+                <div class="benefits-card">
+                    <h2 class="benefits-title">🔴 What's Included in Live Activity Radar:</h2>
+                    <div class="benefits-grid">
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🟢</span>
+                            <span class="benefit-text"><strong>Online Radar:</strong> Instant alert the second they go active</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">💬</span>
+                            <span class="benefit-text"><strong>DM Activity:</strong> Know when they're typing or reading Directs</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">👁️</span>
+                            <span class="benefit-text"><strong>Story & Close Friends:</strong> Alerts for every post, even private ones</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">❤️</span>
+                            <span class="benefit-text"><strong>Like & Follow Feed:</strong> Live stream of likes and new follows</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔕</span>
+                            <span class="benefit-text"><strong>Silent & Invisible:</strong> They never know you're watching</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">⏰</span>
+                            <span class="benefit-text"><strong>Late-Night Alerts:</strong> Pinged when they're active at odd hours</span>
+                        </div>
+                    </div>
+                    
+                    <p class="benefits-summary">🔴 Stop reading yesterday's activity. Start seeing today's — as it happens.</p>
+                </div>
+            </section>
+
+            <section class="final-cta">
+                <div class="cta-section">
+                    <h2 class="cta-title">What Are They Doing Right Now?</h2>
+                    <p class="cta-text">Your report already has stored DMs and activity. Now add the live radar and catch every move — online, DMs, stories, likes — the moment it happens.</p>
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Limited Offer</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$47</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">ONE-TIME PAYMENT &nbsp;·&nbsp; LIFETIME ACCESS</span>
+                    </div>
+                    
+                    <div class="cta-buttons">
+<a href='https://go.centerpag.com/PPU38CQ7TCH?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Add Live Activity Radar now" role="button">Yes, Add Live Activity Radar to My Report</a>
+                <a href="https://go.centerpag.com/PPU38CQ7TCH?upsell=true" class="decline-link">No thanks, I don't need live access</a>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <div class="smallprint">© <span id="year"></span> Gram Detect. All rights reserved.</div>
+        </footer>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell1-script.js?v=9.0"></script>
+    <script src="../upsell-tracking.js?v=3.0"></script>
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].href = '../up6/'; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+
+    }
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            // The one-click upsell renders the instant the card is approved —
+            // often BEFORE PerfectPay's webhook has written the sale to our DB.
+            // A single check loses that race and shows the price to a real ad
+            // buyer. So we re-check with backoff (~30s) until the sale lands;
+            // managers / reviewers have no real sale and keep seeing the price.
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
+</script>
+    <script>
+    (function(){
+        var o=document.getElementById('liveOverlay'),m=document.getElementById('mainPage'),
+            pb=document.getElementById('liveProgressBar'),result=document.getElementById('liveResult');
+        if(!o||!m)return;
+
+        var steps=[
+            {el:document.getElementById('lstep1'),ind:document.getElementById('lind1'),time:700},
+            {el:document.getElementById('lstep2'),ind:document.getElementById('lind2'),time:1500},
+            {el:document.getElementById('lstep3'),ind:document.getElementById('lind3'),time:2300},
+            {el:document.getElementById('lstep4'),ind:document.getElementById('lind4'),time:3200},
+            {el:document.getElementById('lstep5'),ind:document.getElementById('lind5'),time:3800}
+        ];
+
+        var TOTAL=5000,start=Date.now(),resultShown=false,currentStep=-1;
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            var progress=Math.min(e/TOTAL,1);
+            pb.style.width=(progress*100)+'%';
+
+            for(var i=0;i<steps.length;i++){
+                if(e>=steps[i].time&&i>currentStep){
+                    currentStep=i;
+                    for(var j=0;j<i;j++){
+                        steps[j].el.className='live-step done';
+                        steps[j].ind.textContent='✓';
+                    }
+                    if(i===4){
+                        steps[i].el.className='live-step success';
+                        steps[i].ind.textContent='✓';
+                    } else {
+                        steps[i].el.className='live-step active';
+                        steps[i].ind.textContent='●';
+                    }
+                }
+            }
+
+            if(e>=4200&&!resultShown){
+                resultShown=true;
+                result.classList.add('visible');
+                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            }
+
+            if(e>=TOTAL){
+                setTimeout(function(){
+                    o.classList.add('fade-out');
+                    m.classList.remove('hidden-content');
+                    m.classList.add('reveal-content');
+                    setTimeout(function(){o.style.display='none'},800);
+                },500);
+                return;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
+</body>
+</html>
