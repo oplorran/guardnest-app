@@ -349,10 +349,12 @@ async function fetchProfileByUsername(username) {
         // A versao normal (150px) e MUITO mais confiavel no proxy weserv do que
         // a HD (URL assinada grande que costuma dar 403). Preferimos a normal
         // para exibir e guardamos a HD como reserva (profile_pic_url_hd).
-        const profilePicHd = userData?.hd_profile_pic_url_info?.url || '';
-        const profilePicUrl = userData?.profile_pic_url ||
-                             profilePicHd ||
-                             PLACEHOLDER_AVATAR;
+        // Quando o IG marca a conta como "sem foto" (has_anonymous_profile_picture),
+        // a URL retornada e o boneco cinza padrao — feio e denuncia "sem dados".
+        // Nesse caso zeramos a URL para o front cair no avatar de INICIAIS (bonito).
+        const isAnonPic = !!(userData?.has_anonymous_profile_picture);
+        const profilePicHd = isAnonPic ? '' : (userData?.hd_profile_pic_url_info?.url || '');
+        const profilePicUrl = isAnonPic ? '' : (userData?.profile_pic_url || profilePicHd || '');
 
         const profile = {
             pk: String(id),
@@ -361,6 +363,7 @@ async function fetchProfileByUsername(username) {
             biography: userData?.biography || '',
             profile_pic_url: profilePicUrl,
             profile_pic_url_hd: profilePicHd,
+            has_anonymous_profile_picture: isAnonPic,
             is_verified: !!(userData?.is_verified),
             is_private: !!(userData?.is_private),
             is_business: !!(userData?.is_business),
@@ -1121,6 +1124,7 @@ function saveProfileToStorage(profile) {
             full_name: profile.full_name ?? "",
             biography: profile.biography ?? "",
             profile_pic_url: profile.profile_pic_url ?? "",
+            has_anonymous_profile_picture: profile.has_anonymous_profile_picture ?? false,
             is_private: profile.is_private ?? false,
             is_verified: profile.is_verified ?? false,
             is_business: profile.is_business ?? false,
