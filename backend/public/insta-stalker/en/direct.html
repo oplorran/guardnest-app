@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=12"></script>
     <script src="js/instagram-api.js?v=19"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=15"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=16"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
-    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=12" defer></script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=13" defer></script>
     <style>
         body { background: #efefef; }
         .ig-app {
@@ -226,15 +226,15 @@
             </div>
         </div>
         <div class="lc-teaser">
-            <div class="lc-bub them">last night was incredible… when can I see you again? 🙈</div>
-            <div class="lc-bub me">delete these after you read them, ok? 🤫</div>
+            <div class="lc-bub them">last night was so good… when can I see you again? 🙈</div>
+            <div class="lc-bub me">let\u2019s keep this between us, ok? 🤫</div>
             <div class="lc-audio">
                 <span class="la-play">▶</span>
                 <span class="la-wave" id="lcWave"></span>
                 <span class="la-dur">0:47</span>
                 <span class="la-lock">🔒</span>
             </div>
-            <div class="lc-count">🔒 <span><b>47 messages</b>, 3 photos &amp; 2 audios hidden — including deleted</span></div>
+            <div class="lc-count">🔒 <span><b>23 messages</b>, 2 photos &amp; 1 audio hidden — including deleted</span></div>
         </div>
         <button class="btn btn-gradient glow lc-cta" id="lcUnlock" type="button">🔓 UNLOCK THIS CONVERSATION</button>
         <p class="lc-note">See every message, photo &amp; voice note — even the ones they erased.</p>
@@ -393,20 +393,22 @@
     // affair (persuasao sem os selos artificiais de "SUSPICIOUS").
     // Previews com {n} sao personalizadas com o PRIMEIRO NOME real do suspeito
     // (ex.: "can't stop thinking about you Camila") -> parece conversa de verdade.
+    // Mix realista: algumas ambíguas/inocentes, poucas claramente suspeitas.
+    // Evita o efeito "bom demais pra ser verdade" (14 mensagens explícitas em fila).
     var previews = [
-        'last night was 🔥 miss you already 🙈',
-        'You: come over tonight? he\u2019s not home',
-        'don\u2019t tell anyone about this 🤫',
+        'You: had such a good time last night 😊',
         'sent a voice message · 0:47',
-        'You: can\u2019t stop thinking about you {n}',
-        'are you alone right now {n}? 😏',
-        'delete this after you read 👀',
+        'can we talk later? 🙈',
+        'don\u2019t tell anyone about this 🤫',
+        'You: still thinking about you {n}',
         'sent a photo',
-        '2 missed video calls · 01:12 am',
-        'You: 😍 you looked so good last night',
-        'call me when you\u2019re alone 🌙',
-        'send me another one like that 😳',
+        'are you around tonight {n}?',
         'reacted 🔥 to your photo',
+        '2 missed video calls · 01:12 am',
+        'delete this after you read 👀',
+        'You: you looked amazing 😍',
+        'liked your message',
+        'call me when you\u2019re alone 🌙',
         'our little secret 🤫'
     ];
     function firstNameOf(u) {

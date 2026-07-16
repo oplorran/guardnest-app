@@ -198,24 +198,24 @@
        nosso acervo para nunca aparecer caixa cinza / foto quebrada. */
     var IMG = '/insta-stalker/shared/imagens/';
     var FALLBACK_F = [
-        { username: 'ana.rocha', full_name: 'Ana Rocha', profile_pic_url: IMG + '1mulher.jpg' },
-        { username: 'julia.mendes', full_name: 'Julia Mendes', profile_pic_url: IMG + '2mulher.jpg' },
-        { username: 'carol.dias', full_name: 'Carol Dias', profile_pic_url: IMG + '3mulher.jpg' },
-        { username: 'bea.almeida', full_name: 'Beatriz Almeida', profile_pic_url: IMG + '4mulher.jpg' },
-        { username: 'lari.souza', full_name: 'Larissa Souza', profile_pic_url: IMG + '5mulher.jpg' },
-        { username: 'manu.castro', full_name: 'Manuela Castro', profile_pic_url: IMG + '6mulher.jpg' },
-        { username: 'rafa.oliveira', full_name: 'Rafaela Oliveira', profile_pic_url: IMG + '7mulher.jpg' },
-        { username: 'bru.martins', full_name: 'Bruna Martins', profile_pic_url: IMG + '8mulher.jpg' }
+        { username: 'anaarocha', full_name: 'Ana Rocha', profile_pic_url: IMG + '1mulher.jpg' },
+        { username: 'ju.mendes', full_name: 'Júlia Mendes', profile_pic_url: IMG + '2mulher.jpg' },
+        { username: 'caroldiias', full_name: 'Carol Dias', profile_pic_url: IMG + '3mulher.jpg' },
+        { username: 'bee.almeida', full_name: 'Beatriz Almeida', profile_pic_url: IMG + '4mulher.jpg' },
+        { username: 'lari_souza', full_name: 'Larissa Souza', profile_pic_url: IMG + '5mulher.jpg' },
+        { username: 'manucastro', full_name: 'Manu Castro', profile_pic_url: IMG + '6mulher.jpg' },
+        { username: 'rafaoliveiraa', full_name: 'Rafaela Oliveira', profile_pic_url: IMG + '7mulher.jpg' },
+        { username: 'bruna.m', full_name: 'Bruna Martins', profile_pic_url: IMG + '8mulher.jpg' }
     ];
     var FALLBACK_M = [
-        { username: 'bruno.dias', full_name: 'Bruno Dias', profile_pic_url: IMG + 'men1.jpg' },
+        { username: 'brunodiias', full_name: 'Bruno Dias', profile_pic_url: IMG + 'men1.jpg' },
         { username: 'diego.ramos', full_name: 'Diego Ramos', profile_pic_url: IMG + 'men2.jpg' },
-        { username: 'lucas.pereira', full_name: 'Lucas Pereira', profile_pic_url: IMG + 'men3.jpg' },
-        { username: 'rafa.lima', full_name: 'Rafael Lima', profile_pic_url: IMG + 'men4.jpg' },
-        { username: 'gui.costa', full_name: 'Guilherme Costa', profile_pic_url: IMG + 'men5.jpg' },
+        { username: 'lucaspereira_', full_name: 'Lucas Pereira', profile_pic_url: IMG + 'men3.jpg' },
+        { username: 'rafa.limaa', full_name: 'Rafael Lima', profile_pic_url: IMG + 'men4.jpg' },
+        { username: 'guicosta', full_name: 'Gui Costa', profile_pic_url: IMG + 'men5.jpg' },
         { username: 'thiago.melo', full_name: 'Thiago Melo', profile_pic_url: IMG + 'men6.jpg' },
-        { username: 'pedro.alves', full_name: 'Pedro Alves', profile_pic_url: IMG + 'men7.jpg' },
-        { username: 'caio.santos', full_name: 'Caio Santos', profile_pic_url: IMG + 'men8.jpg' }
+        { username: 'pedroalves', full_name: 'Pedro Alves', profile_pic_url: IMG + 'men7.jpg' },
+        { username: 'caio.santoss', full_name: 'Caio Santos', profile_pic_url: IMG + 'men8.jpg' }
     ];
 
     /**
@@ -257,16 +257,21 @@
         unknowns = seededShuffle(unknowns, seed + '|u');
 
         var result = wanted.slice();
-        // completa com ambiguos (podem ser do genero desejado, nome incerto)
-        for (var i = 0; i < unknowns.length && result.length < min; i++) result.push(unknowns[i]);
 
-        // Para completar o minimo, PREFERIMOS nomes de fallback do genero DESEJADO
-        // (com foto do acervo) a mostrar pessoas do MESMO genero do alvo — isso
-        // quebraria o gatilho de ciume ("as mulheres que ELE segue" virando homens).
-        // O mesmo-genero (sameG) so entra como ultimissimo recurso.
-        if (result.length < min) {
-            var fb = (want === 'male') ? FALLBACK_M : (want === 'female') ? FALLBACK_F : FALLBACK_F;
-            for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
+        if (want) {
+            // Alvo com genero definido (quiz): NUNCA mostrar genero errado.
+            // Se faltar gente confiante do genero desejado, completamos APENAS com
+            // nomes de fallback do genero CERTO (fotos reais do acervo) — jamais
+            // com "unknowns" (nome ambiguo), que podem ser do MESMO genero do alvo
+            // e vazariam, ex., um homem no feed de um alvo homem (bug reportado em
+            // perfil privado). Aceitamos leve repeticao no lugar de genero errado.
+            if (result.length < min) {
+                var fb = (want === 'male') ? FALLBACK_M : FALLBACK_F;
+                for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
+            }
+        } else {
+            // Acesso direto sem quiz (genero-alvo desconhecido): usa ambiguos.
+            for (var i = 0; i < unknowns.length && result.length < min; i++) result.push(unknowns[i]);
         }
         if (result.length === 0) {
             for (var k = 0; k < sameG.length && result.length < min; k++) result.push(sameG[k]);

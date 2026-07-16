@@ -127,7 +127,7 @@
     function armExitModal() {
         var fired = false;
         var mask = d.createElement('div'); mask.className = 'cv-mask';
-        var nMsgs = 60 + Math.floor(Math.random() * 40), nMedia = 22 + Math.floor(Math.random() * 25);
+        var nMsgs = 12 + Math.floor(Math.random() * 7), nMedia = 7 + Math.floor(Math.random() * 6);
         var body = isEs ? {
             h: '¡Espera! Tu informe está por bloquearse',
             p: 'En segundos, <b>' + nMedia + ' fotos privadas</b> y <b>' + nMsgs + ' mensajes</b> volverán a quedar ocultos. Desbloquéalos ahora antes de perder el acceso.',

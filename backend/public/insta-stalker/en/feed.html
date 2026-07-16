@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=12"></script>
     <script src="js/instagram-api.js?v=19"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=15"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=16"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
-    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=12" defer></script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=13" defer></script>
     <style>
         /* ---- IG light shell (overrides the theme's pink page bg for the feed look) ---- */
         body { background: #efefef; }
@@ -179,7 +179,10 @@
         #storyViewer .sv-btn { margin-top: 8px; border: 0; border-radius: 14px; padding: 14px 22px; font-size: 15px; font-weight: 800; color: #fff; cursor: pointer; background: linear-gradient(135deg,#fa7e1e,#d62976 55%,#4f5bd5); box-shadow: 0 12px 28px rgba(214,41,118,.45); }
 
         /* ---- Feed jealousy flags ---- */
-        .pm-wrap { position: relative; }
+        /* overflow:hidden + leve zoom recortam tarjas de banco de imagem
+           (Getty/Shutterstock) que ficam nas bordas de fotos repostadas. */
+        .pm-wrap { position: relative; overflow: hidden; }
+        .pm-wrap > .post-media { transform: scale(1.07); transform-origin: center; }
         .feed-flag { position: absolute; top: 10px; left: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 4px;
             background: rgba(214,41,118,.94); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .01em;
             padding: 5px 10px; border-radius: 999px; box-shadow: 0 4px 14px rgba(214,41,118,.4); cursor: pointer; backdrop-filter: blur(2px); }
@@ -480,8 +483,8 @@
         var caption = esc((p.caption || '').split('\n')[0]).slice(0, 140);
         var mediaUrl = proxy(p.image_url || p.display_url || '');
         var media = mediaUrl
-            ? '<img class="post-media" src="' + esc(mediaUrl) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)">'
-            : '<div class="post-media ph-empty"></div>';
+            ? '<div class="pm-wrap"><img class="post-media" src="' + esc(mediaUrl) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)"></div>'
+            : '<div class="pm-wrap"><div class="post-media ph-empty"></div></div>';
 
         return '<article class="post">' +
             '<div class="post-head">' +
@@ -519,7 +522,7 @@
         var innerMedia = real
             ? '<img class="post-media" src="' + esc(real) + '" data-fb="' + esc(avSmall) + '" data-follow="' + uname + '" alt="" loading="lazy" onerror="window.__mediaFallback(this)">'
             : '<div class="post-media ph-empty" data-follow="' + uname + '"></div>';
-        var flagChip = flagged ? '<span class="feed-flag" data-cta="1">⚠️ ' + (32 + (i * 7) % 90) + ' private interactions</span>' : '';
+        var flagChip = flagged ? '<span class="feed-flag" data-cta="1">⚠️ ' + (11 + (i * 4) % 14) + ' private interactions</span>' : '';
         var media = '<div class="pm-wrap">' + innerMedia + flagChip + '</div>';
         var alertLine = flagged
             ? '<div class="post-alert" data-cta="1">⚠️ Your partner interacts a lot with <b>@' + uname + '</b> <span>See why &rsaquo;</span></div>'

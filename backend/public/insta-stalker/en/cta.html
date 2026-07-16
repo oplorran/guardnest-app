@@ -14,10 +14,10 @@
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <script src="js/pixel-loader.js?v=12"></script>
     <script src="js/instagram-api.js?v=19"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=15"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=16"></script>
     <script src="js/checkout.js?v=12"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
-    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=12" defer></script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=13" defer></script>
 
     <style>
         .rep-profile { text-align: center; }
@@ -245,7 +245,7 @@
         <div class="stat-row"><span><span class="stat-ic">👁️</span> Saved / archived stories</span><span class="stat-num" id="sStories">12</span></div>
         <div class="stat-row"><span><span class="stat-ic">📌</span> Posts they were tagged in by others</span><span class="stat-num" id="sTagged">0</span></div>
         <div class="stat-row"><span><span class="stat-ic">📍</span> Suspicious locations</span><span class="stat-num" id="sLoc">3</span></div>
-        <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">8 of these activities</b> were classified as <b>critical</b>.</p>
+        <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">4 of these activities</b> were classified as <b>critical</b>.</p>
     </div>
 
     <!-- Infidelity risk score -->
@@ -575,7 +575,7 @@
     // Deterministic-ish numbers from the target username (so it feels real per profile)
     var username = (localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
     var seed = 0; for (var i = 0; i < username.length; i++) seed = (seed * 31 + username.charCodeAt(i)) >>> 0;
-    var nMsgs = 60 + (seed % 45), nMedia = 22 + (seed % 30), nStories = 6 + (seed % 14), nLoc = 3 + (seed % 4);
+    var nMsgs = 11 + (seed % 8), nMedia = 7 + (seed % 6), nStories = 3 + (seed % 5), nLoc = 2 + (seed % 2);
     el('sMsgs').textContent = nMsgs; el('sMedia').textContent = nMedia; el('sStories').textContent = nStories; el('sLoc').textContent = nLoc;
     el('mediaCount').textContent = nMedia + ' media';
 
@@ -585,7 +585,7 @@
     if (el('sTagged')) el('sTagged').textContent = taggedReal > 0 ? taggedReal : (12 + (seed % 40));
     el('scanned').textContent = fmt(3800 + (seed % 1600));
     el('usingNow').textContent = 280 + (seed % 220);
-    if (el('vFlags')) el('vFlags').textContent = 8 + (seed % 12);
+    if (el('vFlags')) el('vFlags').textContent = 5 + (seed % 5);
     if (el('vUser')) el('vUser').textContent = '@' + username;
 
     // Sinal REAL: quantas contas do GENERO OPOSTO o alvo realmente segue.
@@ -666,12 +666,12 @@
     if (el('riskPct')) el('riskPct').textContent = riskVal + '%';
     if (el('riskLevel')) el('riskLevel').textContent = riskVal >= 92 ? 'CRITICAL' : (riskVal >= 82 ? 'HIGH' : 'ELEVATED');
     setTimeout(function () { var b = el('riskBar'); if (b) b.style.width = riskVal + '%'; }, 350);
-    if (el('rbDel')) el('rbDel').textContent = 30 + (seed % 40);
-    if (el('rbHidden')) el('rbHidden').textContent = 8 + (seed % 20);
-    if (el('rbMute')) el('rbMute').textContent = 3 + (seed % 8);
+    if (el('rbDel')) el('rbDel').textContent = 5 + (seed % 6);
+    if (el('rbHidden')) el('rbHidden').textContent = 3 + (seed % 5);
+    if (el('rbMute')) el('rbMute').textContent = 2 + (seed % 3);
     if (el('buyersCount')) el('buyersCount').textContent = fmt(2400 + (seed % 1500));
-    if (el('rcMore')) el('rcMore').textContent = '+' + (40 + (seed % 80));
-    if (el('tlMore')) el('tlMore').textContent = '+ ' + (30 + (seed % 40)) + ' more events';
+    if (el('rcMore')) el('rcMore').textContent = '+' + (5 + (seed % 8));
+    if (el('tlMore')) el('tlMore').textContent = '+ ' + (7 + (seed % 8)) + ' more events';
 
     // Typing effect on the recovered deleted message
     (function deletedMsg() {
@@ -741,7 +741,7 @@
             var parts = base.split(/\s+/);
             return (parts[0] || 'user').slice(0, 3) + '***' + (parts.length > 1 ? ' ' + parts[parts.length - 1] : '');
         }
-        var subs = ['247 private interactions', '189 late-night messages', '156 story replies', '132 shared media'];
+        var subs = ['38 private interactions', '24 late-night messages', '17 story replies', '12 shared media'];
         var html = '';
         list.slice(0, 4).forEach(function (u, i) {
             var fb = (window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : (window.PLACEHOLDER_AVATAR || ''));
