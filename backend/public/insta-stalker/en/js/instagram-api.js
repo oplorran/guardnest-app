@@ -59,7 +59,10 @@ class RateLimiter {
     }
 }
 
-const apiRateLimiter = new RateLimiter(5, 60000, 2000);
+// Backend aguenta ~30 req/min por IP. Deixamos o cliente com folga (15/60s,
+// 1.2s de intervalo) para conseguir PAGINAR o "seguindo" (varias paginas) sem
+// estourar o teto de tempo da tela de analise.
+const apiRateLimiter = new RateLimiter(15, 60000, 1200);
 
 // Sentinel used across the funnel when the API had no real picture.
 const NO_PHOTO_SENTINELS = ['perfil-sem-foto', 'sem-foto'];
@@ -772,16 +775,42 @@ async function fetchAllFollowersById(id_user, maxFollowers = 100) {
 /**
  * Fetch who the user is following
  */
-async function fetchUserFollowing(userid) {
-    await apiRateLimiter.waitIfNeeded();
-    const url = `${API_BASE}/userfollowing?username_or_id=${encodeURIComponent(userid)}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const users = json?.data?.items || json?.users || [];
-    localStorage.setItem('instagram_following', JSON.stringify(users));
-    console.log('💾 Following saved:', users.length);
-    return users;
+async function fetchUserFollowing(userid, maxFollowing = 150) {
+    // PAGINA quem o alvo segue (varias paginas). Antes pegava so a 1a pagina
+    // (~50) -> por isso apareciam SEMPRE as mesmas pessoas. Agora reunimos um
+    // acervo bem maior para o feed/stories/direct sortearem com variedade.
+    let all = [];
+    let maxId = null;
+    let hasMore = true;
+    let page = 0;
+    const maxPages = 4;
+    while (hasMore && page < maxPages && all.length < maxFollowing) {
+        await apiRateLimiter.waitIfNeeded();
+        const params = new URLSearchParams({ username_or_id: String(userid) });
+        if (maxId) params.set('max_id', maxId);
+        const url = `${API_BASE}/userfollowing?${params}`;
+        let json;
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            json = await res.json();
+        } catch (e) {
+            console.warn('⚠️ Following página', page + 1, 'falhou:', e && e.message);
+            break;
+        }
+        const items = json?.data?.items || json?.users || [];
+        if (Array.isArray(items) && items.length) {
+            all = all.concat(items);
+            console.log('📄 Following página ' + (page + 1) + ': ' + items.length + ' (Total: ' + all.length + ')');
+        }
+        maxId = json?.data?.next_max_id || null;
+        hasMore = !!maxId && Array.isArray(items) && items.length > 0;
+        page++;
+    }
+    all = all.slice(0, maxFollowing);
+    localStorage.setItem('instagram_following', JSON.stringify(all));
+    console.log('💾 Following saved:', all.length);
+    return all;
 }
 
 /**

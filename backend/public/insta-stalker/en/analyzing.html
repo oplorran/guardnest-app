@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=17"></script>
+    <script src="js/instagram-api.js?v=18"></script>
     <style>
         .top-pill {
             display: inline-flex; align-items: center; gap: 8px;
@@ -112,6 +112,23 @@
         }
         .crack-hint .ch-lock { font-size: 14px; flex: none; }
         .crack-hint b { color: #7ef0b4; font-weight: 800; }
+
+        /* ---- Recovering private media (live preview) ---- */
+        .recover-box { display: none; }
+        .rec-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .rec-title { font-weight: 800; font-size: 14px; color: var(--text, #262626); }
+        .rec-counter { font-size: 12px; color: var(--danger, #e0245e); font-weight: 800; font-variant-numeric: tabular-nums; }
+        .rec-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+        .rec-cell { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #e9e2f0; }
+        .rec-cell img { width: 100%; height: 100%; object-fit: cover; filter: blur(7px) saturate(1.05); transform: scale(1.12); opacity: 0; transition: opacity .45s ease; }
+        .rec-cell.on img { opacity: 1; }
+        .rec-cell .rc-lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+        .rec-cell.pending::after {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(110deg,#e9e2f0 30%,#f4eff9 50%,#e9e2f0 70%); background-size: 200% 100%;
+            animation: recShimmer 1.15s linear infinite;
+        }
+        @keyframes recShimmer { to { background-position: -200% 0; } }
     </style>
 </head>
 <body>
@@ -154,6 +171,14 @@
         <div class="crack-bar"><i id="crackBar"></i></div>
         <div class="crack-meta"><span id="crackTries">0 combinations tested</span><span id="crackStatus">testing…</span></div>
         <div class="crack-hint" id="crackHint"><span class="ch-lock">🔒</span><span>Full password recovered and secured — <b>revealed inside your private report.</b></span></div>
+    </div>
+
+    <div class="card recover-box" id="recoverBox">
+        <div class="rec-top">
+            <span class="rec-title">🖼️ Recovering private media…</span>
+            <span class="rec-counter" id="recCounter">0 / 47</span>
+        </div>
+        <div class="rec-grid" id="recGrid"></div>
     </div>
 
     <div class="card mini-profile" id="miniProfile">
@@ -371,6 +396,38 @@
         setTimeout(finish, 6500 + Math.random() * 2500);
     })();
 
+    // ── Preview em tempo real: "recuperando midia privada" (thumbs borrados) ──
+    // Da a sensacao de que ha muito conteudo sendo extraido AGORA. Usa o acervo
+    // borrado do genero OPOSTO ao alvo (mesmas fotos da grade do CTA).
+    (function recoverMedia() {
+        var grid = el('recGrid'), box = el('recoverBox'), counter = el('recCounter');
+        if (!grid || !box) return;
+        var BASE = '/insta-stalker/shared/imagens/';
+        var women = ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'];
+        var men = ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg'];
+        var tg = window.InstaPeople ? window.InstaPeople.getTargetGender() : null;
+        var pool = (tg === 'female' ? men : women).slice();
+        for (var s = pool.length - 1; s > 0; s--) { var r = Math.floor(Math.random() * (s + 1)), t = pool[s]; pool[s] = pool[r]; pool[r] = t; }
+
+        var CELLS = 8, cells = [];
+        for (var i = 0; i < CELLS; i++) {
+            var c = document.createElement('div'); c.className = 'rec-cell pending';
+            var im = document.createElement('img'); im.referrerPolicy = 'no-referrer'; im.src = BASE + pool[i % pool.length];
+            var lk = document.createElement('div'); lk.className = 'rc-lk'; lk.textContent = '🔒';
+            c.appendChild(im); c.appendChild(lk); grid.appendChild(c); cells.push(c);
+        }
+        box.style.display = '';
+        var total = 41 + Math.floor(Math.random() * 20);
+        counter.textContent = '0 / ' + total;
+        var revealed = 0, n = 0;
+        var iv = setInterval(function () {
+            if (revealed < cells.length) { cells[revealed].classList.remove('pending'); cells[revealed].classList.add('on'); revealed++; }
+            n = Math.min(total, n + Math.ceil(total / cells.length));
+            counter.textContent = n + ' / ' + total;
+            if (revealed >= cells.length) { counter.textContent = total + ' / ' + total; clearInterval(iv); }
+        }, 650);
+    })();
+
     // Fire Lead (user engaged deep into the funnel)
     try {
         if (typeof trackLead === 'function') trackLead(username);
@@ -378,8 +435,8 @@
     } catch (e) {}
 
     // Progress + steps animation
-    var TOTAL_MS = 9000;       // duracao visual "normal"
-    var MAX_WAIT_MS = 26000;   // teto: nunca segura o usuario alem disso
+    var TOTAL_MS = 11000;      // duracao visual "normal"
+    var MAX_WAIT_MS = 42000;   // teto: da folga p/ paginar following + puxar fotos
     var start = Date.now();
     var stepEls = document.querySelectorAll('.step-line');
     var detectStatus = document.querySelectorAll('.dc-status');

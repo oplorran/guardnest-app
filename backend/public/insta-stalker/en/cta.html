@@ -13,8 +13,8 @@
 
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=17"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=14"></script>
+    <script src="js/instagram-api.js?v=18"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=15"></script>
     <script src="js/checkout.js?v=12"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
     <script src="/insta-stalker/shared/js/conversion-widgets.js?v=12" defer></script>
@@ -129,6 +129,23 @@
         .pay-logos span { font-size: 11px; font-weight: 800; color: var(--text-muted); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
         .trust-badges { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-muted); }
         .trust-badges span { display: inline-flex; align-items: center; gap: 5px; }
+
+        /* ---- Personalized evidence proof ---- */
+        .evidence-proof { background: linear-gradient(135deg,#fff2f6,#f2ecff); border: 1px solid #f3c9dd; }
+        .evidence-proof .ep-title { font-size: 14px; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 12px; }
+        .evidence-proof .ep-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+        .evidence-proof .ep-item { background: rgba(255,255,255,.75); border-radius: 12px; padding: 12px 6px; text-align: center; }
+        .evidence-proof .ep-item b { display: block; font-size: 24px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .evidence-proof .ep-item span { font-size: 11px; color: var(--text-muted); line-height: 1.25; display: block; margin-top: 5px; }
+        .evidence-proof .ep-note { text-align: center; font-size: 12.5px; color: var(--text-muted); margin: 12px 0 0; }
+        .evidence-proof .ep-note b { color: #b30b56; }
+
+        /* ---- Reassurance strip right under the buy buttons ---- */
+        .buy-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 2px; }
+        .buy-trust span {
+            display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #3b7a4b;
+            background: var(--success-soft); border: 1px solid #bfe6cf; border-radius: 999px; padding: 6px 11px;
+        }
         .loss-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 16px 8px 4px; font-style: italic; line-height: 1.5; }
 
         /* ---- Comparison vs other apps/methods ---- */
@@ -311,12 +328,23 @@
         <div class="card-title">Last 24 hours on this profile</div>
         <p class="muted" style="font-size:13px;margin:0 0 14px;">Activity intercepted while you were away:</p>
         <div class="timeline">
-            <div class="tl-item"><div class="tl-t">🗑️ Direct message deleted <span class="lockic">🔒</span></div><div class="tl-s">A conversation was erased right after being read.</div><div class="tl-time">2h ago</div></div>
-            <div class="tl-item"><div class="tl-t">👁️ View-once photo opened <span class="lockic">🔒</span></div><div class="tl-s">A disappearing photo was sent and viewed once.</div><div class="tl-time">6h ago</div></div>
-            <div class="tl-item"><div class="tl-t">💬 Late-night story reply <span class="lockic">🔒</span></div><div class="tl-s">Private reply to a story at 01:42 AM.</div><div class="tl-time">yesterday</div></div>
-            <div class="tl-item"><div class="tl-t">📍 New login location <span class="lockic">🔒</span></div><div class="tl-s">Account accessed from an unrecognized area.</div><div class="tl-time">yesterday</div></div>
+            <div class="tl-item"><div class="tl-t">🗑️ Direct message deleted <span class="lockic">🔒</span></div><div class="tl-s">A conversation with <b id="tlName1">someone</b> was erased right after being read.</div><div class="tl-time" id="tlT1">2h ago</div></div>
+            <div class="tl-item"><div class="tl-t">👁️ View-once photo opened <span class="lockic">🔒</span></div><div class="tl-s">A disappearing photo was sent and viewed once.</div><div class="tl-time" id="tlT2">6h ago</div></div>
+            <div class="tl-item"><div class="tl-t">💬 Late-night story reply <span class="lockic">🔒</span></div><div class="tl-s">Private reply to <b id="tlName2">someone</b>'s story at <b id="tlHour">01:42 AM</b>.</div><div class="tl-time" id="tlT3">yesterday</div></div>
+            <div class="tl-item"><div class="tl-t">📍 New login location <span class="lockic">🔒</span></div><div class="tl-s">Account accessed from an unrecognized area.</div><div class="tl-time" id="tlT4">yesterday</div></div>
         </div>
         <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 more events</b> recorded this week</p>
+    </div>
+
+    <!-- Personalized evidence proof (real signals) -->
+    <div class="card evidence-proof fade-up" id="evidenceProof" style="display:none;">
+        <div class="ep-title">🔎 Already recovered on <span id="epUser">@profile</span></div>
+        <div class="ep-grid">
+            <div class="ep-item"><b id="epFollows">—</b><span id="epFollowsLbl">people they follow</span></div>
+            <div class="ep-item"><b id="epTagged">—</b><span>photos tagged by others</span></div>
+            <div class="ep-item"><b id="epMsgs">—</b><span>flagged private messages</span></div>
+        </div>
+        <div class="ep-note">Names, photos &amp; chats are <b>locked</b> — unlock the full report to see them.</div>
     </div>
 
     <p class="loss-note">Tomorrow you'll still be wondering — or you'll finally know the truth.</p>
@@ -370,6 +398,13 @@
                 </ul>
                 <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">67</span></button>
             </div>
+        </div>
+
+        <div class="buy-trust">
+            <span>🔒 100% anonymous</span>
+            <span>🙈 Target never notified</span>
+            <span>💳 Secure payment</span>
+            <span>↩️ 7-day money back</span>
         </div>
 
         <div class="card" style="margin-top:16px;">
@@ -569,6 +604,60 @@
             line.innerHTML = 'This profile privately follows <b>' + n + ' ' + word + '</b> flagged as frequent late-night contacts.';
             line.style.display = '';
         } catch (e) {}
+    })();
+
+    // ---- Contador de PROVAS personalizado + timeline com nome/horario reais ----
+    (function evidenceAndTimeline() {
+        var IP = window.InstaPeople;
+        var tg = IP ? IP.getTargetGender() : null;
+        var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+        // nº real de contas do genero oposto que o alvo segue (fallback por seed)
+        var followsN = 0;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (Array.isArray(following) && following.length && IP && want) {
+                followsN = following.filter(function (p) { return IP.guessGender(p) === want; }).length;
+            }
+        } catch (e) {}
+        if (!followsN) followsN = 6 + (seed % 12);
+        var wWord = want === 'male' ? 'men' : 'women';
+        var pron = tg === 'female' ? 'she' : 'he';
+
+        // primeiro nome de um suspeito real (para personalizar timeline)
+        var suspectName = null;
+        try {
+            var s = IP && IP.getSuspect ? IP.getSuspect(0) : null;
+            if (s) {
+                suspectName = (s.full_name || '').trim().split(/\s+/)[0] ||
+                    (s.username || '').replace(/^@+/, '').split(/[._0-9]/)[0];
+                if (suspectName) suspectName = suspectName.charAt(0).toUpperCase() + suspectName.slice(1);
+            }
+        } catch (e) {}
+        // preenche o card de provas
+        if (el('evidenceProof')) {
+            if (el('epUser')) el('epUser').textContent = '@' + username;
+            if (el('epFollows')) el('epFollows').textContent = followsN;
+            if (el('epFollowsLbl')) el('epFollowsLbl').textContent = wWord + ' ' + pron + ' follows';
+            if (el('epTagged')) el('epTagged').textContent = (taggedReal > 0 ? taggedReal : (12 + (seed % 40)));
+            if (el('epMsgs')) el('epMsgs').textContent = nMsgs;
+            el('evidenceProof').style.display = '';
+        }
+
+        // timeline: horarios seeded (parecem reais e variam por perfil)
+        var h1 = 1 + (seed % 4);            // 1-4h ago
+        var h2 = 5 + (seed % 5);            // 5-9h ago
+        if (el('tlT1')) el('tlT1').textContent = h1 + 'h ago';
+        if (el('tlT2')) el('tlT2').textContent = h2 + 'h ago';
+        if (el('tlT3')) el('tlT3').textContent = 'yesterday';
+        if (el('tlT4')) el('tlT4').textContent = (1 + (seed % 2)) + 'd ago';
+        // hora da madrugada (00:0x–03:5x) seeded
+        var mm = seed % 60, hh = seed % 4;
+        var hourStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) + ' AM';
+        if (el('tlHour')) el('tlHour').textContent = hourStr;
+        if (suspectName) {
+            if (el('tlName1')) el('tlName1').textContent = suspectName;
+            if (el('tlName2')) el('tlName2').textContent = suspectName;
+        }
     })();
     if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' left';
 

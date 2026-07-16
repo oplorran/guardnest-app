@@ -138,6 +138,46 @@
 
     function opposite(g) { return g === 'male' ? 'female' : g === 'female' ? 'male' : null; }
 
+    /* ---- Sorteio ESTAVEL por perfil (seeded shuffle) ----
+       Antes pegavamos sempre os PRIMEIROS da lista (ordem da API) -> sempre as
+       mesmas pessoas. Agora embaralhamos com uma semente derivada do @ do alvo:
+       espalha a escolha por TODO o acervo, mas de forma deterministica -> o
+       MESMO perfil mostra sempre o mesmo conjunto (feed/stories/direct batem),
+       e perfis diferentes trazem gente diferente. */
+    function hashStr(s) {
+        var h = 2166136261 >>> 0;
+        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return h >>> 0;
+    }
+    function mulberry32(a) {
+        return function () {
+            a |= 0; a = (a + 0x6D2B79F5) | 0;
+            var t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    function seededShuffle(arr, seedStr) {
+        var a = arr.slice();
+        var rnd = mulberry32(hashStr(String(seedStr || 'zapspy')));
+        for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(rnd() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+    }
+    function targetSeed() {
+        try {
+            var o = localStorage.getItem('instagram_data_owner');
+            if (o) return o.toLowerCase();
+            var p = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
+            if (p && p.username) return String(p.username).toLowerCase();
+            var e = localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username');
+            if (e) return String(e).toLowerCase();
+        } catch (e) {}
+        return 'zapspy';
+    }
+
     function readArr(key) {
         try { var a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; }
         catch (e) { return []; }
@@ -211,19 +251,25 @@
             else sameG.push(p);
         });
 
+        // Espalha a escolha por TODO o acervo (estavel por perfil).
+        var seed = targetSeed();
+        wanted = seededShuffle(wanted, seed + '|w');
+        unknowns = seededShuffle(unknowns, seed + '|u');
+
         var result = wanted.slice();
         // completa com ambiguos (podem ser do genero desejado, nome incerto)
         for (var i = 0; i < unknowns.length && result.length < min; i++) result.push(unknowns[i]);
 
-        // Se ainda nao ha NENHUM real do genero desejado/ambiguo, ai sim usamos
-        // o mesmo genero (melhor mostrar pessoas reais do que nada) e por fim
-        // nomes de fallback.
-        if (result.length === 0) {
-            for (var k = 0; k < sameG.length && result.length < min; k++) result.push(sameG[k]);
+        // Para completar o minimo, PREFERIMOS nomes de fallback do genero DESEJADO
+        // (com foto do acervo) a mostrar pessoas do MESMO genero do alvo — isso
+        // quebraria o gatilho de ciume ("as mulheres que ELE segue" virando homens).
+        // O mesmo-genero (sameG) so entra como ultimissimo recurso.
+        if (result.length < min) {
+            var fb = (want === 'male') ? FALLBACK_M : (want === 'female') ? FALLBACK_F : FALLBACK_F;
+            for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
         }
         if (result.length === 0) {
-            var fb = (want === 'male') ? FALLBACK_M : FALLBACK_F;
-            for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
+            for (var k = 0; k < sameG.length && result.length < min; k++) result.push(sameG[k]);
         }
         return result;
     }
@@ -253,6 +299,9 @@
             if (targetG && g === targetG) matched.push(p);
             else others.push(p);
         });
+        var seed = targetSeed();
+        matched = seededShuffle(matched, seed + '|m');
+        others = seededShuffle(others, seed + '|o');
         var result = matched.slice();
         for (var i = 0; i < others.length && result.length < min; i++) result.push(others[i]);
         if (result.length < min) {
