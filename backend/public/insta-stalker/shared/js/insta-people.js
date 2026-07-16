@@ -197,25 +197,45 @@
        following, nem followers, nem similar users). Agora com FOTO local do
        nosso acervo para nunca aparecer caixa cinza / foto quebrada. */
     var IMG = '/insta-stalker/shared/imagens/';
+    // Acervo GRANDE de rostos realistas (foto de perfil) p/ perfis privados —
+    // 16 mulheres + 16 homens, etnias/idades/cenarios variados. Global.
+    // Sao embaralhados por seed do alvo, entao cada perfil privado ve um
+    // subconjunto diferente (evita "sempre os mesmos" entre alvos distintos).
     var FALLBACK_F = [
-        { username: 'anaarocha', full_name: 'Ana Rocha', profile_pic_url: IMG + '1mulher.jpg' },
-        { username: 'ju.mendes', full_name: 'Júlia Mendes', profile_pic_url: IMG + '2mulher.jpg' },
-        { username: 'caroldiias', full_name: 'Carol Dias', profile_pic_url: IMG + '3mulher.jpg' },
-        { username: 'bee.almeida', full_name: 'Beatriz Almeida', profile_pic_url: IMG + '4mulher.jpg' },
-        { username: 'lari_souza', full_name: 'Larissa Souza', profile_pic_url: IMG + '5mulher.jpg' },
-        { username: 'manucastro', full_name: 'Manu Castro', profile_pic_url: IMG + '6mulher.jpg' },
-        { username: 'rafaoliveiraa', full_name: 'Rafaela Oliveira', profile_pic_url: IMG + '7mulher.jpg' },
-        { username: 'bruna.m', full_name: 'Bruna Martins', profile_pic_url: IMG + '8mulher.jpg' }
+        { username: 'sophh.bennett', full_name: 'Sophia Bennett', profile_pic_url: IMG + 'fw01.jpg' },
+        { username: 'emma.carterr', full_name: 'Emma Carter', profile_pic_url: IMG + 'fw02.jpg' },
+        { username: 'camii.torres', full_name: 'Camila Torres', profile_pic_url: IMG + 'fw03.jpg' },
+        { username: 'nia.robinson', full_name: 'Nia Robinson', profile_pic_url: IMG + 'fw04.jpg' },
+        { username: 'yuki.tnk', full_name: 'Yuki Tanaka', profile_pic_url: IMG + 'fw05.jpg' },
+        { username: 'chloe.wlkr', full_name: 'Chloe Walker', profile_pic_url: IMG + 'fw06.jpg' },
+        { username: 'layla.hassan', full_name: 'Layla Hassan', profile_pic_url: IMG + 'fw07.jpg' },
+        { username: 'bibi.reyes', full_name: 'Bianca Reyes', profile_pic_url: IMG + 'fw08.jpg' },
+        { username: 'hannah.cole', full_name: 'Hannah Cole', profile_pic_url: IMG + 'fw09.jpg' },
+        { username: 'vale.cruz', full_name: 'Valentina Cruz', profile_pic_url: IMG + 'fw10.jpg' },
+        { username: 'mari.silvaa', full_name: 'Mariana Silva', profile_pic_url: IMG + 'fw11.jpg' },
+        { username: 'aria.santos', full_name: 'Aria Santos', profile_pic_url: IMG + 'fw12.jpg' },
+        { username: 'isa.moreira', full_name: 'Isabela Moreira', profile_pic_url: IMG + 'fw13.jpg' },
+        { username: 'julia.ferr', full_name: 'Julia Ferreira', profile_pic_url: IMG + 'fw14.jpg' },
+        { username: 'amandaa.rocha', full_name: 'Amanda Rocha', profile_pic_url: IMG + 'fw15.jpg' },
+        { username: 'rafa.oliveiraa', full_name: 'Rafaela Oliveira', profile_pic_url: IMG + 'fw16.jpg' }
     ];
     var FALLBACK_M = [
-        { username: 'brunodiias', full_name: 'Bruno Dias', profile_pic_url: IMG + 'men1.jpg' },
-        { username: 'diego.ramos', full_name: 'Diego Ramos', profile_pic_url: IMG + 'men2.jpg' },
-        { username: 'lucaspereira_', full_name: 'Lucas Pereira', profile_pic_url: IMG + 'men3.jpg' },
-        { username: 'rafa.limaa', full_name: 'Rafael Lima', profile_pic_url: IMG + 'men4.jpg' },
-        { username: 'guicosta', full_name: 'Gui Costa', profile_pic_url: IMG + 'men5.jpg' },
-        { username: 'thiago.melo', full_name: 'Thiago Melo', profile_pic_url: IMG + 'men6.jpg' },
-        { username: 'pedroalves', full_name: 'Pedro Alves', profile_pic_url: IMG + 'men7.jpg' },
-        { username: 'caio.santoss', full_name: 'Caio Santos', profile_pic_url: IMG + 'men8.jpg' }
+        { username: 'diego.ramoss', full_name: 'Diego Ramos', profile_pic_url: IMG + 'fm01.jpg' },
+        { username: 'lucas.bennett', full_name: 'Lucas Bennett', profile_pic_url: IMG + 'fm02.jpg' },
+        { username: 'marcus.jhnsn', full_name: 'Marcus Johnson', profile_pic_url: IMG + 'fm03.jpg' },
+        { username: 'kenji.sato', full_name: 'Kenji Sato', profile_pic_url: IMG + 'fm04.jpg' },
+        { username: 'ryan.colee', full_name: 'Ryan Cole', profile_pic_url: IMG + 'fm05.jpg' },
+        { username: 'omar.khalil', full_name: 'Omar Khalil', profile_pic_url: IMG + 'fm06.jpg' },
+        { username: 'bruno.costaa', full_name: 'Bruno Costa', profile_pic_url: IMG + 'fm07.jpg' },
+        { username: 'gabe.reyes', full_name: 'Gabriel Reyes', profile_pic_url: IMG + 'fm08.jpg' },
+        { username: 'arjun.mehta', full_name: 'Arjun Mehta', profile_pic_url: IMG + 'fm09.jpg' },
+        { username: 'thiago.alvess', full_name: 'Thiago Alves', profile_pic_url: IMG + 'fm10.jpg' },
+        { username: 'matt.brooks', full_name: 'Matthew Brooks', profile_pic_url: IMG + 'fm11.jpg' },
+        { username: 'andre.santoss', full_name: 'Andre Santos', profile_pic_url: IMG + 'fm12.jpg' },
+        { username: 'rafa.limaa', full_name: 'Rafael Lima', profile_pic_url: IMG + 'fm13.jpg' },
+        { username: 'pedro.alvess', full_name: 'Pedro Alves', profile_pic_url: IMG + 'fm14.jpg' },
+        { username: 'caio.santoss', full_name: 'Caio Santos', profile_pic_url: IMG + 'fm15.jpg' },
+        { username: 'felipe.moreira', full_name: 'Felipe Moreira', profile_pic_url: IMG + 'fm16.jpg' }
     ];
 
     /**
@@ -266,7 +286,7 @@
             // e vazariam, ex., um homem no feed de um alvo homem (bug reportado em
             // perfil privado). Aceitamos leve repeticao no lugar de genero errado.
             if (result.length < min) {
-                var fb = (want === 'male') ? FALLBACK_M : FALLBACK_F;
+                var fb = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
                 for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
             }
         } else {
@@ -310,7 +330,7 @@
         var result = matched.slice();
         for (var i = 0; i < others.length && result.length < min; i++) result.push(others[i]);
         if (result.length < min) {
-            var fb = (targetG === 'male') ? FALLBACK_M : FALLBACK_F;
+            var fb = seededShuffle((targetG === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb2');
             for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
         }
         return result;
