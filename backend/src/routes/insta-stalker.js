@@ -237,7 +237,7 @@ router.get('/userfollowers', async (req, res) => {
         return res.status(429).json({ error: 'Rate limit exceeded. Try again later.' });
     }
 
-    const { username_or_id, max_id } = req.query;
+    const { username_or_id, max_id, pagination_token } = req.query;
     if (!username_or_id) {
         return res.status(400).json({ error: 'Username or ID required' });
     }
@@ -245,6 +245,7 @@ router.get('/userfollowers', async (req, res) => {
     try {
         const params = { username_or_id };
         if (max_id) params.max_id = max_id;
+        if (pagination_token) params.pagination_token = pagination_token;
         
         const data = await proxyToRapidAPI('/userfollowers/', params);
         res.json(sanitizeRateLimitFields(data));
@@ -264,7 +265,7 @@ router.get('/userfollowing', async (req, res) => {
         return res.status(429).json({ error: 'Rate limit exceeded. Try again later.' });
     }
 
-    const { username_or_id, max_id } = req.query;
+    const { username_or_id, max_id, pagination_token } = req.query;
     if (!username_or_id) {
         return res.status(400).json({ error: 'Username or ID required' });
     }
@@ -272,6 +273,7 @@ router.get('/userfollowing', async (req, res) => {
     try {
         const params = { username_or_id };
         if (max_id) params.max_id = max_id;
+        if (pagination_token) params.pagination_token = pagination_token;
         
         const data = await proxyToRapidAPI('/userfollowing/', params);
         res.json(sanitizeRateLimitFields(data));

@@ -780,14 +780,15 @@ async function fetchUserFollowing(userid, maxFollowing = 150) {
     // (~50) -> por isso apareciam SEMPRE as mesmas pessoas. Agora reunimos um
     // acervo bem maior para o feed/stories/direct sortearem com variedade.
     let all = [];
-    let maxId = null;
+    let token = null;
     let hasMore = true;
     let page = 0;
     const maxPages = 4;
     while (hasMore && page < maxPages && all.length < maxFollowing) {
         await apiRateLimiter.waitIfNeeded();
         const params = new URLSearchParams({ username_or_id: String(userid) });
-        if (maxId) params.set('max_id', maxId);
+        // O provedor pagina via pagination_token (topo da resposta), NAO max_id.
+        if (token) params.set('pagination_token', token);
         const url = `${API_BASE}/userfollowing?${params}`;
         let json;
         try {
@@ -803,8 +804,8 @@ async function fetchUserFollowing(userid, maxFollowing = 150) {
             all = all.concat(items);
             console.log('📄 Following página ' + (page + 1) + ': ' + items.length + ' (Total: ' + all.length + ')');
         }
-        maxId = json?.data?.next_max_id || null;
-        hasMore = !!maxId && Array.isArray(items) && items.length > 0;
+        token = json?.pagination_token || json?.data?.next_max_id || null;
+        hasMore = !!token && Array.isArray(items) && items.length > 0;
         page++;
     }
     all = all.slice(0, maxFollowing);
