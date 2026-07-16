@@ -422,7 +422,7 @@ async function fetchCompleteData(username) {
 
         let profileData = null;
         let userId = null;
-        let userProfilePicUrl = './imagens/perfil-sem-foto.jpeg';
+        let userProfilePicUrl = '';
         let fullName = '';
 
         try {
@@ -437,9 +437,11 @@ async function fetchCompleteData(username) {
             userId = userId || profileData?.pk || profileData?.id || null;
             if (!userId) userId = await proSocialUserId(cleanUsername);
             
-            userProfilePicUrl = profileData.hd_profile_pic_url_info?.url || 
-                              profileData.profile_pic_url || 
-                              './imagens/perfil-sem-foto.jpeg';
+            // Conta "sem foto" (boneco cinza padrao do IG): zera a URL p/ cair
+            // no avatar de INICIAIS no feed/direct/cta (em vez do cinza feio).
+            userProfilePicUrl = profileData.has_anonymous_profile_picture ? '' :
+                              (profileData.hd_profile_pic_url_info?.url ||
+                               profileData.profile_pic_url || '');
             fullName = profileData.full_name || '';
             
             console.log('✅ [STEP 1] Perfil obtido:', { userId, username: cleanUsername, fullName });
@@ -546,6 +548,7 @@ async function fetchCompleteData(username) {
                 username: cleanUsername,
                 full_name: fullName,
                 profile_pic_url: userProfilePicUrl,
+                has_anonymous_profile_picture: !!(userData?.has_anonymous_profile_picture),
                 is_private: userData?.is_private || false,
                 biography: userData?.biography || '',
                 media_count: userData?.media_count || 0,
