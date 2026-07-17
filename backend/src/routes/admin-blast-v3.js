@@ -47,17 +47,28 @@ const blastStatus = { en: emptyStatus(), es: emptyStatus() };
 
 // ==================== AC API helpers ====================
 
+// AC API v1 as vezes responde vazio/nao-JSON (principalmente sob carga). Fazemos
+// parse defensivo pra nao estourar "Unexpected end of JSON input".
+async function parseAcResponse(r, action) {
+    const txt = await r.text();
+    if (!txt || !txt.trim()) {
+        return { result_code: 0, result_message: `AC ${action} empty response (HTTP ${r.status})`, _empty: true };
+    }
+    try { return JSON.parse(txt); }
+    catch { return { result_code: 0, result_message: `AC ${action} non-JSON: ${txt.slice(0, 200)}`, _nonjson: true }; }
+}
+
 async function acApiV1Get(action, params = {}) {
     const qs = new URLSearchParams({ api_key: AC_API_KEY, api_action: action, api_output: 'json', ...params });
     const r = await fetch(`${AC_API_URL}/admin/api.php?${qs}`, { method: 'GET' });
-    return r.json();
+    return parseAcResponse(r, action);
 }
 
 async function acApiV1Post(action, formData) {
     const url = `${AC_API_URL}/admin/api.php?api_action=${action}&api_output=json`;
     const body = new URLSearchParams({ api_key: AC_API_KEY, ...formData });
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
-    return r.json();
+    return parseAcResponse(r, action);
 }
 
 // ==================== EMAIL TEMPLATES ====================
@@ -665,6 +676,103 @@ function decorateStatus(s) {
 
 router.get('/api/admin/dispatch/blast3/status', authenticateToken, (_req, res) => {
     res.json({ success: true, status: { en: decorateStatus(blastStatus.en), es: decorateStatus(blastStatus.es) } });
+});
+
+// Provisiona (ou recria com force) a campanha por email# em blast_assets_v3_full,
+// que e a tabela lida pelo runBlast. O script CLI so cria EN#4; ES#4 nao existia.
+// Este endpoint permite criar qualquer (language, emailNum) direto pelo painel/API.
+router.post('/api/admin/dispatch/blast3/create-assets-full', authenticateToken, async (req, res) => {
+    try {
+        const { language, emailNum, force = false } = req.body || {};
+        if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
+        if (![1, 2, 3, 4].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, 3, or 4' });
+        if (!SUBJECTS[language]?.[emailNum]) return res.status(400).json({ error: `No subject/copy for ${language}#${emailNum}` });
+
+        await pool.queryRetry(`
+            CREATE TABLE IF NOT EXISTS blast_assets_v3_full (
+                language VARCHAR(8) NOT NULL,
+                email_num INTEGER NOT NULL,
+                list_id INTEGER,
+                message_id INTEGER,
+                campaign_id INTEGER,
+                created_at TIMESTAMP DEFAULT NOW(),
+                updated_at TIMESTAMP DEFAULT NOW(),
+                PRIMARY KEY (language, email_num)
+            );
+        `);
+
+        const existing = await pool.queryRetry(
+            `SELECT list_id, message_id, campaign_id FROM blast_assets_v3_full WHERE language=$1 AND email_num=$2`,
+            [language, emailNum]
+        );
+        if (existing.rows[0]?.campaign_id && !force) {
+            return res.json({ success: true, status: 'exists', asset: existing.rows[0] });
+        }
+
+        // Reaproveita a lista ja existente do idioma (1 lista por idioma).
+        const listRow = await pool.queryRetry(
+            `SELECT list_id FROM blast_assets_v3_full WHERE language=$1 AND list_id IS NOT NULL ORDER BY email_num LIMIT 1`,
+            [language]
+        );
+        let listId = listRow.rows[0]?.list_id || existing.rows[0]?.list_id || null;
+        if (!listId) {
+            const senderInfo = language === 'en'
+                ? { url: 'https://xaimonitor.com', reminder: 'You signed up for ZapSpy phone-number monitoring.' }
+                : { url: 'https://zapspy.ai', reminder: 'Te registraste en el servicio de monitoreo ZapSpy.ai.' };
+            const created = await acService.apiRequest('POST', 'lists', {
+                list: {
+                    name: LIST_NAMES[language],
+                    stringid: LIST_NAMES[language].toLowerCase().replace(/[^a-z0-9]/g, '-'),
+                    sender_url: senderInfo.url,
+                    sender_reminder: senderInfo.reminder,
+                },
+            });
+            listId = created?.list?.id ? parseInt(created.list.id, 10) : null;
+            if (!listId) return res.status(500).json({ error: `Failed to create AC list: ${JSON.stringify(created).slice(0, 200)}` });
+        }
+
+        // Mensagem com o HTML do email# (buildEmailHtml ja tem ES#4).
+        const html = buildEmailHtml(language, emailNum, language === 'en' ? 'mtz' : 'main');
+        const subject = SUBJECTS[language][emailNum];
+        const msgPayload = {
+            format: 'html', subject,
+            fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+            priority: '0', charset: 'utf-8', encoding: 'quoted-printable', html, textcopy: '',
+        };
+        msgPayload[`p[${listId}]`] = String(listId);
+        const mr = await acApiV1Post('message_add', msgPayload);
+        if (!mr || mr.result_code === 0 || !mr.id) {
+            return res.status(502).json({ error: `message_add failed: ${mr?.result_message || JSON.stringify(mr).slice(0, 200)}` });
+        }
+        const messageId = parseInt(mr.id, 10);
+
+        const sdate = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        const cpPayload = {
+            type: 'single', name: `Recovery Blast v3 ${language.toUpperCase()} #${emailNum}`, sdate,
+            status: '0', public: '1', tracklinks: 'all', tracklinksanalytics: '0',
+            trackreads: '1', trackreadsanalytics: '0', htmlunsub: '1', textunsub: '1',
+        };
+        cpPayload[`p[${listId}]`] = String(listId);
+        cpPayload[`m[${messageId}]`] = '100';
+        const cr = await acApiV1Post('campaign_create', cpPayload);
+        if (!cr || cr.result_code === 0 || !cr.id) {
+            return res.status(502).json({ error: `campaign_create failed: ${cr?.result_message || JSON.stringify(cr).slice(0, 200)}` });
+        }
+        const campaignId = parseInt(cr.id, 10);
+
+        await pool.queryRetry(`
+            INSERT INTO blast_assets_v3_full (language, email_num, list_id, message_id, campaign_id, updated_at)
+            VALUES ($1, $2, $3, $4, $5, NOW())
+            ON CONFLICT (language, email_num) DO UPDATE
+            SET list_id=$3, message_id=$4, campaign_id=$5, updated_at=NOW()
+        `, [language, emailNum, listId, messageId, campaignId]);
+
+        console.log(`✓ blast_assets_v3_full provisioned ${language}#${emailNum}: list=${listId} msg=${messageId} camp=${campaignId}`);
+        res.json({ success: true, status: 'created', asset: { listId, messageId, campaignId } });
+    } catch (error) {
+        console.error('create-assets-full error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
 });
 
 router.post('/api/admin/dispatch/blast3/start', authenticateToken, async (req, res) => {

@@ -55,6 +55,7 @@ const SUBJECTS = {
         1: 'Encontramos algo en tu búsqueda...',
         2: 'Tu reporte expira pronto — actualización importante',
         3: '[Aviso Final] Tu análisis será eliminado',
+        4: 'Tu reporte sigue guardado para ti',
     },
 };
 
@@ -219,8 +220,8 @@ async function modeCreateAssets() {
             listId = await createListIfMissing(language, listId);
             console.log(`  list_id = ${listId}`);
 
-            // EN also has email#4 (coupon $27 one-off). ES keeps 1-3.
-            let nums = language === 'en' ? [1, 2, 3, 4] : [1, 2, 3];
+            // EN has email#4 (coupon $27 one-off). ES#4 = re-engajamento "sigue guardado".
+            let nums = [1, 2, 3, 4];
             if (onlyNum) nums = nums.filter(n => n === onlyNum);
             for (const num of nums) {
                 if (!force && map[language][num]?.campaignId) {
