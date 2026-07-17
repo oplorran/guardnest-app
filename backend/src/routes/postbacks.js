@@ -5,8 +5,18 @@ const { authenticateToken, requireAdmin, invalidateCache } = require('../middlew
 const { sendToFacebookCAPI, hashData, normalizePhone, normalizeGender, sendMissingCAPIPurchases } = require('../services/facebook-capi');
 const { sendMissingGoogleAdsPurchases } = require('../services/google-ads-conversion');
 const { parseMonetizzeDate } = require('../helpers');
+const { INSTA_PIXELS } = require('../config');
 const activeCampaign = require('../services/activecampaign');
 const dispatchService = require('../services/email-dispatch');
+
+// Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
+// produtos deve ir para o pixel dedicado GRAM SPY - 2026, nao o compartilhado.
+const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597'];
+function isInstaProduct(productName, productCode) {
+    const name = (productName || '').toLowerCase();
+    const code = String(productCode || '').toUpperCase();
+    return name.includes('gram detect') || INSTA_PRODUCT_CODES.includes(code);
+}
 
 // ==================== MONETIZZE POSTBACK API ====================
 
@@ -357,19 +367,19 @@ router.all('/api/postback/monetizze', async (req, res) => {
         // English products - Main: 341972=Front, 349241=UP1, 349242=UP2, 349243=UP3
         //                  - Affiliates: 330254=Front, 341443=UP1, 341444=UP2, 341448=UP3
         //                  - MZ line: 353034=Front (ZapSpy.AI MZ), 353035=UP1 (Vault), 353037=UP2 (Tracker), 353038=UP3 (Instant)
-        if (productNameLower.includes('message vault') || ['349241', '341443', '353035'].includes(productCodeStr)) {
+        if (productNameLower.includes('message vault') || ['349241', '341443', '353035', 'PPPBF591'].includes(productCodeStr)) {
             productType = 'upsell1';
-        } else if (productNameLower.includes('360') || productNameLower.includes('tracker') || ['349242', '341444', '353037'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('360') || productNameLower.includes('tracker') || ['349242', '341444', '353037', 'PPPBF592'].includes(productCodeStr)) {
             productType = 'upsell2';
-        } else if (productNameLower.includes('instant access') || ['349243', '341448', '353038'].includes(productCodeStr)) {
+        } else if (productNameLower.includes('instant access') || productNameLower.includes('vip priority') || productNameLower.includes('priority access') || ['349243', '341448', '353038', 'PPPBF593'].includes(productCodeStr)) {
             productType = 'upsell3';
-        } else if (productNameLower.includes('invisibility cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('capa invisible')) {
+        } else if (productNameLower.includes('invisibility cloak') || productNameLower.includes('invisible mode') || productNameLower.includes('manto invisible') || productNameLower.includes('capa invisible') || productCodeStr === 'PPPBF594') {
             productType = 'upsell4';
-        } else if (productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('acceso en vivo') || productNameLower.includes('cámara en vivo')) {
+        } else if (productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('live activity') || productNameLower.includes('activity radar') || productNameLower.includes('acceso en vivo') || productNameLower.includes('cámara en vivo') || productCodeStr === 'PPPBF595') {
             productType = 'upsell5';
-        } else if (productNameLower.includes('multi-device') || productNameLower.includes('multi-dispositivo')) {
+        } else if (productNameLower.includes('multi-device') || productNameLower.includes('multi-profile') || productNameLower.includes('multi profile') || productNameLower.includes('multi-dispositivo') || productCodeStr === 'PPPBF596') {
             productType = 'upsell6';
-        } else if (productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento')) {
+        } else if (productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productCodeStr === 'PPPBF597') {
             productType = 'upsell7';
         }
         // Spanish products - Main: 349260=Front, 349261=UP1, 349266=UP2, 349267=UP3
@@ -935,6 +945,12 @@ router.all('/api/postback/monetizze', async (req, res) => {
             // Options with language for correct pixel selection
             // Include actual sale time so Facebook gets the correct event_time
             const capiOptions = { language: funnelLanguage, eventTime: saleDate || null };
+            // Produto do funil de Instagram -> Purchase vai para o pixel dedicado GRAM SPY.
+            if (isInstaProduct(productName, productCode) && INSTA_PIXELS.en && INSTA_PIXELS.en.token) {
+                capiOptions.pixelIds = [INSTA_PIXELS.en.id];
+                capiOptions.accessToken = INSTA_PIXELS.en.token;
+                console.log(`📸 Insta product detected -> routing CAPI to GRAM SPY pixel ${INSTA_PIXELS.en.id}`);
+            }
             
             // Status 7 and 1: InitiateCheckout is already sent by the frontend (Browser Pixel + CAPI)
             // with proper event_id deduplication. Sending it again here from the postback would create
@@ -1412,19 +1428,19 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         //                     PPPBF334=UP4, PPPBF335=UP5, PPPBF336=UP6, PPPBF337=UP7
         // (ppCodeStr already computed above)
         let productType = 'front';
-        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || ppCodeStr === 'PPPBF3OF' || productNameLower.includes('message vault') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale') || productNameLower.includes('genesung')) {
+        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || ppCodeStr === 'PPPBF3OF' || ppCodeStr === 'PPPBF591' || productNameLower.includes('message vault') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale') || productNameLower.includes('genesung')) {
             productType = 'upsell1';
-        } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || ppCodeStr === 'PPPBEGMK' || ppCodeStr === 'PPPBF3OG' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('social') || productNameLower.includes('vision totale') || productNameLower.includes('visione totale') || productNameLower.includes('rundum-sicht') || productNameLower.includes('rundum')) {
+        } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || ppCodeStr === 'PPPBEGMK' || ppCodeStr === 'PPPBF3OG' || ppCodeStr === 'PPPBF592' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('social') || productNameLower.includes('vision totale') || productNameLower.includes('visione totale') || productNameLower.includes('rundum-sicht') || productNameLower.includes('rundum')) {
             productType = 'upsell2';
-        } else if (ppCodeStr === 'PPPBE8FJ' || ppCodeStr === 'PPPBEGMI' || ppCodeStr === 'PPPBEGML' || ppCodeStr === 'PPPBF3OH' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority') || productNameLower.includes("pas d'attente") || productNameLower.includes('nessuna attesa') || productNameLower.includes('keine wartezeit') || productNameLower.includes('wartezeit')) {
+        } else if (ppCodeStr === 'PPPBE8FJ' || ppCodeStr === 'PPPBEGMI' || ppCodeStr === 'PPPBEGML' || ppCodeStr === 'PPPBF3OH' || ppCodeStr === 'PPPBF593' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority') || productNameLower.includes("pas d'attente") || productNameLower.includes('nessuna attesa') || productNameLower.includes('keine wartezeit') || productNameLower.includes('wartezeit')) {
             productType = 'upsell3';
-        } else if (ppCodeStr === 'PPPBF334' || ppCodeStr === 'PPPBF3O7' || ppCodeStr === 'PPPBF3OI' || productNameLower.includes('invisibility') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('mode fantôme') || productNameLower.includes('fantome') || productNameLower.includes('modalità invisibile') || productNameLower.includes('invisibile') || productNameLower.includes('unsichtbarkeitsmodus') || productNameLower.includes('unsichtbar')) {
+        } else if (ppCodeStr === 'PPPBF334' || ppCodeStr === 'PPPBF3O7' || ppCodeStr === 'PPPBF3OI' || ppCodeStr === 'PPPBF594' || productNameLower.includes('invisibility') || productNameLower.includes('invisible mode') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('mode fantôme') || productNameLower.includes('fantome') || productNameLower.includes('modalità invisibile') || productNameLower.includes('invisibile') || productNameLower.includes('unsichtbarkeitsmodus') || productNameLower.includes('unsichtbar')) {
             productType = 'upsell4';
-        } else if (ppCodeStr === 'PPPBF335' || ppCodeStr === 'PPPBF3O8' || ppCodeStr === 'PPPBF3OJ' || productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('acceso en vivo') || productNameLower.includes('salle en direct') || productNameLower.includes('stanza in diretta') || productNameLower.includes('in diretta') || productNameLower.includes('live-raum')) {
+        } else if (ppCodeStr === 'PPPBF335' || ppCodeStr === 'PPPBF3O8' || ppCodeStr === 'PPPBF3OJ' || ppCodeStr === 'PPPBF595' || productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('live activity') || productNameLower.includes('activity radar') || productNameLower.includes('acceso en vivo') || productNameLower.includes('salle en direct') || productNameLower.includes('stanza in diretta') || productNameLower.includes('in diretta') || productNameLower.includes('live-raum')) {
             productType = 'upsell5';
-        } else if (ppCodeStr === 'PPPBF336' || ppCodeStr === 'PPPBF3O9' || ppCodeStr === 'PPPBF3OK' || productNameLower.includes('multi-device') || productNameLower.includes('multi-dispositivo') || productNameLower.includes('multi-appareil') || productNameLower.includes('multi-gerät')) {
+        } else if (ppCodeStr === 'PPPBF336' || ppCodeStr === 'PPPBF3O9' || ppCodeStr === 'PPPBF3OK' || ppCodeStr === 'PPPBF596' || productNameLower.includes('multi-device') || productNameLower.includes('multi-profile') || productNameLower.includes('multi profile') || productNameLower.includes('multi-dispositivo') || productNameLower.includes('multi-appareil') || productNameLower.includes('multi-gerät')) {
             productType = 'upsell6';
-        } else if (ppCodeStr === 'PPPBF337' || ppCodeStr === 'PPPBF3OA' || ppCodeStr === 'PPPBF3OL' || productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productNameLower.includes('analyste comportemental') || productNameLower.includes('analyste de comportement') || productNameLower.includes('analista comportamentale') || productNameLower.includes('verhaltensanalyst')) {
+        } else if (ppCodeStr === 'PPPBF337' || ppCodeStr === 'PPPBF3OA' || ppCodeStr === 'PPPBF3OL' || ppCodeStr === 'PPPBF597' || productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productNameLower.includes('analyste comportemental') || productNameLower.includes('analyste de comportement') || productNameLower.includes('analista comportamentale') || productNameLower.includes('verhaltensanalyst')) {
             productType = 'upsell7';
         }
         
@@ -1733,6 +1749,12 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 : 'https://go.zappdetect.com/ingles/';
             const eventId = `perfectpay_${transactionCode}_${statusEnum}`;
             const capiOptions = { language: funnelLanguage, eventTime: saleDate || null };
+            // Produto do funil de Instagram -> Purchase vai para o pixel dedicado GRAM SPY.
+            if (isInstaProduct(productName, productCode) && INSTA_PIXELS.en && INSTA_PIXELS.en.token) {
+                capiOptions.pixelIds = [INSTA_PIXELS.en.id];
+                capiOptions.accessToken = INSTA_PIXELS.en.token;
+                console.log(`📸 Insta product detected -> routing CAPI to GRAM SPY pixel ${INSTA_PIXELS.en.id}`);
+            }
             
             // Status 12 and 1: InitiateCheckout already sent by frontend (Browser Pixel + CAPI)
             // Sending again here would create DUPLICATE events in Ads Manager

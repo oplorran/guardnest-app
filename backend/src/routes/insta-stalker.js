@@ -701,16 +701,17 @@ router.get('/config', (req, res) => {
         pixel_id_es: process.env.INSTA_PIXEL_ID_ES || instaPixel('es').id || 'YOUR_PIXEL_ID_ES',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
-        // English — two tiers
-        checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN_BASIC',
-        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN_COMPLETE',
+        // English — two tiers (Gram Detect PPPBF590: Basic PPU38CQEC2I / Complete PPU38CQEC32).
+        // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.
+        checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
+        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
         // Spanish — two tiers
         checkout_url_es_basic: process.env.INSTA_CHECKOUT_URL_ES_BASIC || legacyEs || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES_BASIC',
         checkout_url_es_complete: process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || legacyEs || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES_COMPLETE',
 
         // Back-compat single URL (older pages)
-        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN',
+        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES',
 
         price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
