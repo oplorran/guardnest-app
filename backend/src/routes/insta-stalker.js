@@ -1043,6 +1043,35 @@ router.get('/leads/export', authenticateToken, async (req, res) => {
 });
 
 /**
+ * POST /api/insta/leads/reset
+ * Limpa dados inflados do funil (testes internos). PROTEGIDO: admin only.
+ * NAO mexe em email_dispatch_log/assets do disparo (pra nao reenviar).
+ *   mode 'test' (default): apaga tudo que NAO veio atribuido ao disparo
+ *                          (mantem os leads reais com utm do email_blast).
+ *   mode 'all'           : apaga TODOS os leads do funil.
+ */
+router.post('/leads/reset', authenticateToken, async (req, res) => {
+    try {
+        const mode = (req.body?.mode || 'test').toLowerCase();
+        let result;
+        if (mode === 'all') {
+            result = await pool.query(`DELETE FROM insta_stalker_leads`);
+        } else {
+            result = await pool.query(`
+                DELETE FROM insta_stalker_leads
+                WHERE NOT (utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')
+            `);
+        }
+        const deleted = result.rowCount || 0;
+        console.log(`🧹 Insta leads reset (mode=${mode}): ${deleted} linhas removidas`);
+        res.json({ success: true, mode, deleted });
+    } catch (error) {
+        console.error('Insta leads reset error:', error.message);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+/**
  * GET /api/insta/geo-locations
  * Generate suspicious locations near the visitor's real city.
  *

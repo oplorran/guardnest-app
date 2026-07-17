@@ -3889,6 +3889,13 @@
                         </div>
                     </div>
 
+                    <div style="margin-top:16px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:16px;">
+                        <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:14px;">📈 Análises por dia (últimos 14 dias)</div>
+                        <div id="instaTrendChart" style="display:flex; align-items:flex-end; gap:6px; height:120px; min-height:120px;">
+                            <span style="color:var(--text-muted); font-size:13px; align-self:center;">Carregando…</span>
+                        </div>
+                    </div>
+
                     <div class="section-header" style="margin-top: 24px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                         <h3>🧲 Leads Capturados (nome / email / telefone)</h3>
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -3899,8 +3906,17 @@
                                 <option value="organic">🌐 Orgânico / pago</option>
                             </select>
                             <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text-secondary);"><input type="checkbox" id="instaOnlyContact" checked onchange="instaLeadsPage=1;loadInstaLeads();"> só com contato</label>
+                            <select id="instaLeadsLimit" onchange="instaLeadsPage=1;loadInstaLeads();" title="Itens por página" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                                <option value="10">10/pág</option>
+                                <option value="15" selected>15/pág</option>
+                                <option value="25">25/pág</option>
+                                <option value="50">50/pág</option>
+                                <option value="100">100/pág</option>
+                            </select>
                             <button class="btn-secondary" onclick="instaLeadsPage=1;loadInstaLeads();">🔍 Filtrar</button>
                             <button class="btn-secondary" onclick="exportInstaLeads()">⬇️ CSV</button>
+                            <button class="btn-secondary" style="border-color:rgba(224,36,94,0.4); color:#e0245e;" onclick="instaResetLeads('test')" title="Apaga testes internos, mantém leads reais do disparo">🧹 Limpar testes</button>
+                            <button class="btn-secondary" style="border-color:rgba(224,36,94,0.4); color:#e0245e;" onclick="instaResetLeads('all')" title="Apaga TODOS os leads do funil">🗑️ Zerar tudo</button>
                         </div>
                     </div>
                     <div class="table-container">
@@ -3912,7 +3928,7 @@
                                     <th>Email</th>
                                     <th>Telefone</th>
                                     <th>Alvo (@)</th>
-                                    <th>País</th>
+                                    <th>Local</th>
                                     <th>Origem</th>
                                     <th>Conv.</th>
                                 </tr>
@@ -8125,6 +8141,7 @@ Estou aqui para esclarecer tudo! 😊`
 
                 loadInstaLeads();
                 loadInstaBlastMetrics();
+                renderInstaTrend(data.daily_trend || []);
 
                 const tbody = document.getElementById('instaTopSearched');
                 if (data.top_searched && data.top_searched.length > 0) {
@@ -8140,6 +8157,26 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (error) {
                 console.error('Erro ao carregar stats do Insta Stalker:', error);
             }
+        }
+
+        // ---- Mini gráfico de tendência (análises/dia) ----
+        function renderInstaTrend(trend) {
+            const el = document.getElementById('instaTrendChart');
+            if (!el) return;
+            // trend vem DESC; pega últimos 14 e ordena ASC
+            const days = (trend || []).slice(0, 14).map(t => ({ date: t.date, count: parseInt(t.count, 10) || 0 })).reverse();
+            if (!days.length) { el.innerHTML = '<span style="color:var(--text-muted); font-size:13px; align-self:center;">Sem dados ainda</span>'; return; }
+            const max = Math.max(1, ...days.map(d => d.count));
+            el.innerHTML = days.map(d => {
+                const h = Math.round((d.count / max) * 100);
+                const dd = new Date(d.date);
+                const label = `${dd.getDate()}/${dd.getMonth() + 1}`;
+                return `<div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;" title="${label}: ${d.count} análises">
+                    <span style="font-size:10px; color:var(--text-secondary);">${d.count}</span>
+                    <div style="width:100%; height:${h}%; min-height:3px; background:linear-gradient(180deg,#fa7e1e,#d62976,#4f5bd5); border-radius:4px 4px 0 0;"></div>
+                    <span style="font-size:9px; color:var(--text-muted); white-space:nowrap;">${label}</span>
+                </div>`;
+            }).join('');
         }
 
         // ---- Dashboard de métricas do disparo (entrega + funil) ----
@@ -8223,7 +8260,8 @@ Estou aqui para esclarecer tudo! 😊`
                 const search = (document.getElementById('instaLeadSearch')?.value || '').trim();
                 const onlyContact = document.getElementById('instaOnlyContact')?.checked ? '1' : '0';
                 const source = document.getElementById('instaLeadSource')?.value || '';
-                const q = new URLSearchParams({ page: instaLeadsPage, limit: 50, only_contact: onlyContact });
+                const perPage = document.getElementById('instaLeadsLimit')?.value || '15';
+                const q = new URLSearchParams({ page: instaLeadsPage, limit: perPage, only_contact: onlyContact });
                 if (search) q.set('search', search);
                 if (source) q.set('source', source);
                 const res = await fetch(`${API_URL}/api/insta/leads?${q.toString()}`, {
@@ -8236,10 +8274,14 @@ Estou aqui para esclarecer tudo! 😊`
                 } else {
                     body.innerHTML = leads.map(l => {
                         const dt = l.created_at ? new Date(l.created_at).toLocaleString('pt-BR') : '-';
-                        const flag = (l.country_code ? l.country_code.toUpperCase() : (l.country || '-'));
+                        const cc = (l.country_code ? l.country_code.toUpperCase() : (l.country || ''));
+                        const loc = [l.city, cc].filter(Boolean).join(', ') || '—';
                         const conv = l.converted ? '✅' : '—';
                         const email = l.email ? `<a href="mailto:${_instaEsc(l.email)}">${_instaEsc(l.email)}</a>` : '<span style="color:var(--text-muted)">—</span>';
-                        const phone = l.phone ? `+${_instaEsc(l.phone)}` : '<span style="color:var(--text-muted)">—</span>';
+                        const phoneDigits = (l.phone || '').replace(/\D/g, '');
+                        const phone = l.phone ? `<a href="https://wa.me/${phoneDigits}" target="_blank" title="Abrir no WhatsApp">+${_instaEsc(l.phone)}</a>` : '<span style="color:var(--text-muted)">—</span>';
+                        const g = (l.target_gender || '').toLowerCase();
+                        const gIcon = g === 'female' ? '♀️ ' : (g === 'male' ? '♂️ ' : '');
                         const fromBlast = (l.utm_campaign === 'insta_launch' || (l.utm_source || '').toLowerCase().startsWith('email_blast'));
                         const origem = fromBlast
                             ? '<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:rgba(214,41,118,0.15); color:#d62976; font-weight:600;">📧 Disparo</span>'
@@ -8249,8 +8291,8 @@ Estou aqui para esclarecer tudo! 😊`
                             <td>${_instaEsc(l.name || '—')}</td>
                             <td>${email}</td>
                             <td style="white-space:nowrap;">${phone}</td>
-                            <td><a href="https://instagram.com/${_instaEsc(l.username_searched)}" target="_blank">@${_instaEsc(l.username_searched)}</a></td>
-                            <td>${_instaEsc(flag)}</td>
+                            <td>${gIcon}<a href="https://instagram.com/${_instaEsc(l.username_searched)}" target="_blank">@${_instaEsc(l.username_searched)}</a></td>
+                            <td style="white-space:nowrap;">${_instaEsc(loc)}</td>
                             <td>${origem}</td>
                             <td style="text-align:center;">${conv}</td>
                         </tr>`;
@@ -8268,6 +8310,29 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) {
                 body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--danger,#e0245e);">Erro ao carregar leads</td></tr>';
             }
+        }
+        async function instaResetLeads(mode) {
+            const isAll = mode === 'all';
+            const msg = isAll
+                ? 'ZERAR TODOS os leads do funil de Instagram? Isso apaga inclusive os leads reais do disparo. Não dá pra desfazer.'
+                : 'Limpar os dados de TESTE (mantém os leads reais que vieram do disparo)? Não dá pra desfazer.';
+            if (!confirm(msg)) return;
+            if (isAll && !confirm('Tem certeza absoluta? Vai apagar 100% dos leads do funil.')) return;
+            try {
+                const r = await fetch(`${API_URL}/api/insta/leads/reset`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode })
+                });
+                const d = await r.json();
+                if (d.success) {
+                    showToast('Limpo!', `${d.deleted} leads removidos (${d.mode})`, 'success');
+                    instaLeadsPage = 1;
+                    loadInstaStalkerStats();
+                } else {
+                    showToast('Erro', d.error || 'falha ao resetar', 'error');
+                }
+            } catch (e) { showToast('Erro', 'Falha ao resetar leads', 'error'); }
         }
         async function exportInstaLeads() {
             try {
