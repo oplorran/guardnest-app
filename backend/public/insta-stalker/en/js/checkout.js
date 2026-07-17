@@ -98,6 +98,8 @@
                 localStorage.setItem('checkout_started_at', Date.now().toString());
                 localStorage.setItem('checkout_plan', plan);
                 localStorage.setItem('checkout_username', username || '');
+                // Tracking: marcou etapa de checkout (clicou comprar -> PerfectPay).
+                if (typeof window.trackInstaStep === 'function') window.trackInstaStep('checkout');
                 window.location.href = target;
             } else {
                 alert('Checkout is being set up. Please try again in a moment.');

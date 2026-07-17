@@ -12,7 +12,7 @@
 
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <script src="js/pixel-loader.js?v=14"></script>
-    <script src="js/instagram-api.js?v=23"></script>
+    <script src="js/instagram-api.js?v=24"></script>
 
     <style>
         .lc-wrap { max-width: 440px; margin: 0 auto; }
@@ -363,7 +363,7 @@
             return m ? m[2] : null;
         };
         var cur = new URLSearchParams(location.search);
-        var targetGender = ls('target_gender') || ls('targetGender') || null;
+        var targetGender = ls('insta_target_gender') || ls('target_gender') || ls('targetGender') || null;
 
         var payload = {
             username_searched: TARGET,

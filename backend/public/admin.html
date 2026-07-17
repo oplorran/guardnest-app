@@ -3896,6 +3896,30 @@
                         </div>
                     </div>
 
+                    <div style="margin-top:16px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:16px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                            <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px;">🔻 Funil de conversão por etapa</div>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <select id="instaFunnelSource" onchange="loadInstaFunnel()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; font-size:12px;">
+                                    <option value="">Todas as origens</option>
+                                    <option value="blast">📧 Disparo</option>
+                                    <option value="organic">🌐 Orgânico / pago</option>
+                                </select>
+                                <select id="instaFunnelDays" onchange="loadInstaFunnel()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; font-size:12px;">
+                                    <option value="7">7 dias</option>
+                                    <option value="30" selected>30 dias</option>
+                                    <option value="90">90 dias</option>
+                                    <option value="3650">Tudo</option>
+                                </select>
+                                <button class="btn-secondary" onclick="loadInstaFunnel()">🔄</button>
+                            </div>
+                        </div>
+                        <div id="instaFunnelChart" style="display:flex; flex-direction:column; gap:8px;">
+                            <span style="color:var(--text-muted); font-size:13px;">Carregando…</span>
+                        </div>
+                        <div id="instaPrivacyBlock" style="margin-top:16px; display:flex; gap:12px; flex-wrap:wrap;"></div>
+                    </div>
+
                     <div class="section-header" style="margin-top: 24px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                         <h3>🧲 Leads Capturados (nome / email / telefone)</h3>
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -8141,6 +8165,7 @@ Estou aqui para esclarecer tudo! 😊`
 
                 loadInstaLeads();
                 loadInstaBlastMetrics();
+                loadInstaFunnel();
                 renderInstaTrend(data.daily_trend || []);
 
                 const tbody = document.getElementById('instaTopSearched');
@@ -8156,6 +8181,78 @@ Estou aqui para esclarecer tudo! 😊`
                 }
             } catch (error) {
                 console.error('Erro ao carregar stats do Insta Stalker:', error);
+            }
+        }
+
+        // ---- Funil de conversão por etapa (Insta) ----
+        async function loadInstaFunnel() {
+            const chart = document.getElementById('instaFunnelChart');
+            try {
+                const src = document.getElementById('instaFunnelSource')?.value || '';
+                const days = document.getElementById('instaFunnelDays')?.value || '30';
+                const res = await fetch(`${API_URL}/api/insta/funnel?days=${days}&source=${encodeURIComponent(src)}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || 'fail');
+                renderInstaFunnel(data);
+                // Atualiza o card "Conversões" com a compra real do funil.
+                const convStep = (data.steps || []).find(s => s.key === 'conversions');
+                const convEl = document.getElementById('instaConversions');
+                if (convEl && convStep) convEl.textContent = convStep.count;
+            } catch (e) {
+                console.error('Erro ao carregar funil insta:', e);
+                if (chart) chart.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">Erro ao carregar o funil</span>';
+            }
+        }
+
+        function renderInstaFunnel(data) {
+            const chart = document.getElementById('instaFunnelChart');
+            const steps = data.steps || [];
+            const top = Math.max(1, steps[0]?.count || 1);
+            const palette = ['#fa7e1e', '#e86a2a', '#d62976', '#c02b6a', '#962fbf', '#6d38c9', '#4f5bd5', '#2ecc71'];
+            if (chart) {
+                chart.innerHTML = steps.map((s, i) => {
+                    const pctTop = Math.round((s.count / top) * 100);
+                    const prev = i > 0 ? steps[i - 1].count : null;
+                    const pctPrev = (prev && prev > 0) ? Math.round((s.count / prev) * 100) : null;
+                    const drop = (prev && prev > 0) ? (prev - s.count) : 0;
+                    const barW = Math.max(2, pctTop);
+                    const color = palette[i % palette.length];
+                    return `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div style="width:120px; min-width:120px; font-size:12px; color:var(--text-secondary); text-align:right;">${s.label}</div>
+                        <div style="flex:1; background:var(--input-bg,#111); border-radius:8px; overflow:hidden; height:26px; position:relative;">
+                            <div style="width:${barW}%; height:100%; background:${color}; transition:width .4s; display:flex; align-items:center;">
+                                <span style="font-size:12px; font-weight:700; color:#fff; padding-left:8px; white-space:nowrap;">${Number(s.count).toLocaleString('pt-BR')}</span>
+                            </div>
+                        </div>
+                        <div style="width:150px; min-width:150px; font-size:11px; color:var(--text-muted);">
+                            ${pctPrev !== null ? `${pctPrev}% da etapa anterior${drop > 0 ? ` · <span style="color:var(--danger);">-${Number(drop).toLocaleString('pt-BR')}</span>` : ''}` : `${pctTop}% (base)`}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // Bloco privado vs público + conversão por tipo
+            const pv = data.profile || {};
+            const cbp = data.conversion_by_privacy || {};
+            const totalPriv = (pv.private || 0) + (pv.public || 0);
+            const privPct = totalPriv ? Math.round((pv.private / totalPriv) * 100) : 0;
+            const pubPct = totalPriv ? 100 - privPct : 0;
+            const box = (label, val, sub, color) => `
+                <div style="flex:1; min-width:150px; background:var(--input-bg,#111); border:1px solid var(--border); border-radius:10px; padding:12px;">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">${label}</div>
+                    <div style="font-size:22px; font-weight:800; margin-top:4px; color:${color || 'inherit'};">${val}</div>
+                    <div style="font-size:11px; color:var(--text-secondary); margin-top:2px; min-height:14px;">${sub || ''}</div>
+                </div>`;
+            const pb = document.getElementById('instaPrivacyBlock');
+            if (pb) {
+                pb.innerHTML =
+                    box('🔒 Privados', `${(pv.private || 0).toLocaleString('pt-BR')} (${privPct}%)`, `conv. ${cbp.private_rate || 0}%`, '#d62976') +
+                    box('🌐 Públicos', `${(pv.public || 0).toLocaleString('pt-BR')} (${pubPct}%)`, `conv. ${cbp.public_rate || 0}%`, '#4f5bd5') +
+                    box('❓ Sem info', `${(pv.unknown || 0).toLocaleString('pt-BR')}`, 'privacidade não capturada', 'var(--text-muted)') +
+                    box('✅ Perfil encontrado', `${(pv.found || 0).toLocaleString('pt-BR')}`, `${(pv.not_found || 0).toLocaleString('pt-BR')} falharam`, 'var(--success)');
             }
         }
 

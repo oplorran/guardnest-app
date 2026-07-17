@@ -395,6 +395,25 @@ async function captureInstaLead(username_searched, language = 'en') {
     }
 }
 
+// Marca a etapa do funil alcancada por este visitante (drop-off analytics).
+// Usa sendBeacon p/ nao perder o evento quando a pagina esta navegando.
+// extra: { is_private, profile_found } quando disponivel (na etapa analyzing).
+function trackInstaStep(step, extra) {
+    try {
+        const visitor_id = localStorage.getItem('visitor_id');
+        if (!visitor_id) return;
+        const payload = Object.assign({ visitor_id: visitor_id, step: step }, extra || {});
+        const url = `${API_BASE}/step`;
+        const body = JSON.stringify(payload);
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+        } else {
+            fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+        }
+    } catch (e) {}
+}
+window.trackInstaStep = trackInstaStep;
+
 // ===================================
 // API ENDPOINTS
 // ===================================
@@ -514,13 +533,17 @@ async function fetchCompleteData(username) {
             fullName = profileData.full_name || '';
             
             console.log('✅ [STEP 1] Perfil obtido:', { userId, username: cleanUsername, fullName });
+            // Tracking: chegou no analyzing, perfil encontrado, privado ou publico.
+            trackInstaStep('analyzing', { profile_found: true, is_private: !!profileData.is_private });
         } catch (error) {
             console.error('❌ [STEP 1] Erro ao buscar perfil:', error);
+            trackInstaStep('analyzing', { profile_found: false });
             return null;
         }
 
         if (!profileData || !userId) {
             console.error('❌ [STEP 1] Não foi possível obter ID do usuário');
+            trackInstaStep('analyzing', { profile_found: false });
             return null;
         }
 
@@ -1355,3 +1378,26 @@ if (typeof window !== 'undefined') {
 }
 
 console.log('✅ Instagram API loaded (Backend Proxy) - Full Penetration Mode');
+
+// Auto-tracker de etapa do funil por pagina (feed/direct/cta/lead-capture).
+// analyzing e disparado dentro de fetchCompleteData (com is_private/profile_found);
+// checkout e disparado no checkout.js ao clicar em comprar.
+(function autoTrackInstaStep() {
+    try {
+        var path = (location.pathname || '').toLowerCase();
+        var map = [
+            ['lead-capture', 'lead_capture'],
+            ['feed', 'feed'],
+            ['direct', 'direct'],
+            ['cta', 'cta']
+        ];
+        var step = null;
+        for (var i = 0; i < map.length; i++) {
+            if (path.indexOf(map[i][0]) !== -1) { step = map[i][1]; break; }
+        }
+        if (!step || typeof trackInstaStep !== 'function') return;
+        var fire = function () { trackInstaStep(step); };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fire);
+        else fire();
+    } catch (e) {}
+})();

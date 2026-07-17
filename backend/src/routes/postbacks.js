@@ -1665,6 +1665,31 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 console.error(`⚠️ PerfectPay: Error updating lead: ${leadErr.message}`);
             }
         }
+
+        // ==================== INSTA FUNNEL: mark converted ====================
+        // Produto Gram Detect aprovado -> marca o lead do funil de Instagram como
+        // convertido (dashboard/funil e metricas de blast dependem disso).
+        if (mappedStatus === 'approved' && isInstaProduct(productName, productCode)) {
+            try {
+                const upd = await pool.query(`
+                    UPDATE insta_stalker_leads
+                    SET converted = true, converted_at = COALESCE(converted_at, NOW())
+                    WHERE id = (
+                        SELECT id FROM insta_stalker_leads
+                        WHERE (email IS NOT NULL AND LOWER(email) = LOWER($1))
+                           OR ($2 <> '' AND visitor_id = $2)
+                        ORDER BY created_at DESC LIMIT 1
+                    )
+                `, [buyerEmail || '', postbackVid || '']);
+                if (upd.rowCount > 0) {
+                    console.log(`📸 Insta lead marked CONVERTED (${buyerEmail || postbackVid})`);
+                } else {
+                    console.log(`📸 Insta purchase but no matching insta_stalker_leads row (${buyerEmail || postbackVid || 'no id'})`);
+                }
+            } catch (e) {
+                console.error('Insta converted update error:', e.message);
+            }
+        }
         
         // ==================== FACEBOOK CAPI ====================
         try {

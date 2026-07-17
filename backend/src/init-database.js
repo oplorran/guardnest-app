@@ -328,6 +328,21 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS contact_captured_at TIMESTAMPTZ`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_email ON insta_stalker_leads(email) WHERE email IS NOT NULL;`);
 
+        // Migration: tracking de progressao por etapa do funil de Instagram.
+        // Permite medir drop-off (analyzing->feed->direct->cta->lead-capture->checkout),
+        // % de perfis privados vs publicos e taxa de fetch bem-sucedido.
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS is_private BOOLEAN`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS profile_found BOOLEAN`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS furthest_step VARCHAR(24)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS furthest_step_rank INT DEFAULT 1`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_analyzing_at TIMESTAMPTZ`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_feed_at TIMESTAMPTZ`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_direct_at TIMESTAMPTZ`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_cta_at TIMESTAMPTZ`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_lead_capture_at TIMESTAMPTZ`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_checkout_at TIMESTAMPTZ`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_visitor ON insta_stalker_leads(visitor_id) WHERE visitor_id IS NOT NULL;`);
+
         // Auto-migrate: fix funnel_language values that were set as 'en-aff' or 'es-aff'
         await pool.query(`UPDATE transactions SET funnel_language = 'en', funnel_source = 'affiliate' WHERE funnel_language = 'en-aff'`);
         await pool.query(`UPDATE transactions SET funnel_language = 'es', funnel_source = 'affiliate' WHERE funnel_language = 'es-aff'`);

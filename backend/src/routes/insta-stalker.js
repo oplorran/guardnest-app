@@ -760,6 +760,66 @@ router.post('/lead', async (req, res) => {
 });
 
 /**
+ * POST /api/insta/step
+ * Marca a etapa mais avancada do funil que o visitante alcancou (por visitor_id),
+ * alem de gravar se o perfil-alvo era privado/publico e se o fetch teve sucesso.
+ * Chamado via sendBeacon em cada pagina. Avanca apenas (nunca regride).
+ * Body: { visitor_id, step, is_private?, profile_found? }
+ */
+const INSTA_STEP_RANKS = {
+    analyzing: 2,
+    feed: 3,
+    direct: 4,
+    cta: 5,
+    lead_capture: 6,
+    checkout: 7,
+};
+router.post('/step', async (req, res) => {
+    try {
+        const { visitor_id, step } = req.body || {};
+        const rank = INSTA_STEP_RANKS[String(step || '').toLowerCase()];
+        if (!visitor_id || !rank) {
+            return res.status(400).json({ error: 'visitor_id and valid step required' });
+        }
+        // Normaliza flags (podem vir ausentes; so grava quando enviadas).
+        const isPrivate = (req.body.is_private === true || req.body.is_private === false)
+            ? req.body.is_private : null;
+        const profileFound = (req.body.profile_found === true || req.body.profile_found === false)
+            ? req.body.profile_found : null;
+
+        const upd = await pool.query(`
+            UPDATE insta_stalker_leads
+            SET furthest_step = CASE WHEN $2 > COALESCE(furthest_step_rank, 1) THEN $3 ELSE furthest_step END,
+                furthest_step_rank = GREATEST(COALESCE(furthest_step_rank, 1), $2),
+                is_private = COALESCE($4, is_private),
+                profile_found = COALESCE($5, profile_found),
+                reached_analyzing_at    = CASE WHEN $2 >= 2 THEN COALESCE(reached_analyzing_at, NOW())    ELSE reached_analyzing_at END,
+                reached_feed_at         = CASE WHEN $2 >= 3 THEN COALESCE(reached_feed_at, NOW())         ELSE reached_feed_at END,
+                reached_direct_at       = CASE WHEN $2 >= 4 THEN COALESCE(reached_direct_at, NOW())       ELSE reached_direct_at END,
+                reached_cta_at          = CASE WHEN $2 >= 5 THEN COALESCE(reached_cta_at, NOW())          ELSE reached_cta_at END,
+                reached_lead_capture_at = CASE WHEN $2 >= 6 THEN COALESCE(reached_lead_capture_at, NOW()) ELSE reached_lead_capture_at END,
+                reached_checkout_at     = CASE WHEN $2 >= 7 THEN COALESCE(reached_checkout_at, NOW())     ELSE reached_checkout_at END
+            WHERE id = (
+                SELECT id FROM insta_stalker_leads
+                WHERE visitor_id = $1
+                ORDER BY created_at DESC
+                LIMIT 1
+            )
+            RETURNING id
+        `, [visitor_id, rank, String(step).toLowerCase(), isPrivate, profileFound]);
+
+        if (upd.rows.length === 0) {
+            // Sem linha ainda (ex.: beacon chegou antes do /lead). Nao e erro.
+            return res.json({ success: true, updated: false });
+        }
+        res.json({ success: true, updated: true, lead_id: upd.rows[0].id });
+    } catch (error) {
+        console.error('Insta step error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
  * GET /api/insta/config
  * Public frontend config: pixel IDs (already public) + checkout URLs + prices.
  * PUBLIC on purpose — the pixel-loader and checkout run for anonymous visitors,
@@ -944,6 +1004,84 @@ router.get('/stats', authenticateToken, async (req, res) => {
         });
     } catch (error) {
         console.error('Insta stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * GET /api/insta/funnel
+ * Funil de conversao por etapa + privado/publico + conversao.
+ * Query: days (default 30), source ('', 'blast', 'organic').
+ * Conta visitantes distintos (por visitor_id) por etapa alcancada.
+ */
+router.get('/funnel', authenticateToken, async (req, res) => {
+    try {
+        const days = parseInt(req.query.days || 30, 10);
+        const source = (req.query.source || '').trim();
+        const conds = [`created_at >= NOW() - INTERVAL '${days} days'`];
+        if (source === 'blast') {
+            conds.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
+        } else if (source === 'organic') {
+            conds.push(`(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`);
+        }
+        const where = 'WHERE ' + conds.join(' AND ');
+        // Chave de visitante distinto (fallback p/ id quando visitor_id nulo).
+        const uid = `COALESCE(visitor_id, 'id:' || id::text)`;
+
+        const q = await pool.query(`
+            SELECT
+              COUNT(DISTINCT ${uid})                                                          AS searches,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_analyzing_at IS NOT NULL)           AS analyzing,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_feed_at IS NOT NULL)                AS feed,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_direct_at IS NOT NULL)              AS direct,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_cta_at IS NOT NULL)                 AS cta,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_lead_capture_at IS NOT NULL OR email IS NOT NULL) AS lead_capture,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_checkout_at IS NOT NULL)            AS checkout,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE email IS NOT NULL)                          AS contacts,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true)                           AS conversions,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE profile_found = true)                       AS profile_found,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE profile_found = false)                      AS profile_not_found,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = true)                          AS private_count,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = false)                         AS public_count,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private IS NULL)                         AS privacy_unknown,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true AND is_private = true)     AS conv_private,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true AND is_private = false)    AS conv_public
+            FROM insta_stalker_leads ${where}
+        `);
+        const r = q.rows[0] || {};
+        const n = (k) => parseInt(r[k] || 0, 10);
+
+        const steps = [
+            { key: 'searches',     label: 'Buscas (@)',        count: n('searches') },
+            { key: 'analyzing',    label: 'Análise (penetração)', count: n('analyzing') },
+            { key: 'feed',         label: 'Feed',              count: n('feed') },
+            { key: 'direct',       label: 'Direct',            count: n('direct') },
+            { key: 'cta',          label: 'CTA',               count: n('cta') },
+            { key: 'lead_capture', label: 'Lead-capture',      count: n('lead_capture') },
+            { key: 'checkout',     label: 'Checkout',          count: n('checkout') },
+            { key: 'conversions',  label: 'Compra',            count: n('conversions') },
+        ];
+
+        res.json({
+            success: true,
+            days, source,
+            steps,
+            profile: {
+                found: n('profile_found'),
+                not_found: n('profile_not_found'),
+                private: n('private_count'),
+                public: n('public_count'),
+                unknown: n('privacy_unknown'),
+            },
+            conversion_by_privacy: {
+                private_conversions: n('conv_private'),
+                public_conversions: n('conv_public'),
+                private_rate: n('private_count') ? +((n('conv_private') / n('private_count')) * 100).toFixed(2) : 0,
+                public_rate: n('public_count') ? +((n('conv_public') / n('public_count')) * 100).toFixed(2) : 0,
+            },
+        });
+    } catch (error) {
+        console.error('Insta funnel error:', error.message);
         res.status(500).json({ error: error.message });
     }
 });
