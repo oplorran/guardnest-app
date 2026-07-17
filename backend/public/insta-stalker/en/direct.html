@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=21"></script>
+    <script src="js/instagram-api.js?v=22"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
     <script src="/insta-stalker/shared/js/conversion-widgets.js?v=13" defer></script>
@@ -361,9 +361,10 @@
         var host = el('notes');
         var texts = ['who\u2019s up?', 'miss this', 'our secret', 'call me 🙈', 'thinking of u', 'up late? 👀', 'delete this after'];
         var html = '';
-        // "your note" first using target avatar
+        // "your note" first using target avatar (data URL cacheada a prova de falhas)
+        var targetAv = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || proxy(profile.profile_pic_url);
         html += '<div class="note"><div class="bubble">Your note</div>' +
-            '<img src="' + esc(proxy(profile.profile_pic_url)) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
+            '<img src="' + esc(targetAv) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
             '<div class="n-name">You</div></div>';
         for (var i = 0; i < 7; i++) {
             var u = people[i % Math.max(1, people.length)] || {};

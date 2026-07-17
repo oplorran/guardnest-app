@@ -92,6 +92,59 @@ const PLACEHOLDER_AVATAR = 'data:image/svg+xml;charset=utf-8,' + encodeURICompon
     '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#e9eaee"/></svg>'
 );
 
+// ===================================
+// FOTO DO ALVO — cache "a prova de falhas"
+// A foto de perfil e PUBLICA ate em contas privadas. O problema e so de
+// entrega (proxy weserv pode falhar/limitar, URL assinada pode expirar em
+// dias). Assim que a foto carrega uma vez (no modal de confirmacao, fresca),
+// guardamos como data URL no localStorage e reusamos em feed/direct/cta —
+// sem rede, imune a hiccup de proxy. Garante que a foto do alvo (publico OU
+// privado) sempre aparece.
+function getTargetAvatarDataUrl() {
+    try {
+        var owner = (localStorage.getItem('instagram_data_owner') || '').toLowerCase().replace(/^@+/, '');
+        var picOwner = (localStorage.getItem('instagram_profile_pic_owner') || '').toLowerCase().replace(/^@+/, '');
+        var data = localStorage.getItem('instagram_profile_pic_data') || '';
+        if (data.indexOf('data:image') === 0 && (!owner || !picOwner || owner === picOwner)) return data;
+    } catch (e) {}
+    return '';
+}
+function saveTargetAvatarDataUrl(dataUrl, ownerUsername) {
+    try {
+        if (!dataUrl || dataUrl.indexOf('data:image') !== 0 || dataUrl.length < 1200) return;
+        var owner = (ownerUsername || localStorage.getItem('instagram_data_owner') || '')
+            .toLowerCase().replace(/^@+/, '');
+        localStorage.setItem('instagram_profile_pic_data', dataUrl);
+        localStorage.setItem('instagram_profile_pic_owner', owner);
+    } catch (e) {}
+}
+// Baixa a foto (via weserv, que envia CORS) num <img> oculto e a converte em
+// data URL. Nao interfere no avatar visivel nem na sua cadeia de fallback.
+function cacheTargetAvatar(picUrl, ownerUsername) {
+    try {
+        if (!picUrl || picUrl.indexOf('data:') === 0) return;
+        var owner = (ownerUsername || localStorage.getItem('instagram_data_owner') || '')
+            .toLowerCase().replace(/^@+/, '');
+        // se ja temos foto cacheada DO MESMO alvo, nao refaz
+        var picOwner = (localStorage.getItem('instagram_profile_pic_owner') || '').toLowerCase().replace(/^@+/, '');
+        if (getTargetAvatarDataUrl() && owner && owner === picOwner) return;
+        var proxied = getProxyImageUrlHi ? getProxyImageUrlHi(picUrl, 200) : picUrl;
+        if (!proxied || proxied.indexOf('data:') === 0) return;
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+            try {
+                if (!img.naturalWidth || img.naturalWidth < 10) return;
+                var c = document.createElement('canvas');
+                c.width = 200; c.height = 200;
+                c.getContext('2d').drawImage(img, 0, 0, 200, 200);
+                saveTargetAvatarDataUrl(c.toDataURL('image/jpeg', 0.85), owner);
+            } catch (e) { /* canvas tainted -> ignora */ }
+        };
+        img.src = proxied;
+    } catch (e) {}
+}
+
 function getProxyImageUrl(imageUrl) {
     if (!imageUrl || imageUrl.trim() === '' || isNoPhoto(imageUrl)) return '';
     if (imageUrl.startsWith('data:')) return imageUrl;
@@ -1204,6 +1257,9 @@ if (typeof window !== 'undefined') {
     window.PLACEHOLDER_AVATAR = PLACEHOLDER_AVATAR;
     window.initialsAvatar = initialsAvatar;
     window.isNoPhoto = isNoPhoto;
+    window.getTargetAvatarDataUrl = getTargetAvatarDataUrl;
+    window.saveTargetAvatarDataUrl = saveTargetAvatarDataUrl;
+    window.cacheTargetAvatar = cacheTargetAvatar;
     // Haptic feedback (SPYGRAM-style) — buzzes on key actions on mobile.
     window.buzz = function (pattern) {
         try { if (navigator.vibrate) navigator.vibrate(pattern || 15); } catch (e) {}
@@ -1226,7 +1282,12 @@ if (typeof window !== 'undefined') {
         getProxyImageUrlLight,
         getProxyImageUrlWeserv,
         getProxyImageUrlCorsProxy,
-        
+
+        // Foto do alvo — cache a prova de falhas
+        getTargetAvatarDataUrl,
+        saveTargetAvatarDataUrl,
+        cacheTargetAvatar,
+
         // Storage
         saveProfileToStorage,
         getProfileFromStorage,

@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Grand+Hotel&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=21"></script>
+    <script src="js/instagram-api.js?v=22"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
     <script src="/insta-stalker/shared/js/conversion-widgets.js?v=13" defer></script>
@@ -126,10 +126,13 @@
         .post-actions svg.liked { fill: #ff3040; stroke: #ff3040; }
         .post-actions .pa-save { margin-left: auto; }
         .post-likes { padding: 2px 14px; font-weight: 600; font-size: 14px; color: #262626; }
-        .post-caption { padding: 3px 14px 12px; font-size: 14px; color: #262626; line-height: 1.4; }
+        .post-caption { padding: 3px 14px 4px; font-size: 14px; color: #262626; line-height: 1.4; }
         .post-caption b { font-weight: 600; }
         .post-caption .pc-more { color: #8e8e8e; }
-        .post-time { padding: 0 14px 12px; font-size: 11px; color: #8e8e8e; text-transform: uppercase; letter-spacing: .02em; }
+        .post-comments { padding: 2px 14px 0; font-size: 14px; color: #8e8e8e; cursor: pointer; }
+        .post-comment-line { padding: 3px 14px 0; font-size: 14px; color: #262626; line-height: 1.35; }
+        .post-comment-line b { font-weight: 600; }
+        .post-time { padding: 5px 14px 12px; font-size: 11px; color: #8e8e8e; text-transform: uppercase; letter-spacing: .02em; }
 
         .post-head .ph-sub b { color: #262626; font-weight: 700; }
 
@@ -342,7 +345,12 @@
             var pa = a.is_private ? 1 : 0, pb = b.is_private ? 1 : 0;
             return pa - pb;
         });
-        targetAvatar = avatar(profile.profile_pic_url, TARGET);
+        // Foto do alvo: prioriza a data URL cacheada (a prova de falhas, salva
+        // na etapa de "penetracao") — garante que a foto real do alvo apareca
+        // mesmo em conta privada ou se o proxy falhar. So cai nas iniciais se
+        // realmente nao houver foto.
+        var cachedTarget = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || '';
+        targetAvatar = cachedTarget || avatar(profile.profile_pic_url, TARGET);
     }
 
     // Ha dados REAIS (nao fallback)? So consideramos pronto quando temos a lista
@@ -545,36 +553,68 @@
     /* Post "patrocinado" de marca real — carrossel de FOTOS reais (Unsplash) +
        logo da marca (Clearbit). Parece um anuncio de verdade do Instagram:
        varias imagens deslizaveis, badge "1/3", CTA "Shop now". */
-    function ph(id) { return 'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=640&h=640&q=72'; }
+    function ph(id) { return 'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=640&h=640&q=75'; }
     var PIX = { // pool de fotos reais por categoria (todas Unsplash estaveis)
-        fitness: ['1517836357463-d25dfeac3438', '1571019613454-1cb2f99b2d8b', '1541534741688-6078c6bfb5c5', '1534438327276-14e5300c3a48', '1483721310020-03333e577078'],
-        fashion: ['1490481651871-ab68de25d43d', '1483985988355-763728e1935b', '1445205170230-053b83016050', '1539109136881-3be0616acf4b', '1467043237213-65f2da53396f'],
-        beauty:  ['1596462502278-27bfdc403348', '1522335789203-aabd1fc54bc9', '1512496015851-a90fb38ba796', '1487412947147-5cebf100ffc2'],
-        coffee:  ['1509042239860-f550ce710b93', '1461023058943-07fcbe16d735', '1447933601403-0c6688de566e', '1495474472287-4d71bcdd2085'],
-        music:   ['1511671782779-c97d3d27a1d4', '1484704849700-f032a568e944', '1493225457124-a3eb161ffa5f', '1470225620780-dba8ba36b745'],
-        energy:  ['1517649763962-0c623066013b', '1541252260730-0412e8e2108e', '1552674605-db6ffd4facb5', '1461896836934-ffe607ba8211']
+        fitness: ['1517836357463-d25dfeac3438', '1571019613454-1cb2f99b2d8b', '1541534741688-6078c6bfb5c5', '1534438327276-14e5300c3a48', '1483721310020-03333e577078', '1546483875-ad9014c88eba', '1526506118085-60ce8714f8c5'],
+        fashion: ['1490481651871-ab68de25d43d', '1483985988355-763728e1935b', '1445205170230-053b83016050', '1539109136881-3be0616acf4b', '1467043237213-65f2da53396f', '1441984904996-e0b6ba687e04', '1479064555552-3ef4979f8908'],
+        beauty:  ['1596462502278-27bfdc403348', '1522335789203-aabd1fc54bc9', '1512496015851-a90fb38ba796', '1487412947147-5cebf100ffc2', '1620916566398-39f1143ab7be', '1571875257727-256c39da42af'],
+        coffee:  ['1509042239860-f550ce710b93', '1461023058943-07fcbe16d735', '1447933601403-0c6688de566e', '1495474472287-4d71bcdd2085', '1517701550927-30cf4ba1dba5'],
+        music:   ['1511671782779-c97d3d27a1d4', '1484704849700-f032a568e944', '1493225457124-a3eb161ffa5f', '1470225620780-dba8ba36b745', '1493655161922-ef98929de9d8'],
+        energy:  ['1517649763962-0c623066013b', '1541252260730-0412e8e2108e', '1552674605-db6ffd4facb5', '1461896836934-ffe607ba8211', '1622543925917-763c34d1a86e'],
+        tech:    ['1511707171634-5f897ff02aa9', '1592286927505-1def25e64d33', '1523275335684-37898b6baf30', '1505740420928-5e560c06d30e'],
+        travel:  ['1507525428034-b723cf961d3e', '1476514525535-07fb3b4ae5f1', '1469854523086-cc02fe5d8800', '1502920917128-1aa500764cbd']
     };
-    function pics(cat) { return (PIX[cat] || PIX.fashion).slice(0, 3).map(ph); }
+    // Numero deterministico 0..(mod-1) a partir de uma string (p/ variacao estavel).
+    function hstr(s, mod) { var h = 0; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; } return h % mod; }
+    // Retorna N fotos da categoria, girando o inicio pra nao repetir sempre as mesmas.
+    function pics(cat, n, salt) {
+        var pool = PIX[cat] || PIX.fashion;
+        var start = hstr((salt || cat) + '', pool.length);
+        var out = [];
+        for (var i = 0; i < n; i++) out.push(ph(pool[(start + i) % pool.length]));
+        return out;
+    }
     var BRANDS_F = [
-        { name: 'Sephora', handle: 'sephora', domain: 'sephora.com', cat: 'beauty', cap: 'New arrivals just dropped 💄 Discover your next favorite.', cta: 'Shop now' },
+        { name: 'Sephora', handle: 'sephora', domain: 'sephora.com', cat: 'beauty', cap: 'New arrivals just dropped 💄 Discover your next glow.', cta: 'Shop now' },
         { name: 'Zara', handle: 'zara', domain: 'zara.com', cat: 'fashion', cap: 'The new collection is here. Made for you.', cta: 'Shop now' },
         { name: 'Gymshark', handle: 'gymshark', domain: 'gymshark.com', cat: 'fitness', cap: 'Train like never before. New drop live now.', cta: 'Learn more' },
-        { name: 'Starbucks', handle: 'starbucks', domain: 'starbucks.com', cat: 'coffee', cap: 'Your fall favorites are back ☕', cta: 'Order now' }
+        { name: 'Starbucks', handle: 'starbucks', domain: 'starbucks.com', cat: 'coffee', cap: 'Your fall favorites are back ☕', cta: 'Order now' },
+        { name: 'H&M', handle: 'hm', domain: 'hm.com', cat: 'fashion', cap: 'Fresh styles, everyday prices. Explore the edit.', cta: 'Shop now' },
+        { name: 'Fenty Beauty', handle: 'fentybeauty', domain: 'fentybeauty.com', cat: 'beauty', cap: 'Shades for every skin tone. Find your match 💫', cta: 'Shop now' },
+        { name: 'Lululemon', handle: 'lululemon', domain: 'lululemon.com', cat: 'fitness', cap: 'Feel your best. Move your best. New arrivals.', cta: 'Shop now' },
+        { name: 'Dior', handle: 'dior', domain: 'dior.com', cat: 'beauty', cap: 'The new fragrance everyone is talking about ✨', cta: 'Discover' },
+        { name: 'Airbnb', handle: 'airbnb', domain: 'airbnb.com', cat: 'travel', cap: 'Your next getaway is one tap away 🌍', cta: 'Book now' }
     ];
     var BRANDS_M = [
         { name: 'Nike', handle: 'nike', domain: 'nike.com', cat: 'fitness', cap: 'Just Do It. New arrivals in now.', cta: 'Shop now' },
         { name: 'Adidas', handle: 'adidas', domain: 'adidas.com', cat: 'fitness', cap: 'Impossible is nothing. Gear up.', cta: 'Shop now' },
         { name: 'Spotify', handle: 'spotify', domain: 'spotify.com', cat: 'music', cap: 'Your soundtrack, everywhere 🎧', cta: 'Get 3 months free' },
-        { name: 'Red Bull', handle: 'redbull', domain: 'redbull.com', cat: 'energy', cap: 'Gives you wiiings ⚡', cta: 'Learn more' }
+        { name: 'Red Bull', handle: 'redbull', domain: 'redbull.com', cat: 'energy', cap: 'Gives you wiiings ⚡', cta: 'Learn more' },
+        { name: 'Under Armour', handle: 'underarmour', domain: 'underarmour.com', cat: 'fitness', cap: 'The only way is through. New gear dropped.', cta: 'Shop now' },
+        { name: 'Puma', handle: 'puma', domain: 'puma.com', cat: 'fitness', cap: 'Forever faster. See the new collection.', cta: 'Shop now' },
+        { name: 'Samsung', handle: 'samsung', domain: 'samsung.com', cat: 'tech', cap: 'The new Galaxy is here. Do what you can\u2019t.', cta: 'Learn more' },
+        { name: 'Beats', handle: 'beatsbydre', domain: 'beatsbydre.com', cat: 'music', cap: 'Hear the difference. Powerbeats, all day 🎧', cta: 'Shop now' },
+        { name: 'Booking.com', handle: 'bookingcom', domain: 'booking.com', cat: 'travel', cap: 'Book your escape. Millions of stays worldwide.', cta: 'Book now' }
     ];
-    // Clearbit Logo API foi desativada -> usa o servico de favicons do Google
-    // (confiavel, traz o logo real da marca). Fallback p/ iniciais no onerror.
-    function brandLogo(domain) { return 'https://www.google.com/s2/favicons?domain=' + domain + '&sz=128'; }
+    // Logo da marca: unavatar (traz o logo/avatar real, preenche o circulo) ->
+    // favicon do Google (sz alta) -> iniciais. Cadeia de fallback robusta.
+    function brandLogo(domain) { return 'https://unavatar.io/' + domain + '?fallback=false'; }
+    function brandLogoFallback(domain) { return 'https://www.google.com/s2/favicons?domain=' + domain + '&sz=128'; }
     var __spSeq = 0;
+    // Contadores/comentarios fake porem realistas (nomes + numeros consistentes).
+    var SP_COMMENTERS = ['jess.moraes', 'the.daily.feed', 'marcusog', 'lu.ferraz', 'itsdanix', 'r.almeida'];
     function sponsoredCard(b, i) {
-        var likes = fmt(Math.floor(9000 + Math.random() * 60000));
+        var likeN = 9000 + hstr(b.handle + 'l', 60000);
+        var likes = fmt(likeN);
+        var comN = 120 + hstr(b.handle + 'c', 3800);
+        var commenter = SP_COMMENTERS[hstr(b.handle, SP_COMMENTERS.length)];
         var logo = brandLogo(b.domain);
-        var photos = pics(b.cat);
+        var logoFb = brandLogoFallback(b.domain);
+        var initFb = initials(b.name);
+        // 1 a 3 fotos (feed real mistura foto unica e carrossel), estavel por marca
+        var nSlides = 1 + hstr(b.handle + 's', 3);
+        var photos = pics(b.cat, nSlides, b.handle);
+        var isCarousel = photos.length > 1;
         var cid = 'spc' + (__spSeq++);
         var slides = photos.map(function (u, k) {
             var seed = encodeURIComponent(b.handle + k);
@@ -582,22 +622,27 @@
                 'onerror="this.onerror=null;this.src=\'https://picsum.photos/seed/' + seed + '/640/640\'"></div>';
         }).join('');
         var dots = photos.map(function (_, k) { return '<i class="' + (k === 0 ? 'on' : '') + '"></i>'; }).join('');
+        // Logo: onerror encadeia unavatar -> favicon -> iniciais
+        var logoImg = '<img src="' + esc(logo) + '" alt="' + esc(b.name) + '" style="background:#fff;object-fit:cover" ' +
+            'onerror="this.onerror=function(){this.onerror=null;this.src=\'' + esc(initFb) + '\';this.style.objectFit=\'cover\';this.style.padding=\'0\'};this.src=\'' + esc(logoFb) + '\';this.style.objectFit=\'contain\';this.style.padding=\'3px\'">';
         return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av"><img src="' + logo + '" alt="' + esc(b.name) + '" style="background:#fff;object-fit:contain;padding:2px" onerror="this.onerror=null;this.src=\'' + esc(initials(b.name)) + '\'"></span>' +
+                '<span class="ph-av">' + logoImg + '</span>' +
                 '<div><div class="ph-name">' + esc(b.handle) + VBADGE + '</div><div class="ph-sub">Sponsored</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
             '<div class="sp-carousel" id="' + cid + '">' +
-                '<div class="sp-count">1/' + photos.length + '</div>' +
+                (isCarousel ? '<div class="sp-count">1/' + photos.length + '</div>' : '') +
                 '<div class="sp-track" data-dots="' + cid + '-d">' + slides + '</div>' +
-                '<div class="sp-dots" id="' + cid + '-d">' + dots + '</div>' +
+                (isCarousel ? '<div class="sp-dots" id="' + cid + '-d">' + dots + '</div>' : '') +
             '</div>' +
             '<div class="sp-cta"><span>' + esc(b.cta) + '</span><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></div>' +
             '<div class="post-actions">' + heartSvg(false) + commentSvg() + shareSvg() + saveSvg() + '</div>' +
             '<div class="post-likes">' + likes + ' likes</div>' +
             '<div class="post-caption"><b>' + esc(b.handle) + '</b> ' + esc(b.cap) + '</div>' +
-            '<div class="post-time">Sponsored</div>' +
+            '<div class="post-comments">View all ' + fmt(comN) + ' comments</div>' +
+            '<div class="post-comment-line"><b>' + esc(commenter) + '</b> ' + (i % 2 ? 'need this 😍' : 'just ordered! 🔥') + '</div>' +
+            '<div class="post-time">' + (2 + hstr(b.handle + 't', 20)) + ' hours ago · Sponsored</div>' +
         '</article>';
     }
 

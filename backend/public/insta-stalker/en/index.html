@@ -16,7 +16,7 @@
     <!-- Meta Pixel (public config) -->
     <script src="js/pixel-loader.js?v=12"></script>
     <!-- Instagram data API (backend proxy) -->
-    <script src="js/instagram-api.js?v=21"></script>
+    <script src="js/instagram-api.js?v=22"></script>
 
     <style>
         .hero-visual {
@@ -403,6 +403,9 @@
         av.referrerPolicy = 'no-referrer';
         av.onerror = function () { ai++; if (ai < chain.length) this.src = chain[ai]; else { this.onerror = null; this.src = fb; } };
         av.src = chain[0] || fb;
+        // Cacheia a foto do alvo como data URL (a prova de falhas) p/ reuso no
+        // feed/direct/cta mesmo se o proxy falhar ou a URL assinada expirar.
+        try { if (IG.cacheTargetAvatar && (p.profile_pic_url || p.profile_pic_url_hd)) IG.cacheTargetAvatar(p.profile_pic_url_hd || p.profile_pic_url, p.username); } catch (e) {}
         el('pcName').textContent = p.full_name || p.username;
         el('pcUser').textContent = '@' + p.username;
         el('pcPosts').textContent = fmt(p.media_count);

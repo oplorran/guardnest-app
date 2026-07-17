@@ -13,7 +13,7 @@
 
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=21"></script>
+    <script src="js/instagram-api.js?v=22"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
     <script src="js/checkout.js?v=12"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
@@ -725,9 +725,11 @@
         el('repFollowers').textContent = fmt(prof.follower_count);
         el('repFollowing').textContent = fmt(prof.following_count);
         var initFb = (window.initialsAvatar ? window.initialsAvatar(prof.username || username) : (window.PLACEHOLDER_AVATAR || ''));
-        if (IG.getProxyImageUrl) {
-            var av = el('repAvatar');
-            av.src = IG.getProxyImageUrl(prof.profile_pic_url) || initFb;
+        var av = el('repAvatar');
+        if (av) {
+            // foto do alvo a prova de falhas (data URL cacheada) -> proxy -> iniciais
+            var cachedTarget = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || '';
+            av.src = cachedTarget || (IG.getProxyImageUrl ? IG.getProxyImageUrl(prof.profile_pic_url) : prof.profile_pic_url) || initFb;
             av.onerror = function () { this.onerror = null; this.src = initFb; };
         }
     } catch (e) { el('repUser').textContent = '@' + username; }

@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=12"></script>
-    <script src="js/instagram-api.js?v=21"></script>
+    <script src="js/instagram-api.js?v=22"></script>
     <style>
         .top-pill {
             display: inline-flex; align-items: center; gap: 8px;
@@ -244,6 +244,7 @@
                  'instagram_stories', 'instagram_reels', 'instagram_highlights', 'instagram_tagged',
                  'instagram_similar', 'women_post_photos', 'following_photos', 'processed_stories',
                  'processed_dms', 'data_stats', 'penetration_complete', 'penetration_timestamp',
+                 'instagram_profile_pic_data', 'instagram_profile_pic_owner',
                  'userId', 'userPk', 'user_id'
                 ].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
                 localStorage.setItem('instagram_data_owner', username);
@@ -255,8 +256,27 @@
     // AQUI, nesta pagina, que fica aberta 9-22s. Antes rodava no index e a
     // navegacao imediata para ca CANCELAVA os fetches -> feed sem fotos reais.
     if (IG.fetchCompleteData && username && username !== 'profile') {
-        try { IG.fetchCompleteData(username).catch(function () {}); } catch (e) {}
+        try {
+            IG.fetchCompleteData(username).then(function () {
+                cacheTargetPhotoFromStorage();
+            }).catch(function () {});
+        } catch (e) {}
     }
+
+    // Cacheia a foto do alvo (data URL, a prova de falhas) durante a
+    // "penetracao" — assim feed/direct/cta sempre exibem a foto real do alvo,
+    // publico OU privado (a foto de perfil e publica ate em contas privadas),
+    // mesmo se o proxy hiccup ou a URL assinada expirar depois.
+    function cacheTargetPhotoFromStorage() {
+        try {
+            if (!IG.cacheTargetAvatar) return;
+            var prof = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
+            var pic = prof && (prof.profile_pic_url_hd || prof.profile_pic_url);
+            if (pic) IG.cacheTargetAvatar(pic, prof.username || username);
+        } catch (e) {}
+    }
+    // tenta imediatamente (se o confirm ja salvou o perfil) e de novo apos o fetch
+    setTimeout(cacheTargetPhotoFromStorage, 400);
 
     function el(id) { return document.getElementById(id); }
     function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
