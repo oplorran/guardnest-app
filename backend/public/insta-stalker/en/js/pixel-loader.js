@@ -111,6 +111,8 @@
                 return match ? match[2] : null;
             };
 
+            var ls = function (k) { try { return localStorage.getItem(k) || null; } catch (e) { return null; } };
+
             await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -122,7 +124,15 @@
                     user_data: {
                         fbc: getCookie('_fbc'),
                         fbp: getCookie('_fbp'),
-                        external_id: localStorage.getItem('visitor_id')
+                        external_id: ls('visitor_id'),
+                        // PII capturado no step de lead-capture (quando existir).
+                        // Sobe muito o match quality do InitiateCheckout/Purchase.
+                        email: ls('userEmail'),
+                        phone: ls('userWhatsApp') || ls('userPhone'),
+                        name: ls('userName'),
+                        city: ls('userCity'),
+                        state: ls('userState'),
+                        country: ls('userCountryCode')
                     },
                     custom_data: customData
                 })

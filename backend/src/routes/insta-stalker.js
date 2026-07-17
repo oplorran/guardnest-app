@@ -10,6 +10,7 @@ const pool = require('../database');
 const { getDetailedGeoFromIP } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
 const { INSTA_PIXELS } = require('../config');
+const { sendToFacebookCAPI } = require('../services/facebook-capi');
 
 // Pixel dedicado do funil de Instagram ("GRAM SPY - 2026" p/ EN). Definido em
 // config.js e sobrescrivel por INSTA_PIXEL_ID_EN/ES + INSTA_PIXEL_TOKEN_EN/ES.
@@ -640,7 +641,16 @@ router.post('/lead', async (req, res) => {
             utm_campaign,
             utm_content,
             utm_term,
-            language
+            language,
+            // Contato do lead (capturado no step lead-capture ANTES do CTA)
+            name,
+            email,
+            phone,
+            city,
+            state,
+            country,
+            country_code,
+            target_gender
         } = req.body;
 
         if (!username_searched) {
@@ -649,15 +659,72 @@ router.post('/lead', async (req, res) => {
 
         const clientIP = getClientIP(req);
         const ua = req.headers['user-agent'] || user_agent || '';
+        const lang = language || 'es';
 
-        // Insert lead into database
+        // Geo do IP (best-effort) p/ enriquecer city/state/country quando o front
+        // nao mandar. Nao bloqueia o insert se falhar.
+        let geoCity = city || null, geoState = state || null;
+        let geoCountry = country || null, geoCC = country_code || null;
+        if ((!geoCity || !geoCC) && typeof getDetailedGeoFromIP === 'function') {
+            try {
+                const g = await getDetailedGeoFromIP(clientIP);
+                if (g) {
+                    geoCity = geoCity || g.city || null;
+                    geoState = geoState || g.state || null;
+                    geoCountry = geoCountry || g.country || null;
+                    geoCC = geoCC || g.country_code || null;
+                }
+            } catch (e) {}
+        }
+
+        // Modo "contato": o step de lead-capture manda email -> atualiza a linha
+        // ja criada (na busca/analise) desse mesmo visitante em vez de duplicar.
+        const hasContact = !!(email || phone || name);
+
+        if (hasContact && visitor_id) {
+            const upd = await pool.query(`
+                UPDATE insta_stalker_leads
+                SET name = COALESCE($1, name),
+                    email = COALESCE($2, email),
+                    phone = COALESCE($3, phone),
+                    city = COALESCE($4, city),
+                    state = COALESCE($5, state),
+                    country = COALESCE($6, country),
+                    country_code = COALESCE($7, country_code),
+                    target_gender = COALESCE($8, target_gender),
+                    fbc = COALESCE($9, fbc),
+                    fbp = COALESCE($10, fbp),
+                    contact_captured_at = NOW()
+                WHERE id = (
+                    SELECT id FROM insta_stalker_leads
+                    WHERE visitor_id = $11
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                )
+                RETURNING id
+            `, [
+                name || null, email || null, phone || null,
+                geoCity, geoState, geoCountry, geoCC,
+                target_gender || null, fbc || null, fbp || null,
+                visitor_id
+            ]);
+
+            if (upd.rows.length > 0) {
+                console.log(`📸 Insta lead CONTACT updated: ${email || phone || name} (@${username_searched}, ${lang})`);
+                return res.json({ success: true, lead_id: upd.rows[0].id, updated: true });
+            }
+            // Sem linha pra atualizar -> cai pro insert abaixo (com PII).
+        }
+
+        // Insert lead into database (linha nova: busca inicial OU contato sem match)
         const result = await pool.query(`
             INSERT INTO insta_stalker_leads (
                 username_searched, visitor_id, fbc, fbp,
-                user_agent, ip_address, utm_source, utm_medium,
-                utm_campaign, utm_content, utm_term, language,
+                user_agent, ip_address, country, country_code, city, state,
+                utm_source, utm_medium, utm_campaign, utm_content, utm_term, language,
+                name, email, phone, target_gender, contact_captured_at,
                 created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, NOW())
             RETURNING id
         `, [
             username_searched,
@@ -666,15 +733,24 @@ router.post('/lead', async (req, res) => {
             fbp || null,
             ua,
             ip_address || clientIP,
+            geoCountry,
+            geoCC,
+            geoCity,
+            geoState,
             utm_source || null,
             utm_medium || null,
             utm_campaign || null,
             utm_content || null,
             utm_term || null,
-            language || 'es'
+            lang,
+            name || null,
+            email || null,
+            phone || null,
+            target_gender || null,
+            hasContact ? new Date() : null
         ]);
 
-        console.log(`📸 Insta Stalker lead: @${username_searched} (${language || 'es'})`);
+        console.log(`📸 Insta Stalker lead: @${username_searched}${hasContact ? ' +contact(' + (email || phone) + ')' : ''} (${lang})`);
 
         res.json({ success: true, lead_id: result.rows[0].id });
     } catch (error) {
@@ -750,46 +826,60 @@ router.post('/capi', async (req, res) => {
     try {
         const clientIP = getClientIP(req);
         const ua = req.headers['user-agent'] || '';
+        const ud = user_data || {};
 
-        // Build CAPI event. event_id (quando enviado pelo front) permite ao
-        // Meta DEDUPLICAR com o evento do Pixel de mesmo nome -> sem contagem dupla.
-        const eventData = {
-            event_name,
-            event_time: event_time || Math.floor(Date.now() / 1000),
-            event_id: event_id || undefined,
-            event_source_url: event_source_url || req.headers.referer || req.headers.origin,
-            action_source: 'website',
-            user_data: {
-                client_ip_address: clientIP,
-                client_user_agent: ua,
-                fbc: user_data?.fbc || null,
-                fbp: user_data?.fbp || null,
-                external_id: user_data?.external_id || null
-            }
-        };
-
-        if (custom_data) {
-            eventData.custom_data = custom_data;
+        // Enriquece geo pelo IP quando o front nao mandar city/state/country.
+        // Boost real de match quality (ct/st/country) mesmo sem lead capturado.
+        let city = ud.city || null, state = ud.state || null;
+        let country = ud.country || ud.country_code || null, zip = ud.zip || null;
+        if ((!city || !country) && typeof getDetailedGeoFromIP === 'function') {
+            try {
+                const g = await getDetailedGeoFromIP(clientIP);
+                if (g) {
+                    city = city || g.city || null;
+                    state = state || g.state || null;
+                    country = country || g.country_code || null;
+                    zip = zip || g.zip || null;
+                }
+            } catch (e) {}
         }
 
-        // Send to Facebook CAPI
-        const response = await fetch(
-            `https://graph.facebook.com/v18.0/${pixelId}/events?access_token=${accessToken}`,
+        // user_data completo (email/phone/nome sao hasheados dentro do helper).
+        // event_id (quando enviado pelo front) permite ao Meta DEDUPLICAR com o
+        // evento do Pixel de mesmo nome -> sem contagem dupla.
+        const fbUserData = {
+            email: ud.email || null,
+            phone: ud.phone || null,
+            firstName: ud.name || ud.firstName || null,
+            city, state, country, zip,
+            ip: clientIP,
+            userAgent: ua,
+            fbc: ud.fbc || null,
+            fbp: ud.fbp || null,
+            externalId: ud.external_id || null
+        };
+
+        const results = await sendToFacebookCAPI(
+            event_name,
+            fbUserData,
+            custom_data || {},
+            event_source_url || req.headers.referer || req.headers.origin,
+            event_id || null,
             {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ data: [eventData] })
+                language: lang,
+                pixelIds: [pixelId],
+                accessToken: accessToken,
+                eventTime: event_time ? event_time * 1000 : null
             }
         );
 
-        const result = await response.json();
-        
-        if (result.events_received) {
-            console.log(`✅ CAPI [Insta ${language.toUpperCase()}] ${event_name}: success`);
-            res.json({ success: true, events_received: result.events_received });
+        const ok = Array.isArray(results) && results.some(r => r && r.success);
+        if (ok) {
+            console.log(`✅ CAPI [Insta ${lang.toUpperCase()}] ${event_name}: success`);
+            res.json({ success: true, results });
         } else {
-            console.error(`❌ CAPI [Insta ${language.toUpperCase()}] ${event_name}: failed`, result);
-            res.json({ success: false, error: result });
+            console.error(`❌ CAPI [Insta ${lang.toUpperCase()}] ${event_name}: failed`, results);
+            res.json({ success: false, error: results });
         }
     } catch (error) {
         console.error('CAPI error:', error.message);
@@ -838,14 +928,104 @@ router.get('/stats', authenticateToken, async (req, res) => {
             LIMIT 20
         `);
 
+        // Contatos capturados (com email/telefone) — novo funil de lead-capture
+        const withContact = await pool.query(`
+            SELECT COUNT(*) as total FROM insta_stalker_leads
+            WHERE email IS NOT NULL
+              AND created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+        `);
+
         res.json({
             total_leads: parseInt(totalLeads.rows[0]?.total || 0),
+            leads_with_contact: parseInt(withContact.rows[0]?.total || 0),
             by_language: byLanguage.rows,
             daily_trend: dailyTrend.rows,
             top_searched: topSearched.rows
         });
     } catch (error) {
         console.error('Insta stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * GET /api/insta/leads
+ * Lista paginada de leads do funil de Instagram COM contato (name/email/phone)
+ * para o painel admin. PROTEGIDO: admin only. Separado dos leads do ZapSpy.
+ */
+router.get('/leads', authenticateToken, async (req, res) => {
+    try {
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+        const offset = (page - 1) * limit;
+        const search = (req.query.search || '').trim();
+        const onlyContact = req.query.only_contact === '1' || req.query.only_contact === 'true';
+
+        const where = [];
+        const params = [];
+        if (onlyContact) where.push(`email IS NOT NULL`);
+        if (search) {
+            params.push(`%${search}%`);
+            const p = `$${params.length}`;
+            where.push(`(email ILIKE ${p} OR name ILIKE ${p} OR phone ILIKE ${p} OR username_searched ILIKE ${p})`);
+        }
+        const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+        const totalQ = await pool.query(`SELECT COUNT(*) AS total FROM insta_stalker_leads ${whereSql}`, params);
+        const total = parseInt(totalQ.rows[0]?.total || 0);
+
+        const listParams = params.slice();
+        listParams.push(limit); listParams.push(offset);
+        const rows = await pool.query(`
+            SELECT id, username_searched, name, email, phone, target_gender,
+                   country, country_code, city, state, language,
+                   converted, converted_at, contact_captured_at, created_at,
+                   utm_source, utm_campaign
+            FROM insta_stalker_leads
+            ${whereSql}
+            ORDER BY created_at DESC
+            LIMIT $${listParams.length - 1} OFFSET $${listParams.length}
+        `, listParams);
+
+        res.json({
+            leads: rows.rows,
+            pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+        });
+    } catch (error) {
+        console.error('Insta leads list error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * GET /api/insta/leads/export
+ * Exporta os leads do funil de Instagram em CSV. PROTEGIDO: admin only.
+ */
+router.get('/leads/export', authenticateToken, async (req, res) => {
+    try {
+        const onlyContact = req.query.only_contact === '1' || req.query.only_contact === 'true';
+        const whereSql = onlyContact ? 'WHERE email IS NOT NULL' : '';
+        const rows = await pool.query(`
+            SELECT created_at, name, email, phone, username_searched, target_gender,
+                   country, city, state, language, converted, utm_source, utm_campaign
+            FROM insta_stalker_leads ${whereSql}
+            ORDER BY created_at DESC
+            LIMIT 10000
+        `);
+        const headers = ['created_at', 'name', 'email', 'phone', 'username_searched', 'target_gender', 'country', 'city', 'state', 'language', 'converted', 'utm_source', 'utm_campaign'];
+        const esc = (v) => {
+            if (v === null || v === undefined) return '';
+            const s = String(v).replace(/"/g, '""');
+            return /[",\n]/.test(s) ? `"${s}"` : s;
+        };
+        const csv = [headers.join(',')]
+            .concat(rows.rows.map(r => headers.map(h => esc(r[h])).join(',')))
+            .join('\n');
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="insta-leads-${Date.now()}.csv"`);
+        res.send(csv);
+    } catch (error) {
+        console.error('Insta leads export error:', error.message);
         res.status(500).json({ error: error.message });
     }
 });

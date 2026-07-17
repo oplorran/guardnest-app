@@ -316,6 +316,18 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_created ON insta_stalker_leads(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_username ON insta_stalker_leads(username_searched);`);
 
+        // Migration: PII de contato do lead (nome/email/telefone) capturado no
+        // step de lead-capture ANTES do CTA. Usado p/ remarketing/recovery e p/
+        // enriquecer o CAPI (InitiateCheckout com match de email/phone/geo).
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS name VARCHAR(255)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS email VARCHAR(255)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS phone VARCHAR(50)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS city VARCHAR(255)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS state VARCHAR(255)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS target_gender VARCHAR(20)`);
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS contact_captured_at TIMESTAMPTZ`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_email ON insta_stalker_leads(email) WHERE email IS NOT NULL;`);
+
         // Auto-migrate: fix funnel_language values that were set as 'en-aff' or 'es-aff'
         await pool.query(`UPDATE transactions SET funnel_language = 'en', funnel_source = 'affiliate' WHERE funnel_language = 'en-aff'`);
         await pool.query(`UPDATE transactions SET funnel_language = 'es', funnel_source = 'affiliate' WHERE funnel_language = 'es-aff'`);

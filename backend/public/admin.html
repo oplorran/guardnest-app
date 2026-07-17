@@ -3874,7 +3874,40 @@
                             <div class="stat-label">Conversões</div>
                             <div class="stat-value" id="instaConversions">-</div>
                         </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Contatos (nome/email/tel)</div>
+                            <div class="stat-value" id="instaContacts">-</div>
+                        </div>
                     </div>
+
+                    <div class="section-header" style="margin-top: 24px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <h3>🧲 Leads Capturados (nome / email / telefone)</h3>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <input id="instaLeadSearch" type="text" placeholder="Buscar email, nome, @, telefone..." style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; min-width:220px;" onkeydown="if(event.key==='Enter'){instaLeadsPage=1;loadInstaLeads();}">
+                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text-secondary);"><input type="checkbox" id="instaOnlyContact" checked onchange="instaLeadsPage=1;loadInstaLeads();"> só com contato</label>
+                            <button class="btn-secondary" onclick="instaLeadsPage=1;loadInstaLeads();">🔍 Filtrar</button>
+                            <button class="btn-secondary" onclick="exportInstaLeads()">⬇️ CSV</button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Nome</th>
+                                    <th>Email</th>
+                                    <th>Telefone</th>
+                                    <th>Alvo (@)</th>
+                                    <th>País</th>
+                                    <th>Conv.</th>
+                                </tr>
+                            </thead>
+                            <tbody id="instaLeadsBody">
+                                <tr><td colspan="7" style="text-align:center;">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="instaLeadsPager" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:12px;"></div>
 
                     <div class="section-header" style="margin-top: 24px;">
                         <h3>🔗 URLs do Funil</h3>
@@ -8001,7 +8034,11 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('instaLeadsES').textContent = esLeads;
                 document.getElementById('instaLeadsEN').textContent = enLeads;
                 document.getElementById('instaConversions').textContent = '-';
-                
+                const contactsEl = document.getElementById('instaContacts');
+                if (contactsEl) contactsEl.textContent = data.leads_with_contact || 0;
+
+                loadInstaLeads();
+
                 const tbody = document.getElementById('instaTopSearched');
                 if (data.top_searched && data.top_searched.length > 0) {
                     tbody.innerHTML = data.top_searched.map(item => `
@@ -8022,6 +8059,76 @@ Estou aqui para esclarecer tudo! 😊`
             const urlEl = document.getElementById(lang === 'es' ? 'instaUrlES' : 'instaUrlEN');
             navigator.clipboard.writeText(urlEl.textContent);
             showToast('Copiado!', `URL do funil ${lang.toUpperCase()} copiada`, 'success');
+        }
+
+        // ---- Leads capturados (contato) do funil Instagram ----
+        let instaLeadsPage = 1;
+        function _instaEsc(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+        }
+        async function loadInstaLeads() {
+            const body = document.getElementById('instaLeadsBody');
+            if (!body) return;
+            try {
+                const search = (document.getElementById('instaLeadSearch')?.value || '').trim();
+                const onlyContact = document.getElementById('instaOnlyContact')?.checked ? '1' : '0';
+                const q = new URLSearchParams({ page: instaLeadsPage, limit: 50, only_contact: onlyContact });
+                if (search) q.set('search', search);
+                const res = await fetch(`${API_URL}/api/insta/leads?${q.toString()}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                const leads = data.leads || [];
+                if (leads.length === 0) {
+                    body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Nenhum lead encontrado</td></tr>';
+                } else {
+                    body.innerHTML = leads.map(l => {
+                        const dt = l.created_at ? new Date(l.created_at).toLocaleString('pt-BR') : '-';
+                        const flag = (l.country_code ? l.country_code.toUpperCase() : (l.country || '-'));
+                        const conv = l.converted ? '✅' : '—';
+                        const email = l.email ? `<a href="mailto:${_instaEsc(l.email)}">${_instaEsc(l.email)}</a>` : '<span style="color:var(--text-muted)">—</span>';
+                        const phone = l.phone ? `+${_instaEsc(l.phone)}` : '<span style="color:var(--text-muted)">—</span>';
+                        return `<tr>
+                            <td style="white-space:nowrap;">${_instaEsc(dt)}</td>
+                            <td>${_instaEsc(l.name || '—')}</td>
+                            <td>${email}</td>
+                            <td style="white-space:nowrap;">${phone}</td>
+                            <td><a href="https://instagram.com/${_instaEsc(l.username_searched)}" target="_blank">@${_instaEsc(l.username_searched)}</a></td>
+                            <td>${_instaEsc(flag)}</td>
+                            <td style="text-align:center;">${conv}</td>
+                        </tr>`;
+                    }).join('');
+                }
+                const pager = document.getElementById('instaLeadsPager');
+                const pg = data.pagination || { page: 1, pages: 1, total: 0 };
+                if (pager) {
+                    pager.innerHTML = `
+                        <button class="btn-secondary" ${pg.page <= 1 ? 'disabled' : ''} onclick="instaLeadsPage=${pg.page - 1};loadInstaLeads();">← Anterior</button>
+                        <span style="font-size:13px; color:var(--text-secondary);">Página ${pg.page} de ${pg.pages || 1} · ${pg.total} leads</span>
+                        <button class="btn-secondary" ${pg.page >= (pg.pages || 1) ? 'disabled' : ''} onclick="instaLeadsPage=${pg.page + 1};loadInstaLeads();">Próxima →</button>
+                    `;
+                }
+            } catch (e) {
+                body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger,#e0245e);">Erro ao carregar leads</td></tr>';
+            }
+        }
+        async function exportInstaLeads() {
+            try {
+                const onlyContact = document.getElementById('instaOnlyContact')?.checked ? '1' : '0';
+                const res = await fetch(`${API_URL}/api/insta/leads/export?only_contact=${onlyContact}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = `insta-leads-${Date.now()}.csv`;
+                document.body.appendChild(a); a.click(); a.remove();
+                URL.revokeObjectURL(url);
+                showToast('Exportado!', 'CSV de leads Instagram baixado', 'success');
+            } catch (e) {
+                showToast('Erro', 'Falha ao exportar', 'error');
+            }
         }
 
         // ==================== CLOAKING MONITOR ====================

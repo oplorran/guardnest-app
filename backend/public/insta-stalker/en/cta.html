@@ -11,8 +11,20 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=12">
 
+    <script>
+    /* Lead-capture gate: coleta nome/email/telefone ANTES do CTA (uma unica vez).
+       Ponto unico que cobre TODOS os caminhos ate o CTA (feed/direct/chats/timer). */
+    (function () {
+        try {
+            var qs = new URLSearchParams(location.search);
+            if (qs.get('admin')) return;                        // preview/cloaking bypass
+            if (localStorage.getItem('insta_lead_captured')) return;
+            location.replace('lead-capture.html' + (location.search || ''));
+        } catch (e) {}
+    })();
+    </script>
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
-    <script src="js/pixel-loader.js?v=13"></script>
+    <script src="js/pixel-loader.js?v=14"></script>
     <script src="js/instagram-api.js?v=22"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
     <script src="js/checkout.js?v=13"></script>
