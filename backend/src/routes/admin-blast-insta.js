@@ -46,17 +46,26 @@ const blastStatus = { en: emptyStatus() };
 
 // ==================== AC API helpers ====================
 
+// Parse defensivo: a API v1 do AC as vezes devolve corpo vazio/nao-JSON, o que
+// quebrava o .json() com "Unexpected end of JSON input". Aqui tratamos isso.
+async function parseAcResponse(r) {
+    const text = await r.text();
+    if (!text) return { result_code: 0, result_message: 'empty response', _http: r.status };
+    try { return JSON.parse(text); }
+    catch (e) { return { result_code: 0, result_message: text.slice(0, 200), _http: r.status }; }
+}
+
 async function acApiV1Get(action, params = {}) {
     const qs = new URLSearchParams({ api_key: AC_API_KEY, api_action: action, api_output: 'json', ...params });
     const r = await fetch(`${AC_API_URL}/admin/api.php?${qs}`, { method: 'GET' });
-    return r.json();
+    return parseAcResponse(r);
 }
 
 async function acApiV1Post(action, formData) {
     const url = `${AC_API_URL}/admin/api.php?api_action=${action}&api_output=json`;
     const body = new URLSearchParams({ api_key: AC_API_KEY, ...formData });
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
-    return r.json();
+    return parseAcResponse(r);
 }
 
 // ==================== EMAIL TEMPLATE ====================
@@ -312,7 +321,12 @@ router.post('/api/admin/dispatch/blast-insta/test', authenticateToken, async (re
         });
 
         if (msgRes.id) {
-            await acApiV1Get('campaign_send', { email, messageid: msgRes.id, type: 'mime', action: 'send' });
+            await acApiV1Get('campaign_send', {
+                email,
+                messageid: msgRes.id,
+                type: 'mime',
+                action: 'send',
+            });
             acService.fullCleanupByEmail(email).catch(() => {});
             res.json({ success: true, sentTo: email, subject, messageId: msgRes.id });
         } else {
