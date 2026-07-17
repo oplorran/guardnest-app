@@ -1057,9 +1057,11 @@ router.post('/leads/reset', authenticateToken, async (req, res) => {
         if (mode === 'all') {
             result = await pool.query(`DELETE FROM insta_stalker_leads`);
         } else {
+            // NULL-safe: linhas sem utm (testes internos) tambem entram.
             result = await pool.query(`
                 DELETE FROM insta_stalker_leads
-                WHERE NOT (utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')
+                WHERE utm_campaign IS DISTINCT FROM 'insta_launch'
+                  AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%')
             `);
         }
         const deleted = result.rowCount || 0;
