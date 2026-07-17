@@ -3850,6 +3850,15 @@
 
                 <!-- Tab: Insta Stalker -->
                 <div class="tab-content" id="tab-insta-stalker">
+                    <style>
+                        #tab-insta-stalker .im-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color .2s, transform .2s; }
+                        #tab-insta-stalker .im-card:hover { transform: translateY(-2px); }
+                        #tab-insta-stalker .im-card.im-funnel { background: linear-gradient(135deg, rgba(214,41,118,0.06), rgba(79,91,213,0.06)); border-color: rgba(214,41,118,0.25); }
+                        #tab-insta-stalker .im-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+                        #tab-insta-stalker .im-val { font-size: 26px; font-weight: 800; margin-top: 4px; line-height: 1.1; }
+                        #tab-insta-stalker .im-sub { font-size: 12px; color: var(--text-secondary); margin-top: 3px; min-height: 15px; }
+                        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+                    </style>
                     <div class="stats-header">
                         <h2>📸 Insta Stalker - Estatísticas</h2>
                         <div style="display: flex; gap: 8px;">
@@ -3884,6 +3893,11 @@
                         <h3>🧲 Leads Capturados (nome / email / telefone)</h3>
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                             <input id="instaLeadSearch" type="text" placeholder="Buscar email, nome, @, telefone..." style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; min-width:220px;" onkeydown="if(event.key==='Enter'){instaLeadsPage=1;loadInstaLeads();}">
+                            <select id="instaLeadSource" onchange="instaLeadsPage=1;loadInstaLeads();" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                                <option value="">Todas as origens</option>
+                                <option value="blast">📧 Vieram do disparo</option>
+                                <option value="organic">🌐 Orgânico / pago</option>
+                            </select>
                             <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text-secondary);"><input type="checkbox" id="instaOnlyContact" checked onchange="instaLeadsPage=1;loadInstaLeads();"> só com contato</label>
                             <button class="btn-secondary" onclick="instaLeadsPage=1;loadInstaLeads();">🔍 Filtrar</button>
                             <button class="btn-secondary" onclick="exportInstaLeads()">⬇️ CSV</button>
@@ -3899,19 +3913,56 @@
                                     <th>Telefone</th>
                                     <th>Alvo (@)</th>
                                     <th>País</th>
+                                    <th>Origem</th>
                                     <th>Conv.</th>
                                 </tr>
                             </thead>
                             <tbody id="instaLeadsBody">
-                                <tr><td colspan="7" style="text-align:center;">Carregando...</td></tr>
+                                <tr><td colspan="8" style="text-align:center;">Carregando...</td></tr>
                             </tbody>
                         </table>
                     </div>
                     <div id="instaLeadsPager" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:12px;"></div>
 
-                    <div class="section-header" style="margin-top: 24px;">
+                    <div class="section-header" style="margin-top: 24px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                         <h3>📧 Disparo de Lançamento (Email → base ZapSpy EN)</h3>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span id="instaBlastLiveDot" style="display:none; align-items:center; gap:6px; font-size:12px; color:var(--success);"><span style="width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block;animation:pulse 1.2s infinite;"></span> enviando…</span>
+                            <button class="btn-secondary" onclick="loadInstaBlastMetrics()">🔄 Atualizar métricas</button>
+                        </div>
                     </div>
+
+                    <!-- Dashboard: Entrega (ActiveCampaign) -->
+                    <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:8px;">📬 Entrega (ActiveCampaign)</div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:20px;">
+                        <div class="im-card"><div class="im-lbl">Enviados</div><div class="im-val" id="imSent">—</div><div class="im-sub" id="imSentSub"></div></div>
+                        <div class="im-card"><div class="im-lbl">Bounce</div><div class="im-val" id="imBounce">—</div><div class="im-sub" id="imBounceSub"></div></div>
+                        <div class="im-card"><div class="im-lbl">Abertura</div><div class="im-val" id="imOpen">—</div><div class="im-sub" id="imOpenSub"></div></div>
+                        <div class="im-card"><div class="im-lbl">Cliques</div><div class="im-val" id="imClick">—</div><div class="im-sub" id="imClickSub"></div></div>
+                        <div class="im-card"><div class="im-lbl">Descadastros</div><div class="im-val" id="imUnsub">—</div><div class="im-sub"></div></div>
+                        <div class="im-card"><div class="im-lbl">Audiência restante</div><div class="im-val" id="imRemaining">—</div><div class="im-sub" id="imRemainingSub"></div></div>
+                    </div>
+
+                    <!-- Dashboard: Funil atribuído ao disparo -->
+                    <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin-bottom:8px;">🎯 Funil atribuído ao disparo <span style="text-transform:none; font-weight:400;">(quem chegou pelo email)</span></div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px;">
+                        <div class="im-card im-funnel"><div class="im-lbl">👀 Visitas</div><div class="im-val" id="imVisits">—</div><div class="im-sub" id="imVisitsSub"></div></div>
+                        <div class="im-card im-funnel"><div class="im-lbl">🧲 Contatos (form)</div><div class="im-val" id="imContacts">—</div><div class="im-sub" id="imContactsSub"></div></div>
+                        <div class="im-card im-funnel"><div class="im-lbl">💰 Vendas</div><div class="im-val" id="imSales">—</div><div class="im-sub" id="imSalesSub"></div></div>
+                    </div>
+
+                    <!-- Barra de progresso do lote em curso -->
+                    <div id="instaBlastProgress" style="display:none; margin-bottom:20px; padding:16px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:13px;">
+                            <span id="instaBlastProgressLabel" style="color:var(--text-secondary);">Enviando lote…</span>
+                            <span id="instaBlastProgressPct" style="font-weight:700; color:var(--primary);">0%</span>
+                        </div>
+                        <div style="height:10px; background:var(--bg-secondary); border-radius:6px; overflow:hidden;">
+                            <div id="instaBlastProgressBar" style="height:100%; width:0%; background:linear-gradient(90deg,#fa7e1e,#d62976,#4f5bd5); transition:width .4s;"></div>
+                        </div>
+                        <div id="instaBlastProgressMeta" style="margin-top:8px; font-size:12px; color:var(--text-muted);"></div>
+                    </div>
+
                     <div class="config-box">
                         <p style="margin-bottom:12px; color:var(--text-secondary); font-size:13px;">
                             Oferece o funil de Instagram para os leads EN do ZapSpy (compradores + não-compradores).
@@ -3931,6 +3982,11 @@
                         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                             <label style="font-size:13px; color:var(--text-secondary);">Limite do lote:</label>
                             <input id="instaBlastLimit" type="number" value="50" min="1" max="100000" style="width:100px; padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-secondary" style="padding:6px 10px;" onclick="document.getElementById('instaBlastLimit').value=1000">1k</button>
+                                <button class="btn-secondary" style="padding:6px 10px;" onclick="document.getElementById('instaBlastLimit').value=2500">2.5k</button>
+                                <button class="btn-secondary" style="padding:6px 10px;" onclick="document.getElementById('instaBlastLimit').value=5000">5k</button>
+                            </div>
                             <button class="btn-primary" onclick="instaBlastStart(false)">🚀 Disparar lote</button>
                             <button class="btn-secondary" onclick="instaBlastStart(true)">🧪 Dry-run (não envia)</button>
                             <button class="btn-secondary" onclick="instaBlastStop()">⏹️ Parar</button>
@@ -8068,6 +8124,7 @@ Estou aqui para esclarecer tudo! 😊`
                 if (contactsEl) contactsEl.textContent = data.leads_with_contact || 0;
 
                 loadInstaLeads();
+                loadInstaBlastMetrics();
 
                 const tbody = document.getElementById('instaTopSearched');
                 if (data.top_searched && data.top_searched.length > 0) {
@@ -8083,6 +8140,68 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (error) {
                 console.error('Erro ao carregar stats do Insta Stalker:', error);
             }
+        }
+
+        // ---- Dashboard de métricas do disparo (entrega + funil) ----
+        let _instaMetricsTimer = null;
+        function _imNum(n) { return (n === null || n === undefined) ? '—' : Number(n).toLocaleString('pt-BR'); }
+        function _imColor(el, ok) { if (el) el.style.color = ok ? 'var(--success)' : 'var(--danger)'; }
+        async function loadInstaBlastMetrics() {
+            try {
+                const r = await fetch(`${API_URL}/api/admin/dispatch/blast-insta/metrics`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                if (!d.success) return;
+                const dl = d.delivery, dp = d.dispatch || {}, fn = d.funnel || {}, live = d.live || {};
+
+                // Entrega
+                const setV = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+                const setS = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+                if (dl) {
+                    setV('imSent', _imNum(dl.sent));
+                    setS('imSentSub', dp.invalid ? (_imNum(dp.invalid) + ' inválidos') : '');
+                    setV('imBounce', dl.bounce_rate + '%');
+                    setS('imBounceSub', `${_imNum(dl.hardbounces)} hard · ${_imNum(dl.softbounces)} soft`);
+                    _imColor(document.getElementById('imBounce'), dl.bounce_rate <= 3);
+                    setV('imOpen', dl.open_rate + '%');
+                    setS('imOpenSub', _imNum(dl.opens) + ' aberturas');
+                    setV('imClick', _imNum(dl.clicks));
+                    setS('imClickSub', dl.ctr_open ? (dl.ctr_open + '% CTR abertura') : (dl.click_rate + '% do envio'));
+                    setV('imUnsub', _imNum(dl.unsubscribes));
+                } else {
+                    ['imSent','imBounce','imOpen','imClick','imUnsub'].forEach(i => setV(i, '—'));
+                }
+                setV('imRemaining', _imNum(dp.audience_remaining));
+                setS('imRemainingSub', dp.sent_total ? (_imNum(dp.sent_total) + ' já enviados') : '');
+
+                // Funil atribuído
+                setV('imVisits', _imNum(fn.visits));
+                setS('imVisitsSub', dl && dl.sent ? (fn.visit_rate + '% dos enviados') : '');
+                setV('imContacts', _imNum(fn.contacts));
+                setS('imContactsSub', fn.visits ? (fn.contact_rate + '% das visitas') : '');
+                setV('imSales', _imNum(fn.sales));
+                setS('imSalesSub', fn.visits ? (fn.sale_rate + '% das visitas') : '');
+
+                // Progresso / live
+                const prog = document.getElementById('instaBlastProgress');
+                const dot = document.getElementById('instaBlastLiveDot');
+                if (live.running && live.total) {
+                    const pct = Math.round((live.processed / live.total) * 100);
+                    if (prog) prog.style.display = 'block';
+                    if (dot) dot.style.display = 'inline-flex';
+                    document.getElementById('instaBlastProgressBar').style.width = pct + '%';
+                    document.getElementById('instaBlastProgressPct').textContent = pct + '%';
+                    document.getElementById('instaBlastProgressLabel').textContent = `Enviando ${_imNum(live.processed)}/${_imNum(live.total)}`;
+                    const eta = live.eta_seconds ? `~${Math.ceil(live.eta_seconds / 60)} min restantes` : '';
+                    document.getElementById('instaBlastProgressMeta').textContent = `${_imNum(live.success)} enviados · ${_imNum(live.failed)} inválidos · ${live.rate_per_min || 0}/min ${eta ? '· ' + eta : ''}`;
+                    // auto-refresh a cada 5s enquanto rodando
+                    clearTimeout(_instaMetricsTimer);
+                    _instaMetricsTimer = setTimeout(loadInstaBlastMetrics, 5000);
+                } else {
+                    if (prog) prog.style.display = 'none';
+                    if (dot) dot.style.display = 'none';
+                    clearTimeout(_instaMetricsTimer);
+                }
+            } catch (e) { console.warn('metrics insta falhou', e); }
         }
 
         function copyInstaUrl(lang) {
@@ -8103,15 +8222,17 @@ Estou aqui para esclarecer tudo! 😊`
             try {
                 const search = (document.getElementById('instaLeadSearch')?.value || '').trim();
                 const onlyContact = document.getElementById('instaOnlyContact')?.checked ? '1' : '0';
+                const source = document.getElementById('instaLeadSource')?.value || '';
                 const q = new URLSearchParams({ page: instaLeadsPage, limit: 50, only_contact: onlyContact });
                 if (search) q.set('search', search);
+                if (source) q.set('source', source);
                 const res = await fetch(`${API_URL}/api/insta/leads?${q.toString()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
                 const leads = data.leads || [];
                 if (leads.length === 0) {
-                    body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Nenhum lead encontrado</td></tr>';
+                    body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Nenhum lead encontrado</td></tr>';
                 } else {
                     body.innerHTML = leads.map(l => {
                         const dt = l.created_at ? new Date(l.created_at).toLocaleString('pt-BR') : '-';
@@ -8119,6 +8240,10 @@ Estou aqui para esclarecer tudo! 😊`
                         const conv = l.converted ? '✅' : '—';
                         const email = l.email ? `<a href="mailto:${_instaEsc(l.email)}">${_instaEsc(l.email)}</a>` : '<span style="color:var(--text-muted)">—</span>';
                         const phone = l.phone ? `+${_instaEsc(l.phone)}` : '<span style="color:var(--text-muted)">—</span>';
+                        const fromBlast = (l.utm_campaign === 'insta_launch' || (l.utm_source || '').toLowerCase().startsWith('email_blast'));
+                        const origem = fromBlast
+                            ? '<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:rgba(214,41,118,0.15); color:#d62976; font-weight:600;">📧 Disparo</span>'
+                            : '<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:var(--bg-secondary); color:var(--text-muted);">🌐 Orgânico</span>';
                         return `<tr>
                             <td style="white-space:nowrap;">${_instaEsc(dt)}</td>
                             <td>${_instaEsc(l.name || '—')}</td>
@@ -8126,6 +8251,7 @@ Estou aqui para esclarecer tudo! 😊`
                             <td style="white-space:nowrap;">${phone}</td>
                             <td><a href="https://instagram.com/${_instaEsc(l.username_searched)}" target="_blank">@${_instaEsc(l.username_searched)}</a></td>
                             <td>${_instaEsc(flag)}</td>
+                            <td>${origem}</td>
                             <td style="text-align:center;">${conv}</td>
                         </tr>`;
                     }).join('');
@@ -8140,13 +8266,14 @@ Estou aqui para esclarecer tudo! 😊`
                     `;
                 }
             } catch (e) {
-                body.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger,#e0245e);">Erro ao carregar leads</td></tr>';
+                body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--danger,#e0245e);">Erro ao carregar leads</td></tr>';
             }
         }
         async function exportInstaLeads() {
             try {
                 const onlyContact = document.getElementById('instaOnlyContact')?.checked ? '1' : '0';
-                const res = await fetch(`${API_URL}/api/insta/leads/export?only_contact=${onlyContact}`, {
+                const source = document.getElementById('instaLeadSource')?.value || '';
+                const res = await fetch(`${API_URL}/api/insta/leads/export?only_contact=${onlyContact}${source ? '&source=' + source : ''}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const blob = await res.blob();
@@ -8218,6 +8345,7 @@ Estou aqui para esclarecer tudo! 😊`
                     if (window.__instaBlastPoll) clearInterval(window.__instaBlastPoll);
                     window.__instaBlastPoll = setInterval(instaBlastStatus, 3000);
                     instaBlastStatus();
+                    loadInstaBlastMetrics();
                 } else {
                     showToast('Info', d.message || d.error || 'nada a enviar', 'info');
                 }
@@ -8237,7 +8365,7 @@ Estou aqui para esclarecer tudo! 😊`
                 const s = d.status?.en || {};
                 box.innerHTML = `<b>${s.running ? '🟢 Rodando' : '⚪ Parado'}</b> · enviados: ${s.success || 0} · falhas: ${s.failed || 0} · processados: ${s.processed || 0}/${s.total || 0} · ${s.rate_per_min || 0}/min` +
                     (s.errors && s.errors.length ? `<br><span style="color:var(--danger,#e0245e); font-size:12px;">últimos erros: ${_instaEsc(s.errors.slice(-3).join(' | '))}</span>` : '');
-                if (!s.running && window.__instaBlastPoll) { clearInterval(window.__instaBlastPoll); window.__instaBlastPoll = null; }
+                if (!s.running && window.__instaBlastPoll) { clearInterval(window.__instaBlastPoll); window.__instaBlastPoll = null; loadInstaBlastMetrics(); }
             } catch (e) { box.textContent = 'erro ao buscar status'; }
         }
 

@@ -444,6 +444,112 @@ router.get('/api/admin/dispatch/blast-insta/audience-count', authenticateToken, 
     }
 });
 
+// ==================== METRICS (dashboard) ====================
+// Predicado de atribuicao ao disparo (UTMs setados no link do email).
+const BLAST_ATTR_SQL = `(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`;
+
+router.get('/api/admin/dispatch/blast-insta/metrics', authenticateToken, async (req, res) => {
+    try {
+        const language = 'en';
+        await loadAssetsFromDb();
+        const campaignId = BLAST_ASSETS[language].campaignId;
+
+        // 1) Entrega (ActiveCampaign) — best-effort.
+        let delivery = null;
+        if (campaignId) {
+            try {
+                const camp = await acService.apiV1Request('campaign_list', { ids: String(campaignId), full: 1 });
+                const c = camp && camp['0'] ? camp['0'] : null;
+                if (c) {
+                    const n = (v) => parseInt(v || 0, 10) || 0;
+                    const sent = n(c.send_amt) || n(c.total_amt);
+                    const hard = n(c.hardbounces), soft = n(c.softbounces);
+                    const opens = n(c.uniqueopens) || n(c.opens);
+                    const clicks = n(c.uniquelinkclicks) || n(c.linkclicks);
+                    delivery = {
+                        sent,
+                        hardbounces: hard,
+                        softbounces: soft,
+                        bounces: hard + soft,
+                        bounce_rate: sent ? +(((hard + soft) / sent) * 100).toFixed(2) : 0,
+                        opens,
+                        open_rate: sent ? +((opens / sent) * 100).toFixed(2) : 0,
+                        clicks,
+                        click_rate: sent ? +((clicks / sent) * 100).toFixed(2) : 0,
+                        ctr_open: opens ? +((clicks / opens) * 100).toFixed(2) : 0,
+                        unsubscribes: n(c.unsubscribes),
+                        campaign_id: campaignId,
+                    };
+                }
+            } catch (e) { /* entrega opcional */ }
+        }
+
+        // 2) Já enviados (log) + audiência restante.
+        const variants = getLanguageVariants(language);
+        const ph = variants.map((_, i) => `$${i + 1}`).join(', ');
+        const [sentLog, remaining, attr] = await Promise.all([
+            pool.queryRetry(`
+                SELECT
+                  COUNT(*) FILTER (WHERE status = 'sent')::int   AS sent,
+                  COUNT(*) FILTER (WHERE status = 'invalid')::int AS invalid,
+                  COUNT(*) FILTER (WHERE status = 'error')::int   AS error
+                FROM email_dispatch_log
+                WHERE category = '${BLAST_CATEGORY}' AND language = '${language}'
+            `, []),
+            pool.queryRetry(`
+                WITH aud AS (
+                    SELECT LOWER(l.email) AS email FROM leads l
+                    WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${ph})
+                    UNION
+                    SELECT LOWER(t.email) AS email FROM transactions t
+                    WHERE t.email IS NOT NULL AND t.email <> '' AND t.funnel_language IN (${ph})
+                )
+                SELECT COUNT(*)::int AS count FROM aud
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM email_dispatch_log d
+                    WHERE LOWER(d.email) = aud.email AND d.category = '${BLAST_CATEGORY}'
+                      AND d.language = '${language}' AND d.email_num = 1 AND d.status IN ${TERMINAL_STATUSES}
+                )
+            `, variants),
+            pool.queryRetry(`
+                SELECT
+                  COUNT(*)::int AS visits,
+                  COUNT(*) FILTER (WHERE email IS NOT NULL)::int AS contacts,
+                  COUNT(*) FILTER (WHERE converted = true)::int AS sales
+                FROM insta_stalker_leads
+                WHERE ${BLAST_ATTR_SQL}
+            `, []),
+        ]);
+
+        const sent = sentLog.rows[0]?.sent ?? 0;
+        const v = attr.rows[0] || { visits: 0, contacts: 0, sales: 0 };
+
+        res.json({
+            success: true,
+            language,
+            delivery,
+            dispatch: {
+                sent_total: sent,
+                invalid: sentLog.rows[0]?.invalid ?? 0,
+                error: sentLog.rows[0]?.error ?? 0,
+                audience_remaining: remaining.rows[0]?.count ?? 0,
+            },
+            funnel: {
+                visits: v.visits,
+                contacts: v.contacts,
+                sales: v.sales,
+                visit_rate: sent ? +((v.visits / sent) * 100).toFixed(2) : 0,
+                contact_rate: v.visits ? +((v.contacts / v.visits) * 100).toFixed(2) : 0,
+                sale_rate: v.visits ? +((v.sales / v.visits) * 100).toFixed(2) : 0,
+            },
+            live: decorateStatus(blastStatus[language]),
+        });
+    } catch (e) {
+        console.error('blast-insta/metrics error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 // ==================== STEP 4: RUNNER ====================
 
 function decorateStatus(s) {

@@ -961,9 +961,16 @@ router.get('/leads', authenticateToken, async (req, res) => {
         const search = (req.query.search || '').trim();
         const onlyContact = req.query.only_contact === '1' || req.query.only_contact === 'true';
 
+        const source = (req.query.source || '').trim(); // '', 'blast', 'organic'
+
         const where = [];
         const params = [];
         if (onlyContact) where.push(`email IS NOT NULL`);
+        if (source === 'blast') {
+            where.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
+        } else if (source === 'organic') {
+            where.push(`(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`);
+        }
         if (search) {
             params.push(`%${search}%`);
             const p = `$${params.length}`;
@@ -1004,7 +1011,12 @@ router.get('/leads', authenticateToken, async (req, res) => {
 router.get('/leads/export', authenticateToken, async (req, res) => {
     try {
         const onlyContact = req.query.only_contact === '1' || req.query.only_contact === 'true';
-        const whereSql = onlyContact ? 'WHERE email IS NOT NULL' : '';
+        const source = (req.query.source || '').trim();
+        const conds = [];
+        if (onlyContact) conds.push('email IS NOT NULL');
+        if (source === 'blast') conds.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
+        else if (source === 'organic') conds.push(`(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`);
+        const whereSql = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
         const rows = await pool.query(`
             SELECT created_at, name, email, phone, username_searched, target_gender,
                    country, city, state, language, converted, utm_source, utm_campaign
