@@ -78,14 +78,19 @@
             var price = priceForPlan(config, plan);
             var currency = config.currency || 'USD';
 
-            if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(username, price);
+            // event_id unico compartilhado -> Pixel e CAPI deduplicam no Meta.
+            var icEventId = (typeof window.newEventId === 'function')
+                ? window.newEventId('ic')
+                : ('ic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+
+            if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(username, price, icEventId);
             if (typeof sendCAPIEvent === 'function') {
                 sendCAPIEvent('InitiateCheckout', {
                     value: price,
                     currency: currency,
                     content_ids: ['insta_' + plan],
                     content_name: 'Instagram ' + (plan === 'basic' ? 'Basic' : 'Complete')
-                });
+                }, icEventId);
             }
 
             var target = buildUrl(urlForPlan(config, plan), username, plan);

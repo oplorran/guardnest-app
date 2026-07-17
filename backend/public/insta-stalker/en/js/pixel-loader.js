@@ -44,11 +44,18 @@
         console.log('✅ Meta Pixel initialized:', pixelId);
     }
 
-    // Track custom events
-    window.trackInstaEvent = function(eventName, params = {}) {
+    // Gera um event_id unico p/ deduplicar Pixel (browser) x CAPI (server).
+    window.newEventId = function(prefix) {
+        return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    };
+
+    // Track custom events. eventId (opcional) casa o evento do Pixel com o da
+    // CAPI de mesmo nome -> Meta deduplica e nao conta em dobro.
+    window.trackInstaEvent = function(eventName, params = {}, eventId) {
         if (typeof fbq !== 'undefined') {
-            fbq('track', eventName, params);
-            console.log('📊 Event tracked:', eventName, params);
+            if (eventId) fbq('track', eventName, params, { eventID: eventId });
+            else fbq('track', eventName, params);
+            console.log('📊 Event tracked:', eventName, params, eventId ? '(id: ' + eventId + ')' : '');
         }
     };
 
@@ -72,14 +79,14 @@
     };
 
     // Track InitiateCheckout (when user goes to CTA)
-    window.trackInitiateCheckout = function(username, value = 0) {
+    window.trackInitiateCheckout = function(username, value = 0, eventId) {
         window.trackInstaEvent('InitiateCheckout', {
             content_name: 'Checkout Started',
             content_category: 'Instagram Stalker',
             content_ids: [username],
             value: value,
             currency: 'USD'
-        });
+        }, eventId);
     };
 
     // Track Purchase (called from checkout page)
@@ -95,8 +102,9 @@
         window.trackInstaEvent('Purchase', params);
     };
 
-    // Send CAPI event (server-side)
-    window.sendCAPIEvent = async function(eventName, customData = {}) {
+    // Send CAPI event (server-side). eventId deve ser o MESMO usado no Pixel
+    // para o Meta deduplicar os dois envios do mesmo evento.
+    window.sendCAPIEvent = async function(eventName, customData = {}, eventId) {
         try {
             const getCookie = (name) => {
                 const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -108,6 +116,8 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     event_name: eventName,
+                    event_id: eventId || null,
+                    event_source_url: window.location.href,
                     language: LANGUAGE,
                     user_data: {
                         fbc: getCookie('_fbc'),
@@ -117,7 +127,7 @@
                     custom_data: customData
                 })
             });
-            console.log('📡 CAPI event sent:', eventName);
+            console.log('📡 CAPI event sent:', eventName, eventId ? '(id: ' + eventId + ')' : '');
         } catch (e) {
             console.warn('CAPI send failed:', e);
         }

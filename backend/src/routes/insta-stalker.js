@@ -9,13 +9,11 @@ const router = express.Router();
 const pool = require('../database');
 const { getDetailedGeoFromIP } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
-const { FB_PIXELS_BY_LANGUAGE } = require('../config');
+const { INSTA_PIXELS } = require('../config');
 
-// Fallback: se o INSTA_PIXEL_ID_*/TOKEN nao estiver setado no ambiente, usa o
-// pixel dedicado do funil SPY do mesmo idioma (ja configurado em config.js).
-// Assim o tracking do insta-stalker funciona sem env extra e pode ser
-// sobrescrito por INSTA_PIXEL_ID_EN/ES quando quiser um pixel separado.
-const spyPixel = (lang) => (FB_PIXELS_BY_LANGUAGE[lang] && FB_PIXELS_BY_LANGUAGE[lang][0]) || {};
+// Pixel dedicado do funil de Instagram ("GRAM SPY - 2026" p/ EN). Definido em
+// config.js e sobrescrivel por INSTA_PIXEL_ID_EN/ES + INSTA_PIXEL_TOKEN_EN/ES.
+const instaPixel = (lang) => INSTA_PIXELS[lang] || INSTA_PIXELS.en || {};
 
 // RapidAPI Config - usa mesma key do ZapSpy ou key separada
 const PRO_SOCIAL_HOST = 'pro-social.p.rapidapi.com';
@@ -700,8 +698,8 @@ router.get('/config', (req, res) => {
     const legacyEs = process.env.INSTA_CHECKOUT_URL_ES;
 
     res.json({
-        pixel_id_es: process.env.INSTA_PIXEL_ID_ES || spyPixel('es').id || 'YOUR_PIXEL_ID_ES',
-        pixel_id_en: process.env.INSTA_PIXEL_ID_EN || spyPixel('en').id || 'YOUR_PIXEL_ID_EN',
+        pixel_id_es: process.env.INSTA_PIXEL_ID_ES || instaPixel('es').id || 'YOUR_PIXEL_ID_ES',
+        pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
         // English — two tiers
         checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_EN_BASIC',
@@ -719,7 +717,9 @@ router.get('/config', (req, res) => {
         price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
         currency: process.env.INSTA_CURRENCY || 'USD',
 
-        capi_enabled: process.env.INSTA_CAPI_ENABLED === 'true'
+        // CAPI ligado por padrao (o pixel dedicado ja tem token). So desliga se
+        // INSTA_CAPI_ENABLED for explicitamente "false".
+        capi_enabled: (process.env.INSTA_CAPI_ENABLED || 'true') !== 'false'
     });
 });
 
@@ -728,18 +728,18 @@ router.get('/config', (req, res) => {
  * Send event to Facebook Conversions API (Server-side tracking)
  */
 router.post('/capi', async (req, res) => {
-    const { event_name, event_time, user_data, custom_data, language } = req.body;
+    const { event_name, event_time, event_id, event_source_url, user_data, custom_data, language } = req.body;
 
     if (!event_name) {
         return res.status(400).json({ error: 'event_name required' });
     }
 
-    // Get the right pixel token based on language (com fallback ao pixel SPY)
+    // Pixel dedicado do funil de Instagram (GRAM SPY - 2026 p/ EN).
     const lang = language === 'en' ? 'en' : 'es';
     const pixelId = (lang === 'en' ? process.env.INSTA_PIXEL_ID_EN : process.env.INSTA_PIXEL_ID_ES)
-        || spyPixel(lang).id;
+        || instaPixel(lang).id;
     const accessToken = (lang === 'en' ? process.env.INSTA_PIXEL_TOKEN_EN : process.env.INSTA_PIXEL_TOKEN_ES)
-        || spyPixel(lang).token;
+        || instaPixel(lang).token;
 
     if (!pixelId || !accessToken || pixelId.includes('YOUR_')) {
         console.log('⚠️ Insta Stalker CAPI: Pixel not configured for', language);
@@ -750,11 +750,13 @@ router.post('/capi', async (req, res) => {
         const clientIP = getClientIP(req);
         const ua = req.headers['user-agent'] || '';
 
-        // Build CAPI event
+        // Build CAPI event. event_id (quando enviado pelo front) permite ao
+        // Meta DEDUPLICAR com o evento do Pixel de mesmo nome -> sem contagem dupla.
         const eventData = {
             event_name,
             event_time: event_time || Math.floor(Date.now() / 1000),
-            event_source_url: req.headers.referer || req.headers.origin,
+            event_id: event_id || undefined,
+            event_source_url: event_source_url || req.headers.referer || req.headers.origin,
             action_source: 'website',
             user_data: {
                 client_ip_address: clientIP,

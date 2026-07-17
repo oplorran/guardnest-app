@@ -53,6 +53,23 @@ const FB_PIXELS_BY_LANGUAGE = {
 const FB_PIXELS = FB_PIXELS_BY_LANGUAGE.en;
 const FB_API_VERSION = 'v21.0';
 
+// Dedicated pixel for the Instagram / "Gram Detect" funnel — kept separate from
+// the shared WhatsApp SPY pixels so campaign optimization stays clean.
+// Overridable via env (INSTA_PIXEL_ID_EN / INSTA_PIXEL_TOKEN_EN) but defaults
+// to the real "GRAM SPY - 2026" pixel so it works without extra env setup.
+const INSTA_PIXELS = {
+    en: {
+        id: process.env.INSTA_PIXEL_ID_EN || '1511221260183373',
+        token: process.env.INSTA_PIXEL_TOKEN_EN || 'EAALZCphpZCmcIBRz9HMoiX2qfZC4cgvItyuGUn8l1BDTmLu7WZAtSDru2aUZAFt9hI2w2VR6B3p7sy6yhRJPcQQvu0YZBSZAERZBWAM9VwpLVV1LlWM0krNTL4LKJGI2CqvIPzc1WGfXd7jCWaN9E9z5p2tovOwABFGo6uQ8ZB84otJ9SZACz7jzbv7OvELDSsxQFftQZDZD',
+        name: 'GRAM SPY - 2026'
+    },
+    es: {
+        id: process.env.INSTA_PIXEL_ID_ES || '534495082571779',
+        token: process.env.INSTA_PIXEL_TOKEN_ES || (FB_PIXELS_BY_LANGUAGE.es[0] && FB_PIXELS_BY_LANGUAGE.es[0].token) || '',
+        name: 'PIXEL SPY ESPANHOL'
+    }
+};
+
 const ALLOWED_ORIGINS = [
     'https://zappdetect.com',
     'https://www.zappdetect.com',
@@ -115,6 +132,7 @@ const VALID_PRODUCT_CODES = [
 
 module.exports = {
     FB_PIXELS_BY_LANGUAGE,
+    INSTA_PIXELS,
     FB_PIXELS,
     FB_API_VERSION,
     ALLOWED_ORIGINS,
