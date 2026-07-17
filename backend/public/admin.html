@@ -3910,6 +3910,36 @@
                     <div id="instaLeadsPager" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:12px;"></div>
 
                     <div class="section-header" style="margin-top: 24px;">
+                        <h3>📧 Disparo de Lançamento (Email → base ZapSpy EN)</h3>
+                    </div>
+                    <div class="config-box">
+                        <p style="margin-bottom:12px; color:var(--text-secondary); font-size:13px;">
+                            Oferece o funil de Instagram para os leads EN do ZapSpy (compradores + não-compradores).
+                            <strong>Ordem segura:</strong> 1) Preview → 2) Criar assets no AC → 3) Enviar teste p/ seu email →
+                            4) Disparar um lote pequeno (limite) → 5) Acompanhar → escalar.
+                        </p>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;">
+                            <button class="btn-secondary" onclick="instaBlastCount()">👥 Contar audiência</button>
+                            <span id="instaBlastAudience" style="font-weight:700;">—</span>
+                            <a class="btn-secondary" href="#" onclick="instaBlastPreview(event)">👁️ Preview email</a>
+                            <button class="btn-secondary" onclick="instaBlastCreateAssets()">🛠️ Criar assets no AC</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;">
+                            <input id="instaBlastTestEmail" type="email" placeholder="seu-email@teste.com" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; min-width:220px;">
+                            <button class="btn-secondary" onclick="instaBlastTest()">✉️ Enviar teste</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <label style="font-size:13px; color:var(--text-secondary);">Limite do lote:</label>
+                            <input id="instaBlastLimit" type="number" value="50" min="1" max="100000" style="width:100px; padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                            <button class="btn-primary" onclick="instaBlastStart(false)">🚀 Disparar lote</button>
+                            <button class="btn-secondary" onclick="instaBlastStart(true)">🧪 Dry-run (não envia)</button>
+                            <button class="btn-secondary" onclick="instaBlastStop()">⏹️ Parar</button>
+                            <button class="btn-secondary" onclick="instaBlastStatus()">🔄 Status</button>
+                        </div>
+                        <div id="instaBlastStatusBox" style="margin-top:12px; font-size:13px; color:var(--text-secondary);"></div>
+                    </div>
+
+                    <div class="section-header" style="margin-top: 24px;">
                         <h3>🔗 URLs do Funil</h3>
                     </div>
                     <div class="config-box">
@@ -8129,6 +8159,86 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) {
                 showToast('Erro', 'Falha ao exportar', 'error');
             }
+        }
+
+        // ---- Disparo de lançamento (email) do funil Instagram ----
+        const INSTA_BLAST_BASE = '/api/admin/dispatch/blast-insta';
+        async function instaBlastCount() {
+            const el = document.getElementById('instaBlastAudience');
+            el.textContent = '...';
+            try {
+                const r = await fetch(`${API_URL}${INSTA_BLAST_BASE}/audience-count`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                el.textContent = (d.audience ?? 0) + ' leads elegíveis';
+            } catch (e) { el.textContent = 'erro'; }
+        }
+        function instaBlastPreview(e) {
+            if (e) e.preventDefault();
+            const key = 'preview-v3-2026';
+            window.open(`${API_URL}${INSTA_BLAST_BASE}/preview-public/en?key=${key}`, '_blank');
+        }
+        async function instaBlastCreateAssets() {
+            if (!confirm('Criar a lista + campanha no ActiveCampaign para este disparo?')) return;
+            showToast('Criando...', 'Provisionando assets no AC', 'info');
+            try {
+                const r = await fetch(`${API_URL}${INSTA_BLAST_BASE}/create-assets`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}'
+                });
+                const d = await r.json();
+                if (d.success) showToast('OK', 'Assets: ' + (d.status || 'ok') + ' (campaign ' + (d.assets?.en?.campaignId || '?') + ')', 'success');
+                else showToast('Erro', d.error || 'falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha ao criar assets', 'error'); }
+        }
+        async function instaBlastTest() {
+            const email = (document.getElementById('instaBlastTestEmail').value || '').trim();
+            if (!email) { showToast('Atenção', 'Informe um email de teste', 'error'); return; }
+            showToast('Enviando...', 'Teste para ' + email, 'info');
+            try {
+                const r = await fetch(`${API_URL}${INSTA_BLAST_BASE}/test`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const d = await r.json();
+                if (d.success) showToast('Enviado!', 'Confira a caixa de ' + email, 'success');
+                else showToast('Erro', d.error || 'falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha no envio de teste', 'error'); }
+        }
+        async function instaBlastStart(dryRun) {
+            const limit = parseInt(document.getElementById('instaBlastLimit').value, 10) || null;
+            const msg = dryRun ? 'Rodar DRY-RUN (não envia emails)?' : `Disparar de verdade para até ${limit || 'TODOS'} leads?`;
+            if (!confirm(msg)) return;
+            try {
+                const r = await fetch(`${API_URL}${INSTA_BLAST_BASE}/start`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dryRun: !!dryRun, limit: limit })
+                });
+                const d = await r.json();
+                if (d.success && d.started) {
+                    showToast('Iniciado', `Audiência: ${d.audience} ${dryRun ? '(dry-run)' : ''}`, 'success');
+                    if (window.__instaBlastPoll) clearInterval(window.__instaBlastPoll);
+                    window.__instaBlastPoll = setInterval(instaBlastStatus, 3000);
+                    instaBlastStatus();
+                } else {
+                    showToast('Info', d.message || d.error || 'nada a enviar', 'info');
+                }
+            } catch (e) { showToast('Erro', 'Falha ao iniciar', 'error'); }
+        }
+        async function instaBlastStop() {
+            try {
+                await fetch(`${API_URL}${INSTA_BLAST_BASE}/stop`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}' });
+                showToast('OK', 'Parada solicitada', 'info');
+            } catch (e) {}
+        }
+        async function instaBlastStatus() {
+            const box = document.getElementById('instaBlastStatusBox');
+            try {
+                const r = await fetch(`${API_URL}${INSTA_BLAST_BASE}/status`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                const s = d.status?.en || {};
+                box.innerHTML = `<b>${s.running ? '🟢 Rodando' : '⚪ Parado'}</b> · enviados: ${s.success || 0} · falhas: ${s.failed || 0} · processados: ${s.processed || 0}/${s.total || 0} · ${s.rate_per_min || 0}/min` +
+                    (s.errors && s.errors.length ? `<br><span style="color:var(--danger,#e0245e); font-size:12px;">últimos erros: ${_instaEsc(s.errors.slice(-3).join(' | '))}</span>` : '');
+                if (!s.running && window.__instaBlastPoll) { clearInterval(window.__instaBlastPoll); window.__instaBlastPoll = null; }
+            } catch (e) { box.textContent = 'erro ao buscar status'; }
         }
 
         // ==================== CLOAKING MONITOR ====================
