@@ -321,14 +321,21 @@ router.post('/api/admin/dispatch/blast-insta/test', authenticateToken, async (re
         });
 
         if (msgRes.id) {
-            await acApiV1Get('campaign_send', {
+            const sendRes = await acApiV1Get('campaign_send', {
                 email,
                 messageid: msgRes.id,
                 type: 'mime',
                 action: 'send',
             });
-            acService.fullCleanupByEmail(email).catch(() => {});
-            res.json({ success: true, sentTo: email, subject, messageId: msgRes.id });
+            // NAO limpar o contato imediatamente: o cleanup removia o contato
+            // antes do AC processar o envio (email nunca saia). Diagnostico abaixo.
+            res.json({
+                success: sendRes && sendRes.result_code === 1,
+                sentTo: email,
+                subject,
+                messageId: msgRes.id,
+                ac_send: sendRes,
+            });
         } else {
             throw new Error('message_add failed: ' + JSON.stringify(msgRes));
         }
