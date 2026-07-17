@@ -8163,18 +8163,29 @@ Estou aqui para esclarecer tudo! 😊`
         function renderInstaTrend(trend) {
             const el = document.getElementById('instaTrendChart');
             if (!el) return;
-            // trend vem DESC; pega últimos 14 e ordena ASC
-            const days = (trend || []).slice(0, 14).map(t => ({ date: t.date, count: parseInt(t.count, 10) || 0 })).reverse();
-            if (!days.length) { el.innerHTML = '<span style="color:var(--text-muted); font-size:13px; align-self:center;">Sem dados ainda</span>'; return; }
+            // Mapa YYYY-MM-DD -> count (a partir do que o backend retornou)
+            const map = {};
+            (trend || []).forEach(t => {
+                const key = String(t.date || '').slice(0, 10);
+                if (key) map[key] = (map[key] || 0) + (parseInt(t.count, 10) || 0);
+            });
+            // Janela FIXA de 14 dias terminando hoje (dias sem dado = 0) -> barras finas
+            const days = [];
+            const base = new Date();
+            for (let i = 13; i >= 0; i--) {
+                const d = new Date(base.getTime() - i * 86400000);
+                const key = d.toISOString().slice(0, 10);
+                const label = `${key.slice(8, 10)}/${key.slice(5, 7)}`;
+                days.push({ key, label, count: map[key] || 0 });
+            }
             const max = Math.max(1, ...days.map(d => d.count));
             el.innerHTML = days.map(d => {
                 const h = Math.round((d.count / max) * 100);
-                const dd = new Date(d.date);
-                const label = `${dd.getDate()}/${dd.getMonth() + 1}`;
-                return `<div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;" title="${label}: ${d.count} análises">
-                    <span style="font-size:10px; color:var(--text-secondary);">${d.count}</span>
-                    <div style="width:100%; height:${h}%; min-height:3px; background:linear-gradient(180deg,#fa7e1e,#d62976,#4f5bd5); border-radius:4px 4px 0 0;"></div>
-                    <span style="font-size:9px; color:var(--text-muted); white-space:nowrap;">${label}</span>
+                const active = d.count > 0;
+                return `<div style="flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:4px; height:100%; justify-content:flex-end;" title="${d.label}: ${d.count} análises">
+                    <span style="font-size:10px; color:${active ? 'var(--text-secondary)' : 'transparent'};">${d.count}</span>
+                    <div style="width:70%; max-width:34px; height:${active ? h : 0}%; min-height:${active ? 4 : 2}px; background:${active ? 'linear-gradient(180deg,#fa7e1e,#d62976,#4f5bd5)' : 'var(--border)'}; border-radius:4px 4px 0 0;"></div>
+                    <span style="font-size:9px; color:var(--text-muted); white-space:nowrap;">${d.label}</span>
                 </div>`;
             }).join('');
         }
