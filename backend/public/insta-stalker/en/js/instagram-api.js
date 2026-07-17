@@ -348,28 +348,44 @@ async function proSocialFollowers(username_or_id, max_id = null) {
 // LEAD CAPTURE
 // ===================================
 
+// Persiste atribuicao (UTMs/fbclid) da landing no localStorage. Os UTMs chegam
+// na index.html (via link do anuncio/email) e se perdem ao navegar p/ analyzing.html.
+// Guardamos na 1a pagina que os traz p/ nao perder a atribuicao no funil.
+function persistInstaAttribution() {
+    try {
+        const p = new URLSearchParams(window.location.search);
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
+            const v = p.get(k);
+            if (v) localStorage.setItem('insta_' + k, v);
+        });
+    } catch (e) {}
+}
+try { persistInstaAttribution(); } catch (e) {}
+
 async function captureInstaLead(username_searched, language = 'en') {
     try {
         const getCookie = (name) => {
             const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
             return match ? match[2] : null;
         };
-        
+
         const urlParams = new URLSearchParams(window.location.search);
-        
+        // URL atual tem prioridade; senao usa o que foi salvo na landing.
+        const attr = (k) => urlParams.get(k) || localStorage.getItem('insta_' + k) || null;
+
         await fetch(`${API_BASE}/lead`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 username_searched,
                 visitor_id: localStorage.getItem('visitor_id') || null,
-                fbc: getCookie('_fbc') || urlParams.get('fbclid') || null,
+                fbc: getCookie('_fbc') || attr('fbclid'),
                 fbp: getCookie('_fbp') || null,
-                utm_source: urlParams.get('utm_source') || null,
-                utm_medium: urlParams.get('utm_medium') || null,
-                utm_campaign: urlParams.get('utm_campaign') || null,
-                utm_content: urlParams.get('utm_content') || null,
-                utm_term: urlParams.get('utm_term') || null,
+                utm_source: attr('utm_source'),
+                utm_medium: attr('utm_medium'),
+                utm_campaign: attr('utm_campaign'),
+                utm_content: attr('utm_content'),
+                utm_term: attr('utm_term'),
                 language
             })
         });
