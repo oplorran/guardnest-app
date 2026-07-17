@@ -23,6 +23,31 @@ router.get('/api/admin/dispatch/counts', authenticateToken, async (req, res) => 
     }
 });
 
+// GET /api/admin/dispatch/log-summary - agregado leve do email_dispatch_log
+// (categoria x idioma x email# x status). Responde "onde paramos" sem joins.
+router.get('/api/admin/dispatch/log-summary', authenticateToken, async (req, res) => {
+    try {
+        const pool = require('../database');
+        await pool.query(`SET statement_timeout = 15000`).catch(() => {});
+        const r = await pool.queryRetry(`
+            SELECT category, language, email_num,
+                   COUNT(*) FILTER (WHERE status = 'sent')::int    AS sent,
+                   COUNT(*) FILTER (WHERE status = 'invalid')::int AS invalid,
+                   COUNT(*) FILTER (WHERE status = 'skipped')::int AS skipped,
+                   COUNT(*) FILTER (WHERE status = 'error')::int   AS error,
+                   COUNT(*)::int AS total
+            FROM email_dispatch_log
+            GROUP BY category, language, email_num
+            ORDER BY category, language, email_num
+        `);
+        const grand = r.rows.reduce((a, x) => a + x.sent, 0);
+        res.json({ success: true, total_sent_all: grand, rows: r.rows });
+    } catch (error) {
+        console.error('log-summary error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== BATCH DISPATCH ====================
 
 // POST /api/admin/dispatch/start - Start a batch dispatch
