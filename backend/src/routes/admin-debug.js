@@ -2115,4 +2115,111 @@ router.post('/api/admin/debug/resend-mz-purchases', authenticateToken, requireAd
     }
 });
 
+// Reenvia (forca) o Purchase de uma transacao do funil Instagram para o pixel
+// GRAM SPY - 2026. Util para testar/reprocessar mesmo quando a venda ja foi
+// reembolsada (o catch-up normal so processa status='approved').
+// Body: { transaction_id, test_event_code? }
+router.post('/api/admin/debug/resend-insta-purchase', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { INSTA_PIXELS } = require('../config');
+        const { transaction_id, test_event_code = null } = req.body || {};
+        if (!transaction_id) return res.status(400).json({ error: 'transaction_id required' });
+        if (!INSTA_PIXELS.en?.token) return res.status(500).json({ error: 'INSTA_PIXELS.en token not configured' });
+
+        const r = await pool.query(`
+            SELECT t.transaction_id, t.email, t.phone, t.name, t.product, t.value, t.status,
+                   t.funnel_language, t.created_at, t.fbc, t.fbp, t.visitor_id, t.raw_data,
+                   l.ip_address, l.user_agent, l.country_code, l.city, l.state, l.target_gender, l.whatsapp
+            FROM transactions t
+            LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
+            WHERE t.transaction_id = $1
+            ORDER BY t.created_at DESC LIMIT 1
+        `, [transaction_id]);
+        if (r.rows.length === 0) return res.status(404).json({ error: `Transaction ${transaction_id} not found` });
+        const tx = r.rows[0];
+
+        // Extrai product code e ip/ua do raw_data (PerfectPay).
+        let productCode = '', rawIp = null, rawUa = null, currencyEnum = null, rawFbc = null, rawFbp = null;
+        try {
+            const raw = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+            productCode = String(raw?.product?.code || raw?.produto?.codigo || '');
+            rawIp = raw?.customer?.ip || null;
+            rawUa = raw?.customer?.user_agent || null;
+            currencyEnum = raw?.currency_enum ?? null;
+            rawFbc = raw?.metadata?._fbc || null;
+            rawFbp = raw?.metadata?._fbp || null;
+        } catch (e) {}
+
+        // PerfectPay: currency_enum 1 = BRL, caso contrario USD.
+        const rawValue = parseFloat(tx.value) || 0;
+        const brlToUsd = parseFloat(process.env.CONVERSION_BRL_TO_USD || '0.18');
+        const valueUSD = (currencyEnum === 1 || currencyEnum === '1')
+            ? Math.round(rawValue * brlToUsd * 100) / 100
+            : Math.round(rawValue * 100) / 100;
+
+        const fbUserData = {
+            email: tx.email,
+            phone: tx.whatsapp || tx.phone,
+            firstName: tx.name,
+            ip: tx.ip_address || rawIp || null,
+            userAgent: tx.user_agent || rawUa || null,
+            fbc: tx.fbc || rawFbc || null,
+            fbp: tx.fbp || rawFbp || null,
+            country: tx.country_code || null,
+            city: tx.city || null,
+            state: tx.state || null,
+            gender: tx.target_gender || null,
+            externalId: tx.visitor_id ? [tx.visitor_id, tx.transaction_id] : tx.transaction_id
+        };
+
+        const fbCustomData = {
+            content_name: tx.product,
+            content_ids: [productCode || tx.transaction_id],
+            content_type: 'product',
+            value: valueUSD,
+            currency: 'USD',
+            order_id: tx.transaction_id,
+            num_items: 1,
+            customer_segmentation: 'new_customer_to_business'
+        };
+
+        const eventSourceUrl = 'https://go.zappdetect.com/ingles/';
+        const eventId = `perfectpay_${tx.transaction_id}_purchase`;
+        const capiOptions = {
+            language: tx.funnel_language || 'en',
+            eventTime: tx.created_at || null,
+            pixelIds: [INSTA_PIXELS.en.id],
+            accessToken: INSTA_PIXELS.en.token,
+        };
+        if (test_event_code) capiOptions.testEventCode = test_event_code;
+
+        console.log(`📸 RESEND INSTA: forcing Purchase for ${tx.email} (tx ${tx.transaction_id}, $${valueUSD}) -> GRAM SPY ${INSTA_PIXELS.en.id}`);
+        const capiResult = await sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, eventId, capiOptions);
+        const first = capiResult[0] || {};
+
+        res.json({
+            success: first.success === true,
+            transaction_id: tx.transaction_id,
+            tx_status: tx.status,
+            product: tx.product,
+            product_code: productCode,
+            value_usd: valueUSD,
+            pixel: INSTA_PIXELS.en.id,
+            pixel_name: INSTA_PIXELS.en.name,
+            event_id: eventId,
+            match_signals: {
+                email: !!fbUserData.email, phone: !!fbUserData.phone,
+                fbc: !!fbUserData.fbc, fbp: !!fbUserData.fbp,
+                ip: !!fbUserData.ip, ua: !!fbUserData.userAgent,
+            },
+            events_received: first.result?.events_received ?? null,
+            fbtrace_id: first.result?.fbtrace_id ?? null,
+            capi_response: first,
+        });
+    } catch (error) {
+        console.error('resend-insta-purchase error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 module.exports = router;
