@@ -304,41 +304,42 @@ router.post('/api/admin/dispatch/blast-insta/test', authenticateToken, async (re
         const { email } = req.body || {};
         if (!email) return res.status(400).json({ error: 'email is required' });
 
-        const subject = SUBJECTS.en;
-        const html = buildEmailHtml('en').replace(/%EMAIL%/g, encodeURIComponent(email));
+        // Usa EXATAMENTE o mesmo caminho do disparo real (runBlast): campanha ja
+        // criada (campaignid) + messageid:0, com o contato inscrito na lista.
+        // A forma antiga (message avulso via messageid) devolvia HTTP 500 no AC
+        // e o email nunca saia.
+        await loadAssetsFromDb();
+        const campaignId = BLAST_ASSETS.en.campaignId;
+        const listId = BLAST_ASSETS.en.listId;
+        if (!campaignId) return res.status(400).json({ error: 'Sem campanha. Rode create-assets primeiro.' });
 
         const contactId = await acService.syncContact(email);
-        if (!contactId) throw new Error('syncContact failed');
+        if (!contactId) throw new Error('syncContact failed (limite de contatos do AC ou 5xx)');
 
-        const msgRes = await acApiV1Post('message_add', {
-            'p[1]': '1',
-            format: 'mime',
-            htmlconstructor: 'editor',
-            fromemail: 'noreply@xaimonitor.com',
-            fromname: 'ZapSpy.ai',
-            subject,
-            html,
+        if (listId) {
+            let subOk = false;
+            for (let a = 1; a <= 4 && !subOk; a++) {
+                subOk = await acService.subscribeToList(contactId, listId);
+                if (!subOk && a < 4) await new Promise(r => setTimeout(r, 1000 * a));
+            }
+            if (!subOk) throw new Error('subscribeToList falhou (AC 5xx)');
+        }
+
+        const sendRes = await acApiV1Get('campaign_send', {
+            email,
+            campaignid: campaignId,
+            messageid: 0,
+            type: 'mime',
+            action: 'send',
         });
 
-        if (msgRes.id) {
-            const sendRes = await acApiV1Get('campaign_send', {
-                email,
-                messageid: msgRes.id,
-                type: 'mime',
-                action: 'send',
-            });
-            // NAO limpar o contato imediatamente: o cleanup removia o contato
-            // antes do AC processar o envio (email nunca saia). Diagnostico abaixo.
-            res.json({
-                success: sendRes && sendRes.result_code === 1,
-                sentTo: email,
-                subject,
-                messageId: msgRes.id,
-                ac_send: sendRes,
-            });
-        } else {
-            throw new Error('message_add failed: ' + JSON.stringify(msgRes));
-        }
+        res.json({
+            success: sendRes && sendRes.result_code === 1,
+            sentTo: email,
+            subject: SUBJECTS.en,
+            campaignId,
+            ac_send: sendRes,
+        });
     } catch (error) {
         console.error('blast-insta/test error:', error);
         res.status(500).json({ success: false, error: error.message });
