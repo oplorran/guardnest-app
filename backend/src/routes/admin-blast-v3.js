@@ -214,6 +214,17 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
                 cta: `Acceder Antes de Eliminación`,
                 signoff: `Deseándote claridad,<br>El equipo de ZapSpy.ai`,
             },
+            4: {
+                greeting: `Hola %FIRSTNAME%,`,
+                paragraphs: [
+                    `Empezaste una búsqueda en ZapSpy pero nunca abriste el reporte completo — sigue guardado en tu cuenta.`,
+                    `Para ayudarte a terminar, dejamos un descuento especial ya aplicado a tu cuenta, así que no tienes que ingresar nada.`,
+                    `Solo toca el botón de abajo para ver todo lo que nuestro sistema encontró sobre el número que buscaste.`,
+                    `Como siempre, tu compra está cubierta por nuestra garantía de satisfacción.`,
+                ],
+                cta: `Abrir Mi Reporte`,
+                signoff: `— El equipo de ZapSpy.ai`,
+            },
         },
     };
 
@@ -281,6 +292,7 @@ const SUBJECTS = {
         1: 'Encontramos algo en tu búsqueda...',
         2: 'Tu reporte expira pronto — actualización importante',
         3: '[Aviso Final] Tu análisis será eliminado',
+        4: 'Tu reporte sigue guardado para ti',
     },
 };
 
@@ -481,7 +493,7 @@ router.post('/api/admin/dispatch/blast3/test', authenticateToken, async (req, re
         const { email, language, emailNum = 1 } = req.body || {};
         if (!email || !language) return res.status(400).json({ error: 'email and language are required' });
         if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
-        if (![1, 2, 3].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, or 3' });
+        if (![1, 2, 3, 4].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, 3, or 4' });
 
         const subject = SUBJECTS[language][emailNum];
         const html = buildEmailHtml(language, emailNum).replace(/%EMAIL%/g, encodeURIComponent(email));
@@ -607,7 +619,7 @@ router.get('/api/admin/dispatch/blast3/audience-count', authenticateToken, async
         const language = req.query.language;
         const emailNum = parseInt(req.query.emailNum || '1', 10);
         if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
-        if (![1, 2, 3].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, or 3' });
+        if (![1, 2, 3, 4].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, 3, or 4' });
 
         const variants = getLanguageVariants(language);
         const placeholders = variants.map((_, i) => `$${i + 1}`).join(', ');
@@ -660,7 +672,7 @@ router.post('/api/admin/dispatch/blast3/start', authenticateToken, async (req, r
         const { language, dryRun = false, limit = null, emailNum = 1 } = req.body || {};
         const concurrency = Math.min(Math.max(parseInt(req.body?.concurrency, 10) || 1, 1), 4);
         if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
-        if (![1, 2, 3].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, or 3' });
+        if (![1, 2, 3, 4].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, 3, or 4' });
         if (blastStatus[language].running) return res.status(409).json({ error: `Blast v3 for ${language} already running`, status: blastStatus[language] });
 
         await loadAssetsFromDb();
