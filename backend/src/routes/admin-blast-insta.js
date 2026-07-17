@@ -97,7 +97,7 @@ function buildEmailHtml(language = 'en') {
     const supportEmail = 'suportwhatsdetect@gmail.com';
     const address = 'ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR';
 
-    const greeting = 'Hi %FIRSTNAME%,';
+    const greeting = 'Hi there,';
     const paragraphs = [
         `Good news — we just released a new tool, and because you're already part of ZapSpy, you get early access.`,
         `You can now run a discreet check on <strong>any Instagram profile</strong>. Our system scans the public activity and shows you what's really going on behind a profile — who they interact with the most, the photos and stories that stand out, and more.`,
