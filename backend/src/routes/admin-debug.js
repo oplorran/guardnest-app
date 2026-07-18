@@ -2327,8 +2327,10 @@ router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin,
     const fix = req.query.fix === '1' || req.query.fix === 'true';
     try {
         const q = await pool.query(`
-            SELECT t.transaction_id, t.product, t.value, t.created_at, t.funnel_source,
-                   c.capi_success, c.fb_events_received, c.pixel_id, c.pixel_name
+            SELECT t.transaction_id, t.product, t.value, t.created_at, t.funnel_source, t.email,
+                   c.capi_success, c.fb_events_received, c.pixel_id, c.pixel_name, c.created_at AS capi_at,
+                   c.has_email, c.has_fbc, c.has_phone, c.match_method,
+                   EXTRACT(EPOCH FROM (c.created_at - t.created_at)) AS delay_sec
             FROM transactions t
             LEFT JOIN capi_purchase_logs c ON c.transaction_id = t.transaction_id
             WHERE t.status = 'approved'
@@ -2347,11 +2349,22 @@ router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin,
         };
         const problems = [];
         const GRAM_PIXEL = '1511221260183373';
+        const delays = [];
+        const upsells = []; // detalhe de cada upsell p/ inspecao
 
         for (const r of q.rows) {
             const tier = isUpsell(r.product) ? 'upsell' : 'front';
             summary[tier].total++;
             const hasLog = r.capi_success !== null && r.capi_success !== undefined;
+            if (r.delay_sec !== null && r.delay_sec !== undefined) delays.push(Math.max(0, Math.round(r.delay_sec)));
+            if (tier === 'upsell') {
+                upsells.push({
+                    tx: r.transaction_id, product: r.product, value: r.value, email: r.email,
+                    capi_ok: r.capi_success === true, events_received: r.fb_events_received,
+                    delay_sec: r.delay_sec !== null ? Math.round(r.delay_sec) : null,
+                    match_method: r.match_method, has_email: r.has_email, has_fbc: r.has_fbc, has_phone: r.has_phone
+                });
+            }
             if (!hasLog) {
                 summary[tier].capi_missing++;
                 problems.push({ tier, status: 'MISSING', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
@@ -2366,6 +2379,18 @@ router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin,
                 problems.push({ tier, status: 'FAILED', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
             }
         }
+
+        // Latencia entre aprovacao da venda e disparo do Purchase (CAPI).
+        delays.sort((a, b) => a - b);
+        const timing = delays.length ? {
+            count: delays.length,
+            min_sec: delays[0],
+            median_sec: delays[Math.floor(delays.length / 2)],
+            max_sec: delays[delays.length - 1],
+            avg_sec: Math.round(delays.reduce((s, x) => s + x, 0) / delays.length),
+            over_60s: delays.filter(x => x > 60).length,
+            over_300s: delays.filter(x => x > 300).length
+        } : null;
 
         let fixResult = null;
         if (fix && (summary.front.capi_missing + summary.upsell.capi_missing) > 0) {
@@ -2384,6 +2409,8 @@ router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin,
             success: true,
             coverage_pct: Math.round((covOk / covTotal) * 100),
             summary,
+            timing,
+            upsells,
             problems,
             fix_triggered: !!fix,
             fix_result: fixResult
