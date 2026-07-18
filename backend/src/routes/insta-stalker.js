@@ -661,8 +661,54 @@ router.post('/lead', async (req, res) => {
         const ua = req.headers['user-agent'] || user_agent || '';
         const lang = language || 'es';
 
+        // Modo "contato": o step de lead-capture manda email -> atualiza a linha
+        // ja criada (na busca/analise) desse mesmo visitante em vez de duplicar.
+        const hasContact = !!(email || phone || name);
+
+        // Ping de BUSCA (sem contato): index.html -> analyzing.html -> feed.html
+        // chamam /lead varias vezes para o MESMO visitante+perfil. Antes cada
+        // chamada fazia um INSERT novo (media de 7,6 linhas/visitante, ate 164
+        // numa so, poluindo metricas e inflando o banco). Aqui REAPROVEITAMOS a
+        // linha existente do mesmo (visitor_id, username_searched) em vez de
+        // duplicar; so caimos no INSERT quando e a 1a vez daquele perfil. Bonus:
+        // menos linhas com is_private NULL e nao gastamos chamada de geo/API.
+        if (!hasContact && visitor_id && username_searched) {
+            try {
+                const reuse = await pool.query(`
+                    UPDATE insta_stalker_leads
+                    SET utm_source    = COALESCE(utm_source, $2),
+                        utm_medium    = COALESCE(utm_medium, $3),
+                        utm_campaign  = COALESCE(utm_campaign, $4),
+                        utm_content   = COALESCE(utm_content, $5),
+                        utm_term      = COALESCE(utm_term, $6),
+                        fbc           = COALESCE(fbc, $7),
+                        fbp           = COALESCE(fbp, $8),
+                        target_gender = COALESCE(target_gender, $9),
+                        created_at    = NOW()
+                    WHERE id = (
+                        SELECT id FROM insta_stalker_leads
+                        WHERE visitor_id = $1 AND LOWER(username_searched) = LOWER($10)
+                        ORDER BY created_at DESC
+                        LIMIT 1
+                    )
+                    RETURNING id
+                `, [
+                    visitor_id, utm_source || null, utm_medium || null,
+                    utm_campaign || null, utm_content || null, utm_term || null,
+                    fbc || null, fbp || null, target_gender || null, username_searched
+                ]);
+                if (reuse.rows.length > 0) {
+                    return res.json({ success: true, lead_id: reuse.rows[0].id, reused: true });
+                }
+            } catch (e) {
+                console.error('Insta lead reuse error:', e.message);
+                // cai no INSERT abaixo (nao perde a linha)
+            }
+        }
+
         // Geo do IP (best-effort) p/ enriquecer city/state/country quando o front
-        // nao mandar. Nao bloqueia o insert se falhar.
+        // nao mandar. So roda quando vamos REALMENTE inserir (1a busca) ou gravar
+        // contato — nunca nos pings de busca repetidos (reuse acima ja retornou).
         let geoCity = city || null, geoState = state || null;
         let geoCountry = country || null, geoCC = country_code || null;
         if ((!geoCity || !geoCC) && typeof getDetailedGeoFromIP === 'function') {
@@ -676,10 +722,6 @@ router.post('/lead', async (req, res) => {
                 }
             } catch (e) {}
         }
-
-        // Modo "contato": o step de lead-capture manda email -> atualiza a linha
-        // ja criada (na busca/analise) desse mesmo visitante em vez de duplicar.
-        const hasContact = !!(email || phone || name);
 
         if (hasContact && visitor_id) {
             const upd = await pool.query(`

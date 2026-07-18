@@ -342,6 +342,9 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_lead_capture_at TIMESTAMPTZ`);
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS reached_checkout_at TIMESTAMPTZ`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_visitor ON insta_stalker_leads(visitor_id) WHERE visitor_id IS NOT NULL;`);
+        // Reaproveitamento de linha no /lead (dedup de pings de busca): lookup por
+        // (visitor_id, username_searched) ordenado por created_at. Composto = O(1).
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_visitor_user ON insta_stalker_leads(visitor_id, username_searched, created_at DESC) WHERE visitor_id IS NOT NULL;`);
 
         // Log de entrega por WhatsApp (idempotência: 1 mensagem por transação).
         await pool.query(`
