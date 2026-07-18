@@ -1208,7 +1208,8 @@ router.get('/leads', authenticateToken, async (req, res) => {
             SELECT id, username_searched, name, email, phone, target_gender,
                    country, country_code, city, state, language,
                    converted, converted_at, contact_captured_at, created_at,
-                   utm_source, utm_medium, utm_campaign, utm_content, fbc
+                   utm_source, utm_medium, utm_campaign, utm_content, fbc,
+                   is_private, profile_found
             FROM insta_stalker_leads
             ${whereSql}
             ORDER BY created_at DESC
