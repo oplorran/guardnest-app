@@ -110,17 +110,11 @@
         });
     }
 
-    // Porta de captura de lead: mostra a oferta primeiro e captura o email
-    // no momento de maior intencao (clique em comprar). Se o lead ja foi
-    // capturado, ou a pagina nao tem o modal (window.instaLeadGate), segue direto.
+    // Captura de lead acontece ANTES da oferta (lead-capture.html), entao no
+    // clique de comprar seguimos direto pro checkout — sem pedir dados no pior
+    // momento (a pessoa ja informou nome/email/WhatsApp antes de ver o preco).
     window.goToCheckout = function (plan, username) {
         plan = (plan === 'basic') ? 'basic' : 'complete';
-        var captured = false;
-        try { captured = !!localStorage.getItem('insta_lead_captured'); } catch (e) {}
-        if (!captured && typeof window.instaLeadGate === 'function') {
-            window.instaLeadGate(plan, function () { _proceedCheckout(plan, username); });
-            return;
-        }
         return _proceedCheckout(plan, username);
     };
 
