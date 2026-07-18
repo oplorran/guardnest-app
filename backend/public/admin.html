@@ -3927,7 +3927,8 @@
                             <select id="instaLeadSource" onchange="instaLeadsPage=1;loadInstaLeads();" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
                                 <option value="">Todas as origens</option>
                                 <option value="blast">📧 Vieram do disparo</option>
-                                <option value="organic">🌐 Orgânico / pago</option>
+                                <option value="paid">🎯 Meta Ads (pago)</option>
+                                <option value="organic">🌐 Orgânico (direto)</option>
                             </select>
                             <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text-secondary);"><input type="checkbox" id="instaOnlyContact" checked onchange="instaLeadsPage=1;loadInstaLeads();"> só com contato</label>
                             <select id="instaLeadsLimit" onchange="instaLeadsPage=1;loadInstaLeads();" title="Itens por página" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
@@ -8436,10 +8437,20 @@ Estou aqui para esclarecer tudo! 😊`
                         const phone = l.phone ? `<a href="https://wa.me/${phoneDigits}" target="_blank" title="Abrir no WhatsApp">+${_instaEsc(l.phone)}</a>` : '<span style="color:var(--text-muted)">—</span>';
                         const g = (l.target_gender || '').toLowerCase();
                         const gIcon = g === 'female' ? '♀️ ' : (g === 'male' ? '♂️ ' : '');
-                        const fromBlast = (l.utm_campaign === 'insta_launch' || (l.utm_source || '').toLowerCase().startsWith('email_blast'));
-                        const origem = fromBlast
-                            ? '<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:rgba(214,41,118,0.15); color:#d62976; font-weight:600;">📧 Disparo</span>'
-                            : '<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:var(--bg-secondary); color:var(--text-muted);">🌐 Orgânico</span>';
+                        const _src = (l.utm_source || '').toLowerCase();
+                        const _med = (l.utm_medium || '').toLowerCase();
+                        const fromBlast = (l.utm_campaign === 'insta_launch' || _src.startsWith('email_blast'));
+                        // fbc so existe quando houve fbclid na URL -> clique de anuncio Meta.
+                        const isPaid = !fromBlast && (!!l.fbc || /cpc|ppc|paid/.test(_med) || /facebook|instagram|meta|^fb$|^ig$|fb_|ig_/.test(_src));
+                        const campTip = (l.utm_campaign || l.utm_content) ? ` title="${_instaEsc([l.utm_source, l.utm_campaign, l.utm_content].filter(Boolean).join(' · '))}"` : '';
+                        let origem;
+                        if (fromBlast) {
+                            origem = '<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:rgba(214,41,118,0.15); color:#d62976; font-weight:600;">📧 Disparo</span>';
+                        } else if (isPaid) {
+                            origem = `<span${campTip} style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:rgba(24,119,242,0.15); color:#1877f2; font-weight:700;">🎯 Meta Ads</span>`;
+                        } else {
+                            origem = '<span style="display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; background:var(--bg-secondary); color:var(--text-muted);">🌐 Orgânico</span>';
+                        }
                         return `<tr>
                             <td style="white-space:nowrap;">${_instaEsc(dt)}</td>
                             <td>${_instaEsc(l.name || '—')}</td>

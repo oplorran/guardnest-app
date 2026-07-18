@@ -1109,10 +1109,19 @@ router.get('/leads', authenticateToken, async (req, res) => {
         const where = [];
         const params = [];
         if (onlyContact) where.push(`email IS NOT NULL`);
+        // Origem do lead:
+        //  - blast   : veio do disparo de email (insta_launch / email_blast*)
+        //  - paid     : nao-blast + sinal de trafego pago (fbc/fbclid ou utm de Meta)
+        //  - organic  : nao-blast e sem sinal de pago
+        // fbc so e setado quando ha fbclid na URL -> forte sinal de clique de anuncio Meta.
+        const NOT_BLAST = `(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`;
+        const IS_PAID = `(fbc IS NOT NULL OR utm_medium ~* '(cpc|ppc|paid)' OR utm_source ~* '(facebook|instagram|meta|^fb$|^ig$|fb_|ig_)')`;
         if (source === 'blast') {
             where.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
+        } else if (source === 'paid') {
+            where.push(`${NOT_BLAST} AND ${IS_PAID}`);
         } else if (source === 'organic') {
-            where.push(`(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`);
+            where.push(`${NOT_BLAST} AND NOT ${IS_PAID}`);
         }
         if (search) {
             params.push(`%${search}%`);
@@ -1130,7 +1139,7 @@ router.get('/leads', authenticateToken, async (req, res) => {
             SELECT id, username_searched, name, email, phone, target_gender,
                    country, country_code, city, state, language,
                    converted, converted_at, contact_captured_at, created_at,
-                   utm_source, utm_campaign
+                   utm_source, utm_medium, utm_campaign, utm_content, fbc
             FROM insta_stalker_leads
             ${whereSql}
             ORDER BY created_at DESC
@@ -1157,17 +1166,20 @@ router.get('/leads/export', authenticateToken, async (req, res) => {
         const source = (req.query.source || '').trim();
         const conds = [];
         if (onlyContact) conds.push('email IS NOT NULL');
+        const _NOT_BLAST = `(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`;
+        const _IS_PAID = `(fbc IS NOT NULL OR utm_medium ~* '(cpc|ppc|paid)' OR utm_source ~* '(facebook|instagram|meta|^fb$|^ig$|fb_|ig_)')`;
         if (source === 'blast') conds.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
-        else if (source === 'organic') conds.push(`(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`);
+        else if (source === 'paid') conds.push(`${_NOT_BLAST} AND ${_IS_PAID}`);
+        else if (source === 'organic') conds.push(`${_NOT_BLAST} AND NOT ${_IS_PAID}`);
         const whereSql = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
         const rows = await pool.query(`
             SELECT created_at, name, email, phone, username_searched, target_gender,
-                   country, city, state, language, converted, utm_source, utm_campaign
+                   country, city, state, language, converted, utm_source, utm_medium, utm_campaign
             FROM insta_stalker_leads ${whereSql}
             ORDER BY created_at DESC
             LIMIT 10000
         `);
-        const headers = ['created_at', 'name', 'email', 'phone', 'username_searched', 'target_gender', 'country', 'city', 'state', 'language', 'converted', 'utm_source', 'utm_campaign'];
+        const headers = ['created_at', 'name', 'email', 'phone', 'username_searched', 'target_gender', 'country', 'city', 'state', 'language', 'converted', 'utm_source', 'utm_medium', 'utm_campaign'];
         const esc = (v) => {
             if (v === null || v === undefined) return '';
             const s = String(v).replace(/"/g, '""');
