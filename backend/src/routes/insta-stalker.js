@@ -1035,65 +1035,48 @@ router.get('/funnel', authenticateToken, async (req, res) => {
         // garantindo funil monotonico: quem chega numa etapa necessariamente passou
         // pelas anteriores (o /step faz backfill dos timestamps anteriores).
         // "contacts" (email preenchido) e uma metrica separada, NAO uma etapa.
+        // IMPORTANTE: um visitante gera VARIAS linhas (cada busca faz INSERT novo;
+        // lookup que falha e leads de afiliado ficam com is_private NULL). Se
+        // contarmos "DISTINCT visitante FILTER (is_private IS NULL)" direto, o
+        // mesmo visitante entra em privado E em "sem info" ao mesmo tempo (baldes
+        // se somam a mais que o total). Por isso COLAPSAMOS para 1 status por
+        // visitante primeiro (CTE per_visitor) e so entao contamos — assim
+        // privado + publico + sem-info = total, de verdade.
         const q = await pool.query(`
+            WITH per_visitor AS (
+                SELECT ${uid} AS v,
+                       MAX(COALESCE(furthest_step_rank, 1))       AS max_rank,
+                       BOOL_OR(is_private = true)                 AS any_private,
+                       BOOL_OR(is_private = false)                AS any_public,
+                       BOOL_OR(is_private IS NOT NULL)            AS has_privacy,
+                       BOOL_OR(profile_found = true)              AS any_found,
+                       BOOL_OR(profile_found = false)             AS any_not_found,
+                       BOOL_OR(email IS NOT NULL)                 AS has_email,
+                       BOOL_OR(converted = true)                  AS conv
+                FROM insta_stalker_leads ${where}
+                GROUP BY ${uid}
+            )
             SELECT
-              COUNT(DISTINCT ${uid})                                                          AS searches,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 2)        AS analyzing,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 3)        AS feed,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 4)        AS direct,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 5)        AS lead_capture,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 6)        AS cta,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 7)        AS checkout,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE email IS NOT NULL)                          AS contacts,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true)                           AS conversions,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE profile_found = true)                       AS profile_found,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE profile_found = false)                      AS profile_not_found,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = true)                          AS private_count,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = false)                         AS public_count,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private IS NULL)                         AS privacy_unknown,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true AND is_private = true)     AS conv_private,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true AND is_private = false)    AS conv_public
-            FROM insta_stalker_leads ${where}
+              COUNT(*)                                                          AS searches,
+              COUNT(*) FILTER (WHERE max_rank >= 2)                             AS analyzing,
+              COUNT(*) FILTER (WHERE max_rank >= 3)                             AS feed,
+              COUNT(*) FILTER (WHERE max_rank >= 4)                             AS direct,
+              COUNT(*) FILTER (WHERE max_rank >= 5)                             AS lead_capture,
+              COUNT(*) FILTER (WHERE max_rank >= 6)                             AS cta,
+              COUNT(*) FILTER (WHERE max_rank >= 7)                             AS checkout,
+              COUNT(*) FILTER (WHERE has_email)                                 AS contacts,
+              COUNT(*) FILTER (WHERE conv)                                      AS conversions,
+              COUNT(*) FILTER (WHERE any_found)                                 AS profile_found,
+              COUNT(*) FILTER (WHERE any_not_found AND NOT any_found)           AS profile_not_found,
+              COUNT(*) FILTER (WHERE any_private)                               AS private_count,
+              COUNT(*) FILTER (WHERE any_public AND NOT any_private)            AS public_count,
+              COUNT(*) FILTER (WHERE NOT has_privacy)                           AS privacy_unknown,
+              COUNT(*) FILTER (WHERE conv AND any_private)                      AS conv_private,
+              COUNT(*) FILTER (WHERE conv AND any_public AND NOT any_private)   AS conv_public
+            FROM per_visitor
         `);
         const r = q.rows[0] || {};
         const n = (k) => parseInt(r[k] || 0, 10);
-
-        // Privacidade/perfil POR VISITANTE (nao por linha). Cada busca gera uma
-        // linha nova e o /step so grava is_private na linha mais recente, entao
-        // contar "is_private IS NULL" por linha inflava o "sem info" (todo mundo
-        // que buscou +1 perfil tinha linhas antigas NULL). Aqui pegamos a ULTIMA
-        // classificacao de cada visitante -> os buckets particionam de verdade
-        // (privado + publico + desconhecido = total de visitantes).
-        const pvq = await pool.query(`
-            WITH scoped AS (
-                SELECT ${uid} AS uid, is_private, profile_found, converted, created_at
-                FROM insta_stalker_leads ${where}
-            ),
-            priv AS (
-                SELECT DISTINCT ON (uid) uid, is_private
-                FROM scoped WHERE is_private IS NOT NULL
-                ORDER BY uid, created_at DESC
-            ),
-            pf AS (
-                SELECT uid, BOOL_OR(profile_found = true) AS found_any,
-                            BOOL_OR(profile_found = false) AS notfound_any
-                FROM scoped GROUP BY uid
-            ),
-            conv AS (
-                SELECT uid, BOOL_OR(converted = true) AS converted FROM scoped GROUP BY uid
-            )
-            SELECT
-              (SELECT COUNT(*) FROM priv WHERE is_private = true)                          AS private_count,
-              (SELECT COUNT(*) FROM priv WHERE is_private = false)                         AS public_count,
-              (SELECT COUNT(*) FROM priv)                                                  AS privacy_known,
-              (SELECT COUNT(*) FROM pf WHERE found_any)                                    AS profile_found,
-              (SELECT COUNT(*) FROM pf WHERE NOT found_any AND notfound_any)               AS profile_not_found,
-              (SELECT COUNT(*) FROM priv p JOIN conv c USING (uid) WHERE p.is_private = true  AND c.converted) AS conv_private,
-              (SELECT COUNT(*) FROM priv p JOIN conv c USING (uid) WHERE p.is_private = false AND c.converted) AS conv_public
-        `);
-        const pr = pvq.rows[0] || {};
-        const pn = (k) => parseInt(pr[k] || 0, 10);
-        const privacyUnknown = Math.max(0, n('searches') - pn('privacy_known'));
 
         const steps = [
             { key: 'searches',     label: 'Buscas (@)',        count: n('searches') },
@@ -1112,17 +1095,17 @@ router.get('/funnel', authenticateToken, async (req, res) => {
             steps,
             contacts: n('contacts'),
             profile: {
-                found: pn('profile_found'),
-                not_found: pn('profile_not_found'),
-                private: pn('private_count'),
-                public: pn('public_count'),
-                unknown: privacyUnknown,
+                found: n('profile_found'),
+                not_found: n('profile_not_found'),
+                private: n('private_count'),
+                public: n('public_count'),
+                unknown: n('privacy_unknown'),
             },
             conversion_by_privacy: {
-                private_conversions: pn('conv_private'),
-                public_conversions: pn('conv_public'),
-                private_rate: pn('private_count') ? +((pn('conv_private') / pn('private_count')) * 100).toFixed(2) : 0,
-                public_rate: pn('public_count') ? +((pn('conv_public') / pn('public_count')) * 100).toFixed(2) : 0,
+                private_conversions: n('conv_private'),
+                public_conversions: n('conv_public'),
+                private_rate: n('private_count') ? +((n('conv_private') / n('private_count')) * 100).toFixed(2) : 0,
+                public_rate: n('public_count') ? +((n('conv_public') / n('public_count')) * 100).toFixed(2) : 0,
             },
         });
     } catch (error) {
