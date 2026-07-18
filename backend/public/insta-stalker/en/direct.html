@@ -290,9 +290,11 @@
     el('dmUser').textContent = (profile.full_name || TARGET);
 
     function goCta() {
-        var _icId = (window.newEventId ? window.newEventId('ic') : null);
-        try { if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(TARGET, 0, _icId); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('InitiateCheckout', { content_ids: [TARGET], content_type: 'profile' }, _icId); } catch (e) {}
+        // IC "limpo": indo ver a oferta -> ViewContent. O InitiateCheckout real
+        // dispara so no botao de compra (checkout.js).
+        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
+        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_ids: [TARGET], content_type: 'offer_intent' }, _vcId); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [TARGET], content_type: 'offer_intent' }, _vcId); } catch (e) {}
         location.href = carry('cta.html');
     }
 

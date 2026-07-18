@@ -312,9 +312,11 @@
     function goCta() {
         if (window.buzz) window.buzz([20, 40, 20]);
         var user = TARGET || '';
-        var _icId = (window.newEventId ? window.newEventId('ic') : null);
-        try { if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(user, 0, _icId); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('InitiateCheckout', { content_ids: [user], content_type: 'profile' }, _icId); } catch (e) {}
+        // IC "limpo": aqui a pessoa esta apenas indo ver a oferta -> ViewContent.
+        // O InitiateCheckout real dispara so no botao de compra (checkout.js).
+        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
+        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_ids: [user], content_type: 'offer_intent' }, _vcId); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [user], content_type: 'offer_intent' }, _vcId); } catch (e) {}
         location.href = carry('cta.html');
     }
 

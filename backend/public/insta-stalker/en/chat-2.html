@@ -216,9 +216,10 @@
     function goCta() {
         var user = '';
         try { user = localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || ''; } catch (e) {}
-        var _icId = (window.newEventId ? window.newEventId('ic') : null);
-        try { if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(user, 19, _icId); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('InitiateCheckout', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _icId); } catch (e) {}
+        // IC "limpo": indo ver a oferta -> ViewContent (o IC real e so no botao de compra).
+        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
+        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _vcId); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _vcId); } catch (e) {}
         location.href = carry('cta.html');
     }
     function startCountdown() {
