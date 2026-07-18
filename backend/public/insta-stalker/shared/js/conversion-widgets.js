@@ -16,7 +16,8 @@
 
     /* ---------------- estilos ---------------- */
     var css = ''
-        + '.cv-fomo{position:fixed;left:12px;bottom:78px;z-index:9998;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:82vw}'
+        + '.cv-fomo{position:fixed;left:12px;bottom:96px;z-index:9400;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:82vw;transition:opacity .25s}'
+        + '.cv-fomo.cv-hidden,.cv-viewers.cv-hidden{opacity:0!important;pointer-events:none!important}'
         + '.cv-toast{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid rgba(0,0,0,.06);'
         + 'box-shadow:0 10px 30px rgba(0,0,0,.16);border-radius:14px;padding:9px 12px 9px 9px;'
         + 'transform:translateX(-120%);opacity:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s;pointer-events:auto}'
@@ -26,7 +27,7 @@
         + '.cv-toast .cv-tx{font-size:12.5px;line-height:1.35;color:#111}'
         + '.cv-toast .cv-tx b{font-weight:800}'
         + '.cv-toast .cv-tm{display:block;font-size:10.5px;color:#8e8e8e;margin-top:1px}'
-        + '.cv-viewers{position:fixed;left:12px;bottom:132px;z-index:9997;display:flex;align-items:center;gap:7px;'
+        + '.cv-viewers{position:fixed;left:12px;bottom:150px;z-index:9399;display:flex;align-items:center;gap:7px;transition:opacity .25s;'
         + 'background:rgba(17,17,17,.86);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;'
         + 'box-shadow:0 6px 18px rgba(0,0,0,.22);backdrop-filter:blur(6px)}'
         + '.cv-viewers .cv-live{width:8px;height:8px;border-radius:50%;background:#25d366;box-shadow:0 0 0 0 rgba(37,211,102,.7);animation:cvpulse 1.6s infinite}'
@@ -47,6 +48,66 @@
         + '.cv-modal .cv-cd{font-variant-numeric:tabular-nums}'
         + '.cv-modal .cv-dismiss{display:inline-block;margin-top:12px;font-size:12.5px;color:#9a9a9a;background:none;border:0;cursor:pointer;text-decoration:underline}';
     var st = d.createElement('style'); st.textContent = css; d.head.appendChild(st);
+
+    /* ---------------- overlay awareness ----------------
+       Os widgets (toasts/pill) nao podem COBRIR modais, bottom-sheets ou o
+       botao fixo de CTA. Detectamos qualquer overlay grande (fixed/absolute,
+       z alto, cobrindo boa parte da tela) que NAO seja nosso e escondemos os
+       widgets enquanto ele estiver visivel. */
+    function overlayOpen() {
+        try {
+            var vw = window.innerWidth, vh = window.innerHeight;
+            var nodes = d.querySelectorAll('div,section,aside,dialog');
+            for (var i = 0; i < nodes.length; i++) {
+                var n = nodes[i];
+                var cn = String(n.className || '');
+                if (cn.indexOf('cv-') === 0) continue;
+                var cs = getComputedStyle(n);
+                if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.1) continue;
+                if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+                var z = parseInt(cs.zIndex, 10);
+                if (!(z >= 1000)) continue;
+                var r = n.getBoundingClientRect();
+                if (r.width * r.height > vw * vh * 0.28 && r.bottom > vh * 0.5) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+    /* Colisao com CTA: os toasts/pill ficam fixos no canto inferior esquerdo.
+       Se um botao de acao (planos, sticky "unlock", botao do popup de DM, etc.)
+       cair nessa faixa, escondemos os widgets pra NUNCA cobrir um CTA. A zona e
+       calculada a partir da posicao fixa dos widgets (bottom 88-220px, esq.). */
+    function ctaNearWidgets() {
+        try {
+            var vh = window.innerHeight;
+            var zone = { left: 0, right: 360, top: vh - 230, bottom: vh - 78 };
+            var sel = 'button.btn, .btn-gradient, .btn-basic, .float-cta, [data-checkout], .u-btn,'
+                + ' .dm-lock-cta, [class*="unlock" i], [id*="unlock" i]';
+            var btns = d.querySelectorAll(sel);
+            for (var i = 0; i < btns.length; i++) {
+                var b = btns[i];
+                if (String(b.className || '').indexOf('cv-') === 0) continue;
+                var cs = getComputedStyle(b);
+                if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.1) continue;
+                var r = b.getBoundingClientRect();
+                if (r.width * r.height < 40) continue;
+                if (r.right < zone.left || r.left > zone.right || r.bottom < zone.top || r.top > zone.bottom) continue;
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+    (function watchOverlays() {
+        function tick() {
+            var open = overlayOpen() || ctaNearWidgets();
+            var f = d.querySelector('.cv-fomo'), v = d.querySelector('.cv-viewers');
+            if (f) f.classList.toggle('cv-hidden', open);
+            if (v) v.classList.toggle('cv-hidden', open);
+        }
+        setInterval(tick, 400);
+        w.addEventListener('scroll', function () { tick(); }, { passive: true });
+        d.addEventListener('click', function () { setTimeout(tick, 60); }, true);
+    })();
 
     function initials(name) {
         var s = String(name || 'A').replace(/^@/, '').trim();
@@ -91,6 +152,7 @@
         var tm = toast.querySelector('.cv-tm');
         var hideT;
         function show() {
+            if (overlayOpen() || ctaNearWidgets()) return;
             var name = NAMES[Math.floor(Math.random() * NAMES.length)];
             var city = (isEs ? CITIES_ES : CITIES)[Math.floor(Math.random() * (isEs ? CITIES_ES : CITIES).length)];
             ic.textContent = initials(name);

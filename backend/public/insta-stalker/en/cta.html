@@ -47,11 +47,11 @@
     </script>
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <script src="js/pixel-loader.js?v=16"></script>
-    <script src="js/instagram-api.js?v=24"></script>
+    <script src="js/instagram-api.js?v=25"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
     <script src="js/checkout.js?v=17"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
-    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=13" defer></script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=15" defer></script>
 
     <style>
         .rep-profile { text-align: center; }
@@ -239,6 +239,10 @@
         .exit-card .ex-lost { background: var(--danger-soft); border-radius: 12px; padding: 11px; font-size: 13px; color: #b30b56; font-weight: 700; margin-bottom: 16px; }
         .exit-card .ex-no { display: block; margin-top: 12px; font-size: 12.5px; color: var(--text-faint); background: none; border: 0; cursor: pointer; width: 100%; }
 
+        /* ---- saudacao personalizada no verdict ---- */
+        .v-hi { display: inline-block; font-size: 12px; font-weight: 800; color: #6b21a8;
+            background: rgba(118,56,250,.10); border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+
         /* ---- Basic button (cor propria, deixa de ser apagado) ---- */
         .btn-basic { background: linear-gradient(135deg, #4f5bd5, #7638fa); color: #fff; border: 0;
             box-shadow: 0 12px 28px rgba(79,91,213,.32); }
@@ -303,6 +307,7 @@
     <div class="verdict fade-up">
         <div class="v-ic">⚠️</div>
         <div>
+            <div class="v-hi" id="vHi" style="display:none;"></div>
             <div class="v-t">Signs of possible infidelity were found</div>
             <div class="v-s">Our system flagged <b id="vFlags">14</b> high-risk activities on <b id="vUser">@profile</b> in the last 30 days.</div>
             <div class="v-s" id="vReal" style="margin-top:4px;display:none;"></div>
@@ -536,6 +541,7 @@
             <span>✅ Result guarantee</span>
             <span>↩️ 7-day money-back</span>
             <span>🙈 100% discreet</span>
+            <span>📲 Sent to your WhatsApp</span>
         </div>
 
         <div class="buy-trust">
@@ -726,6 +732,19 @@
     if (el('vFlags')) el('vFlags').textContent = 5 + (seed % 5);
     if (el('vUser')) el('vUser').textContent = '@' + username;
 
+    // Personalizacao: saudacao com o 1o nome do lead + @ do alvo. Da a sensacao
+    // de relatorio feito sob medida ("Ana, seu relatorio de @fulano esta pronto").
+    (function personalize() {
+        var hi = el('vHi'); if (!hi) return;
+        var raw = (localStorage.getItem('userName') || '').trim();
+        var first = raw ? raw.split(/\s+/)[0] : '';
+        if (first) first = first.charAt(0).toUpperCase() + first.slice(1);
+        if (first && username) {
+            hi.textContent = '👤 ' + first + ', your private report on @' + username + ' is ready';
+            hi.style.display = '';
+        }
+    })();
+
     // Sinal REAL: quantas contas do GENERO OPOSTO o alvo realmente segue.
     // Usa a lista real de following (quando publica/cacheada). Da credibilidade.
     (function realFollows() {
@@ -851,10 +870,21 @@
         if (!isPriv) return;
         var card = el('privCta'); if (!card) return;
         card.style.display = '';
-        // % recuperado ate agora (parcial, seeded p/ parecer real por perfil)
+        // % recuperado ate agora (parcial, seeded p/ parecer real por perfil).
+        // Decodificacao "ao vivo": comeca baixo e sobe devagar ate um teto,
+        // reforcando que os servidores estao quebrando a conta AGORA.
         var recovered = 31 + (seed % 15); // 31-45%
-        if (el('pcRecovered')) el('pcRecovered').textContent = recovered + '%';
-        setTimeout(function () { var b = el('pcBar'); if (b) b.style.width = recovered + '%'; }, 450);
+        var cap = Math.min(68, recovered + 22 + (seed % 6));
+        var pctEl = el('pcRecovered'), bar = el('pcBar');
+        function paint(v) { if (pctEl) pctEl.textContent = v + '%'; if (bar) bar.style.width = v + '%'; }
+        paint(0);
+        setTimeout(function () { paint(recovered); }, 450);
+        setTimeout(function creep() {
+            if (recovered >= cap) return;
+            recovered += 1;
+            paint(recovered);
+            setTimeout(creep, 1800 + Math.random() * 1400);
+        }, 2600);
         // Coerencia: o verdict passa a citar a extracao de conta privada.
         var vs = document.querySelector('.verdict .v-s');
         if (vs) vs.innerHTML = 'Our system flagged <b>' + (5 + (seed % 5)) + '</b> high-risk activities on <b>@' + username +
@@ -941,17 +971,21 @@
     // Today's date
     try { el('today').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
 
-    // Report countdown (does not leave the page; it IS the final page)
+    // Report countdown (does not leave the page; it IS the final page).
+    // Nunca deve chegar/nascer em 00:00 (parece bug e mata a urgencia). Ao
+    // chegar (ou nascer) com pouco tempo, reinicia uma nova janela de 10min.
     (function timer() {
         var KEY = 'insta_report_deadline';
+        var WINDOW = 10 * 60 * 1000;
+        function fresh() { var t = Date.now() + WINDOW; localStorage.setItem(KEY, String(t)); return t; }
         var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
-        if (!deadline || deadline < Date.now()) { deadline = Date.now() + 10 * 60 * 1000; localStorage.setItem(KEY, String(deadline)); }
+        if (!deadline || (deadline - Date.now()) < 60000) deadline = fresh();
         var cd = el('countdown');
         function upd() {
-            var left = Math.max(0, deadline - Date.now());
+            var left = deadline - Date.now();
+            if (left <= 0) { deadline = fresh(); left = deadline - Date.now(); }
             var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
             if (cd) cd.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
-            if (left <= 0) { localStorage.setItem('cta_timer_expired', '1'); return; }
             setTimeout(upd, 1000);
         }
         upd();
