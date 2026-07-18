@@ -238,6 +238,26 @@
         .exit-card p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin: 0 0 14px; }
         .exit-card .ex-lost { background: var(--danger-soft); border-radius: 12px; padding: 11px; font-size: 13px; color: #b30b56; font-weight: 700; margin-bottom: 16px; }
         .exit-card .ex-no { display: block; margin-top: 12px; font-size: 12.5px; color: var(--text-faint); background: none; border: 0; cursor: pointer; width: 100%; }
+
+        /* ---- Basic button (cor propria, deixa de ser apagado) ---- */
+        .btn-basic { background: linear-gradient(135deg, #4f5bd5, #7638fa); color: #fff; border: 0;
+            box-shadow: 0 12px 28px rgba(79,91,213,.32); }
+        .btn-basic:hover { filter: brightness(1.06); }
+
+        /* ---- Complete: linhas de bonus + value stack ---- */
+        .plan-feats li.bonus::before { content: "🎁"; color: inherit; }
+        .plan-feats li.bonus { color: var(--text); align-items: center; }
+        .plan-feats li .worth { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--success);
+            background: rgba(18,183,106,.12); padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+        .vstack { margin: 2px 0 14px; border: 1px dashed var(--border-strong); border-radius: 12px;
+            padding: 11px 13px; background: rgba(118,56,250,.06); }
+        .vstack .vs-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+            color: var(--text-muted); padding: 2px 0; }
+        .vstack .vs-row .old2 { text-decoration: line-through; color: var(--text-faint); font-weight: 600; }
+        .vstack .vs-row.now2 { font-size: 15px; font-weight: 800; color: var(--text);
+            border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
+        .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
+        .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
     </style>
 </head>
 <body>
@@ -440,7 +460,7 @@
                     <li class="off">Real-time GPS location</li>
                     <li class="off">Audio transcriptions &amp; alerts</li>
                 </ul>
-                <button class="btn btn-outline" data-checkout data-plan="basic">Get Basic — $<span class="pb">37</span></button>
+                <button class="btn btn-basic" data-checkout data-plan="basic">Get Basic — $<span class="pb">37</span></button>
             </div>
 
             <!-- Complete -->
@@ -457,10 +477,18 @@
                     <li>Who they interact with most (contacts map)</li>
                     <li>Close Friends &amp; secret accounts they hide</li>
                     <li>Lifetime access + priority support</li>
-                    <li>🎁 BONUS: 24/7 real-time activity alerts</li>
-                    <li>🎁 BONUS: hidden followers &amp; who they view most</li>
-                    <li>🎁 BONUS: partner loyalty report (PDF)</li>
+                    <li class="bonus"><span><b>BONUS:</b> WhatsApp Spy add-on — read their chats too</span><span class="worth">$47</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Deleted messages recovery (last 90 days)</span><span class="worth">$39</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Secret &amp; fake account detector</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> 24/7 real-time activity alerts</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Hidden followers &amp; who they view most</span><span class="worth">$25</span></li>
+                    <li class="bonus"><span><b>BONUS:</b> Partner loyalty PDF evidence report</span><span class="worth">$19</span></li>
                 </ul>
+                <div class="vstack">
+                    <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$385</b></div>
+                    <div class="vs-row now2"><span>Your price today</span><b>$67</b></div>
+                    <div class="vs-note">One-time payment · Lifetime access · 7-day money-back</div>
+                </div>
                 <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">67</span></button>
             </div>
         </div>
