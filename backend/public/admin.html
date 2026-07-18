@@ -3863,6 +3863,7 @@
                         <h2>📸 Insta Stalker - Estatísticas</h2>
                         <div style="display: flex; gap: 8px;">
                             <button class="btn-secondary" onclick="loadInstaStalkerStats()">🔄 Atualizar</button>
+                            <button class="btn-secondary" id="instaReconcileBtn" onclick="instaReconcileSales()" title="Casa vendas Gram Detect aprovadas com os leads do funil (útil p/ vendas de afiliado)">🧩 Reconciliar vendas</button>
                         </div>
                     </div>
 
@@ -8609,6 +8610,32 @@ Estou aqui para esclarecer tudo! 😊`
                     showToast('Erro', d.error || 'falha ao resetar', 'error');
                 }
             } catch (e) { showToast('Erro', 'Falha ao resetar leads', 'error'); }
+        }
+        async function instaReconcileSales() {
+            const btn = document.getElementById('instaReconcileBtn');
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Reconciliando...'; }
+            try {
+                const r = await fetch(`${API_URL}/api/admin/debug/backfill-insta-conversions`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const d = await r.json();
+                if (d.success) {
+                    const changed = (d.marked_converted || 0) + (d.lead_created || 0);
+                    const detail = `${d.scanned} venda(s) · ${d.already_linked} já ok · ${d.marked_converted} marcada(s) · ${d.lead_created} lead(s) criado(s)`;
+                    showToast(changed ? 'Reconciliado!' : 'Tudo certo', detail, changed ? 'success' : 'info');
+                    loadInstaStalkerStats();
+                    if (typeof loadInstaLeads === 'function') { instaLeadsPage = 1; loadInstaLeads(); }
+                } else {
+                    showToast('Erro', d.error || 'falha na reconciliação', 'error');
+                }
+            } catch (e) {
+                showToast('Erro', 'Falha ao reconciliar vendas', 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
+            }
         }
         async function exportInstaLeads() {
             try {
