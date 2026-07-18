@@ -1058,6 +1058,43 @@ router.get('/funnel', authenticateToken, async (req, res) => {
         const r = q.rows[0] || {};
         const n = (k) => parseInt(r[k] || 0, 10);
 
+        // Privacidade/perfil POR VISITANTE (nao por linha). Cada busca gera uma
+        // linha nova e o /step so grava is_private na linha mais recente, entao
+        // contar "is_private IS NULL" por linha inflava o "sem info" (todo mundo
+        // que buscou +1 perfil tinha linhas antigas NULL). Aqui pegamos a ULTIMA
+        // classificacao de cada visitante -> os buckets particionam de verdade
+        // (privado + publico + desconhecido = total de visitantes).
+        const pvq = await pool.query(`
+            WITH scoped AS (
+                SELECT ${uid} AS uid, is_private, profile_found, converted, created_at
+                FROM insta_stalker_leads ${where}
+            ),
+            priv AS (
+                SELECT DISTINCT ON (uid) uid, is_private
+                FROM scoped WHERE is_private IS NOT NULL
+                ORDER BY uid, created_at DESC
+            ),
+            pf AS (
+                SELECT uid, BOOL_OR(profile_found = true) AS found_any,
+                            BOOL_OR(profile_found = false) AS notfound_any
+                FROM scoped GROUP BY uid
+            ),
+            conv AS (
+                SELECT uid, BOOL_OR(converted = true) AS converted FROM scoped GROUP BY uid
+            )
+            SELECT
+              (SELECT COUNT(*) FROM priv WHERE is_private = true)                          AS private_count,
+              (SELECT COUNT(*) FROM priv WHERE is_private = false)                         AS public_count,
+              (SELECT COUNT(*) FROM priv)                                                  AS privacy_known,
+              (SELECT COUNT(*) FROM pf WHERE found_any)                                    AS profile_found,
+              (SELECT COUNT(*) FROM pf WHERE NOT found_any AND notfound_any)               AS profile_not_found,
+              (SELECT COUNT(*) FROM priv p JOIN conv c USING (uid) WHERE p.is_private = true  AND c.converted) AS conv_private,
+              (SELECT COUNT(*) FROM priv p JOIN conv c USING (uid) WHERE p.is_private = false AND c.converted) AS conv_public
+        `);
+        const pr = pvq.rows[0] || {};
+        const pn = (k) => parseInt(pr[k] || 0, 10);
+        const privacyUnknown = Math.max(0, n('searches') - pn('privacy_known'));
+
         const steps = [
             { key: 'searches',     label: 'Buscas (@)',        count: n('searches') },
             { key: 'analyzing',    label: 'Análise (penetração)', count: n('analyzing') },
@@ -1075,17 +1112,17 @@ router.get('/funnel', authenticateToken, async (req, res) => {
             steps,
             contacts: n('contacts'),
             profile: {
-                found: n('profile_found'),
-                not_found: n('profile_not_found'),
-                private: n('private_count'),
-                public: n('public_count'),
-                unknown: n('privacy_unknown'),
+                found: pn('profile_found'),
+                not_found: pn('profile_not_found'),
+                private: pn('private_count'),
+                public: pn('public_count'),
+                unknown: privacyUnknown,
             },
             conversion_by_privacy: {
-                private_conversions: n('conv_private'),
-                public_conversions: n('conv_public'),
-                private_rate: n('private_count') ? +((n('conv_private') / n('private_count')) * 100).toFixed(2) : 0,
-                public_rate: n('public_count') ? +((n('conv_public') / n('public_count')) * 100).toFixed(2) : 0,
+                private_conversions: pn('conv_private'),
+                public_conversions: pn('conv_public'),
+                private_rate: pn('private_count') ? +((pn('conv_private') / pn('private_count')) * 100).toFixed(2) : 0,
+                public_rate: pn('public_count') ? +((pn('conv_public') / pn('public_count')) * 100).toFixed(2) : 0,
             },
         });
     } catch (error) {
