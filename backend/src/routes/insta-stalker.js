@@ -766,12 +766,15 @@ router.post('/lead', async (req, res) => {
  * Chamado via sendBeacon em cada pagina. Avanca apenas (nunca regride).
  * Body: { visitor_id, step, is_private?, profile_found? }
  */
+// Ordem REAL do funil: a captura de lead (lead-capture.html) acontece ANTES do
+// CTA (cta.html redireciona pra la se o lead nao foi capturado). Por isso
+// lead_capture=5 e cta=6.
 const INSTA_STEP_RANKS = {
     analyzing: 2,
     feed: 3,
     direct: 4,
-    cta: 5,
-    lead_capture: 6,
+    lead_capture: 5,
+    cta: 6,
     checkout: 7,
 };
 router.post('/step', async (req, res) => {
@@ -796,8 +799,8 @@ router.post('/step', async (req, res) => {
                 reached_analyzing_at    = CASE WHEN $2 >= 2 THEN COALESCE(reached_analyzing_at, NOW())    ELSE reached_analyzing_at END,
                 reached_feed_at         = CASE WHEN $2 >= 3 THEN COALESCE(reached_feed_at, NOW())         ELSE reached_feed_at END,
                 reached_direct_at       = CASE WHEN $2 >= 4 THEN COALESCE(reached_direct_at, NOW())       ELSE reached_direct_at END,
-                reached_cta_at          = CASE WHEN $2 >= 5 THEN COALESCE(reached_cta_at, NOW())          ELSE reached_cta_at END,
-                reached_lead_capture_at = CASE WHEN $2 >= 6 THEN COALESCE(reached_lead_capture_at, NOW()) ELSE reached_lead_capture_at END,
+                reached_lead_capture_at = CASE WHEN $2 >= 5 THEN COALESCE(reached_lead_capture_at, NOW()) ELSE reached_lead_capture_at END,
+                reached_cta_at          = CASE WHEN $2 >= 6 THEN COALESCE(reached_cta_at, NOW())          ELSE reached_cta_at END,
                 reached_checkout_at     = CASE WHEN $2 >= 7 THEN COALESCE(reached_checkout_at, NOW())     ELSE reached_checkout_at END
             WHERE id = (
                 SELECT id FROM insta_stalker_leads
@@ -1038,8 +1041,8 @@ router.get('/funnel', authenticateToken, async (req, res) => {
               COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 2)        AS analyzing,
               COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 3)        AS feed,
               COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 4)        AS direct,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 5)        AS cta,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 6)        AS lead_capture,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 5)        AS lead_capture,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 6)        AS cta,
               COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 7)        AS checkout,
               COUNT(DISTINCT ${uid}) FILTER (WHERE email IS NOT NULL)                          AS contacts,
               COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true)                           AS conversions,
@@ -1060,8 +1063,8 @@ router.get('/funnel', authenticateToken, async (req, res) => {
             { key: 'analyzing',    label: 'Análise (penetração)', count: n('analyzing') },
             { key: 'feed',         label: 'Feed',              count: n('feed') },
             { key: 'direct',       label: 'Direct',            count: n('direct') },
-            { key: 'cta',          label: 'CTA',               count: n('cta') },
             { key: 'lead_capture', label: 'Lead-capture',      count: n('lead_capture') },
+            { key: 'cta',          label: 'CTA (oferta)',      count: n('cta') },
             { key: 'checkout',     label: 'Checkout',          count: n('checkout') },
             { key: 'conversions',  label: 'Compra',            count: n('conversions') },
         ];
@@ -1110,7 +1113,7 @@ router.get('/campaigns', authenticateToken, async (req, res) => {
               COALESCE(NULLIF(split_part(${level}, '|', 1), ''), '(sem nome)')             AS name,
               NULLIF(split_part(${level}, '|', 2), '')                                     AS ref_id,
               COUNT(DISTINCT ${uid})                                                       AS visitors,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 5)    AS cta,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 6)    AS cta,
               COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 7)    AS checkout,
               COUNT(DISTINCT ${uid}) FILTER (WHERE email IS NOT NULL)                       AS contacts,
               COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true)                        AS conversions,
