@@ -8,13 +8,17 @@ const { Pool } = require('pg');
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
-    max: 25,
-    idleTimeoutMillis: 30000,
+    // max=25 estava estourando o limite de conexões do Postgres ("sorry, too many
+    // clients already"), principalmente durante deploys (instância antiga + nova
+    // se sobrepõem = 2x conexões) e picos de admin/funil. Isso derrubava postbacks
+    // (perda de venda). max=10 deixa folga mesmo com sobreposição de instâncias.
+    max: 10,
+    idleTimeoutMillis: 15000,
     connectionTimeoutMillis: 30000,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
-    statement_timeout: 25000,
-    query_timeout: 25000
+    statement_timeout: 20000,
+    query_timeout: 20000
 });
 
 pool.on('error', (err) => {
