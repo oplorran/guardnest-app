@@ -1341,6 +1341,22 @@ router.post('/leads/reset', authenticateToken, async (req, res) => {
     try {
         const mode = (req.body?.mode || 'test').toLowerCase();
         let result;
+        // Limpeza pontual por username (ex.: linhas de teste 'dedup_probe').
+        // So apaga o(s) username(s) exato(s) informado(s) — nunca leads reais.
+        if (mode === 'username') {
+            const names = Array.isArray(req.body?.usernames) ? req.body.usernames : [req.body?.username];
+            const clean = names.filter(Boolean).map(String);
+            if (clean.length === 0) {
+                return res.status(400).json({ success: false, error: 'username(s) required' });
+            }
+            result = await pool.query(
+                `DELETE FROM insta_stalker_leads WHERE username_searched = ANY($1) AND email IS NULL AND converted IS NOT TRUE`,
+                [clean]
+            );
+            const deleted = result.rowCount || 0;
+            console.log(`🧹 Insta leads reset (mode=username): ${deleted} linhas removidas (${clean.join(', ')})`);
+            return res.json({ success: true, mode, deleted });
+        }
         if (mode === 'all') {
             result = await pool.query(`DELETE FROM insta_stalker_leads`);
         } else {
