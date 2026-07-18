@@ -59,23 +59,25 @@
         }
     };
 
-    // Track ViewContent (when user searches a profile)
-    window.trackProfileSearch = function(username) {
+    // Track ViewContent (when user searches a profile). eventId (opcional) casa
+    // com o mesmo evento enviado via CAPI -> Meta deduplica.
+    window.trackProfileSearch = function(username, eventId) {
         window.trackInstaEvent('ViewContent', {
             content_name: 'Profile Search',
             content_category: 'Instagram Stalker',
             content_ids: [username],
             content_type: 'profile'
-        });
+        }, eventId);
     };
 
-    // Track Lead (when user sees feed/direct)
-    window.trackLead = function(username) {
+    // Track Lead (when user sees feed/direct). eventId (opcional) casa com o
+    // mesmo evento enviado via CAPI -> Meta deduplica.
+    window.trackLead = function(username, eventId) {
         window.trackInstaEvent('Lead', {
             content_name: 'Profile Viewed',
             content_category: 'Instagram Stalker',
             content_ids: [username]
-        });
+        }, eventId);
     };
 
     // Track InitiateCheckout (when user goes to CTA)

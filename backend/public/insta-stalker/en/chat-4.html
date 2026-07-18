@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
-    <script src="js/pixel-loader.js?v=14"></script>
+    <script src="js/pixel-loader.js?v=15"></script>
     <script src="js/instagram-api.js?v=24"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
     <style>
@@ -213,8 +213,9 @@
     function goCta() {
         var user = '';
         try { user = localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || ''; } catch (e) {}
-        try { if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(user, 19); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('InitiateCheckout', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }); } catch (e) {}
+        var _icId = (window.newEventId ? window.newEventId('ic') : null);
+        try { if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(user, 19, _icId); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('InitiateCheckout', { content_type: 'chat', content_ids: [user || 'chat-' + CHAT_INDEX] }, _icId); } catch (e) {}
         location.href = carry('cta.html');
     }
     function startCountdown() {

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
-    <script src="js/pixel-loader.js?v=14"></script>
+    <script src="js/pixel-loader.js?v=15"></script>
     <script src="js/instagram-api.js?v=24"></script>
     <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
@@ -290,8 +290,9 @@
     el('dmUser').textContent = (profile.full_name || TARGET);
 
     function goCta() {
-        try { if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(TARGET, 0); } catch (e) {}
-        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('InitiateCheckout', { content_ids: [TARGET], content_type: 'profile' }); } catch (e) {}
+        var _icId = (window.newEventId ? window.newEventId('ic') : null);
+        try { if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(TARGET, 0, _icId); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('InitiateCheckout', { content_ids: [TARGET], content_type: 'profile' }, _icId); } catch (e) {}
         location.href = carry('cta.html');
     }
 
@@ -324,10 +325,11 @@
     el('lcClose').addEventListener('click', closeLock);
     el('lockPop').addEventListener('click', function (e) { if (e.target === this) closeLock(); });
 
-    /* ---------------- Lead tracking ---------------- */
+    /* ---------------- Lead tracking (event_id comum -> dedup) ---------------- */
     try {
-        if (typeof trackLead === 'function') trackLead(TARGET);
-        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [TARGET], content_type: 'profile' });
+        var _lid = (window.newEventId ? window.newEventId('lead') : null);
+        if (typeof trackLead === 'function') trackLead(TARGET, _lid);
+        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [TARGET], content_type: 'profile' }, _lid);
     } catch (e) {}
 
     /* ---------------- Silent backstop timer (sem barra visivel) ---------------- */

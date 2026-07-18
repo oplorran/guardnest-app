@@ -14,7 +14,7 @@
     <!-- Utmify -->
     <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
     <!-- Meta Pixel (public config) -->
-    <script src="js/pixel-loader.js?v=14"></script>
+    <script src="js/pixel-loader.js?v=15"></script>
     <!-- Instagram data API (backend proxy) -->
     <script src="js/instagram-api.js?v=24"></script>
 
@@ -471,9 +471,10 @@
             localStorage.removeItem('insta_feed_deadline');
             localStorage.removeItem('cta_timer_expired');
         } catch (e) {}
-        // tracking
-        if (typeof trackProfileSearch === 'function') trackProfileSearch(p.username);
-        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [p.username], content_type: 'profile' });
+        // tracking (event_id comum p/ deduplicar Pixel x CAPI)
+        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
+        if (typeof trackProfileSearch === 'function') trackProfileSearch(p.username, _vcId);
+        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [p.username], content_type: 'profile' }, _vcId);
         if (IG.captureInstaLead) IG.captureInstaLead(p.username, 'en');
         // NOTA: a busca completa (fetchCompleteData) roda no analyzing.html, que
         // fica aberto 9-22s. Se rodasse aqui, o location.href abaixo cancelaria
