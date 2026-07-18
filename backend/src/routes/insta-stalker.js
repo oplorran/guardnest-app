@@ -1092,6 +1092,72 @@ router.get('/funnel', authenticateToken, async (req, res) => {
 });
 
 /**
+ * GET /api/insta/campaigns
+ * Desempenho do trafego PAGO (Meta Ads) agrupado por campanha / conjunto / anuncio.
+ * As UTMs dos anuncios vem no formato "nome|id" (utm_campaign, utm_medium=adset,
+ * utm_content=ad; utm_term=placement). Parseamos nome e id p/ exibir no painel.
+ * PROTEGIDO: admin only.
+ */
+router.get('/campaigns', authenticateToken, async (req, res) => {
+    try {
+        const days = parseInt(req.query.days || 30, 10);
+        const level = ({ campaign: 'utm_campaign', adset: 'utm_medium', ad: 'utm_content', placement: 'utm_term' })[req.query.level] || 'utm_campaign';
+        const uid = `COALESCE(visitor_id, 'id:' || id::text)`;
+
+        // So trafego pago e nao-disparo, com o nivel escolhido preenchido.
+        const q = await pool.query(`
+            SELECT
+              COALESCE(NULLIF(split_part(${level}, '|', 1), ''), '(sem nome)')             AS name,
+              NULLIF(split_part(${level}, '|', 2), '')                                     AS ref_id,
+              COUNT(DISTINCT ${uid})                                                       AS visitors,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 5)    AS cta,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 7)    AS checkout,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE email IS NOT NULL)                       AS contacts,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true)                        AS conversions,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = true)                       AS private_count,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = false)                      AS public_count
+            FROM insta_stalker_leads
+            WHERE created_at >= NOW() - INTERVAL '${days} days'
+              AND (utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))
+              AND (fbc IS NOT NULL OR utm_medium ~* '(cpc|ppc|paid)' OR utm_source ~* '(facebook|instagram|meta|^fb$|^ig$|fb_|ig_)')
+              AND ${level} IS NOT NULL AND ${level} <> ''
+            GROUP BY ${level}
+            ORDER BY visitors DESC
+            LIMIT 300
+        `);
+
+        const rows = q.rows.map((r) => {
+            const visitors = parseInt(r.visitors || 0, 10);
+            const conversions = parseInt(r.conversions || 0, 10);
+            return {
+                name: r.name,
+                ref_id: r.ref_id || null,
+                visitors,
+                cta: parseInt(r.cta || 0, 10),
+                checkout: parseInt(r.checkout || 0, 10),
+                contacts: parseInt(r.contacts || 0, 10),
+                conversions,
+                private_count: parseInt(r.private_count || 0, 10),
+                public_count: parseInt(r.public_count || 0, 10),
+                conv_rate: visitors ? +((conversions / visitors) * 100).toFixed(2) : 0,
+            };
+        });
+
+        const totals = rows.reduce((a, r) => {
+            a.visitors += r.visitors; a.cta += r.cta; a.checkout += r.checkout;
+            a.contacts += r.contacts; a.conversions += r.conversions;
+            return a;
+        }, { visitors: 0, cta: 0, checkout: 0, contacts: 0, conversions: 0 });
+        totals.conv_rate = totals.visitors ? +((totals.conversions / totals.visitors) * 100).toFixed(2) : 0;
+
+        res.json({ success: true, days, level: req.query.level || 'campaign', rows, totals });
+    } catch (error) {
+        console.error('Insta campaigns error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
  * GET /api/insta/leads
  * Lista paginada de leads do funil de Instagram COM contato (name/email/phone)
  * para o painel admin. PROTEGIDO: admin only. Separado dos leads do ZapSpy.

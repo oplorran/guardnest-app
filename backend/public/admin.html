@@ -3920,6 +3920,31 @@
                         <div id="instaPrivacyBlock" style="margin-top:16px; display:flex; gap:12px; flex-wrap:wrap;"></div>
                     </div>
 
+                    <!-- ===== Desempenho por campanha (Meta Ads) ===== -->
+                    <div style="margin-top:16px; background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:16px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                            <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px;">🎯 Meta Ads — desempenho por</div>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <select id="instaCampLevel" onchange="loadInstaCampaigns()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; font-size:12px;">
+                                    <option value="campaign">Campanha</option>
+                                    <option value="adset">Conjunto (adset)</option>
+                                    <option value="ad">Anúncio (criativo)</option>
+                                    <option value="placement">Posicionamento</option>
+                                </select>
+                                <select id="instaCampDays" onchange="loadInstaCampaigns()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; font-size:12px;">
+                                    <option value="7">7 dias</option>
+                                    <option value="30" selected>30 dias</option>
+                                    <option value="90">90 dias</option>
+                                    <option value="3650">Tudo</option>
+                                </select>
+                                <button class="btn-secondary" onclick="loadInstaCampaigns()">🔄</button>
+                            </div>
+                        </div>
+                        <div id="instaCampTable" style="overflow-x:auto;">
+                            <span style="color:var(--text-muted); font-size:13px;">Carregando…</span>
+                        </div>
+                    </div>
+
                     <div class="section-header" style="margin-top: 24px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                         <h3>🧲 Leads Capturados (nome / email / telefone)</h3>
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -8167,6 +8192,7 @@ Estou aqui para esclarecer tudo! 😊`
                 loadInstaLeads();
                 loadInstaBlastMetrics();
                 loadInstaFunnel();
+                loadInstaCampaigns();
                 renderInstaTrend(data.daily_trend || []);
 
                 const tbody = document.getElementById('instaTopSearched');
@@ -8301,6 +8327,79 @@ Estou aqui para esclarecer tudo! 😊`
                     box('✅ Perfil encontrado', `${(pv.found || 0).toLocaleString('pt-BR')}`, `${(pv.not_found || 0).toLocaleString('pt-BR')} falharam`, 'var(--success,#2ecc71)') +
                     box('🧲 Contatos', `${(data.contacts || 0).toLocaleString('pt-BR')}`, 'nome/email/telefone', '#fa7e1e');
             }
+        }
+
+        // ---- Desempenho por campanha (Meta Ads) ----
+        async function loadInstaCampaigns() {
+            const box = document.getElementById('instaCampTable');
+            if (!box) return;
+            try {
+                const level = document.getElementById('instaCampLevel')?.value || 'campaign';
+                const days = document.getElementById('instaCampDays')?.value || '30';
+                const res = await fetch(`${API_URL}/api/insta/campaigns?level=${encodeURIComponent(level)}&days=${days}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || 'fail');
+                renderInstaCampaigns(data);
+            } catch (e) {
+                box.innerHTML = '<span style="color:var(--danger,#e5484d); font-size:13px;">Erro ao carregar campanhas.</span>';
+                console.error('Insta campaigns error:', e);
+            }
+        }
+
+        function renderInstaCampaigns(data) {
+            const box = document.getElementById('instaCampTable');
+            if (!box) return;
+            const rows = data.rows || [];
+            const levelLabel = { campaign: 'Campanha', adset: 'Conjunto', ad: 'Anúncio', placement: 'Posicionamento' }[data.level] || 'Campanha';
+            if (!rows.length) {
+                box.innerHTML = `<span style="color:var(--text-muted); font-size:13px;">Nenhum lead de tráfego pago no período. Assim que os anúncios (utm_source=FB) trouxerem visitantes, aparecem aqui por ${levelLabel.toLowerCase()}.</span>`;
+                return;
+            }
+            const t = data.totals || {};
+            const num = (v) => Number(v || 0).toLocaleString('pt-BR');
+            const th = (txt, alignRight) => `<th style="padding:8px 10px; text-align:${alignRight ? 'right' : 'left'}; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--text-muted); border-bottom:1px solid var(--border); white-space:nowrap;">${txt}</th>`;
+            const td = (txt, alignRight, bold, color) => `<td style="padding:8px 10px; text-align:${alignRight ? 'right' : 'left'}; font-size:13px; ${bold ? 'font-weight:700;' : ''} ${color ? 'color:' + color + ';' : ''} border-bottom:1px solid var(--border);">${txt}</td>`;
+
+            const body = rows.map(r => {
+                const nm = _instaEsc(r.name);
+                const idTip = r.ref_id ? ` <span style="color:var(--text-muted); font-size:11px;">#${_instaEsc(String(r.ref_id))}</span>` : '';
+                const convColor = r.conversions > 0 ? '#2ecc71' : 'var(--text-muted)';
+                return `<tr>
+                    ${td(`<span style="font-weight:600;">${nm}</span>${idTip}`)}
+                    ${td(num(r.visitors), true)}
+                    ${td(num(r.cta), true)}
+                    ${td(num(r.contacts), true)}
+                    ${td(num(r.checkout), true)}
+                    ${td(num(r.conversions), true, true, convColor)}
+                    ${td((r.conv_rate || 0) + '%', true, true, convColor)}
+                </tr>`;
+            }).join('');
+
+            const footer = `<tr style="background:rgba(130,130,140,.10);">
+                ${td('<b>TOTAL</b>')}
+                ${td('<b>' + num(t.visitors) + '</b>', true)}
+                ${td('<b>' + num(t.cta) + '</b>', true)}
+                ${td('<b>' + num(t.contacts) + '</b>', true)}
+                ${td('<b>' + num(t.checkout) + '</b>', true)}
+                ${td('<b>' + num(t.conversions) + '</b>', true, true, t.conversions > 0 ? '#2ecc71' : 'var(--text-muted)')}
+                ${td('<b>' + (t.conv_rate || 0) + '%</b>', true, true, t.conversions > 0 ? '#2ecc71' : 'var(--text-muted)')}
+            </tr>`;
+
+            box.innerHTML = `
+                <table style="width:100%; border-collapse:collapse; min-width:640px;">
+                    <thead><tr>
+                        ${th(levelLabel)}
+                        ${th('Visitas', true)}
+                        ${th('CTA', true)}
+                        ${th('Contatos', true)}
+                        ${th('Checkout', true)}
+                        ${th('Compras', true)}
+                        ${th('Conv.', true)}
+                    </tr></thead>
+                    <tbody>${body}${footer}</tbody>
+                </table>`;
         }
 
         // ---- Mini gráfico de tendência (análises/dia) ----
