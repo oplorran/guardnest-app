@@ -11,6 +11,27 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=12">
 
+    <!-- Silencia os logs verbosos do player VTurb/ConverteAI (poluiam o console).
+         Filtra SO mensagens do vturb/smartplayer; demais logs seguem normais. -->
+    <script>
+      (function () {
+        try {
+          var VT = /vturb|smartplayer/i;
+          ['log', 'info', 'debug'].forEach(function (m) {
+            var orig = (console[m] || function () {}).bind(console);
+            console[m] = function () {
+              try {
+                for (var i = 0; i < arguments.length; i++) {
+                  if (typeof arguments[i] === 'string' && VT.test(arguments[i])) return;
+                }
+              } catch (e) {}
+              return orig.apply(console, arguments);
+            };
+          });
+        } catch (e) {}
+      })();
+    </script>
+
     <!-- Captura de lead ANTES da oferta (lead-capture.html): quem ainda nao
          informou nome/email/WhatsApp e redirecionado pra la. Assim capturamos o
          lead de TODOS (p/ recuperacao) antes de mostrar o preco, e o botao de
