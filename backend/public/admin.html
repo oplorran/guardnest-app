@@ -8213,8 +8213,49 @@ Estou aqui para esclarecer tudo! 😊`
             const palette = ['#fa7e1e', '#e86a2a', '#d62976', '#c02b6a', '#962fbf', '#6d38c9', '#4f5bd5', '#2ecc71'];
             // Trilho e caixas usam neutro translúcido -> legível em tema claro E escuro.
             const trackBg = 'rgba(130,130,140,.18)';
+
+            // Banner automatico: maior gargalo (maior queda % entre etapas consecutivas)
+            // + taxa de conversao geral (buscas -> compra).
+            let banner = '';
+            if (steps.length > 1) {
+                let worst = null;
+                for (let i = 1; i < steps.length; i++) {
+                    const prev = steps[i - 1].count, cur = steps[i].count;
+                    if (prev > 0) {
+                        const dropPct = Math.round(((prev - cur) / prev) * 100);
+                        if (!worst || dropPct > worst.dropPct) {
+                            worst = { dropPct, from: steps[i - 1].label, to: steps[i].label, lost: prev - cur };
+                        }
+                    }
+                }
+                const first = steps[0]?.count || 0;
+                const last = steps[steps.length - 1]?.count || 0;
+                const overall = first > 0 ? ((last / first) * 100).toFixed(1) : '0.0';
+                banner = `
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                    <div style="flex:1; min-width:220px; background:rgba(229,72,77,.12); border:1px solid rgba(229,72,77,.35); border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:11px; font-weight:800; color:#e5484d; text-transform:uppercase; letter-spacing:.5px;">🚨 Maior gargalo</div>
+                        <div style="font-size:14px; font-weight:700; margin-top:3px; color:var(--text-primary,inherit);">
+                            ${worst ? `${worst.from} → ${worst.to}` : '—'}
+                        </div>
+                        <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+                            ${worst ? `perde <b style="color:#e5484d;">${worst.dropPct}%</b> (${Number(worst.lost).toLocaleString('pt-BR')} pessoas)` : ''}
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:220px; background:rgba(46,204,113,.10); border:1px solid rgba(46,204,113,.35); border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:11px; font-weight:800; color:#2ecc71; text-transform:uppercase; letter-spacing:.5px;">🎯 Conversão geral</div>
+                        <div style="font-size:14px; font-weight:700; margin-top:3px; color:var(--text-primary,inherit);">
+                            Busca → Compra
+                        </div>
+                        <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+                            <b style="color:#2ecc71;">${overall}%</b> · ${Number(last).toLocaleString('pt-BR')} de ${Number(first).toLocaleString('pt-BR')}
+                        </div>
+                    </div>
+                </div>`;
+            }
+
             if (chart) {
-                chart.innerHTML = steps.map((s, i) => {
+                chart.innerHTML = banner + steps.map((s, i) => {
                     const pctTop = Math.round((s.count / top) * 100);
                     const prev = i > 0 ? steps[i - 1].count : null;
                     const pctPrev = (prev && prev > 0) ? Math.round((s.count / prev) * 100) : null;

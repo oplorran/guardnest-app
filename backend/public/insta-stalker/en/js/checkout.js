@@ -66,7 +66,8 @@
         return url.toString();
     }
 
-    window.goToCheckout = function (plan, username) {
+    // Fluxo real de checkout (apos capturar o lead, se necessario).
+    function _proceedCheckout(plan, username) {
         if (window.buzz) window.buzz([25, 40, 25]);
         plan = (plan === 'basic') ? 'basic' : 'complete';
         return loadConfig().then(function (config) {
@@ -105,6 +106,20 @@
                 alert('Checkout is being set up. Please try again in a moment.');
             }
         });
+    }
+
+    // Porta de captura de lead: mostra a oferta primeiro e captura o email
+    // no momento de maior intencao (clique em comprar). Se o lead ja foi
+    // capturado, ou a pagina nao tem o modal (window.instaLeadGate), segue direto.
+    window.goToCheckout = function (plan, username) {
+        plan = (plan === 'basic') ? 'basic' : 'complete';
+        var captured = false;
+        try { captured = !!localStorage.getItem('insta_lead_captured'); } catch (e) {}
+        if (!captured && typeof window.instaLeadGate === 'function') {
+            window.instaLeadGate(plan, function () { _proceedCheckout(plan, username); });
+            return;
+        }
+        return _proceedCheckout(plan, username);
     };
 
     function initButtons() {
@@ -135,5 +150,5 @@
         document.dispatchEvent(new CustomEvent('insta:prices', { detail: window.INSTA_PRICES }));
     });
 
-    console.log('✅ Insta checkout (2-tier) loaded');
+    console.log('✅ Insta checkout (2-tier + lead gate) loaded');
 })();
