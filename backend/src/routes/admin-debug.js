@@ -2316,4 +2316,82 @@ router.post('/api/admin/debug/backfill-insta-conversions', authenticateToken, re
     }
 });
 
+// ==================== AUDIT: Insta CAPI Purchase coverage ====================
+// Cruza TODAS as transações Gram Detect APROVADAS (front + upsells) dos últimos
+// N dias com capi_purchase_logs e reporta quais dispararam Purchase (CAPI) com
+// sucesso e quais faltaram/falharam. Separa front × upsell.
+//   GET /api/admin/debug/audit-insta-capi?days=7
+//   GET /api/admin/debug/audit-insta-capi?days=7&fix=1  -> reenvia os que faltaram
+router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin, async (req, res) => {
+    const days = Math.min(90, Math.max(1, parseInt(req.query.days, 10) || 7));
+    const fix = req.query.fix === '1' || req.query.fix === 'true';
+    try {
+        const q = await pool.query(`
+            SELECT t.transaction_id, t.product, t.value, t.created_at, t.funnel_source,
+                   c.capi_success, c.fb_events_received, c.pixel_id, c.pixel_name
+            FROM transactions t
+            LEFT JOIN capi_purchase_logs c ON c.transaction_id = t.transaction_id
+            WHERE t.status = 'approved'
+              AND (LOWER(t.product) LIKE '%gram detect%' OR t.raw_data::text ~* '(PPPBF59[0-7])')
+              AND t.created_at >= NOW() - ($1 * INTERVAL '1 day')
+            ORDER BY t.created_at DESC
+        `, [days]);
+
+        // Front = "Gram Detect" (sem "—" separando um add-on). Upsell = tem "—" (ex.: "Gram Detect — Message Vault").
+        const isUpsell = (name) => /—|\bup\s*\d|message vault|tracker|vip|priority|vault/i.test(String(name || ''));
+        const summary = {
+            days, total: q.rows.length,
+            front: { total: 0, capi_ok: 0, capi_failed: 0, capi_missing: 0 },
+            upsell: { total: 0, capi_ok: 0, capi_failed: 0, capi_missing: 0 },
+            wrong_pixel: 0
+        };
+        const problems = [];
+        const GRAM_PIXEL = '1511221260183373';
+
+        for (const r of q.rows) {
+            const tier = isUpsell(r.product) ? 'upsell' : 'front';
+            summary[tier].total++;
+            const hasLog = r.capi_success !== null && r.capi_success !== undefined;
+            if (!hasLog) {
+                summary[tier].capi_missing++;
+                problems.push({ tier, status: 'MISSING', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
+            } else if (r.capi_success === true) {
+                summary[tier].capi_ok++;
+                if (r.pixel_id && String(r.pixel_id) !== GRAM_PIXEL) {
+                    summary.wrong_pixel++;
+                    problems.push({ tier, status: 'WRONG_PIXEL', tx: r.transaction_id, product: r.product, pixel_id: r.pixel_id, pixel_name: r.pixel_name });
+                }
+            } else {
+                summary[tier].capi_failed++;
+                problems.push({ tier, status: 'FAILED', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
+            }
+        }
+
+        let fixResult = null;
+        if (fix && (summary.front.capi_missing + summary.upsell.capi_missing) > 0) {
+            // Dispara o catch-up (reenvia TODA aprovada sem log de CAPI dos últimos 7 dias).
+            try {
+                sendMissingCAPIPurchases().catch(e => console.error('audit fix catch-up error:', e.message));
+                fixResult = 'catch-up disparado — reexecute a auditoria em ~1 min para confirmar';
+            } catch (e) {
+                fixResult = 'erro ao disparar catch-up: ' + e.message;
+            }
+        }
+
+        const covOk = summary.front.capi_ok + summary.upsell.capi_ok;
+        const covTotal = summary.total || 1;
+        res.json({
+            success: true,
+            coverage_pct: Math.round((covOk / covTotal) * 100),
+            summary,
+            problems,
+            fix_triggered: !!fix,
+            fix_result: fixResult
+        });
+    } catch (error) {
+        console.error('audit-insta-capi error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 module.exports = router;
