@@ -43,9 +43,29 @@
         try { url = new URL(baseUrl); } catch (e) { console.error('Bad checkout URL', baseUrl); return null; }
 
         var vid = localStorage.getItem('visitor_id');
-        if (vid) url.searchParams.set('vid', vid);
+        if (vid) {
+            url.searchParams.set('vid', vid);
+            // `sck` é um slot de tracking separado do `src`. Afiliados sobrescrevem
+            // o `src` com o código deles (PPA...), mas o `sck` sobrevive — então
+            // mandamos o visitor_id aqui p/ conseguir casar a venda de afiliado
+            // de volta ao lead do funil mesmo quando o email do checkout difere.
+            url.searchParams.set('sck', vid);
+        }
         if (username) url.searchParams.set('insta_user', username);
         url.searchParams.set('plan', plan);
+
+        // Pré-preenche nome/email/telefone no checkout PerfectPay com os dados que
+        // o lead informou ANTES (lead-capture). Isso maximiza o match por email
+        // (única chave de atribuição em venda de afiliado, já que o `src` vira o
+        // código do afiliado) e reduz atrito no checkout.
+        try {
+            var lsName = localStorage.getItem('userName');
+            var lsEmail = localStorage.getItem('userEmail');
+            var lsPhone = localStorage.getItem('userWhatsApp'); // ddi + dígitos
+            if (lsName) url.searchParams.set('name', lsName);
+            if (lsEmail) url.searchParams.set('email', lsEmail);
+            if (lsPhone) url.searchParams.set('phone', String(lsPhone).replace(/\D/g, ''));
+        } catch (e) { /* localStorage indisponível */ }
 
         var cur = new URLSearchParams(window.location.search);
         ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (p) {

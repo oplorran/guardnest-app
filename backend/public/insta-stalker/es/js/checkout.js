@@ -39,12 +39,24 @@
         const visitorId = localStorage.getItem('visitor_id');
         if (visitorId) {
             url.searchParams.set('vid', visitorId);
+            // `sck` sobrevive à sobrescrita do `src` por afiliados -> match confiável.
+            url.searchParams.set('sck', visitorId);
         }
 
         // Add Instagram username searched
         if (username) {
             url.searchParams.set('insta_user', username);
         }
+
+        // Pré-preenche nome/email/telefone do lead (garante match por email).
+        try {
+            const lsName = localStorage.getItem('userName');
+            const lsEmail = localStorage.getItem('userEmail');
+            const lsPhone = localStorage.getItem('userWhatsApp');
+            if (lsName) url.searchParams.set('name', lsName);
+            if (lsEmail) url.searchParams.set('email', lsEmail);
+            if (lsPhone) url.searchParams.set('phone', String(lsPhone).replace(/\D/g, ''));
+        } catch (e) { /* noop */ }
 
         // Add UTM parameters if present
         const currentParams = new URLSearchParams(window.location.search);

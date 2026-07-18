@@ -120,29 +120,60 @@ function saveTargetAvatarDataUrl(dataUrl, ownerUsername) {
 }
 // Baixa a foto (via weserv, que envia CORS) num <img> oculto e a converte em
 // data URL. Nao interfere no avatar visivel nem na sua cadeia de fallback.
-function cacheTargetAvatar(picUrl, ownerUsername) {
+function cacheTargetAvatar(picUrl, ownerUsername, onResolved) {
+    function done(blank) { try { if (typeof onResolved === 'function') onResolved(!!blank); } catch (e) {} }
     try {
-        if (!picUrl || picUrl.indexOf('data:') === 0) return;
+        if (!picUrl || picUrl.indexOf('data:') === 0) { done(false); return; }
         var owner = (ownerUsername || localStorage.getItem('instagram_data_owner') || '')
             .toLowerCase().replace(/^@+/, '');
         // se ja temos foto cacheada DO MESMO alvo, nao refaz
         var picOwner = (localStorage.getItem('instagram_profile_pic_owner') || '').toLowerCase().replace(/^@+/, '');
-        if (getTargetAvatarDataUrl() && owner && owner === picOwner) return;
+        if (getTargetAvatarDataUrl() && owner && owner === picOwner) {
+            done(localStorage.getItem('instagram_profile_pic_blank') === '1');
+            return;
+        }
         var proxied = getProxyImageUrlHi ? getProxyImageUrlHi(picUrl, 200) : picUrl;
-        if (!proxied || proxied.indexOf('data:') === 0) return;
+        if (!proxied || proxied.indexOf('data:') === 0) { done(false); return; }
         var img = new Image();
         img.crossOrigin = 'anonymous';
+        img.onerror = function () { done(false); };
         img.onload = function () {
             try {
-                if (!img.naturalWidth || img.naturalWidth < 10) return;
+                if (!img.naturalWidth || img.naturalWidth < 10) { done(false); return; }
                 var c = document.createElement('canvas');
                 c.width = 200; c.height = 200;
-                c.getContext('2d').drawImage(img, 0, 0, 200, 200);
+                var ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, 200, 200);
+                // Conta SEM foto de perfil (avatar padrao/branco do IG): a foto
+                // "existe" mas o centro e quase uniforme. Nesse caso trocamos
+                // pelo avatar de iniciais (bem mais convincente que o orb cinza).
+                var blank = false;
+                try {
+                    var s = ctx.getImageData(60, 60, 80, 80).data;
+                    var n = 0, sum = 0, sum2 = 0;
+                    for (var i = 0; i < s.length; i += 4) {
+                        var l = 0.299 * s[i] + 0.587 * s[i + 1] + 0.114 * s[i + 2];
+                        sum += l; sum2 += l * l; n++;
+                    }
+                    var mean = sum / n, varr = sum2 / n - mean * mean;
+                    blank = varr < 55;
+                } catch (e) {}
+                if (blank) {
+                    try {
+                        localStorage.setItem('instagram_profile_pic_data', initialsAvatar(owner || 'user'));
+                        localStorage.setItem('instagram_profile_pic_owner', owner);
+                        localStorage.setItem('instagram_profile_pic_blank', '1');
+                    } catch (e) {}
+                    done(true);
+                    return;
+                }
+                try { localStorage.removeItem('instagram_profile_pic_blank'); } catch (e) {}
                 saveTargetAvatarDataUrl(c.toDataURL('image/jpeg', 0.85), owner);
-            } catch (e) { /* canvas tainted -> ignora */ }
+                done(false);
+            } catch (e) { done(false); /* canvas tainted -> ignora */ }
         };
         img.src = proxied;
-    } catch (e) {}
+    } catch (e) { done(false); }
 }
 
 function getProxyImageUrl(imageUrl) {

@@ -1499,7 +1499,12 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // affiliate code (e.g. "PPA259FW"). Never let an affiliate code masquerade
         // as the funnel visitor_id — it pollutes visitor_id and breaks lead matching.
         const isAffiliateCode = !!(metadataSrc && /^PPA/i.test(metadataSrc));
-        const postbackVid = (metadataSrc && !isAffiliateCode) ? metadataSrc : null;
+        // `sck` é o slot de tracking secundário que o checkout do funil preenche
+        // com o visitor_id. Em venda de AFILIADO o `src` vira o código do afiliado
+        // (PPA...), mas o `sck` sobrevive — então ele é a fonte confiável do vid.
+        const metadataSck = metadata.sck || metadata.SCK || body.sck || null;
+        const sckVid = (metadataSck && !/^PPA/i.test(metadataSck)) ? metadataSck : null;
+        const postbackVid = sckVid || ((metadataSrc && !isAffiliateCode) ? metadataSrc : null);
 
         // Read Facebook click/browser ids straight from metadata (this is where
         // PerfectPay actually puts them). Previously these were ignored, so every
@@ -1684,7 +1689,43 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 if (upd.rowCount > 0) {
                     console.log(`📸 Insta lead marked CONVERTED (${buyerEmail || postbackVid})`);
                 } else {
-                    console.log(`📸 Insta purchase but no matching insta_stalker_leads row (${buyerEmail || postbackVid || 'no id'})`);
+                    // Sem lead correspondente (típico de venda de AFILIADO / link direto
+                    // pro checkout, onde o comprador nunca passou pelo lead-capture do
+                    // nosso funil). Cria a linha convertida com os dados da PerfectPay
+                    // pra que a venda + o lead apareçam no painel Insta Stalker.
+                    const affLabel = (typeof isAffiliateCode !== 'undefined' && isAffiliateCode) ? 'affiliate' : 'direct';
+                    const usernameGuess = (metadataSrc && !/^[A-Za-z0-9]{6,10}$/.test(metadataSrc))
+                        ? metadataSrc.slice(0, 250)
+                        : `(${affLabel}/checkout)`;
+                    try {
+                        const ins = await pool.query(`
+                            INSERT INTO insta_stalker_leads (
+                                username_searched, name, email, phone,
+                                country, city, state,
+                                utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+                                language, converted, converted_at, contact_captured_at,
+                                furthest_step, furthest_step_rank, reached_checkout_at, created_at
+                            ) VALUES ($1, $2, LOWER($3), $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                                      'en', true, NOW(), NOW(), 'checkout', 7, NOW(), NOW())
+                            RETURNING id
+                        `, [
+                            usernameGuess,
+                            buyerName || null,
+                            buyerEmail || null,
+                            buyerPhone || null,
+                            buyerCountry || null,
+                            buyerCity || null,
+                            buyerState || null,
+                            utmSource || null,
+                            utmMedium || null,
+                            utmCampaign || null,
+                            utmContent || null,
+                            utmTerm || null
+                        ]);
+                        console.log(`📸 Insta lead AUTO-CREATED from ${affLabel} purchase: ${buyerEmail || 'no email'} (id: ${ins.rows[0]?.id})`);
+                    } catch (insErr) {
+                        console.error('Insta auto-create lead error:', insErr.message);
+                    }
                 }
             } catch (e) {
                 console.error('Insta converted update error:', e.message);

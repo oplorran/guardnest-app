@@ -2222,4 +2222,98 @@ router.post('/api/admin/debug/resend-insta-purchase', authenticateToken, require
     }
 });
 
+// ==================== BACKFILL: Insta conversions from transactions ====================
+// One-time (idempotent) job: percorre transações Gram Detect aprovadas que NÃO
+// foram atribuídas a um lead do funil de Instagram (típico de venda de afiliado,
+// onde o email do checkout diferiu do lead-capture) e:
+//   1) marca converted=true se achar o lead por email OU visitor_id; ou
+//   2) cria o lead convertido a partir dos dados da transação (PerfectPay).
+// Seguro rodar quantas vezes quiser (não duplica: se já existe lead com o email,
+// só marca convertido).
+router.post('/api/admin/debug/backfill-insta-conversions', authenticateToken, requireAdmin, async (req, res) => {
+    const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597'];
+    const dryRun = req.body && (req.body.dry_run === true || req.body.dry_run === 'true');
+    try {
+        const txr = await pool.query(`
+            SELECT transaction_id, email, name, phone, value, status, visitor_id, raw_data, created_at
+            FROM transactions
+            WHERE status IN ('approved', 'converted')
+              AND (LOWER(product) LIKE '%gram detect%' OR raw_data::text ~* '(PPPBF59[0-7])')
+            ORDER BY created_at ASC
+        `);
+
+        const summary = { scanned: txr.rows.length, already_linked: 0, marked_converted: 0, lead_created: 0, skipped_no_key: 0, details: [] };
+
+        for (const tx of txr.rows) {
+            let raw = {};
+            try { raw = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : (tx.raw_data || {}); } catch (e) {}
+            const productCode = String(raw?.product?.code || '');
+            const productName = String(raw?.product?.name || tx.product || '');
+            const isInsta = /gram detect/i.test(productName) || INSTA_PRODUCT_CODES.includes(productCode);
+            if (!isInsta) continue;
+
+            const email = (tx.email || raw?.customer?.email || '').toLowerCase() || null;
+            const vid = tx.visitor_id || null;
+            if (!email && !vid) { summary.skipped_no_key++; continue; }
+
+            // 1) Já existe lead correspondente? (email OU visitor_id)
+            const match = await pool.query(`
+                SELECT id, converted FROM insta_stalker_leads
+                WHERE (email IS NOT NULL AND $1 <> '' AND LOWER(email) = $1)
+                   OR ($2 <> '' AND visitor_id = $2)
+                ORDER BY created_at DESC LIMIT 1
+            `, [email || '', vid || '']);
+
+            if (match.rows.length > 0) {
+                if (match.rows[0].converted) {
+                    summary.already_linked++;
+                } else {
+                    if (!dryRun) {
+                        await pool.query(`UPDATE insta_stalker_leads SET converted = true, converted_at = COALESCE(converted_at, $2) WHERE id = $1`,
+                            [match.rows[0].id, tx.created_at || new Date()]);
+                    }
+                    summary.marked_converted++;
+                    summary.details.push({ tx: tx.transaction_id, email, action: 'marked_converted', lead_id: match.rows[0].id });
+                }
+                continue;
+            }
+
+            // 2) Sem lead -> cria o lead convertido a partir da transação.
+            const cust = raw?.customer || {};
+            const meta = raw?.metadata || {};
+            const buyerName = tx.name || cust.full_name || null;
+            const buyerPhone = tx.phone || (cust.phone_area_code && cust.phone_number ? `+${cust.phone_area_code}${cust.phone_number}` : (cust.phone_number || null));
+            const usernameGuess = (meta.src && !/^PPA/i.test(String(meta.src)))
+                ? String(meta.src).slice(0, 250)
+                : '(affiliate/checkout)';
+            if (!dryRun) {
+                await pool.query(`
+                    INSERT INTO insta_stalker_leads (
+                        username_searched, name, email, phone,
+                        country, city, state,
+                        utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+                        language, converted, converted_at, contact_captured_at,
+                        furthest_step, furthest_step_rank, reached_checkout_at, created_at
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                              'en', true, $13, $13, 'checkout', 7, $13, $13)
+                `, [
+                    usernameGuess, buyerName, email, buyerPhone,
+                    cust.country || null, cust.city || null, cust.state || null,
+                    meta.utm_source || null, meta.utm_medium || null, meta.utm_campaign || null,
+                    meta.utm_content || null, meta.utm_term || null,
+                    tx.created_at || new Date()
+                ]);
+            }
+            summary.lead_created++;
+            summary.details.push({ tx: tx.transaction_id, email, name: buyerName, action: 'lead_created' });
+        }
+
+        console.log(`🧩 Backfill insta conversions${dryRun ? ' (DRY RUN)' : ''}:`, JSON.stringify(summary).slice(0, 500));
+        res.json({ success: true, dry_run: !!dryRun, ...summary });
+    } catch (error) {
+        console.error('backfill-insta-conversions error:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 module.exports = router;

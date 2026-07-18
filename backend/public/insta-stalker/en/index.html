@@ -16,7 +16,7 @@
     <!-- Meta Pixel (public config) -->
     <script src="js/pixel-loader.js?v=16"></script>
     <!-- Instagram data API (backend proxy) -->
-    <script src="js/instagram-api.js?v=24"></script>
+    <script src="js/instagram-api.js?v=25"></script>
 
     <style>
         .hero-visual {
@@ -405,7 +405,15 @@
         av.src = chain[0] || fb;
         // Cacheia a foto do alvo como data URL (a prova de falhas) p/ reuso no
         // feed/direct/cta mesmo se o proxy falhar ou a URL assinada expirar.
-        try { if (IG.cacheTargetAvatar && (p.profile_pic_url || p.profile_pic_url_hd)) IG.cacheTargetAvatar(p.profile_pic_url_hd || p.profile_pic_url, p.username); } catch (e) {}
+        try {
+            if (IG.cacheTargetAvatar && (p.profile_pic_url || p.profile_pic_url_hd)) {
+                IG.cacheTargetAvatar(p.profile_pic_url_hd || p.profile_pic_url, p.username, function (blank) {
+                    // conta sem foto de perfil -> troca o orb branco/cinza pelo
+                    // avatar de iniciais (bem mais convincente).
+                    if (blank) { av.onerror = null; av.src = fb; }
+                });
+            }
+        } catch (e) {}
         el('pcName').textContent = p.full_name || p.username;
         el('pcUser').textContent = '@' + p.username;
         el('pcPosts').textContent = fmt(p.media_count);
