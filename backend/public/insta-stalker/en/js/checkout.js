@@ -79,12 +79,14 @@
             var price = priceForPlan(config, plan);
             var currency = config.currency || 'USD';
 
-            // event_id unico compartilhado -> Pixel e CAPI deduplicam no Meta.
+            // InitiateCheckout SÓ aqui (clique real de comprar) e SÓ via CAPI —
+            // igual ao Purchase (integração "API de Conversões"). Enviado com toda
+            // a PII disponível (email capturado no lead gate + fbc/fbp/ip/ua/geo)
+            // p/ match quality alto. keepalive garante entrega apesar do redirect.
             var icEventId = (typeof window.newEventId === 'function')
                 ? window.newEventId('ic')
                 : ('ic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
 
-            if (typeof trackInitiateCheckout === 'function') trackInitiateCheckout(username, price, icEventId);
             if (typeof sendCAPIEvent === 'function') {
                 sendCAPIEvent('InitiateCheckout', {
                     value: price,

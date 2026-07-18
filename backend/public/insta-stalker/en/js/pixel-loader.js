@@ -118,6 +118,9 @@
             await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                // keepalive: garante que o evento (ex.: InitiateCheckout no clique
+                // de comprar) seja enviado mesmo com o redirect imediato p/ checkout.
+                keepalive: true,
                 body: JSON.stringify({
                     event_name: eventName,
                     event_id: eventId || null,
