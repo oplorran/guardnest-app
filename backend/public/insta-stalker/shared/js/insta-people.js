@@ -85,8 +85,12 @@
         return t[0] || '';
     }
 
-    /* ---- Heuristica de genero de uma pessoa ---- */
-    function guessGender(person) {
+    /* ---- Heuristica de genero de uma pessoa ----
+       strict=true: NAO usa o fallback fraco por terminacao (a/o). Usado no
+       balde de "suspeitos" (genero oposto) p/ nunca deixar um nome ambiguo
+       (ex.: "Luca"/"Elisha" — homens terminando em 'a') vazar como mulher no
+       feed de um alvo homem. Sinais confiaveis apenas: dicionario ou prefixo. */
+    function guessGender(person, strict) {
         if (!person) return 'unknown';
         var candidates = [];
         if (person.full_name) candidates.push(firstToken(person.full_name));
@@ -109,6 +113,7 @@
             var g = startsWithKnown(tk);
             if (g) return g;
         }
+        if (strict) return 'unknown';
         // Fallback fraco por terminacao (nomes latinos): termina em 'a' -> feminino
         var main = candidates[0] || '';
         if (main.length >= 3) {
@@ -263,28 +268,35 @@
         // de suspeitos com o mesmo genero do alvo — isso quebra o gatilho de
         // ciume ("as mulheres que ELE segue"). Preferimos: desejado > ambiguo,
         // e so caimos para mesmo-genero/fallback se nao houver NADA.
-        var wanted = [], unknowns = [], sameG = [];
+        // Tier 1 (wanted): genero oposto por sinal CONFIAVEL (dicionario/prefixo).
+        // Tier 2 (wantedWeak): so terminacao (a/o) alinhada ao genero desejado —
+        //   completa o minimo com gente real antes de recorrer ao fallback.
+        // sameG: confiantemente do MESMO genero do alvo (nunca entra nos suspeitos).
+        // unknowns: sem sinal nenhum.
+        var wanted = [], wantedWeak = [], unknowns = [], sameG = [];
         withGender.forEach(function (p) {
-            var g = guessGender(p);
-            if (want && g === want) wanted.push(p);
-            else if (g === 'unknown' || !want) unknowns.push(p);
-            else sameG.push(p);
+            var gs = guessGender(p, true); // estrito
+            if (want && gs === want) { wanted.push(p); return; }
+            if (want && gs && gs !== 'unknown') { sameG.push(p); return; } // mesmo genero do alvo
+            var gw = guessGender(p, false); // fraco (terminacao)
+            if (want && gw === want) wantedWeak.push(p);
+            else unknowns.push(p);
         });
 
         // Espalha a escolha por TODO o acervo (estavel por perfil).
         var seed = targetSeed();
         wanted = seededShuffle(wanted, seed + '|w');
+        wantedWeak = seededShuffle(wantedWeak, seed + '|ww');
         unknowns = seededShuffle(unknowns, seed + '|u');
 
         var result = wanted.slice();
 
         if (want) {
-            // Alvo com genero definido (quiz): NUNCA mostrar genero errado.
-            // Se faltar gente confiante do genero desejado, completamos APENAS com
-            // nomes de fallback do genero CERTO (fotos reais do acervo) — jamais
-            // com "unknowns" (nome ambiguo), que podem ser do MESMO genero do alvo
-            // e vazariam, ex., um homem no feed de um alvo homem (bug reportado em
-            // perfil privado). Aceitamos leve repeticao no lugar de genero errado.
+            // Alvo com genero definido (quiz): NUNCA mostrar genero errado no tier 1.
+            // 1) completa com tier 2 (terminacao alinhada ao desejado) — gente REAL;
+            // 2) so entao recorre a nomes de fallback do genero CERTO (fotos do acervo).
+            // Nunca usa "unknowns" (ambiguos), que poderiam ser do MESMO genero do alvo.
+            for (var w2 = 0; w2 < wantedWeak.length && result.length < min; w2++) result.push(wantedWeak[w2]);
             if (result.length < min) {
                 var fb = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
                 for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);

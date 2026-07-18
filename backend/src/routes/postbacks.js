@@ -8,6 +8,7 @@ const { parseMonetizzeDate } = require('../helpers');
 const { INSTA_PIXELS } = require('../config');
 const activeCampaign = require('../services/activecampaign');
 const dispatchService = require('../services/email-dispatch');
+const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 
 // Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
 // produtos deve ir para o pixel dedicado GRAM SPY - 2026, nao o compartilhado.
@@ -501,7 +502,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
         
         // Store transaction in database with funnel_language and funnel_source
         try {
-            await pool.query(`
+            await pool.queryRetry(`
                 INSERT INTO transactions (
                     transaction_id, email, phone, name, product, value, 
                     monetizze_status, status, raw_data, funnel_language, funnel_source, created_at,
@@ -1183,7 +1184,11 @@ router.all('/api/postback/monetizze', async (req, res) => {
             console.error('Failed to log error to DB:', logErr.message);
         }
         
-        // Still return 200 to prevent Monetizze from retrying
+        // Erro transitório de banco -> 503 para a Monetizze reenviar (não perder venda).
+        if (pool.isTransientDbError && pool.isTransientDbError(error)) {
+            console.warn('⚠️ Monetizze: erro transitório de banco — respondendo 503 para forçar reenvio');
+            return res.status(503).send('RETRY');
+        }
         res.status(200).send('OK');
     }
 });
@@ -1539,7 +1544,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         console.log(`💾 PerfectPay: Saving transaction: ${transactionId} for ${buyerEmail}`);
         
         try {
-            await pool.query(`
+            await pool.queryRetry(`
                 INSERT INTO transactions (
                     transaction_id, email, phone, name, product, value, 
                     monetizze_status, status, raw_data, funnel_language, funnel_source, created_at,
@@ -1729,6 +1734,23 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 }
             } catch (e) {
                 console.error('Insta converted update error:', e.message);
+            }
+
+            // Entrega por WhatsApp (idempotente, gated por INSTA_WHATSAPP_DELIVERY).
+            // Fire-and-forget: nunca bloqueia nem derruba o postback.
+            try {
+                const waUsername = (metadataSrc && !/^[A-Za-z0-9]{6,10}$/.test(metadataSrc) && !/^PPA/i.test(metadataSrc))
+                    ? metadataSrc.slice(0, 60)
+                    : null;
+                sendInstaReportWhatsApp({
+                    transactionId,
+                    phone: buyerPhone,
+                    name: buyerName,
+                    username: waUsername,
+                    lang: funnelLanguage || 'en'
+                }).catch(err => console.error('insta-whatsapp hook error:', err.message));
+            } catch (waErr) {
+                console.error('insta-whatsapp hook error:', waErr.message);
             }
         }
         
@@ -1971,7 +1993,15 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             console.error('Failed to log PerfectPay error to DB:', logErr.message);
         }
         
-        // Still return 200 to prevent PerfectPay from retrying
+        // Se foi erro TRANSITÓRIO de banco (ex.: "too many clients already",
+        // conexão caiu/timeout), respondemos 503 DE PROPÓSITO: assim a PerfectPay
+        // REENVIA o webhook mais tarde e a venda não se perde (foi o que aconteceu
+        // com a venda do Bird — o banco engasgou e devolvíamos 200 = "entregue").
+        // Para erros lógicos/permanentes seguimos com 200 pra não gerar retries infinitos.
+        if (pool.isTransientDbError && pool.isTransientDbError(error)) {
+            console.warn('⚠️ PerfectPay: erro transitório de banco — respondendo 503 para forçar reenvio do webhook');
+            return res.status(503).json({ status: 'retry', message: 'transient db error, please retry' });
+        }
         res.status(200).json({ status: 'ok' });
     }
 });

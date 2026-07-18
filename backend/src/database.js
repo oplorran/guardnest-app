@@ -25,7 +25,16 @@ pool.on('error', (err) => {
     console.error('⚠️ Unexpected database pool error (connection will be replaced):', err.message);
 });
 
-const RETRYABLE_CODES = new Set(['ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'CONNECTION_ENDED']);
+const RETRYABLE_CODES = new Set([
+    'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'CONNECTION_ENDED',
+    // Postgres server-side transient states:
+    '53300', // too_many_connections ("sorry, too many clients already")
+    '53400', // configuration_limit_exceeded
+    '57P03', // cannot_connect_now (server starting up)
+    '08006', // connection_failure
+    '08001', // sqlclient_unable_to_establish_sqlconnection
+    '08004'  // sqlserver_rejected_establishment_of_sqlconnection
+]);
 
 function isRetryable(err) {
     if (!err) return false;
@@ -33,6 +42,9 @@ function isRetryable(err) {
     if (err.code && RETRYABLE_CODES.has(err.code)) return true;
     if (msg.includes('Connection terminated')) return true;
     if (msg.includes('connection timeout')) return true;
+    if (msg.includes('timeout exceeded')) return true;
+    if (msg.includes('too many clients')) return true;
+    if (msg.includes('terminating connection')) return true;
     if (err.cause && isRetryable(err.cause)) return true;
     return false;
 }
@@ -58,5 +70,8 @@ async function queryWithRetry(text, params, maxRetries = 2) {
 }
 
 pool.queryRetry = queryWithRetry;
+// Exposto p/ handlers (ex.: postbacks) decidirem se devem responder 5xx (e deixar
+// o provedor reenviar o webhook) em vez de engolir o erro como sucesso.
+pool.isTransientDbError = isRetryable;
 
 module.exports = pool;

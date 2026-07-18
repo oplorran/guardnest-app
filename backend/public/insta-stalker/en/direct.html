@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=16"></script>
     <script src="js/instagram-api.js?v=25"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=18"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
     <script src="/insta-stalker/shared/js/conversion-widgets.js?v=15" defer></script>
     <style>
@@ -307,7 +307,11 @@
     function openLock(u) {
         u = u || {};
         var img = el('lcAv');
-        if (img) { img.src = proxy(u.profile_pic_url); img.onerror = function () { this.onerror = null; this.src = PH; }; }
+        if (img) {
+            var uInit = window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : PH;
+            img.src = proxy(u.profile_pic_url) || uInit;
+            img.onerror = function () { this.onerror = null; this.src = uInit; };
+        }
         el('lcName').textContent = nameOfSafe(u);
         try { el('lcUnread').textContent = String(2 + Math.floor(Math.random() * 6)); } catch (e) {}
         (function buildWave() {
@@ -365,16 +369,19 @@
         var host = el('notes');
         var texts = ['who\u2019s up?', 'miss this', 'our secret', 'call me 🙈', 'thinking of u', 'up late? 👀', 'delete this after'];
         var html = '';
-        // "your note" first using target avatar (data URL cacheada a prova de falhas)
-        var targetAv = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || proxy(profile.profile_pic_url);
+        // "your note" first using target avatar (data URL cacheada a prova de falhas).
+        // Fallback FINAL = iniciais do alvo (nunca o orbe/placeholder cinza).
+        var targetInit = (window.initialsAvatar ? window.initialsAvatar((profile && profile.username) || 'user') : PH);
+        var targetAv = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || proxy(profile.profile_pic_url) || targetInit;
         html += '<div class="note"><div class="bubble">Your note</div>' +
-            '<img src="' + esc(targetAv) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
+            '<img src="' + esc(targetAv) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(targetInit) + '\'">' +
             '<div class="n-name">You</div></div>';
         for (var i = 0; i < 7; i++) {
             var u = people[i % Math.max(1, people.length)] || {};
             var uname = esc((u.username || 'user').slice(0, 9));
+            var uInit = window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : PH;
             html += '<div class="note" role="button" tabindex="0" data-i="' + i + '" style="cursor:pointer;"><div class="bubble">' + esc(texts[i]) + '</div>' +
-                '<img src="' + esc(proxy(u.profile_pic_url)) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' +
+                '<img src="' + esc(proxy(u.profile_pic_url) || uInit) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(uInit) + '\'">' +
                 '<div class="n-name">' + uname + '</div></div>';
         }
         host.innerHTML = html;
@@ -438,12 +445,13 @@
         var html = '';
         for (var i = 0; i < CONV_COUNT; i++) {
             var u = people[i % Math.max(1, people.length)] || {};
+            var uInit = window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : PH;
             var n = i + 1;
             var unread = i < 5;
             var dots = unread ? '<span class="cv-dot"></span>' : '';
             var online = onlineIdx[i] ? '<span class="cv-online"></span>' : '';
             html += '<div class="conv" role="button" tabindex="0" data-i="' + i + '">' +
-                '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url)) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(PH) + '\'">' + online + '<span class="cv-lockmini">🔒</span></div>' +
+                '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url) || uInit) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(uInit) + '\'">' + online + '<span class="cv-lockmini">🔒</span></div>' +
                 '<div class="cv-body">' +
                     '<div class="cv-name">' + esc(nameOf(u)) + '</div>' +
                     '<div class="cv-preview' + (unread ? ' unread' : '') + '">' + esc(previewFor(i, u)) + ' · ' + esc(times[i % times.length]) + '</div>' +

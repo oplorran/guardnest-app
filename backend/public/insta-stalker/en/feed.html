@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
     <script src="js/pixel-loader.js?v=16"></script>
     <script src="js/instagram-api.js?v=25"></script>
-    <script src="/insta-stalker/shared/js/insta-people.js?v=17"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=18"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
     <script src="/insta-stalker/shared/js/conversion-widgets.js?v=15" defer></script>
     <style>
@@ -161,6 +161,12 @@
             position: absolute; top: -5px; right: -8px; min-width: 17px; height: 17px;
             padding: 0 4px; border-radius: 999px; background: #ff3040; color: #fff;
             font-size: 10px; font-weight: 800; display: grid; place-items: center; border: 2px solid #fff;
+        }
+        /* DM badge pulsa p/ deixar CLARO o caminho feed -> directs (mensagens novas). */
+        #navDmBadge { animation: dmpulse 1.7s ease-in-out infinite; }
+        @keyframes dmpulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,48,64,.55); }
+            50% { transform: scale(1.18); box-shadow: 0 0 0 7px rgba(255,48,64,0); }
         }
 
         /* ---- Story viewer (blurred -> tap to unlock) ---- */

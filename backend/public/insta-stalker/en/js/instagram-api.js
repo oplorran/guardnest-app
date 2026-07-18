@@ -136,6 +136,9 @@ function cacheTargetAvatar(picUrl, ownerUsername, onResolved) {
         if (!proxied || proxied.indexOf('data:') === 0) { done(false); return; }
         var img = new Image();
         img.crossOrigin = 'anonymous';
+        // onerror aqui = falha do canvas (exige CORS). NAO cacheamos iniciais,
+        // pois o <img> de exibicao (sem crossOrigin) ainda pode renderizar a foto
+        // real. As telas ja usam iniciais como fallback FINAL do proprio <img>.
         img.onerror = function () { done(false); };
         img.onload = function () {
             try {
