@@ -1028,15 +1028,19 @@ router.get('/funnel', authenticateToken, async (req, res) => {
         // Chave de visitante distinto (fallback p/ id quando visitor_id nulo).
         const uid = `COALESCE(visitor_id, 'id:' || id::text)`;
 
+        // Contagem por etapa usa furthest_step_rank (etapa mais avancada alcancada),
+        // garantindo funil monotonico: quem chega numa etapa necessariamente passou
+        // pelas anteriores (o /step faz backfill dos timestamps anteriores).
+        // "contacts" (email preenchido) e uma metrica separada, NAO uma etapa.
         const q = await pool.query(`
             SELECT
               COUNT(DISTINCT ${uid})                                                          AS searches,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_analyzing_at IS NOT NULL)           AS analyzing,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_feed_at IS NOT NULL)                AS feed,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_direct_at IS NOT NULL)              AS direct,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_cta_at IS NOT NULL)                 AS cta,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_lead_capture_at IS NOT NULL OR email IS NOT NULL) AS lead_capture,
-              COUNT(DISTINCT ${uid}) FILTER (WHERE reached_checkout_at IS NOT NULL)            AS checkout,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 2)        AS analyzing,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 3)        AS feed,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 4)        AS direct,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 5)        AS cta,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 6)        AS lead_capture,
+              COUNT(DISTINCT ${uid}) FILTER (WHERE COALESCE(furthest_step_rank,1) >= 7)        AS checkout,
               COUNT(DISTINCT ${uid}) FILTER (WHERE email IS NOT NULL)                          AS contacts,
               COUNT(DISTINCT ${uid}) FILTER (WHERE converted = true)                           AS conversions,
               COUNT(DISTINCT ${uid}) FILTER (WHERE profile_found = true)                       AS profile_found,
@@ -1066,6 +1070,7 @@ router.get('/funnel', authenticateToken, async (req, res) => {
             success: true,
             days, source,
             steps,
+            contacts: n('contacts'),
             profile: {
                 found: n('profile_found'),
                 not_found: n('profile_not_found'),

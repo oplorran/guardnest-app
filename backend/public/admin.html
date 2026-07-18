@@ -8211,24 +8211,28 @@ Estou aqui para esclarecer tudo! 😊`
             const steps = data.steps || [];
             const top = Math.max(1, steps[0]?.count || 1);
             const palette = ['#fa7e1e', '#e86a2a', '#d62976', '#c02b6a', '#962fbf', '#6d38c9', '#4f5bd5', '#2ecc71'];
+            // Trilho e caixas usam neutro translúcido -> legível em tema claro E escuro.
+            const trackBg = 'rgba(130,130,140,.18)';
             if (chart) {
                 chart.innerHTML = steps.map((s, i) => {
                     const pctTop = Math.round((s.count / top) * 100);
                     const prev = i > 0 ? steps[i - 1].count : null;
                     const pctPrev = (prev && prev > 0) ? Math.round((s.count / prev) * 100) : null;
                     const drop = (prev && prev > 0) ? (prev - s.count) : 0;
-                    const barW = Math.max(2, pctTop);
+                    const barW = Math.max(1, pctTop);
                     const color = palette[i % palette.length];
+                    const info = (pctPrev !== null)
+                        ? `${pctPrev}% da etapa anterior${drop > 0 ? ` · <span style="color:var(--danger,#e5484d);">-${Number(drop).toLocaleString('pt-BR')}</span>` : ''}`
+                        : `100% (base)`;
                     return `
                     <div style="display:flex; align-items:center; gap:10px;">
-                        <div style="width:120px; min-width:120px; font-size:12px; color:var(--text-secondary); text-align:right;">${s.label}</div>
-                        <div style="flex:1; background:var(--input-bg,#111); border-radius:8px; overflow:hidden; height:26px; position:relative;">
-                            <div style="width:${barW}%; height:100%; background:${color}; transition:width .4s; display:flex; align-items:center;">
-                                <span style="font-size:12px; font-weight:700; color:#fff; padding-left:8px; white-space:nowrap;">${Number(s.count).toLocaleString('pt-BR')}</span>
-                            </div>
+                        <div style="width:130px; min-width:130px; font-size:12px; color:var(--text-secondary); text-align:right; font-weight:600;">${s.label}</div>
+                        <div style="flex:1; background:${trackBg}; border-radius:8px; overflow:hidden; height:26px;">
+                            <div style="width:${barW}%; height:100%; background:${color}; transition:width .4s; border-radius:8px 0 0 8px;"></div>
                         </div>
-                        <div style="width:150px; min-width:150px; font-size:11px; color:var(--text-muted);">
-                            ${pctPrev !== null ? `${pctPrev}% da etapa anterior${drop > 0 ? ` · <span style="color:var(--danger);">-${Number(drop).toLocaleString('pt-BR')}</span>` : ''}` : `${pctTop}% (base)`}
+                        <div style="width:230px; min-width:230px; font-size:12px; color:var(--text-secondary); white-space:nowrap;">
+                            <b style="color:var(--text-primary,inherit); font-size:14px;">${Number(s.count).toLocaleString('pt-BR')}</b>
+                            <span style="color:var(--text-muted);"> · ${info}</span>
                         </div>
                     </div>`;
                 }).join('');
@@ -8241,18 +8245,19 @@ Estou aqui para esclarecer tudo! 😊`
             const privPct = totalPriv ? Math.round((pv.private / totalPriv) * 100) : 0;
             const pubPct = totalPriv ? 100 - privPct : 0;
             const box = (label, val, sub, color) => `
-                <div style="flex:1; min-width:150px; background:var(--input-bg,#111); border:1px solid var(--border); border-radius:10px; padding:12px;">
-                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">${label}</div>
-                    <div style="font-size:22px; font-weight:800; margin-top:4px; color:${color || 'inherit'};">${val}</div>
-                    <div style="font-size:11px; color:var(--text-secondary); margin-top:2px; min-height:14px;">${sub || ''}</div>
+                <div style="flex:1; min-width:150px; background:rgba(130,130,140,.10); border:1px solid var(--border); border-radius:10px; padding:12px;">
+                    <div style="font-size:11px; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.5px; font-weight:700;">${label}</div>
+                    <div style="font-size:22px; font-weight:800; margin-top:4px; color:${color || 'var(--text-primary,inherit)'};">${val}</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px; min-height:14px;">${sub || ''}</div>
                 </div>`;
             const pb = document.getElementById('instaPrivacyBlock');
             if (pb) {
                 pb.innerHTML =
-                    box('🔒 Privados', `${(pv.private || 0).toLocaleString('pt-BR')} (${privPct}%)`, `conv. ${cbp.private_rate || 0}%`, '#d62976') +
-                    box('🌐 Públicos', `${(pv.public || 0).toLocaleString('pt-BR')} (${pubPct}%)`, `conv. ${cbp.public_rate || 0}%`, '#4f5bd5') +
-                    box('❓ Sem info', `${(pv.unknown || 0).toLocaleString('pt-BR')}`, 'privacidade não capturada', 'var(--text-muted)') +
-                    box('✅ Perfil encontrado', `${(pv.found || 0).toLocaleString('pt-BR')}`, `${(pv.not_found || 0).toLocaleString('pt-BR')} falharam`, 'var(--success)');
+                    box('🔒 Privados', `${(pv.private || 0).toLocaleString('pt-BR')} (${privPct}%)`, `conv. ${cbp.private_rate || 0}%`, '#e0338a') +
+                    box('🌐 Públicos', `${(pv.public || 0).toLocaleString('pt-BR')} (${pubPct}%)`, `conv. ${cbp.public_rate || 0}%`, '#5b67e6') +
+                    box('❓ Sem info', `${(pv.unknown || 0).toLocaleString('pt-BR')}`, 'privacidade não capturada', 'var(--text-secondary)') +
+                    box('✅ Perfil encontrado', `${(pv.found || 0).toLocaleString('pt-BR')}`, `${(pv.not_found || 0).toLocaleString('pt-BR')} falharam`, 'var(--success,#2ecc71)') +
+                    box('🧲 Contatos', `${(data.contacts || 0).toLocaleString('pt-BR')}`, 'nome/email/telefone', '#fa7e1e');
             }
         }
 
