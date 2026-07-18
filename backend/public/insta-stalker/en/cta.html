@@ -258,6 +258,31 @@
             border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
         .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
         .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+
+        /* ---- #1 badge "mais escolhido" no Complete ---- */
+        .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
+            font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
+        /* ---- #5 bump de urgencia sob o botao Complete ---- */
+        .buy-bump { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 9px; }
+        .buy-bump b { color: #d62976; }
+        /* ---- #2 faixa "so no Complete" ---- */
+        .only-complete { margin: 14px 0 0; border: 1px solid #f3c9dd; border-radius: 14px; padding: 12px 14px; text-align: center;
+            background: linear-gradient(100deg, rgba(255,214,0,.10), rgba(214,41,118,.09)); }
+        .only-complete .oc-t { font-size: 12.5px; font-weight: 800; color: var(--text); }
+        .only-complete .oc-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 9px; }
+        .only-complete .oc-items span { font-size: 11.5px; font-weight: 700; color: #d62976; background: #fff;
+            border: 1px solid #f3c9dd; border-radius: 999px; padding: 3px 10px; }
+        /* ---- #3 barra de garantia dupla junto dos botoes ---- */
+        .guar-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
+        .guar-bar span { font-size: 11.5px; font-weight: 800; color: #12b76a; background: var(--success-soft);
+            border-radius: 999px; padding: 6px 12px; }
+        /* ---- #4 timer de trava de preco na caixa de escassez ---- */
+        .scarcity .sc-price { display: flex; align-items: center; justify-content: space-between; margin-top: 10px;
+            font-size: 12px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-price .sc-clock { font-variant-numeric: tabular-nums; background: #fff; border: 1px solid #f3c9dd;
+            border-radius: 8px; padding: 2px 9px; letter-spacing: .02em; }
+        .scarcity .sc-price.expired { color: #b30b56; }
+        .scarcity .sc-price.expired .sc-clock { background: #b30b56; color: #fff; border-color: #b30b56; }
     </style>
 </head>
 <body>
@@ -444,6 +469,7 @@
         <div class="scarcity">
             <div class="sc-top"><span>🔥 Limited spots at this price today</span><span id="scLeft">7 left</span></div>
             <div class="sc-bar"><i></i></div>
+            <div class="sc-price" id="priceLockRow"><span id="priceLockLabel">⏳ This price is held for you — then it goes back to $97</span><span class="sc-clock" id="priceLock">15:00</span></div>
         </div>
 
         <div class="plans">
@@ -467,6 +493,7 @@
             <div class="plan featured">
                 <div class="plan-tag">★ Best value</div>
                 <div class="plan-name gradient-text">Complete</div>
+                <div class="choose-badge">🔥 <span id="choosePct">83</span>% choose this plan</div>
                 <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
                 <div class="plan-old">$197</div>
                 <ul class="plan-feats">
@@ -490,7 +517,25 @@
                     <div class="vs-note">One-time payment · Lifetime access · 7-day money-back</div>
                 </div>
                 <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">67</span></button>
+                <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
             </div>
+        </div>
+
+        <div class="only-complete">
+            <div class="oc-t">🔓 Unlocked only in Complete</div>
+            <div class="oc-items">
+                <span>💬 WhatsApp Spy</span>
+                <span>📍 GPS location</span>
+                <span>🗑️ Deleted messages</span>
+                <span>🎧 Audio transcriptions</span>
+                <span>♾️ Lifetime access</span>
+            </div>
+        </div>
+
+        <div class="guar-bar">
+            <span>✅ Result guarantee</span>
+            <span>↩️ 7-day money-back</span>
+            <span>🙈 100% discreet</span>
         </div>
 
         <div class="buy-trust">
@@ -753,6 +798,9 @@
         }
     })();
     if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' left';
+    if (el('choosePct')) el('choosePct').textContent = 79 + (seed % 9);
+    if (el('bumpCount')) el('bumpCount').textContent = 280 + (seed % 90);
+    if (el('bumpHour')) el('bumpHour').textContent = 22 + (seed % 30);
 
     // ---- New persuasion blocks (personalized by the same seed) ----
     var riskVal = 78 + (seed % 20);
@@ -904,6 +952,29 @@
             var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
             if (cd) cd.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
             if (left <= 0) { localStorage.setItem('cta_timer_expired', '1'); return; }
+            setTimeout(upd, 1000);
+        }
+        upd();
+    })();
+
+    // Price-lock countdown (per session): reforca a urgencia do preco atual.
+    (function priceLock() {
+        var KEY = 'insta_price_deadline';
+        var clock = el('priceLock');
+        if (!clock) return;
+        var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
+        if (!deadline) { deadline = Date.now() + 15 * 60 * 1000; localStorage.setItem(KEY, String(deadline)); }
+        var row = el('priceLockRow'), label = el('priceLockLabel');
+        function upd() {
+            var left = Math.max(0, deadline - Date.now());
+            var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+            clock.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            if (left <= 0) {
+                clock.textContent = 'Expiring';
+                if (row) row.classList.add('expired');
+                if (label) label.textContent = '⚠️ Your discount is expiring — secure $67 now before it goes to $97';
+                return;
+            }
             setTimeout(upd, 1000);
         }
         upd();
