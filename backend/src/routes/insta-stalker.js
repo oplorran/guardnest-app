@@ -1000,15 +1000,22 @@ router.get('/stats', authenticateToken, async (req, res) => {
     try {
         const { days = 30 } = req.query;
 
-        // Total leads
+        // IMPORTANTE: contamos VISITANTES DISTINTOS, nao linhas. Cada busca gera
+        // uma linha (e ha duplicacao historica ~4x/visitante, anterior ao fix de
+        // dedup), entao COUNT(*) inflava o card "Total leads" e fazia a razao
+        // contatos/leads parecer absurda. COUNT(DISTINCT visitante) alinha o card
+        // com o funil (mesma chave COALESCE(visitor_id, 'id:'||id)).
+        const uid = `COUNT(DISTINCT COALESCE(visitor_id, 'id:' || id::text))`;
+
+        // Total leads (visitantes distintos)
         const totalLeads = await pool.query(`
-            SELECT COUNT(*) as total FROM insta_stalker_leads
+            SELECT ${uid} as total FROM insta_stalker_leads
             WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
         `);
 
         // Leads by language
         const byLanguage = await pool.query(`
-            SELECT language, COUNT(*) as count
+            SELECT language, ${uid} as count
             FROM insta_stalker_leads
             WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
             GROUP BY language
@@ -1016,7 +1023,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
 
         // Daily trend
         const dailyTrend = await pool.query(`
-            SELECT DATE(created_at) as date, COUNT(*) as count
+            SELECT DATE(created_at) as date, ${uid} as count
             FROM insta_stalker_leads
             WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
             GROUP BY DATE(created_at)
@@ -1025,7 +1032,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
 
         // Top searched usernames
         const topSearched = await pool.query(`
-            SELECT username_searched, COUNT(*) as count
+            SELECT username_searched, ${uid} as count
             FROM insta_stalker_leads
             WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
             GROUP BY username_searched
@@ -1035,7 +1042,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
 
         // Contatos capturados (com email/telefone) — novo funil de lead-capture
         const withContact = await pool.query(`
-            SELECT COUNT(*) as total FROM insta_stalker_leads
+            SELECT ${uid} as total FROM insta_stalker_leads
             WHERE email IS NOT NULL
               AND created_at >= NOW() - INTERVAL '${parseInt(days)} days'
         `);
