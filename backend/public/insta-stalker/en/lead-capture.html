@@ -104,13 +104,13 @@
                 </div>
 
                 <div class="lc-field">
-                    <label class="lc-label" for="lcPhone">Phone / WhatsApp</label>
+                    <label class="lc-label" for="lcPhone">Phone / WhatsApp <span style="font-weight:600;color:#98a2b3;">(optional)</span></label>
                     <div class="lc-phone">
                         <div class="lc-ddi"><select id="lcDdi" aria-label="Country code"></select></div>
                         <input class="lc-input" type="tel" id="lcPhone" name="phone" autocomplete="tel" placeholder="Phone number" inputmode="tel">
                     </div>
-                    <div class="lc-err-msg" id="errPhone">Please enter your phone number.</div>
-                    <div class="lc-hint" style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:#12b76a;font-weight:700;">📲 We'll send secure access to your report straight to your WhatsApp.</div>
+                    <div class="lc-err-msg" id="errPhone">Please enter a valid phone number.</div>
+                    <div class="lc-hint" style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:#12b76a;font-weight:700;">📲 Add it and we'll also send secure access straight to your WhatsApp.</div>
                 </div>
 
                 <button type="submit" class="btn btn-gradient glow lc-submit" id="lcSubmit">
@@ -334,7 +334,11 @@
 
         var okName = name.length >= 2;
         var okEmail = validEmail(email);
-        var okPhone = phoneRaw.length >= 6;
+        // Telefone OPCIONAL: so bloqueia se a pessoa digitou algo invalido (curto
+        // demais). Vazio = ok (nao bloqueia o avanco pro CTA). Reduz o atrito do
+        // portao — email (canal principal) continua obrigatorio pra todos.
+        var hasPhone = phoneRaw.length > 0;
+        var okPhone = !hasPhone || phoneRaw.length >= 6;
         fieldErr('lcName', 'errName', !okName);
         fieldErr('lcEmail', 'errEmail', !okEmail);
         fieldErr('lcPhone', 'errPhone', !okPhone);
@@ -349,13 +353,13 @@
         btn.style.opacity = '.75';
         if (window.navigator && navigator.vibrate) navigator.vibrate([20, 40, 20]);
 
-        var fullPhone = ddi + phoneRaw;
+        // Telefone pode estar vazio (opcional) -> nao monta um "DDI só".
+        var fullPhone = hasPhone ? (ddi + phoneRaw) : '';
 
         // Persist for CAPI / checkout / upsells (same keys used across funnel).
         setLs('userName', name);
         setLs('userEmail', email);
-        setLs('userWhatsApp', fullPhone);
-        setLs('userPhone', phoneRaw);
+        if (fullPhone) { setLs('userWhatsApp', fullPhone); setLs('userPhone', phoneRaw); }
         setLs('userCountryCode', cc);
         setLs('insta_lead_captured', '1');
 
@@ -371,7 +375,7 @@
             visitor_id: ls('visitor_id') || null,
             name: name,
             email: email,
-            phone: fullPhone,
+            phone: fullPhone || null,
             country_code: cc,
             target_gender: targetGender,
             language: 'en',
