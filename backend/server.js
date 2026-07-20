@@ -516,6 +516,7 @@ app.use('/shared', express.static(path.join(funnelPath, 'shared'), { maxAge: '7d
 const instaStalkerPath = path.join(__dirname, 'public', 'insta-stalker');
 app.use('/insta-es', express.static(path.join(instaStalkerPath, 'es'), staticOpts));
 app.use('/insta-en', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
+app.use('/insta-fr', express.static(path.join(instaStalkerPath, 'fr'), staticOpts));
 // Face-api.js model proxy (in-memory cached)
 app.use('/insta-stalker/shared/models', faceModelsRoutes);
 // Shared assets (face-api models, gender detector module)

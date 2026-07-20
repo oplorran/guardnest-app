@@ -344,7 +344,7 @@ async function getCountryCached(ip) {
 }
 
 // ── Funnel paths that should be cloaked ──
-const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao', '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en'];
+const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao', '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en', '/insta-fr'];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking).
 // '/white' holds our INTERNAL rotating white pages — they are the safe
@@ -455,7 +455,7 @@ function createCloakingMiddleware() {
             return 'pt';
         }
         // French funnels
-        if (path.startsWith('/frances') || path.startsWith('/fr')) {
+        if (path.startsWith('/frances') || path.startsWith('/fr') || path.startsWith('/insta-fr')) {
             return 'fr';
         }
         // Italian funnels

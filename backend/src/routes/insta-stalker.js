@@ -882,6 +882,7 @@ router.get('/config', (req, res) => {
         // Pixel: ES reaproveita o mesmo pixel do EN (GRAM SPY) quando um pixel ES
         // dedicado nao esta configurado -> tracking consolidado num so lugar.
         pixel_id_es: process.env.INSTA_PIXEL_ID_ES || process.env.INSTA_PIXEL_ID_EN || instaPixel('es').id || instaPixel('en').id || 'YOUR_PIXEL_ID_ES',
+        pixel_id_fr: process.env.INSTA_PIXEL_ID_FR || process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_FR',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
         // English — two tiers (Gram Detect PPPBF590: Basic PPU38CQEC2I / Complete PPU38CQEC32).
@@ -895,9 +896,15 @@ router.get('/config', (req, res) => {
         checkout_url_es_basic: process.env.INSTA_CHECKOUT_URL_ES_BASIC || process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
         checkout_url_es_complete: process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
+        // French — mesma logica do ES: reaproveita produtos/checkout do EN ate haver
+        // produtos FR dedicados (basta setar INSTA_CHECKOUT_URL_FR_*).
+        checkout_url_fr_basic: process.env.INSTA_CHECKOUT_URL_FR_BASIC || process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
+        checkout_url_fr_complete: process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+
         // Back-compat single URL (older pages)
         checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
         price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
         price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
@@ -923,14 +930,14 @@ router.post('/capi', async (req, res) => {
     // Pixel dedicado do funil de Instagram (GRAM SPY - 2026 p/ EN).
     // ES reaproveita o pixel/token do EN quando nao houver um dedicado -> tracking
     // consolidado (o admin ainda separa EN x ES por insta_stalker_leads.language).
-    const lang = language === 'en' ? 'en' : 'es';
-    const pixelId = (lang === 'en'
-        ? process.env.INSTA_PIXEL_ID_EN
-        : (process.env.INSTA_PIXEL_ID_ES || process.env.INSTA_PIXEL_ID_EN))
+    // Qualquer idioma nao-EN reaproveita o pixel/token do EN (GRAM SPY) quando nao
+    // houver um dedicado -> tracking consolidado. O admin ainda separa por
+    // insta_stalker_leads.language. Basta setar INSTA_PIXEL_ID_<LANG>/TOKEN_<LANG>.
+    const lang = /^[a-z]{2}$/.test(language || '') ? language : 'en';
+    const LANG = lang.toUpperCase();
+    const pixelId = process.env['INSTA_PIXEL_ID_' + LANG] || process.env.INSTA_PIXEL_ID_EN
         || instaPixel(lang).id || instaPixel('en').id;
-    const accessToken = (lang === 'en'
-        ? process.env.INSTA_PIXEL_TOKEN_EN
-        : (process.env.INSTA_PIXEL_TOKEN_ES || process.env.INSTA_PIXEL_TOKEN_EN))
+    const accessToken = process.env['INSTA_PIXEL_TOKEN_' + LANG] || process.env.INSTA_PIXEL_TOKEN_EN
         || instaPixel(lang).token || instaPixel('en').token;
 
     if (!pixelId || !accessToken || pixelId.includes('YOUR_')) {
