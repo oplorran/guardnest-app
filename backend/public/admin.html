@@ -3906,13 +3906,8 @@
                                     <option value="blast">📧 Disparo</option>
                                     <option value="organic">🌐 Orgânico / pago</option>
                                 </select>
-                                <select id="instaFunnelDays" onchange="loadInstaFunnel()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; font-size:12px;">
-                                    <option value="7">7 dias</option>
-                                    <option value="30" selected>30 dias</option>
-                                    <option value="90">90 dias</option>
-                                    <option value="3650">Tudo</option>
-                                </select>
-                                <button class="btn-secondary" onclick="loadInstaFunnel()">🔄</button>
+                                <span style="font-size:11px; color:var(--text-muted); display:inline-flex; align-items:center; gap:4px;" title="O período (Hoje, Ontem, 7d, 30d, personalizado…) é controlado pelo filtro no topo da página.">🗓️ Período: filtro do topo ⤴</span>
+                                <button class="btn-secondary" onclick="loadInstaStalkerStats()">🔄</button>
                             </div>
                         </div>
                         <div id="instaFunnelChart" style="display:flex; flex-direction:column; gap:8px;">
@@ -5937,6 +5932,12 @@ Estou aqui para esclarecer tudo! 😊`
             // Only reload if not custom or if custom dates are selected
             if (globalDateFilter !== 'custom' || (dateStartInput?.value && dateEndInput?.value)) {
                 loadAllData();
+                // A seção Insta Stalker NÃO faz parte do loadAllData(); recarrega ela
+                // aqui se a aba estiver ativa, para o filtro do topo controlar os
+                // números do Insta (cards + funil) também.
+                if (document.getElementById('tab-insta-stalker')?.classList.contains('active')) {
+                    loadInstaStalkerStats();
+                }
             }
         }
         
@@ -8174,9 +8175,21 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         // ==================== INSTA STALKER ====================
+        // O período dos números do Insta (cards + funil) usa o MESMO filtro global
+        // do topo (Hoje / Ontem / Últimos 7-15-30-60 dias / Este mês / Período
+        // personalizado). getGlobalDateRange() já entrega {startDate,endDate} em
+        // YYYY-MM-DD; o backend aceita ?from&to. 'Todo o período' (all) => days=3650.
+        function instaPeriodQS() {
+            try {
+                const r = (typeof getGlobalDateRange === 'function') ? getGlobalDateRange() : null;
+                if (r && r.startDate && r.endDate) return `from=${r.startDate}&to=${r.endDate}`;
+            } catch (e) { /* usa fallback abaixo */ }
+            return 'days=3650';
+        }
+
         async function loadInstaStalkerStats() {
             try {
-                const res = await fetch(`${API_URL}/api/insta/stats?days=30`, {
+                const res = await fetch(`${API_URL}/api/insta/stats?${instaPeriodQS()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
@@ -8195,7 +8208,7 @@ Estou aqui para esclarecer tudo! 😊`
                 loadInstaBlastMetrics();
                 loadInstaFunnel();
                 loadInstaCampaigns();
-                renderInstaTrend(data.daily_trend || []);
+                loadInstaTrend();
 
                 const tbody = document.getElementById('instaTopSearched');
                 if (data.top_searched && data.top_searched.length > 0) {
@@ -8218,8 +8231,7 @@ Estou aqui para esclarecer tudo! 😊`
             const chart = document.getElementById('instaFunnelChart');
             try {
                 const src = document.getElementById('instaFunnelSource')?.value || '';
-                const days = document.getElementById('instaFunnelDays')?.value || '30';
-                const res = await fetch(`${API_URL}/api/insta/funnel?days=${days}&source=${encodeURIComponent(src)}`, {
+                const res = await fetch(`${API_URL}/api/insta/funnel?${instaPeriodQS()}&source=${encodeURIComponent(src)}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
@@ -8405,6 +8417,19 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         // ---- Mini gráfico de tendência (análises/dia) ----
+        // A tendência é uma visão GERAL estável (14 dias fixos), independente do
+        // filtro dos cards/funil. Por isso busca sempre uma janela ampla própria —
+        // assim escolher "Hoje" não zera as barras dos dias anteriores.
+        async function loadInstaTrend() {
+            try {
+                const r = await fetch(`${API_URL}/api/insta/stats?days=30`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const d = await r.json();
+                renderInstaTrend((d && d.daily_trend) || []);
+            } catch (e) { /* silencioso: overview não-crítico */ }
+        }
+
         function renderInstaTrend(trend) {
             const el = document.getElementById('instaTrendChart');
             if (!el) return;

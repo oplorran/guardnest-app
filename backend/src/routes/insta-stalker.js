@@ -996,9 +996,24 @@ router.post('/capi', async (req, res) => {
  * GET /api/insta/stats
  * Get Insta Stalker stats for admin panel - PROTECTED: Admin only
  */
+// Filtro de periodo reutilizavel: aceita ?from=YYYY-MM-DD(&to=YYYY-MM-DD) para
+// um DIA especifico (from=to) ou intervalo; na ausencia, cai em ?days=N (janela
+// movel). from/to sao validados por regex estrito -> seguro interpolar.
+function instaDateWhere(req, col) {
+    col = col || 'created_at';
+    const rx = /^\d{4}-\d{2}-\d{2}$/;
+    const from = rx.test(req.query.from || '') ? req.query.from : null;
+    const to = rx.test(req.query.to || '') ? req.query.to : null;
+    if (from && to) return `${col} >= '${from}'::date AND ${col} < ('${to}'::date + INTERVAL '1 day')`;
+    if (from) return `${col} >= '${from}'::date AND ${col} < ('${from}'::date + INTERVAL '1 day')`;
+    const days = parseInt(req.query.days || 30, 10) || 30;
+    return `${col} >= NOW() - INTERVAL '${days} days'`;
+}
+
 router.get('/stats', authenticateToken, async (req, res) => {
     try {
         const { days = 30 } = req.query;
+        const dateWhere = instaDateWhere(req);
 
         // IMPORTANTE: contamos VISITANTES DISTINTOS, nao linhas. Cada busca gera
         // uma linha (e ha duplicacao historica ~4x/visitante, anterior ao fix de
@@ -1010,14 +1025,14 @@ router.get('/stats', authenticateToken, async (req, res) => {
         // Total leads (visitantes distintos)
         const totalLeads = await pool.query(`
             SELECT ${uid} as total FROM insta_stalker_leads
-            WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+            WHERE ${dateWhere}
         `);
 
         // Leads by language
         const byLanguage = await pool.query(`
             SELECT language, ${uid} as count
             FROM insta_stalker_leads
-            WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+            WHERE ${dateWhere}
             GROUP BY language
         `);
 
@@ -1025,7 +1040,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         const dailyTrend = await pool.query(`
             SELECT DATE(created_at) as date, ${uid} as count
             FROM insta_stalker_leads
-            WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+            WHERE ${dateWhere}
             GROUP BY DATE(created_at)
             ORDER BY date DESC
         `);
@@ -1034,7 +1049,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         const topSearched = await pool.query(`
             SELECT username_searched, ${uid} as count
             FROM insta_stalker_leads
-            WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+            WHERE ${dateWhere}
             GROUP BY username_searched
             ORDER BY count DESC
             LIMIT 20
@@ -1044,7 +1059,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         const withContact = await pool.query(`
             SELECT ${uid} as total FROM insta_stalker_leads
             WHERE email IS NOT NULL
-              AND created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+              AND ${dateWhere}
         `);
 
         res.json({
@@ -1070,7 +1085,7 @@ router.get('/funnel', authenticateToken, async (req, res) => {
     try {
         const days = parseInt(req.query.days || 30, 10);
         const source = (req.query.source || '').trim();
-        const conds = [`created_at >= NOW() - INTERVAL '${days} days'`];
+        const conds = [instaDateWhere(req)];
         if (source === 'blast') {
             conds.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
         } else if (source === 'organic') {
@@ -1189,7 +1204,7 @@ router.get('/campaigns', authenticateToken, async (req, res) => {
               COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = true)                       AS private_count,
               COUNT(DISTINCT ${uid}) FILTER (WHERE is_private = false)                      AS public_count
             FROM insta_stalker_leads
-            WHERE created_at >= NOW() - INTERVAL '${days} days'
+            WHERE ${instaDateWhere(req)}
               AND (utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))
               AND (fbc IS NOT NULL OR utm_medium ~* '(cpc|ppc|paid)' OR utm_source ~* '(facebook|instagram|meta|^fb$|^ig$|fb_|ig_)')
               AND ${level} IS NOT NULL AND ${level} <> ''
