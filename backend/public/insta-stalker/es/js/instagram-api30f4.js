@@ -146,7 +146,7 @@ async function fetchWithParallelRetry(url, options = {}, maxTime = 40000) {
                         }
                         
                         const error = new Error(errorData?.error || errorData?.message || `HTTP ${response.status}: ${response.statusText}`);
-                        // Se for 404, marcar como fatal (usuário não encontrado)
+                        // Se for 404, marcar como fatal (usuário not found)
                         if (response.status === 404) {
                             error.isFatal = true;
                         }
@@ -164,8 +164,8 @@ async function fetchWithParallelRetry(url, options = {}, maxTime = 40000) {
                     // Check if response contains error
                     if (data && data.error) {
                         const error = new Error(data.error);
-                        // Se for erro de usuário não encontrado, marcar como fatal
-                        if (data.error.includes('não encontrado') || 
+                        // Se for erro de usuário not found, marcar como fatal
+                        if (data.error.includes('not found') || 
                             data.error.includes('not found') || 
                             data.error.includes('User not found')) {
                             error.isFatal = true;
@@ -195,7 +195,7 @@ async function fetchWithParallelRetry(url, options = {}, maxTime = 40000) {
                         }
                         
                         const error = new Error(errorData?.error || errorData?.message || `HTTP ${response.status}: ${response.statusText}`);
-                        // Se for 404, marcar como fatal (usuário não encontrado)
+                        // Se for 404, marcar como fatal (usuário not found)
                         if (response.status === 404) {
                             error.isFatal = true;
                         }
@@ -213,8 +213,8 @@ async function fetchWithParallelRetry(url, options = {}, maxTime = 40000) {
                     // Check if response contains error
                     if (data && data.error) {
                         const error = new Error(data.error);
-                        // Se for erro de usuário não encontrado, marcar como fatal
-                        if (data.error.includes('não encontrado') || 
+                        // Se for erro de usuário not found, marcar como fatal
+                        if (data.error.includes('not found') || 
                             data.error.includes('not found') || 
                             data.error.includes('User not found')) {
                             error.isFatal = true;
@@ -255,7 +255,7 @@ async function fetchWithParallelRetry(url, options = {}, maxTime = 40000) {
                     console.warn(`📊 Dados recebidos:`, responseData);
                 }
             } else {
-                // Se for erro fatal (usuário não encontrado), parar imediatamente
+                // Se for erro fatal (usuário not found), parar imediatamente
                 if (result.error && result.error.isFatal) {
                     console.error(`🚫 Erro fatal detectado: ${result.error.message} - PARANDO tentativas`);
                     throw result.error;
@@ -280,7 +280,7 @@ async function fetchWithParallelRetry(url, options = {}, maxTime = 40000) {
         await new Promise(resolve => setTimeout(resolve, 2000));
     }
     
-    throw new Error('Tempo máximo excedido sem sucesso');
+    throw new Error('Maximum time exceeded without success');
 }
 
 // ===================================
@@ -423,7 +423,7 @@ async function fetchProfileByUsername(username) {
             return profile;
         }
 
-        throw new Error('Perfil não encontrado. Verifique se o nome de usuário está correto.');
+        throw new Error('Profile not found. Check if the username is correct.');
     } catch (error) {
         console.error('❌ Error fetching profile:', error);
         throw error;
@@ -474,12 +474,12 @@ async function fetchCompleteData(username) {
             userId ? fetch(`${RAPIDAPI_BASE_URL}/v2/user/following?user_id=${encodeURIComponent(userId)}`, {
                 method: 'GET',
                 headers: RAPIDAPI_HEADERS
-            }) : Promise.reject(new Error('User ID não encontrado para buscar following')),
+            }) : Promise.reject(new Error('User ID not found to fetch following')),
             // Usar /v1/user/medias com user_id (mesmo do PHP)
             userId ? fetch(`${RAPIDAPI_BASE_URL}/v1/user/medias?user_id=${encodeURIComponent(userId)}&amount=20`, {
                 method: 'GET',
                 headers: RAPIDAPI_HEADERS
-            }) : Promise.reject(new Error('User ID não encontrado para buscar medias'))
+            }) : Promise.reject(new Error('User ID not found to fetch media'))
         ]);
 
         // Process profile response (estrutura: { user: {...} })
@@ -1065,7 +1065,7 @@ async function fetchInstagramData(username) {
         const profile = await fetchProfileByUsername(cleanUsername);
 
         if (!profile) {
-            throw new Error('Perfil não encontrado');
+            throw new Error('Profile not found');
         }
 
         // 2. Buscar dados completos em background

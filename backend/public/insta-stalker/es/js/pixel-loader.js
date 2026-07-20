@@ -25,7 +25,7 @@
     // Initialize Meta Pixel
     function initPixel(pixelId) {
         if (!pixelId || pixelId.includes('YOUR_PIXEL')) {
-            console.warn('⚠️ Pixel ID not configured. Set INSTA_PIXEL_ID_ES in environment.');
+            console.warn('⚠️ Pixel ID not configured. Set INSTA_PIXEL_ID_EN in environment.');
             return;
         }
 
@@ -44,42 +44,51 @@
         console.log('✅ Meta Pixel initialized:', pixelId);
     }
 
-    // Track custom events
-    window.trackInstaEvent = function(eventName, params = {}) {
+    // Gera um event_id unico p/ deduplicar Pixel (browser) x CAPI (server).
+    window.newEventId = function(prefix) {
+        return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    };
+
+    // Track custom events. eventId (opcional) casa o evento do Pixel com o da
+    // CAPI de mesmo nome -> Meta deduplica e nao conta em dobro.
+    window.trackInstaEvent = function(eventName, params = {}, eventId) {
         if (typeof fbq !== 'undefined') {
-            fbq('track', eventName, params);
-            console.log('📊 Event tracked:', eventName, params);
+            if (eventId) fbq('track', eventName, params, { eventID: eventId });
+            else fbq('track', eventName, params);
+            console.log('📊 Event tracked:', eventName, params, eventId ? '(id: ' + eventId + ')' : '');
         }
     };
 
-    // Track ViewContent (when user searches a profile)
-    window.trackProfileSearch = function(username) {
+    // Track ViewContent (when user searches a profile). eventId (opcional) casa
+    // com o mesmo evento enviado via CAPI -> Meta deduplica.
+    window.trackProfileSearch = function(username, eventId) {
         window.trackInstaEvent('ViewContent', {
             content_name: 'Profile Search',
             content_category: 'Instagram Stalker',
             content_ids: [username],
             content_type: 'profile'
-        });
+        }, eventId);
     };
 
-    // Track Lead (when user sees feed/direct)
-    window.trackLead = function(username) {
+    // Track Lead (when user sees feed/direct). eventId (opcional) casa com o
+    // mesmo evento enviado via CAPI -> Meta deduplica.
+    window.trackLead = function(username, eventId) {
         window.trackInstaEvent('Lead', {
             content_name: 'Profile Viewed',
             content_category: 'Instagram Stalker',
             content_ids: [username]
-        });
+        }, eventId);
     };
 
     // Track InitiateCheckout (when user goes to CTA)
-    window.trackInitiateCheckout = function(username, value = 0) {
+    window.trackInitiateCheckout = function(username, value = 0, eventId) {
         window.trackInstaEvent('InitiateCheckout', {
             content_name: 'Checkout Started',
             content_category: 'Instagram Stalker',
             content_ids: [username],
             value: value,
             currency: 'USD'
-        });
+        }, eventId);
     };
 
     // Track Purchase (called from checkout page)
@@ -95,29 +104,45 @@
         window.trackInstaEvent('Purchase', params);
     };
 
-    // Send CAPI event (server-side)
-    window.sendCAPIEvent = async function(eventName, customData = {}) {
+    // Send CAPI event (server-side). eventId deve ser o MESMO usado no Pixel
+    // para o Meta deduplicar os dois envios do mesmo evento.
+    window.sendCAPIEvent = async function(eventName, customData = {}, eventId) {
         try {
             const getCookie = (name) => {
                 const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
                 return match ? match[2] : null;
             };
 
+            var ls = function (k) { try { return localStorage.getItem(k) || null; } catch (e) { return null; } };
+
             await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                // keepalive: garante que o evento (ex.: InitiateCheckout no clique
+                // de comprar) seja enviado mesmo com o redirect imediato p/ checkout.
+                keepalive: true,
                 body: JSON.stringify({
                     event_name: eventName,
+                    event_id: eventId || null,
+                    event_source_url: window.location.href,
                     language: LANGUAGE,
                     user_data: {
                         fbc: getCookie('_fbc'),
                         fbp: getCookie('_fbp'),
-                        external_id: localStorage.getItem('visitor_id')
+                        external_id: ls('visitor_id'),
+                        // PII capturado no step de lead-capture (quando existir).
+                        // Sobe muito o match quality do InitiateCheckout/Purchase.
+                        email: ls('userEmail'),
+                        phone: ls('userWhatsApp') || ls('userPhone'),
+                        name: ls('userName'),
+                        city: ls('userCity'),
+                        state: ls('userState'),
+                        country: ls('userCountryCode')
                     },
                     custom_data: customData
                 })
             });
-            console.log('📡 CAPI event sent:', eventName);
+            console.log('📡 CAPI event sent:', eventName, eventId ? '(id: ' + eventId + ')' : '');
         } catch (e) {
             console.warn('CAPI send failed:', e);
         }

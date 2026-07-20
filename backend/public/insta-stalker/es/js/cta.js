@@ -164,7 +164,7 @@
             // Alterar textos quando zerado
             const timerParagraph = timerBar ? timerBar.querySelector('p') : null;
             if (timerParagraph) {
-                timerParagraph.innerHTML = '<strong style="font-weight: 900;">Finalize sua compra agora!</strong><br><span style="display: inline-block; margin-top: 3px;">Não saia ou recarregue essa página, a espionagem não pode ser realizada novamente.</span>';
+                timerParagraph.innerHTML = '<strong style="font-weight: 900;">¡Completa tu compra ahora!</strong><br><span style="display: inline-block; margin-top: 3px;">No salgas ni actualices esta página, la investigación no se puede realizar de nuevo.</span>';
             }
         }
         
@@ -315,7 +315,7 @@
                     element.textContent = nameToUse;
                 } else {
                     // Usar fallback se não houver nome
-                    const fallback = element.getAttribute('data-fallback') || 'ele (a)';
+                    const fallback = element.getAttribute('data-fallback') || 'él/ella';
                     element.textContent = fallback;
                 }
             });

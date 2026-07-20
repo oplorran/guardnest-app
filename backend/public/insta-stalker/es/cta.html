@@ -1,1819 +1,1077 @@
 <!DOCTYPE html>
 <html lang="es">
-
-<!-- Mirrored from www.stalkea.ai/cta.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:39 GMT -->
-<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="La mayor herramienta de stalking. Descubre la verdad sobre cualquier persona en Instagram.">
-    <title>Stalkea.ai - La mayor herramienta de stalking.</title>
-    <link rel="shortcut icon" href="images/icon-site.html">
-    <link rel="stylesheet" href="css/cta.css" id="cta-css">
-    <style>body { background: #000; }</style>
-    
-    <script
-  src="https://cdn.utmify.com.br/scripts/utms/latest.js"
-  data-utmify-prevent-xcod-sck
-  data-utmify-prevent-subids
-  async
-  defer
-></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="description" content="Tu informe de investigación está listo. Desbloquea los mensajes privados, las fotos ocultas y la ubicación en tiempo real que encontramos en este perfil de Instagram.">
+    <meta name="theme-color" content="#ffe6ec">
+    <title>Tu informe está listo — Gram Espía</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='0.5' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
+    <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=12">
 
+    <!-- Silencia os logs verbosos do player VTurb/ConverteAI (poluiam o console).
+         Filtra SO mensagens do vturb/smartplayer; demais logs seguem normais. -->
+    <script>
+      (function () {
+        try {
+          var VT = /vturb|smartplayer/i;
+          ['log', 'info', 'debug'].forEach(function (m) {
+            var orig = (console[m] || function () {}).bind(console);
+            console[m] = function () {
+              try {
+                for (var i = 0; i < arguments.length; i++) {
+                  if (typeof arguments[i] === 'string' && VT.test(arguments[i])) return;
+                }
+              } catch (e) {}
+              return orig.apply(console, arguments);
+            };
+          });
+        } catch (e) {}
+      })();
+    </script>
 
-<!-- Meta Pixel - Dynamic Loader -->
-<script src="js/pixel-loader.js"></script>
-</head>
-<body>
-    <!-- Matrix Canvas Background -->
-    <canvas id="matrix-canvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; opacity: 0.525; pointer-events: none; z-index: 0;"></canvas>
-
-    <!-- Timer Bar -->
-    <div class="timer-bar">
-        <p><strong style="font-weight: 900;">Completa tu compra en <span id="countdown">10:00</span></strong><br><span style="display: inline-block; margin-top: 3px;">Cuando el temporizador llegue a cero, no podrás acceder nunca más al Instagram de <span id="timer-username">nadie</span>.</span></p>
-        <button class="timer-button" onclick="scrollToPricing(event)">Desbloquear<br>acceso ahora</button>
-    </div>
-
-    <div class="container">
-        <!-- Logo e Título -->
-        <div class="logo-section">
-            <img src="imagens/logo-vert-transparente.png" alt="Stalkea.ai Logo">
-            <h1 class="main-title">
-                La mayor herramienta <span class="gradient">Stalker</span><br>en España
-            </h1>
-        </div>
-
-        <!-- Profile Card -->
-        <div class="profile-card">
-            <div class="profile-card-content">
-                <div class="profile-card-avatar-wrapper">
-                    <div class="profile-card-avatar-border">
-                        <div class="profile-card-avatar-inner">
-                            <img alt="Perfil" src="imagens/perfil-espionado.jpeg" class="profile-card-avatar-img">
-                        </div>
-                    </div>
-                </div>
-                <div class="profile-card-info">
-                    <!-- Nome do Instagram -->
-                    <h2 class="profile-card-username">Persona investigada</h2>
-                    <!-- Username -->
-                    <p class="profile-card-name">@investigated_person</p>
-                    <div class="profile-card-stats">
-                        <div class="profile-card-stat">
-                            <span class="profile-card-stat-number">0</span>
-                            <span class="profile-card-stat-label"> publicaciones</span>
-                        </div>
-                        <div class="profile-card-stat">
-                            <span class="profile-card-stat-number">355</span>
-                            <span class="profile-card-stat-label"> seguidores</span>
-                        </div>
-                        <div class="profile-card-stat">
-                            <span class="profile-card-stat-number">378</span>
-                            <span class="profile-card-stat-label"> siguiendo</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <p class="profile-card-bio"></p>
-            <a class="profile-card-link" href="#" target="_blank" style="display: none;"></a>
-        </div>
-
-        <!-- Badge VERSÃO 1 - 85% largura -->
-        <div class="profile-card-badge">
-            <p class="badge-text">
-                <strong class="badge-title">¡Stalking 100% completado!</strong> <span class="emoji-confetti">🥳<span class="confetti-piece confetti-1"></span><span class="confetti-piece confetti-2"></span><span class="confetti-piece confetti-3"></span><span class="confetti-piece confetti-4"></span><span class="confetti-piece confetti-5"></span><span class="confetti-piece confetti-6"></span><span class="confetti-piece confetti-7"></span><span class="confetti-piece confetti-8"></span></span><br>
-                <span class="badge-line-1">Obtén tu acceso VIP y tendrás</span><br>
-                <span class="badge-line-2">acceso inmediato a:</span>
-            </p>
-        </div>
-
-        <!-- Tagged Locations Widget (full) -->
-        <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=1">
-        <div data-geo-widget data-geo-mode="full" data-geo-count="8"></div>
-        <script src="/insta-stalker/shared/js/geo-locations-widget.js?v=1" defer></script>
-
-        <div class="scroll-indicator">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-            </svg>
-        </div>
-
-        <!-- Features Section -->
-        <div class="features-section">
-            <!-- Mídias -->
-            <div class="feature-item">
-                <div class="feature-header">
-                    <div class="headline-cta">
-                        <svg class="feature-icon" fill="none" stroke="#6B59D8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-                        </svg>
-                        <h3 class="feature-title">Ver medios de cualquier IG</h3>
-                    </div>
-                    <p class="feature-desc">Ver todos los medios recibidos y<br>enviados, incluidos los eliminados.</p>
-                </div>
-                <div class="media-grid-instagram">
-                    <div class="media-item-gallery" style="grid-column: span 2; grid-row: span 2;">
-                        <img src="imagens/fotoblur1.jpg" alt="" style="filter: blur(12px); transition: filter 0.5s;">
-                        <div class="media-overlay">
-                            <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="media-item-gallery">
-                        <img src="imagens/nudes1-chat1.jpg" alt="" style="filter: blur(12px); transition: filter 0.5s;">
-                        <div class="media-overlay">
-                            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="media-item-gallery">
-                        <img src="imagens/nudes1-chat2.jpg" alt="" style="filter: blur(12px); transition: filter 0.5s;">
-                        <div class="media-overlay">
-                            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="media-item-gallery">
-                        <img src="imagens/pack1.1.chat2.png" alt="" style="filter: blur(12px); transition: filter 0.5s;">
-                        <div class="media-overlay">
-                            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="media-item-gallery">
-                        <img src="imagens/chat2.nudes1.png" alt="" style="filter: blur(12px); transition: filter 0.5s;">
-                        <div class="media-overlay">
-                            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="media-item-gallery">
-                        <img src="imagens/chat5.1a.png" alt="" style="filter: blur(12px); transition: filter 0.5s;">
-                        <div class="media-overlay">
-                            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                            </svg>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Localização -->
-            <div class="feature-item">
-                <div class="feature-header">
-                    <div class="headline-cta">
-                        <svg class="feature-icon" fill="none" stroke="#6B59D8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        </svg>
-                        <h3 class="feature-title">Ubicación en tiempo real</h3>
-                    </div>
-                    <p class="feature-desc">Consulta dónde está <span class="username-display"></span> ahora y<br>los últimos lugares donde ha estado.</p>
-                </div>
-                <div class="map-preview">
-                    <div class="map-container">
-                        <div class="map-image-wrapper">
-                            <img src="imagens/fundomaps.png" alt="Mapa">
-                            <div class="location-profile">
-                                <img src="imagens/perfil-espionado.jpeg" alt="Perfil" class="location-profile-img">
-                            </div>
-                        </div>
-                        <div class="location-info">
-                            <div class="location-name">Ubicación actual</div>
-                            <p class="profile-card-name">@investigated_person</p>
-                            <button type="button" class="message-system-btn">Ver</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Stories Ocultos -->
-            <div class="feature-item">
-                <div class="feature-header">
-                    <div class="headline-cta">
-                        <svg class="feature-icon" fill="none" stroke="#8B2C8B" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                        </svg>
-                        <h3 class="feature-title">Historias y publicaciones ocultas</h3>
-                    </div>
-                    <p class="feature-desc">Ve las historias de "Amigos cercanos" y<br>las publicaciones que <span class="username-display"></span> te ocultó.</p>
-                </div>
-                <div class="stories-grid">
-                    <div class="story-item" data-image="cf1.html">
-                        <svg class="story-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                        <p class="story-text">Contenido restringido</p>
-                    </div>
-                    <div class="story-item" data-image="cf2.html">
-                        <svg class="story-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                        <p class="story-text">Contenido restringido</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Directs -->
-            <div class="feature-item">
-                <div class="feature-header">
-                    <div class="headline-cta">
-                        <svg class="feature-icon" fill="none" stroke="#00A1E0" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                        </svg>
-                        <h3 class="feature-title">Mensajes directos</h3>
-                    </div>
-                    <p class="feature-desc">Ve literalmente todos los mensajes de<br><span class="username-display"></span>, incluidos los temporales</p>
-                </div>
-                <div class="chat-preview">
-                    <div class="chat-header">
-                        <div class="chat-user-info">
-                            <div class="chat-avatar" style="background-image: url('imagens/perfil-espionado.jpeg'); background-size: cover; background-position: center;"></div>
-                            <div>
-                                <div class="chat-name">Persona investigada</div>
-                                <div class="chat-status">
-                                    <span class="status-dot"></span>
-                                    en línea
-                                </div>
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: clamp(12px, 3.5vw, 16px);">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: clamp(16px, 4.5vw, 20px); height: clamp(16px, 4.5vw, 20px);">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
-                            </svg>
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: clamp(16px, 4.5vw, 20px); height: clamp(16px, 4.5vw, 20px);">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="chat-messages">
-                        <!-- Mensagens serão adicionadas dinamicamente via JavaScript -->
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="scroll-indicator">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-            </svg>
-        </div>
-
-        <!-- Tool Section -->
-<div class="tool-section">
-            <div class="tool-logo tool-logo-big">
-                <img src="imagens/logo-vert-transparente.png" alt="Stalkea.ai Logo">
-            </div>
-            <div class="tool-title" data-typing="true">
-                Con <span class="gradient">Stalkea.ai</span> tendrás<br>acceso completo al Instagram de<br><span class="username-display"></span> por solo:
-            </div>
-
-            <!-- PREÇO -->
-            <div class="pricing-value-container">
-                <p class="pricing-old-price">Desde: $97</p>
-                <div class="pricing-current-price">
-                    <p class="pricing-amount">$29<span class="pricing-cents">,03</span></p>
-                    <div class="pricing-note-slider">
-                        <div class="pricing-note-track">
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                </svg>
-                                Pago único
-                            </span>
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                                </svg>
-                                Acceso inmediato
-                            </span>
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                                </svg>
-                                Pago seguro
-                            </span>
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                                </svg>
-                                Garantía de 30 días
-                            </span>
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                </svg>
-                                Pago único
-                            </span>
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                                </svg>
-                                Acceso inmediato
-                            </span>
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                                </svg>
-                                Pago seguro
-                            </span>
-                            <span class="pricing-note-item">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                                </svg>
-                                Garantía de 30 días
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- FEATURES -->
-            <ul class="pricing-benefits">
-                <li class="pricing-benefit-item">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>Todos los mensajes directos de <span class="username-display"></span></span>
-                </li>
-                <li class="pricing-benefit-item">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>Todas las fotos sin censura (incluidas las eliminadas)</span>
-                </li>
-                <li class="pricing-benefit-item">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>Ubicación en tiempo real y lugares donde ha estado</span>
-                </li>
-                <li class="pricing-benefit-item">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>Alerta cuando <span class="username-display"></span> interactúe con alguien</span>
-                </li>
-                <li class="pricing-benefit-item">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>2 bonos sorpresa valorados en $50</span>
-                </li>
-            </ul>
-
-            <!-- BOTÃO CTA -->
-            <a href="#" onclick="goToCheckout(); return false;" class="pricing-cta-button" id="main-checkout-btn">
-                <span class="pricing-cta-main"> Accede a todo ahora</span>
-                <span class="pricing-cta-sub">Acceso concedido en 2 minutos</span>
-            </a>
-
-        </div>
-
-        <!-- Scroll Indicator acima do testimonials -->
-        <div class="scroll-indicator scroll-indicator-tool">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-            </svg>
-        </div>
-
-        <!-- Testimonials com Carrossel -->
-        <div class="testimonials-section">
-            <h2 class="testimonials-title">Mira lo que dicen<br>quienes usan <span class="gradient">Stalkea.ai</span></h2>
-            <div class="testimonials-slider">
-                <div class="testimonials-track">
-                    <!-- Depoimento 1 -->
-                    <div class="testimonial-slide">
-                        <div class="testimonial">
-                            <div class="testimonial-header">
-                                <div class="testimonial-avatar">
-                                    <img src="imagens/avatar-depoimento-1.jpg" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
-                                </div>
-                                <div>
-                                    <h4>Marcosvianad</h4>
-                                    <div class="testimonial-time">3h</div>
-                                </div>
-                            </div>
-                            <p class="testimonial-text">Pensé que era estafa pero lo probé igual. Pagué y en 3 min tuve acceso. Todo estaba ahí: DMs, fotos que eliminó, hasta la ubicación funcionó. Cada céntimo valió la pena.</p>
-                        </div>
-                    </div>
-                    
-                    <!-- Depoimento 2 -->
-                    <div class="testimonial-slide">
-                        <div class="testimonial">
-                            <div class="testimonial-header">
-                                <div class="testimonial-avatar">
-                                    <img src="imagens/avatar-depoimento-2.jpg" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
-                                </div>
-                                <div>
-                                    <h4>Gieselferreira_34</h4>
-                                    <div class="testimonial-time">5h</div>
-                                </div>
-                            </div>
-                            <p class="testimonial-text">El acceso fue súper rápido. Pagué por pix y en menos de 2 min ya estaba viendo todo. Las historias de "amigos cercanos" que publicó y me ocultó. El sistema realmente funciona.</p>
-                        </div>
-                    </div>
-                    
-                    <!-- Depoimento 3 -->
-                    <div class="testimonial-slide">
-                        <div class="testimonial">
-                            <div class="testimonial-header">
-                                <div class="testimonial-avatar">
-                                    <img src="imagens/avatar-depoimento-3.jpg" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
-                                </div>
-                                <div>
-                                    <h4>o__prozind34</h4>
-                                    <div class="testimonial-time">1d</div>
-                                </div>
-                            </div>
-                            <p class="testimonial-text">Probé la versión completa con el @ del chico y vi muchas cosas. Ubicación, fotos ocultas, hasta conversaciones eliminadas. Fue exactamente como se muestra.</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Indicadores -->
-                <div class="slider-dots">
-                    <span class="dot active"></span>
-                    <span class="dot"></span>
-                    <span class="dot"></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Attention Box - Estilo Aviso -->
-        <div class="attention-alert">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-            </svg>
-            <span>La información accedida es <strong>extremadamente sensible</strong>. Usa con responsabilidad.</span>
-        </div>
-
-        <!-- FAQ - Nova versão com CSS individual -->
-        <div class="faq-new">
-            <h2 class="faq-new-title">Preguntas frecuentes</h2>
-            <div class="faq-new-list">
-                <div class="faq-new-item">
-                    <button class="faq-new-btn">
-                        <span>¿La herramienta funciona de verdad?</span>
-                        <span class="faq-new-icon">+</span>
-                    </button>
-                    <div class="faq-new-answer">
-                        <p>¡Sí! Stalkea.ai usa tecnología avanzada para acceder a los datos de Instagram de forma completamente invisible. Miles de usuarios ya han confirmado la eficacia de la herramienta.</p>
-                    </div>
-                </div>
-                <div class="faq-new-item">
-                    <button class="faq-new-btn">
-                        <span>¿La persona sabrá que espié su perfil?</span>
-                        <span class="faq-new-icon">+</span>
-                    </button>
-                    <div class="faq-new-answer">
-                        <p>¡No! El acceso es 100% invisible. La persona no recibe ninguna notificación y no quedan rastros de que viste su perfil.</p>
-                    </div>
-                </div>
-                <div class="faq-new-item">
-                    <button class="faq-new-btn">
-                        <span>¿Funciona en perfiles privados?</span>
-                        <span class="faq-new-icon">+</span>
-                    </button>
-                    <div class="faq-new-answer">
-                        <p>¡Sí! Stalkea.ai funciona con cualquier tipo de perfil, incluidos perfiles privados, cuentas verificadas y perfiles de empresa.</p>
-                    </div>
-                </div>
-                <div class="faq-new-item">
-                    <button class="faq-new-btn">
-                        <span>¿Necesito instalar algo?</span>
-                        <span class="faq-new-icon">+</span>
-                    </button>
-                    <div class="faq-new-answer">
-                        <p>¡No! Stalkea.ai funciona completamente en la nube. Solo necesitas acceder desde tu navegador, sin descargar ni instalar nada en tu dispositivo.</p>
-                    </div>
-                </div>
-                <div class="faq-new-item">
-                    <button class="faq-new-btn">
-                        <span>¿Cómo funciona la garantía?</span>
-                        <span class="faq-new-icon">+</span>
-                    </button>
-                    <div class="faq-new-answer">
-                        <p>Ofrecemos garantía de 30 días. Si no estás satisfecho, te devolvemos el 100% de tu dinero, sin preguntas.</p>
-                    </div>
-                </div>
-                <div class="faq-new-item">
-                    <button class="faq-new-btn">
-                        <span>¿Cuánto tiempo tengo acceso?</span>
-                        <span class="faq-new-icon">+</span>
-                    </button>
-                    <div class="faq-new-answer">
-                        <p>¡El acceso es de por vida! Una vez comprado, puedes usar la herramienta para siempre, sin cuotas mensuales ni renovaciones.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Guarantee - Abaixo do FAQ -->
-        <div class="guarantee-box">
-            <h3>
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                </svg>
-                Garantía de 30 días
-            </h3>
-            <p>¡Prueba sin riesgo! Si no te gusta o por cualquier razón no te adaptas, te devolvemos el 100% de tu dinero.</p>
-        </div>
-    </div>
-
-    <!-- Pop-up vermelho para ações bloqueadas -->
-    <div id="blocked-popup-overlay"></div>
-    <div id="blocked-popup">
-        <!-- Conteúdo será inserido dinamicamente -->
-    </div>
+    <!-- Captura de lead ANTES da oferta (lead-capture.html): quem ainda nao
+         informou nome/email/WhatsApp e redirecionado pra la. Assim capturamos o
+         lead de TODOS (p/ recuperacao) antes de mostrar o preco, e o botao de
+         compra vai direto ao checkout, sem pedir dados no pior momento. -->
+    <script>
+      (function () {
+        try {
+          if (!localStorage.getItem('insta_lead_captured')) {
+            location.replace('lead-capture.html' + (location.search || ''));
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <script src="js/pixel-loader.js?v=16"></script>
+    <script src="js/instagram-api.js?v=25"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=18"></script>
+    <script src="js/checkout.js?v=18"></script>
+    <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=15" defer></script>
 
     <style>
-        /* Pop-up - igual ao feed.html */
-        #blocked-popup {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(220, 38, 38, 0.15);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            backdrop-filter: blur(20px) saturate(180%);
-            color: #F9F9F9;
-            padding: 24px 20px;
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-            border: 1px solid rgba(249, 249, 249, 0.18);
-            z-index: 10000;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            max-width: 300px;
-            width: calc(100% - 40px);
-            text-align: center;
-        }
+        .rep-profile { text-align: center; }
+        .rep-profile .avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; padding: 3px; background: var(--grad-ig); margin: 0 auto 8px; display: block; }
+        .rep-profile .rp-name { font-weight: 800; font-size: 18px; }
+        .rep-profile .rp-user { color: var(--text-muted); font-size: 14px; }
+        .rep-stats3 { display: flex; justify-content: center; gap: 28px; margin: 12px 0; }
+        .rep-stats3 b { display: block; font-size: 18px; font-weight: 900; }
+        .rep-stats3 span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .badges-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+        .social-proof { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+        .social-proof .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: blink 1.2s infinite; }
+        @keyframes blink { 50% { opacity: .3; } }
 
-        #blocked-popup.show {
-            display: flex;
-            animation: popupFadeIn 0.3s ease-out, subtlePulse 3s ease-in-out infinite 0.5s;
-        }
+        /* Verdict banner */
+        .verdict { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg,#ffe7ee,#f3e9ff);
+            border: 1px solid #f3c9dd; border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 14px; }
+        .verdict .v-ic { font-size: 30px; line-height: 1; }
+        .verdict .v-t { font-weight: 900; font-size: 16px; color: #b30b56; letter-spacing: -.01em; }
+        .verdict .v-s { font-size: 13px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+        /* Private-profile trigger */
+        .priv-cta { border: 1.5px solid #b58bff; background: linear-gradient(160deg,#f5efff,#efe6ff); position: relative; overflow: hidden; }
+        .priv-cta::before { content: ""; position: absolute; top: -40%; left: -30%; width: 60%; height: 180%;
+            background: linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent); transform: rotate(18deg);
+            animation: pcShine 3.6s ease-in-out infinite; }
+        @keyframes pcShine { 0% { left: -40%; } 60%,100% { left: 130%; } }
+        .priv-cta .pc-head { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #6b21a8; }
+        .priv-cta .pc-lock { font-size: 20px; }
+        .priv-cta .pc-badge { margin-left: auto; font-size: 10.5px; font-weight: 900; letter-spacing: .04em; color: #fff;
+            background: linear-gradient(90deg,#fa7e1e,#d62976); padding: 4px 9px; border-radius: 999px; }
+        .priv-cta .pc-txt { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin: 10px 0 12px; }
+        .priv-cta .pc-row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #6b21a8; }
+        .priv-cta .pc-v { color: #d62976; }
+        .priv-cta .pc-track { height: 8px; border-radius: 999px; background: #e3d3f7; margin: 8px 0 10px; overflow: hidden; }
+        .priv-cta .pc-track i { display: block; height: 100%; width: 0; border-radius: 999px;
+            background: linear-gradient(90deg,#8a3ffc,#d62976); transition: width 1.1s cubic-bezier(.2,.7,.2,1); }
+        .priv-cta .pc-hint { font-size: 12px; color: #7a4fb5; background: rgba(138,63,252,.08); border-radius: 10px; padding: 9px 11px; margin-bottom: 14px; line-height: 1.45; }
+        /* Scarcity */
+        .scarcity { background: var(--danger-soft); border: 1px solid #f3c9dd; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+        .scarcity .sc-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-bar { height: 7px; border-radius: 999px; background: #f0d3de; margin-top: 8px; overflow: hidden; }
+        .scarcity .sc-bar i { display: block; height: 100%; width: 82%; border-radius: 999px; background: linear-gradient(90deg,#fa7e1e,#d62976); }
 
-        @keyframes popupFadeIn {
-            from {
-                opacity: 0;
-                transform: translate(-50%, -50%) scale(0.97);
-            }
-            to {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1);
-            }
-        }
+        .wave { display: flex; align-items: center; gap: 10px; background: var(--surface-dark); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; color: #e7eef0; }
+        .wave .play { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+        .wave .bars { flex: 1; display: flex; align-items: center; gap: 3px; height: 26px; filter: blur(1px); opacity: .8; }
+        .wave .bars i { flex: 1; background: linear-gradient(#7aa2ff,#4f5bd5); border-radius: 2px; }
+        .wave .dur { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .8; }
 
-        @keyframes subtlePulse {
-            0%, 100% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1);
-            }
-            50% {
-                opacity: 0.97;
-                transform: translate(-50%, -50%) scale(1.01);
-            }
-        }
+        .testi { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .testi:last-child { border-bottom: 0; }
+        .testi .t-av { width: 38px; height: 38px; border-radius: 50%; background: var(--grad-ig); flex: none; display: grid; place-items: center; color: #fff; font-weight: 800; }
+        .testi .t-name { font-weight: 700; font-size: 13px; }
+        .testi .t-text { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+        .stars { color: #ffb800; font-size: 12px; }
 
-        #blocked-popup-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.3);
-            -webkit-backdrop-filter: blur(4px);
-            backdrop-filter: blur(4px);
-            z-index: 9999;
-            display: none;
-        }
+        .guarantee { display: flex; gap: 12px; align-items: center; background: var(--success-soft); border-radius: var(--radius); padding: 14px 16px; }
+        .guarantee .g-ic { font-size: 26px; }
+        .guarantee .g-t { font-weight: 800; font-size: 14px; }
+        .guarantee .g-s { font-size: 12px; color: var(--text-muted); }
 
-        #blocked-popup-overlay.show {
-            display: block;
+        /* Frequent contacts (blurred real follows) */
+        .contact-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .contact-row:last-child { border-bottom: 0; }
+        .contact-av { position: relative; width: 46px; height: 46px; flex: none; }
+        .contact-av img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: blur(5px); background: var(--surface-2); }
+        .contact-av .clk { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+        .contact-body { flex: 1; min-width: 0; }
+        .contact-name { font-weight: 800; font-size: 14px; }
+        .contact-sub { font-size: 12px; color: var(--text-muted); }
+        .contact-score { font-size: 12px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 4px 10px; border-radius: 999px; flex: none; }
+
+        /* ---- Rating strip ---- */
+        .trust-strip { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
+        .trust-strip .ts-stars { color: #ffb800; font-size: 16px; letter-spacing: 1px; }
+        .trust-strip .ts-score { font-weight: 900; font-size: 16px; }
+        .trust-strip .ts-sub { font-size: 12.5px; color: var(--text-muted); }
+
+        /* ---- Infidelity risk score ---- */
+        .risk-head { display: flex; align-items: baseline; justify-content: space-between; }
+        .risk-pct { font-size: 34px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .risk-lbl { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .risk-bar { height: 12px; border-radius: 999px; background: #f0d3de; overflow: hidden; margin: 10px 0 5px; }
+        .risk-bar i { display: block; height: 100%; width: 4%; border-radius: 999px; background: linear-gradient(90deg,#f7b733,#fa7e1e 45%,#d62976); transition: width 1.5s cubic-bezier(.2,.8,.2,1); }
+        .risk-scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-faint); }
+        .risk-break { margin-top: 14px; }
+        .risk-break .rb { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 7px 0; border-top: 1px solid var(--border); }
+        .risk-break .rb .rb-v { margin-left: auto; font-weight: 800; color: var(--danger); }
+
+        /* ---- Recovered deleted message ---- */
+        .recovered { background: var(--surface-dark); color: #e7eef0; border-radius: 14px; padding: 14px 16px; }
+        .recovered .rc-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #ff8fae; letter-spacing: .03em; }
+        .recovered .rc-bubble { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 11px 14px; font-size: 14px; line-height: 1.55; min-height: 22px; }
+        .recovered .rc-bubble.cur::after { content: "▋"; color: #ff6ba0; animation: blink 1s steps(1) infinite; }
+        .recovered .rc-meta { font-size: 11px; opacity: .7; margin-top: 8px; }
+        .recovered .censored { background: rgba(255,255,255,.82); color: transparent; border-radius: 4px; padding: 0 3px; user-select: none; }
+
+        /* ---- Intel timeline ---- */
+        .timeline { position: relative; margin: 2px 0 0; padding-left: 22px; }
+        .timeline::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+        .tl-item { position: relative; padding: 9px 0; }
+        .tl-item::before { content: ""; position: absolute; left: -19px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px var(--danger-soft); }
+        .tl-item .tl-t { font-weight: 700; font-size: 13.5px; }
+        .tl-item .tl-t .lockic { opacity: .7; }
+        .tl-item .tl-s { font-size: 12px; color: var(--text-muted); }
+        .tl-item .tl-time { font-size: 11px; color: var(--text-faint); margin-top: 1px; }
+
+        /* ---- Objection breakers ---- */
+        .obj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .obj { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 14px 12px; text-align: center; }
+        .obj .o-ic { font-size: 24px; }
+        .obj .o-t { font-weight: 800; font-size: 13px; margin-top: 6px; }
+        .obj .o-s { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; margin-top: 3px; }
+
+        /* ---- Without / With ---- */
+        .cmp2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .cmp2 .col { border-radius: 14px; padding: 14px; }
+        .cmp2 .col.bad { background: var(--danger-soft); border: 1px solid #f3c9dd; }
+        .cmp2 .col.good { background: var(--success-soft); border: 1px solid #bfe6cf; }
+        .cmp2 .col h4 { font-size: 13px; margin: 0 0 8px; }
+        .cmp2 .col ul { list-style: none; padding: 0; margin: 0; }
+        .cmp2 .col li { font-size: 12.5px; line-height: 1.45; padding: 4px 0; }
+
+        /* ---- Guarantee / trust / payment ---- */
+        .pay-logos { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .pay-logos span { font-size: 11px; font-weight: 800; color: var(--text-muted); background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; }
+        .trust-badges { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 11.5px; color: var(--text-muted); }
+        .trust-badges span { display: inline-flex; align-items: center; gap: 5px; }
+
+        /* ---- Personalized evidence proof ---- */
+        .evidence-proof { background: linear-gradient(135deg,#fff2f6,#f2ecff); border: 1px solid #f3c9dd; }
+        .evidence-proof .ep-title { font-size: 14px; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 12px; }
+        .evidence-proof .ep-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+        .evidence-proof .ep-item { background: rgba(255,255,255,.75); border-radius: 12px; padding: 12px 6px; text-align: center; }
+        .evidence-proof .ep-item b { display: block; font-size: 24px; font-weight: 900; color: var(--danger); line-height: 1; }
+        .evidence-proof .ep-item span { font-size: 11px; color: var(--text-muted); line-height: 1.25; display: block; margin-top: 5px; }
+        .evidence-proof .ep-note { text-align: center; font-size: 12.5px; color: var(--text-muted); margin: 12px 0 0; }
+        .evidence-proof .ep-note b { color: #b30b56; }
+
+        /* ---- Reassurance strip right under the buy buttons ---- */
+        .buy-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 2px; }
+        .buy-trust span {
+            display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #3b7a4b;
+            background: var(--success-soft); border: 1px solid #bfe6cf; border-radius: 999px; padding: 6px 11px;
         }
+        .loss-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 16px 8px 4px; font-style: italic; line-height: 1.5; }
+
+        /* ---- Comparison vs other apps/methods ---- */
+        .cmp-wrap { overflow-x: auto; margin: 0 -4px; }
+        .cmp-apps { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .cmp-apps th, .cmp-apps td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+        .cmp-apps th:first-child, .cmp-apps td:first-child { text-align: left; font-weight: 600; }
+        .cmp-apps thead th { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+        .cmp-apps thead th.us { color: var(--danger); }
+        .cmp-apps col.us-col, .cmp-apps .us { background: var(--danger-soft); }
+        .cmp-apps .us-name { color: var(--danger); font-weight: 900; }
+        .cmp-apps .yes { color: var(--success); font-weight: 800; }
+        .cmp-apps .no { color: #c0397a; opacity: .55; }
+
+        /* ---- Video testimonials (VTurb players) ---- */
+        .vt-grid { display: flex; flex-direction: column; gap: 14px; }
+        .vt-item { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+        .vt-item vturb-smartplayer { display: block; margin: 0 auto; width: 100%; max-width: 100%; border-radius: 10px; overflow: hidden; }
+
+        /* ---- Video testimonials (legacy fake, unused) ---- */
+        .vid-grid { display: flex; flex-direction: column; gap: 12px; }
+        .vid { display: flex; gap: 12px; align-items: center; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; padding: 10px; cursor: pointer; }
+        .vid .v-thumb { position: relative; width: 96px; height: 64px; border-radius: 10px; flex: none; background: linear-gradient(135deg,#fa7e1e,#d62976 55%,#4f5bd5); display: grid; place-items: center; overflow: hidden; }
+        .vid .v-thumb .v-play { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; color: #d62976; font-size: 13px; padding-left: 2px; }
+        .vid .v-thumb .v-dur { position: absolute; bottom: 4px; right: 5px; font-size: 10px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 4px; border-radius: 4px; }
+        .vid .v-meta { flex: 1; min-width: 0; }
+        .vid .v-name { font-weight: 800; font-size: 13.5px; }
+        .vid .v-name .v-badge { color: var(--success); font-size: 11px; font-weight: 700; }
+        .vid .v-quote { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
+
+        /* ---- Exit / retention modal ---- */
+        @keyframes exfade { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+        .exit-ov { position: fixed; inset: 0; z-index: 10050; background: rgba(20,10,20,.62); display: none; align-items: center; justify-content: center; padding: 22px; }
+        .exit-ov.show { display: flex; }
+        .exit-card { background: #fff; border-radius: 20px; padding: 26px 20px 20px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.35); position: relative; animation: exfade .22s ease; }
+        .exit-card .ex-x { position: absolute; top: 8px; right: 14px; font-size: 22px; color: var(--text-faint); cursor: pointer; line-height: 1; }
+        .exit-card .ex-ic { font-size: 42px; }
+        .exit-card h3 { font-size: 21px; font-weight: 900; margin: 6px 0 6px; letter-spacing: -.01em; }
+        .exit-card p { font-size: 14px; color: var(--text-muted); line-height: 1.5; margin: 0 0 14px; }
+        .exit-card .ex-lost { background: var(--danger-soft); border-radius: 12px; padding: 11px; font-size: 13px; color: #b30b56; font-weight: 700; margin-bottom: 16px; }
+        .exit-card .ex-no { display: block; margin-top: 12px; font-size: 12.5px; color: var(--text-faint); background: none; border: 0; cursor: pointer; width: 100%; }
+
+        /* ---- saudacao personalizada no verdict ---- */
+        .v-hi { display: inline-block; font-size: 12px; font-weight: 800; color: #6b21a8;
+            background: rgba(118,56,250,.10); border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+
+        /* ---- Basic button (cor propria, deixa de ser apagado) ---- */
+        .btn-basic { background: linear-gradient(135deg, #4f5bd5, #7638fa); color: #fff; border: 0;
+            box-shadow: 0 12px 28px rgba(79,91,213,.32); }
+        .btn-basic:hover { filter: brightness(1.06); }
+
+        /* ---- Complete: linhas de bonus + value stack ---- */
+        .plan-feats li.bonus::before { content: "🎁"; color: inherit; }
+        .plan-feats li.bonus { color: var(--text); align-items: center; }
+        .plan-feats li .worth { margin-left: auto; font-size: 11.5px; font-weight: 800; color: var(--success);
+            background: rgba(18,183,106,.12); padding: 1px 7px; border-radius: 8px; white-space: nowrap; }
+        .vstack { margin: 2px 0 14px; border: 1px dashed var(--border-strong); border-radius: 12px;
+            padding: 11px 13px; background: rgba(118,56,250,.06); }
+        .vstack .vs-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+            color: var(--text-muted); padding: 2px 0; }
+        .vstack .vs-row .old2 { text-decoration: line-through; color: var(--text-faint); font-weight: 600; }
+        .vstack .vs-row.now2 { font-size: 15px; font-weight: 800; color: var(--text);
+            border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; }
+        .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
+        .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+
+        /* ---- #1 badge "mais escolhido" no Complete ---- */
+        .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
+            font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
+        /* ---- #5 bump de urgencia sob o botao Complete ---- */
+        .buy-bump { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 9px; }
+        .buy-bump b { color: #d62976; }
+        /* ---- #2 faixa "so no Complete" ---- */
+        .only-complete { margin: 14px 0 0; border: 1px solid #f3c9dd; border-radius: 14px; padding: 12px 14px; text-align: center;
+            background: linear-gradient(100deg, rgba(255,214,0,.10), rgba(214,41,118,.09)); }
+        .only-complete .oc-t { font-size: 12.5px; font-weight: 800; color: var(--text); }
+        .only-complete .oc-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 9px; }
+        .only-complete .oc-items span { font-size: 11.5px; font-weight: 700; color: #d62976; background: #fff;
+            border: 1px solid #f3c9dd; border-radius: 999px; padding: 3px 10px; }
+        /* ---- #3 barra de garantia dupla junto dos botoes ---- */
+        .guar-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
+        .guar-bar span { font-size: 11.5px; font-weight: 800; color: #12b76a; background: var(--success-soft);
+            border-radius: 999px; padding: 6px 12px; }
+        /* ---- #4 timer de trava de preco na caixa de escassez ---- */
+        .scarcity .sc-price { display: flex; align-items: center; justify-content: space-between; margin-top: 10px;
+            font-size: 12px; font-weight: 800; color: var(--danger); }
+        .scarcity .sc-price .sc-clock { font-variant-numeric: tabular-nums; background: #fff; border: 1px solid #f3c9dd;
+            border-radius: 8px; padding: 2px 9px; letter-spacing: .02em; }
+        .scarcity .sc-price.expired { color: #b30b56; }
+        .scarcity .sc-price.expired .sc-clock { background: #b30b56; color: #fff; border-color: #b30b56; }
     </style>
+</head>
+<body>
 
-    <!-- Carregar instagram-api.js PRIMEIRO para ter getProxyImageUrl disponível -->
-    <script src="js/instagram-api.js?v=13"></script>
-
-    <!-- Script simples e direto para preencher username-display -->
-    <script>
-        (function() {
-            function fillUsernameDisplays() {
-                // Buscar dados do localStorage
-                let username = '';
-                let fullName = '';
-                
-                try {
-                    // Tentar buscar do instagram_profile
-                    const profileData = localStorage.getItem('instagram_profile');
-                    if (profileData) {
-                        const parsed = JSON.parse(profileData);
-                        if (parsed) {
-                            username = parsed.username || '';
-                            fullName = sanitizeFullName(parsed.full_name);
-                        }
-                    }
-                    
-                    // Se não encontrou, tentar outras chaves
-                    if (!username) {
-                        username = localStorage.getItem('username') || localStorage.getItem('espionado_username') || '';
-                    }
-                    
-                    // Determinar nome a exibir
-                    const cleanUsername = username ? username.replace(/^@+/, '').trim() : '';
-                    const firstName = fullName ? fullName.split(' ')[0].trim() : '';
-                    const nameToDisplay = firstName || cleanUsername || 'ele(a)';
-                    
-                    // Buscar todos os elementos .username-display
-                    const elements = document.querySelectorAll('.username-display');
-                    
-                    console.log('🎯 [SIMPLE] Elementos encontrados:', elements.length);
-                    console.log('🎯 [SIMPLE] Nome a exibir:', nameToDisplay, '(firstName:', firstName, ', username:', cleanUsername, ')');
-                    
-                    // Preencher todos os elementos
-                    elements.forEach((el, index) => {
-                        el.textContent = nameToDisplay;
-                        console.log('✅ [SIMPLE] Elemento', index + 1, 'atualizado:', nameToDisplay);
-                    });
-                    
-                    return elements.length > 0;
-                } catch (e) {
-                    console.error('❌ [SIMPLE] Erro:', e);
-                    return false;
-                }
-            }
-            
-            // Executar imediatamente se DOM já está pronto
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', function() {
-                    setTimeout(fillUsernameDisplays, 100);
-                    setTimeout(fillUsernameDisplays, 500);
-                    setTimeout(fillUsernameDisplays, 1000);
-                });
-            } else {
-                setTimeout(fillUsernameDisplays, 100);
-                setTimeout(fillUsernameDisplays, 500);
-                setTimeout(fillUsernameDisplays, 1000);
-            }
-            
-            // Executar quando página carregar completamente
-            window.addEventListener('load', function() {
-                setTimeout(fillUsernameDisplays, 100);
-                setTimeout(fillUsernameDisplays, 500);
-            });
-            
-            // Executar periodicamente por alguns segundos para garantir
-            let attempts = 0;
-            const interval = setInterval(function() {
-                attempts++;
-                const success = fillUsernameDisplays();
-                if (success && attempts >= 5) {
-                    clearInterval(interval);
-                }
-            }, 500);
-            
-            // Parar após 5 segundos
-            setTimeout(function() {
-                clearInterval(interval);
-            }, 5000);
-        })();
-    </script>
-
-    <script>
-        // Carregar dados do perfil do localStorage e preencher a página
-        (function() {
-            const profileCard = document.querySelector('.profile-card');
-            
-            // Sanitize full_name to reject UI text that may have leaked into the field
-            // (e.g., 'Access', 'Spy now', 'Buy', 'VIP') from a stale/corrupted localStorage
-            function sanitizeFullName(name) {
-                if (!name || typeof name !== 'string') return '';
-                const trimmed = name.trim();
-                if (!trimmed) return '';
-                
-                // Block known UI strings that should never be a real person's name
-                const blocklist = [
-                    'access', 'spy', 'spy now', 'buy', 'vip', 'click', 'subscribe',
-                    'access now', 'unlock', 'continue', 'next', 'submit', 'login',
-                    'sign in', 'sign up', 'register', 'investigated person', 'ele(a)',
-                    'persona investigada', 'partner', 'pareja', 'username'
-                ];
-                const lowered = trimmed.toLowerCase();
-                if (blocklist.includes(lowered)) {
-                    console.warn('⚠️ [CTA] sanitizeFullName: blocked UI text:', name);
-                    return '';
-                }
-                
-                // Block names that are pure punctuation/symbols
-                if (!/[a-zA-ZÀ-ÿ]/.test(trimmed)) return '';
-                
-                return trimmed;
-            }
-            
-            function loadProfileData() {
-                try {
-                    console.log('🚀 [CTA] loadProfileData iniciado');
-                    
-                    // PRIORIDADE 1: Buscar dados do instagram_profile (sempre mais atualizado)
-                    const storageKey = 'instagram_profile';
-                    let profileData = localStorage.getItem(storageKey);
-                    let parsed = null;
-                    let username = '';
-                    
-                    console.log('📦 [CTA] localStorage keys:', Object.keys(localStorage).filter(k => k.includes('username') || k.includes('profile') || k.includes('espionado')));
-                    
-                    if (profileData) {
-                        try {
-                            parsed = JSON.parse(profileData);
-                            // SEMPRE usar o username do instagram_profile se disponível (é o mais atualizado)
-                            if (parsed && parsed.username) {
-                                username = parsed.username;
-                                console.log('✅ [CTA] Usando username do instagram_profile:', username);
-                                console.log('📊 [CTA] Dados do perfil:', {
-                                    media_count: parsed.media_count,
-                                    biography_with_entities: parsed.biography_with_entities ? 'presente' : 'ausente',
-                                    biography: parsed.biography ? parsed.biography.substring(0, 50) : 'ausente',
-                                    follower_count: parsed.follower_count,
-                                    following_count: parsed.following_count
-                                });
-                            }
-                        } catch (e) {
-                            console.warn('⚠️ [CTA] Erro ao parsear instagram_profile:', e);
-                        }
-                    }
-                    
-                    // PRIORIDADE 2: Se não encontrou no instagram_profile, tentar outras chaves
-                    if (!username) {
-                        username = localStorage.getItem('username') || localStorage.getItem('espionado_username') || '';
-                        if (username) {
-                            console.log('✅ [CTA] Usando username de localStorage:', username);
-                        }
-                    }
-
-                    // NUNCA retornar cedo - sempre tentar preencher elementos, mesmo sem dados
-                    const cleanUsername = username ? username.replace(/^@+/, '').trim() : '';
-                    
-                    // Se não tem perfil mas tem username, criar objeto mínimo para personalização
-                    if (!parsed && cleanUsername) {
-                        parsed = {
-                            username: cleanUsername,
-                            full_name: '',
-                            profile_pic_url: './imagens/perfil-espionado.jpeg'
-                        };
-                        console.log('✅ [CTA] Criado objeto mínimo para username:', cleanUsername);
-                    }
-                    
-                    // Se ainda não tem parsed, criar objeto vazio para evitar erros
-                    if (!parsed) {
-                        parsed = {
-                            username: cleanUsername || '',
-                            full_name: '',
-                            profile_pic_url: './imagens/perfil-espionado.jpeg'
-                        };
-                        console.warn('⚠️ [CTA] Nenhum dado encontrado, usando objeto vazio');
-                    }
-                    
-                    // Garantir que o username do parsed está atualizado
-                    if (cleanUsername && parsed.username !== cleanUsername) {
-                        parsed.username = cleanUsername;
-                        console.log('✅ [CTA] Atualizado username no parsed:', cleanUsername);
-                    }
-                    
-                    // Preencher nome no timer (primeiro nome do full_name ou username)
-                    const timerUsername = document.getElementById('timer-username');
-                    if (timerUsername) {
-                        let displayName = '';
-                        if (sanitizeFullName(parsed.full_name)) {
-                            // Pegar primeiro nome
-                            displayName = sanitizeFullName(parsed.full_name).split(' ')[0];
-                        } else if (cleanUsername) {
-                            // Usar username como fallback
-                            displayName = cleanUsername;
-                        }
-                        if (displayName) {
-                            timerUsername.textContent = displayName;
-                        }
-                    }
-                    
-                    // Mostrar profile-card apenas quando houver dados válidos
-                    if (profileCard) {
-                        profileCard.classList.add('visible');
-                    }
-                    
-                    // Preencher foto de perfil em todos os lugares
-                    let profilePicUrl = parsed.profile_pic_url || './imagens/perfil-espionado.jpeg';
-                    
-                    // Aplicar proxy se for URL do Instagram e ainda não tiver proxy
-                    if (profilePicUrl && !profilePicUrl.includes('image-proxy.html') && (profilePicUrl.includes('cdninstagram.com') || profilePicUrl.startsWith('http://') || profilePicUrl.startsWith('https:///'))) {
-                        if (typeof getProxyImageUrl === 'function') {
-                            profilePicUrl = getProxyImageUrl(profilePicUrl);
-                        }
-                    }
-
-                    // 1. Card de perfil
-                    const profileImg = document.querySelector('.profile-card-avatar-img');
-                    if (profileImg) {
-                        profileImg.src = profilePicUrl;
-                        profileImg.onerror = function() {
-                            this.src = 'imagens/perfil-espionado.jpeg';
-                        };
-                    }
-
-                    // 2. Foto no mapa de localização
-                    const locationImg = document.querySelector('.location-profile-img');
-                    if (locationImg) {
-                        locationImg.src = profilePicUrl;
-                        locationImg.onerror = function() {
-                            this.src = 'imagens/perfil-espionado.jpeg';
-                        };
-                    }
-
-                    // 3. Avatar do chat
-                    const chatAvatar = document.querySelector('.chat-avatar');
-                    if (chatAvatar) {
-                        chatAvatar.style.backgroundImage = `url('${profilePicUrl}')`;
-                        chatAvatar.style.backgroundSize = 'cover';
-                        chatAvatar.style.backgroundPosition = 'center';
-                    }
-                    
-                    // Preencher nome completo (fallback para username se não tiver)
-                    const usernameEl = document.querySelector('.profile-card-username');
-                    const isFallbackData = localStorage.getItem('is_fallback_data') === 'true';
-                    
-                    if (usernameEl) {
-                        // Se for fallback, usar apenas o username (não o full_name)
-                        if (isFallbackData) {
-                            usernameEl.textContent = cleanUsername || 'Persona investigada';
-                        } else {
-                            usernameEl.textContent = parsed.full_name || cleanUsername || 'Persona investigada';
-                        }
-                    }
-                    
-                    // Preencher username (só se tiver cleanUsername)
-                    if (cleanUsername) {
-                        const usernameNameEl = document.querySelector('.profile-card-name');
-                        if (usernameNameEl) {
-                            usernameNameEl.textContent = '@' + cleanUsername;
-                        }
-                    }
-                    
-                    // Função para formatar números
-                    function formatNumber(num) {
-                        if (num >= 1000000) {
-                            return (num / 1000000).toFixed(1).replace('.', ',') + ' mi';
-                        } else if (num >= 100000) {
-                            return Math.floor(num / 1000) + ' mil';
-                        } else if (num >= 11000) {
-                            return (num / 1000).toFixed(1).replace('.', ',') + ' mil';
-                        } else if (num >= 1000) {
-                            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-                        }
-                        return num.toString();
-                    }
-                    
-                    // Se for fallback, ESCONDER as estatísticas (não temos esses dados)
-                    const statsContainer = document.querySelector('.profile-card-stats');
-                    if (isFallbackData && statsContainer) {
-                        statsContainer.style.display = 'none';
-                    } else {
-                        // Preencher stats apenas se NÃO for fallback
-                        const statsEls = document.querySelectorAll('.profile-card-stat-number');
-                        
-                        console.log('📊 [CTA] Atualizando stats:', {
-                            statsEls_length: statsEls.length,
-                            media_count: parsed.media_count,
-                            follower_count: parsed.follower_count,
-                            following_count: parsed.following_count
-                        });
-                        
-                        // Atualizar posts (índice 0)
-                        if (statsEls.length > 0) {
-                            if (parsed.media_count !== undefined && parsed.media_count !== null) {
-                                statsEls[0].textContent = formatNumber(parsed.media_count);
-                                console.log('✅ [CTA] Posts atualizado para:', parsed.media_count);
-                            } else {
-                                console.warn('⚠️ [CTA] media_count não encontrado no parsed');
-                            }
-                        }
-                        
-                        // Atualizar seguidores (índice 1)
-                        if (statsEls.length > 1 && parsed.follower_count !== undefined) {
-                            statsEls[1].textContent = formatNumber(parsed.follower_count || 0);
-                        }
-                        
-                        // Atualizar seguindo (índice 2)
-                        if (statsEls.length > 2 && parsed.following_count !== undefined) {
-                            statsEls[2].textContent = formatNumber(parsed.following_count || 0);
-                        }
-                    }
-                    
-                    // Preencher bio (com quebras de linha)
-                    const biography = parsed.biography || '';
-                    const bioEl = document.querySelector('.profile-card-bio');
-                    console.log('📝 [CTA] Bio encontrada:', {
-                        biography: biography ? biography.substring(0, 100) : 'ausente',
-                        parsed_biography: parsed.biography ? parsed.biography.substring(0, 50) : 'ausente',
-                        bioEl: bioEl ? 'encontrado' : 'não encontrado',
-                        parsed_keys: Object.keys(parsed)
-                    });
-                    if (bioEl) {
-                        if (biography && biography.trim()) {
-                            // Converter quebras de linha para <br>
-                            const bioWithBreaks = biography.replace(/\n/g, '<br>');
-                            bioEl.innerHTML = bioWithBreaks;
-                            bioEl.style.display = 'block';
-                            bioEl.style.visibility = 'visible';
-                            bioEl.style.opacity = '1';
-                            console.log('✅ [CTA] Bio atualizada e exibida:', biography.substring(0, 50));
-                        } else {
-                            bioEl.style.display = 'none';
-                            console.warn('⚠️ [CTA] Bio vazia ou não encontrada. Parsed completo:', parsed);
-                        }
-                    } else {
-                        console.warn('⚠️ [CTA] Elemento .profile-card-bio não encontrado no DOM');
-                    }
-                    
-                    // Preencher link da bio
-                    const linkEl = document.querySelector('.profile-card-link');
-                    if (linkEl) {
-                        if (parsed.external_url && parsed.external_url.trim()) {
-                            // Mostrar apenas o domínio do link
-                            try {
-                                const url = new URL(parsed.html);
-                                linkEl.textContent = url.hostname.replace('www.', '');
-                            } catch {
-                                linkEl.textContent = parsed.external_url;
-                            }
-                            linkEl.href = parsed.external_url;
-                            linkEl.style.display = 'block';
-                        } else {
-                            linkEl.style.display = 'none';
-                        }
-                    }
-                    
-                    // Preencher todos os lugares onde aparece o nome
-                    // Se tiver full_name, usar o primeiro nome; senão usar username como fallback
-                    const displayName = (parsed && sanitizeFullName(parsed.full_name)) || cleanUsername || '';
-                    const firstName = displayName ? displayName.split(' ')[0].trim() : '';
-                    
-                    // Preencher elementos que usam o nome
-                    // Prioridade: firstName > cleanUsername > fallback genérico
-                    let nameToDisplay = '';
-                    if (firstName && firstName.length > 0) {
-                        nameToDisplay = firstName;
-                    } else if (cleanUsername && cleanUsername.length > 0) {
-                        nameToDisplay = cleanUsername;
-                    } else {
-                        // Fallback genérico - sempre ter um valor
-                        nameToDisplay = 'ele(a)';
-                    }
-                    
-                    // ATUALIZAR TODOS os elementos .username-display (incluindo os dentro de .tool-title e .pricing-benefits)
-                    // SEMPRE executar, mesmo sem dados
-                    console.log('🎯 [CTA] Iniciando atualização de .username-display');
-                    console.log('🎯 [CTA] nameToDisplay:', nameToDisplay);
-                    console.log('🎯 [CTA] firstName:', firstName);
-                    console.log('🎯 [CTA] cleanUsername:', cleanUsername);
-                    
-                    // Buscar elementos múltiplas vezes para garantir
-                    let usernameDisplays = document.querySelectorAll('.username-display');
-                    console.log('🔍 [CTA] Primeira busca: encontrados', usernameDisplays.length, 'elementos .username-display');
-                    
-                    // Se não encontrou, tentar novamente
-                    if (usernameDisplays.length === 0) {
-                        setTimeout(() => {
-                            usernameDisplays = document.querySelectorAll('.username-display');
-                            console.log('🔍 [CTA] Segunda busca: encontrados', usernameDisplays.length, 'elementos .username-display');
-                            if (usernameDisplays.length > 0) {
-                                usernameDisplays.forEach((el, index) => {
-                                    el.textContent = nameToDisplay;
-                                    console.log(`✅ [CTA] Atualizado elemento ${index + 1}:`, nameToDisplay);
-                                });
-                            }
-                        }, 200);
-                    } else {
-                        // Atualizar elementos encontrados
-                        usernameDisplays.forEach((el, index) => {
-                            const oldText = el.textContent || '';
-                            el.textContent = nameToDisplay;
-                            console.log(`✅ [CTA] Atualizado elemento ${index + 1} ("${oldText}" -> "${nameToDisplay}")`);
-                        });
-                    }
-                    
-                    // Tentar novamente após delay para garantir
-                    setTimeout(() => {
-                        usernameDisplays = document.querySelectorAll('.username-display');
-                        if (usernameDisplays.length > 0) {
-                            usernameDisplays.forEach((el) => {
-                                if (!el.textContent || el.textContent.trim() === '') {
-                                    el.textContent = nameToDisplay;
-                                    console.log('✅ [CTA] Preenchido elemento vazio:', nameToDisplay);
-                                }
-                            });
-                        }
-                    }, 500);
-                    
-                    // Preencher nome no chat (só se tiver firstName real)
-                    if (firstName) {
-                        const chatNameEl = document.querySelector('.chat-name');
-                        if (chatNameEl) {
-                            chatNameEl.textContent = firstName;
-                        }
-                    }
-                    
-                    // Preencher username no mapa (sempre que tiver cleanUsername)
-                    if (cleanUsername) {
-                        const mapUsernameEl = document.querySelector('.map-container .profile-card-name');
-                        if (mapUsernameEl) {
-                            mapUsernameEl.textContent = '@' + cleanUsername;
-                        }
-                    }
-                    
-                    // Substituir textos genéricos pelos dados reais (usa firstName ou fallback)
-                    const replacementName = nameToDisplay;
-                    
-                    // "View Media from Any IG" -> "View Media from [name]"
-                    const featureTitles = document.querySelectorAll('.feature-title');
-                    featureTitles.forEach(title => {
-                        if (title.textContent.includes('Any IG')) {
-                            title.textContent = `Ver medios de ${replacementName}`;
-                        }
-                    });
-                    
-                    // Garantir que o .tool-title .username-display também está atualizado (redundância)
-                    const toolTitleName = document.querySelector('.tool-title .username-display');
-                    if (toolTitleName) {
-                        toolTitleName.textContent = replacementName;
-                        console.log('✅ [CTA] Atualizado .tool-title .username-display:', replacementName);
-                    }
-                    
-                    // Substituir "qualquer pessoa" em textos específicos
-                    const featureDescs = document.querySelectorAll('.feature-desc');
-                    featureDescs.forEach(el => {
-                        if (el.textContent && el.textContent.includes('anyone')) {
-                            el.textContent = el.textContent.replace(/anyone/g, replacementName);
-                        }
-                    });
-                    
-                    // Substituir no control-title
-                    const controlTitle = document.querySelector('.control-title');
-                    if (controlTitle && controlTitle.textContent.includes('anyone')) {
-                        controlTitle.textContent = controlTitle.textContent.replace(/anyone/g, replacementName);
-                    }
-                    
-                    // Substituir no attention-box-text
-                    const attentionBox = document.querySelector('.attention-box-text');
-                    if (attentionBox && attentionBox.textContent.includes('anyone')) {
-                        attentionBox.textContent = attentionBox.textContent.replace(/anyone/g, replacementName);
-                    }
-                    
-                    // Substituir em pricing-benefit-text
-                    const pricingBenefits = document.querySelectorAll('.pricing-benefit-text');
-                    pricingBenefits.forEach(el => {
-                        if (el.textContent && el.textContent.includes('anyone')) {
-                            el.textContent = el.textContent.replace(/anyone/g, replacementName);
-                        }
-                    });
-                    
-                    // Replace in pricing texts that mention "anyone"
-                    const pricingTexts = document.querySelectorAll('.pricing-section p, .pricing-section h2, .pricing-section h3');
-                    pricingTexts.forEach(el => {
-                        if (el.textContent && el.textContent.includes('anyone')) {
-                            el.textContent = el.textContent.replace(/anyone/g, replacementName);
-                        }
-                    });
-                    
-                    
-                    // Garantir que o username está salvo para uso futuro (só se tiver cleanUsername)
-                    // E atualizar o instagram_profile se necessário
-                    if (cleanUsername) {
-                        localStorage.setItem('username', cleanUsername);
-                        localStorage.setItem('espionado_username', cleanUsername);
-                        
-                        // Atualizar instagram_profile com o username correto se necessário
-                        if (parsed && parsed.username !== cleanUsername) {
-                            parsed.username = cleanUsername;
-                            localStorage.setItem('instagram_profile', JSON.stringify(parsed));
-                            console.log('✅ [CTA] Atualizado instagram_profile com username:', cleanUsername);
-                        }
-                    }
-                } catch (error) {
-                    console.error('❌ [CTA] Erro em loadProfileData:', error);
-                    // Mesmo com erro, tentar preencher elementos com valor padrão
-                    try {
-                        const usernameDisplays = document.querySelectorAll('.username-display');
-                        const defaultName = 'ele(a)';
-                        usernameDisplays.forEach(el => {
-                            if (!el.textContent || el.textContent.trim() === '') {
-                                el.textContent = defaultName;
-                                console.log('✅ [CTA] Preenchido com valor padrão após erro:', defaultName);
-                            }
-                        });
-                    } catch (e) {
-                        console.error('❌ [CTA] Erro ao preencher elementos padrão:', e);
-                    }
-                }
-            }
-            
-            // Carregar dados imediatamente (sem esperar DOMContentLoaded se já estiver pronto)
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', loadProfileData);
-            } else {
-                // Executar imediatamente se DOM já está pronto
-                setTimeout(loadProfileData, 0);
-            }
-            
-            // Recarregar dados após um delay para garantir que dados salvos sejam capturados
-            setTimeout(() => {
-                console.log('🔄 [CTA] Recarregando dados após delay...');
-                loadProfileData();
-            }, 1000);
-            
-            // Recarregar novamente após mais um delay para garantir que todos os elementos estejam no DOM
-            setTimeout(() => {
-                console.log('🔄 [CTA] Segunda atualização para garantir elementos no DOM...');
-                loadProfileData();
-            }, 2000);
-            
-            // Função para forçar atualização de todos os .username-display
-            function forceUpdateUsernameDisplays() {
-                try {
-                    const storageKey = 'instagram_profile';
-                    let profileData = localStorage.getItem(storageKey);
-                    let parsed = null;
-                    let username = '';
-                    
-                    if (profileData) {
-                        try {
-                            parsed = JSON.parse(profileData);
-                            if (parsed && parsed.username) {
-                                username = parsed.username;
-                            }
-                        } catch (e) {
-                            console.warn('⚠️ [CTA] Erro ao parsear profileData:', e);
-                        }
-                    }
-                    
-                    if (!username) {
-                        username = localStorage.getItem('username') || localStorage.getItem('espionado_username') || '';
-                    }
-                    
-                    const cleanUsername = username ? username.replace(/^@+/, '').trim() : '';
-                    const displayName = (parsed && sanitizeFullName(parsed.full_name)) || cleanUsername || '';
-                    const firstName = displayName ? displayName.split(' ')[0].trim() : '';
-                    
-                    let nameToDisplay = '';
-                    if (firstName && firstName.length > 0) {
-                        nameToDisplay = firstName;
-                    } else if (cleanUsername && cleanUsername.length > 0) {
-                        nameToDisplay = cleanUsername;
-                    } else {
-                        nameToDisplay = 'ele(a)';
-                    }
-                    
-                    const usernameDisplays = document.querySelectorAll('.username-display');
-                    console.log('🔄 [CTA] forceUpdateUsernameDisplays: encontrados', usernameDisplays.length, 'elementos');
-                    console.log('🔄 [CTA] forceUpdateUsernameDisplays: nome a exibir:', nameToDisplay);
-                    
-                    if (usernameDisplays.length === 0) {
-                        console.warn('⚠️ [CTA] Nenhum elemento .username-display encontrado no DOM durante forceUpdate');
-                        return;
-                    }
-                    
-                    usernameDisplays.forEach((el, index) => {
-                        const oldText = el.textContent || '';
-                        if (oldText !== nameToDisplay) {
-                            el.textContent = nameToDisplay;
-                            console.log(`✅ [CTA] Forçada atualização elemento ${index + 1} ("${oldText}" -> "${nameToDisplay}")`);
-                        } else {
-                            console.log(`ℹ️ [CTA] Elemento ${index + 1} já está atualizado: "${nameToDisplay}"`);
-                        }
-                    });
-                } catch (e) {
-                    console.error('❌ [CTA] Erro ao forçar atualização:', e);
-                }
-            }
-            
-            // Executar força atualização após página carregar completamente
-            window.addEventListener('load', () => {
-                console.log('📄 [CTA] Página carregada completamente, executando forceUpdateUsernameDisplays');
-                setTimeout(() => {
-                    forceUpdateUsernameDisplays();
-                    // Tentar novamente após mais um delay
-                    setTimeout(forceUpdateUsernameDisplays, 1000);
-                }, 500);
-            });
-            
-            // Também executar quando DOM estiver pronto (caso load já tenha acontecido)
-            if (document.readyState === 'complete') {
-                setTimeout(forceUpdateUsernameDisplays, 100);
-            }
-            
-            // Também escutar mudanças no localStorage (se disponível)
-            if (typeof StorageEvent !== 'undefined') {
-                window.addEventListener('storage', (e) => {
-                    if (e.key === 'instagram_profile' || e.key === 'username' || e.key === 'espionado_username') {
-                        console.log('🔄 [CTA] localStorage mudou, recarregando dados...');
-                        loadProfileData();
-                        setTimeout(forceUpdateUsernameDisplays, 100);
-                    }
-                });
-            }
-        })();
-    </script>
-    
-    <script>
-        // Função para scrollar suavemente até o pricing
-        function scrollToPricing(event) {
-            // Esconder somente o botão
-            const timerButton = document.querySelector('.timer-button');
-            if (timerButton) {
-                timerButton.style.display = 'none';
-            }
-            
-            const pricingSection = document.querySelector('.pricing-value-container');
-            if (pricingSection) {
-                pricingSection.scrollIntoView({ 
-                    behavior: 'smooth', 
-                    block: 'center' 
-                });
-            }
-        }
-        
-        // Observer para esconder o botão quando pricing-value-container estiver visível
-        (function() {
-            const pricingContainer = document.querySelector('.pricing-value-container');
-            const timerButton = document.querySelector('.timer-button');
-            
-            if (pricingContainer && timerButton) {
-                const observer = new IntersectionObserver((entries) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            timerButton.style.display = 'none';
-                        }
-                    });
-                }, { threshold: 0.3 });
-                
-                observer.observe(pricingContainer);
-            }
-        })();
-        
-        // Função para mostrar popup de bloqueio (mesma do feed/direct)
-        function showBlockedPopup(functionName) {
-            const popup = document.getElementById('blocked-popup');
-            const overlay = document.getElementById('blocked-popup-overlay');
-
-            // Mapear nombres de funciones al texto correcto
-            let actionText = 'este contenido';
-            if (functionName) {
-                const lowerName = functionName.toLowerCase();
-                if (lowerName.includes('mídia') || lowerName.includes('midia') || lowerName.includes('imagem') || lowerName.includes('media')) {
-                    actionText = 'los medios';
-                } else if (lowerName.includes('story') || lowerName.includes('stories')) {
-                    actionText = 'las historias';
-                } else if (lowerName.includes('localização') || lowerName.includes('localizacao') || lowerName.includes('location')) {
-                    actionText = 'la ubicación';
-                } else if (lowerName.includes('mensagem') || lowerName.includes('direct') || lowerName.includes('message')) {
-                    actionText = 'los mensajes';
-                }
-            }
-
-            if (popup && overlay) {
-                popup.innerHTML = `
-                    <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 10px 0; letter-spacing: -0.1px; opacity: 0.95;">
-                        ⚠︎ Acción bloqueada
-                    </h3>
-                    <p style="font-size: 13px; opacity: 0.85; margin: 0 0 20px 0; line-height: 1.4; font-weight: 400;">
-                        Hazte miembro VIP de Stalkea.ai<br>para acceder a ${actionText}
-                    </p>
-                    <button onclick="closeBlockedPopup(); scrollToPricing();" style="background: rgba(249, 249, 249, 0.3); color: #F9F9F9; padding: 10px 20px; border-radius: 10px; font-weight: 500; font-size: 13px; border: 1px solid rgba(249, 249, 249, 0.3); cursor: pointer; width: 100%; transition: all 0.2s; " onmouseover="this.style.background='rgba(249, 249, 249, 0.4)'; this.style.borderColor='rgba(249, 249, 249, 0.4)'" onmouseout="this.style.background='rgba(249, 249, 249, 0.3)'; this.style.borderColor='rgba(249, 249, 249, 0.3)'">
-                        Obtener acceso VIP
-                    </button>
-                `;
-
-                popup.classList.add('show');
-                overlay.classList.add('show');
-
-                // Fechar ao clicar no overlay
-                overlay.onclick = function() {
-                    closeBlockedPopup();
-                };
-            }
-        }
-        
-        function closeBlockedPopup() {
-            const popup = document.getElementById('blocked-popup');
-            const overlay = document.getElementById('blocked-popup-overlay');
-            if (popup) popup.classList.remove('show');
-            if (overlay) overlay.classList.remove('show');
-        }
-        
-        // Event listeners para elementos bloqueados
-        function initBlockedAccessListeners() {
-            // 1. Imagens de media-grid-instagram
-            const mediaImages = document.querySelectorAll('.media-grid-instagram img, .media-grid-instagram .media-item-gallery');
-            mediaImages.forEach(element => {
-                element.style.cursor = 'pointer';
-                element.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    showBlockedPopup('mídias');
-                });
-            });
-            
-            // 2. Botão "Ver" (message-system-btn)
-            const verButtons = document.querySelectorAll('.message-system-btn');
-            verButtons.forEach(button => {
-                button.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    showBlockedPopup('localização');
-                });
-            });
-            
-            // 3. Stories de stories-grid
-            const storyItems = document.querySelectorAll('.stories-grid .story-item');
-            storyItems.forEach(item => {
-                item.style.cursor = 'pointer';
-                item.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    showBlockedPopup('stories');
-                });
-            });
-        }
-        
-        // Inicializar quando DOM estiver pronto
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initBlockedAccessListeners);
-        } else {
-            initBlockedAccessListeners();
-        }
-        
-        // Clique no pricing-value-container vai para checkout
-        (function() {
-            function initPricingClick() {
-                const pricingContainer = document.querySelector('.pricing-value-container');
-                if (pricingContainer) {
-                    pricingContainer.style.cursor = 'pointer';
-                    pricingContainer.addEventListener('click', function() {
-                        const checkoutUrl = typeof window._0xGetCheckout === 'function' 
-                            ? window._0xGetCheckout() 
-                            : 'https://checkout.centerpag.com/pay/PPU38CQ9959?';
-                        window.open(checkoutUrl, '_blank');
-                    });
-                }
-            }
-            
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', initPricingClick);
-            } else {
-                initPricingClick();
-            }
-        })();
-    </script>
-    
-    <script src="js/cta.js"></script>
-    
-    <script>
-        // Simulação de conversa em loop infinito
-        (function() {
-            const chatMessages = document.querySelector('.chat-preview .chat-messages');
-            if (!chatMessages) return;
-
-            const messages = [
-                { text: '', delay: 2000 }, // Será preenchido dinamicamente
-                { text: 'Let\'s go, I\'m buying my VIP access 🔥', delay: 2000 }
-            ];
-
-            let currentMessageIndex = 0;
-            let typingTimeout;
-            let messageTimeout;
-
-            function showTyping(isSent = false) {
-                // Remove apenas o indicador de digitação anterior se existir
-                const existingTyping = chatMessages.querySelector('.message-typing');
-                if (existingTyping) existingTyping.remove();
-
-                // Adiciona indicador de digitação
-                const typingDiv = document.createElement('div');
-                typingDiv.className = isSent ? 'message message-typing message-sent' : 'message message-typing';
-                typingDiv.innerHTML = `
-                    <div class="typing-indicator ${isSent ? 'typing-indicator-sent' : ''}">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
-                `;
-                chatMessages.appendChild(typingDiv);
-                
-                // Scroll para baixo
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-
-            function showMessage(text, isSent = false) {
-                // Remove indicador de digitação
-                const typingDiv = chatMessages.querySelector('.message-typing');
-                if (typingDiv) typingDiv.remove();
-
-                const messageDiv = document.createElement('div');
-                messageDiv.className = 'message';
-                
-                if (isSent) {
-                    // Mensagem enviada (roxa, alinhada à direita)
-                    messageDiv.className = 'message message-sent';
-                    const bubble = document.createElement('div');
-                    bubble.className = 'message-bubble';
-                    bubble.style.hyphens = 'none';
-                    bubble.style.webkitHyphens = 'none';
-                    bubble.style.mozHyphens = 'none';
-                    bubble.style.msHyphens = 'none';
-                    bubble.style.wordBreak = 'normal';
-                    bubble.style.overflowWrap = 'break-word';
-                    bubble.textContent = text.trim();
-                    messageDiv.appendChild(bubble);
-                } else {
-                    // Mensagem recebida (estilo message-video, sem SVG)
-                    messageDiv.innerHTML = `
-                        <div class="message-video">
-                            <div>
-                                <div style="color: white; font-size: clamp(12px, 3vw, 14px); hyphens: none !important; -webkit-hyphens: none !important; -moz-hyphens: none !important; -ms-hyphens: none !important; word-break: normal !important; overflow-wrap: break-word !important; white-space: normal;">${text}</div>
-                            </div>
-                        </div>
-                    `;
-                }
-                
-                chatMessages.appendChild(messageDiv);
-
-                // Scroll para baixo
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-
-            function resetChat() {
-                // Remove todas as mensagens dinâmicas
-                const allMessages = Array.from(chatMessages.querySelectorAll('.message'));
-                allMessages.forEach((msg) => {
-                    msg.remove();
-                });
-                
-                // Remove qualquer indicador de digitação restante
-                const remainingTyping = chatMessages.querySelector('.message-typing');
-                if (remainingTyping) remainingTyping.remove();
-            }
-
-            function startConversation() {
-                // Preencher primeira mensagem com nome do perfil se disponível
-                if (messages[0].text === '') {
-                    // PRIORIDADE 1: Buscar dados do instagram_profile (sempre mais atualizado)
-                    const storageKey = 'instagram_profile';
-                    let username = '';
-                    let displayName = '';
-                    
-                    try {
-                        const profileData = localStorage.getItem(storageKey);
-                        if (profileData) {
-                            const parsed = JSON.parse(profileData);
-                            if (parsed && parsed.username) {
-                                username = parsed.username;
-                            }
-                            if (parsed && sanitizeFullName(parsed.full_name)) {
-                                displayName = sanitizeFullName(parsed.full_name).split(' ')[0];
-                            }
-                        }
-                    } catch (e) {
-                        // Silenciar erro
-                    }
-                    
-                    // PRIORIDADE 2: Se não encontrou no instagram_profile, tentar outras chaves
-                    if (!username) {
-                        username = localStorage.getItem('username') || localStorage.getItem('espionado_username') || '';
-                    }
-                    
-                    const cleanUsername = username ? username.replace(/^@+/, '').trim() : '';
-                    
-                    // Usar displayName se disponível, senão usar cleanUsername
-                    const finalDisplayName = displayName || cleanUsername;
-                    
-                    if (finalDisplayName) {
-                        messages[0].text = `Hey, want to see everything from ${finalDisplayName}'s Instagram?`;
-                    } else {
-                        messages[0].text = 'Hey, want to see everything from Instagram?';
-                    }
-                }
-                
-                // A segunda mensagem (índice 1) é enviada pelo usuário (roxa, direita)
-                const isSent = currentMessageIndex === 1;
-                // Mostra indicador de digitação (roxo e à direita se for mensagem enviada)
-                showTyping(isSent);
-                
-                // Após 2 segundos, mostra a mensagem
-                typingTimeout = setTimeout(() => {
-                    const message = messages[currentMessageIndex];
-                    showMessage(message.text, isSent);
-                    
-                    // Após mostrar a mensagem, verifica se é a última
-                    messageTimeout = setTimeout(() => {
-                        currentMessageIndex++;
-                        
-                        // Se chegou na última mensagem, reseta e começa do zero
-                        if (currentMessageIndex >= messages.length) {
-                            currentMessageIndex = 0;
-                            resetChat();
-                            // Aguarda um pouco antes de reiniciar
-                            setTimeout(() => {
-                                startConversation();
-                            }, 500);
-                        } else {
-                            // Continua para a próxima mensagem
-                            startConversation();
-                        }
-                    }, message.delay);
-                }, 2000); // Tempo de digitação (2 segundos)
-            }
-
-            // Inicia a conversa quando a página carregar
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', () => {
-                    setTimeout(startConversation, 1000);
-                });
-            } else {
-                setTimeout(startConversation, 1000);
-            }
-        })();
-    </script>
-
-    <!-- BLOQUEIO DE NAVEGAÇÃO - Usuário fica PRESO no CTA após timer expirar -->
-    <script>
-    (function() {
-        const TIMER_EXPIRED_KEY = 'cta_timer_expired';
-        const PREVIEW_START_KEY = 'previewStartTime';
-        const TIMER_DURATION = 10 * 60 * 1000; // 10 minutos em milissegundos
-        
-        // BLOQUEAR BOTÃO VOLTAR - Sempre, mas especialmente importante quando expirado
-        history.pushState(null, null, location.href);
-        window.addEventListener('popstate', function(event) {
-            history.pushState(null, null, location.href);
-        });
-        
-        // Verificar se timer já expirou
-        const isExpired = localStorage.getItem(TIMER_EXPIRED_KEY) === '1';
-        
-        if (isExpired) {
-            // Timer já expirou - mostrar 00:00 e bloquear tudo
-            const el = document.getElementById('countdown');
-            if (el) el.textContent = '00:00';
-            
-            // Bloquear qualquer tentativa de sair
-            window.onbeforeunload = function(e) {
-                // Permitir apenas checkout
-                const href = document.activeElement?.href || '';
-                if (href.includes('monetizze') || href.includes('perfectpay') || href.includes('checkout') || href.includes('centerpag') || href.includes('siteseguro')) {
-                    return undefined;
-                }
-                e.preventDefault();
-                return '';
-            };
-            return;
-        }
-        
-        // Usar mesmo startTime do preview banner do feed
-        let startTime = localStorage.getItem(PREVIEW_START_KEY);
-        if (!startTime) {
-            startTime = Date.now();
-            localStorage.setItem(PREVIEW_START_KEY, startTime);
-        } else {
-            startTime = parseInt(startTime);
-        }
-        
-        const countdownEl = document.getElementById('countdown');
-        if (!countdownEl) return;
-        
-        function updateTimer() {
-            const elapsed = Date.now() - startTime;
-            const remaining = Math.max(0, TIMER_DURATION - elapsed);
-            
-            const totalSeconds = Math.floor(remaining / 1000);
-            const minutes = Math.floor(totalSeconds / 60);
-            const seconds = totalSeconds % 60;
-            
-            // Atualizar elemento se ainda existir
-            const el = document.getElementById('countdown');
-            if (el) {
-                el.textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
-            }
-            
-            if (remaining <= 0) {
-                // EXPIROU! Salvar permanentemente e ativar bloqueio
-                localStorage.setItem(TIMER_EXPIRED_KEY, '1');
-                if (el) el.textContent = '00:00';
-                
-                // Ativar bloqueio de saída
-                window.onbeforeunload = function(e) {
-                    const href = document.activeElement?.href || '';
-                    if (href.includes('monetizze') || href.includes('perfectpay') || href.includes('checkout') || href.includes('centerpag') || href.includes('siteseguro')) {
-                        return undefined;
-                    }
-                    e.preventDefault();
-                    return '';
-                };
-            }
-        }
-        
-        updateTimer();
-        setInterval(updateTimer, 1000);
-    })();
-    </script>
-
-    <!-- Matrix Canvas Animation -->
-    <script src="js/matrix.js"></script>
-
-    <!-- Script final para garantir que username-display seja preenchido -->
-    <script>
-        (function() {
-            console.log('🚀 [FINAL] Script final iniciado');
-            
-            function forceFillAll() {
-                // Buscar dados
-                let username = '';
-                let fullName = '';
-                
-                try {
-                    const profileData = localStorage.getItem('instagram_profile');
-                    if (profileData) {
-                        const parsed = JSON.parse(profileData);
-                        if (parsed) {
-                            username = parsed.username || '';
-                            fullName = sanitizeFullName(parsed.full_name);
-                        }
-                    }
-                    
-                    if (!username) {
-                        username = localStorage.getItem('username') || localStorage.getItem('espionado_username') || '';
-                    }
-                    
-                    const cleanUsername = username ? username.replace(/^@+/, '').trim() : '';
-                    const firstName = fullName ? fullName.split(' ')[0].trim() : '';
-                    const nameToDisplay = firstName || cleanUsername || 'ele(a)';
-                    
-                    // Buscar TODOS os elementos, incluindo os que podem ter sido criados dinamicamente
-                    const elements = document.querySelectorAll('.username-display');
-                    
-                    console.log('🎯 [FINAL] Elementos encontrados:', elements.length);
-                    console.log('🎯 [FINAL] Nome:', nameToDisplay);
-                    console.log('🎯 [FINAL] localStorage keys:', Object.keys(localStorage).filter(k => 
-                        k.includes('username') || k.includes('profile') || k.includes('espionado')
-                    ));
-                    
-                    if (elements.length === 0) {
-                        console.error('❌ [FINAL] NENHUM elemento .username-display encontrado!');
-                        console.log('❌ [FINAL] DOM completo:', document.body.innerHTML.substring(0, 500));
-                        return false;
-                    }
-                    
-                    // Preencher TODOS os elementos
-                    let filled = 0;
-                    elements.forEach((el, index) => {
-                        const before = el.textContent || '';
-                        el.textContent = nameToDisplay;
-                        const after = el.textContent;
-                        console.log(`✅ [FINAL] Elemento ${index + 1}: "${before}" -> "${after}"`);
-                        if (after === nameToDisplay) filled++;
-                    });
-                    
-                    console.log(`✅ [FINAL] ${filled}/${elements.length} elementos preenchidos com sucesso`);
-                    return filled > 0;
-                } catch (e) {
-                    console.error('❌ [FINAL] Erro:', e);
-                    return false;
-                }
-            }
-            
-            // Executar imediatamente
-            setTimeout(forceFillAll, 0);
-            
-            // Executar após delays
-            setTimeout(forceFillAll, 100);
-            setTimeout(forceFillAll, 500);
-            setTimeout(forceFillAll, 1000);
-            setTimeout(forceFillAll, 2000);
-            
-            // Executar quando página carregar
-            if (document.readyState === 'complete') {
-                setTimeout(forceFillAll, 100);
-            } else {
-                window.addEventListener('load', function() {
-                    setTimeout(forceFillAll, 100);
-                    setTimeout(forceFillAll, 500);
-                });
-            }
-            
-            // Observer para quando elementos forem adicionados ao DOM
-            const observer = new MutationObserver(function(mutations) {
-                mutations.forEach(function(mutation) {
-                    if (mutation.addedNodes.length > 0) {
-                        const hasUsernameDisplay = Array.from(mutation.addedNodes).some(node => {
-                            if (node.nodeType === 1) {
-                                return node.classList && node.classList.contains('username-display') ||
-                                       node.querySelector && node.querySelector('.username-display');
-                            }
-                            return false;
-                        });
-                        if (hasUsernameDisplay) {
-                            console.log('🔄 [FINAL] Novos elementos .username-display detectados');
-                            setTimeout(forceFillAll, 100);
-                        }
-                    }
-                });
-            });
-            
-            observer.observe(document.body, {
-                childList: true,
-                subtree: true
-            });
-        })();
-    </script>
-
-    <!-- Checkout Integration -->
-    <script src="js/checkout.js?v=2"></script>
-    <script>
-        // Override goToCheckout to use stored username
-        window.goToCheckout = async function() {
-            const username = localStorage.getItem('instagram_username') ||
-                           document.querySelector('.profile-card-name')?.textContent?.replace('@', '') ||
-                           JSON.parse(localStorage.getItem('instagram_profile') || '{}').username ||
-                           'unknown';
-            
-            // Track event
-            if (typeof trackInitiateCheckout === 'function') {
-                trackInitiateCheckout(username, 27);
-            }
-            if (typeof sendCAPIEvent === 'function') {
-                sendCAPIEvent('InitiateCheckout', { value: 27, currency: 'USD', content_ids: [username] });
-            }
-
-            // Get checkout URL from config
-            try {
-                const res = await fetch('/api/insta/config');
-                const config = await res.json();
-                let checkoutUrl = config.checkout_url_es || 'https://checkout.centerpag.com/pay/PPU38CQ9959?';
-                
-                // Add tracking params
-                const url = new URL(checkoutUrl);
-                const vid = localStorage.getItem('visitor_id');
-                if (vid) url.searchParams.set('vid', vid);
-                if (username) url.searchParams.set('insta_user', username);
-                
-                // Add UTMs
-                const params = new URLSearchParams(window.location.search);
-                ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(p => {
-                    const v = params.get(p);
-                    if (v) url.searchParams.set(p, v);
-                });
-                
-                window.location.href = url.toString();
-            } catch (e) {
-                // Fallback to hardcoded
-                window.location.href = 'https://checkout.centerpag.com/pay/PPU38CQ9959?';
-            }
-        };
-    </script>
-
-
-<!-- Footer legal -->
-<div style="text-align:center;padding:24px 16px;font-size:12px;color:#666;background:#0a0a0a;border-top:1px solid #1a1a1a;margin-top:32px;">
-    <p style="margin-bottom:8px;">© 2026 Stalkea.ai · Todos los derechos reservados</p>
-    <p>
-        <a href="/insta-stalker/shared/legal/terms-es.html" style="color:#888;text-decoration:none;margin:0 8px;">Términos de Servicio</a>
-        ·
-        <a href="/insta-stalker/shared/legal/privacy-es.html" style="color:#888;text-decoration:none;margin:0 8px;">Política de Privacidad</a>
-        ·
-        <a href="mailto:soporte@stalkea.ai" style="color:#888;text-decoration:none;margin:0 8px;">Contacto</a>
-    </p>
-    <p style="margin-top:8px;font-size:11px;color:#555;">
-        Stalkea.ai no está afiliado, respaldado ni patrocinado por Instagram ni Meta Platforms, Inc.
-    </p>
+<!-- Urgency bar -->
+<div class="urgency-bar">
+    <span>⏱ El acceso al informe expira en <span class="u-time" id="countdown">10:00</span></span>
+    <button class="u-btn" onclick="scrollToPlans()">DESBLOQUEAR</button>
 </div>
+
+<div class="app-shell">
+
+    <div class="center" style="margin:6px 0 14px;">
+        <span class="brand-logo"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-a">Gram&nbsp;</span><span class="brand-b">Espía</span></span>
+    </div>
+
+    <!-- Verdict banner -->
+    <div class="verdict fade-up">
+        <div class="v-ic">⚠️</div>
+        <div>
+            <div class="v-hi" id="vHi" style="display:none;"></div>
+            <div class="v-t">Se encontraron señales de posible infidelidad</div>
+            <div class="v-s">Nuestro sistema detectó <b id="vFlags">14</b> actividades de alto riesgo en <b id="vUser">@profile</b> en los últimos 30 días.</div>
+            <div class="v-s" id="vReal" style="margin-top:4px;display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Private-profile trigger (shown only when target account is private) -->
+    <div class="card priv-cta fade-up" id="privCta" style="display:none;">
+        <div class="pc-head">
+            <span class="pc-lock">🔒</span>
+            <span>Este perfil es <b>PRIVADO</b></span>
+            <span class="pc-badge">DATOS PARCIALES</span>
+        </div>
+        <p class="pc-txt">Las cuentas privadas esconden sus publicaciones, seguidores y mensajes de todo el mundo. Nuestro motor <b>atravesó el muro</b> y ya logró una <b class="text-danger">extracción parcial</b>, pero el resto de la evidencia sigue <b>sellado detrás de la cuenta privada</b>.</p>
+        <div class="pc-row"><span>Datos recuperados hasta ahora</span><span class="pc-v" id="pcRecovered">38%</span></div>
+        <div class="pc-track"><i id="pcBar"></i></div>
+        <div class="pc-hint">⚡ En el momento en que desbloquees, nuestros servidores terminan de descifrar la cuenta privada y los mensajes, fotos y contactos ocultos se liberan en tu informe completo.</div>
+        <button class="btn btn-gradient glow" onclick="scrollToPlans()">🔓 Desbloquear el informe privado completo</button>
+    </div>
+
+    <!-- Profile + verdict -->
+    <div class="card rep-profile fade-up">
+        <img class="avatar" id="repAvatar" alt="" src="">
+        <div class="rp-name" id="repName">—</div>
+        <div class="rp-user" id="repUser">@—</div>
+        <div class="rep-stats3">
+            <div><b id="repPosts">0</b><span>Publicaciones</span></div>
+            <div><b id="repFollowers">0</b><span>Seguidores</span></div>
+            <div><b id="repFollowing">0</b><span>Siguiendo</span></div>
+        </div>
+        <div class="badges-row">
+            <span class="badge badge-success">✔ Informe autenticado</span>
+            <span class="badge badge-danger">● Actividad sospechosa detectada</span>
+        </div>
+        <div class="social-proof"><span class="dot"></span><b id="usingNow">365</b>&nbsp;personas usando el sistema ahora mismo</div>
+    </div>
+
+    <!-- Rating strip -->
+    <div class="card trust-strip fade-up">
+        <span class="ts-stars">★★★★★</span>
+        <span class="ts-score">4.9</span>
+        <span class="ts-sub">basado en <b id="buyersCount">2,847</b> informes verificados desbloqueados</span>
+    </div>
+
+    <!-- Summary -->
+    <div class="card">
+        <div class="card-title">Resumen del análisis</div>
+        <div class="stat-row"><span><span class="stat-ic">💬</span> Mensajes directos sospechosos</span><span class="stat-num" id="sMsgs">80</span></div>
+        <div class="stat-row"><span><span class="stat-ic">📸</span> Fotos y videos privados</span><span class="stat-num" id="sMedia">35</span></div>
+        <div class="stat-row"><span><span class="stat-ic">👁️</span> Historias guardadas / archivadas</span><span class="stat-num" id="sStories">12</span></div>
+        <div class="stat-row"><span><span class="stat-ic">📌</span> Publicaciones donde otros lo etiquetaron</span><span class="stat-num" id="sTagged">0</span></div>
+        <div class="stat-row"><span><span class="stat-ic">📍</span> Ubicaciones sospechosas</span><span class="stat-num" id="sLoc">3</span></div>
+        <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">4 de estas actividades</b> fueron clasificadas como <b>críticas</b>.</p>
+    </div>
+
+    <!-- Infidelity risk score -->
+    <div class="card">
+        <div class="card-title">Puntuación de riesgo de infidelidad</div>
+        <div class="risk-head">
+            <span class="risk-pct" id="riskPct">87%</span>
+            <span class="risk-lbl">Nivel de riesgo: <b class="text-danger" id="riskLevel">ALTO</b></span>
+        </div>
+        <div class="risk-bar"><i id="riskBar"></i></div>
+        <div class="risk-scale"><span>Bajo</span><span>Moderado</span><span>Alto</span><span>Crítico</span></div>
+        <div class="risk-break">
+            <div class="rb"><span>🌙</span> Actividad de madrugada (12am–5am) <span class="rb-v" id="rbNight">Alta</span></div>
+            <div class="rb"><span>🗑️</span> Mensajes borrados justo después de enviarlos <span class="rb-v" id="rbDel">42</span></div>
+            <div class="rb"><span>👤</span> Interacciones privadas con cuentas ocultas <span class="rb-v" id="rbHidden">17</span></div>
+            <div class="rb"><span>🔕</span> Conversaciones silenciadas / archivadas <span class="rb-v" id="rbMute">6</span></div>
+        </div>
+    </div>
+
+    <!-- Most frequent private contacts (real opposite-gender follows) -->
+    <div class="card" id="contactsCard" style="display:none;">
+        <div class="card-title">Contactos privados más frecuentes</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Estas cuentas tuvieron la <b class="text-danger">mayor interacción privada</b> con este perfil en los últimos 30 días.</p>
+        <div id="contactsList"></div>
+        <button class="btn btn-gradient" style="margin-top:12px;" onclick="scrollToPlans()">🔓 Revelar quiénes son</button>
+    </div>
+
+    <!-- Recovered deleted message -->
+    <div class="card">
+        <div class="card-title">Mensaje borrado recuperado</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Uno de los mensajes que fue <b class="text-danger">borrado segundos después de enviarse</b> se recuperó de la caché:</p>
+        <div class="recovered">
+            <div class="rc-top">● RECONSTRUYENDO DESDE LA CACHÉ</div>
+            <div class="rc-bubble" id="rcBubble"></div>
+            <div class="rc-meta">Enviado 02:14 AM · borrado 4s después · <b id="rcMore">+79</b> mensajes recuperados más bloqueados</div>
+        </div>
+        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Leer todos los mensajes borrados</button>
+    </div>
+
+    <!-- Private media -->
+    <div class="card">
+        <div class="card-title">Fotos y videos privados</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Se recuperaron <b class="text-danger" id="mediaCount">35 archivos</b> intercambiados en privado con las cuentas con las que más interactúa. Difuminados hasta que desbloquees.</p>
+        <div class="evidence-grid" id="mediaGrid"></div>
+        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Ver fotos sospechosas</button>
+    </div>
+
+    <!-- Direct audios -->
+    <div class="card">
+        <div class="card-title">Audios del Direct</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Se encontraron <b class="text-danger">4 audios comprometedores</b>. Escucha la vista previa.</p>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w1"></div><div class="dur">1:23</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w2"></div><div class="dur">0:47</div></div>
+        <div class="wave"><div class="play">▶</div><div class="bars" id="w3"></div><div class="dur">2:05</div></div>
+        <button class="btn btn-gradient" style="margin-top:6px;" onclick="scrollToPlans()">🎧 Escuchar los audios completos</button>
+    </div>
+
+    <!-- Keywords -->
+    <div class="card">
+        <div class="card-title">Palabras clave detectadas</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">El sistema escaneó <b id="scanned">4,327</b> mensajes y marcó palabras vinculadas a comportamientos sospechosos.</p>
+        <div class="kw-row"><span>“amor”</span><span class="kw-count">13</span></div>
+        <div class="kw-row"><span>“te extraño”</span><span class="kw-count">9</span></div>
+        <div class="kw-row"><span>“esta noche”</span><span class="kw-count">8</span></div>
+        <div class="kw-row"><span>“secreto”</span><span class="kw-count">7</span></div>
+        <div class="kw-row"><span>“ven a casa”</span><span class="kw-count">6</span></div>
+        <div class="kw-row"><span>“no le digas a nadie”</span><span class="kw-count">5</span></div>
+    </div>
+
+    <!-- Locations -->
+    <div class="card">
+        <div class="card-title">Ubicaciones sospechosas</div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px;">Se detectaron <b class="text-danger">3 ubicaciones</b> en los últimos 14 días, cerca de puntos de encuentro no revelados.</p>
+        <div id="geoWidget" data-geo-widget data-geo-mode="full" data-geo-cta="#plans"></div>
+        <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">📍 Ver ubicaciones sospechosas</button>
+    </div>
+
+    <!-- Intel timeline -->
+    <div class="card">
+        <div class="card-title">Últimas 24 horas en este perfil</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Actividad interceptada mientras no estabas:</p>
+        <div class="timeline">
+            <div class="tl-item"><div class="tl-t">🗑️ Mensaje directo borrado <span class="lockic">🔒</span></div><div class="tl-s">Una conversación con <b id="tlName1">alguien</b> fue eliminada justo después de leerse.</div><div class="tl-time" id="tlT1">hace 2h</div></div>
+            <div class="tl-item"><div class="tl-t">👁️ Foto de una sola vez abierta <span class="lockic">🔒</span></div><div class="tl-s">Se envió una foto que desaparece y se vio una sola vez.</div><div class="tl-time" id="tlT2">hace 6h</div></div>
+            <div class="tl-item"><div class="tl-t">💬 Respuesta a una historia de madrugada <span class="lockic">🔒</span></div><div class="tl-s">Respuesta privada a la historia de <b id="tlName2">alguien</b> a las <b id="tlHour">01:42 AM</b>.</div><div class="tl-time" id="tlT3">ayer</div></div>
+            <div class="tl-item"><div class="tl-t">📍 Nueva ubicación de inicio de sesión <span class="lockic">🔒</span></div><div class="tl-s">Se accedió a la cuenta desde una zona no reconocida.</div><div class="tl-time" id="tlT4">ayer</div></div>
+        </div>
+        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 eventos más</b> registrados esta semana</p>
+    </div>
+
+    <!-- Personalized evidence proof (real signals) -->
+    <div class="card evidence-proof fade-up" id="evidenceProof" style="display:none;">
+        <div class="ep-title">🔎 Ya recuperado en <span id="epUser">@profile</span></div>
+        <div class="ep-grid">
+            <div class="ep-item"><b id="epFollows">—</b><span id="epFollowsLbl">personas que sigue</span></div>
+            <div class="ep-item"><b id="epTagged">—</b><span>fotos etiquetadas por otros</span></div>
+            <div class="ep-item"><b id="epMsgs">—</b><span>mensajes privados marcados</span></div>
+        </div>
+        <div class="ep-note">Los nombres, fotos y chats están <b>bloqueados</b>: desbloquea el informe completo para verlos.</div>
+    </div>
+
+    <p class="loss-note">Mañana seguirás con la duda, o por fin sabrás la verdad.</p>
+
+    <!-- PLANS -->
+    <div id="plans" style="scroll-margin-top:60px;">
+        <div class="center" style="margin:6px 0 14px;">
+            <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Desbloquea el informe completo</div>
+            <div class="muted" style="font-size:14px;">Elige tu nivel de acceso</div>
+        </div>
+
+        <div class="scarcity">
+            <div class="sc-top"><span>🔥 Cupos limitados a este precio hoy</span><span id="scLeft">7 restantes</span></div>
+            <div class="sc-bar"><i></i></div>
+            <div class="sc-price" id="priceLockRow"><span id="priceLockLabel">⏳ Este precio está reservado para ti; después vuelve a $97</span><span class="sc-clock" id="priceLock">15:00</span></div>
+        </div>
+
+        <div class="plans">
+            <!-- Basic -->
+            <div class="plan">
+                <div class="plan-name">Básico</div>
+                <div class="plan-price"><small>$</small><span id="priceBasic">37</span></div>
+                <div class="plan-old">$97</div>
+                <ul class="plan-feats">
+                    <li>Acceso completo a los mensajes del Direct (incl. borrados)</li>
+                    <li>Fotos y videos ocultos y archivados</li>
+                    <li>Historias que guardó / archivó</li>
+                    <li>Acceso por 7 días</li>
+                    <li class="off">Ubicación GPS en tiempo real</li>
+                    <li class="off">Transcripciones de audio y alertas</li>
+                </ul>
+                <button class="btn btn-basic" data-checkout data-plan="basic">Obtener Básico — $<span class="pb">37</span></button>
+            </div>
+
+            <!-- Complete -->
+            <div class="plan featured">
+                <div class="plan-tag">★ Mejor valor</div>
+                <div class="plan-name gradient-text">Completo</div>
+                <div class="choose-badge">🔥 <span id="choosePct">83</span>% elige este plan</div>
+                <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
+                <div class="plan-old">$197</div>
+                <ul class="plan-feats">
+                    <li><b>Todo lo del Básico</b></li>
+                    <li>Ubicación GPS en tiempo real + historial de ubicaciones</li>
+                    <li>Mensajes de audio + transcripciones completas</li>
+                    <li>Alertas de palabras clave y comportamiento sospechoso</li>
+                    <li>Con quién interactúa más (mapa de contactos)</li>
+                    <li>Mejores amigos y cuentas secretas que esconde</li>
+                    <li>Acceso de por vida + soporte prioritario</li>
+                    <li class="bonus"><span><b>BONO:</b> complemento WhatsApp Spy — lee también sus chats</span><span class="worth">$47</span></li>
+                    <li class="bonus"><span><b>BONO:</b> recuperación de mensajes borrados (últimos 90 días)</span><span class="worth">$39</span></li>
+                    <li class="bonus"><span><b>BONO:</b> detector de cuentas secretas y falsas</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONO:</b> alertas de actividad en tiempo real 24/7</span><span class="worth">$29</span></li>
+                    <li class="bonus"><span><b>BONO:</b> seguidores ocultos y a quién ve más</span><span class="worth">$25</span></li>
+                    <li class="bonus"><span><b>BONO:</b> informe PDF de evidencias de lealtad de la pareja</span><span class="worth">$19</span></li>
+                </ul>
+                <div class="vstack">
+                    <div class="vs-row"><span>Todo lo anterior — valor real total</span><b class="old2">$385</b></div>
+                    <div class="vs-row now2"><span>Tu precio hoy</span><b>$67</b></div>
+                    <div class="vs-note">Pago único · Acceso de por vida · Devolución del dinero en 7 días</div>
+                </div>
+                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Desbloquear Completo — $<span class="pc">67</span></button>
+                <div class="buy-bump">🔓 <b id="bumpCount">312</b> desbloqueados hoy · <b id="bumpHour">41</b> en la última hora</div>
+            </div>
+        </div>
+
+        <div class="only-complete">
+            <div class="oc-t">🔓 Desbloqueado solo en el Completo</div>
+            <div class="oc-items">
+                <span>💬 WhatsApp Spy</span>
+                <span>📍 Ubicación GPS</span>
+                <span>🗑️ Mensajes borrados</span>
+                <span>🎧 Transcripciones de audio</span>
+                <span>♾️ Acceso de por vida</span>
+            </div>
+        </div>
+
+        <div class="guar-bar">
+            <span>✅ Garantía de resultado</span>
+            <span>↩️ Devolución en 7 días</span>
+            <span>🙈 100% discreto</span>
+            <span>📧 Entrega instantánea por email</span>
+        </div>
+
+        <div class="buy-trust">
+            <span>🔒 100% anónimo</span>
+            <span>🙈 El objetivo nunca se entera</span>
+            <span>💳 Pago seguro</span>
+            <span>↩️ Devolución del dinero en 7 días</span>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+            <div class="guarantee" style="margin-bottom:10px;">
+                <div class="g-ic">✅</div>
+                <div>
+                    <div class="g-t">Garantía de resultado</div>
+                    <div class="g-s">Si el informe no abre correctamente, lo arreglamos o te devolvemos el dinero, sin preguntas.</div>
+                </div>
+            </div>
+            <div class="guarantee">
+                <div class="g-ic">🔒</div>
+                <div>
+                    <div class="g-t">Garantía de satisfacción de 7 días</div>
+                    <div class="g-s">100% discreto y confidencial. Pago seguro. El objetivo nunca se entera.</div>
+                </div>
+            </div>
+            <div class="pay-logos">
+                <span>VISA</span><span>Mastercard</span><span>Amex</span><span>PayPal</span><span>Apple&nbsp;Pay</span><span>Google&nbsp;Pay</span>
+            </div>
+            <div class="trust-badges">
+                <span>🔐 Cifrado TLS</span>
+                <span>🧾 Cobro discreto</span>
+                <span>🙈 El objetivo nunca se entera</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Objection breakers -->
+    <div class="card">
+        <div class="card-title">Por qué es seguro y sencillo</div>
+        <div class="obj-grid">
+            <div class="obj"><div class="o-ic">📵</div><div class="o-t">Sin apps que instalar</div><div class="o-s">Todo funciona en línea, en nuestros servidores.</div></div>
+            <div class="obj"><div class="o-ic">📱</div><div class="o-t">Sin acceso a su teléfono</div><div class="o-s">Solo necesitas el @usuario.</div></div>
+            <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisible</div><div class="o-s">La persona nunca se entera.</div></div>
+            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">Garantía de 7 días</div><div class="o-s">¿No te convence? Te devolvemos el dinero.</div></div>
+        </div>
+    </div>
+
+    <!-- Comparison vs other methods -->
+    <div class="card">
+        <div class="card-title">Por qué Gram Espía gana</div>
+        <div class="cmp-wrap">
+            <table class="cmp-apps">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="us">Gram&nbsp;Detect</th>
+                        <th>Apps espía<br>(mSpy…)</th>
+                        <th>Investigador<br>privado</th>
+                        <th>Solo<br>preguntar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Sin apps que instalar</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>Funciona solo con el @usuario</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+                    <tr><td>El objetivo nunca se entera</td><td class="us yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+                    <tr><td>Mensajes borrados y contenido oculto</td><td class="us yes">✓</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Resultado en minutos</td><td class="us yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+                    <tr><td>Precio</td><td class="us us-name">$37</td><td class="no">$50+/mes</td><td class="no">$500+</td><td class="no">—</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Without / With -->
+    <div class="card">
+        <div class="card-title">Lo que cambia cuando sabes la verdad</div>
+        <div class="cmp2">
+            <div class="col bad">
+                <h4>😰 Sin el informe</h4>
+                <ul>
+                    <li>✗ Ansiedad y dudas sin fin</li>
+                    <li>✗ Revisar su teléfono a escondidas</li>
+                    <li>✗ Peleas sin pruebas</li>
+                    <li>✗ Ser el último en enterarte</li>
+                </ul>
+            </div>
+            <div class="col good">
+                <h4>😌 Con el informe</h4>
+                <ul>
+                    <li>✓ Respuestas reales, en minutos</li>
+                    <li>✓ Evidencia concreta en tus manos</li>
+                    <li>✓ Tranquilidad, pase lo que pase</li>
+                    <li>✓ Tú decides tu próximo paso</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video testimonials (real VTurb / ConverteAI players) -->
+    <div class="card">
+        <div class="card-title">🎥 Personas reales, resultados reales</div>
+        <p class="muted" style="font-size:13px;margin:0 0 14px;">Mira lo que encontraron los usuarios cuando descubrieron la verdad.</p>
+        <div class="vt-grid">
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af187a0145d87d1903f68" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af18ff20491d575ccadee" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af198f20491d575ccae11" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af19f43ae734a43de3d3e" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+            <div class="vt-item"><vturb-smartplayer id="vid-6a5af1a79d610fe101dd377d" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
+        </div>
+        <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--danger);font-weight:700;">↓ Desbloquea tu propio informe aquí abajo</p>
+    </div>
+    <script>
+        (function () {
+            var ids = ['6a5af187a0145d87d1903f68', '6a5af18ff20491d575ccadee', '6a5af198f20491d575ccae11', '6a5af19f43ae734a43de3d3e', '6a5af1a79d610fe101dd377d'];
+            ids.forEach(function (id) {
+                var s = document.createElement('script');
+                s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
+                s.async = true;
+                document.head.appendChild(s);
+            });
+        })();
+    </script>
+
+    <!-- Testimonials -->
+    <div class="card">
+        <div class="card-title">Lo que dice la gente <span class="ts-stars" style="font-size:13px;">★★★★★</span> <span class="muted" style="font-size:12px;font-weight:400;">4.9 / 5</span></div>
+        <div class="testi"><div class="t-av">J</div><div><div class="t-name">Jessica M. <span class="stars">★★★★★</span></div><div class="t-text">Por fin obtuve las respuestas que necesitaba. Todo estaba ahí, tal como mostraba el informe.</div></div></div>
+        <div class="testi"><div class="t-av">R</div><div><div class="t-name">Ryan T. <span class="stars">★★★★★</span></div><div class="t-text">El historial de ubicaciones fue lo que me abrió los ojos. Vale cada centavo.</div></div></div>
+        <div class="testi"><div class="t-av">A</div><div><div class="t-name">Amanda K. <span class="stars">★★★★★</span></div><div class="t-text">Rápido y totalmente discreto. No se dieron cuenta de nada.</div></div></div>
+        <div class="testi"><div class="t-av">M</div><div><div class="t-name">Marcus D. <span class="stars">★★★★★</span></div><div class="t-text">Los mensajes borrados fueron la prueba que no podía conseguir de ninguna otra forma. Sencillo y rápido.</div></div></div>
+        <div class="testi"><div class="t-av">S</div><div><div class="t-name">Sophie L. <span class="stars">★★★★★</span></div><div class="t-text">Ver las cuentas con las que más interactuaba lo dijo todo. Qué bueno que revisé.</div></div></div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="card">
+        <div class="card-title">Preguntas frecuentes</div>
+        <div id="faq"></div>
+    </div>
+
+    <div class="center muted" style="font-size:12px;margin:8px 0 90px;">
+        Herramienta actualizada: <span id="today"></span><br>
+        <a href="/insta-stalker/shared/legal/terms-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Términos de uso</a>
+        ·
+        <a href="/insta-stalker/shared/legal/privacy-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Política de privacidad</a>
+    </div>
+</div>
+
+<!-- Exit / retention modal -->
+<div class="exit-ov" id="exitOv">
+    <div class="exit-card">
+        <span class="ex-x" id="exitX">✕</span>
+        <div class="ex-ic">⚠️</div>
+        <h3>Espera — tu informe está a punto de bloquearse</h3>
+        <p>En unos segundos, los mensajes privados, las fotos ocultas y las ubicaciones que encontramos volverán a sellarse.</p>
+        <div class="ex-lost">🔒 <b id="exitLost">45 fotos privadas</b> y <b id="exitLost2">80 mensajes</b> quedarán ocultos</div>
+        <button class="btn btn-gradient glow" id="exitUnlock" style="width:100%;">🔓 Conservar mi acceso — desbloquear ahora</button>
+        <button class="ex-no" id="exitNo">No, prefiero perder el acceso</button>
+    </div>
+</div>
+
+<!-- Floating CTA -->
+<button class="btn btn-gradient float-cta glow" onclick="scrollToPlans()">🔓 Desbloquear informe completo</button>
+
+<script src="/insta-stalker/shared/js/geo-locations-widget.js?v=12" defer></script>
+<script>
+(function () {
+    'use strict';
+    var IG = window.InstagramAPI || {};
+    function el(id) { return document.getElementById(id); }
+    function fmt(n) { return (parseInt(n || 0, 10) || 0).toLocaleString('en-US'); }
+
+    window.scrollToPlans = function () {
+        var p = el('plans'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // Deterministic-ish numbers from the target username (so it feels real per profile)
+    var username = (localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
+    var seed = 0; for (var i = 0; i < username.length; i++) seed = (seed * 31 + username.charCodeAt(i)) >>> 0;
+    var nMsgs = 11 + (seed % 8), nMedia = 7 + (seed % 6), nStories = 3 + (seed % 5), nLoc = 2 + (seed % 2);
+    el('sMsgs').textContent = nMsgs; el('sMedia').textContent = nMedia; el('sStories').textContent = nStories; el('sLoc').textContent = nLoc;
+    el('mediaCount').textContent = nMedia + ' archivos';
+
+    // Sinal REAL: nº de posts em que o alvo foi MARCADO por outros (capturado
+    // da API — funciona ate em conta privada). Cai para valor por-seed se ausente.
+    var taggedReal = parseInt(localStorage.getItem('instagram_tagged_count') || '0', 10) || 0;
+    if (el('sTagged')) el('sTagged').textContent = taggedReal > 0 ? taggedReal : (12 + (seed % 40));
+    el('scanned').textContent = fmt(3800 + (seed % 1600));
+    el('usingNow').textContent = 280 + (seed % 220);
+    if (el('vFlags')) el('vFlags').textContent = 5 + (seed % 5);
+    if (el('vUser')) el('vUser').textContent = '@' + username;
+
+    // Personalizacao: saudacao com o 1o nome do lead + @ do alvo. Da a sensacao
+    // de relatorio feito sob medida ("Ana, seu relatorio de @fulano esta pronto").
+    (function personalize() {
+        var hi = el('vHi'); if (!hi) return;
+        var raw = (localStorage.getItem('userName') || '').trim();
+        var first = raw ? raw.split(/\s+/)[0] : '';
+        if (first) first = first.charAt(0).toUpperCase() + first.slice(1);
+        if (first && username) {
+            hi.textContent = '👤 ' + first + ', tu informe privado de @' + username + ' está listo';
+            hi.style.display = '';
+        }
+    })();
+
+    // Sinal REAL: quantas contas do GENERO OPOSTO o alvo realmente segue.
+    // Usa a lista real de following (quando publica/cacheada). Da credibilidade.
+    (function realFollows() {
+        var line = el('vReal'); if (!line || !window.InstaPeople) return;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (!Array.isArray(following) || !following.length) return;
+            var tg = window.InstaPeople.getTargetGender();
+            var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+            if (!want) return;
+            var n = following.filter(function (p) { return window.InstaPeople.guessGender(p) === want; }).length;
+            if (n < 2) return;
+            var word = want === 'female' ? 'mujeres' : 'hombres';
+            line.innerHTML = 'Este perfil sigue en privado a <b>' + n + ' ' + word + '</b> marcadas como contactos frecuentes de madrugada.';
+            line.style.display = '';
+        } catch (e) {}
+    })();
+
+    // ---- Contador de PROVAS personalizado + timeline com nome/horario reais ----
+    (function evidenceAndTimeline() {
+        var IP = window.InstaPeople;
+        var tg = IP ? IP.getTargetGender() : null;
+        var want = tg === 'male' ? 'female' : (tg === 'female' ? 'male' : null);
+        // nº real de contas do genero oposto que o alvo segue (fallback por seed)
+        var followsN = 0;
+        try {
+            var following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
+            if (Array.isArray(following) && following.length && IP && want) {
+                followsN = following.filter(function (p) { return IP.guessGender(p) === want; }).length;
+            }
+        } catch (e) {}
+        if (!followsN) followsN = 6 + (seed % 12);
+        var wWord = want === 'male' ? 'hombres' : 'mujeres';
+        var pron = tg === 'female' ? 'ella' : 'él';
+
+        // primeiro nome de um suspeito real (para personalizar timeline)
+        var suspectName = null;
+        try {
+            var s = IP && IP.getSuspect ? IP.getSuspect(0) : null;
+            if (s) {
+                suspectName = (s.full_name || '').trim().split(/\s+/)[0] ||
+                    (s.username || '').replace(/^@+/, '').split(/[._0-9]/)[0];
+                if (suspectName) suspectName = suspectName.charAt(0).toUpperCase() + suspectName.slice(1);
+            }
+        } catch (e) {}
+        // preenche o card de provas
+        if (el('evidenceProof')) {
+            if (el('epUser')) el('epUser').textContent = '@' + username;
+            if (el('epFollows')) el('epFollows').textContent = followsN;
+            if (el('epFollowsLbl')) el('epFollowsLbl').textContent = wWord + ' que sigue';
+            if (el('epTagged')) el('epTagged').textContent = (taggedReal > 0 ? taggedReal : (12 + (seed % 40)));
+            if (el('epMsgs')) el('epMsgs').textContent = nMsgs;
+            el('evidenceProof').style.display = '';
+        }
+
+        // timeline: horarios seeded (parecem reais e variam por perfil)
+        var h1 = 1 + (seed % 4);            // 1-4h ago
+        var h2 = 5 + (seed % 5);            // 5-9h ago
+        if (el('tlT1')) el('tlT1').textContent = 'hace ' + h1 + 'h';
+        if (el('tlT2')) el('tlT2').textContent = 'hace ' + h2 + 'h';
+        if (el('tlT3')) el('tlT3').textContent = 'ayer';
+        if (el('tlT4')) el('tlT4').textContent = 'hace ' + (1 + (seed % 2)) + 'd';
+        // hora da madrugada (00:0x–03:5x) seeded
+        var mm = seed % 60, hh = seed % 4;
+        var hourStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) + ' AM';
+        if (el('tlHour')) el('tlHour').textContent = hourStr;
+        if (suspectName) {
+            if (el('tlName1')) el('tlName1').textContent = suspectName;
+            if (el('tlName2')) el('tlName2').textContent = suspectName;
+        }
+    })();
+    if (el('scLeft')) el('scLeft').textContent = (3 + (seed % 6)) + ' restantes';
+    if (el('choosePct')) el('choosePct').textContent = 79 + (seed % 9);
+    if (el('bumpCount')) el('bumpCount').textContent = 280 + (seed % 90);
+    if (el('bumpHour')) el('bumpHour').textContent = 22 + (seed % 30);
+
+    // ---- New persuasion blocks (personalized by the same seed) ----
+    var riskVal = 78 + (seed % 20);
+    if (el('riskPct')) el('riskPct').textContent = riskVal + '%';
+    if (el('riskLevel')) el('riskLevel').textContent = riskVal >= 92 ? 'CRÍTICO' : (riskVal >= 82 ? 'ALTO' : 'ELEVADO');
+    setTimeout(function () { var b = el('riskBar'); if (b) b.style.width = riskVal + '%'; }, 350);
+    if (el('rbDel')) el('rbDel').textContent = 5 + (seed % 6);
+    if (el('rbHidden')) el('rbHidden').textContent = 3 + (seed % 5);
+    if (el('rbMute')) el('rbMute').textContent = 2 + (seed % 3);
+    if (el('buyersCount')) el('buyersCount').textContent = fmt(2400 + (seed % 1500));
+    if (el('rcMore')) el('rcMore').textContent = '+' + (5 + (seed % 8));
+    if (el('tlMore')) el('tlMore').textContent = '+ ' + (7 + (seed % 8)) + ' more events';
+
+    // Typing effect on the recovered deleted message
+    (function deletedMsg() {
+        var host = el('rcBubble'); if (!host) return;
+        var txt = "hola \uD83D\uDE48 no dejo de pensar en lo de anoche\u2026 \u2588\u2588\u2588\u2588\u2588\u2588. borra esto apenas lo leas \u2014 no le digas a \u2588\u2588\u2588\u2588\u2588 lo nuestro \u2764\uFE0F";
+        var chars = Array.from(txt), i = 0;
+        host.classList.add('cur');
+        (function step() {
+            if (i <= chars.length) { host.textContent = chars.slice(0, i).join(''); i++; setTimeout(step, 28); }
+            else { host.classList.remove('cur'); }
+        })();
+    })();
+
+    // Profile card
+    try {
+        var prof = JSON.parse(localStorage.getItem('instagram_profile') || '{}');
+        el('repName').textContent = prof.full_name || ('@' + username);
+        el('repUser').textContent = '@' + (prof.username || username);
+        el('repPosts').textContent = fmt(prof.media_count);
+        el('repFollowers').textContent = fmt(prof.follower_count);
+        el('repFollowing').textContent = fmt(prof.following_count);
+        var initFb = (window.initialsAvatar ? window.initialsAvatar(prof.username || username) : (window.PLACEHOLDER_AVATAR || ''));
+        var av = el('repAvatar');
+        if (av) {
+            // foto do alvo a prova de falhas (data URL cacheada) -> proxy -> iniciais
+            var cachedTarget = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || '';
+            av.src = cachedTarget || (IG.getProxyImageUrl ? IG.getProxyImageUrl(prof.profile_pic_url) : prof.profile_pic_url) || initFb;
+            av.onerror = function () { this.onerror = null; this.src = initFb; };
+        }
+    } catch (e) { el('repUser').textContent = '@' + username; }
+
+    // ---- Perfil PRIVADO: ancora expectativa (dados parciais) + gatilho proprio ----
+    (function privateTrigger() {
+        var isPriv = false;
+        try { isPriv = !!(JSON.parse(localStorage.getItem('instagram_profile') || '{}').is_private); } catch (e) {}
+        if (!isPriv) return;
+        var card = el('privCta'); if (!card) return;
+        card.style.display = '';
+        // % recuperado ate agora (parcial, seeded p/ parecer real por perfil).
+        // Decodificacao "ao vivo": comeca baixo e sobe devagar ate um teto,
+        // reforcando que os servidores estao quebrando a conta AGORA.
+        var recovered = 31 + (seed % 15); // 31-45%
+        var cap = Math.min(68, recovered + 22 + (seed % 6));
+        var pctEl = el('pcRecovered'), bar = el('pcBar');
+        function paint(v) { if (pctEl) pctEl.textContent = v + '%'; if (bar) bar.style.width = v + '%'; }
+        paint(0);
+        setTimeout(function () { paint(recovered); }, 450);
+        setTimeout(function creep() {
+            if (recovered >= cap) return;
+            recovered += 1;
+            paint(recovered);
+            setTimeout(creep, 1800 + Math.random() * 1400);
+        }, 2600);
+        // Coerencia: o verdict passa a citar a extracao de conta privada.
+        var vs = document.querySelector('.verdict .v-s');
+        if (vs) vs.innerHTML = 'Nuestro sistema detectó <b>' + (5 + (seed % 5)) + '</b> actividades de alto riesgo en <b>@' + username +
+            '</b>, recuperadas mediante <b>extracción profunda de cuenta privada</b>.';
+    })();
+
+    // Grade de "midia privada recuperada". Mostra SEMPRE as fotos borradas
+    // intimas do nosso acervo, do GENERO OPOSTO ao alvo (mulheres se o alvo e
+    // homem; homens se e mulher). Igual a CTA do ZapSpy light. Sem tiles vazios.
+    (function media() {
+        var grid = el('mediaGrid'); if (!grid) return;
+        var count = 6;
+        var BASE = '/insta-stalker/shared/imagens/';
+        var women = ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'];
+        var men = ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg'];
+        var targetG = window.InstaPeople ? window.InstaPeople.getTargetGender() : null;
+        var pool = (targetG === 'female' ? men : women).slice();
+        for (var s = pool.length - 1; s > 0; s--) {
+            var r = Math.floor(Math.random() * (s + 1)), t = pool[s]; pool[s] = pool[r]; pool[r] = t;
+        }
+        var imgs = pool.slice(0, count).map(function (f) { return BASE + f; });
+
+        for (var i = 0; i < count; i++) {
+            var d = document.createElement('div');
+            d.className = 'evidence' + (i % 3 === 0 ? ' flagged' : '');
+            var img = document.createElement('img');
+            img.referrerPolicy = 'no-referrer';
+            img.src = imgs[i % imgs.length];
+            d.appendChild(img);
+            var lock = document.createElement('div'); lock.className = 'lock'; lock.textContent = '🔒';
+            d.appendChild(lock);
+            d.addEventListener('click', window.scrollToPlans);
+            grid.appendChild(d);
+        }
+    })();
+
+    // Most frequent private contacts: real opposite-gender follows, blurred
+    (function contacts() {
+        var list = (window.InstaPeople ? window.InstaPeople.getSuspects(4) : []).filter(function (u) { return u && u.username; });
+        if (!list.length) return;
+        var host = el('contactsList'); if (!host) return;
+        function mask(u) {
+            var base = (u.full_name || u.username || 'user').trim();
+            var parts = base.split(/\s+/);
+            return (parts[0] || 'user').slice(0, 3) + '***' + (parts.length > 1 ? ' ' + parts[parts.length - 1] : '');
+        }
+        var subs = ['38 interacciones privadas', '24 mensajes de madrugada', '17 respuestas a historias', '12 archivos compartidos'];
+        var html = '';
+        list.slice(0, 4).forEach(function (u, i) {
+            var fb = (window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : (window.PLACEHOLDER_AVATAR || ''));
+            var av = (IG.getProxyImageUrl ? IG.getProxyImageUrl(u.profile_pic_url) : u.profile_pic_url) || fb;
+            html += '<div class="contact-row">' +
+                '<div class="contact-av"><img src="' + av + '" alt="" onerror="this.onerror=null;this.src=\'' + fb + '\'"><span class="clk">🔒</span></div>' +
+                '<div class="contact-body"><div class="contact-name">' + mask(u) + '</div><div class="contact-sub">' + subs[i % subs.length] + '</div></div>' +
+                '<span class="contact-score">' + (98 - i * 7) + '% de coincidencia</span>' +
+            '</div>';
+        });
+        host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.contact-row'), function (r) { r.addEventListener('click', window.scrollToPlans); });
+        var card = el('contactsCard'); if (card) card.style.display = '';
+    })();
+
+    // Audio waveforms (random bars)
+    ['w1', 'w2', 'w3'].forEach(function (id) {
+        var host = el(id); if (!host) return;
+        for (var i = 0; i < 34; i++) {
+            var b = document.createElement('i');
+            b.style.height = (25 + Math.round(Math.random() * 70)) + '%';
+            host.appendChild(b);
+        }
+    });
+
+    // Prices from public config (fallback 37/67)
+    function applyPrices(p) {
+        if (!p) return;
+        if (el('priceBasic')) el('priceBasic').textContent = Math.round(p.basic);
+        if (el('priceComplete')) el('priceComplete').textContent = Math.round(p.complete);
+        document.querySelectorAll('.pb').forEach(function (n) { n.textContent = Math.round(p.basic); });
+        document.querySelectorAll('.pc').forEach(function (n) { n.textContent = Math.round(p.complete); });
+    }
+    if (window.INSTA_PRICES) applyPrices(window.INSTA_PRICES);
+    document.addEventListener('insta:prices', function (e) { applyPrices(e.detail); });
+
+    // Today's date
+    try { el('today').textContent = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
+
+    // Report countdown (does not leave the page; it IS the final page).
+    // Nunca deve chegar/nascer em 00:00 (parece bug e mata a urgencia). Ao
+    // chegar (ou nascer) com pouco tempo, reinicia uma nova janela de 10min.
+    (function timer() {
+        var KEY = 'insta_report_deadline';
+        var WINDOW = 10 * 60 * 1000;
+        function fresh() { var t = Date.now() + WINDOW; localStorage.setItem(KEY, String(t)); return t; }
+        var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
+        if (!deadline || (deadline - Date.now()) < 60000) deadline = fresh();
+        var cd = el('countdown');
+        function upd() {
+            var left = deadline - Date.now();
+            if (left <= 0) { deadline = fresh(); left = deadline - Date.now(); }
+            var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+            if (cd) cd.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            setTimeout(upd, 1000);
+        }
+        upd();
+    })();
+
+    // Price-lock countdown (per session): reforca a urgencia do preco atual.
+    (function priceLock() {
+        var KEY = 'insta_price_deadline';
+        var clock = el('priceLock');
+        if (!clock) return;
+        var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
+        if (!deadline) { deadline = Date.now() + 15 * 60 * 1000; localStorage.setItem(KEY, String(deadline)); }
+        var row = el('priceLockRow'), label = el('priceLockLabel');
+        function upd() {
+            var left = Math.max(0, deadline - Date.now());
+            var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+            clock.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            if (left <= 0) {
+                clock.textContent = 'Expirando';
+                if (row) row.classList.add('expired');
+                if (label) label.textContent = '⚠️ Tu descuento está por expirar — asegura los $67 ahora antes de que suba a $97';
+                return;
+            }
+            setTimeout(upd, 1000);
+        }
+        upd();
+    })();
+
+    // Video testimonials: tap reveals the full written quote (transcript)
+    Array.prototype.forEach.call(document.querySelectorAll('.vid'), function (v) {
+        v.addEventListener('click', function () {
+            var q = v.getAttribute('data-quote'); if (!q) return;
+            var qEl = v.querySelector('.v-quote'); if (qEl) qEl.textContent = '\u201C' + q + '\u201D';
+            var play = v.querySelector('.v-play'); if (play) play.textContent = '\u2016';
+            if (window.buzz) window.buzz(10);
+        });
+    });
+
+    // Exit / retention modal (mobile: back button + inactivity; desktop: exit intent)
+    (function exitModal() {
+        var ov = el('exitOv'); if (!ov) return;
+        var shown = false;
+        try { if (sessionStorage.getItem('insta_cta_exit') === '1') shown = true; } catch (e) {}
+        if (el('exitLost')) el('exitLost').textContent = nMedia + ' fotos privadas';
+        if (el('exitLost2')) el('exitLost2').textContent = nMsgs + ' mensajes';
+        function show() {
+            if (shown) return; shown = true;
+            try { sessionStorage.setItem('insta_cta_exit', '1'); } catch (e) {}
+            ov.classList.add('show');
+            if (window.buzz) window.buzz([20, 40, 20]);
+        }
+        function hide() { ov.classList.remove('show'); }
+        var u = el('exitUnlock'); if (u) u.addEventListener('click', function () { hide(); window.scrollToPlans(); });
+        var x = el('exitX'); if (x) x.addEventListener('click', hide);
+        var no = el('exitNo'); if (no) no.addEventListener('click', hide);
+        ov.addEventListener('click', function (e) { if (e.target === ov) hide(); });
+        // Desktop: mouse leaves the top of the viewport
+        document.addEventListener('mouseout', function (e) { if (e.clientY <= 0 && !e.relatedTarget) show(); });
+        // Mobile: trap the back button once
+        try { history.pushState(null, '', location.href); } catch (e) {}
+        window.addEventListener('popstate', function () {
+            if (!shown) { show(); try { history.pushState(null, '', location.href); } catch (e) {} }
+        });
+        // Fallback: nudge after inactivity if never triggered
+        setTimeout(show, 45000);
+    })();
+
+    // FAQ
+    var FAQ = [
+        ['¿Cuánto tiempo tengo de acceso?', 'El Básico te da 7 días de acceso; el Completo te da acceso de por vida a este informe y a sus futuras actualizaciones.'],
+        ['¿Funciona en cualquier teléfono?', 'Sí. El informe se genera en nuestros servidores, así que funciona desde cualquier dispositivo con navegador.'],
+        ['¿La persona se dará cuenta de que la estoy monitoreando?', 'No. El proceso es 100% discreto y el objetivo nunca se entera.'],
+        ['¿Necesito instalar alguna app?', 'No hace falta instalar nada. Todo funciona en línea a través de tu cuenta.'],
+        ['¿Y si necesito ayuda?', 'El Completo incluye soporte prioritario. Solo responde a tu email de confirmación y nuestro equipo te ayudará.']
+    ];
+    (function renderFaq() {
+        var host = el('faq');
+        FAQ.forEach(function (row) {
+            var item = document.createElement('div'); item.className = 'faq-item';
+            item.innerHTML = '<div class="faq-q">' + row[0] + '<span class="faq-ic">+</span></div><div class="faq-a">' + row[1] + '</div>';
+            item.querySelector('.faq-q').addEventListener('click', function () { item.classList.toggle('open'); });
+            host.appendChild(item);
+        });
+    })();
+})();
+</script>
+
 </body>
-
-<!-- Mirrored from www.stalkea.ai/cta.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:45 GMT -->
 </html>
-

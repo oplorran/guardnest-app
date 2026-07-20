@@ -3858,14 +3858,23 @@
                         #tab-insta-stalker .im-val { font-size: 26px; font-weight: 800; margin-top: 4px; line-height: 1.1; }
                         #tab-insta-stalker .im-sub { font-size: 12px; color: var(--text-secondary); margin-top: 3px; min-height: 15px; }
                         @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+                        #tab-insta-stalker .insta-lang-tab { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:999px; border:1px solid var(--border); background:var(--card-bg); color:var(--text-secondary); font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; }
+                        #tab-insta-stalker .insta-lang-tab:hover { border-color:rgba(214,41,118,.5); color:var(--text-primary,inherit); transform:translateY(-1px); }
+                        #tab-insta-stalker .insta-lang-tab.active { background:linear-gradient(135deg,#fa7e1e,#d62976 55%,#4f5bd5); color:#fff; border-color:transparent; box-shadow:0 6px 18px rgba(214,41,118,.35); }
+                        #tab-insta-stalker .insta-lang-tab .ilt-badge { font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; background:rgba(130,130,140,.22); }
+                        #tab-insta-stalker .insta-lang-tab.active .ilt-badge { background:rgba(255,255,255,.28); color:#fff; }
                     </style>
                     <div class="stats-header">
-                        <h2>📸 Insta Stalker - Estatísticas</h2>
+                        <h2>📸 Insta Stalker - Estatísticas <span id="instaLangTitle" style="font-size:14px; font-weight:600; color:var(--text-muted);"></span></h2>
                         <div style="display: flex; gap: 8px;">
                             <button class="btn-secondary" onclick="loadInstaStalkerStats()">🔄 Atualizar</button>
                             <button class="btn-secondary" id="instaReconcileBtn" onclick="instaReconcileSales()" title="Casa vendas Gram Detect aprovadas com os leads do funil (útil p/ vendas de afiliado)">🧩 Reconciliar vendas</button>
                         </div>
                     </div>
+
+                    <!-- Abas por idioma: isolam TODO o funil por público (EN, ES, e futuros idiomas). -->
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin:2px 0 8px;">🌍 Idioma do funil <span style="text-transform:none; letter-spacing:0;">— cada idioma é um público separado</span></div>
+                    <div id="instaLangTabs" style="display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px;"></div>
 
                     <div class="stats-grid" id="instaStatsCards">
                         <div class="stat-card">
@@ -3901,6 +3910,7 @@
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
                             <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px;">🔻 Funil de conversão por etapa</div>
                             <div style="display:flex; gap:8px; align-items:center;">
+                                <span style="font-size:11px; color:var(--text-muted); display:inline-flex; align-items:center; gap:4px;" title="Use as abas de idioma no topo da seção para isolar o funil por público.">🌍 Idioma: abas do topo ⤴</span>
                                 <select id="instaFunnelSource" onchange="loadInstaFunnel()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; font-size:12px;">
                                     <option value="">Todas as origens</option>
                                     <option value="blast">📧 Disparo</option>
@@ -8187,9 +8197,67 @@ Estou aqui para esclarecer tudo! 😊`
             return 'days=3650';
         }
 
+        // ===== Isolamento por idioma (cada idioma = público separado) =====
+        // Escalável: novos idiomas aparecem automaticamente quando têm dados.
+        const INSTA_LANGS = {
+            en: { flag: '🇺🇸', name: 'Inglês (EN)' },
+            es: { flag: '🇪🇸', name: 'Espanhol (ES)' },
+            pt: { flag: '🇧🇷', name: 'Português (PT)' },
+            fr: { flag: '🇫🇷', name: 'Francês (FR)' },
+            it: { flag: '🇮🇹', name: 'Italiano (IT)' },
+            de: { flag: '🇩🇪', name: 'Alemão (DE)' }
+        };
+        let instaLang = ''; // '' = todos
+
+        // Filtro de idioma da aba Insta Stalker. Vazio = todos.
+        function instaLangQS() {
+            return instaLang ? `&language=${encodeURIComponent(instaLang)}` : '';
+        }
+
+        function updateInstaLangTitle() {
+            const el = document.getElementById('instaLangTitle');
+            if (!el) return;
+            if (!instaLang) { el.textContent = '· 🌐 Todos os idiomas'; return; }
+            const m = INSTA_LANGS[instaLang] || { flag: '🏳️', name: instaLang.toUpperCase() };
+            el.textContent = `· ${m.flag} ${m.name}`;
+        }
+
+        // Constrói as abas a partir do split by_language (sempre completo, sem filtro).
+        function renderInstaLangTabs(byLang) {
+            const host = document.getElementById('instaLangTabs');
+            if (!host) return;
+            window.__instaByLang = byLang || window.__instaByLang || [];
+            const counts = {};
+            (window.__instaByLang || []).forEach(r => {
+                if (r && r.language) counts[r.language] = (counts[r.language] || 0) + (parseInt(r.count || 0, 10) || 0);
+            });
+            // en e es sempre presentes; demais idiomas surgem quando têm dados.
+            const langs = Array.from(new Set(['en', 'es', ...Object.keys(counts)]))
+                .sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+            const total = Object.values(counts).reduce((a, b) => a + b, 0);
+            const pill = (key, label, count, active) =>
+                `<button type="button" onclick="setInstaLang('${key}')" class="insta-lang-tab${active ? ' active' : ''}">` +
+                `<span>${label}</span>` +
+                (count != null ? `<span class="ilt-badge">${Number(count).toLocaleString('pt-BR')}</span>` : '') +
+                `</button>`;
+            let html = pill('', '🌐 Todos', total, instaLang === '');
+            langs.forEach(k => {
+                const m = INSTA_LANGS[k] || { flag: '🏳️', name: k.toUpperCase() };
+                html += pill(k, `${m.flag} ${m.name}`, counts[k] || 0, instaLang === k);
+            });
+            host.innerHTML = html;
+        }
+
+        function setInstaLang(lang) {
+            instaLang = lang || '';
+            renderInstaLangTabs(window.__instaByLang);
+            updateInstaLangTitle();
+            loadInstaStalkerStats();
+        }
+
         async function loadInstaStalkerStats() {
             try {
-                const res = await fetch(`${API_URL}/api/insta/stats?${instaPeriodQS()}`, {
+                const res = await fetch(`${API_URL}/api/insta/stats?${instaPeriodQS()}${instaLangQS()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
@@ -8200,6 +8268,9 @@ Estou aqui para esclarecer tudo! 😊`
                 const enLeads = data.by_language?.find(l => l.language === 'en')?.count || 0;
                 document.getElementById('instaLeadsES').textContent = esLeads;
                 document.getElementById('instaLeadsEN').textContent = enLeads;
+                // Abas de idioma: usam o split completo (não filtrado) p/ sempre mostrar todos.
+                renderInstaLangTabs(data.by_language);
+                updateInstaLangTitle();
                 document.getElementById('instaConversions').textContent = '-';
                 const contactsEl = document.getElementById('instaContacts');
                 if (contactsEl) contactsEl.textContent = data.leads_with_contact || 0;
@@ -8231,7 +8302,7 @@ Estou aqui para esclarecer tudo! 😊`
             const chart = document.getElementById('instaFunnelChart');
             try {
                 const src = document.getElementById('instaFunnelSource')?.value || '';
-                const res = await fetch(`${API_URL}/api/insta/funnel?${instaPeriodQS()}&source=${encodeURIComponent(src)}`, {
+                const res = await fetch(`${API_URL}/api/insta/funnel?${instaPeriodQS()}&source=${encodeURIComponent(src)}${instaLangQS()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
@@ -8422,7 +8493,7 @@ Estou aqui para esclarecer tudo! 😊`
         // assim escolher "Hoje" não zera as barras dos dias anteriores.
         async function loadInstaTrend() {
             try {
-                const r = await fetch(`${API_URL}/api/insta/stats?days=30`, {
+                const r = await fetch(`${API_URL}/api/insta/stats?days=30${instaLangQS()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const d = await r.json();
@@ -8545,6 +8616,7 @@ Estou aqui para esclarecer tudo! 😊`
                 const q = new URLSearchParams({ page: instaLeadsPage, limit: perPage, only_contact: onlyContact });
                 if (search) q.set('search', search);
                 if (source) q.set('source', source);
+                if (instaLang) q.set('language', instaLang);
                 const res = await fetch(`${API_URL}/api/insta/leads?${q.toString()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
@@ -8666,7 +8738,8 @@ Estou aqui para esclarecer tudo! 😊`
             try {
                 const onlyContact = document.getElementById('instaOnlyContact')?.checked ? '1' : '0';
                 const source = document.getElementById('instaLeadSource')?.value || '';
-                const res = await fetch(`${API_URL}/api/insta/leads/export?only_contact=${onlyContact}${source ? '&source=' + source : ''}`, {
+                const langQ = instaLang ? '&language=' + encodeURIComponent(instaLang) : '';
+                const res = await fetch(`${API_URL}/api/insta/leads/export?only_contact=${onlyContact}${source ? '&source=' + source : ''}${langQ}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const blob = await res.blob();

@@ -231,7 +231,7 @@
             const userData = profileData?.data || profileData?.user || profileData;
             
             if (!userData || !userData.pk) {
-                throw new Error('Perfil não encontrado');
+                throw new Error('Profile not found');
             }
 
             result.profile = {
@@ -476,7 +476,7 @@
                 localStorage.setItem('feed_real_posts', JSON.stringify(formattedPosts));
             }
 
-            onProgress?.('¡Acceso completado!', 100);
+            onProgress?.('Access completed!', 100);
 
             return result;
 

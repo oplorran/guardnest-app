@@ -130,7 +130,7 @@ async function getNeighborCity(lat, lon, excludeCities = []) {
         
         const delta = 0.3; // ~30km
         const viewbox = `${lon - delta},${lat + delta},${lon + delta},${lat - delta}`;
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=20&bounded=1&viewbox=${viewbox}&extratags=1&accept-language=es&q=${encodeURIComponent('city')}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=20&bounded=1&viewbox=${viewbox}&extratags=1&accept-language=pt-BR&q=${encodeURIComponent('city')}`;
         
         const response = await fetch(url, { 
             headers: { 'User-Agent': 'Stalkea.ai/1.0 (contact@stalkea.ai)' },
@@ -264,7 +264,7 @@ async function reverseGeocode(lat, lon) {
         const response = await fetch(url, {
             headers: { 
                 'User-Agent': 'Stalkea.ai/1.0 (contact@stalkea.ai)',
-                'Accept-Language': 'es-ES,es;q=0.9'
+                'Accept-Language': 'pt-BR,pt;q=0.9'
             }
         });
 
@@ -294,7 +294,7 @@ async function getAddressFromCoords(lat, lon, zoom = 18) {
         const response = await fetch(url, {
             headers: { 
                 'User-Agent': 'Stalkea.ai/1.0 (contact@stalkea.ai)',
-                'Accept-Language': 'es-ES,es;q=0.9'
+                'Accept-Language': 'pt-BR,pt;q=0.9'
             }
         });
 
@@ -314,7 +314,7 @@ async function getAddressFromCoords(lat, lon, zoom = 18) {
                 suburb: data.address.suburb || '',
                 city: data.address.city || data.address.town || data.address.village || '',
                 state: data.address.state || '',
-                country: data.address.country || 'España'
+                country: data.address.country || 'Brasil'
             }
         };
     } catch (error) {
@@ -336,12 +336,12 @@ async function searchPlaces(keyword, limit = 5) {
         // Rate limiting: wait 1 second between requests
         await new Promise(resolve => setTimeout(resolve, 1000));
         
-        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=${limit}&accept-language=es&q=${encodeURIComponent(keyword)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=${limit}&accept-language=pt-BR&q=${encodeURIComponent(keyword)}`;
         
         const response = await fetch(url, {
             headers: { 
                 'User-Agent': 'Stalkea.ai/1.0 (contact@stalkea.ai)',
-                'Accept-Language': 'es-ES,es;q=0.9'
+                'Accept-Language': 'pt-BR,pt;q=0.9'
             }
         });
 

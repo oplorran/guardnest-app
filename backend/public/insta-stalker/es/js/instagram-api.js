@@ -59,23 +59,147 @@ class RateLimiter {
     }
 }
 
-const apiRateLimiter = new RateLimiter(5, 60000, 2000);
+// Backend aguenta ~30 req/min por IP. Deixamos o cliente com folga (15/60s,
+// 1.2s de intervalo) para conseguir PAGINAR o "seguindo" (varias paginas) sem
+// estourar o teto de tempo da tela de analise.
+const apiRateLimiter = new RateLimiter(15, 60000, 1200);
 
-// Placeholder SVG
+// Sentinel used across the funnel when the API had no real picture.
+const NO_PHOTO_SENTINELS = ['perfil-sem-foto', 'sem-foto'];
+function isNoPhoto(u) {
+    if (!u) return true;
+    const s = String(u).toLowerCase();
+    return NO_PHOTO_SENTINELS.some(k => s.includes(k));
+}
+
+// Deterministic "initials" avatar (colored gradient circle + first letter),
+// like a real Instagram account without a profile photo. Far more convincing
+// than a "no photo" box, and never a broken image.
+function initialsAvatar(nameOrUser) {
+    const s = String(nameOrUser || 'user').replace(/^@+/, '').trim();
+    const letter = (s.charAt(0) || 'u').toUpperCase();
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    const hue = h % 360;
+    const c1 = `hsl(${hue} 68% 62%)`;
+    const c2 = `hsl(${(hue + 38) % 360} 70% 48%)`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><text x="50%" y="50%" text-anchor="middle" dy=".36em" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="96" font-weight="700">${letter}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// Generic placeholder kept for back-compat; now a neutral gray (no text).
 const PLACEHOLDER_AVATAR = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#333"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#999" font-size="14">sem foto</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#e9eaee"/></svg>'
 );
 
+// ===================================
+// FOTO DO ALVO — cache "a prova de falhas"
+// A foto de perfil e PUBLICA ate em contas privadas. O problema e so de
+// entrega (proxy weserv pode falhar/limitar, URL assinada pode expirar em
+// dias). Assim que a foto carrega uma vez (no modal de confirmacao, fresca),
+// guardamos como data URL no localStorage e reusamos em feed/direct/cta —
+// sem rede, imune a hiccup de proxy. Garante que a foto do alvo (publico OU
+// privado) sempre aparece.
+function getTargetAvatarDataUrl() {
+    try {
+        var owner = (localStorage.getItem('instagram_data_owner') || '').toLowerCase().replace(/^@+/, '');
+        var picOwner = (localStorage.getItem('instagram_profile_pic_owner') || '').toLowerCase().replace(/^@+/, '');
+        var data = localStorage.getItem('instagram_profile_pic_data') || '';
+        if (data.indexOf('data:image') === 0 && (!owner || !picOwner || owner === picOwner)) return data;
+    } catch (e) {}
+    return '';
+}
+function saveTargetAvatarDataUrl(dataUrl, ownerUsername) {
+    try {
+        if (!dataUrl || dataUrl.indexOf('data:image') !== 0 || dataUrl.length < 1200) return;
+        var owner = (ownerUsername || localStorage.getItem('instagram_data_owner') || '')
+            .toLowerCase().replace(/^@+/, '');
+        localStorage.setItem('instagram_profile_pic_data', dataUrl);
+        localStorage.setItem('instagram_profile_pic_owner', owner);
+    } catch (e) {}
+}
+// Baixa a foto (via weserv, que envia CORS) num <img> oculto e a converte em
+// data URL. Nao interfere no avatar visivel nem na sua cadeia de fallback.
+function cacheTargetAvatar(picUrl, ownerUsername, onResolved) {
+    function done(blank) { try { if (typeof onResolved === 'function') onResolved(!!blank); } catch (e) {} }
+    try {
+        if (!picUrl || picUrl.indexOf('data:') === 0) { done(false); return; }
+        var owner = (ownerUsername || localStorage.getItem('instagram_data_owner') || '')
+            .toLowerCase().replace(/^@+/, '');
+        // se ja temos foto cacheada DO MESMO alvo, nao refaz
+        var picOwner = (localStorage.getItem('instagram_profile_pic_owner') || '').toLowerCase().replace(/^@+/, '');
+        if (getTargetAvatarDataUrl() && owner && owner === picOwner) {
+            done(localStorage.getItem('instagram_profile_pic_blank') === '1');
+            return;
+        }
+        var proxied = getProxyImageUrlHi ? getProxyImageUrlHi(picUrl, 200) : picUrl;
+        if (!proxied || proxied.indexOf('data:') === 0) { done(false); return; }
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        // onerror aqui = falha do canvas (exige CORS). NAO cacheamos iniciais,
+        // pois o <img> de exibicao (sem crossOrigin) ainda pode renderizar a foto
+        // real. As telas ja usam iniciais como fallback FINAL do proprio <img>.
+        img.onerror = function () { done(false); };
+        img.onload = function () {
+            try {
+                if (!img.naturalWidth || img.naturalWidth < 10) { done(false); return; }
+                var c = document.createElement('canvas');
+                c.width = 200; c.height = 200;
+                var ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, 200, 200);
+                // Conta SEM foto de perfil (avatar padrao/branco do IG): a foto
+                // "existe" mas o centro e quase uniforme. Nesse caso trocamos
+                // pelo avatar de iniciais (bem mais convincente que o orb cinza).
+                var blank = false;
+                try {
+                    var s = ctx.getImageData(60, 60, 80, 80).data;
+                    var n = 0, sum = 0, sum2 = 0;
+                    for (var i = 0; i < s.length; i += 4) {
+                        var l = 0.299 * s[i] + 0.587 * s[i + 1] + 0.114 * s[i + 2];
+                        sum += l; sum2 += l * l; n++;
+                    }
+                    var mean = sum / n, varr = sum2 / n - mean * mean;
+                    blank = varr < 55;
+                } catch (e) {}
+                if (blank) {
+                    try {
+                        localStorage.setItem('instagram_profile_pic_data', initialsAvatar(owner || 'user'));
+                        localStorage.setItem('instagram_profile_pic_owner', owner);
+                        localStorage.setItem('instagram_profile_pic_blank', '1');
+                    } catch (e) {}
+                    done(true);
+                    return;
+                }
+                try { localStorage.removeItem('instagram_profile_pic_blank'); } catch (e) {}
+                saveTargetAvatarDataUrl(c.toDataURL('image/jpeg', 0.85), owner);
+                done(false);
+            } catch (e) { done(false); /* canvas tainted -> ignora */ }
+        };
+        img.src = proxied;
+    } catch (e) { done(false); }
+}
+
 function getProxyImageUrl(imageUrl) {
-    if (!imageUrl || imageUrl.trim() === '') return PLACEHOLDER_AVATAR;
-    if (imageUrl.startsWith('data:') || imageUrl.startsWith('./') || imageUrl.startsWith('/') || imageUrl.startsWith('../')) {
-        return imageUrl;
-    }
-    if (imageUrl.includes('/api/insta/proxy-img') || imageUrl.includes('images.weserv.nl')) {
-        return imageUrl;
-    }
+    if (!imageUrl || imageUrl.trim() === '' || isNoPhoto(imageUrl)) return '';
+    if (imageUrl.startsWith('data:')) return imageUrl;
+    if (imageUrl.startsWith('./') || imageUrl.startsWith('../')) return '';
+    if (imageUrl.startsWith('/')) return imageUrl;
     if (!imageUrl.startsWith('http')) return imageUrl;
-    // Use weserv.nl directly — faster and more reliable than our proxy
+    // Some responses wrap the real image in the provider's CORS proxy
+    // (cdn.igapi.ru/cors.php?url=<REAL>). That wrapper works via curl but does
+    // NOT render reliably in a browser <img>. Unwrap it to the inner scontent
+    // URL, which weserv can serve.
+    if (imageUrl.indexOf('cors.php') > -1 || imageUrl.indexOf('igapi') > -1) {
+        const m = imageUrl.match(/[?&]url=(.+)$/i);
+        if (m && m[1]) {
+            let inner = m[1];
+            try { if (/%[0-9a-f]{2}/i.test(inner)) inner = decodeURIComponent(inner); } catch (e) {}
+            imageUrl = inner;
+        }
+    }
+    if (imageUrl.includes('images.weserv.nl')) return imageUrl;
+    // Proxy via weserv.nl — runs on weserv's servers from the visitor's browser
+    // (not our datacenter box, which the IG CDN blocks).
     const cleanUrl = imageUrl.replace(/^https?:\/\//, '');
     const heicFix = imageUrl.toLowerCase().includes('.heic') ? '&output=jpg' : '';
     return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}${heicFix}`;
@@ -91,6 +215,42 @@ function getProxyImageUrlWeserv(imageUrl) {
 
 function getProxyImageUrlLight(imageUrl) {
     return getProxyImageUrl(imageUrl);
+}
+
+// Reescreve o token de tamanho das URLs do CDN do Instagram (ex.: s150x150)
+// para uma resolucao maior. O CDN costuma servir a versao maior, o que da
+// fotos NITIDAS no feed em vez de esticar a miniatura de 150px.
+function upgradeIgImageSize(url, size) {
+    if (!url || typeof url !== 'string' || !url.startsWith('http')) return url;
+    size = size || 640;
+    var tag = size + 'x' + size;
+    // s150x150 / p150x150 / s320x320 ... (largura == altura, valores pequenos)
+    return url.replace(/([sp])(120|150|160|240|320|480)x\2/g, '$1' + tag);
+}
+
+// Foto em alta para o FEED: sobe a resolucao da origem e entrega ja recortada
+// no tamanho de exibicao (quadrado) com boa qualidade, via weserv.
+function getProxyImageUrlHi(imageUrl, size) {
+    size = size || 720;
+    if (!imageUrl || imageUrl.trim() === '' || isNoPhoto(imageUrl)) return '';
+    if (imageUrl.startsWith('data:')) return imageUrl;
+    if (imageUrl.startsWith('./') || imageUrl.startsWith('../')) return '';
+    if (imageUrl.startsWith('/')) return imageUrl;
+    if (!imageUrl.startsWith('http')) return imageUrl;
+    if (imageUrl.indexOf('cors.php') > -1 || imageUrl.indexOf('igapi') > -1) {
+        var m = imageUrl.match(/[?&]url=(.+)$/i);
+        if (m && m[1]) {
+            var inner = m[1];
+            try { if (/%[0-9a-f]{2}/i.test(inner)) inner = decodeURIComponent(inner); } catch (e) {}
+            imageUrl = inner;
+        }
+    }
+    // NAO reescrever o token de tamanho: as URLs do CDN do IG sao ASSINADAS e
+    // mudar s150x150 invalida a assinatura (403 -> imagem some). Deixamos o
+    // weserv fazer o upscale da URL original (que funciona) e recortar quadrado.
+    if (imageUrl.includes('images.weserv.nl')) return imageUrl;
+    var cleanUrl = imageUrl.replace(/^https?:\/\//, '');
+    return `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}&w=${size}&h=${size}&fit=cover&q=82`;
 }
 
 function getProxyImageUrlCorsProxy(imageUrl) {
@@ -123,7 +283,7 @@ async function proSocialUserId(username) {
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
     const id = json?.data ?? json?.id ?? json?.user?.pk ?? json?.user?.id;
     if (id) return String(id);
-    throw new Error('Usuário não encontrado');
+    throw new Error('User not found');
 }
 
 async function proSocialInfo(id_user) {
@@ -134,7 +294,7 @@ async function proSocialInfo(id_user) {
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
     const user = json?.user;
-    if (!user) throw new Error('Perfil não encontrado');
+    if (!user) throw new Error('Profile not found');
     return user;
 }
 
@@ -148,7 +308,7 @@ async function proSocialInfoByUsername(username, safe_url = false) {
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
     const user = json?.user;
-    if (!user) throw new Error('Perfil não encontrado');
+    if (!user) throw new Error('Profile not found');
     return user;
 }
 
@@ -162,6 +322,37 @@ async function proSocialPosts(id_user, max_id = null) {
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
     return json;
+}
+
+// Retorna ate `limit` URLs de FOTOS reais (alta resolucao) dos posts de um
+// usuario. Usado para deixar as fotos das "mulheres" no feed NITIDAS (a foto
+// de perfil e so 150px). Best-effort: retorna [] em qualquer erro.
+async function fetchBestPostImages(id_user, limit = 1) {
+    try {
+        if (!id_user) return [];
+        const json = await proSocialPosts(id_user);
+        const arr = json?.items || json?.posts || json?.data?.posts || [];
+        const out = [];
+        for (let i = 0; i < arr.length && out.length < limit; i++) {
+            const p = (arr[i].node || arr[i]) || {};
+            // pula videos (usamos a thumb) e carrosseis pegam a 1a midia
+            let cands = p.image_versions2?.candidates;
+            if ((!cands || !cands.length) && p.carousel_media && p.carousel_media[0]) {
+                cands = p.carousel_media[0].image_versions2?.candidates;
+            }
+            if (!Array.isArray(cands) || !cands.length) continue;
+            const isHeic = (c) => (c?.url || '').toLowerCase().includes('.heic');
+            const best = cands.slice().sort((a, b) => {
+                const pa = isHeic(a) ? 1 : 0, pb = isHeic(b) ? 1 : 0;
+                if (pa !== pb) return pa - pb;
+                return (b.width || 0) - (a.width || 0);
+            })[0];
+            if (best?.url) out.push(best.url);
+        }
+        return out;
+    } catch (e) {
+        return [];
+    }
 }
 
 async function proSocialFollowers(username_or_id, max_id = null) {
@@ -191,28 +382,44 @@ async function proSocialFollowers(username_or_id, max_id = null) {
 // LEAD CAPTURE
 // ===================================
 
+// Persiste atribuicao (UTMs/fbclid) da landing no localStorage. Os UTMs chegam
+// na index.html (via link do anuncio/email) e se perdem ao navegar p/ analyzing.html.
+// Guardamos na 1a pagina que os traz p/ nao perder a atribuicao no funil.
+function persistInstaAttribution() {
+    try {
+        const p = new URLSearchParams(window.location.search);
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
+            const v = p.get(k);
+            if (v) localStorage.setItem('insta_' + k, v);
+        });
+    } catch (e) {}
+}
+try { persistInstaAttribution(); } catch (e) {}
+
 async function captureInstaLead(username_searched, language = 'es') {
     try {
         const getCookie = (name) => {
             const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
             return match ? match[2] : null;
         };
-        
+
         const urlParams = new URLSearchParams(window.location.search);
-        
+        // URL atual tem prioridade; senao usa o que foi salvo na landing.
+        const attr = (k) => urlParams.get(k) || localStorage.getItem('insta_' + k) || null;
+
         await fetch(`${API_BASE}/lead`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 username_searched,
                 visitor_id: localStorage.getItem('visitor_id') || null,
-                fbc: getCookie('_fbc') || urlParams.get('fbclid') || null,
+                fbc: getCookie('_fbc') || attr('fbclid'),
                 fbp: getCookie('_fbp') || null,
-                utm_source: urlParams.get('utm_source') || null,
-                utm_medium: urlParams.get('utm_medium') || null,
-                utm_campaign: urlParams.get('utm_campaign') || null,
-                utm_content: urlParams.get('utm_content') || null,
-                utm_term: urlParams.get('utm_term') || null,
+                utm_source: attr('utm_source'),
+                utm_medium: attr('utm_medium'),
+                utm_campaign: attr('utm_campaign'),
+                utm_content: attr('utm_content'),
+                utm_term: attr('utm_term'),
                 language
             })
         });
@@ -221,6 +428,25 @@ async function captureInstaLead(username_searched, language = 'es') {
         console.warn('Lead capture failed:', e);
     }
 }
+
+// Marca a etapa do funil alcancada por este visitante (drop-off analytics).
+// Usa sendBeacon p/ nao perder o evento quando a pagina esta navegando.
+// extra: { is_private, profile_found } quando disponivel (na etapa analyzing).
+function trackInstaStep(step, extra) {
+    try {
+        const visitor_id = localStorage.getItem('visitor_id');
+        if (!visitor_id) return;
+        const payload = Object.assign({ visitor_id: visitor_id, step: step }, extra || {});
+        const url = `${API_BASE}/step`;
+        const body = JSON.stringify(payload);
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+        } else {
+            fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+        }
+    } catch (e) {}
+}
+window.trackInstaStep = trackInstaStep;
 
 // ===================================
 // API ENDPOINTS
@@ -235,16 +461,22 @@ async function fetchProfileByUsername(username) {
 
         let userData;
         try {
-            userData = await proSocialInfoByUsername(cleanUsername, true);
+            userData = await proSocialInfoByUsername(cleanUsername, false);
         } catch (e) {
             const id = await proSocialUserId(cleanUsername);
             userData = await proSocialInfo(id);
         }
         const id = userData?.pk || userData?.id || (await proSocialUserId(cleanUsername));
 
-        const profilePicUrl = userData?.hd_profile_pic_url_info?.url ||
-                             userData?.profile_pic_url ||
-                             PLACEHOLDER_AVATAR;
+        // A versao normal (150px) e MUITO mais confiavel no proxy weserv do que
+        // a HD (URL assinada grande que costuma dar 403). Preferimos a normal
+        // para exibir e guardamos a HD como reserva (profile_pic_url_hd).
+        // Quando o IG marca a conta como "sem foto" (has_anonymous_profile_picture),
+        // a URL retornada e o boneco cinza padrao — feio e denuncia "sem dados".
+        // Nesse caso zeramos a URL para o front cair no avatar de INICIAIS (bonito).
+        const isAnonPic = !!(userData?.has_anonymous_profile_picture);
+        const profilePicHd = isAnonPic ? '' : (userData?.hd_profile_pic_url_info?.url || '');
+        const profilePicUrl = isAnonPic ? '' : (userData?.profile_pic_url || profilePicHd || '');
 
         const profile = {
             pk: String(id),
@@ -252,6 +484,8 @@ async function fetchProfileByUsername(username) {
             full_name: userData?.full_name || '',
             biography: userData?.biography || '',
             profile_pic_url: profilePicUrl,
+            profile_pic_url_hd: profilePicHd,
+            has_anonymous_profile_picture: isAnonPic,
             is_verified: !!(userData?.is_verified),
             is_private: !!(userData?.is_private),
             is_business: !!(userData?.is_business),
@@ -268,6 +502,38 @@ async function fetchProfileByUsername(username) {
     }
 }
 
+// ── Cache proprio (perfis que ja foram publicos) ──
+async function getCachedProfile(username) {
+    try {
+        const u = String(username || '').replace(/^@+/, '').trim();
+        if (!u) return null;
+        const res = await fetch(`${API_BASE}/cache-profile?username=${encodeURIComponent(u)}`);
+        const json = await res.json();
+        return (json && json.found) ? json.data : null;
+    } catch (e) { return null; }
+}
+
+function saveCachedProfile(payload) {
+    try {
+        fetch(`${API_BASE}/cache-profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(() => console.log('💾 Snapshot publico salvo no cache')).catch(() => {});
+    } catch (e) {}
+}
+
+// Contagem REAL de marcacoes (posts onde o alvo foi marcado por outros).
+// Funciona ate em conta privada e e um sinal verdadeiro para o relatorio.
+async function fetchTaggedCount(userid) {
+    try {
+        await apiRateLimiter.waitIfNeeded();
+        const res = await fetch(`${API_BASE}/usertagged?userid=${encodeURIComponent(userid)}`);
+        const json = await res.json();
+        return parseInt(json?.total_count || (json?.items && json.items.length) || 0, 10) || 0;
+    } catch (e) { return 0; }
+}
+
 async function fetchCompleteData(username) {
     try {
         const cleanUsername = username.replace(/^@+/, '').trim();
@@ -278,12 +544,12 @@ async function fetchCompleteData(username) {
 
         let profileData = null;
         let userId = null;
-        let userProfilePicUrl = './imagens/perfil-sem-foto.jpeg';
+        let userProfilePicUrl = '';
         let fullName = '';
 
         try {
             try {
-                profileData = await proSocialInfoByUsername(cleanUsername, true);
+                profileData = await proSocialInfoByUsername(cleanUsername, false);
                 console.log('✅ [STEP 1] Perfil obtido via userinfo_username');
             } catch (e1) {
                 console.warn('⚠️ [STEP 1] userinfo_username falhou:', e1?.message);
@@ -293,19 +559,25 @@ async function fetchCompleteData(username) {
             userId = userId || profileData?.pk || profileData?.id || null;
             if (!userId) userId = await proSocialUserId(cleanUsername);
             
-            userProfilePicUrl = profileData.hd_profile_pic_url_info?.url || 
-                              profileData.profile_pic_url || 
-                              './imagens/perfil-sem-foto.jpeg';
+            // Conta "sem foto" (boneco cinza padrao do IG): zera a URL p/ cair
+            // no avatar de INICIAIS no feed/direct/cta (em vez do cinza feio).
+            userProfilePicUrl = profileData.has_anonymous_profile_picture ? '' :
+                              (profileData.hd_profile_pic_url_info?.url ||
+                               profileData.profile_pic_url || '');
             fullName = profileData.full_name || '';
             
             console.log('✅ [STEP 1] Perfil obtido:', { userId, username: cleanUsername, fullName });
+            // Tracking: chegou no analyzing, perfil encontrado, privado ou publico.
+            trackInstaStep('analyzing', { profile_found: true, is_private: !!profileData.is_private });
         } catch (error) {
             console.error('❌ [STEP 1] Erro ao buscar perfil:', error);
+            trackInstaStep('analyzing', { profile_found: false });
             return null;
         }
 
         if (!profileData || !userId) {
             console.error('❌ [STEP 1] Não foi possível obter ID do usuário');
+            trackInstaStep('analyzing', { profile_found: false });
             return null;
         }
 
@@ -349,6 +621,49 @@ async function fetchCompleteData(username) {
             console.error('❌ [STEP 4] Erro ao buscar following:', error);
         }
 
+        // STEP 4b: Fallback para contas PRIVADAS (ou sem lista utilizavel).
+        // Uma conta privada esconde following/followers -> a API responde
+        // "Private account" e ambas as listas vem vazias. Sem isso, o feed/DMs
+        // caem em nomes FALSOS sem foto. Estrategia:
+        //   1) CACHE PROPRIO — se ja buscamos esse @ quando era PUBLICO,
+        //      servimos o snapshot real salvo (following/posts de verdade).
+        //   2) SIMILAR USERS — contas PUBLICAS REAIS relacionadas ao alvo (com
+        //      foto), que funcionam mesmo com o alvo privado.
+        let cachedPosts = null;
+        if ((!followingData || followingData.length === 0) && (!followersData || followersData.length === 0)) {
+            console.warn('⚠️ [STEP 4b] Sem following/followers (provavel conta privada).');
+            let usedCache = false;
+            try {
+                const cached = await getCachedProfile(cleanUsername);
+                if (cached && ((cached.following && cached.following.length) || (cached.posts && cached.posts.length))) {
+                    if (cached.following && cached.following.length) followingData = cached.following;
+                    followersData = (cached.followers && cached.followers.length) ? cached.followers : (cached.following || []);
+                    if (cached.posts && cached.posts.length) cachedPosts = cached.posts;
+                    usedCache = true;
+                    console.log('✅ [STEP 4b] CACHE PROPRIO usado (perfil ja foi publico):', (cached.following || []).length);
+                }
+            } catch (e) { console.warn('cache lookup falhou:', e?.message); }
+
+            if (!usedCache) {
+                try {
+                    const sim = await fetchSimilarUsers(userId);
+                    if (Array.isArray(sim) && sim.length > 0) {
+                        followingData = sim;
+                        followersData = sim;
+                        console.log('✅ [STEP 4b] Similar users usados como fallback:', sim.length);
+                    }
+                } catch (e) {
+                    console.error('❌ [STEP 4b] Similar users falhou:', e?.message);
+                }
+            }
+        }
+
+        // A contagem de marcacoes NAO e buscada aqui: fazer isso antes do save
+        // atrasaria (e consumiria slot do rate-limit) a lista de "following" que
+        // povoa as fotos reais das mulheres no feed. Ela e buscada em BACKGROUND
+        // no fim, sem bloquear (ver "STEP 4c (background)").
+        let taggedCount = 0;
+
         // STEP 5: Build data
         console.log('🔨 [STEP 5] Montando dados finais...');
         
@@ -359,6 +674,7 @@ async function fetchCompleteData(username) {
                 username: cleanUsername,
                 full_name: fullName,
                 profile_pic_url: userProfilePicUrl,
+                has_anonymous_profile_picture: !!(userData?.has_anonymous_profile_picture),
                 is_private: userData?.is_private || false,
                 biography: userData?.biography || '',
                 media_count: userData?.media_count || 0,
@@ -374,6 +690,7 @@ async function fetchCompleteData(username) {
                                  f.profile_pic_url || 
                                  './imagens/perfil-sem-foto.jpeg';
                 return {
+                    pk: f.pk || f.id || f.user_id || null,
                     username: f.username || '',
                     full_name: f.full_name || '',
                     profile_pic_url: profilePic,
@@ -465,6 +782,7 @@ async function fetchCompleteData(username) {
                                      f.profile_pic_url || 
                                      './imagens/perfil-sem-foto.jpeg';
                     return {
+                        pk: f.pk || f.id || f.user_id || null,
                         username: f.username || '',
                         full_name: f.full_name || '',
                         profile_pic_url: profilePic,
@@ -486,10 +804,63 @@ async function fetchCompleteData(username) {
                 localStorage.setItem('feed_real_posts', JSON.stringify(posts));
                 localStorage.setItem('instagram_posts', JSON.stringify(posts));
                 console.log('💾 Posts saved:', posts.length);
+            } else if (cachedPosts && cachedPosts.length) {
+                // Conta privada: usa os posts reais do nosso snapshot (cache).
+                localStorage.setItem('feed_real_posts', JSON.stringify(cachedPosts));
+                localStorage.setItem('instagram_posts', JSON.stringify(cachedPosts));
+                console.log('💾 Posts do cache proprio salvos:', cachedPosts.length);
             }
             
             console.log('✅ All data has been saved to localStorage');
         }
+
+        // Marca o DONO dos dados salvos. A pagina analyzing usa isso para detectar
+        // quando o localStorage tem dados de outro perfil e limpar antes de abrir
+        // o feed (evita mostrar seguidores/posts do alvo anterior).
+        try { if (cleanUsername) localStorage.setItem('instagram_data_owner', cleanUsername); } catch (e) {}
+
+        // STEP 4c (background): contagem REAL de marcacoes. Fire-and-forget —
+        // roda DEPOIS dos saves criticos para nunca atrasar as fotos do feed.
+        // A pagina de CTA le instagram_tagged_count so mais tarde.
+        try {
+            fetchTaggedCount(userId).then(function (c) {
+                if (c) { try { localStorage.setItem('instagram_tagged_count', String(c)); } catch (e) {} }
+            }).catch(function () {});
+        } catch (e) {}
+
+        // Salva snapshot no NOSSO cache SE o perfil e PUBLICO e temos dado real.
+        // Assim, se esse @ for buscado depois ja privado, servimos este snapshot.
+        // (best-effort, nao bloqueia; so guarda dado publico que ja vimos)
+        try {
+            if (!userData?.is_private) {
+                const followingForCache = (followingData && followingData.length) ? followingData.map(f => ({
+                    pk: f.pk || f.id || f.user_id || null,
+                    username: f.username || '',
+                    full_name: f.full_name || '',
+                    profile_pic_url: f.profile_pic_url || f.hd_profile_pic_url_info?.url || '',
+                    is_verified: f.is_verified || false,
+                    is_private: f.is_private || false
+                })) : [];
+                const postsForCache = (data.posts || []).map(item => ({
+                    post: item.post || {},
+                    username: item.de_usuario?.username || cleanUsername,
+                    full_name: item.de_usuario?.full_name || fullName,
+                    profile_pic_url: item.de_usuario?.profile_pic_url || userProfilePicUrl
+                }));
+                if (followingForCache.length || postsForCache.length || (data.lista_perfis_publicos || []).length) {
+                    saveCachedProfile({
+                        username: cleanUsername,
+                        userid: userId,
+                        is_private: false,
+                        following: followingForCache,
+                        followers: data.lista_perfis_publicos || [],
+                        posts: postsForCache,
+                        tagged_count: taggedCount,
+                        profile: data.perfil_buscado
+                    });
+                }
+            }
+        } catch (e) { console.warn('cache save falhou:', e?.message); }
 
         return data;
     } catch (error) {
@@ -536,16 +907,43 @@ async function fetchAllFollowersById(id_user, maxFollowers = 100) {
 /**
  * Fetch who the user is following
  */
-async function fetchUserFollowing(userid) {
-    await apiRateLimiter.waitIfNeeded();
-    const url = `${API_BASE}/userfollowing?username_or_id=${encodeURIComponent(userid)}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const users = json?.data?.items || json?.users || [];
-    localStorage.setItem('instagram_following', JSON.stringify(users));
-    console.log('💾 Following saved:', users.length);
-    return users;
+async function fetchUserFollowing(userid, maxFollowing = 150) {
+    // PAGINA quem o alvo segue (varias paginas). Antes pegava so a 1a pagina
+    // (~50) -> por isso apareciam SEMPRE as mesmas pessoas. Agora reunimos um
+    // acervo bem maior para o feed/stories/direct sortearem com variedade.
+    let all = [];
+    let token = null;
+    let hasMore = true;
+    let page = 0;
+    const maxPages = 4;
+    while (hasMore && page < maxPages && all.length < maxFollowing) {
+        await apiRateLimiter.waitIfNeeded();
+        const params = new URLSearchParams({ username_or_id: String(userid) });
+        // O provedor pagina via pagination_token (topo da resposta), NAO max_id.
+        if (token) params.set('pagination_token', token);
+        const url = `${API_BASE}/userfollowing?${params}`;
+        let json;
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            json = await res.json();
+        } catch (e) {
+            console.warn('⚠️ Following página', page + 1, 'falhou:', e && e.message);
+            break;
+        }
+        const items = json?.data?.items || json?.users || [];
+        if (Array.isArray(items) && items.length) {
+            all = all.concat(items);
+            console.log('📄 Following página ' + (page + 1) + ': ' + items.length + ' (Total: ' + all.length + ')');
+        }
+        token = json?.pagination_token || json?.data?.next_max_id || null;
+        hasMore = !!token && Array.isArray(items) && items.length > 0;
+        page++;
+    }
+    all = all.slice(0, maxFollowing);
+    localStorage.setItem('instagram_following', JSON.stringify(all));
+    console.log('💾 Following saved:', all.length);
+    return all;
 }
 
 /**
@@ -855,6 +1253,7 @@ function saveProfileToStorage(profile) {
             full_name: profile.full_name ?? "",
             biography: profile.biography ?? "",
             profile_pic_url: profile.profile_pic_url ?? "",
+            has_anonymous_profile_picture: profile.has_anonymous_profile_picture ?? false,
             is_private: profile.is_private ?? false,
             is_verified: profile.is_verified ?? false,
             is_business: profile.is_business ?? false,
@@ -929,7 +1328,18 @@ async function fetchInstagramData(username) {
 
 if (typeof window !== 'undefined') {
     window.PLACEHOLDER_AVATAR = PLACEHOLDER_AVATAR;
+    window.initialsAvatar = initialsAvatar;
+    window.isNoPhoto = isNoPhoto;
+    window.getTargetAvatarDataUrl = getTargetAvatarDataUrl;
+    window.saveTargetAvatarDataUrl = saveTargetAvatarDataUrl;
+    window.cacheTargetAvatar = cacheTargetAvatar;
+    // Haptic feedback (SPYGRAM-style) — buzzes on key actions on mobile.
+    window.buzz = function (pattern) {
+        try { if (navigator.vibrate) navigator.vibrate(pattern || 15); } catch (e) {}
+    };
     window.InstagramAPI = {
+        initialsAvatar,
+        isNoPhoto,
         // Core functions
         fetchInstagramData,
         fetchProfileByUsername,
@@ -940,10 +1350,17 @@ if (typeof window !== 'undefined') {
         
         // Image proxy
         getProxyImageUrl,
+        getProxyImageUrlHi,
+        upgradeIgImageSize,
         getProxyImageUrlLight,
         getProxyImageUrlWeserv,
         getProxyImageUrlCorsProxy,
-        
+
+        // Foto do alvo — cache a prova de falhas
+        getTargetAvatarDataUrl,
+        saveTargetAvatarDataUrl,
+        cacheTargetAvatar,
+
         // Storage
         saveProfileToStorage,
         getProfileFromStorage,
@@ -967,6 +1384,8 @@ if (typeof window !== 'undefined') {
         fetchPostLikers,
         penetrateProfile,
         
+        fetchBestPostImages,
+
         // Aliases
         fetchInstagramProfile: fetchProfileByUsername,
         fetchFollowersAndPostsFromStalkea: fetchCompleteData,
@@ -975,6 +1394,8 @@ if (typeof window !== 'undefined') {
 
     // Global exports
     window.getProxyImageUrl = getProxyImageUrl;
+    window.getProxyImageUrlHi = getProxyImageUrlHi;
+    window.upgradeIgImageSize = upgradeIgImageSize;
     window.getProxyImageUrlLight = getProxyImageUrlLight;
     window.getProxyImageUrlWeserv = getProxyImageUrlWeserv;
     window.getProxyImageUrlCorsProxy = getProxyImageUrlCorsProxy;
@@ -991,3 +1412,26 @@ if (typeof window !== 'undefined') {
 }
 
 console.log('✅ Instagram API loaded (Backend Proxy) - Full Penetration Mode');
+
+// Auto-tracker de etapa do funil por pagina (feed/direct/cta/lead-capture).
+// analyzing e disparado dentro de fetchCompleteData (com is_private/profile_found);
+// checkout e disparado no checkout.js ao clicar em comprar.
+(function autoTrackInstaStep() {
+    try {
+        var path = (location.pathname || '').toLowerCase();
+        var map = [
+            ['lead-capture', 'lead_capture'],
+            ['feed', 'feed'],
+            ['direct', 'direct'],
+            ['cta', 'cta']
+        ];
+        var step = null;
+        for (var i = 0; i < map.length; i++) {
+            if (path.indexOf(map[i][0]) !== -1) { step = map[i][1]; break; }
+        }
+        if (!step || typeof trackInstaStep !== 'function') return;
+        var fire = function () { trackInstaStep(step); };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fire);
+        else fire();
+    } catch (e) {}
+})();

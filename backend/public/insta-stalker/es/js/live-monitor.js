@@ -14,18 +14,18 @@
     // Event template pool — generic activity, NO claims about interactions with specific people
     const EVENT_POOL = [
         { icon: '🟢', text: 'En línea ahora — sesión activa', urgent: true },
-        { icon: '📸', tpl: 'Le gustó una publicación hace {X} min' },
-        { icon: '👁️', tpl: 'Vio un story hace {X} min' },
+        { icon: '📸', tpl: 'Le dio like a una publicación hace {X} min' },
+        { icon: '👁️', tpl: 'Vio una historia hace {X} min' },
         { icon: '⏰', tpl: 'Última actividad hace {X} min' },
         { icon: '🔥', tpl: 'Pico de actividad detectado a las {HH}:{MM}' },
-        { icon: '📷', tpl: 'Nuevo contenido publicado hace {X} días' },
-        { icon: '🔄', tpl: 'Cambió la foto de perfil hace {X} días' },
-        { icon: '📊', tpl: '{N} acciones en las últimas 24h' },
-        { icon: '💬', tpl: '{N} nuevos comentarios detectados' },
+        { icon: '📷', tpl: 'Contenido nuevo publicado hace {X} días' },
+        { icon: '🔄', tpl: 'Foto de perfil cambiada hace {X} días' },
+        { icon: '📊', tpl: '{N} acciones en las últimas 24 h' },
+        { icon: '💬', tpl: '{N} comentarios nuevos detectados' },
         { icon: '❤️', tpl: '{N} likes dados hoy' },
         { icon: '🟢', text: 'Nueva sesión iniciada', urgent: true },
         { icon: '🌙', tpl: 'Activo durante la noche ({N}× esta semana)' },
-        { icon: '📍', tpl: 'Cambio de patrón de actividad detectado' }
+        { icon: '📍', tpl: 'Cambio en el patrón de actividad detectado' }
     ];
 
     // Web Audio: subtle beep on each event
@@ -90,7 +90,7 @@
         Array.prototype.forEach.call(stack.children, function(child, idx) {
             if (idx === 0) return;
             const timeEl = child.querySelector('.live-event-time');
-            if (timeEl) timeEl.textContent = idx + 'm atrás';
+            if (timeEl) timeEl.textContent = 'hace ' + idx + ' min';
         });
 
         // Keep stack at 5 max

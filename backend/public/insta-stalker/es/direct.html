@@ -1,3237 +1,483 @@
 <!DOCTYPE html>
 <html lang="es">
-
-<!-- Mirrored from www.stalkea.ai/direct.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:34 GMT -->
-<!-- Added by HTTrack --><meta http-equiv="content-type" content="text/html;charset=utf-8" /><!-- /Added by HTTrack -->
 <head>
     <meta charset="utf-8">
-    <title>Stalkea.ai - Software de stalking para Instagram</title>
-    <meta name="description" content="Stalkea.ai - El mayor software de stalking de Instagram en América Latina">
-    <link rel="shortcut icon" href="imagens/icon-site.png">
-    <link rel="icon" href="imagens/favicon.ico" type="image/x-icon" sizes="16x16">
-    <link rel="icon" href="imagens/icon-site.png">
-    <link rel="apple-touch-icon" href="imagens/icon-site.png">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="css/direct.css">
-    <script src="js/auth-check.js"></script>
-    <script src="js/geral.js"></script>
-    <script src="js/api.js"></script>
-    <script src="js/instagram-api.js?v=13"></script>
-    <script src="js/dynamic-dms.js?v=12"></script>
-    <script src="js/live-monitor.js?v=1"></script>
-    
-    <script
-  src="https://cdn.utmify.com.br/scripts/utms/latest.js"
-  data-utmify-prevent-xcod-sck
-  data-utmify-prevent-subids
-  async
-  defer
-></script>
-
-
-<!-- Meta Pixel - Dynamic Loader -->
-<script src="js/pixel-loader.js"></script>
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#ffffff">
+    <title>Mensajes — Gram Espía</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='0.5' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='url(%23g)'/%3E%3Cg fill='none' stroke='white' stroke-width='7' stroke-linecap='round'%3E%3Ccircle cx='44' cy='44' r='22'/%3E%3Ccircle cx='44' cy='44' r='9'/%3E%3Cline x1='60' y1='60' x2='78' y2='78'/%3E%3C/g%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/insta-stalker/shared/css/spygram-theme.css?v=14">
+    <script src="js/pixel-loader.js?v=16"></script>
+    <script src="js/instagram-api.js?v=25"></script>
+    <script src="/insta-stalker/shared/js/insta-people.js?v=18"></script>
+    <script>window.CONVERSION_CONFIG = { social: true, viewers: true, exit: true, exitCta: 'cta.html' };</script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=15" defer></script>
     <style>
-        /* Estilos para Chat Não Lido */
-        .chat-item.chat-unread .chat-camera-icon {
-            opacity: 1 !important;
+        body { background: #efefef; }
+        .ig-app {
+            width: 100%; max-width: 480px; margin: 0 auto; background: #ffffff;
+            min-height: 100vh; position: relative; box-shadow: 0 0 40px rgba(0,0,0,.06);
+            padding-bottom: 24px;
         }
+        /* ---- DM header ---- */
+        .dm-top {
+            position: sticky; top: 0; z-index: 40; background: #ffffff;
+            display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+            border-bottom: 1px solid #dbdbdb;
+        }
+        .dm-top .dm-back { display: grid; place-items: center; cursor: pointer; }
+        .dm-top .dm-back svg { width: 24px; height: 24px; stroke: #262626; }
+        .dm-top .dm-user { display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 20px; color: #262626; }
+        .dm-top .dm-user .dm-verif { display: inline-flex; align-items: center; }
+        .dm-top .dm-user .dm-verif svg { width: 18px; height: 18px; display: block; }
+        .dm-top .dm-user .dm-caret { font-size: 12px; color: #262626; margin-left: 1px; }
+        .dm-top .dm-actions { margin-left: auto; display: flex; gap: 18px; }
+        .dm-top .dm-actions svg { width: 24px; height: 24px; stroke: #262626; cursor: pointer; }
 
-        .chat-item.chat-unread .chat-name {
-            font-weight: bold !important;
-        }
+        /* ---- Inbox tabs (Primary / General / Requests) ---- */
+        .dm-tabs { display: flex; gap: 26px; padding: 4px 16px 0; border-bottom: 1px solid #dbdbdb; }
+        .dm-tabs .tab { padding: 12px 0 10px; font-size: 15px; font-weight: 600; color: #8e8e8e; cursor: pointer; position: relative; }
+        .dm-tabs .tab.active { color: #262626; }
+        .dm-tabs .tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; background: #262626; }
+        .dm-tabs .tab .tab-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px; border-radius: 999px; background: #ff3040; color: #fff; font-size: 11px; font-weight: 700; vertical-align: middle; }
 
-        .chat-item.chat-unread .chat-message-text {
-            color: #F9F9F9 !important;
-            font-weight: bold !important;
+        /* ---- search pill ---- */
+        .dm-search { padding: 10px 14px; }
+        .dm-search .pill {
+            display: flex; align-items: center; gap: 8px; background: #efefef;
+            border-radius: 999px; padding: 9px 14px; color: #8e8e8e; font-size: 14px;
         }
+        .dm-search .pill svg { width: 17px; height: 17px; stroke: #8e8e8e; }
 
-        /* Aumentar espaçamento entre nome e mensagem apenas (não entre chats) */
-        .chat-message-row {
-            margin-top: 3px !important;
+        /* ---- notes row ---- */
+        .notes { display: flex; gap: 16px; padding: 8px 14px 14px; overflow-x: auto; scrollbar-width: none; }
+        .notes::-webkit-scrollbar { display: none; }
+        .note { flex: none; width: 68px; text-align: center; position: relative; }
+        .note .bubble {
+            position: relative; background: #efefef; color: #262626; font-size: 10px; font-weight: 600;
+            border-radius: 14px; padding: 6px 8px; margin: 0 auto 6px; max-width: 68px; line-height: 1.2;
+            min-height: 30px; display: grid; place-items: center;
         }
+        .note .bubble::after {
+            content: ""; position: absolute; bottom: -4px; left: 16px; width: 9px; height: 9px;
+            background: #efefef; border-radius: 50%;
+        }
+        .note .bubble::before {
+            content: ""; position: absolute; bottom: -9px; left: 12px; width: 5px; height: 5px;
+            background: #efefef; border-radius: 50%;
+        }
+        .note img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: #efefef; }
+        .note .n-name { font-size: 11px; color: #8e8e8e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
 
-        /* Foto da pessoa visível — cadeado vira badge pequeno no canto */
-        .chat-avatar-wrapper:not(.locked-avatar) {
-            overflow: visible !important;
-            position: relative !important;
-        }
+        /* ---- messages header ---- */
+        .msg-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px 10px; }
+        .msg-head .mh-title { font-weight: 700; font-size: 16px; color: #262626; }
+        .msg-head .mh-req { font-weight: 600; font-size: 14px; color: #0095f6; cursor: pointer; }
 
-        /* Cadeado pequeno como badge no canto inferior direito */
-        .chat-avatar-wrapper:not(.locked-avatar) > svg {
-            position: absolute !important;
-            bottom: -2px !important;
-            right: -2px !important;
-            top: auto !important;
-            left: auto !important;
-            transform: none !important;
-            width: 20px !important;
-            height: 20px !important;
-            padding: 3px !important;
-            background: rgb(11, 16, 20) !important;
-            border-radius: 50% !important;
-            box-sizing: border-box !important;
-            z-index: 2 !important;
-            pointer-events: none !important;
+        /* ---- conversation rows ---- */
+        .conv { display: flex; align-items: center; gap: 12px; padding: 9px 14px; cursor: pointer; }
+        .conv:active { background: #fafafa; }
+        .conv .cv-av { position: relative; flex: none; }
+        .conv .cv-av img {
+            width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #efefef;
         }
+        .conv .cv-av .cv-online {
+            position: absolute; bottom: 2px; right: 2px; width: 14px; height: 14px;
+            border-radius: 50%; background: #4cd137; border: 2.5px solid #fff;
+        }
+        .conv .cv-body { flex: 1; min-width: 0; }
+        .conv .cv-name { font-weight: 600; font-size: 14px; color: #262626; display: flex; align-items: center; gap: 4px; }
+        .conv .cv-name .cv-verif { color: #3897f0; font-size: 12px; }
+        .conv .cv-preview { font-size: 13px; color: #8e8e8e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .conv .cv-preview.unread { color: #262626; font-weight: 600; }
+        .conv .cv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex: none; }
+        .conv .cv-time { font-size: 12px; color: #8e8e8e; }
+        .conv .cv-dot { width: 9px; height: 9px; border-radius: 50%; background: #0095f6; }
 
-        .chat-avatar-wrapper:not(.locked-avatar) .chat-photo {
-            position: relative !important;
-            z-index: 1 !important;
+        /* ---- VIP banner ---- */
+        .vip-banner {
+            margin: 8px 14px 20px; padding: 22px 18px; text-align: center;
+            border: 1px solid var(--border); border-radius: var(--radius-lg);
+            background: linear-gradient(135deg,#fff2f6,#f2ecff); box-shadow: var(--shadow-sm);
         }
+        .vip-banner .vb-lock { font-size: 30px; }
+        .vip-banner h3 { font-size: 18px; font-weight: 900; margin: 8px 0 6px; color: var(--text); letter-spacing: -0.01em; }
+        .vip-banner p { color: var(--text-muted); font-size: 14px; margin: 0 0 16px; line-height: 1.5; }
 
-        /* Aplicar blur no SVG do cadeado dos chats locked (mesmo estilo dos outros) */
-        .chat-avatar-container {
-            position: relative !important;
+        /* ---- locked-conversation popup ---- */
+        .conv { position: relative; }
+        .conv .cv-lockmini {
+            position: absolute; bottom: 2px; right: 2px; width: 20px; height: 20px;
+            border-radius: 50%; background: rgba(0,0,0,.62); display: grid; place-items: center;
+            font-size: 10px; border: 2px solid #fff;
         }
-
-        /* ENCHEÇÃO DE LINGUIÇA - Blur reduzido nos chats fake */
-        .enchacao-de-linguica {
-            filter: blur(7px) !important;
-            opacity: 0.7;
-            pointer-events: none;
-            -webkit-user-select: none;
-            user-select: none;
+        .lock-pop {
+            position: fixed; inset: 0; z-index: 200; display: none;
+            align-items: flex-end; justify-content: center;
+            background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
         }
-
-        .enchacao-de-linguica .chat-message-text {
-            filter: blur(3px);
+        .lock-pop.open { display: flex; animation: lpFade .2s ease; }
+        @keyframes lpFade { from { opacity: 0; } to { opacity: 1; } }
+        .lock-card {
+            width: 100%; max-width: 480px; background: #fff;
+            border-radius: 24px 24px 0 0; padding: 14px 20px calc(24px + env(safe-area-inset-bottom));
+            box-shadow: 0 -14px 44px rgba(0,0,0,.22); animation: lpUp .3s cubic-bezier(.2,.8,.3,1);
         }
-
-        .enchacao-de-linguica .chat-name {
-            filter: blur(3px);
+        @keyframes lpUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .lock-card .lc-grip { width: 42px; height: 4px; border-radius: 99px; background: #dbdbdb; margin: 0 auto 16px; }
+        .lock-card .lc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .lock-card .lc-av { position: relative; flex: none; }
+        .lock-card .lc-av img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; background: #efefef; }
+        .lock-card .lc-av .lc-lockic {
+            position: absolute; inset: 0; display: grid; place-items: center;
+            background: rgba(0,0,0,.34); border-radius: 50%; font-size: 18px;
         }
-
-        /* SVG do cadeado dentro do badge (tem fundo escuro próprio) */
-        .chat-avatar-wrapper svg {
-            stroke: #F9F9F9 !important;
-            opacity: 1 !important;
+        .lock-card .lc-name { font-weight: 800; font-size: 16px; color: #262626; display: flex; align-items: center; gap: 4px; }
+        .lock-card .lc-name .v { display: inline-flex; align-items: center; }
+        .lock-card .lc-name .v svg { width: 15px; height: 15px; display: block; }
+        .lock-card .lc-sub { font-size: 12.5px; color: #4cd137; font-weight: 700; }
+        .lock-card .lc-teaser {
+            position: relative; background: #f4f4f5; border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 14px; overflow: hidden;
         }
-
-        /* Cadeado em outras posições mantém drop-shadow para legibilidade */
-        .chat-lock-icon svg {
-            stroke: #F9F9F9 !important;
-            opacity: 0.8 !important;
-            filter: drop-shadow(0 0 6px rgba(0, 0, 0, 1)) !important;
+        .lc-bub { max-width: 82%; padding: 9px 12px; border-radius: 16px; font-size: 13px; line-height: 1.35; margin-bottom: 8px;
+            filter: blur(5px); -webkit-user-select: none; user-select: none; pointer-events: none; }
+        .lc-bub.them { background: #efeff0; color: #262626; border-bottom-left-radius: 5px; }
+        .lc-bub.me { background: linear-gradient(120deg,#7638fa,#d62976); color: #fff; margin-left: auto; border-bottom-right-radius: 5px; }
+        .lc-count { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #262626; font-weight: 600; margin-top: 4px; }
+        .lc-count b { color: #d62976; }
+        /* locked voice message */
+        .lc-audio {
+            display: flex; align-items: center; gap: 10px; margin: 2px 0 10px;
+            background: linear-gradient(120deg,#efeff0,#f6eefc); border-radius: 16px;
+            border-bottom-left-radius: 5px; padding: 9px 12px; position: relative; overflow: hidden;
         }
-
-        .chat-lock-icon {
-            position: absolute !important;
-            top: 50% !important;
-            left: 50% !important;
-            transform: translate(-50%, -50%) !important;
-            z-index: 2 !important;
-            pointer-events: none !important;
-            overflow: visible !important;
+        .lc-audio .la-play {
+            width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center;
+            background: linear-gradient(120deg,#7638fa,#d62976); color: #fff; font-size: 12px;
         }
-
-        .chat-avatar-wrapper.locked-avatar {
-            overflow: visible !important;
-            position: relative !important;
-            filter: blur(5px) !important;
-        }
-
-        /* Garantir espaçamento correto entre chats */
-        .chat-item {
-            padding: 12px 0 !important;
-        }
-
-        /* Premium badge ao lado do nome — comunica "DM gated no produto", não comportamento da pessoa */
-        .chat-premium-badge {
-            display: inline-block !important;
-            margin-left: 8px !important;
-            padding: 2px 7px !important;
-            border-radius: 9px !important;
-            font-size: 9px !important;
-            font-weight: 600 !important;
-            color: #ab58f4 !important;
-            background: rgba(171, 88, 244, 0.15) !important;
-            border: 1px solid rgba(171, 88, 244, 0.35) !important;
-            vertical-align: middle !important;
-            line-height: 1.4 !important;
-            letter-spacing: 0.3px !important;
-            white-space: nowrap !important;
-        }
-
-        /* Recent activity badge — laranja/vermelho, destaque em 5 linhas pra criar variação visual */
-        .chat-recent-badge {
-            display: inline-block !important;
-            margin-left: 8px !important;
-            padding: 2px 7px !important;
-            border-radius: 9px !important;
-            font-size: 9px !important;
-            font-weight: 600 !important;
-            color: #ff6b35 !important;
-            background: rgba(255, 107, 53, 0.15) !important;
-            border: 1px solid rgba(255, 107, 53, 0.4) !important;
-            vertical-align: middle !important;
-            line-height: 1.4 !important;
-            letter-spacing: 0.3px !important;
-            white-space: nowrap !important;
-        }
-        /* ============ STALKEA LIVE MONITOR ============ */
-        .live-monitor-banner {
-            background: linear-gradient(90deg, rgba(220, 38, 38, 0.12), rgba(171, 88, 244, 0.10));
-            border: 1px solid rgba(220, 38, 38, 0.35);
-            border-radius: 12px;
-            padding: 9px 13px;
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            margin: 4px 16px 8px;
-            font-size: 12px;
-            color: #f9f9f9;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-        .live-pulse-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #dc2626;
-            flex-shrink: 0;
-            animation: livePulse 1.5s ease-in-out infinite;
-        }
-        @keyframes livePulse {
-            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
-            50% { opacity: 0.65; box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
-        }
-        .live-text {
-            font-weight: 700;
-            color: #ef4444;
-            letter-spacing: 1.2px;
-            font-size: 11px;
-            flex-shrink: 0;
-        }
-        .live-subtitle {
-            color: #b3b3b3;
-            font-size: 11px;
-            flex: 1;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .live-subtitle #live-username {
-            color: #f9f9f9;
-            font-weight: 600;
-        }
-        .live-events-stack {
-            margin: 0 16px 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            min-height: 0;
-        }
-        .live-event {
-            background: rgba(74, 55, 182, 0.08);
-            border: 1px solid rgba(74, 55, 182, 0.22);
-            border-radius: 10px;
-            padding: 8px 11px;
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            font-size: 11.5px;
-            color: #e5e5e5;
-            opacity: 0;
-            transform: translateY(-6px);
-            transition: opacity 0.35s ease, transform 0.35s ease;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-        .live-event.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        .live-event.urgent {
-            background: rgba(220, 38, 38, 0.10);
-            border-color: rgba(220, 38, 38, 0.35);
-            animation: liveEventPulse 1.2s ease-in-out 2;
-        }
-        @keyframes liveEventPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
-            50% { box-shadow: 0 0 0 5px rgba(220, 38, 38, 0); }
-        }
-        .live-event-icon { font-size: 14px; flex-shrink: 0; }
-        .live-event-text { flex: 1; line-height: 1.3; }
-        .live-event-time { color: #9ca3af; font-size: 9.5px; flex-shrink: 0; }
-        /* ============ END LIVE MONITOR ============ */
-
-
-        /* Pop-up estilo glassmorphism iOS */
-        #blocked-popup {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(220, 38, 38, 0.15);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            backdrop-filter: blur(20px) saturate(180%);
-            color: #F9F9F9;
-            padding: 24px 20px;
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-            border: 1px solid rgba(249, 249, 249, 0.18);
-            z-index: 10000;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            max-width: 300px;
-            width: calc(100% - 40px);
-            text-align: center;
-        }
-
-        #blocked-popup.show {
-            display: flex;
-            animation: popupFadeIn 0.3s ease-out, subtlePulse 3s ease-in-out infinite 0.5s;
-        }
-
-        @keyframes spin {
-            from {
-                transform: rotate(0deg);
-            }
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes popupFadeIn {
-            from {
-                opacity: 0;
-                transform: translate(-50%, -50%) scale(0.9);
-            }
-            to {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1);
-            }
-        }
-
-        @keyframes subtlePulse {
-            0%, 100% {
-                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-            }
-            50% {
-                box-shadow: 0 8px 32px rgba(220, 38, 38, 0.25);
-            }
-        }
-
-        #blocked-popup-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 9999;
-            display: none;
-        }
-
-        #blocked-popup-overlay.show {
-            display: block;
-        }
+        .lc-audio .la-wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 22px; filter: blur(1.2px); }
+        .lc-audio .la-wave i { flex: 1; background: #b9a0e6; border-radius: 2px; opacity: .9; }
+        .lc-audio .la-dur { font-size: 11px; color: #6b7280; font-variant-numeric: tabular-nums; flex: none; }
+        .lc-audio .la-lock { position: absolute; right: 10px; top: 8px; font-size: 12px; }
+        .lock-card .lc-cta { width: 100%; margin: 2px 0 6px; }
+        .lock-card .lc-note { text-align: center; font-size: 12px; color: #8e8e8e; margin: 0; }
+        .lock-card .lc-close { display: block; margin: 12px auto 0; background: none; border: none; color: #8e8e8e; font-size: 13px; font-weight: 600; cursor: pointer; }
     </style>
 </head>
-<body class="__variable_8b3a0b font-inter antialiased">
-    <!-- SVG Symbols para ícones reutilizáveis -->
-    <svg style="display: none;">
-        <symbol id="camera-icon" viewBox="0 0 66 64" fill="none">
-            <path fill-rule="evenodd" clip-rule="evenodd" d="M24.743 0.806959C22.974 1.01696 20.854 2.54296 18.826 5.06696C16.383 8.10696 14.966 9.00096 12.583 9.00396C10.887 9.00596 8.01 9.91596 6.19 11.026C0.838 14.289 0 17.748 0 36.582C0 51.783 0.187 53.561 2.159 57.069C5.68 63.333 8.651 64 33.052 64C55.815 64 58.402 63.529 63 58.551C65.45 55.898 65.506 55.477 65.811 37.491C66.071 22.148 65.858 18.626 64.513 16.024C62.544 12.217 57.524 9.00896 53.527 9.00396C51.336 9.00096 49.627 7.96696 47.027 5.07196C43.551 1.19996 43.384 1.13796 35.5 0.811961C31.1 0.629961 26.259 0.627959 24.743 0.806959ZM43.216 9.57496C44.622 12.66 48.789 15 52.878 15C54.903 15 56.518 15.843 57.927 17.635C59.831 20.055 60 21.594 60 36.524C60 59.297 62.313 57.5 33.052 57.5C3.655 57.5 6 59.35 6 36.204C6 20.562 6.122 19.499 8.174 17.314C9.469 15.936 11.511 15 13.224 15C17.15 15 21.289 12.696 22.954 9.58496C24.282 7.10396 24.693 6.99996 33.19 6.99996C41.731 6.99996 42.084 7.09096 43.216 9.57496ZM27 19.722C15.76 23.945 13.183 40.493 22.611 47.908C30.698 54.27 42.974 51.753 47.612 42.783C51.201 35.844 48.564 25.701 42.015 21.25C38.771 19.046 30.925 18.247 27 19.722ZM40.077 27.923C46.612 34.459 42.201 45.273 33 45.273C23.799 45.273 19.388 34.459 25.923 27.923C30.039 23.807 35.961 23.807 40.077 27.923Z" fill="#F9F9F9"></path>
-        </symbol>
-    </svg>
-    <div class="min-h-screen bg-[#0B1014] relative overflow-x-hidden"
-         style="font-family: &quot;Arbitare Sans&quot;, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif;">
-        <!-- Header -->
-        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800" style="position: fixed; top: 0; left: 0; right: 0; background-color: #0B1014; z-index: 50;">
-            <div class="flex items-center space-x-3">
-                <button type="button" class="p-1 transition-colors" aria-label="Atrás" id="backButton" style="background: none; border: none; cursor: pointer;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F9F9F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M15 18l-6-6 6-6"></path>
-                    </svg>
-                </button>
-                <h1 id="header-username" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 20px; color: rgb(249, 249, 249); font-weight: 600; letter-spacing: -0.3px;">...</h1>
-            </div>
-            <div class="flex items-center space-x-4">
-                <svg id="camera-icon-header" width="24" height="24" viewBox="0 0 69 69" fill="none" style="cursor: pointer;">
-                    <path fill-rule="evenodd" clip-rule="evenodd" d="M30.8471 0.558896C27.5641 1.4949 25.7521 3.6039 19.6111 13.6319C17.4081 17.2299 15.3201 19.0549 10.7811 21.3459C7.51206 22.9959 3.92306 25.5089 2.80506 26.9299C-2.18494 33.2729 -0.395945 40.6819 7.20506 45.1619C16.6311 50.7169 18.1311 52.0689 21.3811 57.9379C25.9281 66.1469 28.6881 68.4199 34.1131 68.4199C39.7151 68.4199 43.4841 65.3589 47.7611 57.3319C50.5401 52.1179 51.8141 50.8849 58.1341 47.2889C65.8431 42.9029 68.6341 39.4949 68.6341 34.4659C68.6341 29.1849 66.2281 26.1259 58.4791 21.5519C51.9381 17.6909 50.6991 16.4519 47.1581 10.2269C42.1781 1.4739 37.4551 -1.3261 30.8471 0.558896ZM41.2421 12.4199C45.1841 19.3819 49.6631 23.8629 56.6341 27.8189C61.6411 30.6609 62.1341 31.2509 62.1341 34.4039C62.1341 37.6079 61.6531 38.1459 55.6941 41.6109C47.6871 46.2669 46.2451 47.7059 41.6841 55.5939C38.3161 61.4189 37.7551 61.9199 34.6011 61.9199C31.8761 61.9199 30.7941 61.3069 29.3111 58.9199C21.8511 46.9169 21.0491 46.0149 14.8281 42.6199C11.3601 40.7279 7.82105 38.1079 6.96305 36.7999C5.56105 34.6599 5.55806 34.1839 6.93406 32.0839C7.77606 30.7989 11.5491 27.9159 15.3181 25.6769C21.4241 22.0489 22.6481 20.7729 26.5451 13.9609C30.8301 6.4719 30.9931 6.3219 34.5231 6.6179C37.7361 6.8869 38.4661 7.5179 41.2421 12.4199ZM22.9431 26.0559C21.4701 29.8949 26.7831 32.7159 28.9671 29.2539C29.7301 28.0449 29.6571 27.1529 28.7041 26.0039C26.9931 23.9429 23.7431 23.9719 22.9431 26.0559ZM40.0181 25.8619C38.9531 28.6369 40.0901 30.9199 42.5391 30.9199C45.6931 30.9199 47.4801 28.1439 45.7041 26.0039C44.0621 24.0259 40.7541 23.9429 40.0181 25.8619ZM40.0651 37.4749C36.5741 39.7759 31.7631 39.9849 29.0751 37.9519C28.0081 37.1439 26.0901 36.4689 24.8141 36.4519C22.9831 36.4269 22.5621 36.8859 22.8141 38.6359C23.3121 42.0869 29.1181 45.4199 34.6341 45.4199C42.3761 45.4199 49.6601 39.1099 44.8751 36.5489C43.4611 35.7919 42.2691 36.0219 40.0651 37.4749Z" fill="#F9F9F9"></path>
-                </svg>
-                <svg id="new-message-icon" aria-label="Nuevo mensaje" fill="#F9F9F9" height="24" role="img" viewBox="0 0 24 24" width="24" style="cursor: pointer;">
-                    <title>Nuevo mensaje</title>
-                    <path d="M12.202 3.203H5.25a3 3 0 0 0-3 3V18.75a3 3 0 0 0 3 3h12.547a3 3 0 0 0 3-3v-6.952" fill="none" stroke="#F9F9F9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    <path d="M10.002 17.226H6.774v-3.228L18.607 2.165a1.417 1.417 0 0 1 2.004 0l1.224 1.225a1.417 1.417 0 0 1 0 2.004Z" fill="none" stroke="#F9F9F9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    <line fill="none" stroke="#F9F9F9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" x1="16.848" x2="20.076" y1="3.924" y2="7.153"></line>
-                </svg>
-            </div>
-        </div>
+<body>
 
-        <!-- Search Bar -->
-        <div class="px-4" style="padding-top: 68.4px; padding-bottom: 0px;">
-            <div class="relative">
-                <div class="absolute left-3 w-5 h-5" style="top: 11px;">
-                    <div style="width: 20px; height: 20px;">
-                        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 500" width="500" height="500" preserveAspectRatio="xMidYMid meet" style="width: 100%; height: 100%; transform: translate3d(0px, 0px, 0px); content-visibility: visible;">
-                            <defs>
-                                <clipPath id="__lottie_element_2"><rect width="500" height="500" x="0" y="0"></rect></clipPath>
-                                <g id="__lottie_element_3">
-                                    <g transform="matrix(1,0,0,1,217,229)" opacity="1" style="display: block;">
-                                        <g opacity="1" transform="matrix(1,0,0,1,33,21)">
-                                            <path stroke-linecap="butt" stroke-linejoin="miter" fill-opacity="0" stroke-miterlimit="4" stroke="rgb(101,101,101)" stroke-opacity="1" stroke-width="80" d=" M107.43711853027344,-123.74400329589844 C137.5516815185547,-89.05899810791016 165.66978454589844,-50.757450103759766 168.593994140625,2.0230000019073486 C170.96469116210938,46.05605697631836 157.39999389648438,90.08799743652344 123.74400329589844,123.74400329589844 C89.572998046875,157.9149932861328 44.7859992980957,175 0,175 C-44.7859992980957,175 -89.572998046875,157.9149932861328 -123.74400329589844,123.74400329589844 C-157.40899658203125,90.0790023803711 -169.7324676513672,46.09290313720703 -168.59414672851562,1.9889999628067017 C-167.37847900390625,-44.77629852294922 -146.09210205078125,-85.59001159667969 -107.43626403808594,-123.74400329589844 C-74.98016357421875,-155.78973388671875 -38.30464172363281,-175.2530059814453 0.8683412075042725,-174.9969940185547 C39.4625244140625,-174.7449951171875 77.98967742919922,-157.66099548339844 107.43711853027344,-123.74400329589844z"></path>
-                                        </g>
-                                    </g>
-                                </g>
-                                <linearGradient id="__lottie_element_9" spreadMethod="pad" gradientUnits="userSpaceOnUse" x1="-179.9929962158203" y1="-7.324999809265137" x2="200.80799865722656" y2="8.270000457763672">
-                                    <stop offset="1%" stop-color="rgb(250,17,247)"></stop>
-                                    <stop offset="18%" stop-color="rgb(135,30,234)"></stop>
-                                    <stop offset="52%" stop-color="rgb(19,43,221)"></stop>
-                                    <stop offset="85%" stop-color="rgb(15,124,238)"></stop>
-                                    <stop offset="99%" stop-color="rgb(11,206,255)"></stop>
-                                </linearGradient>
-                                <mask id="__lottie_element_3_1" mask-type="alpha"><use xlink:href="#__lottie_element_3"></use></mask>
-                            </defs>
-                            <g clip-path="url(#__lottie_element_2)">
-                                <g mask="url(#__lottie_element_3_1)" style="display: block;">
-                                    <g transform="matrix(0.28873103857040405,0.9574102759361267,-0.9574102759361267,0.28873103857040405,260.5774841308594,212.34210205078125)" opacity="1">
-                                        <g opacity="1" transform="matrix(1,0,0,1,33,21)">
-                                            <path fill="url(#__lottie_element_9)" fill-opacity="1" d=" M155.36000061035156,-155.32899475097656 C198.9080047607422,-111.78099822998047 220.35499572753906,-54.500999450683594 219.69900512695312,2.572000026702881 C219.06300354003906,57.95199966430664 197.61599731445312,113.13800048828125 155.36000061035156,155.3939971923828 C112.45800018310547,198.29600524902344 56.229000091552734,219.7469940185547 -0.0010000000474974513,219.7469940185547 C-56.23099899291992,219.7469940185547 -112.46099853515625,198.29600524902344 -155.36300659179688,155.3939971923828 C-197.6300048828125,113.12699890136719 -219.0749969482422,57.92399978637695 -219.7010040283203,2.5290000438690186 C-220.34500122070312,-54.529998779296875 -198.89999389648438,-111.79199981689453 -155.36300659179688,-155.32899475097656 C-112.14199829101562,-198.5500030517578 -55.39400100708008,-220 1.253999948501587,-219.67799377441406 C57.064998626708984,-219.36099243164062 112.7770004272461,-197.91200256347656 155.36000061035156,-155.32899475097656z"></path>
-                                        </g>
-                                    </g>
-                                </g>
-                            </g>
-                        </svg>
-                    </div>
-                </div>
-                <input placeholder="Interactúa con Meta AI o busca"
-                       class="w-full pl-10 pr-3 py-2.5 rounded-full text-sm search-input"
-                       type="text"
-                       style="background-color: rgb(37, 40, 45); color: rgb(142, 147, 153); font-size: 16.5px; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; padding: 11px 12px 11px 40px;">
-            </div>
-        </div>
+<div class="ig-app">
+    <!-- DM header -->
+    <header class="dm-top">
+        <span class="dm-back" id="dmBack">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </span>
+        <span class="dm-user"><span id="dmUser">profile</span><span class="dm-verif"><svg viewBox="0 0 40 40" aria-label="Verified" role="img"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span><span class="dm-caret">▾</span></span>
+        <span class="dm-actions">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="15" height="10" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg>
+            <svg id="dmCompose" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        </span>
+    </header>
 
-        <!-- Stories Section -->
-        <div class="relative">
-            <div class="flex space-x-4 stories-container scrollbar-hide overflow-x-auto"
-                 style="padding-left: 16px; padding-right: 0px; scroll-behavior: smooth; width: calc(100% + 32px);"
-                 id="storiesContainer">
-                <!-- Stories serão inseridos via JavaScript -->
-            </div>
-            <div class="absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-[#0B1014] to-transparent pointer-events-none"></div>
-        </div>
-
-        <!-- Stalkea Live Monitor: animated event stream + pulsing banner -->
-        <div id="live-monitor-banner" class="live-monitor-banner">
-            <div class="live-pulse-dot"></div>
-            <span class="live-text">EN VIVO</span>
-            <span class="live-subtitle">Monitoreando <span id="live-username">@user</span> en tiempo real</span>
-        </div>
-        <div id="live-events-stack" class="live-events-stack"></div>
-
-        <!-- Messages Header -->
-        <div class="flex justify-between items-center px-4 py-3 mt-2">
-            <h2 class="text-lg font-semibold" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; color: rgb(249, 249, 249); font-weight: 600;">Mensajes</h2>
-            <span id="pedidos-link" class="text-sm" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; color: rgb(81, 122, 255); font-weight: 400; cursor: pointer;">Solicitudes (4)</span>
-        </div>
-
-        <!-- Messages List -->
-        <div class="px-4 pb-16" id="messagesList">
-            <!-- Chat Clicável 1 -->
-            <div class="chat-item chat-clickable chat-unread" data-chat-index="15">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <img class="chat-photo" src="imagens/chat1.png" alt="" width="56" height="56" style="opacity: 0.8;">
-                        </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">Fer*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Hola cariño, ¿adivina qué olvidaste aquí? jaja</span>
-                        <span class="chat-time" id="chatClickable1Time"> • Ahora</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <div class="chat-unread-dot"></div>
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- Chat Clicável 2 -->
-            <div class="chat-item chat-clickable chat-unread" data-chat-index="17">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">itzbryan</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Reenvió un reel de jonas.milgrau</span>
-                        <span class="chat-time" id="chatClickable2Time"> • 33 min</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <div class="chat-unread-dot"></div>
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- Chat Clicável 3 -->
-            <div class="chat-item chat-clickable" data-chat-index="18">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">MIGUEL🇧🇷🇺🇲</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Ok, hablamos luego</span>
-                        <span class="chat-time" id="chatClickable3Time"> • 2 h</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- Chat Clicável 4 -->
-            <div class="chat-item chat-clickable" data-chat-index="16">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <img class="chat-photo" src="imagens/chat2.png" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">And*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Reaccionó con 👍 a tu mensaje</span>
-                        <span class="chat-time" id="chatClickable4Time"> • 6 h</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- Chat Clicável 5 -->
-            <div class="chat-item chat-clickable chat-unread" data-chat-index="19">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <img class="chat-photo" src="imagens/chat3.png" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">𝕭𝖗𝖚****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">4 mensajes nuevos</span>
-                        <span class="chat-time" id="chatClickable5Time"> • 22 h</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <div class="chat-unread-dot"></div>
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 3 -->
-            <div class="chat-item" data-chat-index="2">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name"><span style="display: none;">Chat</span></h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Envió un reel de dr.diegooficial</span>
-                        <span class="chat-time"> • 2 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 4 -->
-            <div class="chat-item" data-chat-index="3">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                        </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name"><span style="display: none;">Chat</span></h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text" id="dynamic-day-message">Enviado el </span>
-                        <span class="chat-time"> • 2 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 5 -->
-            <div class="chat-item" data-chat-index="4">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name"><span style="display: none;">Chat</span></h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Envió un mensaje de voz</span>
-                        <span class="chat-time"> • 2 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 6 -->
-            <div class="chat-item" data-chat-index="5">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name"><span style="display: none;">Chat</span></h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">jajajajajaja</span>
-                        <span class="chat-time"> • 2 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 7 -->
-            <div class="chat-item" data-chat-index="6">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name"><span style="display: none;">Chat</span></h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Le gustó tu mensaje</span>
-                        <span class="chat-time"> • 2 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 8 -->
-            <div class="chat-item" data-chat-index="7">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name"><span style="display: none;">Chat</span></h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">🔥🔥</span>
-                        <span class="chat-time"> • 3 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 9 -->
-            <div class="chat-item" data-chat-index="8">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                        <img class="chat-photo" src="imagens/perfil-sem-foto.jpeg" alt="" width="56" height="56" style="opacity: 0.8;">
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name"><span style="display: none;">Chat</span></h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text" id="dynamic-day-message-3days">Enviado el </span>
-                        <span class="chat-time"> • 3 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 10 -->
-            <div class="chat-item locked" data-chat-index="9">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper locked-avatar">
-                    </div>
-                    <div class="chat-lock-icon">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Enviado el lunes</span>
-                        <span class="chat-time"> • 3 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 11 -->
-            <div class="chat-item locked" data-chat-index="10">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper locked-avatar">
-                    </div>
-                    <div class="chat-lock-icon">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Estás buenísimo/a 😈 😈</span>
-                        <span class="chat-time"> • 4 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 12 -->
-            <div class="chat-item locked" data-chat-index="11">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper locked-avatar">
-                    </div>
-                    <div class="chat-lock-icon">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Le gustó tu mensaje</span>
-                        <span class="chat-time"> • 4 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 13 -->
-            <div class="chat-item locked" data-chat-index="12">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper locked-avatar">
-                    </div>
-                    <div class="chat-lock-icon">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Enviado el jueves</span>
-                        <span class="chat-time"> • 6 d</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 14 -->
-            <div class="chat-item locked" data-chat-index="13">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper locked-avatar">
-                    </div>
-                    <div class="chat-lock-icon">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">Oh sí, entiendo</span>
-                        <span class="chat-time"> • 1 sem</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- CHAT 15 -->
-            <div class="chat-item locked" data-chat-index="14">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper locked-avatar">
-                    </div>
-                    <div class="chat-lock-icon">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">*****</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">😈😈</span>
-                        <span class="chat-time"> • 2 sem</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-
-            <!-- Indicador de carregamento -->
-            <div id="loading-indicator" style="display: none; justify-content: center; align-items: center; padding: 20px;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation: spin 1s linear infinite;">
-                    <circle cx="12" cy="12" r="10" stroke="#F9F9F9" stroke-width="2" stroke-opacity="0.3" fill="none"/>
-                    <path d="M12 2C13.3132 2 14.6136 2.25866 15.8268 2.7612C17.0401 3.26375 18.1425 4.00035 19.0711 4.92893C19.9997 5.85752 20.7362 6.95991 21.2388 8.17317C21.7413 9.38642 22 10.6868 22 12" stroke="#F9F9F9" stroke-width="2" stroke-linecap="round" fill="none" stroke-dasharray="31.416" stroke-dashoffset="15.708"/>
-                </svg>
-            </div>
-
-        </div>
-
-        <!-- Tagged Locations Widget (compact preview) -->
-        <link rel="stylesheet" href="/insta-stalker/shared/css/geo-locations-widget.css?v=1">
-        <div data-geo-widget data-geo-mode="preview" data-geo-count="6" data-geo-cta="cta.html"></div>
-        <script src="/insta-stalker/shared/js/geo-locations-widget.js?v=1" defer></script>
-
-    </div>
-<!-- Banner de prévia grátis -->
-    <div id="preview-banner">
-        <div class="preview-banner-content">
-            <div class="preview-banner-text">
-                <p class="preview-banner-title">
-                    ⚡ Vista previa disponible por
-                    <span class="preview-timer-inline" id="preview-timer">
-                        <span id="timer-text">10:00</span>
-                        <svg class="preview-timer-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </span>
-                </p>
-                <p class="preview-banner-description">Has ganado 10 minutos para probar nuestra herramienta gratis, pero para desbloquear todas las funciones y tener acceso permanente necesitas ser miembro VIP.</p>
-            </div>
-        </div>
-        <button type="button" class="preview-banner-button" onclick="window.location.href='cta.html'">Ser VIP</button>
+    <!-- Inbox tabs -->
+    <div class="dm-tabs">
+        <span class="tab active" id="tabPrimary">Principal</span>
+        <span class="tab" id="tabGeneral">General</span>
+        <span class="tab" id="tabReq">Solicitudes<span class="tab-badge">2</span></span>
     </div>
 
-    <script>
-        // Banner de prévia grátis com timer de 10 minutos
-        (function() {
-            const PREVIEW_DURATION = 10 * 60 * 1000; // 10 minutos em milissegundos
-            const STORAGE_KEY = 'previewStartTime';
+    <!-- Search -->
+    <div class="dm-search">
+        <div class="pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+            Pregúntale a Meta AI o busca
+        </div>
+    </div>
 
-            function formatTime(ms) {
-                const totalSeconds = Math.floor(ms / 1000);
-                const minutes = Math.floor(totalSeconds / 60);
-                const seconds = totalSeconds % 60;
-                return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-            }
+    <!-- Notes -->
+    <div class="notes" id="notes"></div>
 
-            function initPreviewBanner() {
-                // Verificar se já existe tempo salvo
-                let startTime = localStorage.getItem(STORAGE_KEY);
+    <!-- Conversations -->
+    <div id="convList"></div>
 
-                if (!startTime) {
-                    // Primeira vez - salvar tempo atual
-                    startTime = Date.now();
-                    localStorage.setItem(STORAGE_KEY, startTime.toString());
-                } else {
-                    startTime = parseInt(startTime);
-                }
+    <!-- VIP banner -->
+    <section class="vip-banner">
+        <div class="vb-lock">🔒</div>
+        <h3>Lee lo que están diciendo</h3>
+        <p>Desbloquea cada mensaje, audio y foto de esta bandeja — incluidos los borrados.</p>
+        <button class="btn btn-gradient glow" id="vipBtn" type="button">🔓 DESBLOQUEAR BANDEJA COMPLETA</button>
+    </section>
+</div>
 
-                const elapsed = Date.now() - startTime;
-                const remaining = PREVIEW_DURATION - elapsed;
+<!-- ===== LOCKED CONVERSATION POPUP ===== -->
+<div class="lock-pop" id="lockPop">
+    <div class="lock-card">
+        <div class="lc-grip"></div>
+        <div class="lc-head">
+            <span class="lc-av">
+                <img id="lcAv" src="" alt="">
+                <span class="lc-lockic">🔒</span>
+            </span>
+            <div>
+                <div class="lc-name"><span id="lcName">—</span><span class="v"><svg viewBox="0 0 40 40" aria-label="Verified" role="img"><path fill="#0095F6" fill-rule="evenodd" d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z"/></svg></span></div>
+                <div class="lc-sub">● Activo(a) ahora · <span id="lcUnread">3</span> sin leer</div>
+            </div>
+        </div>
+        <div class="lc-teaser">
+            <div class="lc-bub them">anoche estuvo tan bien… ¿cuándo puedo verte otra vez? 🙈</div>
+            <div class="lc-bub me">que quede entre nosotros, ¿ok? 🤫</div>
+            <div class="lc-audio">
+                <span class="la-play">▶</span>
+                <span class="la-wave" id="lcWave"></span>
+                <span class="la-dur">0:47</span>
+                <span class="la-lock">🔒</span>
+            </div>
+            <div class="lc-count">🔒 <span><b>23 mensajes</b>, 2 fotos y 1 audio ocultos — incluidos los borrados</span></div>
+        </div>
+        <button class="btn btn-gradient glow lc-cta" id="lcUnlock" type="button">🔓 DESBLOQUEAR ESTA CONVERSACIÓN</button>
+        <p class="lc-note">Ve cada mensaje, foto y nota de voz — hasta los que borraron.</p>
+        <button class="lc-close" id="lcClose" type="button">Ahora no</button>
+    </div>
+</div>
 
-                if (remaining <= 0) {
-                    // Tempo esgotado - esconder banner
-                    const banner = document.getElementById('preview-banner');
-                    if (banner) {
-                        banner.classList.add('hidden');
-                        setTimeout(() => {
-                            banner.remove();
-                        }, 400);
-                    }
-                    localStorage.removeItem(STORAGE_KEY);
-                    return;
-                }
+<script>
+(function () {
+    'use strict';
+    var IG = window.InstagramAPI || {};
+    var qs = new URLSearchParams(location.search);
+    var PH = window.PLACEHOLDER_AVATAR || '';
 
-                // Atualizar timer inicial
-                const timerText = document.getElementById('timer-text');
-                if (timerText) {
-                    timerText.textContent = formatTime(remaining);
-                }
+    function el(id) { return document.getElementById(id); }
+    function proxy(u) { return (IG.getProxyImageUrl ? IG.getProxyImageUrl(u) : u) || PH; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-                // Atualizar timer a cada segundo
-                const timerInterval = setInterval(() => {
-                    const elapsed = Date.now() - startTime;
-                    const remaining = PREVIEW_DURATION - elapsed;
-
-                    if (remaining <= 0) {
-                        clearInterval(timerInterval);
-                        localStorage.removeItem(STORAGE_KEY);
-                        // Redirecionar para CTA quando timer zerar
-                        window.location.href = 'cta.html';
-                        return;
-                    } else {
-                        const timerText = document.getElementById('timer-text');
-                        if (timerText) {
-                            timerText.textContent = formatTime(remaining);
-                        }
-                    }
-                }, 1000);
-            }
-
-            // Inicializar quando o DOM estiver pronto
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', initPreviewBanner);
-            } else {
-                initPreviewBanner();
-            }
-        })();
-    </script>
-
-    <script>
-// ============================================
-// DIRECT - JAVASCRIPT INLINE (como no feed)
-// ============================================
-
-// Ajustar escala proporcional baseada no viewport width
-// iPhone 12 Pro: 390px (referência)
-// Galaxy S8: 360px (precisa manter mesma proporção visual)
-// APENAS para dispositivos móveis (até 768px)
-(function adjustViewportScale() {
-    const iPhone12ProWidth = 390;
-    const mobileBreakpoint = 768; // Aplicar escala apenas em telas menores que 768px
-
-    function calculateScale() {
-        const currentWidth = window.innerWidth || document.documentElement.clientWidth;
-
-        // Se for desktop (maior que 768px), não aplicar escala
-        if (currentWidth > mobileBreakpoint) {
-            document.documentElement.style.setProperty('--viewport-scale', '1');
-            document.documentElement.style.setProperty('--base-font-size', '16px');
-            document.documentElement.style.fontSize = '16px';
-            return;
+    function readJSON(key, fallbacks) {
+        var keys = [key].concat(fallbacks || []);
+        for (var i = 0; i < keys.length; i++) {
+            try {
+                var raw = localStorage.getItem(keys[i]);
+                if (!raw) continue;
+                var v = JSON.parse(raw);
+                if (Array.isArray(v) && v.length) return v;
+                if (v && !Array.isArray(v)) return v;
+            } catch (e) {}
         }
-
-        // Para mobile, aplicar escala proporcional
-        const scale = currentWidth / iPhone12ProWidth;
-        document.documentElement.style.setProperty('--viewport-scale', scale);
-        document.documentElement.style.setProperty('--base-font-size', `${16 * scale}px`);
-        document.documentElement.style.fontSize = `${16 * scale}px`;
+        return null;
     }
 
-    // Calcular na inicialização
-    calculateScale();
+    function carry(url) {
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
+            var v = qs.get(k);
+            if (v) url += (url.indexOf('?') === -1 ? '?' : '&') + k + '=' + encodeURIComponent(v);
+        });
+        var admin = qs.get('admin');
+        if (admin) url += (url.indexOf('?') === -1 ? '?' : '&') + 'admin=' + encodeURIComponent(admin);
+        return url;
+    }
 
-    // Recalcular quando a janela for redimensionada
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(calculateScale, 100);
+    var profile = readJSON('instagram_profile') || {};
+    var TARGET = (qs.get('username') || profile.username || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
+    // Mesmos "suspeitos" (genero oposto real que o alvo segue) usados no feed/chats
+    var people = (window.InstaPeople ? window.InstaPeople.getSuspects(16) : []).filter(function (u) { return u && u.username; });
+    if (!people.length) {
+        var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
+        var following = readJSON('instagram_following') || [];
+        people = following.concat(followers).filter(function (u) { return u && u.username && u.profile_pic_url; });
+    }
+
+    el('dmUser').textContent = (profile.full_name || TARGET);
+
+    function goCta() {
+        // IC "limpo": indo ver a oferta -> ViewContent. O InitiateCheckout real
+        // dispara so no botao de compra (checkout.js).
+        var _vcId = (window.newEventId ? window.newEventId('vc') : null);
+        try { if (typeof trackInstaEvent === 'function') trackInstaEvent('ViewContent', { content_ids: [TARGET], content_type: 'offer_intent' }, _vcId); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [TARGET], content_type: 'offer_intent' }, _vcId); } catch (e) {}
+        location.href = carry('cta.html');
+    }
+
+    /* ---------------- Locked-conversation popup ---------------- */
+    function nameOfSafe(u) {
+        var full = (u && u.full_name || '').trim();
+        if (full) return full;
+        return ((u && u.username) || 'user').replace(/^@+/, '');
+    }
+    function openLock(u) {
+        u = u || {};
+        var img = el('lcAv');
+        if (img) {
+            var uInit = window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : PH;
+            img.src = proxy(u.profile_pic_url) || uInit;
+            img.onerror = function () { this.onerror = null; this.src = uInit; };
+        }
+        el('lcName').textContent = nameOfSafe(u);
+        try { el('lcUnread').textContent = String(2 + Math.floor(Math.random() * 6)); } catch (e) {}
+        (function buildWave() {
+            var w = el('lcWave'); if (!w || w.childNodes.length) return;
+            var h = '';
+            for (var k = 0; k < 34; k++) { h += '<i style="height:' + (5 + Math.round(Math.abs(Math.sin(k * 1.3)) * 16)) + 'px"></i>'; }
+            w.innerHTML = h;
+        })();
+        el('lockPop').classList.add('open');
+        if (window.buzz) window.buzz(20);
+        try { if (typeof trackLead === 'function') trackLead(TARGET); } catch (e) {}
+        try { if (typeof sendCAPIEvent === 'function') sendCAPIEvent('ViewContent', { content_ids: [TARGET], content_type: 'locked_conversation' }); } catch (e) {}
+    }
+    function closeLock() { el('lockPop').classList.remove('open'); }
+
+    el('lcUnlock').addEventListener('click', goCta);
+    el('lcClose').addEventListener('click', closeLock);
+    el('lockPop').addEventListener('click', function (e) { if (e.target === this) closeLock(); });
+
+    /* ---------------- Lead tracking (event_id comum -> dedup) ---------------- */
+    try {
+        var _lid = (window.newEventId ? window.newEventId('lead') : null);
+        if (typeof trackLead === 'function') trackLead(TARGET, _lid);
+        if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [TARGET], content_type: 'profile' }, _lid);
+    } catch (e) {}
+
+    /* ---------------- Silent backstop timer (sem barra visivel) ---------------- */
+    var DEADLINE_KEY = 'insta_feed_deadline';
+    var DURATION = 10 * 60 * 1000;
+    var deadline;
+    try {
+        deadline = parseInt(localStorage.getItem(DEADLINE_KEY) || '0', 10);
+        if (!deadline || isNaN(deadline)) { deadline = Date.now() + DURATION; localStorage.setItem(DEADLINE_KEY, String(deadline)); }
+    } catch (e) { deadline = Date.now() + DURATION; }
+
+    var expired = false;
+    function tickTimer() {
+        if (expired) return;
+        if (deadline - Date.now() <= 0) {
+            expired = true;
+            try { localStorage.setItem('cta_timer_expired', '1'); } catch (e) {}
+            location.href = carry('cta.html');
+        }
+    }
+    tickTimer();
+    setInterval(tickTimer, 1000);
+
+    el('vipBtn').addEventListener('click', goCta);
+    el('dmCompose').addEventListener('click', goCta);
+    el('tabGeneral').addEventListener('click', goCta);
+    el('tabReq').addEventListener('click', goCta);
+
+    /* ---------------- Notes ---------------- */
+    (function renderNotes() {
+        var host = el('notes');
+        var texts = ['¿despiertos?', 'extraño esto', 'nuestro secreto', 'llámame 🙈', 'pensando en ti', '¿despierta? 👀', 'borra esto después'];
+        var html = '';
+        // "your note" first using target avatar (data URL cacheada a prova de falhas).
+        // Fallback FINAL = iniciais do alvo (nunca o orbe/placeholder cinza).
+        var targetInit = (window.initialsAvatar ? window.initialsAvatar((profile && profile.username) || 'user') : PH);
+        var targetAv = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || proxy(profile.profile_pic_url) || targetInit;
+        html += '<div class="note"><div class="bubble">Tu nota</div>' +
+            '<img src="' + esc(targetAv) + '" alt="tú" onerror="this.onerror=null;this.src=\'' + esc(targetInit) + '\'">' +
+            '<div class="n-name">Tú</div></div>';
+        for (var i = 0; i < 7; i++) {
+            var u = people[i % Math.max(1, people.length)] || {};
+            var uname = esc((u.username || 'user').slice(0, 9));
+            var uInit = window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : PH;
+            html += '<div class="note" role="button" tabindex="0" data-i="' + i + '" style="cursor:pointer;"><div class="bubble">' + esc(texts[i]) + '</div>' +
+                '<img src="' + esc(proxy(u.profile_pic_url) || uInit) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + esc(uInit) + '\'">' +
+                '<div class="n-name">' + uname + '</div></div>';
+        }
+        host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.note[data-i]'), function (nd) {
+            nd.addEventListener('click', function () {
+                var i = parseInt(nd.getAttribute('data-i'), 10) || 0;
+                openLock(people[i % Math.max(1, people.length)] || {});
+            });
+        });
+    })();
+
+    /* ---------------- Conversations ---------------- */
+    // Nome de exibicao real (como no Instagram): nome completo se houver,
+    // senao o @usuario. Sem mascarar -> mostra foto + nome reais da mulher.
+    function nameOf(u) {
+        var full = (u.full_name || '').trim();
+        if (full) return full;
+        return (u.username || 'user').replace(/^@+/, '');
+    }
+    // Previews que soam como mensagens reais de IG, mas escancaram o clima de
+    // affair (persuasao sem os selos artificiais de "SUSPICIOUS").
+    // Previews com {n} sao personalizadas com o PRIMEIRO NOME real do suspeito
+    // (ex.: "can't stop thinking about you Camila") -> parece conversa de verdade.
+    // Mix realista: algumas ambíguas/inocentes, poucas claramente suspeitas.
+    // Evita o efeito "bom demais pra ser verdade" (14 mensagens explícitas em fila).
+    var previews = [
+        'Tú: la pasé tan bien anoche 😊',
+        'envió un mensaje de voz · 0:47',
+        '¿podemos hablar luego? 🙈',
+        'no le cuentes a nadie de esto 🤫',
+        'Tú: sigo pensando en ti {n}',
+        'envió una foto',
+        '¿estás libre esta noche {n}?',
+        'reaccionó 🔥 a tu foto',
+        '2 videollamadas perdidas · 01:12 am',
+        'borra esto después de leer 👀',
+        'Tú: te veías increíble 😍',
+        'le gustó tu mensaje',
+        'llámame cuando estés a solas 🌙',
+        'nuestro secretito 🤫'
+    ];
+    function firstNameOf(u) {
+        var f = ((u && u.full_name) || '').trim().split(/\s+/)[0];
+        if (f && /[a-zA-ZÀ-ÿ]/.test(f)) return f;
+        return (((u && u.username) || 'ella').replace(/^@+/, '').split(/[._0-9]/)[0]) || 'ella';
+    }
+    function previewFor(i, u) {
+        var t = previews[i % previews.length];
+        if (t.indexOf('{n}') !== -1) {
+            var n = firstNameOf(u); n = n.charAt(0).toUpperCase() + n.slice(1);
+            t = t.replace('{n}', n);
+        }
+        return t;
+    }
+    var times = ['ahora', '2 min', '12 min', '48 min', '1 h', '2 h', '3 h', 'ayer', 'ayer', '1 d', '2 d', '3 d', '5 d', '1 sem'];
+    var onlineIdx = { 0: 1, 2: 1, 4: 1, 7: 1 };
+    var CONV_COUNT = 14;
+
+    (function renderConvs() {
+        var host = el('convList');
+        var html = '';
+        for (var i = 0; i < CONV_COUNT; i++) {
+            var u = people[i % Math.max(1, people.length)] || {};
+            var uInit = window.initialsAvatar ? window.initialsAvatar(u.username || u.full_name || 'user') : PH;
+            var n = i + 1;
+            var unread = i < 5;
+            var dots = unread ? '<span class="cv-dot"></span>' : '';
+            var online = onlineIdx[i] ? '<span class="cv-online"></span>' : '';
+            html += '<div class="conv" role="button" tabindex="0" data-i="' + i + '">' +
+                '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url) || uInit) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(uInit) + '\'">' + online + '<span class="cv-lockmini">🔒</span></div>' +
+                '<div class="cv-body">' +
+                    '<div class="cv-name">' + esc(nameOf(u)) + '</div>' +
+                    '<div class="cv-preview' + (unread ? ' unread' : '') + '">' + esc(previewFor(i, u)) + ' · ' + esc(times[i % times.length]) + '</div>' +
+                '</div>' +
+                '<div class="cv-right">' + dots + '</div>' +
+            '</div>';
+        }
+        host.innerHTML = html;
+        Array.prototype.forEach.call(host.querySelectorAll('.conv'), function (row) {
+            row.addEventListener('click', function () {
+                var i = parseInt(row.getAttribute('data-i'), 10) || 0;
+                var u = people[i % Math.max(1, people.length)] || {};
+                openLock(u);
+            });
+        });
+    })();
+
+    /* ---------------- Nav wiring ---------------- */
+    el('dmBack').addEventListener('click', function () { location.href = carry('feed.html'); });
+
+    /* ---------------- Keep user in funnel ---------------- */
+    try { history.pushState(null, '', location.href); } catch (e) {}
+    window.addEventListener('popstate', function () {
+        location.href = carry('feed.html');
     });
 })();
-
-
-// Função para obter URL da imagem
-function maskFullName(fullName) {
-    if (!fullName) return '';
-
-    // Limpar e normalizar o nome (manter emojis e caracteres especiais válidos)
-    let cleanName = fullName.trim();
-
-    // Remover "@" se vier no início (caso venha como "@username")
-    cleanName = cleanName.replace(/^@+/, '');
-
-    // Remover apenas caracteres de controle problemáticos (0x00-0x1F, 0x7F-0x9F)
-    // MAS MANTER emojis e caracteres Unicode válidos
-    // Usar uma regex mais específica para remover apenas caracteres de controle, não emojis
-    cleanName = cleanName.replace(/[\u0000-\u001F\u007F-\u009F]/g, '');
-
-    // MANTER o case original (não transformar em maiúscula)
-    // Pegar apenas o primeiro nome (primeira palavra)
-    // Usar regex para separar por espaços, mantendo emojis
-    const parts = cleanName.split(/\s+/);
-    const firstName = parts[0] || cleanName;
-
-    if (!firstName) return '';
-
-    // Contar caracteres (incluindo emojis) - usar Array.from para contar corretamente
-    // Isso trata emojis como um único caractere
-    const charArray = Array.from(firstName);
-    const totalLength = charArray.length;
-
-    // Se tiver 3 caracteres ou menos, mostrar todas com asteriscos
-    if (totalLength <= 3) {
-        return firstName + '******';
-    }
-
-    // Calcular 70% do nome visível (30% oculto com asteriscos)
-    // Exemplo: "Miguel" (6 caracteres) -> mostrar 70% = 4 caracteres -> "Migu******" (2 ocultos = 33%)
-    // Exemplo: "Miguel🇧🇷" (8 caracteres) -> mostrar 70% = 5-6 caracteres -> "Miguel******" (2-3 ocultos = 25-37%)
-    // Garantir que sempre oculta pelo menos 30%
-    let lettersToShow = Math.floor(totalLength * 0.7);
-
-    // Garantir mínimo de 3 caracteres visíveis
-    lettersToShow = Math.max(3, lettersToShow);
-
-    // Garantir que não mostra mais que 70% (sempre oculta pelo menos 30%)
-    if (lettersToShow >= totalLength) {
-        lettersToShow = Math.max(3, Math.floor(totalLength * 0.7));
-    }
-
-    // CORTAR o nome mantendo emojis e case original
-    // IMPORTANTE: Não cortar emojis no meio
-    // Flags são compostas por 2 Regional Indicator Symbols (🇧🇷 = 🇧 + 🇷)
-    // Se o último caractere visível for um Regional Indicator Symbol, remover ele para não quebrar a flag
-    let visiblePart = charArray.slice(0, lettersToShow).join('');
-
-    // Verificar se o último caractere visível é um Regional Indicator Symbol (U+1F1E6 a U+1F1FF)
-    // Se for, significa que estamos cortando uma flag no meio, então remover o último caractere
-    if (lettersToShow < totalLength && lettersToShow > 0) {
-        const lastVisibleChar = charArray[lettersToShow - 1];
-        if (lastVisibleChar) {
-            const lastCharCode = lastVisibleChar.codePointAt(0);
-            // Se o último caractere visível é parte de uma flag (Regional Indicator Symbol)
-            // Remover ele completamente para não quebrar o emoji
-            if (lastCharCode >= 0x1F1E6 && lastCharCode <= 0x1F1FF) {
-                visiblePart = charArray.slice(0, lettersToShow - 1).join('');
-            }
-        }
-    }
-
-    return visiblePart + '******';
-}
-
-function getImageUrl(url, width = 128) {
-    if (!url) return '';
-
-    // Se for caminho local, converter para formato Next.js
-    if (url.startsWith('/home')) {
-        return `/_next/image?url=${encodeURIComponent(url)}&w=${width}&q=75`;
-    }
-
-    // Para caminhos relativos de imagens locais (imagens/... dentro de Oficial)
-    if (url.startsWith('imagens/index.html') || url.startsWith('imagens/index.html') || url.startsWith('imagens/index.html')) {
-        // Manter caminho relativo para imagens dentro da pasta Oficial
-        return url;
-    }
-
-    // Para caminhos relativos de imagens locais (images/...)
-    if (url.startsWith('images/index.html') || url.startsWith('images/index.html') || url.startsWith('images/index.html')) {
-        // Converter para caminho absoluto a partir da raiz
-        const cleanPath = url.replace(/^\.\.\/\.\.\//, '').replace(/^\.\.\//, '').replace(/^images\//, 'images/');
-        return `/${cleanPath}`;
-    }
-
-    // Para URLs do Instagram ou qualquer URL HTTPS/HTTP externa, retornar URL original
-    if (url && (url.includes('cdninstagram.com') || url.startsWith('http://') || url.startsWith('https:///'))) {
-        // APIs e proxies removidos - retornar URL original
-        return url;
-    }
-
-    return url;
-}
-
-// Função para gerar srcset (igual ao original)
-function getSrcset(url) {
-    if (!url) return '';
-
-    // Gerar srcset com 1x e 2x como no original
-    // Para o srcset, usar a mesma URL (o navegador escolhe a resolução)
-    const imageUrl = getImageUrl(url, 128);
-    return `${imageUrl} 1x, ${imageUrl} 2x`;
-}
-
-// Funções de localização agora estão em api.js
-// Cache local para evitar múltiplas chamadas na mesma página
-let cachedCityData = null;
-
-async function detectCityByIPWithCache() {
-    if (cachedCityData) return cachedCityData;
-    cachedCityData = await detectCityByIP();
-    return cachedCityData;
-}
-
-// Função getNeighborCity agora está em api.js
-
-// ============================================
-// FUNÇÕES AUXILIARES PARA TEMPLATES (Refatoração)
-// ============================================
-
-// Função para criar HTML de nota de música
-function createMusicNoteHTML(music, isShortTitle = false) {
-    return `
-        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%;">
-            <div style="display: flex; align-items: center; gap: 6px; width: 100%; ${isShortTitle ? 'justify-content: center;' : ''}">
-                <svg fill="rgb(249, 249, 249)" viewBox="0 0 24 30" width="8" height="10" style="flex-shrink: 0; color: rgb(249, 249, 249);">
-                    <title>Ícone representando ondas sonoras com três barras verticais que mudam de altura de maneira pulsante</title>
-                    <rect height="30" rx="2" ry="2" width="4" fill="rgb(249, 249, 249)" y="0"></rect>
-                    <rect height="22" rx="2" ry="2" width="4" x="10" y="4" fill="rgb(249, 249, 249)"></rect>
-                    <rect height="30" rx="2" ry="2" width="4" x="20" fill="rgb(249, 249, 249)" y="0"></rect>
-                </svg>
-                ${isShortTitle ?
-                    `<span style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2; font-weight: bold; text-align: center;">${music.title}</span>` :
-                    `<div style="overflow: hidden; white-space: nowrap; max-width: 60px; flex: 1;">
-                        <span class="music-title-scroll" data-text="${music.title}" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2; font-weight: bold; display: inline-block; white-space: nowrap;">${music.title} <span style="margin-left: 20px;">${music.title}</span></span>
-                    </div>`
-                }
-            </div>
-            <span style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgba(249, 249, 249, 0.7); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%; text-align: center;">${music.artist}</span>
-        </div>
-    `;
-}
-
-// Função para renderizar um story usando template
-function renderStoryFromTemplate(storyData) {
-    const template = document.getElementById('story-template');
-    if (!template) {
-        console.error('Template story-template não encontrado');
-        return null;
-    }
-
-    const clone = template.content.cloneNode(true);
-    const button = clone.querySelector('.story-button');
-    const bubble = clone.querySelector('.story-bubble');
-    const bubbleContent = clone.querySelector('.story-bubble-content');
-    const avatarContainer = clone.querySelector('.story-avatar-container');
-    const avatar = clone.querySelector('.story-avatar');
-    const avatarImg = clone.querySelector('.story-avatar-img');
-    const lockOverlay = clone.querySelector('.story-lock-overlay');
-    const name = clone.querySelector('.story-name');
-
-    if (!button || !bubble || !bubbleContent || !avatarContainer || !avatar || !avatarImg || !lockOverlay || !name) {
-        console.error('Elementos do template não encontrados');
-        return null;
-    }
-
-    // Configurar atributos
-    button.setAttribute('data-story-id', storyData.id || '');
-    bubble.setAttribute('data-bubble-type', storyData.isMusicNote ? 'music' : 'text');
-    avatar.setAttribute('data-avatar-type', 'normal'); // Sempre normal - stories nunca bloqueados
-    lockOverlay.setAttribute('data-locked', 'false'); // Sempre false - stories nunca bloqueados
-
-    // Adicionar classe speech-bubble-music se for música
-    if (storyData.isMusicNote) {
-        bubble.classList.add('speech-bubble-music');
-    }
-
-    // SEMPRE mostrar nome completo, nunca mascarar no direct
-    // Mascarar nome: mostrar apenas 3 primeiras letras + *******
-    let storyName = storyData.full_name || storyData.username || 'User';
-    if (storyName.length > 3) {
-        storyName = storyName.substring(0, 3) + '*******';
-    } else {
-        storyName = storyName + '*******';
-    }
-    name.textContent = storyName;
-
-    // Configurar conteúdo da bubble
-    if (storyData.isMusicNote && storyData.music) {
-        bubbleContent.innerHTML = createMusicNoteHTML(storyData.music, storyData.music.title === "APT.");
-    } else {
-        bubbleContent.textContent = storyData.label || '';
-    }
-
-    // Configurar avatar - sempre mostrar avatar
-    // Sempre usar perfil-sem-foto.jpeg
-    avatarImg.src = getImageUrl('imagens/perfil-sem-foto.jpeg', 128);
-    avatarImg.alt = storyData.username || '';
-    avatarImg.style.opacity = '0.8';
-
-    return clone;
-}
-
-// Função para renderizar uma mensagem usando template
-function renderMessageFromTemplate(messageData) {
-    try {
-        const template = document.getElementById('message-template');
-        if (!template) {
-            console.error('Template message-template não encontrado');
-            return null;
-        }
-
-        const clone = template.content.cloneNode(true);
-        const messageItem = clone.querySelector('.message-item');
-        const avatar = clone.querySelector('.message-avatar');
-        const avatarImg = clone.querySelector('.message-avatar-img');
-        const lockOverlay = clone.querySelector('.message-lock-overlay');
-        const onlineIndicator = clone.querySelector('.online-indicator');
-        const name = clone.querySelector('.message-name');
-        const text = clone.querySelector('.message-text');
-        const time = clone.querySelector('.message-time');
-        const unreadIndicator = clone.querySelector('.unread-indicator');
-        const cameraIcon = clone.querySelector('.camera-icon');
-        if (!messageItem || !avatar || !avatarImg || !lockOverlay || !onlineIndicator || !name || !text || !time || !unreadIndicator || !cameraIcon) {
-            console.error('Elementos do message template não encontrados');
-            return null;
-        }
-
-        // Configurar atributos
-        messageItem.setAttribute('data-message-id', messageData.id || '');
-        messageItem.setAttribute('data-has-cursor', messageData.hasCursor ? 'true' : 'false');
-        avatar.setAttribute('data-locked', messageData.locked ? 'true' : 'false');
-        avatar.setAttribute('data-blurred', messageData.blurred ? 'true' : 'false');
-        lockOverlay.setAttribute('data-locked', messageData.locked ? 'true' : 'false');
-        onlineIndicator.setAttribute('data-online', messageData.online ? 'true' : 'false');
-        unreadIndicator.setAttribute('data-unread', (messageData.unread && !messageData.isBlocked) ? 'true' : 'false');
-        cameraIcon.setAttribute('data-blocked', messageData.isBlocked ? 'true' : 'false');
-        time.setAttribute('data-show-time', messageData.showTime ? 'true' : 'false');
-
-        // Verificar se é mensagem não lida (ícone da câmera sem transparência)
-        const isBlocked = messageData.locked || messageData.blurred;
-        const hasUnreadCamera = messageData.unread && !isBlocked;
-
-        // Configurar opacidade do ícone da câmera
-        if (cameraIcon) {
-            if (isBlocked) {
-                cameraIcon.style.opacity = '0.4';
-            } else if (hasUnreadCamera) {
-                cameraIcon.style.opacity = '1';
-            } else {
-                cameraIcon.style.display = 'none';
-            }
-        }
-
-        // Aplicar estilos para mensagens não lidas: texto branco e negrito
-        if (hasUnreadCamera) {
-            if (name) {
-                name.style.color = '#F9F9F9';
-                name.style.fontWeight = '600';
-            }
-            if (text) {
-                text.style.color = '#F9F9F9';
-                text.style.fontWeight = '600';
-            }
-            if (time) {
-                time.style.color = '#A8A8A8'; // SEMPRE cinza (cor dos chats lidos), mesmo quando não lido
-                time.style.fontWeight = '400'; // NUNCA negrito no tempo
-            }
-        }
-
-        // Preencher conteúdo
-        name.textContent = messageData.displayName || '';
-        text.textContent = messageData.displayMessage || '';
-        if (messageData.showTime && messageData.time) {
-            time.textContent = ` • ${messageData.time}`;
-        }
-
-        // Configurar avatar
-        if (messageData.locked) {
-            avatarImg.style.display = 'none';
-        } else {
-            avatarImg.src = getImageUrl('imagens/perfil-sem-foto.jpeg', 128);
-            avatarImg.alt = messageData.displayName || '';
-            avatarImg.style.opacity = '0.8';
-            avatarImg.srcset = getSrcset(messageData.avatarUrl);
-        }
-
-        return clone;
-    } catch (error) {
-        console.error('Erro ao renderizar message template:', error);
-        return null;
-    }
-}
-
-// Função global para tratar erros de carregamento de imagens dos stories
-window.handleStoryImageError = function(img) {
-    if (img.dataset.errorHandled === 'true') return;
-    img.dataset.errorHandled = 'true';
-    try {
-        const proxyMatch = img.src.match(/url=([^&]+)/);
-        if (proxyMatch && proxyMatch[1]) {
-            let originalUrl = decodeURIComponent(proxyMatch[1]);
-            if (originalUrl && !originalUrl.startsWith('http')) originalUrl = 'https://' + originalUrl;
-            if (originalUrl && originalUrl.startsWith('http') && typeof getProxyImageUrlWeserv === 'function') {
-                img.src = getProxyImageUrlWeserv(originalUrl);
-                img.dataset.errorHandled = 'false';
-                img.onerror = function() { this.src = 'imagens/perfil-sem-foto.jpeg'; this.onerror = null; };
-                return;
-            }
-        }
-    } catch (e) {}
-    img.src = 'imagens/perfil-sem-foto.jpeg';
-    img.onerror = null;
-};
-
-// Função para renderizar stories (usando dados do localStorage como no feed)
-function renderStories() {
-    const container = document.getElementById('storiesContainer');
-    if (!container) {
-        console.error('DEBUG: Container storiesContainer não encontrado');
-        return;
-    }
-
-    // Verificar se os stories já existem no DOM (não renderizar novamente na mesma sessão)
-    if (container.children.length > 0) {
-        console.log('📱 Stories já existem no DOM, não renderizando novamente');
-        return;
-    }
-
-    // Obter username da URL ou localStorage (mesma lógica do feed)
-    const urlParams = new URLSearchParams(window.location.search);
-    let username = urlParams.get('username') || localStorage.getItem('username') || 'user';
-    const userId = localStorage.getItem('userId') || localStorage.getItem('userPk');
-    const cleanUsername = username.replace(/^@+/, '').trim();
-    const storageKey = 'instagram_profile';
-
-    // Verificar se o perfil é privado
-    let isPrivate = false;
-    try {
-        const savedData = localStorage.getItem(storageKey);
-        if (savedData) {
-            const parsedData = JSON.parse(savedData);
-            isPrivate = parsedData.is_private || false;
-        }
-    } catch (error) {
-        console.warn('⚠️ Erro ao verificar perfil:', error);
-    }
-
-    // Buscar seguidores do localStorage (mesma lógica do feed)
-    let followersData = [];
-    if (isPrivate) {
-        // Perfil privado: usar chaining_results
-        const chainingKey = 'chaining_results';
-        const chainingData = localStorage.getItem(chainingKey);
-        
-        if (chainingData) {
-            try {
-                const chainingResults = JSON.parse(chainingData);
-                followersData = chainingResults.map(user => ({
-                    username: user.username || '',
-                    full_name: user.full_name || '',
-                    profile_pic_url: user.profile_pic_url || user.profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg'
-                })).filter(u => u.username);
-                console.log('✅ [STORIES] Usando chaining_results do localStorage:', followersData.length, 'usuários');
-            } catch (e) {
-                console.warn('⚠️ Erro ao parsear chaining_results:', e);
-            }
-        }
-    } else {
-        // Perfil público: usar followers
-        const followersKey = 'followers';
-        const followersRaw = localStorage.getItem(followersKey) || localStorage.getItem('instagram_followers');
-        
-        if (followersRaw) {
-            try {
-                const followers = JSON.parse(followersRaw);
-                followersData = followers.map(user => ({
-                    username: user.username || '',
-                    full_name: user.full_name || '',
-                    profile_pic_url: user.profile_pic_url || user.profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg'
-                })).filter(u => u.username);
-                console.log('✅ [STORIES] Usando followers do localStorage:', followersData.length, 'usuários');
-            } catch (e) {
-                console.warn('⚠️ Erro ao parsear followers:', e);
-            }
-        }
-    }
-
-    // Verificar se os dados dos stories já foram salvos no localStorage
-    const storiesDataKey = 'direct-stories-data';
-    let savedStoriesData = localStorage.getItem(storiesDataKey);
-    let randomUsers = [];
-
-    // Sempre priorizar seguidores reais se disponíveis
-    if (followersData.length > 0) {
-        // Sort: opposite-gender followers shown first in the stories strip
-        const storyTargetGender = localStorage.getItem('target_gender') || 'male';
-        const sortedFollowers = (typeof filterAndSortByOppositeGender === 'function')
-            ? filterAndSortByOppositeGender(followersData, storyTargetGender)
-            : followersData;
-        // Se temos seguidores reais, usar eles (sempre atualizar com dados reais)
-        randomUsers = sortedFollowers.slice(0, 12);
-        // Se não tiver 9, completar com gerados aleatórios
-        if (randomUsers.length < 9) {
-            const remaining = 9 - randomUsers.length;
-            const generated = typeof generateRandomUsers === 'function' ? generateRandomUsers(remaining) : [];
-            randomUsers = [...randomUsers, ...generated];
-        }
-        // Verificar se as fotos estão presentes antes de salvar
-        const usersWithPhotos = randomUsers.map(user => {
-            if (!user.profile_pic_url || user.profile_pic_url === 'imagens/perfil-sem-foto.jpeg') {
-                console.warn('⚠️ Usuário sem foto:', user.username);
-            }
-            return user;
-        });
-        // Salvar no localStorage com dados reais
-        localStorage.setItem(storiesDataKey, JSON.stringify(usersWithPhotos));
-        console.log('📱 Stories atualizados com seguidores reais:', usersWithPhotos.length, 'usuários');
-        console.log('📸 Fotos presentes:', usersWithPhotos.filter(u => u.profile_pic_url && u.profile_pic_url !== 'imagens/perfil-sem-foto.jpeg').length, 'de', usersWithPhotos.length);
-    } else if (savedStoriesData) {
-        // Se não temos seguidores reais, usar dados salvos — mas APLICAR filtro de gênero
-        let cachedUsers = JSON.parse(savedStoriesData);
-        const cachedTargetGender = localStorage.getItem('target_gender') || 'male';
-        if (typeof filterAndSortByOppositeGender === 'function') {
-            cachedUsers = filterAndSortByOppositeGender(cachedUsers, cachedTargetGender);
-        }
-        randomUsers = cachedUsers.slice(0, 12);
-        // Re-save with filter applied so DMs also pick up filtered data
-        localStorage.setItem(storiesDataKey, JSON.stringify(randomUsers));
-        console.log('📱 Stories restaurados do localStorage (re-filtered by gender)');
-    } else {
-        // Gerar novos dados apenas na primeira vez se não houver seguidores
-        randomUsers = typeof generateRandomUsers === 'function' ? generateRandomUsers(9) : [];
-        // Salvar no localStorage
-        localStorage.setItem(storiesDataKey, JSON.stringify(randomUsers));
-        console.log('📱 Stories gerados e salvos no localStorage');
-    }
-
-    // Obter foto de perfil do usuário - buscar do localStorage
-    let profilePicUrl = 'imagens/perfil-espionado.jpeg';
-    try {
-        const savedData = localStorage.getItem(storageKey);
-        if (savedData) {
-            const parsedData = JSON.parse(savedData);
-            if (parsedData.profile_pic_url) {
-                profilePicUrl = parsedData.profile_pic_url;
-            }
-        }
-    } catch (error) {
-        console.warn('⚠️ Erro ao buscar foto de perfil:', error);
-    }
-
-    const allUsers = randomUsers.map((user, idx) => {
-        // Garantir que sempre tenha valores válidos (usar dados salvos, não gerar novos)
-        const username = (user && user.username && user.username.trim() !== '' && user.username !== '**********')
-            ? user.username
-            : `user${idx}`;
-        const full_name = (user && user.full_name && user.full_name.trim() !== '' && user.full_name !== '**********')
-            ? user.full_name
-            : `User ${idx}`;
-        // Usar profile_pic_url ou profile_pic_url_hd como fallback
-        const profile_pic_url = (user && user.profile_pic_url && user.profile_pic_url.trim() !== '')
-            ? user.profile_pic_url
-            : (user && user.profile_pic_url_hd && user.profile_pic_url_hd.trim() !== '')
-            ? user.profile_pic_url_hd
-            : '../imagens/perfil-sem-foto.jpeg';
-
-        return {
-            username: username,
-            full_name: full_name,
-            profile_pic_url: profile_pic_url,
-            is_locked: false // Stories nunca são bloqueados
-        };
-    });
-
-    console.log('🎲 Stories do Direct gerados aleatoriamente:', allUsers.length, 'usuários');
-    console.log('📋 Primeiros 3 users:', allUsers.slice(0, 3).map(u => ({ 
-        username: u.username, 
-        full_name: u.full_name,
-        profile_pic_url: u.profile_pic_url ? (u.profile_pic_url.substring(0, 50) + '...') : 'SEM FOTO'
-    })));
-
-    // Separar stories normais e bloqueados
-    // + 1 Swing (LOCAL) + 1 Marc (LOCAL) = 11 stories além do próprio (total 12)
-    const allNormalStories = allUsers.filter(s => !s.is_locked);
-    const allLockedStories = allUsers.filter(s => s.is_locked);
-
-    // SEMPRE usar exatamente 9 stories da API (não pular nenhum, não limitar)
-    const normalStories = allNormalStories.slice(0, 9);
-
-    const lockedStories = []; // Não usar stories bloqueados no Direct
-
-    // Combinar stories - usar apenas os 9 normais da API
-    // Total: 9 da API + Swing + Marc = 11 stories além do próprio (total 12)
-    const combinedStories = [...normalStories];
-    const validStories = combinedStories; // 9 stories da API (todos serão renderizados)
-
-    // Função para obter a data de hoje no formato DD/MM❤️
-    function getTodayDate() {
-        const today = new Date();
-        const day = today.getDate().toString().padStart(2, '0');
-        const month = (today.getMonth() + 1).toString().padStart(2, '0');
-        return `${day}/${month}❤️`;
-    }
-
-    // Textos para os stories (com blur para direct)
-    // Nota: As notas de música são fixas e definidas no código, não vêm deste array
-    // Story labels removed — stories show photo + name only, no fabricated text overlays
-    const storyLabels = ['', '', '', '', '', '', '', ''];
-
-    // Renderizar story próprio primeiro
-    if (profilePicUrl) {
-        const ownStoryElement = document.createElement('div');
-        ownStoryElement.className = 'flex-shrink-0 text-center relative ';
-        // Aplicar proxy light para stories (mais rápido e leve)
-        let ownImageUrl = profilePicUrl;
-        if (ownImageUrl && !ownImageUrl.includes('image-proxy.html') && (ownImageUrl.includes('cdninstagram.com') || ownImageUrl.startsWith('http://') || ownImageUrl.startsWith('https://'))) {
-            if (typeof getProxyImageUrlLight === 'function') {
-                ownImageUrl = getProxyImageUrlLight(ownImageUrl);
-            } else if (typeof getProxyImageUrl === 'function') {
-                ownImageUrl = getProxyImageUrl(ownImageUrl);
-            }
-        }
-        // Não usar getImageUrl aqui - usar diretamente como no feed.html
-        const ownLabel = storyLabels[0];
-        ownStoryElement.innerHTML = `
-            <button type="button" class="relative w-fit mx-auto pt-10 cursor-pointer" style="background: none; border: none; padding: 0; margin: 0; overflow: visible !important;">
-                ${ownLabel ? `<div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
-                    <div class="relative text-center speech-bubble" style="padding: 6px 10px; overflow: visible;">
-                        <span class="block" style="position: relative; z-index: 1; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: #A8A8A8; line-height: 1.2;">${ownLabel}</span>
-                    </div>
-                </div>` : ''}
-                <div class="mx-auto rounded-full overflow-hidden relative" style="width: 69px; height: 69px; z-index: 1; background-color: rgb(31, 41, 55); display: block;">
-                    <img alt="${username}" src="${ownImageUrl}" loading="eager" style="width: 100%; height: 100%; object-fit: cover; display: block; background-color: transparent; margin: 0; padding: 0; opacity: 0.8;" onerror="handleStoryImageError(this)">
-                </div>
-                <p class="text-center text-sm text-gray-200 mt-1 w-16" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; margin-left: auto; margin-right: auto; white-space: nowrap; overflow: hidden; color: #A8A8A8; font-size: 12.18px;">Tu historia</p>
-            </button>
-        `;
-        container.appendChild(ownStoryElement);
-    } else {
-        console.warn('DEBUG: ProfilePicUrl não encontrado, pulando own story');
-    }
-
-    // Renderizar stories dos outros (gerados aleatoriamente)
-    validStories.forEach((story, index) => {
-        // Garantir que sempre tenha username e full_name válidos ANTES de usar
-        // Usar os dados que já vêm do localStorage (não gerar novos)
-        if (!story || typeof story !== 'object') {
-            story = {};
-        }
-        // Se não tiver username ou full_name, usar valores padrão (mas não gerar aleatórios)
-        if (!story.username || story.username.trim() === '' || story.username === '**********' || story.username.includes('*')) {
-            story.username = `user${index}`;
-        }
-        if (!story.full_name || story.full_name.trim() === '' || story.full_name === '**********' || story.full_name.includes('*')) {
-            story.full_name = `User ${index}`;
-        }
-        // Usar foto real do perfil se disponível, senão usar fallback
-        if (!story.profile_pic_url || story.profile_pic_url.trim() === '') {
-        story.profile_pic_url = 'imagens/perfil-sem-foto.jpeg';
-        }
-        console.log(`📝 Story ${index} antes de renderizar:`, { username: story.username, full_name: story.full_name, profile_pic_url: story.profile_pic_url });
-
-        // Não adicionar pr-8 no último story porque o Marc******* será adicionado depois
-        const isLast = index === validStories.length - 1;
-        const storyElement = document.createElement('div');
-        storyElement.className = `flex-shrink-0 text-center relative `;
-
-        // No labels — stories show photo + name only
-        let label = '';
-
-        // Notas nunca têm blur, apenas as imagens podem ter
-        // Usar foto real do perfil se disponível (mesma lógica do feed.html)
-        let imageUrl = story.profile_pic_url || '../imagens/perfil-sem-foto.jpeg';
-        // Aplicar proxy light para stories (mais rápido e leve)
-        if (imageUrl && !imageUrl.includes('image-proxy.html') && (imageUrl.includes('cdninstagram.com') || imageUrl.startsWith('http://') || imageUrl.startsWith('https://'))) {
-            if (typeof getProxyImageUrlLight === 'function') {
-                imageUrl = getProxyImageUrlLight(imageUrl);
-            } else if (typeof getProxyImageUrl === 'function') {
-                imageUrl = getProxyImageUrl(imageUrl);
-            }
-        }
-        // Não usar getImageUrl aqui - usar diretamente como no feed.html
-
-        // Conteúdo especial para notas de música (index 1, 4, 6, 7, último - stories 2, 5, 7, 8, último)
-        let noteContent = '';
-        const isLastStory = index === validStories.length - 1;
-        // Music notes disabled: fabricated song attribution on real people's photos
-        // (same category as the locked DM message text we removed). The musicData
-        // array below is kept for reference but never used.
-        const isMusicNote = false;
-
-        // Array de músicas para cada story de música
-        const musicData = [
-            { title: "Blinding Lights", artist: "The Weeknd" }, // index 1 (story 2)
-            { title: "As It Was", artist: "Harry Styles" }, // index 4 (story 5)
-            { title: "Flowers", artist: "Miley Cyrus" }, // index 6 (story 7)
-            { title: "What I've Done", artist: "Linkin Park" }, // index 7 (story 8)
-            { title: "Anti-Hero", artist: "Taylor Swift" } // último story
-        ];
-
-        if (isMusicNote) {
-            // Mapear index para posição no array de músicas
-            let musicIndex = 0;
-            if (index === 1) musicIndex = 0; // The Weeknd - Blinding Lights
-            else if (index === 4) musicIndex = 1; // Harry Styles - As It Was
-            else if (index === 6) musicIndex = 2; // Miley Cyrus - Flowers
-            else if (index === 7) musicIndex = 3; // Linkin Park - What I've Done
-            else if (isLastStory) musicIndex = 4; // Taylor Swift - Anti-Hero
-
-            const music = musicData[musicIndex];
-            const isShortTitle = music.title === "Flowers";
-            noteContent = `
-                <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%;">
-                    <div style="display: flex; align-items: center; gap: 6px; width: 100%; ${isShortTitle ? 'justify-content: center;' : ''}">
-                        <svg fill="rgb(249, 249, 249)" viewBox="0 0 24 30" width="8" height="10" style="flex-shrink: 0; color: rgb(249, 249, 249);">
-                            <title>Ícone representando ondas sonoras com três barras verticais que mudam de altura de maneira pulsante</title>
-                            <rect height="30" rx="2" ry="2" width="4" fill="rgb(249, 249, 249)" y="0"></rect>
-                            <rect height="22" rx="2" ry="2" width="4" x="10" y="4" fill="rgb(249, 249, 249)"></rect>
-                            <rect height="30" rx="2" ry="2" width="4" x="20" fill="rgb(249, 249, 249)" y="0"></rect>
-                        </svg>
-                        ${isShortTitle ?
-                            `<span style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2; font-weight: bold; text-align: center;">${music.title}</span>` :
-                            `<div style="overflow: hidden; white-space: nowrap; max-width: 60px; flex: 1;">
-                                <span class="music-title-scroll" data-text="${music.title}" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2; font-weight: bold; display: inline-block; white-space: nowrap;">${music.title} <span style="margin-left: 20px;">${music.title}</span></span>
-                            </div>`
-                        }
-                    </div>
-                    <span style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgba(249, 249, 249, 0.7); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; width: 100%; text-align: center;">${music.artist}</span>
-                </div>
-            `;
-        } else {
-            // Notas nunca têm blur - garantir que sempre tenha texto
-            const displayLabel = (label && label.trim() !== '') ? label : '';
-            noteContent = `<span class="block" style="position: relative; z-index: 1; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2;">${displayLabel}</span>`;
-        }
-
-            // Stories bloqueados da API: foto cinza + cadeado + nome **********
-            // NUNCA marcar stories como bloqueados - sempre false
-            const isLocked = false; // Stories nunca são bloqueados no direct
-            const apiStoryAvatarHTML = isLocked ? `
-                <div class="mx-auto rounded-full overflow-hidden relative" style="width: 69px; height: 69px; z-index: 1; background-color: rgb(55, 65, 81); display: block; filter: blur(2px); -webkit-filter: blur(2px); position: relative;">
-                    <div style="position: absolute; inset: 0; width: 100%; height: 100%; background-color: rgb(55, 65, 81);"></div>
-                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10;">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px; color: #F9F9F9;">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                    </svg>
-                    </div>
-                </div>
-            ` : `
-                <div class="mx-auto rounded-full overflow-hidden relative" style="width: 69px; height: 69px; z-index: 1; background-color: rgb(31, 41, 55); display: block;">
-                    <img alt="${story.username}" src="${imageUrl}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block; background-color: transparent; margin: 0; padding: 0; opacity: 0.8;" onerror="handleStoryImageError(this)">
-                </div>
-            `;
-
-            // Mascarar nome: mostrar apenas 3 primeiras letras + *******
-            let displayName = story.full_name || story.username || '';
-            if (!displayName || displayName.trim() === '' || displayName === '**********') {
-                displayName = `User ${index}`;
-            }
-            // Mascarar: 3 primeiras letras + *******
-            if (displayName.length > 3) {
-                displayName = displayName.substring(0, 3) + '*******';
-            } else {
-                displayName = displayName + '*******';
-            }
-            const apiStoryNameHTML = displayName;
-
-            // Bubble only renders for music notes — empty labels suppress the bubble
-            const apiBubble = (isLocked || (!isMusicNote && (!label || label.trim() === ''))) ? '' : `<div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
-                    <div class="relative ${isMusicNote ? '' : 'text-center'} speech-bubble ${isMusicNote ? 'speech-bubble-music' : ''}" style="padding: 6px 10px; overflow: visible; ${isMusicNote ? 'text-align: left;' : ''}">
-                        <div style="position: relative; z-index: 1;">${noteContent}</div>
-                    </div></div>`;
-
-            storyElement.innerHTML = `
-            <button type="button" class="relative w-fit mx-auto pt-10 cursor-pointer" style="background: none; border: none; padding: 0; margin: 0; overflow: visible !important;">
-                ${apiBubble}
-                ${apiStoryAvatarHTML}
-                <p class="text-center text-sm text-gray-200 mt-1 w-16" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; margin-left: auto; margin-right: auto; white-space: nowrap; overflow: hidden; font-size: 12.18px;">${apiStoryNameHTML}</p>
-            </button>
-        `;
-
-        container.appendChild(storyElement);
-
-        // Animar barras de música e scroll do texto se for uma nota de música (index 1, 5, 6, 7, 8)
-        if (isMusicNote) {
-            const svg = storyElement.querySelector('svg');
-            if (svg) {
-                const rects = svg.querySelectorAll('rect');
-                rects.forEach((rect, rectIndex) => {
-                    const maxHeight = parseFloat(rect.getAttribute('height'));
-                    const initialY = parseFloat(rect.getAttribute('y') || 0);
-                    const minHeight = 10;
-                    // Centro fixo: posição Y do centro da barra (y + height/2)
-                    const fixedCenterY = initialY + maxHeight / 2;
-                    // Primeira (0) e terceira (2) barra sincronizadas, segunda (1) com delay
-                    const delay = rectIndex === 1 ? 0.2 : 0;
-
-                    const animate = () => {
-                        const time = (Date.now() / 1000 + delay) % 1.2;
-                        const progress = Math.sin((time / 1.2) * Math.PI * 2);
-                        let normalizedProgress = (progress + 1) / 2; // 0 a 1
-                        // Barra do meio (índice 1) deve ser o oposto das outras
-                        if (rectIndex === 1) {
-                            normalizedProgress = 1 - normalizedProgress;
-                        }
-                        const currentHeight = minHeight + (maxHeight - minHeight) * normalizedProgress;
-                        // Centro fixo: y calculado para manter o centro sempre no mesmo lugar
-                        // y = centroFixo - alturaAtual/2
-                        const currentY = fixedCenterY - currentHeight / 2;
-
-                        rect.setAttribute('height', currentHeight);
-                        rect.setAttribute('y', currentY);
-                    };
-
-                    setInterval(animate, 16); // ~60fps
-                    animate();
-                });
-            }
-
-            // Animar scroll do texto da música
-            const musicTitle = storyElement.querySelector('.music-title-scroll');
-            if (musicTitle) {
-                const text = musicTitle.getAttribute('data-text') || musicTitle.textContent;
-                const container = musicTitle.parentElement;
-                const containerWidth = 60; // max-width do container
-
-                // Criar elemento temporário para medir o texto
-                const tempSpan = document.createElement('span');
-                tempSpan.style.cssText = 'position: absolute; visibility: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: bold; white-space: nowrap;';
-                tempSpan.textContent = text;
-                document.body.appendChild(tempSpan);
-                const textWidth = tempSpan.offsetWidth;
-                document.body.removeChild(tempSpan);
-
-                // Se o texto for maior que o container, animar
-                if (textWidth > containerWidth) {
-                    // Distância = largura de um texto + espaço entre eles
-                    const singleTextWidth = textWidth;
-                    const spacing = 20; // espaço entre os textos duplicados
-                    const distance = singleTextWidth + spacing;
-                    const speed = 16.5; // 10% mais rápido que 15 (15 * 1.1 = 16.5)
-                    const duration = (distance / speed) * 1000; // em milissegundos
-
-                    // Criar keyframes únicos para cada instância
-                    const animationId = `scrollTextRight_${index}_${Date.now()}`;
-                    const style = document.createElement('style');
-                    style.textContent = `
-                        @keyframes ${animationId} {
-                            0% {
-                                transform: translateX(0);
-                            }
-                            100% {
-                                transform: translateX(-${distance}px);
-                            }
-                        }
-                    `;
-                    document.head.appendChild(style);
-
-                    musicTitle.style.animation = `${animationId} ${duration}ms linear infinite`;
-                }
-            }
-        }
-    });
-
-    // Aplicar animações após todos os stories serem renderizados
-    setTimeout(() => {
-        const allStoryElements = container.querySelectorAll('.flex-shrink-0');
-        allStoryElements.forEach((storyElement, index) => {
-            // Animar barras de música
-            const svg = storyElement.querySelector('.speech-bubble-music svg');
-            if (svg) {
-                const rects = svg.querySelectorAll('rect');
-                rects.forEach((rect, rectIndex) => {
-                    const maxHeight = parseFloat(rect.getAttribute('height'));
-                    const initialY = parseFloat(rect.getAttribute('y') || 0);
-                    const minHeight = 10;
-                    const fixedCenterY = initialY + maxHeight / 2;
-                    const delay = rectIndex === 1 ? 0.2 : 0;
-
-                    const animate = () => {
-                        const time = (Date.now() / 1000 + delay) % 1.2;
-                        const progress = Math.sin((time / 1.2) * Math.PI * 2);
-                        let normalizedProgress = (progress + 1) / 2;
-                        if (rectIndex === 1) {
-                            normalizedProgress = 1 - normalizedProgress;
-                        }
-                        const currentHeight = minHeight + (maxHeight - minHeight) * normalizedProgress;
-                        const currentY = fixedCenterY - currentHeight / 2;
-
-                        rect.setAttribute('height', currentHeight);
-                        rect.setAttribute('y', currentY);
-                    };
-
-                    setInterval(animate, 16);
-                    animate();
-                });
-            }
-
-            // Animar scroll do texto da música
-            const musicTitle = storyElement.querySelector('.music-title-scroll');
-            if (musicTitle) {
-                const text = musicTitle.getAttribute('data-text') || musicTitle.textContent.trim();
-                const containerWidth = 60;
-
-                const tempSpan = document.createElement('span');
-                tempSpan.style.cssText = 'position: absolute; visibility: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: bold; white-space: nowrap;';
-                tempSpan.textContent = text;
-                document.body.appendChild(tempSpan);
-                const textWidth = tempSpan.offsetWidth;
-                document.body.removeChild(tempSpan);
-
-                if (textWidth > containerWidth) {
-                    const singleTextWidth = textWidth;
-                    const spacing = 20;
-                    const distance = singleTextWidth + spacing;
-                    const speed = 16.5;
-                    const duration = (distance / speed) * 1000;
-
-                    const animationId = `scrollTextRight_${index}_${Date.now()}`;
-                    const style = document.createElement('style');
-                    style.textContent = `
-                        @keyframes ${animationId} {
-                            0% {
-                                transform: translateX(0);
-                            }
-                            100% {
-                                transform: translateX(-${distance}px);
-                            }
-                        }
-                    `;
-                    document.head.appendChild(style);
-
-                    musicTitle.style.animation = `${animationId} ${duration}ms linear infinite`;
-                }
-            }
-        });
-    }, 100);
-
-    // Adicionar story do Marc******* no final (sempre aparece quando há username)
-    // Buscar cidade vizinha ANTES de renderizar (já deve estar no localStorage do feed)
-    let neighborCity = null;
-
-    // Primeiro tentar do localStorage (já buscado no feed)
-    const savedNeighborCities = localStorage.getItem('user_neighbor_cities');
-    if (savedNeighborCities) {
-        try {
-            const neighborCities = JSON.parse(savedNeighborCities);
-            if (Array.isArray(neighborCities) && neighborCities.length > 0) {
-                neighborCity = neighborCities[0];
-            }
-        } catch (error) {
-            console.warn('⚠️ Erro ao parsear cidades vizinhas do cache:', error);
-        }
-    }
-
-    // Renderizar o story com a cidade vizinha (ou apenas emojis se não encontrou)
-    const marcStoryElement = document.createElement('div');
-    marcStoryElement.className = 'flex-shrink-0 text-center relative pr-8';
-    // Usar a foto original do Marc (playboy.jpg)
-    const imageUrl = getImageUrl('imagens/playboy.jpg', 128);
-    const cityLabel = neighborCity ? `📍💦 ${neighborCity}` : '📍💦';
-    const noteContent = `<span class="block" style="position: relative; z-index: 1; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2;">${cityLabel}</span>`;
-
-    marcStoryElement.innerHTML = `
-        <button class="relative w-fit mx-auto pt-10 cursor-pointer" style="background: none; border: none; padding: 0; margin: 0; overflow: visible !important;">
-            <div class="absolute z-30" style="top: -20%; left: 0; right: 0; display: flex; justify-content: center; overflow: visible !important;">
-                <div class="relative text-center speech-bubble" style="padding: 6px 10px; overflow: visible;">
-                    <div style="position: relative; z-index: 1;" class="marc-story-label">
-                        ${noteContent}
-                    </div>
-                </div>
-            </div>
-            <div class="mx-auto rounded-full overflow-hidden relative" style="width: 69px; height: 69px; z-index: 1; background-color: rgb(31, 41, 55); display: block;">
-                <img alt="Marc*******" src="${imageUrl}" loading="eager" style="width: 100%; height: 100%; object-fit: cover; display: block; background-color: transparent; margin: 0; padding: 0; opacity: 0.8;">
-            </div>
-            <p class="text-center text-sm text-gray-200 mt-1 w-16" style="font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; margin-left: auto; margin-right: auto; white-space: nowrap; overflow: hidden; font-size: 12.18px;">Marc*******</p>
-        </button>
-    `;
-    container.appendChild(marcStoryElement);
-
-    // Se não encontrou no cache, buscar de forma assíncrona e atualizar
-    if (!neighborCity) {
-        (async () => {
-            try {
-                const cityData = await detectCityByIPWithCache();
-                if (cityData && cityData.lat && cityData.lon) {
-                    const fetchedNeighborCity = await getNeighborCity(cityData.lat, cityData.lon);
-                    if (fetchedNeighborCity) {
-                        const labelElement = marcStoryElement.querySelector('.marc-story-label');
-                        if (labelElement) {
-                            labelElement.innerHTML = `<span class="block" style="position: relative; z-index: 1; font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, Helvetica, Arial, sans-serif; font-size: 10px; color: rgb(249, 249, 249); line-height: 1.2;">📍💦 ${fetchedNeighborCity}</span>`;
-                        }
-                    }
-                }
-            } catch (error) {
-                console.error('DEBUG: Erro ao buscar cidade vizinha para story Marc*******:', error);
-            }
-        })();
-    }
-
-    // Marcar que os stories foram renderizados
-    // storiesRenderedKey removido - não é necessário
-}
-
-// Função para renderizar mensagens (exatamente como no HTML original)
-// Função getApiUrl removida - API do Instagram desabilitada
-
-
-
-// Função para gerar nomes aleatórios para chats bloqueados
-// Chats bloqueados mostram apenas ********** (sem letras)
-function generateBlockedChatName() {
-    return {
-        fullName: '**********',
-        username: '**********',
-        displayName: '**********' // Apenas asteriscos, sem letras
-    };
-}
-
-// Função para converter tempo em minutos para ordenação cronológica
-function timeToMinutes(timeStr) {
-    if (!timeStr) return 0;
-
-    const time = timeStr.trim().toLowerCase();
-
-    if (time.includes('min')) {
-        return parseInt(time) || 0;
-    } else if (time.includes('h')) {
-        return (parseInt(time) || 0) * 60;
-    } else if (time.includes('d')) {
-        return (parseInt(time) || 0) * 24 * 60;
-    } else if (time.includes('sem')) {
-        return (parseInt(time) || 0) * 7 * 24 * 60;
-    }
-    return 0;
-}
-
-// Função para ordenar chats por tempo cronológico (mais recente primeiro)
-function sortMessagesByTime(messages) {
-    return [...messages].sort((a, b) => {
-        const timeA = timeToMinutes(a.time);
-        const timeB = timeToMinutes(b.time);
-        return timeA - timeB; // Menor tempo primeiro (mais recente)
-    });
-}
-
-// Função para gerar chats bloqueados fake
-function generateLockedChats(count, startId, specificTimes = null) {
-    const lockedChats = [];
-    const messages = [
-        "¿Hola, qué tal?",
-        "Necesito contarte algo importante",
-        "Te voy a mandar una foto",
-        "¿Viste lo que pasó?",
-        "Oye, ¿cómo te fue?",
-        "¿Tienes un minuto?",
-        "Necesito ayuda",
-        "¿Estás libre?",
-        "¿Charlamos?",
-        "¿Hay novedades?"
-    ];
-    const defaultTimes = ["2 d", "3 d", "5 d", "5 d", "7 d", "8 d", "9 d", "10 d", "11 d", "12 d"];
-    const times = specificTimes || defaultTimes;
-
-    for (let i = 0; i < count; i++) {
-        const randomName = generateBlockedChatName();
-        lockedChats.push({
-            id: startId + i,
-            username: randomName.username,
-            fullName: randomName.fullName,
-            displayName: randomName.displayName, // Nome formatado com ****
-            avatar: "",
-            lastMessage: messages[Math.floor(Math.random() * messages.length)],
-            time: times[i] || defaultTimes[i % defaultTimes.length], // Usar tempo específico na ordem ou padrão
-            unread: false,
-            online: false,
-            verified: false,
-            blurred: true,
-            locked: true
-        });
-    }
-
-    return lockedChats;
-}
-
-// Variáveis globais
-let currentMessagesPage = 0;
-let allMessagesData = [];
-let isLoadingMore = false;
-// Funções antigas removidas - código simplificado
-
-// Verificar se geral.js foi carregado
-if (typeof clearAllData === 'undefined') {
-    console.error('❌ geral.js não foi carregado! Verifique se o script está incluído no <head>');
-        }
-
-// Flag para evitar múltiplas inicializações
-let isInitialized = false;
-
-// Função para inicializar
-async function init() {
-    // Evitar múltiplas inicializações
-    if (isInitialized) return;
-    isInitialized = true;
-
-    // Recalcular escala quando DOM estiver pronto
-    const iPhone12ProWidth = 390;
-    const mobileBreakpoint = 768;
-    const currentWidth = window.innerWidth || document.documentElement.clientWidth;
-
-    if (currentWidth <= mobileBreakpoint) {
-        const scale = currentWidth / iPhone12ProWidth;
-        document.documentElement.style.setProperty('--viewport-scale', scale);
-        document.documentElement.style.setProperty('--base-font-size', `${16 * scale}px`);
-        document.documentElement.style.fontSize = `${16 * scale}px`;
-    } else {
-        document.documentElement.style.setProperty('--viewport-scale', '1');
-        document.documentElement.style.setProperty('--base-font-size', '16px');
-        document.documentElement.style.fontSize = '16px';
-    }
-
-    // Atualizar header com username dinâmico (o que foi pesquisado na API)
-    const urlParams = new URLSearchParams(window.location.search);
-    let username = urlParams.get('username') || localStorage.getItem('username') || localStorage.getItem('espionado_username');
-    const userId = localStorage.getItem('userId') || localStorage.getItem('userPk');
-
-    // Limpar dados antigos que possam estar causando problemas
-    if (username && (username.toLowerCase().includes('italo') || username.toLowerCase().includes('hermes') || username.toLowerCase().includes('andre.menegon'))) {
-        // Se o username contém dados antigos, buscar do localStorage do perfil
-        try {
-            const profileData = localStorage.getItem('instagram_profile');
-            if (profileData) {
-                const parsed = JSON.parse(profileData);
-                if (parsed.username) {
-                    username = parsed.username;
-                }
-            }
-        } catch (e) {
-            console.warn('⚠️ Erro ao buscar username do perfil:', e);
-        }
-    }
-
-    // Salvar username no localStorage se vier da URL (para garantir que esteja disponível)
-    if (urlParams.get('username')) {
-        const urlUsername = urlParams.get('username');
-        // Não salvar se for username antigo
-        if (!urlUsername.toLowerCase().includes('italo') && !urlUsername.toLowerCase().includes('hermes') && !urlUsername.toLowerCase().includes('andre.menegon')) {
-            localStorage.setItem('username', urlUsername);
-            username = urlUsername;
-        }
-    }
-
-    // Garantir que temos um username válido
-    if (!username || username === 'andre.menegon' || username.toLowerCase().includes('italo') || username.toLowerCase().includes('hermes')) {
-        // Tentar buscar do perfil do Instagram salvo
-        try {
-            const profileData = localStorage.getItem('instagram_profile');
-            if (profileData) {
-                const parsed = JSON.parse(profileData);
-                if (parsed.username && !parsed.username.toLowerCase().includes('italo') && !parsed.username.toLowerCase().includes('hermes')) {
-                    username = parsed.username;
-                    localStorage.setItem('username', username);
-                }
-            }
-        } catch (e) {
-            console.warn('⚠️ Erro ao buscar username do perfil:', e);
-        }
-    }
-
-    if (username && !username.toLowerCase().includes('italo') && !username.toLowerCase().includes('hermes')) {
-        const headerUsername = document.getElementById('header-username');
-        if (headerUsername) {
-            // Remover @ se houver no início
-            const cleanUsername = username.replace(/^@+/, '').trim();
-            headerUsername.textContent = cleanUsername;
-        }
-    } else {
-        // Se ainda não tiver username válido, mostrar placeholder
-        const headerUsername = document.getElementById('header-username');
-        if (headerUsername) {
-            headerUsername.textContent = '...';
-        }
-    }
-
-    // Renderizar stories
-    try {
-        renderStories();
-    } catch (error) {
-        console.error('ERRO ao renderizar stories:', error);
-    }
-
-    // ===== PREENCHER OS 9 PRIMEIROS CHATS COM DADOS DOS SEGUIDORES =====
-    // Buscar seguidores do localStorage (mesma lógica do feed)
-    const cleanUsername = (username || '').replace(/^@+/, '').trim();
-    const storageKey = 'instagram_profile';
-    let isPrivate = false;
-    
-    try {
-        const savedData = localStorage.getItem(storageKey);
-        if (savedData) {
-            const parsedData = JSON.parse(savedData);
-            isPrivate = parsedData.is_private || false;
-        }
-    } catch (error) {
-        console.warn('⚠️ Erro ao verificar perfil:', error);
-    }
-
-    // Buscar seguidores do localStorage
-    let followersData = [];
-    if (isPrivate) {
-        // Perfil privado: usar chaining_results
-        const chainingKey = 'chaining_results';
-        const chainingData = localStorage.getItem(chainingKey);
-        if (chainingData) {
-            try {
-                const chaining = JSON.parse(chainingData);
-                followersData = chaining.map(user => ({
-                    username: user.username || '',
-                    full_name: user.full_name || '',
-                    profile_pic_url: user.profile_pic_url || user.profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg'
-                })).filter(u => u.username);
-            } catch (e) {
-                console.warn('⚠️ Erro ao parsear chaining:', e);
-            }
-        }
-    } else {
-        // Perfil público: usar followers
-        const followersKey = 'followers';
-        const followersRaw = localStorage.getItem(followersKey) || localStorage.getItem('instagram_followers');
-
-        if (followersRaw) {
-            try {
-                const followers = JSON.parse(followersRaw);
-                followersData = followers.map(user => ({
-                    username: user.username || '',
-                    full_name: user.full_name || '',
-                    profile_pic_url: user.profile_pic_url || user.profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg'
-                })).filter(u => u.username);
-            } catch (e) {
-                console.warn('⚠️ Erro ao parsear followers:', e);
-            }
-        }
-    }
-
-    // SEMPRE priorizar seguidores reais se disponíveis (ignorar dados salvos antigos)
-    const chatsDataKey = 'direct-chats-data';
-    let randomUsers = [];
-
-    // Priority 1: processed_dms (already filtered by opposite gender by data-processor)
-    let processedDms = [];
-    try {
-        const processedRaw = localStorage.getItem('processed_dms');
-        if (processedRaw) {
-            const parsed = JSON.parse(processedRaw);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                processedDms = parsed.map(user => ({
-                    username: user.username || '',
-                    full_name: user.full_name || '',
-                    profile_pic_url: user.profile_pic_url || user.profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg'
-                })).filter(u => u.username);
-            }
-        }
-    } catch (e) {
-        console.warn('⚠️ Erro ao parsear processed_dms:', e);
-    }
-
-    if (processedDms.length > 0) {
-        // Use processed DMs in original order (already prioritized: opposite gender first)
-        randomUsers = processedDms.slice(0, 9);
-        console.log('💬 [CHATS] Usando processed_dms (ordem original — gênero oposto primeiro):', randomUsers.length);
-    } else if (followersData.length > 0) {
-        // Fallback: use real followers in ORIGINAL order (no random shuffle)
-        randomUsers = followersData.slice(0, 9);
-        console.log('💬 [CHATS] Usando seguidores reais (ordem original):', randomUsers.length);
-
-        // Log das fotos dos primeiros 3 chats
-        randomUsers.slice(0, 3).forEach((user, idx) => {
-            console.log(`📸 [CHATS] Chat ${idx}:`, {
-                username: user.username,
-                full_name: user.full_name,
-                has_photo: !!user.profile_pic_url,
-                photo_url: user.profile_pic_url ? user.profile_pic_url.substring(0, 80) + '...' : 'SEM FOTO'
-            });
-        });
-
-        // Se não tiver 9, completar com gerados aleatórios
-        if (randomUsers.length < 9) {
-            const remaining = 9 - randomUsers.length;
-            const generated = typeof generateRandomUsers === 'function' ? generateRandomUsers(remaining) : [];
-            randomUsers = [...randomUsers, ...generated];
-            console.log('💬 [CHATS] Completado com', remaining, 'perfis aleatórios');
-        }
-
-        // Atualizar localStorage com dados reais
-        localStorage.setItem(chatsDataKey, JSON.stringify(randomUsers));
-    } else {
-        // Se não tiver seguidores, tentar restaurar dados salvos ou gerar novos
-        let savedChatsData = localStorage.getItem(chatsDataKey);
-        if (savedChatsData) {
-            randomUsers = JSON.parse(savedChatsData);
-            console.log('💬 [CHATS] Restaurados do localStorage (sem seguidores disponíveis)');
-        } else {
-            randomUsers = typeof generateRandomUsers === 'function' ? generateRandomUsers(9) : [];
-            localStorage.setItem(chatsDataKey, JSON.stringify(randomUsers));
-            console.log('💬 [CHATS] Gerados aleatoriamente (sem seguidores)');
-        }
-    }
-
-    // Preencher os 9 primeiros chats
-    for (let i = 0; i < 9; i++) {
-        const chat = document.querySelector(`[data-chat-index="${i}"]`);
-        if (chat) {
-            const photo = chat.querySelector('.chat-photo');
-            const name = chat.querySelector('.chat-name');
-
-            // Usar dados salvos (não gerar novos)
-            const profile = randomUsers[i] || null;
-
-            if (profile) {
-                if (photo) {
-                    // Usar foto real do perfil se disponível (mesma lógica do feed.html)
-                    let profilePicUrl = profile.profile_pic_url || profile.profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg';
-
-                    // Log para debug (apenas primeiros 3)
-                    if (i < 3) {
-                        console.log(`🖼️ [CHATS] Chat ${i} URL original:`, profilePicUrl.substring(0, 80));
-                    }
-
-                    // Aplicar proxy apenas se for URL externa do Instagram e ainda não tiver proxy
-                    if (profilePicUrl && !profilePicUrl.includes('image-proxy.html') && (profilePicUrl.includes('cdninstagram.com') || profilePicUrl.startsWith('http://') || profilePicUrl.startsWith('https:///'))) {
-                        if (typeof getProxyImageUrl === 'function') {
-                            profilePicUrl = getProxyImageUrl(profilePicUrl);
-                            if (i < 3) {
-                                console.log(`🔄 [CHATS] Chat ${i} URL com proxy:`, profilePicUrl.substring(0, 80));
-                            }
-                        }
-                    }
-
-                    // Usar diretamente como no feed.html (sem getImageUrl)
-                    photo.src = profilePicUrl;
-                    photo.style.opacity = '0.8';
-
-                    // Adicionar onerror para fallback
-                    photo.onerror = function() {
-                        console.warn('⚠️ [CHATS] Error loading chat photo', i, '- using fallback');
-                        this.src = 'imagens/perfil-sem-foto.jpeg';
-                    };
-            }
-            if (name) {
-                // Truncar nome se muito grande
-                    const fullName = profile.full_name || profile.username || '';
-                name.textContent = fullName.length > 20 ? fullName.substring(0, 20) + '...' : fullName;
-                }
-            } else if (name && !name.textContent.trim()) {
-                // Se não tiver nome, usar valor padrão (não gerar aleatório para manter consistência)
-                name.textContent = 'User' + (i + 1);
-            }
-        }
-    }
-
-    // Preencher fotos e nomes dos chats clicáveis 2 e 3 com seguidores reais
-    // Chat clicável 2: itzbryan (data-chat-index="17")
-    // Chat clicável 3: MIGUEL (data-chat-index="18")
-    if (randomUsers.length >= 2) {
-        // Chat 2 (itzbryan) - usar primeiro seguidor disponível
-        const chat2 = document.querySelector('.chat-clickable[data-chat-index="17"]');
-        if (chat2 && randomUsers[0]) {
-            const photo2 = chat2.querySelector('.chat-photo');
-            const name2 = chat2.querySelector('.chat-name');
-            
-            if (photo2) {
-                let profilePicUrl2 = randomUsers[0].profile_pic_url || randomUsers[0].profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg';
-                
-                // Aplicar proxy se necessário
-                if (profilePicUrl2 && !profilePicUrl2.includes('image-proxy.html') && (profilePicUrl2.includes('cdninstagram.com') || profilePicUrl2.startsWith('http://') || profilePicUrl2.startsWith('https:///'))) {
-                    if (typeof getProxyImageUrl === 'function') {
-                        profilePicUrl2 = getProxyImageUrl(profilePicUrl2);
-                    }
-                }
-                
-                photo2.src = profilePicUrl2;
-                photo2.style.opacity = '0.8';
-                photo2.onerror = function() {
-                    this.src = 'imagens/perfil-sem-foto.jpeg';
-                };
-            }
-            
-            if (name2) {
-                const fullName2 = randomUsers[0].full_name || randomUsers[0].username || 'itzbryan';
-                name2.textContent = fullName2.length > 20 ? fullName2.substring(0, 20) + '...' : fullName2;
-            }
-            
-            console.log('✅ [CHATS] Chat 2 (itzbryan) atualizado com seguidor real:', {
-                username: randomUsers[0].username,
-                full_name: randomUsers[0].full_name
-            });
-        }
-
-        // Chat 3 (MIGUEL) - usar segundo seguidor disponível
-        const chat3 = document.querySelector('.chat-clickable[data-chat-index="18"]');
-        if (chat3 && randomUsers[1]) {
-            const photo3 = chat3.querySelector('.chat-photo');
-            const name3 = chat3.querySelector('.chat-name');
-            
-            if (photo3) {
-                let profilePicUrl3 = randomUsers[1].profile_pic_url || randomUsers[1].profile_pic_url_hd || '../imagens/perfil-sem-foto.jpeg';
-                
-                // Aplicar proxy se necessário
-                if (profilePicUrl3 && !profilePicUrl3.includes('image-proxy.html') && (profilePicUrl3.includes('cdninstagram.com') || profilePicUrl3.startsWith('http://') || profilePicUrl3.startsWith('https:///'))) {
-                    if (typeof getProxyImageUrl === 'function') {
-                        profilePicUrl3 = getProxyImageUrl(profilePicUrl3);
-                    }
-                }
-                
-                photo3.src = profilePicUrl3;
-                photo3.style.opacity = '0.8';
-                photo3.onerror = function() {
-                    this.src = 'imagens/perfil-sem-foto.jpeg';
-                };
-            }
-            
-            if (name3) {
-                const fullName3 = randomUsers[1].full_name || randomUsers[1].username || 'MIGUEL🇧🇷🇺🇲';
-                name3.textContent = fullName3.length > 20 ? fullName3.substring(0, 20) + '...' : fullName3;
-            }
-            
-            console.log('✅ [CHATS] Chat 3 (MIGUEL) atualizado com seguidor real:', {
-                username: randomUsers[1].username,
-                full_name: randomUsers[1].full_name
-            });
-        }
-    }
-
-    // Verificar se o chat clicável 1 já foi lido antes (persiste no localStorage)
-    // Esta verificação acontece quando a página carrega
-    const chat1Read = localStorage.getItem('chat-1-read');
-    if (chat1Read === 'true') {
-        const chatClickable1 = document.querySelector('.chat-clickable[data-chat-index="15"]');
-        if (chatClickable1) {
-            markChatAsRead(chatClickable1);
-            // Garantir que o dot seja removido
-            const unreadDot1 = chatClickable1.querySelector('.chat-unread-dot');
-            if (unreadDot1) {
-                unreadDot1.remove();
-            }
-        }
-    }
-
-    // Verificar se o chat clicável 3 (itzbryan - chat-5) já foi lido antes (persiste no localStorage)
-    const chat5ReadForItzbryan = localStorage.getItem('chat-5-read');
-    if (chat5ReadForItzbryan === 'true') {
-        const chatClickable3 = document.querySelector('.chat-clickable[data-chat-index="17"]');
-        if (chatClickable3) {
-            markChatAsRead(chatClickable3);
-            // Garantir que o dot seja removido
-            const unreadDot3 = chatClickable3.querySelector('.chat-unread-dot');
-            if (unreadDot3) {
-                unreadDot3.remove();
-            }
-        }
-    }
-
-    // Verificar se o chat clicável 5 (Bru - chat-3) já foi lido antes (persiste no localStorage)
-    // NOTA: Este chat abre chat-3.html, então usa chat-3-read (não chat-5-read)
-    const chat3ReadForBru = localStorage.getItem('chat-3-read');
-    if (chat3ReadForBru === 'true') {
-        const chatClickable5 = document.querySelector('.chat-clickable[data-chat-index="19"]');
-        if (chatClickable5) {
-            markChatAsRead(chatClickable5);
-            // Garantir que o dot seja removido
-            const unreadDot5 = chatClickable5.querySelector('.chat-unread-dot');
-            if (unreadDot5) {
-                unreadDot5.remove();
-            }
-            // Change message text when read
-            const messageText = chatClickable5.querySelector('.chat-message-text');
-            if (messageText) {
-                messageText.textContent = 'Estoy en la ciudad y quería verte';
-            }
-        }
-    }
-
-    // Remover dots de todos os chats que não são Fer (15), Bru (19) nem itz (17)
-    // Executar após um pequeno delay para garantir que os nomes já foram preenchidos
-    setTimeout(() => {
-        const allChats = document.querySelectorAll('.chat-item');
-        allChats.forEach(chat => {
-            const chatIndex = chat.getAttribute('data-chat-index');
-            // Apenas Fer (15), Bru (19) e itz (17) devem ter o dot
-            if (chatIndex !== '15' && chatIndex !== '17' && chatIndex !== '19') {
-                const unreadDot = chat.querySelector('.chat-unread-dot');
-                if (unreadDot) {
-                    unreadDot.remove();
-                }
-                // Remover também a classe chat-unread se existir
-                chat.classList.remove('chat-unread');
-            }
-        });
-    }, 100);
-
-    // Cronômetros para TODOS os chats (minutos, horas e dias)
-    const allChatTimes = document.querySelectorAll('.chat-time');
-    const chatTimers = [];
-
-    allChatTimes.forEach((timeElement, index) => {
-        // Verificar se o chat é bloqueado - chats bloqueados não devem ter tempo atualizado
-        const chatItem = timeElement.closest('.chat-item');
-        if (chatItem && chatItem.classList.contains('locked')) {
-            // Chats bloqueados mantêm o tempo fixo - não atualizar
-            return; // Pular este chat
-        }
-
-        const timeText = timeElement.textContent.trim();
-        let startTime;
-
-        // Salvar o formato original para manter consistência na atualização
-        if (!timeElement.hasAttribute('data-original-format')) {
-            timeElement.setAttribute('data-original-format', timeText);
-        }
-
-        // Criar uma chave única para este chat baseada no índice ou conteúdo
-        const chatIndex = chatItem ? chatItem.getAttribute('data-chat-index') : index;
-        const storageKey = `chat-time-start-${chatIndex}`;
-
-        // Verificar se já existe um horário salvo
-        const savedStartTime = localStorage.getItem(storageKey);
-
-        if (savedStartTime) {
-            // Usar o horário salvo
-            startTime = parseInt(savedStartTime);
-        } else {
-            // Primeira vez: salvar o horário atual baseado no tempo inicial
-            if (timeText.includes('Ahora') || timeText.includes('Agora')) {
-                // Começar do zero agora
-                startTime = Date.now();
-            } else {
-                // Suportar múltiplos formatos: "33 min", "2 h", "22h", "6 h", "2 d", etc.
-                const minMatch = timeText.match(/(\d+)\s*min/);
-                const hourMatch = timeText.match(/(\d+)\s*h/); // Formato: "2 h" ou "22h"
-                const dayMatch = timeText.match(/(\d+)\s*d/);
-
-                if (minMatch) {
-                    const initialMinutes = parseInt(minMatch[1]);
-                    // Calcular o tempo de início (subtraindo os minutos iniciais)
-                    startTime = Date.now() - (initialMinutes * 60 * 1000);
-                } else if (hourMatch) {
-                    const initialHours = parseInt(hourMatch[1]);
-                    // Calcular o tempo de início (subtraindo as horas iniciais)
-                    startTime = Date.now() - (initialHours * 60 * 60 * 1000);
-                } else if (dayMatch) {
-                    const initialDays = parseInt(dayMatch[1]);
-                    // Calcular o tempo de início (subtraindo os dias iniciais)
-                    startTime = Date.now() - (initialDays * 24 * 60 * 60 * 1000);
-                } else {
-                    // Se não conseguir parsear, começar do zero
-                    startTime = Date.now();
-                }
-            }
-
-            // Salvar o horário de início no localStorage
-            localStorage.setItem(storageKey, startTime.toString());
-        }
-
-        function updateChatTime() {
-            const elapsed = Math.floor((Date.now() - startTime) / 1000); // segundos
-            const minutes = Math.floor(elapsed / 60);
-
-            // Verificar o formato original para manter consistência
-            const originalText = timeElement.getAttribute('data-original-format') || timeElement.textContent.trim();
-            const isReverseFormat = originalText.includes('h •') || originalText.match(/^\d+h\s*•/); // Formato: "22h •"
-
-            if (minutes === 0) {
-                timeElement.textContent = ' • Ahora';
-            } else if (minutes < 60) {
-                timeElement.textContent = ` • ${minutes} min`;
-            } else {
-                // Se passar de 60 minutos, calcular horas
-                const hours = Math.floor(minutes / 60);
-
-                // Se passar de 23 horas, mostrar em dias
-                if (hours >= 24) {
-                    const days = Math.floor(hours / 24);
-                    timeElement.textContent = ` • ${days} d`;
-                } else {
-                    // Manter o formato original (com ou sem espaço, com bullet antes ou depois)
-                    if (isReverseFormat) {
-                        timeElement.textContent = ` ${hours}h •`;
-                    } else {
-                        timeElement.textContent = ` • ${hours} h`;
-                    }
-                }
-            }
-        }
-
-        // Atualizar imediatamente
-        updateChatTime();
-
-        // Armazenar função de atualização e intervalo
-        chatTimers.push({
-            element: timeElement,
-            update: updateChatTime,
-            startTime: startTime
-        });
-    });
-
-    // Atualizar todos os cronômetros a cada minuto (para atualizar horas corretamente)
-    if (chatTimers.length > 0) {
-        setInterval(() => {
-            chatTimers.forEach(timer => timer.update());
-        }, 60000); // Atualizar a cada minuto (60 segundos)
-    }
-
-    // Função para gerar HTML de chat fake com blur (ENCHEÇÃO DE LINGUIÇA)
-    function generateFakeChat(index) {
-        const messages = [
-            "¿Hola, qué tal?",
-            "Necesito contarte algo importante",
-            "Te voy a mandar una foto",
-            "¿Viste lo que pasó?",
-            "Oye, ¿cómo te fue?",
-            "¿Tienes un minuto?",
-            "Necesito ayuda",
-            "¿Estás libre?",
-            "¿Charlamos?",
-            "¿Hay novedades?",
-            "Enviado el lunes",
-            "Enviado el martes",
-            "Enviado el miércoles"
-        ];
-        const times = ["2 d", "3 d", "5 d", "5 d", "7 d", "8 d", "9 d", "10 d", "11 d", "12 d", "13 d", "14 d", "15 d"];
-
-        const randomMessage = messages[Math.floor(Math.random() * messages.length)];
-        const randomTime = times[index % times.length] || "2 d";
-
-        // Gerar quantidade variada de asteriscos (entre 7 e 12)
-        const asteriskCount = Math.floor(Math.random() * 6) + 7; // 7 a 12 asteriscos
-        const blockedName = '*'.repeat(asteriskCount);
-
-        return `
-            <div class="chat-item locked fake-chat enchacao-de-linguica" data-fake-index="${index}">
-                <div class="chat-avatar-container">
-                    <div class="chat-avatar-wrapper locked-avatar">
-                    </div>
-                    <div class="chat-lock-icon">
-                        <svg fill="none" stroke="#F9F9F9" viewBox="0 0 24 24" width="24" height="24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                </div>
-                <div class="chat-content">
-                    <div class="chat-header">
-                        <h3 class="chat-name">${blockedName}</h3>
-                    </div>
-                    <div class="chat-message-row">
-                        <span class="chat-message-text">${randomMessage}</span>
-                        <span class="chat-time"> • ${randomTime}</span>
-                    </div>
-                </div>
-                <div class="chat-actions">
-                    <svg class="chat-camera-icon" width="19.2" height="19.2"><use href="#camera-icon"></use></svg>
-                </div>
-            </div>
-        `;
-    }
-
-    // Scroll infinito: mostrar 7 inicialmente, depois carregar mais 5 no primeiro scroll, depois mais 6
-    const chatsLoadedKey = 'direct-chats-loaded';
-
-    const allChats = document.querySelectorAll('.chat-item:not(.fake-chat)');
-    const totalChats = allChats.length;
-    let isLoading = false; // Flag para evitar múltiplas carregamentos simultâneos
-    let isFirstLoad = true; // Flag para identificar o primeiro carregamento
-    let fakeLoadCount = 0; // Contador de "encheções" de chats fake (NUNCA salvo)
-    let fakeChatIndex = 0; // Índice para os chats fake (NUNCA salvo)
-    const loadingIndicator = document.getElementById('loading-indicator');
-    const messagesList = document.getElementById('messagesList');
-
-    // Verificar quantos chats foram carregados anteriormente
-    const savedVisible = parseInt(localStorage.getItem(chatsLoadedKey) || '7');
-
-    // Restaurar estado: mostrar os chats que foram carregados anteriormente
-    let visible = savedVisible;
-    allChats.forEach((chat, i) => {
-        chat.style.display = i < visible ? 'flex' : 'none';
-    });
-
-    // Se já foi feito o primeiro carregamento, marcar
-    if (visible > 7) {
-        isFirstLoad = false;
-    }
-
-    // NÃO renderizar chats fake ao recarregar a página
-    // Os chats fake só aparecem quando o usuário faz scroll e carrega mais
-    // Eles NUNCA são salvos - sempre começam do zero ao recarregar
-
-    // Adicionar event listener de scroll - sempre permitir carregar mais se houver
-    window.addEventListener('scroll', () => {
-        // Verificar se chegou perto do final da página e se não está carregando
-        if (!isLoading && window.scrollY + window.innerHeight >= document.body.scrollHeight - 100) {
-
-            // Se ainda há mais chats reais para mostrar
-            if (visible < totalChats) {
-                isLoading = true; // Marcar como carregando
-
-                // Mover o loading indicator para o final (sempre embaixo) e mostrar
-                if (loadingIndicator && messagesList) {
-                    messagesList.appendChild(loadingIndicator);
-                    loadingIndicator.style.display = 'flex';
-                }
-
-                // Aguardar 3 segundos antes de carregar mais conversas
-                setTimeout(() => {
-                    // Determinar quantas conversas carregar: 5 no primeiro scroll, 6 nos seguintes
-                    const loadCount = isFirstLoad ? 5 : 6;
-                    const previousVisible = visible;
-                    visible = Math.min(visible + loadCount, totalChats);
-
-                    // Mostrar os novos chats
-                    allChats.forEach((chat, i) => {
-                        if (i >= previousVisible && i < visible) {
-                            chat.style.display = 'flex';
-                        }
-                    });
-
-                    // Marcar que o primeiro carregamento já foi feito
-                    isFirstLoad = false;
-
-                    // Salvar quantos chats foram carregados
-                    localStorage.setItem(chatsLoadedKey, visible.toString());
-
-                    // Mover o loading indicator para o final (sempre embaixo)
-                    if (loadingIndicator && messagesList) {
-                        messagesList.appendChild(loadingIndicator);
-                    }
-
-                    // Esconder indicador de carregamento
-                    if (loadingIndicator) {
-                        loadingIndicator.style.display = 'none';
-                    }
-
-                    // Resetar flag
-                    isLoading = false;
-                }, 3000); // Delay de 3 segundos
-            } else {
-                // Todos os chats reais foram carregados, salvar estado
-                localStorage.setItem(chatsLoadedKey, totalChats.toString());
-
-                // Agora carregar chats fake
-                if (fakeLoadCount < 3) {
-                isLoading = true; // Marcar como carregando
-
-                // Mover o loading indicator para o final (sempre embaixo) e mostrar
-                if (loadingIndicator && messagesList) {
-                    messagesList.appendChild(loadingIndicator);
-                    loadingIndicator.style.display = 'flex';
-                }
-
-                // Aguardar 3 segundos antes de carregar mais conversas
-                setTimeout(() => {
-                        fakeLoadCount++;
-
-                        if (fakeLoadCount === 1) {
-                            // Primeira encheção: 7 chats fake
-                            for (let i = 0; i < 7; i++) {
-                                const fakeChatHTML = generateFakeChat(fakeChatIndex);
-                                if (messagesList) {
-                                    messagesList.insertAdjacentHTML('beforeend', fakeChatHTML);
-                                }
-                                fakeChatIndex++;
-                            }
-                        } else if (fakeLoadCount === 2) {
-                            // Segunda encheção: 14 chats fake
-                            for (let i = 0; i < 14; i++) {
-                                const fakeChatHTML = generateFakeChat(fakeChatIndex);
-                                if (messagesList) {
-                                    messagesList.insertAdjacentHTML('beforeend', fakeChatHTML);
-                                }
-                                fakeChatIndex++;
-                            }
-                        } else if (fakeLoadCount === 3) {
-                            // Terceira encheção: mostrar modal de ação bloqueada
-                            if (typeof showBlockedPopup === 'function') {
-                                showBlockedPopup('load more messages');
-                            }
-                        }
-
-                        // NÃO salvar estado dos chats fake - eles nunca são salvos
-                        // Os chats fake sempre começam do zero ao recarregar a página
-
-                        // Mover o loading indicator para o final (sempre embaixo)
-                        if (loadingIndicator && messagesList) {
-                            messagesList.appendChild(loadingIndicator);
-                        }
-
-                        // Esconder indicador de carregamento
-                        if (loadingIndicator) {
-                            loadingIndicator.style.display = 'none';
-                        }
-
-                        // Resetar flag
-                        isLoading = false;
-                    }, 3000); // Delay de 3 segundos
-                }
-            }
-        }
-    });
-
-    // Lógica para marcar chat como lido ao clicar (usando event delegation) - apenas para outros chats
-    if (messagesList) {
-        messagesList.addEventListener('click', function(e) {
-            // Encontrar o chat-item clicado (pode ser o próprio elemento ou um filho)
-            const chatItem = e.target.closest('.chat-item.chat-unread');
-            if (chatItem) {
-                // Não processar se for um chat clicável (data-chat-index="15", "16", "17", "18", "19") - eles abrem diferentes chats
-                if (chatItem.classList.contains('chat-clickable')) {
-                    const chatIndex = chatItem.getAttribute('data-chat-index');
-                    if (chatIndex === '15' || chatIndex === '16' || chatIndex === '17' || chatIndex === '18' || chatIndex === '19') {
-                        return;
-                    }
-                }
-
-                // Marcar como lido
-                markChatAsRead(chatItem);
-            }
-        });
-    }
-
-    // Adicionar evento ao botão de voltar - SEMPRE IR PARA FEED
-    const backButton = document.querySelector('button[aria-label="Atrás"]') || document.getElementById('backButton');
-    if (backButton) {
-        backButton.onclick = function(e) {
-            e.preventDefault();
-            const urlParams = new URLSearchParams(window.location.search);
-            const usernameFromUrl = urlParams.get('username');
-            const usernameFromStorage = localStorage.getItem('username');
-            const username = usernameFromUrl || usernameFromStorage;
-
-            if (username) {
-                window.location.href = `feed.html?username=${encodeURIComponent(username)}`;
-            } else {
-                window.location.href = 'feed.html';
-            }
-            return false;
-        };
-    }
-}
-
-// Garantir que o botão de voltar sempre funcione
-function setupBackButton() {
-    const backButton = document.querySelector('button[aria-label="Atrás"]') || document.getElementById('backButton');
-    if (backButton) {
-        backButton.onclick = function(e) {
-            e.preventDefault();
-            const urlParams = new URLSearchParams(window.location.search);
-            const usernameFromUrl = urlParams.get('username');
-            const usernameFromStorage = localStorage.getItem('username');
-            const username = usernameFromUrl || usernameFromStorage;
-
-            if (username) {
-                window.location.href = `feed.html?username=${encodeURIComponent(username)}`;
-            } else {
-                window.location.href = 'feed.html';
-            }
-            return false;
-        };
-    }
-}
-
-// Inicializar quando o DOM estiver pronto
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        init();
-        setupBackButton();
-    });
-} else {
-    init();
-    setupBackButton();
-}
-
-// Garantir que o botão funcione mesmo após carregamento completo
-window.addEventListener('load', () => {
-    setupBackButton();
-});
-
-
-// Adicionar event listener nos chats clicáveis para abrir chat-1.html
-function setupChatClick() {
-    // Chat clicável 1
-    const chatClickable1 = document.querySelector('.chat-clickable[data-chat-index="15"]');
-    if (chatClickable1) {
-        chatClickable1.style.cursor = 'pointer';
-        chatClickable1.addEventListener('click', function(e) {
-            e.preventDefault();
-
-            // Pegar nome e foto do chat clicado
-            const chatName = chatClickable1.querySelector('.chat-name');
-            const chatPhoto = chatClickable1.querySelector('.chat-photo');
-
-            const userName = chatName ? chatName.textContent.trim() : '';
-            const userPhoto = chatPhoto ? chatPhoto.src : '';
-
-            // Salvar no sessionStorage para usar no chat-1.html
-            sessionStorage.setItem('chat-1-user-name', userName);
-            sessionStorage.setItem('chat-1-user-photo', userPhoto);
-
-            // Abrir imediatamente - não marcar como lido aqui
-            window.location.href = 'chat-1.html';
-        });
-    }
-
-    // Chat clicável 2
-    const chatClickable2 = document.querySelector('.chat-clickable[data-chat-index="16"]');
-    if (chatClickable2) {
-        chatClickable2.style.cursor = 'pointer';
-        chatClickable2.addEventListener('click', function(e) {
-            e.preventDefault();
-
-            const chatName = chatClickable2.querySelector('.chat-name');
-            const chatPhoto = chatClickable2.querySelector('.chat-photo');
-
-            const userName = chatName ? chatName.textContent.trim() : '';
-            const userPhoto = chatPhoto ? chatPhoto.src : '';
-
-            sessionStorage.setItem('chat-2-user-name', userName);
-            sessionStorage.setItem('chat-2-user-photo', userPhoto);
-
-            window.location.href = 'chat-2.html';
-        });
-    }
-
-    // Chat clicável 3 (itzbryan)
-    const chatClickable3 = document.querySelector('.chat-clickable[data-chat-index="17"]');
-    if (chatClickable3) {
-        chatClickable3.style.cursor = 'pointer';
-        chatClickable3.addEventListener('click', function(e) {
-            e.preventDefault();
-
-            const chatName = chatClickable3.querySelector('.chat-name');
-            const chatPhoto = chatClickable3.querySelector('.chat-photo');
-
-            const userName = chatName ? chatName.textContent.trim() : '';
-            const userPhoto = chatPhoto ? chatPhoto.src : '';
-
-            sessionStorage.setItem('chat-5-user-name', userName);
-            sessionStorage.setItem('chat-5-user-photo', userPhoto);
-
-            window.location.href = 'chat-5.html';
-        });
-    }
-
-    // Chat clicável 4
-    const chatClickable4 = document.querySelector('.chat-clickable[data-chat-index="18"]');
-    if (chatClickable4) {
-        chatClickable4.style.cursor = 'pointer';
-        chatClickable4.addEventListener('click', function(e) {
-            e.preventDefault();
-
-            const chatName = chatClickable4.querySelector('.chat-name');
-            const chatPhoto = chatClickable4.querySelector('.chat-photo');
-
-            const userName = chatName ? chatName.textContent.trim() : '';
-            const userPhoto = chatPhoto ? chatPhoto.src : '';
-
-            sessionStorage.setItem('chat-4-user-name', userName);
-            sessionStorage.setItem('chat-4-user-photo', userPhoto);
-
-            window.location.href = 'chat-4.html';
-        });
-    }
-
-    // Chat clicável 5 (Bru)
-    const chatClickable5 = document.querySelector('.chat-clickable[data-chat-index="19"]');
-    if (chatClickable5) {
-        chatClickable5.style.cursor = 'pointer';
-        chatClickable5.addEventListener('click', function(e) {
-            e.preventDefault();
-
-            const chatName = chatClickable5.querySelector('.chat-name');
-            const chatPhoto = chatClickable5.querySelector('.chat-photo');
-
-            const userName = chatName ? chatName.textContent.trim() : '';
-            const userPhoto = chatPhoto ? chatPhoto.src : '';
-
-            sessionStorage.setItem('chat-3-user-name', userName);
-            sessionStorage.setItem('chat-3-user-photo', userPhoto);
-
-            window.location.href = 'chat-3.html';
-        });
-    }
-}
-
-// Função para marcar chat como lido
-function markChatAsRead(chatItem) {
-    chatItem.classList.remove('chat-unread');
-    // Remover o dot de mensagem não lida
-    const unreadDot = chatItem.querySelector('.chat-unread-dot');
-    if (unreadDot) {
-        unreadDot.remove();
-    }
-    // Garantir remoção mesmo se houver múltiplos dots
-    const allUnreadDots = chatItem.querySelectorAll('.chat-unread-dot');
-    allUnreadDots.forEach(dot => dot.remove());
-    const name = chatItem.querySelector('.chat-name');
-    if (name) {
-        name.style.fontWeight = '';
-    }
-    const messageText = chatItem.querySelector('.chat-message-text');
-    if (messageText) {
-        messageText.style.fontWeight = '';
-        messageText.style.color = '';
-
-        // Se for o chat clicável 5 (Bru, data-chat-index="19"), alterar texto quando lido
-        const chatIndex = chatItem.getAttribute('data-chat-index');
-        if (chatIndex === '19') {
-            messageText.textContent = 'Estoy en la ciudad y quería verte';
-        }
-    }
-    const cameraIcon = chatItem.querySelector('.chat-camera-icon');
-    if (cameraIcon) {
-        cameraIcon.style.opacity = '';
-    }
-}
-
-// Configurar após init
-// Função para mascarar nomes (mostrar apenas 3 primeiros caracteres + 5 asteriscos)
-function maskChatNames() {
-    const chatNames = document.querySelectorAll('.chat-name');
-    chatNames.forEach(nameElement => {
-        const originalName = nameElement.textContent.trim();
-        // Se já estiver mascarado (contém asteriscos), não fazer nada
-        if (originalName.includes('*')) {
-            return;
-        }
-
-        // Usar Array.from para lidar corretamente com caracteres Unicode/emojis
-        const chars = Array.from(originalName);
-
-        // Se tiver mais de 3 caracteres, mostrar apenas os 3 primeiros + 5 asteriscos
-        if (chars.length > 3) {
-            const firstThree = chars.slice(0, 3).join('');
-            nameElement.textContent = firstThree + '*****';
-        }
-    });
-}
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-        maskChatNames();
-        setTimeout(setupChatClick, 500);
-    });
-} else {
-    maskChatNames();
-    setTimeout(setupChatClick, 500);
-}
-
-    </script>
-
-    <!-- Pop-up vermelho para ações bloqueadas -->
-    <div id="blocked-popup-overlay"></div>
-    <div id="blocked-popup">
-        <!-- Conteúdo será inserido dinamicamente -->
-    </div>
-
-    <style>
-        /* Pop-up estilo glassmorphism iOS */
-        #blocked-popup {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(220, 38, 38, 0.15);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            backdrop-filter: blur(20px) saturate(180%);
-            color: #F9F9F9;
-            padding: 24px 20px;
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-            border: 1px solid rgba(249, 249, 249, 0.18);
-            z-index: 10000;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            max-width: 300px;
-            width: calc(100% - 40px);
-            text-align: center;
-        }
-
-        #blocked-popup.show {
-            display: flex;
-            animation: popupFadeIn 0.3s ease-out, subtlePulse 3s ease-in-out infinite 0.5s;
-        }
-
-        @keyframes spin {
-            from {
-                transform: rotate(0deg);
-            }
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        @keyframes popupFadeIn {
-            from {
-                opacity: 0;
-                transform: translate(-50%, -50%) scale(0.97);
-            }
-            to {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1);
-            }
-        }
-
-        @keyframes subtlePulse {
-            0%, 100% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1);
-            }
-            50% {
-                opacity: 0.98;
-                transform: translate(-50%, -50%) scale(1.005);
-            }
-        }
-
-        #blocked-popup-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.3);
-            -webkit-backdrop-filter: blur(4px);
-            backdrop-filter: blur(4px);
-            z-index: 9999;
-            display: none;
-        }
-
-        #blocked-popup-overlay.show {
-            display: block;
-        }
-    </style>
-
-    <script>
-        // Função para mostrar popup de bloqueio
-        function showBlockedPopup(functionName) {
-            const popup = document.getElementById('blocked-popup');
-            const overlay = document.getElementById('blocked-popup-overlay');
-
-            // Determinar mensaje según la función
-            let messageText = 'Hazte miembro VIP de Stalkea.ai<br>para acceder a esta acción';
-            if (functionName) {
-                const lowerName = functionName.toLowerCase();
-                if (lowerName.includes('load more') || lowerName.includes('conversations') || lowerName.includes('carregar mais') || lowerName.includes('mais mensagens') || lowerName.includes('ver más') || lowerName.includes('conversas') || lowerName.includes('mensajes')) {
-                    messageText = 'Hazte miembro VIP de Stalkea.ai<br>para cargar más conversaciones';
-                } else if (lowerName.includes('search') || lowerName.includes('buscar') || lowerName.includes('pesquisar')) {
-                    messageText = 'Hazte miembro VIP de Stalkea.ai<br>para interactuar con Meta AI';
-                } else if (lowerName.includes('meta ai') || lowerName.includes('ai')) {
-                    messageText = 'Hazte miembro VIP de Stalkea.ai<br>para interactuar con Meta AI';
-                } else if (lowerName.includes('requests') || lowerName.includes('pedidos') || lowerName.includes('solicitudes')) {
-                    messageText = 'Hazte miembro VIP de Stalkea.ai<br>para acceder a las solicitudes de mensaje';
-                } else if (lowerName.includes('unlock') || lowerName.includes('desbloquear') || lowerName.includes('conversation') || lowerName.includes('conversa') || lowerName.includes('chat bloqueado') || lowerName.includes('blocked chat')) {
-                    messageText = 'Hazte miembro VIP de Stalkea.ai<br>para desbloquear esta conversación';
-                }
-            }
-
-            if (popup && overlay) {
-                // Criar conteúdo do pop-up estilo iOS glassmorphism
-                popup.innerHTML = `
-                    <h3 style="font-size: 16px; font-weight: 600; margin: 0 0 10px 0; letter-spacing: -0.1px; opacity: 0.95;">
-                        ⚠︎ Acción bloqueada
-                    </h3>
-                    <p style="font-size: 13px; opacity: 0.85; margin: 0 0 20px 0; line-height: 1.4; font-weight: 400;">
-                        ${messageText}
-                    </p>
-                    <button type="button" onclick="window.location.href='cta.html'" style="background: rgba(249, 249, 249, 0.3); color: #F9F9F9; padding: 10px 20px; border-radius: 10px; font-weight: 500; font-size: 13px; border: 1px solid rgba(249, 249, 249, 0.3); cursor: pointer; width: 100%; transition: all 0.2s; backdrop-filter: blur(10px);" onmouseover="this.style.background='rgba(249, 249, 249, 0.4)'; this.style.borderColor='rgba(249, 249, 249, 0.4)'" onmouseout="this.style.background='rgba(249, 249, 249, 0.3)'; this.style.borderColor='rgba(249, 249, 249, 0.3)'">
-                        Obtener acceso VIP
-                    </button>
-                `;
-
-                popup.classList.add('show');
-                overlay.classList.add('show');
-
-                // Fechar ao clicar no overlay
-                overlay.onclick = function() {
-                    popup.classList.remove('show');
-                    overlay.classList.remove('show');
-                };
-            }
-        }
-
-        // Adicionar event listener no input de busca
-        document.addEventListener('DOMContentLoaded', function() {
-            const searchInput = document.querySelector('.search-input');
-            let typingTimer = null;
-            let typingStartTime = null;
-
-            if (searchInput) {
-                // Quando começar a digitar
-                searchInput.addEventListener('input', function(e) {
-                    const currentValue = e.target.value;
-
-                    // Se começou a digitar (tem conteúdo)
-                    if (currentValue.length > 0) {
-                        // Se é a primeira vez que está digitando, iniciar timer
-                        if (!typingStartTime) {
-                            typingStartTime = Date.now();
-
-                            // Limpar timer anterior se existir
-                            if (typingTimer) {
-                                clearTimeout(typingTimer);
-                            }
-
-                            // Mostrar popup após 3 segundos
-                            typingTimer = setTimeout(function() {
-                                showBlockedPopup('search');
-                                // Limpar o input após mostrar o popup
-                                searchInput.value = '';
-                                typingStartTime = null;
-                            }, 3000);
-                        }
-                    } else {
-                        // Se limpou o campo, resetar
-                        if (typingTimer) {
-                            clearTimeout(typingTimer);
-                            typingTimer = null;
-                        }
-                        typingStartTime = null;
-                    }
-                });
-
-                // Quando sair do campo, resetar
-                searchInput.addEventListener('blur', function() {
-                    if (typingTimer) {
-                        clearTimeout(typingTimer);
-                        typingTimer = null;
-                    }
-                    typingStartTime = null;
-                });
-            }
-
-            // Adicionar event listeners para elementos bloqueados
-            // Ícone de câmera no header - usa mensagem padrão
-            const cameraIconHeader = document.getElementById('camera-icon-header');
-            if (cameraIconHeader) {
-                cameraIconHeader.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    showBlockedPopup(); // Sem parâmetro = mensagem padrão
-                });
-            }
-
-            // Ícone de nova mensagem - usa mensagem padrão
-            const newMessageIcon = document.getElementById('new-message-icon');
-            if (newMessageIcon) {
-                newMessageIcon.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    showBlockedPopup(); // Sem parâmetro = mensagem padrão
-                });
-            }
-
-            // Link "Pedidos (4)" - usa mensagem específica
-            const pedidosLink = document.getElementById('pedidos-link');
-            if (pedidosLink) {
-                pedidosLink.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    showBlockedPopup('requests');
-                });
-            }
-
-            // Função para calcular o dia da semana de X dias atrás
-            function getDayOfWeekAgo(daysAgo) {
-                const daysOfWeek = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-                const today = new Date();
-                const pastDate = new Date(today);
-                pastDate.setDate(today.getDate() - daysAgo);
-                return daysOfWeek[pastDate.getDay()];
-            }
-
-            // Update chat message with correct day (2 days ago)
-            const dynamicDayMessage = document.getElementById('dynamic-day-message');
-            if (dynamicDayMessage) {
-                const dayOfWeek = getDayOfWeekAgo(2);
-                dynamicDayMessage.textContent = `Enviado el ${dayOfWeek} `;
-            }
-
-            // Update chat message with correct day (3 days ago)
-            const dynamicDayMessage3Days = document.getElementById('dynamic-day-message-3days');
-            if (dynamicDayMessage3Days) {
-                const dayOfWeek3 = getDayOfWeekAgo(3);
-                dynamicDayMessage3Days.textContent = `Enviado el ${dayOfWeek3}`;
-            }
-
-            // Adicionar event listeners para chats bloqueados (não clicáveis)
-            // messagesList já foi declarado anteriormente no escopo global
-            if (messagesList) {
-                messagesList.addEventListener('click', function(e) {
-                    // Encontrar o chat-item clicado
-                    const chatItem = e.target.closest('.chat-item');
-                    if (chatItem) {
-                        // Verificar se NÃO é um chat clicável
-                        if (!chatItem.classList.contains('chat-clickable')) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            // Mostrar modal de bloqueio
-                            showBlockedPopup('unlock this conversation');
-                        }
-                    }
-                });
-            }
-        });
-    </script>
+</script>
 </body>
-
-<!-- Mirrored from www.stalkea.ai/direct.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 29 Dec 2025 14:58:39 GMT -->
 </html>

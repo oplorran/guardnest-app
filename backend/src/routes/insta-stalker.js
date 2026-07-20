@@ -879,7 +879,9 @@ router.get('/config', (req, res) => {
     const legacyEs = process.env.INSTA_CHECKOUT_URL_ES;
 
     res.json({
-        pixel_id_es: process.env.INSTA_PIXEL_ID_ES || instaPixel('es').id || 'YOUR_PIXEL_ID_ES',
+        // Pixel: ES reaproveita o mesmo pixel do EN (GRAM SPY) quando um pixel ES
+        // dedicado nao esta configurado -> tracking consolidado num so lugar.
+        pixel_id_es: process.env.INSTA_PIXEL_ID_ES || process.env.INSTA_PIXEL_ID_EN || instaPixel('es').id || instaPixel('en').id || 'YOUR_PIXEL_ID_ES',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
         // English — two tiers (Gram Detect PPPBF590: Basic PPU38CQEC2I / Complete PPU38CQEC32).
@@ -887,13 +889,15 @@ router.get('/config', (req, res) => {
         checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
         checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
-        // Spanish — two tiers
-        checkout_url_es_basic: process.env.INSTA_CHECKOUT_URL_ES_BASIC || legacyEs || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES_BASIC',
-        checkout_url_es_complete: process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || legacyEs || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES_COMPLETE',
+        // Spanish — por decisao de negocio o funil ES usa os MESMOS produtos do EN
+        // (mesmo $37/$67, mesmo checkout). Se um dia houver produtos ES dedicados,
+        // basta setar INSTA_CHECKOUT_URL_ES_* que estas chaves passam a usa-los.
+        checkout_url_es_basic: process.env.INSTA_CHECKOUT_URL_ES_BASIC || process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
+        checkout_url_es_complete: process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
         // Back-compat single URL (older pages)
         checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
-        checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.perfectpay.com.br/YOUR_CHECKOUT_ES',
+        checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
         price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
         price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
@@ -917,11 +921,17 @@ router.post('/capi', async (req, res) => {
     }
 
     // Pixel dedicado do funil de Instagram (GRAM SPY - 2026 p/ EN).
+    // ES reaproveita o pixel/token do EN quando nao houver um dedicado -> tracking
+    // consolidado (o admin ainda separa EN x ES por insta_stalker_leads.language).
     const lang = language === 'en' ? 'en' : 'es';
-    const pixelId = (lang === 'en' ? process.env.INSTA_PIXEL_ID_EN : process.env.INSTA_PIXEL_ID_ES)
-        || instaPixel(lang).id;
-    const accessToken = (lang === 'en' ? process.env.INSTA_PIXEL_TOKEN_EN : process.env.INSTA_PIXEL_TOKEN_ES)
-        || instaPixel(lang).token;
+    const pixelId = (lang === 'en'
+        ? process.env.INSTA_PIXEL_ID_EN
+        : (process.env.INSTA_PIXEL_ID_ES || process.env.INSTA_PIXEL_ID_EN))
+        || instaPixel(lang).id || instaPixel('en').id;
+    const accessToken = (lang === 'en'
+        ? process.env.INSTA_PIXEL_TOKEN_EN
+        : (process.env.INSTA_PIXEL_TOKEN_ES || process.env.INSTA_PIXEL_TOKEN_EN))
+        || instaPixel(lang).token || instaPixel('en').token;
 
     if (!pixelId || !accessToken || pixelId.includes('YOUR_')) {
         console.log('⚠️ Insta Stalker CAPI: Pixel not configured for', language);
@@ -1014,6 +1024,11 @@ router.get('/stats', authenticateToken, async (req, res) => {
     try {
         const { days = 30 } = req.query;
         const dateWhere = instaDateWhere(req);
+        // Filtro de idioma (EN/ES). Vazio = todos. Aplica aos cards; o breakdown
+        // by_language fica SEM filtro de propósito (sempre mostra o split completo).
+        const language = (req.query.language || '').trim().toLowerCase();
+        // Aceita QUALQUER idioma de 2 letras (en, es, pt, fr, it, de...). Vazio = todos.
+        const langClause = /^[a-z]{2}$/.test(language) ? ` AND language = '${language}'` : '';
 
         // IMPORTANTE: contamos VISITANTES DISTINTOS, nao linhas. Cada busca gera
         // uma linha (e ha duplicacao historica ~4x/visitante, anterior ao fix de
@@ -1025,7 +1040,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         // Total leads (visitantes distintos)
         const totalLeads = await pool.query(`
             SELECT ${uid} as total FROM insta_stalker_leads
-            WHERE ${dateWhere}
+            WHERE ${dateWhere}${langClause}
         `);
 
         // Leads by language
@@ -1040,7 +1055,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         const dailyTrend = await pool.query(`
             SELECT DATE(created_at) as date, ${uid} as count
             FROM insta_stalker_leads
-            WHERE ${dateWhere}
+            WHERE ${dateWhere}${langClause}
             GROUP BY DATE(created_at)
             ORDER BY date DESC
         `);
@@ -1049,7 +1064,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         const topSearched = await pool.query(`
             SELECT username_searched, ${uid} as count
             FROM insta_stalker_leads
-            WHERE ${dateWhere}
+            WHERE ${dateWhere}${langClause}
             GROUP BY username_searched
             ORDER BY count DESC
             LIMIT 20
@@ -1059,7 +1074,7 @@ router.get('/stats', authenticateToken, async (req, res) => {
         const withContact = await pool.query(`
             SELECT ${uid} as total FROM insta_stalker_leads
             WHERE email IS NOT NULL
-              AND ${dateWhere}
+              AND ${dateWhere}${langClause}
         `);
 
         res.json({
@@ -1085,11 +1100,18 @@ router.get('/funnel', authenticateToken, async (req, res) => {
     try {
         const days = parseInt(req.query.days || 30, 10);
         const source = (req.query.source || '').trim();
+        // Filtro de idioma do funil (EN vs ES). Vazio = todos. Valida estrito
+        // (whitelist) -> seguro interpolar.
+        const language = (req.query.language || '').trim().toLowerCase();
         const conds = [instaDateWhere(req)];
         if (source === 'blast') {
             conds.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
         } else if (source === 'organic') {
             conds.push(`(utm_campaign IS DISTINCT FROM 'insta_launch' AND (utm_source IS NULL OR utm_source NOT ILIKE 'email_blast%'))`);
+        }
+        // Aceita QUALQUER idioma de 2 letras (en, es, pt, fr, it, de...). Vazio = todos.
+        if (/^[a-z]{2}$/.test(language)) {
+            conds.push(`language = '${language}'`);
         }
         const where = 'WHERE ' + conds.join(' AND ');
         // Chave de visitante distinto (fallback p/ id quando visitor_id nulo).
@@ -1155,7 +1177,7 @@ router.get('/funnel', authenticateToken, async (req, res) => {
 
         res.json({
             success: true,
-            days, source,
+            days, source, language,
             steps,
             contacts: n('contacts'),
             profile: {
@@ -1276,6 +1298,9 @@ router.get('/leads', authenticateToken, async (req, res) => {
         } else if (source === 'organic') {
             where.push(`${NOT_BLAST} AND NOT ${IS_PAID}`);
         }
+        // Idioma do funil (isola por público): en, es, pt, fr, it, de... Vazio = todos.
+        const langF = (req.query.language || '').trim().toLowerCase();
+        if (/^[a-z]{2}$/.test(langF)) where.push(`language = '${langF}'`);
         if (search) {
             params.push(`%${search}%`);
             const p = `$${params.length}`;
@@ -1325,6 +1350,8 @@ router.get('/leads/export', authenticateToken, async (req, res) => {
         if (source === 'blast') conds.push(`(utm_campaign = 'insta_launch' OR utm_source ILIKE 'email_blast%')`);
         else if (source === 'paid') conds.push(`${_NOT_BLAST} AND ${_IS_PAID}`);
         else if (source === 'organic') conds.push(`${_NOT_BLAST} AND NOT ${_IS_PAID}`);
+        const _langF = (req.query.language || '').trim().toLowerCase();
+        if (/^[a-z]{2}$/.test(_langF)) conds.push(`language = '${_langF}'`);
         const whereSql = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
         const rows = await pool.query(`
             SELECT created_at, name, email, phone, username_searched, target_gender,
