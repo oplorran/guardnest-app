@@ -103,21 +103,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     var staticBuyers = [
-        { name: 'Sarah M.', location: 'New York', action: 'unlocked all social networks', time: '2 minutes ago' },
-        { name: 'John D.', location: 'Los Angeles', action: 'added GPS tracking', time: '4 minutes ago' },
-        { name: 'Emma W.', location: 'Chicago', action: 'upgraded to complete package', time: '5 minutes ago' },
-        { name: 'Michael R.', location: 'Houston', action: 'activated full monitoring', time: '7 minutes ago' },
-        { name: 'Olivia K.', location: 'Phoenix', action: 'unlocked all social networks', time: '9 minutes ago' },
-        { name: 'James T.', location: 'Philadelphia', action: 'added GPS tracking', time: '11 minutes ago' },
-        { name: 'Isabella C.', location: 'San Diego', action: 'upgraded to complete package', time: '14 minutes ago' },
-        { name: 'William B.', location: 'Dallas', action: 'activated full monitoring', time: '16 minutes ago' },
-        { name: 'Sophia L.', location: 'Austin', action: 'unlocked all social networks', time: '18 minutes ago' },
-        { name: 'Daniel H.', location: 'Seattle', action: 'added GPS tracking', time: '21 minutes ago' },
-        { name: 'Mia P.', location: 'Denver', action: 'upgraded to complete package', time: '24 minutes ago' },
-        { name: 'Lucas G.', location: 'Boston', action: 'activated full monitoring', time: '27 minutes ago' },
-        { name: 'Ava S.', location: 'Miami', action: 'unlocked all social networks', time: '31 minutes ago' },
-        { name: 'Matthew N.', location: 'Atlanta', action: 'added GPS tracking', time: '35 minutes ago' },
-        { name: 'Emily F.', location: 'Portland', action: 'upgraded to complete package', time: '38 minutes ago' }
+        { name: 'Sofía M.', location: 'Madrid', action: 'desbloqueó todas las redes sociales', time: 'hace 2 minutos' },
+        { name: 'Juan D.', location: 'Barcelona', action: 'agregó rastreo GPS', time: 'hace 4 minutos' },
+        { name: 'Emma W.', location: 'Ciudad de México', action: 'mejoró al paquete completo', time: 'hace 5 minutos' },
+        { name: 'Miguel R.', location: 'Buenos Aires', action: 'activó el monitoreo completo', time: 'hace 7 minutos' },
+        { name: 'Olivia K.', location: 'Bogotá', action: 'desbloqueó todas las redes sociales', time: 'hace 9 minutos' },
+        { name: 'Jaime T.', location: 'Sevilla', action: 'agregó rastreo GPS', time: 'hace 11 minutos' },
+        { name: 'Isabela C.', location: 'Guadalajara', action: 'mejoró al paquete completo', time: 'hace 14 minutos' },
+        { name: 'Guillermo B.', location: 'Monterrey', action: 'activó el monitoreo completo', time: 'hace 16 minutos' },
+        { name: 'Paula L.', location: 'Santiago', action: 'desbloqueó todas las redes sociales', time: 'hace 18 minutos' },
+        { name: 'Daniel H.', location: 'Medellín', action: 'agregó rastreo GPS', time: 'hace 21 minutos' },
+        { name: 'Mía P.', location: 'Córdoba', action: 'mejoró al paquete completo', time: 'hace 24 minutos' },
+        { name: 'Lucas G.', location: 'Montevideo', action: 'activó el monitoreo completo', time: 'hace 27 minutos' },
+        { name: 'Ana S.', location: 'Miami', action: 'desbloqueó todas las redes sociales', time: 'hace 31 minutos' },
+        { name: 'Mateo N.', location: 'Quito', action: 'agregó rastreo GPS', time: 'hace 35 minutos' },
+        { name: 'Emilia F.', location: 'Caracas', action: 'mejoró al paquete completo', time: 'hace 38 minutos' }
     ];
     
     var activityFeed = document.getElementById('activityFeed');
@@ -132,7 +132,7 @@
             item.innerHTML = 
                 '<span class="activity-icon">✅</span>' +
                 '<div class="activity-content">' +
-                    '<span class="activity-name">' + buyer.name + ' from ' + buyer.location + '</span>' +
+                    '<span class="activity-name">' + buyer.name + ' de ' + buyer.location + '</span>' +
                     '<span class="activity-action">' + buyer.action + '</span>' +
                 '</div>' +
                 '<span class="activity-time">' + buyer.time + '</span>';

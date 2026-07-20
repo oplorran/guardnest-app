@@ -47,17 +47,17 @@
     
     initTimer(); updateTimer(); setInterval(tick, 1000);
 
-    var firstNames = ['Sarah','John','Maria','David','Anna','Michael','Emma','James','Sofia','William','Isabella','Lucas','Olivia','Daniel','Mia','Gabriel','Emily','Matthew','Ava','Andrew'];
-    var locations = ['New York','Los Angeles','Chicago','Houston','Phoenix','Philadelphia','San Antonio','San Diego','Dallas','San Jose','Austin','Seattle','Denver','Boston','Miami','Atlanta'];
-    var actions = ['upgraded to Multi-Device','expanded to 3 devices','activated multi-device license','enabled multi-target monitoring'];
+    var firstNames = ['Sofía','Juan','María','David','Ana','Miguel','Emma','Jaime','Sofia','Guillermo','Isabela','Lucas','Olivia','Daniel','Mía','Gabriel','Emilia','Mateo','Ana','Andrés'];
+    var locations = ['Madrid','Barcelona','Ciudad de México','Buenos Aires','Bogotá','Sevilla','Valencia','Guadalajara','Monterrey','Lima','Santiago','Medellín','Córdoba','Montevideo','Miami','Quito'];
+    var actions = ['mejoró a Multidispositivo','expandió a 3 dispositivos','activó la licencia multidispositivo','activó el monitoreo multiobjetivo'];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
         if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
-        if (rand < 0.7) return (Math.floor(Math.random() * 5) + 1) + ' minutes ago';
-        return (Math.floor(Math.random() * 10) + 5) + ' minutes ago';
+        if (rand < 0.7) return 'hace ' + (Math.floor(Math.random() * 5) + 1) + ' minutos';
+        return 'hace ' + (Math.floor(Math.random() * 10) + 5) + ' minutos';
     }
     function getRandomName() {
         return firstNames[Math.floor(Math.random() * firstNames.length)] + ' ' + String.fromCharCode(65 + Math.floor(Math.random() * 26)) + '.';
@@ -65,7 +65,7 @@
     function createActivityItem(isNew) {
         var item = document.createElement('div');
         item.className = 'activity-item' + (isNew ? ' new-item' : '');
-        item.innerHTML = '<span class="activity-icon">📱</span> <strong>' + getRandomName() + '</strong> from ' + locations[Math.floor(Math.random() * locations.length)] + ' ' + actions[Math.floor(Math.random() * actions.length)] + ' <span class="activity-time">' + getRandomTime() + '</span>';
+        item.innerHTML = '<span class="activity-icon">📱</span> <strong>' + getRandomName() + '</strong> de ' + locations[Math.floor(Math.random() * locations.length)] + ' ' + actions[Math.floor(Math.random() * actions.length)] + ' <span class="activity-time">' + getRandomTime() + '</span>';
         return item;
     }
     function initActivityFeed() {
