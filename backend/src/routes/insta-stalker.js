@@ -11,6 +11,7 @@ const { getDetailedGeoFromIP } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
 const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI } = require('../services/facebook-capi');
+const { logApiCall } = require('../lib/api-usage-log');
 
 // Pixel dedicado do funil de Instagram ("GRAM SPY - 2026" p/ EN). Definido em
 // config.js e sobrescrivel por INSTA_PIXEL_ID_EN/ES + INSTA_PIXEL_TOKEN_EN/ES.
@@ -57,22 +58,35 @@ async function proxyToRapidAPI(endpoint, params = {}) {
 
     const qs = new URLSearchParams(params).toString();
     const url = `https://${PRO_SOCIAL_HOST}${endpoint}${qs ? '?' + qs : ''}`;
+    // operation = nome do endpoint (ex.: 'userinfo_username') p/ o monitor de saúde
+    const operation = endpoint.replace(/^\/+|\/+$/g, '') || 'root';
+    const startedAt = Date.now();
+    let httpStatus = null;
 
-    const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-            'x-rapidapi-key': apiKey,
-            'x-rapidapi-host': PRO_SOCIAL_HOST
-        },
-        timeout: 30000
-    });
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'x-rapidapi-key': apiKey,
+                'x-rapidapi-host': PRO_SOCIAL_HOST
+            },
+            timeout: 30000
+        });
+        httpStatus = response.status;
 
-    if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`RapidAPI error: ${response.status} - ${text.substring(0, 200)}`);
+        if (!response.ok) {
+            const text = await response.text();
+            throw new Error(`RapidAPI error: ${response.status} - ${text.substring(0, 200)}`);
+        }
+
+        const json = await response.json();
+        // log de sucesso (fire-and-forget) p/ o painel de saúde da API
+        logApiCall({ provider: 'pro_social', operation, ok: true, statusCode: httpStatus, durationMs: Date.now() - startedAt });
+        return json;
+    } catch (err) {
+        logApiCall({ provider: 'pro_social', operation, ok: false, statusCode: httpStatus, durationMs: Date.now() - startedAt, error: err.message });
+        throw err;
     }
-
-    return response.json();
 }
 
 // ── Get client IP ──
@@ -1006,6 +1020,145 @@ router.post('/capi', async (req, res) => {
         console.error('CAPI error:', error.message);
         res.status(500).json({ error: error.message });
     }
+});
+
+/**
+ * GET /api/insta/api-health
+ * Monitor de saude da API que puxa dados do Instagram (RapidAPI Pro-Social).
+ * PROTEGIDO: admin. Faz um probe ao vivo (username publico) + agrega os logs
+ * de external_api_logs (provider='pro_social') gravados por proxyToRapidAPI.
+ * Use ?probe=0 para pular o teste ao vivo (so métricas historicas).
+ */
+router.get('/api-health', authenticateToken, async (req, res) => {
+    const key = getRapidAPIKey();
+    const keySource = process.env.RAPIDAPI_KEY_INSTA ? 'RAPIDAPI_KEY_INSTA'
+        : (process.env.RAPIDAPI_KEY ? 'RAPIDAPI_KEY' : null);
+
+    const out = {
+        success: true,
+        host: PRO_SOCIAL_HOST,
+        keyConfigured: !!key,
+        keySource,
+        probe: null,
+        stats24h: null,
+        stats7d: null,
+        byOperation: [],
+        recentErrors: [],
+        lastSuccessAt: null,
+        lastErrorAt: null,
+        cache: null,
+        funnel24h: null,
+        status: 'unknown'
+    };
+
+    // 1) Probe ao vivo (perfil publico fixo). Reusa o proxy -> tb registra no log.
+    const doProbe = req.query.probe !== '0';
+    if (doProbe && key) {
+        const probeUser = 'instagram';
+        const t0 = Date.now();
+        try {
+            const data = await proxyToRapidAPI('/userinfo_username/', { username: probeUser });
+            const sample = data && (data.username || (data.user && data.user.username) || (data.data && data.data.username)) || null;
+            out.probe = { ok: true, durationMs: Date.now() - t0, username: probeUser, sample };
+        } catch (e) {
+            out.probe = { ok: false, durationMs: Date.now() - t0, error: e.message };
+        }
+    } else if (!key) {
+        out.probe = { ok: false, error: 'Chave RapidAPI nao configurada (RAPIDAPI_KEY_INSTA / RAPIDAPI_KEY)' };
+    }
+
+    // 2) Metricas historicas (external_api_logs, provider pro_social)
+    try {
+        const agg = async (interval) => {
+            const r = await pool.query(`
+                SELECT COUNT(*)::int AS calls,
+                       SUM(CASE WHEN success THEN 1 ELSE 0 END)::int AS ok,
+                       ROUND(AVG(duration_ms)) AS avg_ms,
+                       ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms)) AS p95_ms
+                FROM external_api_logs
+                WHERE provider = 'pro_social' AND created_at > NOW() - INTERVAL '${interval}'
+            `);
+            const row = r.rows[0] || {};
+            const calls = row.calls || 0, ok = row.ok || 0;
+            return {
+                calls, ok, fail: calls - ok,
+                successRate: calls ? Math.round((ok * 1000) / calls) / 10 : null,
+                avgMs: row.avg_ms != null ? Number(row.avg_ms) : null,
+                p95Ms: row.p95_ms != null ? Number(row.p95_ms) : null
+            };
+        };
+        out.stats24h = await agg('24 hours');
+        out.stats7d = await agg('7 days');
+
+        const le = await pool.query(`
+            SELECT MAX(created_at) FILTER (WHERE success) AS last_ok,
+                   MAX(created_at) FILTER (WHERE NOT success) AS last_err
+            FROM external_api_logs WHERE provider='pro_social'
+        `);
+        out.lastSuccessAt = le.rows[0] ? le.rows[0].last_ok : null;
+        out.lastErrorAt = le.rows[0] ? le.rows[0].last_err : null;
+
+        const errs = await pool.query(`
+            SELECT COALESCE(error,'unknown') AS error, COUNT(*)::int AS count, MAX(created_at) AS last_at
+            FROM external_api_logs
+            WHERE provider='pro_social' AND success=false AND created_at > NOW() - INTERVAL '24 hours'
+            GROUP BY COALESCE(error,'unknown') ORDER BY count DESC LIMIT 5
+        `);
+        out.recentErrors = errs.rows;
+
+        const ops = await pool.query(`
+            SELECT COALESCE(operation,'?') AS operation, COUNT(*)::int AS calls,
+                   SUM(CASE WHEN success THEN 1 ELSE 0 END)::int AS ok,
+                   ROUND(AVG(duration_ms)) AS avg_ms
+            FROM external_api_logs
+            WHERE provider='pro_social' AND created_at > NOW() - INTERVAL '24 hours'
+            GROUP BY COALESCE(operation,'?') ORDER BY calls DESC LIMIT 20
+        `);
+        out.byOperation = ops.rows.map(o => ({
+            operation: o.operation, calls: o.calls, ok: o.ok, fail: o.calls - o.ok,
+            avgMs: o.avg_ms != null ? Number(o.avg_ms) : null,
+            successRate: o.calls ? Math.round((o.ok * 1000) / o.calls) / 10 : null
+        }));
+    } catch (e) {
+        out.statsError = e.message;
+    }
+
+    // 3) Cache de perfis (indicador indireto de "API funcionou recentemente")
+    try {
+        const c = await pool.query(`SELECT COUNT(*)::int AS count, MAX(updated_at) AS last FROM insta_profile_cache`);
+        out.cache = { count: c.rows[0] ? c.rows[0].count : 0, lastUpdatedAt: c.rows[0] ? c.rows[0].last : null };
+    } catch (e) {
+        out.cache = { count: 0, lastUpdatedAt: null, note: 'cache ainda nao inicializado' };
+    }
+
+    // 4) Saude do funil nas ultimas 24h (taxa de perfil encontrado)
+    try {
+        const f = await pool.query(`
+            SELECT COUNT(*)::int AS total,
+                   SUM(CASE WHEN profile_found THEN 1 ELSE 0 END)::int AS found,
+                   SUM(CASE WHEN is_private THEN 1 ELSE 0 END)::int AS priv
+            FROM insta_stalker_leads
+            WHERE created_at > NOW() - INTERVAL '24 hours'
+        `);
+        const row = f.rows[0] || {};
+        const total = row.total || 0;
+        out.funnel24h = {
+            searches: total,
+            profileFound: row.found || 0,
+            privateCount: row.priv || 0,
+            foundRate: total ? Math.round(((row.found || 0) * 1000) / total) / 10 : null
+        };
+    } catch (e) { /* ignore */ }
+
+    // 5) Status consolidado
+    let level = 'ok';
+    if (!key) level = 'down';
+    else if (out.probe && out.probe.ok === false) level = 'down';
+    else if (out.stats24h && out.stats24h.calls >= 5 && out.stats24h.successRate != null && out.stats24h.successRate < 80) level = 'degraded';
+    else if (out.stats24h && out.stats24h.calls >= 5 && out.stats24h.successRate != null && out.stats24h.successRate < 95) level = 'degraded';
+    out.status = level;
+
+    res.json(out);
 });
 
 /**

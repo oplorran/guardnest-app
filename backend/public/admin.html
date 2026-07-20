@@ -3876,6 +3876,25 @@
                     <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.6px; margin:2px 0 8px;">🌍 Idioma do funil <span style="text-transform:none; letter-spacing:0;">— cada idioma é um público separado</span></div>
                     <div id="instaLangTabs" style="display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px;"></div>
 
+                    <!-- ===== Monitor de saúde da API que puxa os dados do Instagram (RapidAPI Pro-Social) ===== -->
+                    <div id="instaApiHealthCard" style="margin:0 0 18px; padding:14px 16px; border:1px solid var(--border); border-radius:14px; background:var(--card-bg);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span id="iahDot" style="width:12px; height:12px; border-radius:50%; background:#888; display:inline-block; box-shadow:0 0 0 4px rgba(136,136,136,.15);"></span>
+                                <div>
+                                    <div style="font-weight:800; font-size:15px;">🔌 API do Instagram <span id="iahStatusBadge" style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:rgba(130,130,140,.22); margin-left:6px;">—</span></div>
+                                    <div style="font-size:11.5px; color:var(--text-muted);" id="iahSubline">RapidAPI Pro-Social — puxa perfil, seguidores e posts do funil</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:8px;">
+                                <button class="btn-secondary" id="iahTestBtn" onclick="testInstaApiHealth()" title="Faz uma chamada real à API agora (perfil @instagram) e mede a latência">⚡ Testar agora</button>
+                                <button class="btn-secondary" onclick="loadInstaApiHealth(false)" title="Recarrega só as métricas históricas (sem chamar a API)">🔄</button>
+                            </div>
+                        </div>
+                        <div id="iahMetrics" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px;"></div>
+                        <div id="iahExtra" style="margin-top:12px;"></div>
+                    </div>
+
                     <div class="stats-grid" id="instaStatsCards">
                         <div class="stat-card">
                             <div class="stat-label">Total Leads</div>
@@ -8255,6 +8274,94 @@ Estou aqui para esclarecer tudo! 😊`
             loadInstaStalkerStats();
         }
 
+        // ===== Monitor de saúde da API do Instagram (RapidAPI Pro-Social) =====
+        function iahAgo(ts) {
+            if (!ts) return 'nunca';
+            const d = (Date.now() - new Date(ts).getTime()) / 1000;
+            if (d < 60) return 'há ' + Math.round(d) + 's';
+            if (d < 3600) return 'há ' + Math.round(d / 60) + ' min';
+            if (d < 86400) return 'há ' + Math.round(d / 3600) + 'h';
+            return 'há ' + Math.round(d / 86400) + ' dias';
+        }
+        function iahCard(label, value, sub, color) {
+            return '<div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg,rgba(0,0,0,.02));">'
+                + '<div style="font-size:10.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">' + label + '</div>'
+                + '<div style="font-size:19px; font-weight:800; margin-top:2px;' + (color ? 'color:' + color + ';' : '') + '">' + value + '</div>'
+                + (sub ? '<div style="font-size:10.5px; color:var(--text-muted); margin-top:1px;">' + sub + '</div>' : '')
+                + '</div>';
+        }
+        function renderInstaApiHealth(d) {
+            const dot = document.getElementById('iahDot');
+            const badge = document.getElementById('iahStatusBadge');
+            const sub = document.getElementById('iahSubline');
+            const metrics = document.getElementById('iahMetrics');
+            const extra = document.getElementById('iahExtra');
+            if (!dot || !metrics) return;
+
+            const S = { ok: ['#16a34a', 'OPERACIONAL'], degraded: ['#f59e0b', 'INSTÁVEL'], down: ['#ef4444', 'FORA DO AR'], unknown: ['#888', '—'] };
+            const st = S[d.status] || S.unknown;
+            dot.style.background = st[0];
+            dot.style.boxShadow = '0 0 0 4px ' + st[0] + '28';
+            badge.textContent = st[1];
+            badge.style.background = st[0] + '22';
+            badge.style.color = st[0];
+            sub.textContent = (d.keyConfigured ? '🔑 chave OK (' + (d.keySource || '?') + ')' : '⚠️ SEM chave configurada') + ' · host ' + (d.host || '—');
+
+            const s24 = d.stats24h || {};
+            const probe = d.probe || {};
+            const probeVal = probe.ok === true ? (probe.durationMs + ' ms') : (probe.ok === false ? 'FALHOU' : '—');
+            const probeColor = probe.ok === true ? '#16a34a' : (probe.ok === false ? '#ef4444' : null);
+            const srColor = s24.successRate == null ? null : (s24.successRate >= 95 ? '#16a34a' : (s24.successRate >= 80 ? '#f59e0b' : '#ef4444'));
+
+            metrics.innerHTML = [
+                iahCard('Teste ao vivo', probeVal, probe.ok === true ? '@instagram · ' + iahAgo(new Date().toISOString()) : (probe.error ? String(probe.error).slice(0, 40) : 'clique em Testar agora'), probeColor),
+                iahCard('Sucesso 24h', s24.successRate == null ? '—' : s24.successRate + '%', (s24.ok || 0) + '/' + (s24.calls || 0) + ' chamadas', srColor),
+                iahCard('Latência média 24h', s24.avgMs == null ? '—' : s24.avgMs + ' ms', s24.p95Ms != null ? 'p95 ' + s24.p95Ms + ' ms' : '', null),
+                iahCard('Erros 24h', String(s24.fail || 0), 'último: ' + iahAgo(d.lastErrorAt), (s24.fail || 0) > 0 ? '#ef4444' : null),
+                iahCard('Último sucesso', iahAgo(d.lastSuccessAt), '7d: ' + ((d.stats7d && d.stats7d.calls) || 0) + ' chamadas', null),
+                iahCard('Perfis em cache', String((d.cache && d.cache.count) || 0), 'último ' + iahAgo(d.cache && d.cache.lastUpdatedAt), null),
+                iahCard('Perfil encontrado 24h', d.funnel24h && d.funnel24h.foundRate != null ? d.funnel24h.foundRate + '%' : '—', d.funnel24h ? (d.funnel24h.searches + ' buscas · ' + d.funnel24h.privateCount + ' privados') : '', null)
+            ].join('');
+
+            let html = '';
+            if (d.recentErrors && d.recentErrors.length) {
+                html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:6px 0 4px;">Erros recentes (24h)</div>';
+                html += d.recentErrors.map(e => '<div style="font-size:12px; padding:5px 8px; border-left:3px solid #ef4444; background:rgba(239,68,68,.06); border-radius:4px; margin-bottom:4px;"><b>' + e.count + '×</b> <code style="font-size:11px;">' + (e.error || '').replace(/</g, '&lt;').slice(0, 140) + '</code> <span style="color:var(--text-muted);">· ' + iahAgo(e.last_at) + '</span></div>').join('');
+            } else if (d.status === 'ok') {
+                html += '<div style="font-size:12px; color:#16a34a;">✓ Nenhum erro nas últimas 24h.</div>';
+            }
+            if (d.byOperation && d.byOperation.length) {
+                html += '<details style="margin-top:8px;"><summary style="cursor:pointer; font-size:12px; color:var(--text-muted);">Detalhe por endpoint (24h)</summary>';
+                html += '<table style="width:100%; font-size:12px; margin-top:6px; border-collapse:collapse;"><thead><tr style="color:var(--text-muted); text-align:left;"><th style="padding:3px 6px;">Endpoint</th><th>Chamadas</th><th>Sucesso</th><th>Latência</th></tr></thead><tbody>';
+                html += d.byOperation.map(o => '<tr><td style="padding:3px 6px;"><code style="font-size:11px;">' + o.operation + '</code></td><td>' + o.calls + '</td><td style="color:' + (o.successRate >= 95 ? '#16a34a' : o.successRate >= 80 ? '#f59e0b' : '#ef4444') + '">' + (o.successRate == null ? '—' : o.successRate + '%') + '</td><td>' + (o.avgMs == null ? '—' : o.avgMs + ' ms') + '</td></tr>').join('');
+                html += '</tbody></table></details>';
+            }
+            extra.innerHTML = html;
+        }
+        async function loadInstaApiHealth(runProbe) {
+            const metrics = document.getElementById('iahMetrics');
+            if (!metrics) return;
+            try {
+                const res = await fetch(`${API_URL}/api/insta/api-health?probe=${runProbe ? '1' : '0'}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                renderInstaApiHealth(data);
+            } catch (e) {
+                metrics.innerHTML = '<div style="color:#ef4444; font-size:13px;">Falha ao carregar saúde da API: ' + e.message + '</div>';
+            }
+        }
+        async function testInstaApiHealth() {
+            const btn = document.getElementById('iahTestBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Testando...'; }
+            try {
+                await loadInstaApiHealth(true);
+                if (typeof showToast === 'function') showToast('API Instagram', 'Teste ao vivo concluído.', 'success');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '⚡ Testar agora'; }
+            }
+        }
+
         async function loadInstaStalkerStats() {
             try {
                 const res = await fetch(`${API_URL}/api/insta/stats?${instaPeriodQS()}${instaLangQS()}`, {
@@ -8280,6 +8387,7 @@ Estou aqui para esclarecer tudo! 😊`
                 loadInstaFunnel();
                 loadInstaCampaigns();
                 loadInstaTrend();
+                loadInstaApiHealth(false);
 
                 const tbody = document.getElementById('instaTopSearched');
                 if (data.top_searched && data.top_searched.length > 0) {

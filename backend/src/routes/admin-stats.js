@@ -3363,7 +3363,8 @@ router.get('/api/admin/apis-overview', authenticateToken, async (req, res) => {
         const extMeta = {
             openai: { label: 'OpenAI (imagem)', category: 'IA', role: 'geração de imagem' },
             fal: { label: 'fal.ai (vídeo)', category: 'IA', role: 'geração de vídeo + upload' },
-            geo: { label: 'Geolocalização IP', category: 'Geo', role: 'IPinfo / RapidAPI geo' }
+            geo: { label: 'Geolocalização IP', category: 'Geo', role: 'IPinfo / RapidAPI geo' },
+            pro_social: { label: 'Instagram (Pro-Social)', category: 'Instagram', role: 'dados do perfil/feed do Gram Detect' }
         };
         Object.keys(extMeta).forEach((k) => {
             const r = extMap[k];
