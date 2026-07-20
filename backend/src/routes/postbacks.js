@@ -12,11 +12,17 @@ const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 
 // Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
 // produtos deve ir para o pixel dedicado GRAM SPY - 2026, nao o compartilhado.
-const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597'];
+const INSTA_PRODUCT_CODES = [
+    // English (Gram Detect) — front + up1..up7
+    'PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597',
+    // Spanish (Gram Espia) — up1..up7 (front code adicionado quando disponivel)
+    'PPPBF5IQ', 'PPPBF5IR', 'PPPBF5IS', 'PPPBF5IT', 'PPPBF5J0', 'PPPBF5J1', 'PPPBF5J2'
+];
 function isInstaProduct(productName, productCode) {
     const name = (productName || '').toLowerCase();
     const code = String(productCode || '').toUpperCase();
-    return name.includes('gram detect') || INSTA_PRODUCT_CODES.includes(code);
+    // "gram detect" (EN), "gram espia"/"gram espía" (ES), "gram espion" (FR)
+    return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
 }
 
 // ==================== MONETIZZE POSTBACK API ====================
@@ -1374,7 +1380,11 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         const italianProductCodes = ['PPPBEGM8', 'PPPBEGMJ', 'PPPBEGMK', 'PPPBEGML', 'PPPBF3O7', 'PPPBF3O8', 'PPPBF3O9', 'PPPBF3OA'];
         // German PerfectPay product codes (front + up1-7).
         const germanProductCodes = ['PPPBF3OE', 'PPPBF3OF', 'PPPBF3OG', 'PPPBF3OH', 'PPPBF3OI', 'PPPBF3OJ', 'PPPBF3OK', 'PPPBF3OL'];
-        if (frenchProductCodes.includes(ppCodeStr)) {
+        // Spanish Gram Espia (Instagram) product codes — up1..up7 (front adicionado quando disponivel).
+        const spanishInstaProductCodes = ['PPPBF5IQ', 'PPPBF5IR', 'PPPBF5IS', 'PPPBF5IT', 'PPPBF5J0', 'PPPBF5J1', 'PPPBF5J2'];
+        if (spanishInstaProductCodes.includes(ppCodeStr)) {
+            funnelLanguage = 'es';
+        } else if (frenchProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'fr';
         } else if (italianProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'it';
@@ -1385,6 +1395,10 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             productNameLower.includes('vip sin esperas') || productNameLower.includes('manto invisible') ||
             productNameLower.includes('sala en vivo') || productNameLower.includes('multi-dispositivo') ||
             productNameLower.includes('analista de comportamiento') ||
+            productNameLower.includes('gram espía') || productNameLower.includes('gram espia') ||
+            productNameLower.includes('bóveda') || productNameLower.includes('rastreador') ||
+            productNameLower.includes('acceso vip') || productNameLower.includes('modo invisible') ||
+            productNameLower.includes('radar de actividad') || productNameLower.includes('multiperfil') ||
             utmCampaign === 'es' || utmSource === 'es' || utmMediumLower.includes('funnel_es') ||
             utmCampaignLower.includes('funnel_es') || utmSourceLower.includes('funnel_es')) {
             funnelLanguage = 'es';
@@ -1433,19 +1447,19 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         //                     PPPBF334=UP4, PPPBF335=UP5, PPPBF336=UP6, PPPBF337=UP7
         // (ppCodeStr already computed above)
         let productType = 'front';
-        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || ppCodeStr === 'PPPBF3OF' || ppCodeStr === 'PPPBF591' || productNameLower.includes('message vault') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale') || productNameLower.includes('genesung')) {
+        if (ppCodeStr === 'PPPBE8FH' || ppCodeStr === 'PPPBEGMG' || ppCodeStr === 'PPPBEGMJ' || ppCodeStr === 'PPPBF3OF' || ppCodeStr === 'PPPBF591' || ppCodeStr === 'PPPBF5IQ' || productNameLower.includes('message vault') || productNameLower.includes('bóveda') || productNameLower.includes('boveda') || productNameLower.includes('recover') || productNameLower.includes('récupération') || productNameLower.includes('recupero totale') || productNameLower.includes('genesung')) {
             productType = 'upsell1';
-        } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || ppCodeStr === 'PPPBEGMK' || ppCodeStr === 'PPPBF3OG' || ppCodeStr === 'PPPBF592' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('social') || productNameLower.includes('vision totale') || productNameLower.includes('visione totale') || productNameLower.includes('rundum-sicht') || productNameLower.includes('rundum')) {
+        } else if (ppCodeStr === 'PPPBE8FI' || ppCodeStr === 'PPPBEGMH' || ppCodeStr === 'PPPBEGMK' || ppCodeStr === 'PPPBF3OG' || ppCodeStr === 'PPPBF592' || ppCodeStr === 'PPPBF5IR' || productNameLower.includes('360') || productNameLower.includes('tracker') || productNameLower.includes('rastreador') || productNameLower.includes('social') || productNameLower.includes('vision totale') || productNameLower.includes('visione totale') || productNameLower.includes('rundum-sicht') || productNameLower.includes('rundum')) {
             productType = 'upsell2';
-        } else if (ppCodeStr === 'PPPBE8FJ' || ppCodeStr === 'PPPBEGMI' || ppCodeStr === 'PPPBEGML' || ppCodeStr === 'PPPBF3OH' || ppCodeStr === 'PPPBF593' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority') || productNameLower.includes("pas d'attente") || productNameLower.includes('nessuna attesa') || productNameLower.includes('keine wartezeit') || productNameLower.includes('wartezeit')) {
+        } else if (ppCodeStr === 'PPPBE8FJ' || ppCodeStr === 'PPPBEGMI' || ppCodeStr === 'PPPBEGML' || ppCodeStr === 'PPPBF3OH' || ppCodeStr === 'PPPBF593' || ppCodeStr === 'PPPBF5IS' || productNameLower.includes('instant') || productNameLower.includes('vip') || productNameLower.includes('priority') || productNameLower.includes('acceso vip') || productNameLower.includes("pas d'attente") || productNameLower.includes('nessuna attesa') || productNameLower.includes('keine wartezeit') || productNameLower.includes('wartezeit')) {
             productType = 'upsell3';
-        } else if (ppCodeStr === 'PPPBF334' || ppCodeStr === 'PPPBF3O7' || ppCodeStr === 'PPPBF3OI' || ppCodeStr === 'PPPBF594' || productNameLower.includes('invisibility') || productNameLower.includes('invisible mode') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('mode fantôme') || productNameLower.includes('fantome') || productNameLower.includes('modalità invisibile') || productNameLower.includes('invisibile') || productNameLower.includes('unsichtbarkeitsmodus') || productNameLower.includes('unsichtbar')) {
+        } else if (ppCodeStr === 'PPPBF334' || ppCodeStr === 'PPPBF3O7' || ppCodeStr === 'PPPBF3OI' || ppCodeStr === 'PPPBF594' || ppCodeStr === 'PPPBF5IT' || productNameLower.includes('invisibility') || productNameLower.includes('invisible mode') || productNameLower.includes('modo invisible') || productNameLower.includes('invisible pro') || productNameLower.includes('cloak') || productNameLower.includes('manto invisible') || productNameLower.includes('mode fantôme') || productNameLower.includes('fantome') || productNameLower.includes('modalità invisibile') || productNameLower.includes('invisibile') || productNameLower.includes('unsichtbarkeitsmodus') || productNameLower.includes('unsichtbar')) {
             productType = 'upsell4';
-        } else if (ppCodeStr === 'PPPBF335' || ppCodeStr === 'PPPBF3O8' || ppCodeStr === 'PPPBF3OJ' || ppCodeStr === 'PPPBF595' || productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('live activity') || productNameLower.includes('activity radar') || productNameLower.includes('acceso en vivo') || productNameLower.includes('salle en direct') || productNameLower.includes('stanza in diretta') || productNameLower.includes('in diretta') || productNameLower.includes('live-raum')) {
+        } else if (ppCodeStr === 'PPPBF335' || ppCodeStr === 'PPPBF3O8' || ppCodeStr === 'PPPBF3OJ' || ppCodeStr === 'PPPBF595' || ppCodeStr === 'PPPBF5J0' || productNameLower.includes('live room') || productNameLower.includes('live access') || productNameLower.includes('live activity') || productNameLower.includes('activity radar') || productNameLower.includes('radar de actividad') || productNameLower.includes('actividad en vivo') || productNameLower.includes('acceso en vivo') || productNameLower.includes('salle en direct') || productNameLower.includes('stanza in diretta') || productNameLower.includes('in diretta') || productNameLower.includes('live-raum')) {
             productType = 'upsell5';
-        } else if (ppCodeStr === 'PPPBF336' || ppCodeStr === 'PPPBF3O9' || ppCodeStr === 'PPPBF3OK' || ppCodeStr === 'PPPBF596' || productNameLower.includes('multi-device') || productNameLower.includes('multi-profile') || productNameLower.includes('multi profile') || productNameLower.includes('multi-dispositivo') || productNameLower.includes('multi-appareil') || productNameLower.includes('multi-gerät')) {
+        } else if (ppCodeStr === 'PPPBF336' || ppCodeStr === 'PPPBF3O9' || ppCodeStr === 'PPPBF3OK' || ppCodeStr === 'PPPBF596' || ppCodeStr === 'PPPBF5J1' || productNameLower.includes('multi-device') || productNameLower.includes('multi-profile') || productNameLower.includes('multi profile') || productNameLower.includes('multiperfil') || productNameLower.includes('licencia multi') || productNameLower.includes('multi-dispositivo') || productNameLower.includes('multi-appareil') || productNameLower.includes('multi-gerät')) {
             productType = 'upsell6';
-        } else if (ppCodeStr === 'PPPBF337' || ppCodeStr === 'PPPBF3OA' || ppCodeStr === 'PPPBF3OL' || ppCodeStr === 'PPPBF597' || productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productNameLower.includes('analyste comportemental') || productNameLower.includes('analyste de comportement') || productNameLower.includes('analista comportamentale') || productNameLower.includes('verhaltensanalyst')) {
+        } else if (ppCodeStr === 'PPPBF337' || ppCodeStr === 'PPPBF3OA' || ppCodeStr === 'PPPBF3OL' || ppCodeStr === 'PPPBF597' || ppCodeStr === 'PPPBF5J2' || productNameLower.includes('behavior analyst') || productNameLower.includes('analista de comportamiento') || productNameLower.includes('analyste comportemental') || productNameLower.includes('analyste de comportement') || productNameLower.includes('analista comportamentale') || productNameLower.includes('verhaltensanalyst')) {
             productType = 'upsell7';
         }
         
