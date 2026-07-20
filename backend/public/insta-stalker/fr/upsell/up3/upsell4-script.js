@@ -75,21 +75,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     var staticBuyers = [
-        { name: 'Sarah M.', location: 'New York', action: 'got VIP priority processing', time: '2 minutes ago' },
-        { name: 'John D.', location: 'Los Angeles', action: 'skipped the 3-day wait', time: '4 minutes ago' },
-        { name: 'Emma W.', location: 'Chicago', action: 'unlocked instant results', time: '5 minutes ago' },
-        { name: 'Michael R.', location: 'Houston', action: 'upgraded to VIP access', time: '7 minutes ago' },
-        { name: 'Olivia K.', location: 'Phoenix', action: 'got VIP priority processing', time: '9 minutes ago' },
-        { name: 'James T.', location: 'Philadelphia', action: 'skipped the 3-day wait', time: '11 minutes ago' },
-        { name: 'Isabella C.', location: 'San Diego', action: 'unlocked instant results', time: '14 minutes ago' },
-        { name: 'William B.', location: 'Dallas', action: 'upgraded to VIP access', time: '16 minutes ago' },
-        { name: 'Sophia L.', location: 'Austin', action: 'got VIP priority processing', time: '18 minutes ago' },
-        { name: 'Daniel H.', location: 'Seattle', action: 'skipped the 3-day wait', time: '21 minutes ago' },
-        { name: 'Mia P.', location: 'Denver', action: 'unlocked instant results', time: '24 minutes ago' },
-        { name: 'Lucas G.', location: 'Boston', action: 'upgraded to VIP access', time: '27 minutes ago' },
-        { name: 'Ava S.', location: 'Miami', action: 'got VIP priority processing', time: '31 minutes ago' },
-        { name: 'Matthew N.', location: 'Atlanta', action: 'skipped the 3-day wait', time: '35 minutes ago' },
-        { name: 'Emily F.', location: 'Portland', action: 'unlocked instant results', time: '38 minutes ago' }
+        { name: 'Sarah M.', location: 'New York', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 2 minutes' },
+        { name: 'John D.', location: 'Los Angeles', action: 'a évité l\'attente de 3 jours', time: 'il y a 4 minutes' },
+        { name: 'Emma W.', location: 'Chicago', action: 'a débloqué les résultats instantanés', time: 'il y a 5 minutes' },
+        { name: 'Michael R.', location: 'Houston', action: 'est passé à l\'accès VIP', time: 'il y a 7 minutes' },
+        { name: 'Olivia K.', location: 'Phoenix', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 9 minutes' },
+        { name: 'James T.', location: 'Philadelphia', action: 'a évité l\'attente de 3 jours', time: 'il y a 11 minutes' },
+        { name: 'Isabella C.', location: 'San Diego', action: 'a débloqué les résultats instantanés', time: 'il y a 14 minutes' },
+        { name: 'William B.', location: 'Dallas', action: 'est passé à l\'accès VIP', time: 'il y a 16 minutes' },
+        { name: 'Sophia L.', location: 'Austin', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 18 minutes' },
+        { name: 'Daniel H.', location: 'Seattle', action: 'a évité l\'attente de 3 jours', time: 'il y a 21 minutes' },
+        { name: 'Mia P.', location: 'Denver', action: 'a débloqué les résultats instantanés', time: 'il y a 24 minutes' },
+        { name: 'Lucas G.', location: 'Boston', action: 'est passé à l\'accès VIP', time: 'il y a 27 minutes' },
+        { name: 'Ava S.', location: 'Miami', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 31 minutes' },
+        { name: 'Matthew N.', location: 'Atlanta', action: 'a évité l\'attente de 3 jours', time: 'il y a 35 minutes' },
+        { name: 'Emily F.', location: 'Portland', action: 'a débloqué les résultats instantanés', time: 'il y a 38 minutes' }
     ];
     
     var activityFeed = document.getElementById('activityFeed');
@@ -104,7 +104,7 @@
             item.innerHTML = 
                 '<span class="activity-icon">✅</span>' +
                 '<div class="activity-content">' +
-                    '<span class="activity-name">' + buyer.name + ' from ' + buyer.location + '</span>' +
+                    '<span class="activity-name">' + buyer.name + ' de ' + buyer.location + '</span>' +
                     '<span class="activity-action">' + buyer.action + '</span>' +
                 '</div>' +
                 '<span class="activity-time">' + buyer.time + '</span>';

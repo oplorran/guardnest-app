@@ -80,7 +80,7 @@
         if (scarcityEl) {
             // Random number between 31 and 89
             const baseNumber = Math.floor(Math.random() * (89 - 31 + 1)) + 31;
-            scarcityEl.textContent = baseNumber + ' people';
+            scarcityEl.textContent = baseNumber + ' personnes';
         }
     }
     
@@ -100,21 +100,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     const staticBuyers = [
-        { name: 'Sarah M.', location: 'New York', action: 'unlocked access', time: '2 minutes ago' },
-        { name: 'John D.', location: 'Los Angeles', action: 'recovered messages', time: '4 minutes ago' },
-        { name: 'Emma W.', location: 'Chicago', action: 'just activated', time: '5 minutes ago' },
-        { name: 'Michael R.', location: 'Houston', action: 'unlocked access', time: '7 minutes ago' },
-        { name: 'Olivia K.', location: 'Phoenix', action: 'recovered messages', time: '9 minutes ago' },
-        { name: 'James T.', location: 'Philadelphia', action: 'just activated', time: '11 minutes ago' },
-        { name: 'Isabella C.', location: 'San Diego', action: 'unlocked access', time: '14 minutes ago' },
-        { name: 'William B.', location: 'Dallas', action: 'recovered messages', time: '16 minutes ago' },
-        { name: 'Sophia L.', location: 'Austin', action: 'just activated', time: '18 minutes ago' },
-        { name: 'Daniel H.', location: 'Seattle', action: 'unlocked access', time: '21 minutes ago' },
-        { name: 'Mia P.', location: 'Denver', action: 'recovered messages', time: '24 minutes ago' },
-        { name: 'Lucas G.', location: 'Boston', action: 'just activated', time: '27 minutes ago' },
-        { name: 'Ava S.', location: 'Miami', action: 'unlocked access', time: '31 minutes ago' },
-        { name: 'Matthew N.', location: 'Atlanta', action: 'recovered messages', time: '35 minutes ago' },
-        { name: 'Emily F.', location: 'Portland', action: 'just activated', time: '38 minutes ago' }
+        { name: 'Sarah M.', location: 'New York', action: 'a débloqué l\'accès', time: 'il y a 2 minutes' },
+        { name: 'John D.', location: 'Los Angeles', action: 'a récupéré des messages', time: 'il y a 4 minutes' },
+        { name: 'Emma W.', location: 'Chicago', action: 'vient d\'activer', time: 'il y a 5 minutes' },
+        { name: 'Michael R.', location: 'Houston', action: 'a débloqué l\'accès', time: 'il y a 7 minutes' },
+        { name: 'Olivia K.', location: 'Phoenix', action: 'a récupéré des messages', time: 'il y a 9 minutes' },
+        { name: 'James T.', location: 'Philadelphia', action: 'vient d\'activer', time: 'il y a 11 minutes' },
+        { name: 'Isabella C.', location: 'San Diego', action: 'a débloqué l\'accès', time: 'il y a 14 minutes' },
+        { name: 'William B.', location: 'Dallas', action: 'a récupéré des messages', time: 'il y a 16 minutes' },
+        { name: 'Sophia L.', location: 'Austin', action: 'vient d\'activer', time: 'il y a 18 minutes' },
+        { name: 'Daniel H.', location: 'Seattle', action: 'a débloqué l\'accès', time: 'il y a 21 minutes' },
+        { name: 'Mia P.', location: 'Denver', action: 'a récupéré des messages', time: 'il y a 24 minutes' },
+        { name: 'Lucas G.', location: 'Boston', action: 'vient d\'activer', time: 'il y a 27 minutes' },
+        { name: 'Ava S.', location: 'Miami', action: 'a débloqué l\'accès', time: 'il y a 31 minutes' },
+        { name: 'Matthew N.', location: 'Atlanta', action: 'a récupéré des messages', time: 'il y a 35 minutes' },
+        { name: 'Emily F.', location: 'Portland', action: 'vient d\'activer', time: 'il y a 38 minutes' }
     ];
     
     const activityFeed = document.getElementById('activityFeed');
@@ -129,7 +129,7 @@
             item.innerHTML = 
                 '<span class="activity-icon">✅</span>' +
                 '<div class="activity-content">' +
-                    '<span class="activity-name">' + buyer.name + ' from ' + buyer.location + '</span>' +
+                    '<span class="activity-name">' + buyer.name + ' de ' + buyer.location + '</span>' +
                     '<span class="activity-action">' + buyer.action + '</span>' +
                 '</div>' +
                 '<span class="activity-time">' + buyer.time + '</span>';

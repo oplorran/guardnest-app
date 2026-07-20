@@ -69,19 +69,19 @@
     ];
     
     var actions = [
-        'activated Invisibility Cloak',
-        'enabled stealth protection',
-        'activated Ghost Mode',
-        'upgraded to undetectable monitoring'
+        'a activé la Cape d\'Invisibilité',
+        'a activé la protection furtive',
+        'a activé le Mode Fantôme',
+        'est passé à la surveillance indétectable'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
-        if (rand < 0.7) return (Math.floor(Math.random() * 5) + 1) + ' minutes ago';
-        return (Math.floor(Math.random() * 10) + 5) + ' minutes ago';
+        if (rand < 0.3) return 'il y a ' + Math.floor(Math.random() * 60) + ' secondes';
+        if (rand < 0.7) return 'il y a ' + (Math.floor(Math.random() * 5) + 1) + ' minutes';
+        return 'il y a ' + (Math.floor(Math.random() * 10) + 5) + ' minutes';
     }
     
     function getRandomName() {
@@ -98,7 +98,7 @@
         
         var item = document.createElement('div');
         item.className = 'activity-item' + (isNew ? ' new-item' : '');
-        item.innerHTML = '<span class="activity-icon">👻</span> <strong>' + name + '</strong> from ' + location + ' ' + action + ' <span class="activity-time">' + time + '</span>';
+        item.innerHTML = '<span class="activity-icon">👻</span> <strong>' + name + '</strong> de ' + location + ' ' + action + ' <span class="activity-time">' + time + '</span>';
         return item;
     }
     

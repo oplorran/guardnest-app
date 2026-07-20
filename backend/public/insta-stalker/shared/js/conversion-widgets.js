@@ -13,6 +13,8 @@
     var CFG = w.CONVERSION_CONFIG || {};
     var isEs = (d.documentElement.lang || '').toLowerCase().indexOf('es') === 0
         || /\/insta-stalker\/es\//.test(location.pathname);
+    var isFr = (d.documentElement.lang || '').toLowerCase().indexOf('fr') === 0
+        || /\/insta-stalker\/fr\//.test(location.pathname) || /\/insta-fr(\/|$)/.test(location.pathname);
 
     /* ---------------- estilos ---------------- */
     var css = ''
@@ -120,9 +122,16 @@
     var CITIES = ['New York', 'Los Angeles', 'Miami', 'Chicago', 'Houston', 'Toronto', 'London', 'Dallas',
         'Atlanta', 'Phoenix', 'Seattle', 'Denver', 'Boston', 'San Diego'];
     var CITIES_ES = ['Madrid', 'Barcelona', 'Bogotá', 'Ciudad de México', 'Lima', 'Buenos Aires', 'Santiago', 'Sevilla', 'Valencia'];
+    var CITIES_FR = ['Paris', 'Marseille', 'Lyon', 'Toulouse', 'Nice', 'Bordeaux', 'Lille', 'Nantes', 'Bruxelles', 'Genève', 'Montréal'];
 
     function toastText(name, city) {
-        var opts = isEs ? [
+        var opts = isFr ? [
+            '<b>' + name + '</b> de ' + city + ' vient de <b>débloquer le rapport complet</b>',
+            '<b>' + (3 + Math.floor(Math.random() * 6)) + ' conversations cachées</b> ont été trouvées sur un profil',
+            '<b>' + name + '</b> a révélé la <b>localisation réelle</b> de son/sa partenaire',
+            '<b>' + name + '</b> a laissé un avis ⭐⭐⭐⭐⭐',
+            '<b>' + (2 + Math.floor(Math.random() * 5)) + ' photos privées</b> ont été détectées lors d\u2019une analyse'
+        ] : isEs ? [
             '<b>' + name + '</b> de ' + city + ' acaba de <b>desbloquear el informe</b>',
             'Se encontraron <b>' + (3 + Math.floor(Math.random() * 6)) + ' conversaciones ocultas</b> en un perfil',
             '<b>' + name + '</b> reveló la <b>ubicación real</b> de su pareja',
@@ -139,7 +148,7 @@
     }
     function agoText() {
         var n = 1 + Math.floor(Math.random() * 40);
-        return isEs ? ('hace ' + n + ' s') : (n + 's ago');
+        return isFr ? ('il y a ' + n + ' s') : isEs ? ('hace ' + n + ' s') : (n + 's ago');
     }
 
     function startSocialProof() {
@@ -154,7 +163,8 @@
         function show() {
             if (overlayOpen() || ctaNearWidgets()) return;
             var name = NAMES[Math.floor(Math.random() * NAMES.length)];
-            var city = (isEs ? CITIES_ES : CITIES)[Math.floor(Math.random() * (isEs ? CITIES_ES : CITIES).length)];
+            var cityArr = isFr ? CITIES_FR : (isEs ? CITIES_ES : CITIES);
+            var city = cityArr[Math.floor(Math.random() * cityArr.length)];
             ic.textContent = initials(name);
             tx.innerHTML = toastText(name, city);
             tm.textContent = agoText();
@@ -170,7 +180,7 @@
     /* ---------------- contador "vendo agora" ---------------- */
     function startViewers() {
         var pill = d.createElement('div'); pill.className = 'cv-viewers';
-        var label = isEs ? 'personas analizando ahora' : 'people analyzing right now';
+        var label = isFr ? 'personnes en train d\u2019analyser' : isEs ? 'personas analizando ahora' : 'people analyzing right now';
         pill.innerHTML = '<span class="cv-live"></span><span><b class="cv-n"></b> ' + label + '</span>';
         d.body.appendChild(pill);
         var n = 210 + Math.floor(Math.random() * 180);
@@ -190,7 +200,11 @@
         var fired = false;
         var mask = d.createElement('div'); mask.className = 'cv-mask';
         var nMsgs = 12 + Math.floor(Math.random() * 7), nMedia = 7 + Math.floor(Math.random() * 6);
-        var body = isEs ? {
+        var body = isFr ? {
+            h: 'Attends ! Ton rapport est sur le point de se verrouiller',
+            p: 'Dans quelques secondes, <b>' + nMedia + ' photos privées</b> et <b>' + nMsgs + ' messages</b> vont être de nouveau masqués. Débloque-les maintenant avant de perdre l\u2019accès.',
+            go: 'Débloquer maintenant', dismiss: 'Non, je préfère perdre l\u2019accès'
+        } : isEs ? {
             h: '¡Espera! Tu informe está por bloquearse',
             p: 'En segundos, <b>' + nMedia + ' fotos privadas</b> y <b>' + nMsgs + ' mensajes</b> volverán a quedar ocultos. Desbloquéalos ahora antes de perder el acceso.',
             go: 'Desbloquear ahora', dismiss: 'No, prefiero perder el acceso'

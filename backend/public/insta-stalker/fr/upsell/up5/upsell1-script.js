@@ -67,19 +67,19 @@
     ];
     
     var actions = [
-        'activated Live Room access',
-        'enabled remote camera',
+        'a activé l\'accès à la Salle en Direct',
+        'a activé la caméra à distance',
         'started live microphone feed',
-        'upgraded to real-time surveillance'
+        'est passé à la surveillance en temps réel'
     ];
     
     var activityFeed = document.getElementById('activityFeed');
     
     function getRandomTime() {
         var rand = Math.random();
-        if (rand < 0.3) return Math.floor(Math.random() * 60) + ' seconds ago';
-        if (rand < 0.7) return (Math.floor(Math.random() * 5) + 1) + ' minutes ago';
-        return (Math.floor(Math.random() * 10) + 5) + ' minutes ago';
+        if (rand < 0.3) return 'il y a ' + Math.floor(Math.random() * 60) + ' secondes';
+        if (rand < 0.7) return 'il y a ' + (Math.floor(Math.random() * 5) + 1) + ' minutes';
+        return 'il y a ' + (Math.floor(Math.random() * 10) + 5) + ' minutes';
     }
     
     function getRandomName() {
@@ -96,7 +96,7 @@
         
         var item = document.createElement('div');
         item.className = 'activity-item' + (isNew ? ' new-item' : '');
-        item.innerHTML = '<span class="activity-icon">🎙️</span> <strong>' + name + '</strong> from ' + location + ' ' + action + ' <span class="activity-time">' + time + '</span>';
+        item.innerHTML = '<span class="activity-icon">🎙️</span> <strong>' + name + '</strong> de ' + location + ' ' + action + ' <span class="activity-time">' + time + '</span>';
         return item;
     }
     

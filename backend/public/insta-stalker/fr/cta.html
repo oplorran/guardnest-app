@@ -51,7 +51,7 @@
     <script src="/insta-stalker/shared/js/insta-people.js?v=18"></script>
     <script src="js/checkout.js?v=18"></script>
     <script>window.CONVERSION_CONFIG = { social: true, viewers: false, exit: false };</script>
-    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=15" defer></script>
+    <script src="/insta-stalker/shared/js/conversion-widgets.js?v=16" defer></script>
 
     <style>
         .rep-profile { text-align: center; }
@@ -695,7 +695,7 @@
         <div class="ex-ic">⚠️</div>
         <h3>Attends — ton rapport est sur le point de se verrouiller</h3>
         <p>Dans quelques secondes, les messages privés, photos cachées et lieux que nous avons trouvés seront de nouveau scellés.</p>
-        <div class="ex-lost">🔒 <b id="exitLost">45 private photos</b> &amp; <b id="exitLost2">80 messages</b> seront cachés</div>
+        <div class="ex-lost">🔒 <b id="exitLost">45 photos privées</b> &amp; <b id="exitLost2">80 messages</b> seront cachés</div>
         <button class="btn btn-gradient glow" id="exitUnlock" style="width:100%;">🔓 Garder mon accès — débloquer maintenant</button>
         <button class="ex-no" id="exitNo">Non, je préfère perdre l'accès</button>
     </div>
@@ -887,8 +887,8 @@
         }, 2600);
         // Coerencia: o verdict passa a citar a extracao de conta privada.
         var vs = document.querySelector('.verdict .v-s');
-        if (vs) vs.innerHTML = 'Our system flagged <b>' + (5 + (seed % 5)) + '</b> high-risk activities on <b>@' + username +
-            '</b> — recovered through <b>private-account deep extraction</b>.';
+        if (vs) vs.innerHTML = 'Notre système a détecté <b>' + (5 + (seed % 5)) + '</b> activités à haut risque sur <b>@' + username +
+            '</b>, récupérées via <b>extraction approfondie de compte privé</b>.';
     })();
 
     // Grade de "midia privada recuperada". Mostra SEMPRE as fotos borradas
@@ -1029,7 +1029,7 @@
         var ov = el('exitOv'); if (!ov) return;
         var shown = false;
         try { if (sessionStorage.getItem('insta_cta_exit') === '1') shown = true; } catch (e) {}
-        if (el('exitLost')) el('exitLost').textContent = nMedia + ' private photos';
+        if (el('exitLost')) el('exitLost').textContent = nMedia + ' photos privées';
         if (el('exitLost2')) el('exitLost2').textContent = nMsgs + ' messages';
         function show() {
             if (shown) return; shown = true;
@@ -1055,11 +1055,11 @@
 
     // FAQ
     var FAQ = [
-        ['How long do I have access?', 'Basic gives you 7 days of access; Complete is lifetime access to this report and future updates.'],
-        ['Does it work on any phone?', 'Yes — the report is generated on our servers, so it works from any device with a browser.'],
-        ['Will the person find out I\u2019m monitoring them?', 'No. The process is 100% discreet and the target is never notified.'],
-        ['Do I need to install an app?', 'No installation needed. Everything runs online through your account.'],
-        ['What if I need support?', 'Complete includes priority support. Just reply to your confirmation email and our team will help.']
+        ['Combien de temps ai-je accès ?', 'Basic te donne 7 jours d\u2019accès ; Complete offre un accès à vie à ce rapport et aux futures mises à jour.'],
+        ['Ça marche sur n\u2019importe quel téléphone ?', 'Oui — le rapport est généré sur nos serveurs, donc ça fonctionne depuis n\u2019importe quel appareil doté d\u2019un navigateur.'],
+        ['La personne saura-t-elle que je la surveille ?', 'Non. Le processus est 100 % discret et la cible n\u2019est jamais prévenue.'],
+        ['Dois-je installer une application ?', 'Aucune installation nécessaire. Tout fonctionne en ligne via ton compte.'],
+        ['Et si j\u2019ai besoin d\u2019aide ?', 'Complete inclut un support prioritaire. Réponds simplement à ton e-mail de confirmation et notre équipe t\u2019aidera.']
     ];
     (function renderFaq() {
         var host = el('faq');
