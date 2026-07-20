@@ -103,16 +103,6 @@
                     <div class="lc-err-msg" id="errEmail">Please enter a valid email.</div>
                 </div>
 
-                <div class="lc-field">
-                    <label class="lc-label" for="lcPhone">Phone / WhatsApp <span style="font-weight:600;color:#98a2b3;">(optional)</span></label>
-                    <div class="lc-phone">
-                        <div class="lc-ddi"><select id="lcDdi" aria-label="Country code"></select></div>
-                        <input class="lc-input" type="tel" id="lcPhone" name="phone" autocomplete="tel" placeholder="Phone number" inputmode="tel">
-                    </div>
-                    <div class="lc-err-msg" id="errPhone">Please enter a valid phone number.</div>
-                    <div class="lc-hint" style="display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:#12b76a;font-weight:700;">📲 Add it and we'll also send secure access straight to your WhatsApp.</div>
-                </div>
-
                 <button type="submit" class="btn btn-gradient glow lc-submit" id="lcSubmit">
                     Unlock My Report →
                 </button>
@@ -282,23 +272,9 @@
         } else { showInitials(); }
     })();
 
-    // ── Build DDI select, default from stored country ──
-    var sel = document.getElementById('lcDdi');
-    var storedCC = (ls('userCountryCode') || '').toUpperCase();
-    DDI.forEach(function (o) {
-        var opt = document.createElement('option');
-        opt.value = o.c + '|' + o.d;
-        opt.textContent = o.c + ' +' + o.d;
-        opt.title = o.n;
-        sel.appendChild(opt);
-    });
-    // default selection
-    (function () {
-        var want = storedCC || 'US';
-        for (var i = 0; i < sel.options.length; i++) {
-            if (sel.options[i].value.split('|')[0] === want) { sel.selectedIndex = i; return; }
-        }
-    })();
+    // Captura enxuta: só nome + email (campo de WhatsApp/DDI removido p/ reduzir
+    // atrito). O país é aproveitado da geo/localStorage, quando houver, só p/
+    // enriquecer o CAPI — não é mais pedido no formulário.
 
     // Prefill (if user already typed elsewhere)
     if (ls('userName')) document.getElementById('lcName').value = ls('userName');
@@ -327,22 +303,14 @@
 
         var name = document.getElementById('lcName').value.trim();
         var email = document.getElementById('lcEmail').value.trim();
-        var phoneRaw = document.getElementById('lcPhone').value.replace(/\D/g, '');
-        var ddiParts = sel.value.split('|');
-        var cc = ddiParts[0] || 'US';
-        var ddi = ddiParts[1] || '1';
+        // Captura enxuta: só nome + email. O país vem da geo (localStorage), não do form.
+        var cc = (ls('userCountryCode') || '').toUpperCase() || null;
 
         var okName = name.length >= 2;
         var okEmail = validEmail(email);
-        // Telefone OPCIONAL: so bloqueia se a pessoa digitou algo invalido (curto
-        // demais). Vazio = ok (nao bloqueia o avanco pro CTA). Reduz o atrito do
-        // portao — email (canal principal) continua obrigatorio pra todos.
-        var hasPhone = phoneRaw.length > 0;
-        var okPhone = !hasPhone || phoneRaw.length >= 6;
         fieldErr('lcName', 'errName', !okName);
         fieldErr('lcEmail', 'errEmail', !okEmail);
-        fieldErr('lcPhone', 'errPhone', !okPhone);
-        if (!okName || !okEmail || !okPhone) {
+        if (!okName || !okEmail) {
             if (window.navigator && navigator.vibrate) navigator.vibrate([30, 40, 30]);
             return;
         }
@@ -353,14 +321,10 @@
         btn.style.opacity = '.75';
         if (window.navigator && navigator.vibrate) navigator.vibrate([20, 40, 20]);
 
-        // Telefone pode estar vazio (opcional) -> nao monta um "DDI só".
-        var fullPhone = hasPhone ? (ddi + phoneRaw) : '';
-
         // Persist for CAPI / checkout / upsells (same keys used across funnel).
         setLs('userName', name);
         setLs('userEmail', email);
-        if (fullPhone) { setLs('userWhatsApp', fullPhone); setLs('userPhone', phoneRaw); }
-        setLs('userCountryCode', cc);
+        if (cc) setLs('userCountryCode', cc);
         setLs('insta_lead_captured', '1');
 
         var getCookie = function (n) {
@@ -375,7 +339,7 @@
             visitor_id: ls('visitor_id') || null,
             name: name,
             email: email,
-            phone: fullPhone || null,
+            phone: null,
             country_code: cc,
             target_gender: targetGender,
             language: 'en',
