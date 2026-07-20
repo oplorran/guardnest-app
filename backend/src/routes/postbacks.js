@@ -15,7 +15,8 @@ const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 const INSTA_PRODUCT_CODES = [
     // English (Gram Detect) — front + up1..up7
     'PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597',
-    // Spanish (Gram Espia) — up1..up7 (front code adicionado quando disponivel)
+    // Spanish (Gram Espia) — front (Basic/Complete) + up1..up7
+    'PPLQQQ1DH', 'PPLQQQ1DI',
     'PPPBF5IQ', 'PPPBF5IR', 'PPPBF5IS', 'PPPBF5IT', 'PPPBF5J0', 'PPPBF5J1', 'PPPBF5J2'
 ];
 function isInstaProduct(productName, productCode) {
@@ -1380,8 +1381,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         const italianProductCodes = ['PPPBEGM8', 'PPPBEGMJ', 'PPPBEGMK', 'PPPBEGML', 'PPPBF3O7', 'PPPBF3O8', 'PPPBF3O9', 'PPPBF3OA'];
         // German PerfectPay product codes (front + up1-7).
         const germanProductCodes = ['PPPBF3OE', 'PPPBF3OF', 'PPPBF3OG', 'PPPBF3OH', 'PPPBF3OI', 'PPPBF3OJ', 'PPPBF3OK', 'PPPBF3OL'];
-        // Spanish Gram Espia (Instagram) product codes — up1..up7 (front adicionado quando disponivel).
-        const spanishInstaProductCodes = ['PPPBF5IQ', 'PPPBF5IR', 'PPPBF5IS', 'PPPBF5IT', 'PPPBF5J0', 'PPPBF5J1', 'PPPBF5J2'];
+        // Spanish Gram Espia (Instagram) product codes — front (Basic/Complete) + up1..up7.
+        const spanishInstaProductCodes = ['PPLQQQ1DH', 'PPLQQQ1DI', 'PPPBF5IQ', 'PPPBF5IR', 'PPPBF5IS', 'PPPBF5IT', 'PPPBF5J0', 'PPPBF5J1', 'PPPBF5J2'];
         if (spanishInstaProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'es';
         } else if (frenchProductCodes.includes(ppCodeStr)) {
