@@ -448,14 +448,7 @@ img,video,iframe{max-width:100%;height:auto;}
                 <div class="input-error" id="emailError">Inserisci un'email valida</div>
             </div>
 
-            <!-- LEAD_PHONE_V1: capture the lead's OWN WhatsApp (DDI list populated by /shared/js/ddi.js) -->
-            <div class="input-group" id="leadPhoneGroup">
-                <div style="display:flex; gap:8px;">
-                    <select class="login-input" id="leadCountryCode" aria-label="Prefisso del paese" style="flex:0 0 122px; padding:16px 10px;"></select>
-                    <input type="tel" class="login-input" id="leadPhone" placeholder="Il tuo numero WhatsApp (facoltativo)" autocomplete="tel" inputmode="numeric" style="flex:1; padding-left:16px;">
-                </div>
-                <div class="input-error" id="phoneError">Inserisci un numero valido</div>
-            </div>
+            <!-- WhatsApp capture removed: captura só nome + email -->
 
             <button class="login-btn" id="loginBtn" onclick="handleLogin()">
                 Vedi le Conversazioni Recuperate
@@ -465,7 +458,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="delivery-reassure" style="margin-top:16px;text-align:left;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.10);border-radius:14px;padding:14px 16px;">
                 <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;">
                     <span style="font-size:16px;line-height:1.3;">📩</span>
-                    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;"><strong>Rapporto completo inviato alla tua e-mail e a WhatsApp</strong> — conversazioni recuperate, messaggi eliminati, foto e contenuti multimediali, pronti da consultare in qualsiasi momento.</div>
+                    <div style="font-size:12.5px;color:#cbd5e1;line-height:1.45;"><strong>Rapporto completo inviato alla tua e-mail</strong> — conversazioni recuperate, messaggi eliminati, foto e contenuti multimediali, pronti da consultare in qualsiasi momento.</div>
                 </div>
                 <div style="display:flex;gap:10px;align-items:flex-start;">
                     <span style="font-size:16px;line-height:1.3;">🛡️</span>
