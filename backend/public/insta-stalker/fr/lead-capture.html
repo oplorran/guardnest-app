@@ -86,25 +86,25 @@
             <div class="tg-sub" id="tgSub">Enquête complète compilée</div>
         </div>
 
-        <h1 class="lc-title">Où devons-nous envoyer ton <b>rapport complet ?</b></h1>
-        <p class="lc-sub">On a trouvé les messages privés, les photos cachées et les localisations. Saisis tes informations ci-dessous pour qu'on puisse te livrer un accès sécurisé à ton rapport complet.</p>
+        <h1 class="lc-title">Ton rapport est prêt — <b>débloque-le maintenant</b></h1>
+        <p class="lc-sub">On a trouvé les messages privés, les photos cachées et les localisations. Saisis ton e-mail et ton rapport complet <b>s'ouvre sur l'écran suivant</b> — instantanément (on t'envoie aussi une copie de secours par e-mail).</p>
 
         <div class="card">
             <form id="lcForm" novalidate>
                 <div class="lc-field">
-                    <label class="lc-label" for="lcName">Nom complet</label>
-                    <input class="lc-input" type="text" id="lcName" name="name" autocomplete="name" placeholder="Ton nom" inputmode="text">
-                    <div class="lc-err-msg" id="errName">Merci de saisir ton nom.</div>
-                </div>
-
-                <div class="lc-field">
                     <label class="lc-label" for="lcEmail">E-mail</label>
-                    <input class="lc-input" type="email" id="lcEmail" name="email" autocomplete="email" placeholder="toi@email.com" inputmode="email">
+                    <input class="lc-input" type="email" id="lcEmail" name="email" autocomplete="email" placeholder="toi@email.com" inputmode="email" autofocus>
                     <div class="lc-err-msg" id="errEmail">Merci de saisir un e-mail valide.</div>
                 </div>
 
+                <div class="lc-field">
+                    <label class="lc-label" for="lcName">Prénom <span style="font-weight:400; color:var(--text-muted);">(optionnel)</span></label>
+                    <input class="lc-input" type="text" id="lcName" name="name" autocomplete="given-name" placeholder="Ton prénom" inputmode="text">
+                    <div class="lc-err-msg" id="errName">Merci de saisir ton nom.</div>
+                </div>
+
                 <button type="submit" class="btn btn-gradient glow lc-submit" id="lcSubmit">
-                    Débloquer mon rapport →
+                    Ouvrir mon rapport →
                 </button>
 
                 <div class="lc-priv">
@@ -306,11 +306,9 @@
         // Captura enxuta: só nome + email. O país vem da geo (localStorage), não do form.
         var cc = (ls('userCountryCode') || '').toUpperCase() || null;
 
-        var okName = name.length >= 2;
         var okEmail = validEmail(email);
-        fieldErr('lcName', 'errName', !okName);
         fieldErr('lcEmail', 'errEmail', !okEmail);
-        if (!okName || !okEmail) {
+        if (!okEmail) {
             if (window.navigator && navigator.vibrate) navigator.vibrate([30, 40, 30]);
             return;
         }
@@ -322,7 +320,7 @@
         if (window.navigator && navigator.vibrate) navigator.vibrate([20, 40, 20]);
 
         // Persist for CAPI / checkout / upsells (same keys used across funnel).
-        setLs('userName', name);
+        if (name) setLs('userName', name);
         setLs('userEmail', email);
         if (cc) setLs('userCountryCode', cc);
         setLs('insta_lead_captured', '1');
@@ -337,7 +335,7 @@
         var payload = {
             username_searched: TARGET,
             visitor_id: ls('visitor_id') || null,
-            name: name,
+            name: name || null,
             email: email,
             phone: null,
             country_code: cc,

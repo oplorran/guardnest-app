@@ -21,6 +21,26 @@ const instaPixel = (lang) => INSTA_PIXELS[lang] || INSTA_PIXELS.en || {};
 const PRO_SOCIAL_HOST = 'pro-social.p.rapidapi.com';
 const getRapidAPIKey = () => process.env.RAPIDAPI_KEY_INSTA || process.env.RAPIDAPI_KEY;
 
+// ── Provider de FALLBACK (anti-apagão) ──
+// Se o Pro-Social cair/bloquear (401/403/429/5xx), tentamos um 2º provider
+// RapidAPI com o MESMO formato de endpoints (ex.: outro host pro-social/rocketapi).
+// Só ativa quando as duas envs abaixo estão configuradas no Render.
+const FALLBACK_HOST = process.env.INSTA_RAPIDAPI_FALLBACK_HOST || null;
+const getRapidAPIFallbackKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK || null;
+
+// ── Cache de respostas RapidAPI ──
+// Perfil/feed/seguidores mudam devagar. Cachear por (endpoint+params) durante
+// algumas horas: (1) corta o custo de buscas repetidas do mesmo @ (celebridades,
+// re-buscas, rajadas de anúncio) e (2) serve de fallback: se a API cair, ainda
+// entregamos o último snapshot bom (mesmo expirado) em vez de derrubar o funil.
+const RAPID_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h
+const RAPID_CACHE_MAX = 3000;                  // teto de entradas (evita vazar memória)
+const rapidCache = new Map();                  // key -> { json, ts }
+const rapidCacheStats = { hits: 0, misses: 0, staleServed: 0 };
+
+// Última leitura de quota vinda dos headers do RapidAPI (x-ratelimit-*).
+let rapidQuota = { limit: null, remaining: null, host: null, updatedAt: null };
+
 // ── Rate limiting por IP ──
 const rateLimitCache = new Map();
 const RATE_LIMIT_MAX = 30; // 30 requests per minute
@@ -49,44 +69,105 @@ setInterval(() => {
     }
 }, 5 * 60 * 1000).unref();
 
-// ── Helper: Proxy request to RapidAPI ──
-async function proxyToRapidAPI(endpoint, params = {}) {
-    const apiKey = getRapidAPIKey();
-    if (!apiKey) {
-        throw new Error('RAPIDAPI_KEY not configured');
-    }
+// ── Helper: captura quota dos headers padrão do RapidAPI ──
+function captureRapidQuota(response, host) {
+    try {
+        const lim = response.headers.get('x-ratelimit-requests-limit');
+        const rem = response.headers.get('x-ratelimit-requests-remaining');
+        if (lim != null || rem != null) {
+            rapidQuota = {
+                limit: lim != null ? parseInt(lim, 10) : rapidQuota.limit,
+                remaining: rem != null ? parseInt(rem, 10) : rapidQuota.remaining,
+                host,
+                updatedAt: new Date().toISOString()
+            };
+        }
+    } catch (e) { /* headers ausentes: ignora */ }
+}
 
+// ── Helper: Proxy request to RapidAPI (com cache + failover) ──
+// opts.noCache = true  -> ignora o cache (usado pelo probe de saúde ao vivo).
+async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
+    const { noCache = false } = opts;
     const qs = new URLSearchParams(params).toString();
-    const url = `https://${PRO_SOCIAL_HOST}${endpoint}${qs ? '?' + qs : ''}`;
     // operation = nome do endpoint (ex.: 'userinfo_username') p/ o monitor de saúde
     const operation = endpoint.replace(/^\/+|\/+$/g, '') || 'root';
-    const startedAt = Date.now();
-    let httpStatus = null;
+    const cacheKey = operation + '?' + qs;
 
-    try {
+    // 1) CACHE-FIRST: dedup buscas repetidas do mesmo perfil dentro da TTL.
+    if (!noCache) {
+        const hit = rapidCache.get(cacheKey);
+        if (hit && (Date.now() - hit.ts) < RAPID_CACHE_TTL_MS) {
+            rapidCacheStats.hits++;
+            return hit.json;
+        }
+    }
+    rapidCacheStats.misses++;
+
+    // Uma tentativa contra um provider (host+key).
+    const attempt = async (host, key) => {
+        const url = `https://${host}${endpoint}${qs ? '?' + qs : ''}`;
+        const startedAt = Date.now();
         const response = await fetch(url, {
             method: 'GET',
-            headers: {
-                'x-rapidapi-key': apiKey,
-                'x-rapidapi-host': PRO_SOCIAL_HOST
-            },
+            headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': host },
             timeout: 30000
         });
-        httpStatus = response.status;
-
+        captureRapidQuota(response, host);
         if (!response.ok) {
             const text = await response.text();
-            throw new Error(`RapidAPI error: ${response.status} - ${text.substring(0, 200)}`);
+            const err = new Error(`RapidAPI error: ${response.status} - ${text.substring(0, 200)}`);
+            err.statusCode = response.status;
+            err.durationMs = Date.now() - startedAt;
+            throw err;
         }
-
         const json = await response.json();
-        // log de sucesso (fire-and-forget) p/ o painel de saúde da API
-        logApiCall({ provider: 'pro_social', operation, ok: true, statusCode: httpStatus, durationMs: Date.now() - startedAt });
-        return json;
-    } catch (err) {
-        logApiCall({ provider: 'pro_social', operation, ok: false, statusCode: httpStatus, durationMs: Date.now() - startedAt, error: err.message });
-        throw err;
+        return { json, statusCode: response.status, durationMs: Date.now() - startedAt };
+    };
+
+    // Ordem de providers: primário -> fallback (se configurado).
+    const providers = [];
+    const primaryKey = getRapidAPIKey();
+    if (primaryKey) providers.push({ host: PRO_SOCIAL_HOST, key: primaryKey, tag: 'pro_social' });
+    if (FALLBACK_HOST && getRapidAPIFallbackKey()) {
+        providers.push({ host: FALLBACK_HOST, key: getRapidAPIFallbackKey(), tag: 'pro_social_fallback' });
     }
+    if (providers.length === 0) throw new Error('RAPIDAPI_KEY not configured');
+
+    let lastErr = null;
+    for (let i = 0; i < providers.length; i++) {
+        const p = providers[i];
+        try {
+            const { json, statusCode, durationMs } = await attempt(p.host, p.key);
+            logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs });
+            if (!noCache) {
+                rapidCache.set(cacheKey, { json, ts: Date.now() });
+                if (rapidCache.size > RAPID_CACHE_MAX) {
+                    const oldest = rapidCache.keys().next().value;
+                    rapidCache.delete(oldest);
+                }
+            }
+            return json;
+        } catch (err) {
+            lastErr = err;
+            logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: err.durationMs || 0, error: err.message });
+            const code = err.statusCode || 0;
+            // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
+            const canFailover = (i < providers.length - 1) &&
+                (code === 401 || code === 403 || code === 429 || code >= 500 || code === 0);
+            if (!canFailover) break;
+        }
+    }
+
+    // 2) ANTI-APAGÃO: serve o último snapshot em cache mesmo EXPIRADO, se houver.
+    if (!noCache) {
+        const stale = rapidCache.get(cacheKey);
+        if (stale) {
+            rapidCacheStats.staleServed++;
+            return stale.json;
+        }
+    }
+    throw lastErr || new Error('RapidAPI request failed');
 }
 
 // ── Get client IP ──
@@ -1047,6 +1128,9 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         lastSuccessAt: null,
         lastErrorAt: null,
         cache: null,
+        quota: null,
+        respCache: null,
+        fallbackConfigured: !!(FALLBACK_HOST && getRapidAPIFallbackKey()),
         funnel24h: null,
         status: 'unknown'
     };
@@ -1057,7 +1141,7 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         const probeUser = 'instagram';
         const t0 = Date.now();
         try {
-            const data = await proxyToRapidAPI('/userinfo_username/', { username: probeUser });
+            const data = await proxyToRapidAPI('/userinfo_username/', { username: probeUser }, { noCache: true });
             const sample = data && (data.username || (data.user && data.user.username) || (data.data && data.data.username)) || null;
             out.probe = { ok: true, durationMs: Date.now() - t0, username: probeUser, sample };
         } catch (e) {
@@ -1130,6 +1214,52 @@ router.get('/api-health', authenticateToken, async (req, res) => {
     } catch (e) {
         out.cache = { count: 0, lastUpdatedAt: null, note: 'cache ainda nao inicializado' };
     }
+
+    // 3b) Quota do plano (MEGA = 140k/mês). Fonte primária: headers x-ratelimit-*
+    // do RapidAPI (quota real restante). Fonte secundária: contagem dos nossos
+    // logs no mês corrente (proxy do consumo, caso os headers não venham).
+    try {
+        const monthCalls = await pool.query(`
+            SELECT COUNT(*)::int AS calls
+            FROM external_api_logs
+            WHERE provider IN ('pro_social','pro_social_fallback')
+              AND created_at >= date_trunc('month', NOW())
+        `);
+        const usedThisMonth = monthCalls.rows[0] ? monthCalls.rows[0].calls : 0;
+        const planLimit = parseInt(process.env.INSTA_RAPIDAPI_MONTHLY_QUOTA || '140000', 10);
+        const headerLimit = rapidQuota.limit;
+        const headerRemaining = rapidQuota.remaining;
+        // % usado: prioriza o header (limit/remaining); senão usa nossos logs vs plano.
+        let usedPct = null;
+        if (headerLimit && headerRemaining != null) {
+            usedPct = Math.round(((headerLimit - headerRemaining) / headerLimit) * 1000) / 10;
+        } else if (planLimit) {
+            usedPct = Math.round((usedThisMonth / planLimit) * 1000) / 10;
+        }
+        out.quota = {
+            planLimit,
+            headerLimit,
+            headerRemaining,
+            headerUpdatedAt: rapidQuota.updatedAt,
+            usedThisMonth,
+            usedPct,
+            source: (headerLimit && headerRemaining != null) ? 'headers' : 'logs'
+        };
+    } catch (e) {
+        out.quota = { note: 'quota indisponível: ' + e.message };
+    }
+
+    // 3c) Cache de respostas (economia de chamadas + fallback anti-apagão)
+    const totalCacheLookups = rapidCacheStats.hits + rapidCacheStats.misses;
+    out.respCache = {
+        entries: rapidCache.size,
+        max: RAPID_CACHE_MAX,
+        ttlHours: RAPID_CACHE_TTL_MS / 3600000,
+        hits: rapidCacheStats.hits,
+        misses: rapidCacheStats.misses,
+        staleServed: rapidCacheStats.staleServed,
+        hitRate: totalCacheLookups ? Math.round((rapidCacheStats.hits * 1000) / totalCacheLookups) / 10 : null
+    };
 
     // 4) Saude do funil nas ultimas 24h (taxa de perfil encontrado)
     try {
