@@ -47,8 +47,8 @@
     
     initTimer(); updateTimer(); setInterval(tick, 1000);
 
-    var firstNames = ['Sarah','John','Maria','David','Anna','Michael','Emma','James','Sofia','William','Isabella','Lucas','Olivia','Daniel','Mia','Gabriel','Emily','Matthew','Ava','Andrew'];
-    var locations = ['New York','Los Angeles','Chicago','Houston','Phoenix','Philadelphia','San Antonio','San Diego','Dallas','San Jose','Austin','Seattle','Denver','Boston','Miami','Atlanta'];
+    var firstNames = ['Camille','Julien','Marie','David','Anaïs','Mathieu','Emma','Thomas','Sophie','Lucas','Léa','Lucas','Chloé','Hugo','Inès','Gabriel','Jade','Antoine','Louise','Alexandre'];
+    var locations = ['Paris','Lyon','Marseille','Toulouse','Nice','Nantes','Montpellier','Strasbourg','Bordeaux','Rennes','Lille','Grenoble','Toulon','Bruxelles','Cannes','Québec'];
     var actions = ['est passé au Multi-Appareils','expanded to 3 devices','a activé la licence multi-appareils','a activé la surveillance multi-cibles'];
     
     var activityFeed = document.getElementById('activityFeed');

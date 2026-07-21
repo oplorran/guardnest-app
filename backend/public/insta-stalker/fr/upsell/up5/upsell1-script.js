@@ -54,16 +54,16 @@
     setInterval(tick, 1000);
 
     var firstNames = [
-        'Sarah', 'John', 'Maria', 'David', 'Anna', 'Michael', 'Emma', 'James',
-        'Sofia', 'William', 'Isabella', 'Lucas', 'Olivia', 'Daniel', 'Mia',
-        'Gabriel', 'Emily', 'Matthew', 'Ava', 'Andrew', 'Jessica', 'Ryan',
-        'Jennifer', 'Carlos', 'Amanda', 'Pedro', 'Rachel', 'Luis', 'Nicole'
+        'Camille', 'Julien', 'Marie', 'David', 'Anaïs', 'Mathieu', 'Emma', 'Thomas',
+        'Sophie', 'Lucas', 'Léa', 'Lucas', 'Chloé', 'Hugo', 'Inès',
+        'Gabriel', 'Jade', 'Antoine', 'Louise', 'Alexandre', 'Manon', 'Nicolas',
+        'Julie', 'Kevin', 'Amandine', 'Pierre', 'Rachel', 'Louis', 'Nicole'
     ];
     
     var locations = [
-        'New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia',
-        'San Antonio', 'San Diego', 'Dallas', 'San Jose', 'Austin', 'Jacksonville',
-        'Fort Worth', 'Columbus', 'Charlotte', 'Seattle', 'Denver', 'Boston'
+        'Paris', 'Lyon', 'Marseille', 'Toulouse', 'Nice', 'Nantes',
+        'Montpellier', 'Strasbourg', 'Bordeaux', 'Rennes', 'Lille', 'Reims',
+        'Le Havre', 'Dijon', 'Angers', 'Grenoble', 'Toulon', 'Bruxelles'
     ];
     
     var actions = [

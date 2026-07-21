@@ -75,21 +75,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     var staticBuyers = [
-        { name: 'Sarah M.', location: 'New York', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 2 minutes' },
-        { name: 'John D.', location: 'Los Angeles', action: 'a évité l\'attente de 3 jours', time: 'il y a 4 minutes' },
-        { name: 'Emma W.', location: 'Chicago', action: 'a débloqué les résultats instantanés', time: 'il y a 5 minutes' },
-        { name: 'Michael R.', location: 'Houston', action: 'est passé à l\'accès VIP', time: 'il y a 7 minutes' },
-        { name: 'Olivia K.', location: 'Phoenix', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 9 minutes' },
-        { name: 'James T.', location: 'Philadelphia', action: 'a évité l\'attente de 3 jours', time: 'il y a 11 minutes' },
-        { name: 'Isabella C.', location: 'San Diego', action: 'a débloqué les résultats instantanés', time: 'il y a 14 minutes' },
-        { name: 'William B.', location: 'Dallas', action: 'est passé à l\'accès VIP', time: 'il y a 16 minutes' },
-        { name: 'Sophia L.', location: 'Austin', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 18 minutes' },
-        { name: 'Daniel H.', location: 'Seattle', action: 'a évité l\'attente de 3 jours', time: 'il y a 21 minutes' },
-        { name: 'Mia P.', location: 'Denver', action: 'a débloqué les résultats instantanés', time: 'il y a 24 minutes' },
-        { name: 'Lucas G.', location: 'Boston', action: 'est passé à l\'accès VIP', time: 'il y a 27 minutes' },
-        { name: 'Ava S.', location: 'Miami', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 31 minutes' },
-        { name: 'Matthew N.', location: 'Atlanta', action: 'a évité l\'attente de 3 jours', time: 'il y a 35 minutes' },
-        { name: 'Emily F.', location: 'Portland', action: 'a débloqué les résultats instantanés', time: 'il y a 38 minutes' }
+        { name: 'Camille M.', location: 'Paris', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 2 minutes' },
+        { name: 'Julien D.', location: 'Lyon', action: 'a évité l\'attente de 3 jours', time: 'il y a 4 minutes' },
+        { name: 'Emma W.', location: 'Marseille', action: 'a débloqué les résultats instantanés', time: 'il y a 5 minutes' },
+        { name: 'Mathieu R.', location: 'Toulouse', action: 'est passé à l\'accès VIP', time: 'il y a 7 minutes' },
+        { name: 'Chloé K.', location: 'Nice', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 9 minutes' },
+        { name: 'Thomas T.', location: 'Nantes', action: 'a évité l\'attente de 3 jours', time: 'il y a 11 minutes' },
+        { name: 'Léa C.', location: 'Strasbourg', action: 'a débloqué les résultats instantanés', time: 'il y a 14 minutes' },
+        { name: 'Lucas B.', location: 'Bordeaux', action: 'est passé à l\'accès VIP', time: 'il y a 16 minutes' },
+        { name: 'Manon L.', location: 'Lille', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 18 minutes' },
+        { name: 'Hugo H.', location: 'Rennes', action: 'a évité l\'attente de 3 jours', time: 'il y a 21 minutes' },
+        { name: 'Inès P.', location: 'Montpellier', action: 'a débloqué les résultats instantanés', time: 'il y a 24 minutes' },
+        { name: 'Nicolas G.', location: 'Bruxelles', action: 'est passé à l\'accès VIP', time: 'il y a 27 minutes' },
+        { name: 'Louise S.', location: 'Genève', action: 'a obtenu le traitement prioritaire VIP', time: 'il y a 31 minutes' },
+        { name: 'Antoine N.', location: 'Montréal', action: 'a évité l\'attente de 3 jours', time: 'il y a 35 minutes' },
+        { name: 'Jade F.', location: 'Grenoble', action: 'a débloqué les résultats instantanés', time: 'il y a 38 minutes' }
     ];
     
     var activityFeed = document.getElementById('activityFeed');

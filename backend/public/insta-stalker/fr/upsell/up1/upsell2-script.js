@@ -100,21 +100,21 @@
     // STATIC ACTIVITY FEED - FIXED LIST OF BUYERS
     // ============================================
     const staticBuyers = [
-        { name: 'Sarah M.', location: 'New York', action: 'a débloqué l\'accès', time: 'il y a 2 minutes' },
-        { name: 'John D.', location: 'Los Angeles', action: 'a récupéré des messages', time: 'il y a 4 minutes' },
-        { name: 'Emma W.', location: 'Chicago', action: 'vient d\'activer', time: 'il y a 5 minutes' },
-        { name: 'Michael R.', location: 'Houston', action: 'a débloqué l\'accès', time: 'il y a 7 minutes' },
-        { name: 'Olivia K.', location: 'Phoenix', action: 'a récupéré des messages', time: 'il y a 9 minutes' },
-        { name: 'James T.', location: 'Philadelphia', action: 'vient d\'activer', time: 'il y a 11 minutes' },
-        { name: 'Isabella C.', location: 'San Diego', action: 'a débloqué l\'accès', time: 'il y a 14 minutes' },
-        { name: 'William B.', location: 'Dallas', action: 'a récupéré des messages', time: 'il y a 16 minutes' },
-        { name: 'Sophia L.', location: 'Austin', action: 'vient d\'activer', time: 'il y a 18 minutes' },
-        { name: 'Daniel H.', location: 'Seattle', action: 'a débloqué l\'accès', time: 'il y a 21 minutes' },
-        { name: 'Mia P.', location: 'Denver', action: 'a récupéré des messages', time: 'il y a 24 minutes' },
-        { name: 'Lucas G.', location: 'Boston', action: 'vient d\'activer', time: 'il y a 27 minutes' },
-        { name: 'Ava S.', location: 'Miami', action: 'a débloqué l\'accès', time: 'il y a 31 minutes' },
-        { name: 'Matthew N.', location: 'Atlanta', action: 'a récupéré des messages', time: 'il y a 35 minutes' },
-        { name: 'Emily F.', location: 'Portland', action: 'vient d\'activer', time: 'il y a 38 minutes' }
+        { name: 'Camille M.', location: 'Paris', action: 'a débloqué l\'accès', time: 'il y a 2 minutes' },
+        { name: 'Julien D.', location: 'Lyon', action: 'a récupéré des messages', time: 'il y a 4 minutes' },
+        { name: 'Emma W.', location: 'Marseille', action: 'vient d\'activer', time: 'il y a 5 minutes' },
+        { name: 'Mathieu R.', location: 'Toulouse', action: 'a débloqué l\'accès', time: 'il y a 7 minutes' },
+        { name: 'Chloé K.', location: 'Nice', action: 'a récupéré des messages', time: 'il y a 9 minutes' },
+        { name: 'Thomas T.', location: 'Nantes', action: 'vient d\'activer', time: 'il y a 11 minutes' },
+        { name: 'Léa C.', location: 'Strasbourg', action: 'a débloqué l\'accès', time: 'il y a 14 minutes' },
+        { name: 'Lucas B.', location: 'Bordeaux', action: 'a récupéré des messages', time: 'il y a 16 minutes' },
+        { name: 'Manon L.', location: 'Lille', action: 'vient d\'activer', time: 'il y a 18 minutes' },
+        { name: 'Hugo H.', location: 'Rennes', action: 'a débloqué l\'accès', time: 'il y a 21 minutes' },
+        { name: 'Inès P.', location: 'Montpellier', action: 'a récupéré des messages', time: 'il y a 24 minutes' },
+        { name: 'Nicolas G.', location: 'Bruxelles', action: 'vient d\'activer', time: 'il y a 27 minutes' },
+        { name: 'Louise S.', location: 'Genève', action: 'a débloqué l\'accès', time: 'il y a 31 minutes' },
+        { name: 'Antoine N.', location: 'Montréal', action: 'a récupéré des messages', time: 'il y a 35 minutes' },
+        { name: 'Jade F.', location: 'Grenoble', action: 'vient d\'activer', time: 'il y a 38 minutes' }
     ];
     
     const activityFeed = document.getElementById('activityFeed');
