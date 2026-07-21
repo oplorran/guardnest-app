@@ -474,7 +474,7 @@
         <div class="scarcity">
             <div class="sc-top"><span>🔥 Places limitées à ce prix aujourd'hui</span><span id="scLeft">7 left</span></div>
             <div class="sc-bar"><i></i></div>
-            <div class="sc-price" id="priceLockRow"><span id="priceLockLabel">⏳ Ce prix est réservé pour toi — ensuite il repasse à $97</span><span class="sc-clock" id="priceLock">15:00</span></div>
+            <div class="sc-price" id="priceLockRow"><span id="priceLockLabel">⏳ Ce prix est réservé pour toi — ensuite il repasse au prix fort</span><span class="sc-clock" id="priceLock">15:00</span></div>
         </div>
 
         <div class="plans">
@@ -1006,7 +1006,7 @@
             if (left <= 0) {
                 clock.textContent = 'Expiring';
                 if (row) row.classList.add('expired');
-                if (label) label.textContent = '⚠️ Your discount is expiring — secure $67 now before it goes to $97';
+                if (label) label.textContent = '⚠️ Ta réduction expire — sécurise les $67 maintenant avant qu\'il repasse au prix fort';
                 return;
             }
             setTimeout(upd, 1000);

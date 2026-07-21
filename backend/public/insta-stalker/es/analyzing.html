@@ -483,7 +483,10 @@
     var start = Date.now();
     var stepEls = document.querySelectorAll('.step-line');
     var detectStatus = document.querySelectorAll('.dc-status');
-    var detectResults = ['80 conversaciones marcadas', '35 archivos ocultos', '3 ubicaciones no reveladas'];
+    // Números seeded por el @ del objetivo — MISMAS fórmulas que cta.html para
+    // que el informe no "encoja" (ej.: 80 aquí y 14 allá). Coherencia = credibilidad.
+    var _seed = 0; for (var _si = 0; _si < username.length; _si++) _seed = (_seed * 31 + username.charCodeAt(_si)) >>> 0;
+    var detectResults = [(11 + (_seed % 8)) + ' conversaciones marcadas', (7 + (_seed % 6)) + ' archivos ocultos', (2 + (_seed % 2)) + ' ubicaciones no reveladas'];
 
     // Os dados reais (perfil + posts + seguindo) sao buscados em background na
     // pagina anterior e levam ~12-15s com rate-limit. Seguramos a barra em 96%

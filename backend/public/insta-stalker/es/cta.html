@@ -474,7 +474,7 @@
         <div class="scarcity">
             <div class="sc-top"><span>🔥 Cupos limitados a este precio hoy</span><span id="scLeft">7 restantes</span></div>
             <div class="sc-bar"><i></i></div>
-            <div class="sc-price" id="priceLockRow"><span id="priceLockLabel">⏳ Este precio está reservado para ti; después vuelve a $97</span><span class="sc-clock" id="priceLock">15:00</span></div>
+            <div class="sc-price" id="priceLockRow"><span id="priceLockLabel">⏳ Este precio está reservado para ti; después vuelve al precio completo</span><span class="sc-clock" id="priceLock">15:00</span></div>
         </div>
 
         <div class="plans">
@@ -1006,7 +1006,7 @@
             if (left <= 0) {
                 clock.textContent = 'Expirando';
                 if (row) row.classList.add('expired');
-                if (label) label.textContent = '⚠️ Tu descuento está por expirar — asegura los $67 ahora antes de que suba a $97';
+                if (label) label.textContent = '⚠️ Tu descuento está por expirar — asegura los $67 ahora antes de que vuelva al precio completo';
                 return;
             }
             setTimeout(upd, 1000);
