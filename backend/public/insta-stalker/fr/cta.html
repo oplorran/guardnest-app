@@ -448,7 +448,7 @@
             <div class="tl-item"><div class="tl-t">💬 Réponse à une story en pleine nuit <span class="lockic">🔒</span></div><div class="tl-s">Réponse privée à la story de <b id="tlName2">quelqu'un</b> à <b id="tlHour">01:42</b>.</div><div class="tl-time" id="tlT3">hier</div></div>
             <div class="tl-item"><div class="tl-t">📍 Nouveau lieu de connexion <span class="lockic">🔒</span></div><div class="tl-s">Compte consulté depuis une zone non reconnue.</div><div class="tl-time" id="tlT4">hier</div></div>
         </div>
-        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 autres événements</b> enregistrés cette semaine</p>
+        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 autres événements</b> enregistrés récemment</p>
     </div>
 
     <!-- Personalized evidence proof (real signals) -->
@@ -805,8 +805,8 @@
         var h2 = 5 + (seed % 5);            // 5-9h ago
         if (el('tlT1')) el('tlT1').textContent = 'il y a ' + h1 + 'h';
         if (el('tlT2')) el('tlT2').textContent = 'il y a ' + h2 + 'h';
-        if (el('tlT3')) el('tlT3').textContent = 'hier';
-        if (el('tlT4')) el('tlT4').textContent = 'il y a ' + (1 + (seed % 2)) + 'j';
+        if (el('tlT3')) el('tlT3').textContent = 'il y a ' + (10 + (seed % 4)) + 'h';
+        if (el('tlT4')) el('tlT4').textContent = 'il y a ' + (14 + (seed % 6)) + 'h';
         // hora da madrugada (00:0x–03:5x) seeded
         var mm = seed % 60, hh = seed % 4;
         var hourStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
@@ -969,7 +969,7 @@
     document.addEventListener('insta:prices', function (e) { applyPrices(e.detail); });
 
     // Today's date
-    try { el('today').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
+    try { el('today').textContent = new Date().toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) {}
 
     // Report countdown (does not leave the page; it IS the final page).
     // Nunca deve chegar/nascer em 00:00 (parece bug e mata a urgencia). Ao

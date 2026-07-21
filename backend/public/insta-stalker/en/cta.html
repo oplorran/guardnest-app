@@ -448,7 +448,7 @@
             <div class="tl-item"><div class="tl-t">💬 Late-night story reply <span class="lockic">🔒</span></div><div class="tl-s">Private reply to <b id="tlName2">someone</b>'s story at <b id="tlHour">01:42 AM</b>.</div><div class="tl-time" id="tlT3">yesterday</div></div>
             <div class="tl-item"><div class="tl-t">📍 New login location <span class="lockic">🔒</span></div><div class="tl-s">Account accessed from an unrecognized area.</div><div class="tl-time" id="tlT4">yesterday</div></div>
         </div>
-        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 more events</b> recorded this week</p>
+        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 more events</b> recorded recently</p>
     </div>
 
     <!-- Personalized evidence proof (real signals) -->
@@ -805,8 +805,8 @@
         var h2 = 5 + (seed % 5);            // 5-9h ago
         if (el('tlT1')) el('tlT1').textContent = h1 + 'h ago';
         if (el('tlT2')) el('tlT2').textContent = h2 + 'h ago';
-        if (el('tlT3')) el('tlT3').textContent = 'yesterday';
-        if (el('tlT4')) el('tlT4').textContent = (1 + (seed % 2)) + 'd ago';
+        if (el('tlT3')) el('tlT3').textContent = (10 + (seed % 4)) + 'h ago';
+        if (el('tlT4')) el('tlT4').textContent = (14 + (seed % 6)) + 'h ago';
         // hora da madrugada (00:0x–03:5x) seeded
         var mm = seed % 60, hh = seed % 4;
         var hourStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) + ' AM';

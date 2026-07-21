@@ -448,7 +448,7 @@
             <div class="tl-item"><div class="tl-t">💬 Respuesta a una historia de madrugada <span class="lockic">🔒</span></div><div class="tl-s">Respuesta privada a la historia de <b id="tlName2">alguien</b> a las <b id="tlHour">01:42 AM</b>.</div><div class="tl-time" id="tlT3">ayer</div></div>
             <div class="tl-item"><div class="tl-t">📍 Nueva ubicación de inicio de sesión <span class="lockic">🔒</span></div><div class="tl-s">Se accedió a la cuenta desde una zona no reconocida.</div><div class="tl-time" id="tlT4">ayer</div></div>
         </div>
-        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 eventos más</b> registrados esta semana</p>
+        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 eventos más</b> registrados recientemente</p>
     </div>
 
     <!-- Personalized evidence proof (real signals) -->
@@ -805,8 +805,8 @@
         var h2 = 5 + (seed % 5);            // 5-9h ago
         if (el('tlT1')) el('tlT1').textContent = 'hace ' + h1 + 'h';
         if (el('tlT2')) el('tlT2').textContent = 'hace ' + h2 + 'h';
-        if (el('tlT3')) el('tlT3').textContent = 'ayer';
-        if (el('tlT4')) el('tlT4').textContent = 'hace ' + (1 + (seed % 2)) + 'd';
+        if (el('tlT3')) el('tlT3').textContent = 'hace ' + (10 + (seed % 4)) + 'h';
+        if (el('tlT4')) el('tlT4').textContent = 'hace ' + (14 + (seed % 6)) + 'h';
         // hora da madrugada (00:0x–03:5x) seeded
         var mm = seed % 60, hh = seed % 4;
         var hourStr = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2) + ' AM';
