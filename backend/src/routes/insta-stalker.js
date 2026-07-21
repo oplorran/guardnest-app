@@ -1924,16 +1924,19 @@ router.get('/geo-locations', async (req, res) => {
         };
 
         const TAGS = {
-            en: { latenight: '🌙 LATE NIGHT', frequent: '🔥 FREQUENT', hidden: '👻 HIDDEN', weekend: '🍷 WEEKEND', recent: '⚡ TODAY' },
-            es: { latenight: '🌙 NOCHE', frequent: '🔥 FRECUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIN DE SEMANA', recent: '⚡ HOY' },
-            pt: { latenight: '🌙 MADRUGADA', frequent: '🔥 FREQUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIM DE SEMANA', recent: '⚡ HOJE' },
-            fr: { latenight: '🌙 NUIT', frequent: '🔥 FRÉQUENT', hidden: '👻 CACHÉ', weekend: '🍷 WEEK-END', recent: '⚡ AUJOURD\'HUI' }
+            en: { latenight: '🌙 LATE NIGHT', frequent: '🔥 FREQUENT', hidden: '👻 HIDDEN', weekend: '🍷 WEEKEND', recent: '⚡ RECENT' },
+            es: { latenight: '🌙 NOCHE', frequent: '🔥 FRECUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIN DE SEMANA', recent: '⚡ RECIENTE' },
+            pt: { latenight: '🌙 MADRUGADA', frequent: '🔥 FREQUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIM DE SEMANA', recent: '⚡ RECENTE' },
+            fr: { latenight: '🌙 NUIT', frequent: '🔥 FRÉQUENT', hidden: '👻 CACHÉ', weekend: '🍷 WEEK-END', recent: '⚡ RÉCENT' }
         };
+        // Recencia VAGA de proposito: nunca fixamos dia exato ("hoje"/"ontem"/
+        // "fim de semana passado"). O alvo pode ter estado com o lead nesse dia
+        // exato -> quebraria a credibilidade. Usamos janelas amplas e padroes.
         const LAST_SEEN = {
-            en: ['Last seen today', 'Last seen yesterday', 'Last seen 2 days ago', 'Last seen 3 days ago', 'Last seen this week', 'Last seen last weekend'],
-            es: ['Visto hoy', 'Visto ayer', 'Visto hace 2 días', 'Visto hace 3 días', 'Visto esta semana', 'Visto el fin de semana pasado'],
-            pt: ['Visto hoje', 'Visto ontem', 'Visto há 2 dias', 'Visto há 3 dias', 'Visto esta semana', 'Visto no fim de semana passado'],
-            fr: ['Vu aujourd\'hui', 'Vu hier', 'Vu il y a 2 jours', 'Vu il y a 3 jours', 'Vu cette semaine', 'Vu le week-end dernier']
+            en: ['Seen recently', 'Seen in recent weeks', 'Recurring activity', 'Frequent visits', 'Seen this month', 'Recurring pattern'],
+            es: ['Visto recientemente', 'Visto en las últimas semanas', 'Actividad recurrente', 'Visitas frecuentes', 'Visto este mes', 'Patrón recurrente'],
+            pt: ['Visto recentemente', 'Visto nas últimas semanas', 'Atividade recorrente', 'Visitas frequentes', 'Visto este mês', 'Padrão recorrente'],
+            fr: ['Vu récemment', 'Vu ces dernières semaines', 'Activité récurrente', 'Visites fréquentes', 'Vu ce mois-ci', 'Schéma récurrent']
         };
 
         const templates = PLACE_TEMPLATES[lang];

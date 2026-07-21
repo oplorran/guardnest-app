@@ -2869,7 +2869,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var cardBg = isDark ? 'rgba(255,255,255,0.04)' : '#f8f8f8';
             var cardBorder = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
             var icons = {hotel:'🏨', motel:'🏩', restaurant:'🍷'};
-            var lb = {en:{visits:'visits',last:['Last seen today','Last seen yesterday','Last seen 2 days ago','Last seen 3 days ago','Last seen 5 days ago','Last seen 1 week ago']},es:{visits:'visitas',last:['Visto hoy','Visto ayer','Visto hace 2 días','Visto hace 3 días','Visto hace 5 días','Visto hace 1 semana']},pt:{visits:'visitas',last:['Visto hoje','Visto ontem','Visto há 2 dias','Visto há 3 dias','Visto há 5 dias','Visto há 1 semana']}}[lang] || {visits:'visits',last:['Last seen today','Last seen yesterday','Last seen 2 days ago']};
+            var lb = {en:{visits:'visits',last:['Seen recently','Seen in recent weeks','Recurring activity','Frequent visits','Seen this month','Recurring pattern']},es:{visits:'visitas',last:['Visto recientemente','Visto en las últimas semanas','Actividad recurrente','Visitas frecuentes','Visto este mes','Patrón recurrente']},pt:{visits:'visitas',last:['Visto recentemente','Visto nas últimas semanas','Atividade recorrente','Visitas frequentes','Visto este mês','Padrão recorrente']}}[lang] || {visits:'visits',last:['Seen recently','Seen in recent weeks','Recurring activity']};
             function detectDevice(){
                 var ua = navigator.userAgent;
                 var d = 'Unknown Device', b = 'Unknown';

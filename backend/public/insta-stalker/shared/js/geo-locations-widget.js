@@ -175,7 +175,7 @@
         if (l.includes('frequent') || l.includes('frecuente') || l.includes('fréquent')) return 'geo-tag-frequent';
         if (l.includes('hidden') || l.includes('oculto') || l.includes('caché') || l.includes('cach')) return 'geo-tag-hidden';
         if (l.includes('weekend') || l.includes('week-end') || l.includes('fin de semana') || l.includes('fim de semana')) return 'geo-tag-weekend';
-        if (l.includes('today') || l.includes('hoy') || l.includes('hoje') || l.includes('aujourd')) return 'geo-tag-recent';
+        if (l.includes('recent') || l.includes('recient') || l.includes('récent') || l.includes('today') || l.includes('hoy') || l.includes('hoje') || l.includes('aujourd')) return 'geo-tag-recent';
         return '';
     }
 

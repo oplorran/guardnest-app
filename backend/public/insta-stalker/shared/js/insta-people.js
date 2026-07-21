@@ -49,7 +49,10 @@
         + 'wanderson claudio cesar sidney silas saulo tomas vagner adriano edson elias evandro '
         + 'fabricio geraldo gilberto guto ismael jefferson kleber luan magno magnun natan osvaldo '
         + 'reginaldo rogerio rubens sandro sebastiao valdir wladimir well wellinton weslei douglas '
-        + 'denis dennis welington maicon maykon jhon jhonatan jonatan robson rodolfo rian ');
+        + 'denis dennis welington maicon maykon jhon jhonatan jonatan robson rodolfo rian '
+        // ---- nomes masculinos terminados em -ano/-iano (evita colisao c/ prefixo feminino) ----
+        + 'luciano mariano feliciano emiliano sebastiano cipriano graciano severiano floriano '
+        + 'adriano damiano fabiano christiano ');
     var FEMALE_SET = toSet(FEMALE);
     var MALE_SET = toSet(MALE);
     // listas ordenadas do maior p/ menor nome (prefixo mais especifico primeiro)
@@ -111,6 +114,12 @@
             var tk = candidates[c];
             if (!tk || tk.length < 5) continue;
             var g = startsWithKnown(tk);
+            // Correcao PT/ES: nomes masculinos que COMECAM com um nome feminino
+            // mas TERMINAM em 'o' (ex.: "luciano"<-lucia, "juliano"<-julia,
+            // "mariano"<-maria, "emiliano"<-emilia) eram marcados como mulher por
+            // engano e vazavam como "suspeitas" de um alvo homem. Terminacao em
+            // 'o' e sinal forte de masculino em PT/ES -> corrige o falso positivo.
+            if (g === 'female' && /o$/.test(tk)) g = 'male';
             if (g) return g;
         }
         if (strict) return 'unknown';

@@ -366,12 +366,12 @@ function generateSuspiciousLocations(city, state, lang) {
     const pick = (arr, offset) => arr[(seed + offset) % arr.length];
 
     const locations = [
-        { type: 'hotel', name: `${pick(hp, 0)} ${city} ${pick(hs, 1)}`, visits: Math.floor((seed % 5) + 2), lastSeen: { en: 'Last seen 2 days ago', es: 'Visto hace 2 días', pt: 'Visto há 2 dias', fr: 'Vu il y a 2 jours', it: 'Visto 2 giorni fa', de: 'Vor 2 Tagen gesehen' }[l] },
-        { type: 'motel', name: `${city} ${pick(mn, 2)}`, visits: Math.floor((seed % 3) + 1), lastSeen: { en: 'Last seen 5 days ago', es: 'Visto hace 5 días', pt: 'Visto há 5 dias', fr: 'Vu il y a 5 jours', it: 'Visto 5 giorni fa', de: 'Vor 5 Tagen gesehen' }[l] },
-        { type: 'hotel', name: `${pick(hp, 3)} ${pick(hs, 4)}`, visits: Math.floor((seed % 4) + 1), lastSeen: { en: 'Last seen 1 week ago', es: 'Visto hace 1 semana', pt: 'Visto há 1 semana', fr: 'Vu il y a 1 semaine', it: 'Visto 1 settimana fa', de: 'Vor 1 Woche gesehen' }[l] },
-        { type: 'restaurant', name: `${pick(rp, 5)} ${pick(rs, 6)}`, visits: Math.floor((seed % 6) + 3), lastSeen: { en: 'Last seen yesterday', es: 'Visto ayer', pt: 'Visto ontem', fr: 'Vu hier', it: 'Visto ieri', de: 'Gestern gesehen' }[l] },
-        { type: 'motel', name: `${pick(hp, 7)} ${pick(mn, 0)}`, visits: Math.floor((seed % 2) + 1), lastSeen: { en: 'Last seen 3 days ago', es: 'Visto hace 3 días', pt: 'Visto há 3 dias', fr: 'Vu il y a 3 jours', it: 'Visto 3 giorni fa', de: 'Vor 3 Tagen gesehen' }[l] },
-        { type: 'restaurant', name: `${pick(rp, 1)} ${city} ${pick(rs, 2)}`, visits: Math.floor((seed % 7) + 2), lastSeen: { en: 'Last seen today', es: 'Visto hoy', pt: 'Visto hoje', fr: "Vu aujourd'hui", it: 'Visto oggi', de: 'Heute gesehen' }[l] },
+        { type: 'hotel', name: `${pick(hp, 0)} ${city} ${pick(hs, 1)}`, visits: Math.floor((seed % 5) + 2), lastSeen: { en: 'Recurring activity', es: 'Actividad recurrente', pt: 'Atividade recorrente', fr: 'Activité récurrente', it: 'Attività ricorrente', de: 'Wiederkehrende Aktivität' }[l] },
+        { type: 'motel', name: `${city} ${pick(mn, 2)}`, visits: Math.floor((seed % 3) + 1), lastSeen: { en: 'Seen this month', es: 'Visto este mes', pt: 'Visto este mês', fr: 'Vu ce mois-ci', it: 'Visto questo mese', de: 'Diesen Monat gesehen' }[l] },
+        { type: 'hotel', name: `${pick(hp, 3)} ${pick(hs, 4)}`, visits: Math.floor((seed % 4) + 1), lastSeen: { en: 'Recurring pattern', es: 'Patrón recurrente', pt: 'Padrão recorrente', fr: 'Schéma récurrent', it: 'Schema ricorrente', de: 'Wiederkehrendes Muster' }[l] },
+        { type: 'restaurant', name: `${pick(rp, 5)} ${pick(rs, 6)}`, visits: Math.floor((seed % 6) + 3), lastSeen: { en: 'Seen in recent weeks', es: 'Visto en las últimas semanas', pt: 'Visto nas últimas semanas', fr: 'Vu ces dernières semaines', it: 'Visto nelle ultime settimane', de: 'In den letzten Wochen gesehen' }[l] },
+        { type: 'motel', name: `${pick(hp, 7)} ${pick(mn, 0)}`, visits: Math.floor((seed % 2) + 1), lastSeen: { en: 'Frequent visits', es: 'Visitas frecuentes', pt: 'Visitas frequentes', fr: 'Visites fréquentes', it: 'Visite frequenti', de: 'Häufige Besuche' }[l] },
+        { type: 'restaurant', name: `${pick(rp, 1)} ${city} ${pick(rs, 2)}`, visits: Math.floor((seed % 7) + 2), lastSeen: { en: 'Seen recently', es: 'Visto recientemente', pt: 'Visto recentemente', fr: 'Vu récemment', it: 'Visto di recente', de: 'Kürzlich gesehen' }[l] },
     ];
 
     return locations;
