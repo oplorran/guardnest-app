@@ -60,13 +60,46 @@
             distance: 'de tu zona',
             unknownCity: 'Tu zona',
             you: 'Tú'
+        },
+        pt: {
+            title: 'Localizações marcadas perto de você',
+            subtitle: (city) => `${city} · últimos 30 dias`,
+            statHotels: 'Lugares suspeitos',
+            statLateNight: 'Visitas de madrugada',
+            statKm: 'Ponto mais próximo',
+            mapCta: '🔒 Desbloqueie para ver os pontos exatos',
+            ctaText: (n) => `${n} pontos ocultos — TODOS a ~10 km de você.`,
+            ctaBtn: 'Desbloquear mapa',
+            visits: (n) => `${n} ${n === 1 ? 'visita' : 'visitas'}`,
+            distance: 'da sua região',
+            unknownCity: 'Sua região',
+            you: 'Você'
+        },
+        fr: {
+            title: 'Lieux repérés près de vous',
+            subtitle: (city) => `${city} · 30 derniers jours`,
+            statHotels: 'Lieux suspects',
+            statLateNight: 'Visites nocturnes',
+            statKm: 'Point le plus proche',
+            mapCta: '🔒 Débloquez pour voir les points exacts',
+            ctaText: (n) => `${n} points cachés — TOUS à ~10 km de vous.`,
+            ctaBtn: 'Débloquer la carte',
+            visits: (n) => `${n} ${n === 1 ? 'visite' : 'visites'}`,
+            distance: 'de votre zone',
+            unknownCity: 'Votre zone',
+            you: 'Vous'
         }
     };
 
     function detectLang() {
         const tag = (document.documentElement.lang || '').toLowerCase();
         if (tag.startsWith('es')) return 'es';
-        if (/\/insta-stalker\/es\//.test(window.location.pathname)) return 'es';
+        if (tag.startsWith('pt')) return 'pt';
+        if (tag.startsWith('fr')) return 'fr';
+        const p = window.location.pathname;
+        if (/\/insta-stalker\/es\//.test(p) || /\/insta-es\//.test(p)) return 'es';
+        if (/\/insta-pt\//.test(p)) return 'pt';
+        if (/\/insta-fr\//.test(p)) return 'fr';
         return 'en';
     }
 
@@ -138,11 +171,11 @@
 
     function tagClassFromLabel(label) {
         const l = (label || '').toLowerCase();
-        if (l.includes('night') || l.includes('noche')) return 'geo-tag-latenight';
-        if (l.includes('frequent') || l.includes('frecuente')) return 'geo-tag-frequent';
-        if (l.includes('hidden') || l.includes('oculto')) return 'geo-tag-hidden';
-        if (l.includes('weekend') || l.includes('fin de semana')) return 'geo-tag-weekend';
-        if (l.includes('today') || l.includes('hoy')) return 'geo-tag-recent';
+        if (l.includes('night') || l.includes('noche') || l.includes('madrugada') || l.includes('nuit')) return 'geo-tag-latenight';
+        if (l.includes('frequent') || l.includes('frecuente') || l.includes('fréquent')) return 'geo-tag-frequent';
+        if (l.includes('hidden') || l.includes('oculto') || l.includes('caché') || l.includes('cach')) return 'geo-tag-hidden';
+        if (l.includes('weekend') || l.includes('week-end') || l.includes('fin de semana') || l.includes('fim de semana')) return 'geo-tag-weekend';
+        if (l.includes('today') || l.includes('hoy') || l.includes('hoje') || l.includes('aujourd')) return 'geo-tag-recent';
         return '';
     }
 
@@ -194,7 +227,7 @@
         if (stats.length < 3) return;
 
         const lateNightCount = locations.filter(l =>
-            (l.tags || []).some(t => /night|noche/i.test(t))
+            (l.tags || []).some(t => /night|noche|madrugada|nuit/i.test(t))
         ).length;
         const closest = locations.reduce((min, l) => {
             if (l.distance_label == null) return min;

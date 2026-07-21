@@ -1388,10 +1388,15 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         const spanishInstaProductCodes = ['PPLQQQ1DH', 'PPLQQQ1DI', 'PPPBF5IQ', 'PPPBF5IR', 'PPPBF5IS', 'PPPBF5IT', 'PPPBF5J0', 'PPPBF5J1', 'PPPBF5J2'];
         // French Gram Espion (Instagram) product codes — front (Basic/Complete) + up1..up7.
         const frenchInstaProductCodes = ['PPLQQQ1HQ', 'PPLQQQ1HR', 'PPPBF5LB', 'PPPBF5LC', 'PPPBF5LD', 'PPPBF5LE', 'PPPBF5LF', 'PPPBF5LG', 'PPPBF5LH'];
+        // Portuguese Gram Espiao (Instagram) product codes — front (Basic/Complete) + up1..up7.
+        // TODO: preencher com os codigos do PerfectPay PT quando disponiveis.
+        const portugueseInstaProductCodes = [];
         if (spanishInstaProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'es';
         } else if (frenchInstaProductCodes.includes(ppCodeStr) || frenchProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'fr';
+        } else if (portugueseInstaProductCodes.includes(ppCodeStr)) {
+            funnelLanguage = 'pt';
         } else if (italianProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'it';
         } else if (germanProductCodes.includes(ppCodeStr)) {

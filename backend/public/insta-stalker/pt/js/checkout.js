@@ -1,0 +1,170 @@
+/**
+ * Checkout Integration — Insta Stalker (EN)
+ * Two-tier pricing: Basic ($37) and Complete ($67). Each tier is a separate
+ * PerfectPay product resolved from the PUBLIC /api/insta/config endpoint.
+ *
+ * Usage:
+ *   window.goToCheckout('basic' | 'complete', optionalUsername)
+ *   <button data-checkout data-plan="complete">Buy</button>  (auto-wired)
+ */
+(function () {
+    'use strict';
+
+    var API_BASE = '/api/insta';
+    var LANGUAGE = 'pt';
+    var _cfg = null;
+
+    function loadConfig() {
+        if (_cfg) return Promise.resolve(_cfg);
+        return fetch(API_BASE + '/config')
+            .then(function (r) { return r.json(); })
+            .then(function (c) { _cfg = c || {}; return _cfg; })
+            .catch(function (e) { console.warn('Insta config failed:', e); _cfg = {}; return _cfg; });
+    }
+
+    function urlForPlan(config, plan) {
+        if (plan === 'basic') {
+            return config.checkout_url_pt_basic || config.checkout_url_pt || config.checkout_url_en_basic || config.checkout_url_en;
+        }
+        return config.checkout_url_pt_complete || config.checkout_url_pt || config.checkout_url_en_complete || config.checkout_url_en;
+    }
+    function priceForPlan(config, plan) {
+        return plan === 'basic'
+            ? parseFloat(config.price_basic || 37)
+            : parseFloat(config.price_complete || 67);
+    }
+
+    function buildUrl(baseUrl, username, plan) {
+        if (!baseUrl || baseUrl.indexOf('YOUR_') !== -1) {
+            console.error('❌ Insta checkout URL not configured. Set INSTA_CHECKOUT_URL_EN_' + plan.toUpperCase() + '.');
+            return null;
+        }
+        var url;
+        try { url = new URL(baseUrl); } catch (e) { console.error('Bad checkout URL', baseUrl); return null; }
+
+        var vid = localStorage.getItem('visitor_id');
+        if (vid) {
+            url.searchParams.set('vid', vid);
+            // `sck` é um slot de tracking separado do `src`. Afiliados sobrescrevem
+            // o `src` com o código deles (PPA...), mas o `sck` sobrevive — então
+            // mandamos o visitor_id aqui p/ conseguir casar a venda de afiliado
+            // de volta ao lead do funil mesmo quando o email do checkout difere.
+            url.searchParams.set('sck', vid);
+        }
+        if (username) url.searchParams.set('insta_user', username);
+        url.searchParams.set('plan', plan);
+
+        // Pré-preenche nome/email/telefone no checkout PerfectPay com os dados que
+        // o lead informou ANTES (lead-capture). Isso maximiza o match por email
+        // (única chave de atribuição em venda de afiliado, já que o `src` vira o
+        // código do afiliado) e reduz atrito no checkout.
+        try {
+            var lsName = localStorage.getItem('userName');
+            var lsEmail = localStorage.getItem('userEmail');
+            var lsPhone = localStorage.getItem('userWhatsApp'); // ddi + dígitos
+            if (lsName) url.searchParams.set('name', lsName);
+            if (lsEmail) url.searchParams.set('email', lsEmail);
+            if (lsPhone) url.searchParams.set('phone', String(lsPhone).replace(/\D/g, ''));
+        } catch (e) { /* localStorage indisponível */ }
+
+        var cur = new URLSearchParams(window.location.search);
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (p) {
+            var v = cur.get(p);
+            if (v) url.searchParams.set(p, v);
+        });
+        var fbclid = cur.get('fbclid');
+        if (fbclid) url.searchParams.set('fbclid', fbclid);
+
+        var getCookie = function (name) {
+            var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+            return m ? m[2] : null;
+        };
+        var fbc = getCookie('_fbc'), fbp = getCookie('_fbp');
+        if (fbc) url.searchParams.set('fbc', fbc);
+        if (fbp) url.searchParams.set('fbp', fbp);
+
+        return url.toString();
+    }
+
+    // Fluxo real de checkout (apos capturar o lead, se necessario).
+    function _proceedCheckout(plan, username) {
+        if (window.buzz) window.buzz([25, 40, 25]);
+        plan = (plan === 'basic') ? 'basic' : 'complete';
+        return loadConfig().then(function (config) {
+            username = username ||
+                localStorage.getItem('instagram_username') ||
+                localStorage.getItem('espionado_username') ||
+                (JSON.parse(localStorage.getItem('instagram_profile') || '{}').username) ||
+                'unknown';
+            var price = priceForPlan(config, plan);
+            var currency = config.currency || 'USD';
+
+            // InitiateCheckout SÓ aqui (clique real de comprar) e SÓ via CAPI —
+            // igual ao Purchase (integração "API de Conversões"). Enviado com toda
+            // a PII disponível (email capturado no lead gate + fbc/fbp/ip/ua/geo)
+            // p/ match quality alto. keepalive garante entrega apesar do redirect.
+            var icEventId = (typeof window.newEventId === 'function')
+                ? window.newEventId('ic')
+                : ('ic_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+
+            if (typeof sendCAPIEvent === 'function') {
+                sendCAPIEvent('InitiateCheckout', {
+                    value: price,
+                    currency: currency,
+                    content_ids: ['insta_' + plan],
+                    content_name: 'Instagram ' + (plan === 'basic' ? 'Basic' : 'Complete')
+                }, icEventId);
+            }
+
+            var target = buildUrl(urlForPlan(config, plan), username, plan);
+            if (target) {
+                localStorage.setItem('checkout_started_at', Date.now().toString());
+                localStorage.setItem('checkout_plan', plan);
+                localStorage.setItem('checkout_username', username || '');
+                // Tracking: marcou etapa de checkout (clicou comprar -> PerfectPay).
+                if (typeof window.trackInstaStep === 'function') window.trackInstaStep('checkout');
+                window.location.href = target;
+            } else {
+                alert('O checkout está sendo configurado. Tente novamente em instantes.');
+            }
+        });
+    }
+
+    // Captura de lead acontece ANTES da oferta (lead-capture.html), entao no
+    // clique de comprar seguimos direto pro checkout — sem pedir dados no pior
+    // momento (a pessoa ja informou nome/email/WhatsApp antes de ver o preco).
+    window.goToCheckout = function (plan, username) {
+        plan = (plan === 'basic') ? 'basic' : 'complete';
+        return _proceedCheckout(plan, username);
+    };
+
+    function initButtons() {
+        document.querySelectorAll('[data-checkout]').forEach(function (btn) {
+            if (btn.dataset.checkoutInitialized) return;
+            btn.dataset.checkoutInitialized = 'true';
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                window.goToCheckout(btn.getAttribute('data-plan') || 'complete');
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initButtons);
+    } else {
+        initButtons();
+    }
+    setTimeout(initButtons, 1500);
+
+    // Expose resolved prices so the UI can render them from env config.
+    loadConfig().then(function (c) {
+        window.INSTA_PRICES = {
+            basic: parseFloat(c.price_basic || 37),
+            complete: parseFloat(c.price_complete || 67),
+            currency: c.currency || 'USD'
+        };
+        document.dispatchEvent(new CustomEvent('insta:prices', { detail: window.INSTA_PRICES }));
+    });
+
+    console.log('✅ Insta checkout (2-tier + lead gate) loaded');
+})();

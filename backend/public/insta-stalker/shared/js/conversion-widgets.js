@@ -15,6 +15,8 @@
         || /\/insta-stalker\/es\//.test(location.pathname);
     var isFr = (d.documentElement.lang || '').toLowerCase().indexOf('fr') === 0
         || /\/insta-stalker\/fr\//.test(location.pathname) || /\/insta-fr(\/|$)/.test(location.pathname);
+    var isPt = (d.documentElement.lang || '').toLowerCase().indexOf('pt') === 0
+        || /\/insta-stalker\/pt\//.test(location.pathname) || /\/insta-pt(\/|$)/.test(location.pathname);
 
     /* ---------------- estilos ---------------- */
     var css = ''
@@ -123,9 +125,16 @@
         'Atlanta', 'Phoenix', 'Seattle', 'Denver', 'Boston', 'San Diego'];
     var CITIES_ES = ['Madrid', 'Barcelona', 'Bogotá', 'Ciudad de México', 'Lima', 'Buenos Aires', 'Santiago', 'Sevilla', 'Valencia'];
     var CITIES_FR = ['Paris', 'Marseille', 'Lyon', 'Toulouse', 'Nice', 'Bordeaux', 'Lille', 'Nantes', 'Bruxelles', 'Genève', 'Montréal'];
+    var CITIES_PT = ['São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Brasília', 'Curitiba', 'Porto Alegre', 'Salvador', 'Fortaleza', 'Lisboa', 'Porto', 'Recife'];
 
     function toastText(name, city) {
-        var opts = isFr ? [
+        var opts = isPt ? [
+            '<b>' + name + '</b> de ' + city + ' acabou de <b>desbloquear o relatório completo</b>',
+            'Foram encontradas <b>' + (3 + Math.floor(Math.random() * 6)) + ' conversas ocultas</b> em um perfil',
+            '<b>' + name + '</b> revelou a <b>localização real</b> do parceiro(a)',
+            '<b>' + name + '</b> deixou uma avaliação ⭐⭐⭐⭐⭐',
+            'Foram detectadas <b>' + (2 + Math.floor(Math.random() * 5)) + ' fotos privadas</b> em uma análise'
+        ] : isFr ? [
             '<b>' + name + '</b> de ' + city + ' vient de <b>débloquer le rapport complet</b>',
             '<b>' + (3 + Math.floor(Math.random() * 6)) + ' conversations cachées</b> ont été trouvées sur un profil',
             '<b>' + name + '</b> a révélé la <b>localisation réelle</b> de son/sa partenaire',
@@ -148,7 +157,7 @@
     }
     function agoText() {
         var n = 1 + Math.floor(Math.random() * 40);
-        return isFr ? ('il y a ' + n + ' s') : isEs ? ('hace ' + n + ' s') : (n + 's ago');
+        return isPt ? ('há ' + n + ' s') : isFr ? ('il y a ' + n + ' s') : isEs ? ('hace ' + n + ' s') : (n + 's ago');
     }
 
     function startSocialProof() {
@@ -163,7 +172,7 @@
         function show() {
             if (overlayOpen() || ctaNearWidgets()) return;
             var name = NAMES[Math.floor(Math.random() * NAMES.length)];
-            var cityArr = isFr ? CITIES_FR : (isEs ? CITIES_ES : CITIES);
+            var cityArr = isPt ? CITIES_PT : (isFr ? CITIES_FR : (isEs ? CITIES_ES : CITIES));
             var city = cityArr[Math.floor(Math.random() * cityArr.length)];
             ic.textContent = initials(name);
             tx.innerHTML = toastText(name, city);
@@ -180,12 +189,12 @@
     /* ---------------- contador "vendo agora" ---------------- */
     function startViewers() {
         var pill = d.createElement('div'); pill.className = 'cv-viewers';
-        var label = isFr ? 'personnes en train d\u2019analyser' : isEs ? 'personas analizando ahora' : 'people analyzing right now';
+        var label = isPt ? 'pessoas analisando agora' : isFr ? 'personnes en train d\u2019analyser' : isEs ? 'personas analizando ahora' : 'people analyzing right now';
         pill.innerHTML = '<span class="cv-live"></span><span><b class="cv-n"></b> ' + label + '</span>';
         d.body.appendChild(pill);
         var n = 210 + Math.floor(Math.random() * 180);
         var nEl = pill.querySelector('.cv-n');
-        function upd() { nEl.textContent = n.toLocaleString(isEs ? 'es' : 'en-US'); }
+        function upd() { nEl.textContent = n.toLocaleString(isPt ? 'pt-BR' : isEs ? 'es' : 'en-US'); }
         upd();
         setInterval(function () {
             n += Math.floor(Math.random() * 9) - 4;
@@ -200,7 +209,11 @@
         var fired = false;
         var mask = d.createElement('div'); mask.className = 'cv-mask';
         var nMsgs = 12 + Math.floor(Math.random() * 7), nMedia = 7 + Math.floor(Math.random() * 6);
-        var body = isFr ? {
+        var body = isPt ? {
+            h: 'Espera! Seu relatório está prestes a bloquear',
+            p: 'Em segundos, <b>' + nMedia + ' fotos privadas</b> e <b>' + nMsgs + ' mensagens</b> voltarão a ficar ocultas. Desbloqueie agora antes de perder o acesso.',
+            go: 'Desbloquear agora', dismiss: 'Não, prefiro perder o acesso'
+        } : isFr ? {
             h: 'Attends ! Ton rapport est sur le point de se verrouiller',
             p: 'Dans quelques secondes, <b>' + nMedia + ' photos privées</b> et <b>' + nMsgs + ' messages</b> vont être de nouveau masqués. Débloque-les maintenant avant de perdre l\u2019accès.',
             go: 'Débloquer maintenant', dismiss: 'Non, je préfère perdre l\u2019accès'

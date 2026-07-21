@@ -1096,6 +1096,7 @@ router.get('/config', (req, res) => {
         // dedicado nao esta configurado -> tracking consolidado num so lugar.
         pixel_id_es: process.env.INSTA_PIXEL_ID_ES || process.env.INSTA_PIXEL_ID_EN || instaPixel('es').id || instaPixel('en').id || 'YOUR_PIXEL_ID_ES',
         pixel_id_fr: process.env.INSTA_PIXEL_ID_FR || process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_FR',
+        pixel_id_pt: process.env.INSTA_PIXEL_ID_PT || process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_PT',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
         // English — two tiers (Gram Detect PPPBF590: Basic PPU38CQEC2I / Complete PPU38CQEC32).
@@ -1113,10 +1114,16 @@ router.get('/config', (req, res) => {
         checkout_url_fr_basic: process.env.INSTA_CHECKOUT_URL_FR_BASIC || 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
         checkout_url_fr_complete: process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
 
+        // Portuguese — produtos PT dedicados (Gram Espiao): reaproveita EN ate haver
+        // produtos PT (basta setar INSTA_CHECKOUT_URL_PT_*).
+        checkout_url_pt_basic: process.env.INSTA_CHECKOUT_URL_PT_BASIC || process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
+        checkout_url_pt_complete: process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+
         // Back-compat single URL (older pages)
         checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
+        checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
 
         price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
         price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
@@ -1851,12 +1858,16 @@ router.post('/leads/reset', authenticateToken, async (req, res) => {
 router.get('/geo-locations', async (req, res) => {
     try {
         const ip = getClientIP(req);
-        const lang = (req.query.lang || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+        const _rawLang = (req.query.lang || 'en').toLowerCase();
+        const lang = _rawLang.startsWith('es') ? 'es'
+            : _rawLang.startsWith('pt') ? 'pt'
+            : _rawLang.startsWith('fr') ? 'fr'
+            : 'en';
         const target = String(req.query.target || '').replace(/[^\w._-]/g, '').slice(0, 50) || 'anon';
         const count = Math.max(4, Math.min(12, parseInt(req.query.count, 10) || 7));
 
         const geo = await getDetailedGeoFromIP(ip);
-        const fallbackCity = lang === 'es' ? 'Tu ciudad' : 'Your area';
+        const fallbackCity = { es: 'Tu ciudad', pt: 'Sua cidade', fr: 'Votre ville' }[lang] || 'Your area';
         const city = (geo && geo.city) || fallbackCity;
         const state = (geo && geo.state) || '';
         const country = (geo && geo.country_code) || '';
@@ -1893,16 +1904,36 @@ router.get('/geo-locations', async (req, res) => {
                 { type: 'restaurant', icons: ['🍽️'], names: ['Bistró Secreto', 'Parrilla del Centro', 'Cocina del Río', 'Taberna del Puerto'] },
                 { type: 'club', icons: ['🎶'], names: ['Club Eclipse', 'Discoteca Neón', 'Pulse {city}', 'Lounge After Hours'] },
                 { type: 'address', icons: ['📍'], names: ['Dirección Desconocida', 'Residencia Privada', 'Edificio Apt.'] }
+            ],
+            pt: [
+                { type: 'hotel', icons: ['🏨'], names: ['Hotel Real {city}', 'Hotel Plaza Sol', 'Hotel Boutique {city}', 'Suítes Imperiais', 'Hotel Crystal {city}'] },
+                { type: 'motel', icons: ['🏩'], names: ['Motel {city}', 'Motel Express', 'Motel Sol', 'Motel do Centro'] },
+                { type: 'bar', icons: ['🍸'], names: ['Lounge Sol', 'Bar Meia-Noite', 'A Sala Privê', 'Speakeasy {city}', 'Terraço Skyline'] },
+                { type: 'restaurant', icons: ['🍽️'], names: ['Bistrô Secreto', 'Grill do Centro', 'Cozinha à Beira-Rio', 'Taberna do Porto'] },
+                { type: 'club', icons: ['🎶'], names: ['Club Eclipse', 'Balada Neon', 'Pulse {city}', 'Lounge After Hours'] },
+                { type: 'address', icons: ['📍'], names: ['Endereço Desconhecido', 'Residência Privada', 'Prédio Res.'] }
+            ],
+            fr: [
+                { type: 'hotel', icons: ['🏨'], names: ['Hôtel Royal {city}', 'Hôtel Plaza Sunset', 'Hôtel Boutique {city}', 'Suites Impériales', 'Hôtel Crystal {city}'] },
+                { type: 'motel', icons: ['🏩'], names: ['Motel {city}', 'Motel Express', 'Motel Sunset', 'Motel du Centre'] },
+                { type: 'bar', icons: ['🍸'], names: ['Lounge Sunset', 'Bar Minuit', 'Le Salon Privé', 'Speakeasy {city}', 'Terrasse Skyline'] },
+                { type: 'restaurant', icons: ['🍽️'], names: ['Le Bistro Caché', 'Grill du Centre', 'Cuisine au Bord de l\'Eau', 'Taverne du Port'] },
+                { type: 'club', icons: ['🎶'], names: ['Club Eclipse', 'Boîte Néon', 'Pulse {city}', 'Lounge After Hours'] },
+                { type: 'address', icons: ['📍'], names: ['Adresse Inconnue', 'Résidence Privée', 'Immeuble Rés.'] }
             ]
         };
 
         const TAGS = {
             en: { latenight: '🌙 LATE NIGHT', frequent: '🔥 FREQUENT', hidden: '👻 HIDDEN', weekend: '🍷 WEEKEND', recent: '⚡ TODAY' },
-            es: { latenight: '🌙 NOCHE', frequent: '🔥 FRECUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIN DE SEMANA', recent: '⚡ HOY' }
+            es: { latenight: '🌙 NOCHE', frequent: '🔥 FRECUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIN DE SEMANA', recent: '⚡ HOY' },
+            pt: { latenight: '🌙 MADRUGADA', frequent: '🔥 FREQUENTE', hidden: '👻 OCULTO', weekend: '🍷 FIM DE SEMANA', recent: '⚡ HOJE' },
+            fr: { latenight: '🌙 NUIT', frequent: '🔥 FRÉQUENT', hidden: '👻 CACHÉ', weekend: '🍷 WEEK-END', recent: '⚡ AUJOURD\'HUI' }
         };
         const LAST_SEEN = {
             en: ['Last seen today', 'Last seen yesterday', 'Last seen 2 days ago', 'Last seen 3 days ago', 'Last seen this week', 'Last seen last weekend'],
-            es: ['Visto hoy', 'Visto ayer', 'Visto hace 2 días', 'Visto hace 3 días', 'Visto esta semana', 'Visto el fin de semana pasado']
+            es: ['Visto hoy', 'Visto ayer', 'Visto hace 2 días', 'Visto hace 3 días', 'Visto esta semana', 'Visto el fin de semana pasado'],
+            pt: ['Visto hoje', 'Visto ontem', 'Visto há 2 dias', 'Visto há 3 dias', 'Visto esta semana', 'Visto no fim de semana passado'],
+            fr: ['Vu aujourd\'hui', 'Vu hier', 'Vu il y a 2 jours', 'Vu il y a 3 jours', 'Vu cette semaine', 'Vu le week-end dernier']
         };
 
         const templates = PLACE_TEMPLATES[lang];
