@@ -92,6 +92,7 @@
         .conv .cv-name .cv-verif { color: #3897f0; font-size: 12px; }
         .conv .cv-preview { font-size: 13px; color: #8e8e8e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .conv .cv-preview.unread { color: #262626; font-weight: 600; }
+        .conv .cv-preview .cv-blurtext { filter: blur(4.5px); -webkit-user-select: none; user-select: none; pointer-events: none; opacity: .9; }
         .conv .cv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex: none; }
         .conv .cv-time { font-size: 12px; color: #8e8e8e; }
         .conv .cv-dot { width: 9px; height: 9px; border-radius: 50%; background: #0095f6; }
@@ -408,33 +409,43 @@
     // Mix realista: algumas ambíguas/inocentes, poucas claramente suspeitas.
     // Evita o efeito "bom demais pra ser verdade" (14 mensagens explícitas em fila).
     var previews = [
-        'Tú: la pasé tan bien anoche 😊',
-        'envió un mensaje de voz · 0:47',
-        '¿podemos hablar luego? 🙈',
-        'no le cuentes a nadie de esto 🤫',
-        'Tú: sigo pensando en ti {n}',
-        'envió una foto',
-        '¿estás libre esta noche {n}?',
-        'reaccionó 🔥 a tu foto',
-        '2 videollamadas perdidas · 01:12 am',
-        'borra esto después de leer 👀',
-        'Tú: te veías increíble 😍',
-        'le gustó tu mensaje',
-        'llámame cuando estés a solas 🌙',
-        'nuestro secretito 🤫'
+        { t: 'Tú: la pasé tan bien anoche 😊', blur: true },
+        { t: 'envió un mensaje de voz · 0:47', blur: false },
+        { t: '¿podemos hablar luego? 🙈', blur: true },
+        { t: 'no le cuentes a nadie de esto 🤫', blur: true },
+        { t: 'Tú: sigo pensando en ti {n}', blur: true },
+        { t: 'envió una foto', blur: false },
+        { t: '¿estás libre esta noche {n}?', blur: true },
+        { t: 'reaccionó 🔥 a tu foto', blur: false },
+        { t: '2 videollamadas perdidas · 01:12 am', blur: false },
+        { t: 'borra esto después de leer 👀', blur: true },
+        { t: 'Tú: te veías increíble 😍', blur: true },
+        { t: 'le gustó tu mensaje', blur: false },
+        { t: 'llámame cuando estés a solas 🌙', blur: true },
+        { t: 'nuestro secretito 🤫', blur: true }
     ];
     function firstNameOf(u) {
         var f = ((u && u.full_name) || '').trim().split(/\s+/)[0];
         if (f && /[a-zA-ZÀ-ÿ]/.test(f)) return f;
         return (((u && u.username) || 'ella').replace(/^@+/, '').split(/[._0-9]/)[0]) || 'ella';
     }
-    function previewFor(i, u) {
-        var t = previews[i % previews.length];
+    function previewHtml(i, u) {
+        var p = previews[i % previews.length];
+        var t = p.t;
         if (t.indexOf('{n}') !== -1) {
             var n = firstNameOf(u); n = n.charAt(0).toUpperCase() + n.slice(1);
             t = t.replace('{n}', n);
         }
-        return t;
+        if (!p.blur) return esc(t);
+        var prefix = '', rest = t;
+        var m = t.match(/^([A-Za-zÀ-ÿ]+\s*:\s*)([\s\S]*)$/);
+        if (m) { prefix = m[1]; rest = m[2]; }
+        var parts = rest.split(' ');
+        var teaser = parts.shift() || '';
+        var hidden = parts.join(' ');
+        var out = esc(prefix) + esc(teaser);
+        if (hidden) out += ' <span class="cv-blurtext">' + esc(hidden) + '</span>';
+        return out;
     }
     var times = ['ahora', '2 min', '12 min', '48 min', '1 h', '2 h', '3 h', 'ayer', 'ayer', '1 d', '2 d', '3 d', '5 d', '1 sem'];
     var onlineIdx = { 0: 1, 2: 1, 4: 1, 7: 1 };
@@ -454,7 +465,7 @@
                 '<div class="cv-av"><img src="' + esc(proxy(u.profile_pic_url) || uInit) + '" alt="" onerror="this.onerror=null;this.src=\'' + esc(uInit) + '\'">' + online + '<span class="cv-lockmini">🔒</span></div>' +
                 '<div class="cv-body">' +
                     '<div class="cv-name">' + esc(nameOf(u)) + '</div>' +
-                    '<div class="cv-preview' + (unread ? ' unread' : '') + '">' + esc(previewFor(i, u)) + ' · ' + esc(times[i % times.length]) + '</div>' +
+                    '<div class="cv-preview' + (unread ? ' unread' : '') + '">' + previewHtml(i, u) + ' · ' + esc(times[i % times.length]) + '</div>' +
                 '</div>' +
                 '<div class="cv-right">' + dots + '</div>' +
             '</div>';
