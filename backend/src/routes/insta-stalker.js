@@ -22,10 +22,10 @@ const PRO_SOCIAL_HOST = 'pro-social.p.rapidapi.com';
 const getRapidAPIKey = () => process.env.RAPIDAPI_KEY_INSTA || process.env.RAPIDAPI_KEY;
 
 // ── Provider de FALLBACK (anti-apagão) ──
-// Se o Pro-Social cair/bloquear (401/403/429/5xx), tentamos um 2º provider
-// RapidAPI com o MESMO formato de endpoints (ex.: outro host pro-social/rocketapi).
-// Só ativa quando as duas envs abaixo estão configuradas no Render.
-const FALLBACK_HOST = process.env.INSTA_RAPIDAPI_FALLBACK_HOST || null;
+// Se o Pro-Social cair/bloquear (401/403/429/5xx), caímos num 2º provider RapidAPI
+// (Instagram Scraper Stable API) via ADAPTADOR — ver fetchViaStable() abaixo.
+// Ativa apenas quando RAPIDAPI_KEY_INSTA_FALLBACK está configurada no Render.
+// O host pode ser sobrescrito por INSTA_RAPIDAPI_FALLBACK_HOST (padrão: Stable).
 const getRapidAPIFallbackKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK || null;
 
 // ── Cache de respostas RapidAPI ──
@@ -40,6 +40,117 @@ const rapidCacheStats = { hits: 0, misses: 0, staleServed: 0 };
 
 // Última leitura de quota vinda dos headers do RapidAPI (x-ratelimit-*).
 let rapidQuota = { limit: null, remaining: null, host: null, updatedAt: null };
+
+// ══════════════════════════════════════════════════════════════
+// ADAPTADOR DO PROVIDER DE FALLBACK — "Instagram Scraper Stable API"
+// ══════════════════════════════════════════════════════════════
+// O Pro-Social usa query params (?username=/?userid=). A Stable usa POST
+// x-www-form-urlencoded com `username_or_url` (NÃO aceita ID numérico) e devolve
+// um formato próprio. Este adaptador: (1) resolve userid->username via mapa,
+// (2) traduz o endpoint/params, (3) normaliza a resposta para o MESMO shape que
+// o Pro-Social devolve — assim o front/rotas não mudam nada.
+const STABLE_HOST = process.env.INSTA_RAPIDAPI_FALLBACK_HOST || 'instagram-scraper-stable-api.p.rapidapi.com';
+const fallbackActive = () => !!getRapidAPIFallbackKey();
+
+// Mapa userid -> username (a Stable precisa de @; o funil chama posts/following/
+// similar por userid). Populado sempre que resolvemos um perfil (primário OU
+// fallback), pois o perfil é buscado por @ ANTES das chamadas secundárias.
+const useridToUsername = new Map();
+function rememberUser(json) {
+    try {
+        if (!json || typeof json !== 'object') return;
+        const pk = json.pk || json.id || json.user_id || (json.user && (json.user.pk || json.user.id));
+        const un = json.username || (json.user && json.user.username);
+        if (pk && un) {
+            if (useridToUsername.size > 5000) useridToUsername.clear();
+            useridToUsername.set(String(pk), String(un).replace(/^@/, ''));
+        }
+    } catch (e) { /* ignore */ }
+}
+
+async function stableRequest(method, path, params, key) {
+    const isGet = method === 'GET';
+    const qsStr = new URLSearchParams(params).toString();
+    const url = `https://${STABLE_HOST}${path}${isGet && qsStr ? '?' + qsStr : ''}`;
+    const headers = { 'x-rapidapi-key': key, 'x-rapidapi-host': STABLE_HOST };
+    if (!isGet) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    // A Stable às vezes devolve "Please try again later" (falha transitória do
+    // scraper dela). Como é a última linha de defesa, tentamos até 2x.
+    let last = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const resp = await fetch(url, { method, headers, body: isGet ? undefined : qsStr, timeout: 30000 });
+        captureRapidQuota(resp, STABLE_HOST);
+        const text = await resp.text();
+        let json = null; try { json = JSON.parse(text); } catch (e) { json = null; }
+        if (!resp.ok) { last = new Error(`stable ${resp.status}: ${text.slice(0, 120)}`); last.statusCode = resp.status; break; }
+        if (json && json.error && /try again/i.test(json.error)) { last = new Error('stable: ' + json.error); await new Promise(s => setTimeout(s, 1500)); continue; }
+        return json;
+    }
+    throw last || new Error('stable: empty response');
+}
+
+// username-or-URL para a Stable a partir dos params do Pro-Social.
+function stableIdentifier(params) {
+    if (params.username) return String(params.username).replace(/^@/, '');
+    const id = params.userid || params.username_or_id;
+    if (id && /^\d+$/.test(String(id))) {
+        const un = useridToUsername.get(String(id));
+        return un || null; // sem username conhecido -> não dá pra servir na Stable
+    }
+    return id ? String(id).replace(/^@/, '') : null;
+}
+function stableUrl(u) { return `https://www.instagram.com/${u}/`; }
+function mapUser(x) {
+    if (!x || typeof x !== 'object') return x;
+    return {
+        pk: x.pk || x.id || x.user_id || null,
+        username: x.username || '',
+        full_name: x.full_name || '',
+        profile_pic_url: (x.hd_profile_pic_url_info && x.hd_profile_pic_url_info.url) || x.profile_pic_url || x.profile_pic_url_hd || '',
+        is_private: !!x.is_private,
+        is_verified: !!x.is_verified
+    };
+}
+
+// Traduz uma chamada Pro-Social (operation + params) para a Stable e normaliza.
+async function fetchViaStable(operation, params, key) {
+    const op = operation.toLowerCase();
+    const ident = stableIdentifier(params);
+
+    // Perfil por @ (não depende do mapa).
+    if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
+        const u = op === 'userinfo' ? stableIdentifier(params) : (params.username ? String(params.username).replace(/^@/, '') : ident);
+        if (!u) throw new Error('stable: sem username para perfil');
+        const j = await stableRequest('POST', '/ig_get_fb_profile.php', { username_or_url: stableUrl(u) }, key);
+        if (j && j.error) throw new Error('stable: ' + j.error);
+        rememberUser(j);
+        return j; // shape nativo do IG (pk, username, full_name, is_private, hd_profile_pic_url_info, etc.)
+    }
+
+    if (!ident) throw new Error(`stable: userid ${params.userid || params.username_or_id} sem username mapeado`);
+
+    if (op === 'userposts') {
+        const j = await stableRequest('POST', '/get_ig_user_posts.php', { username_or_url: stableUrl(ident), amount: '12' }, key);
+        return { posts: (j && j.posts) || [], items: (j && j.posts) || [], pagination_token: (j && j.pagination_token) || null };
+    }
+    if (op === 'userfollowing' || op === 'userfollowers') {
+        const data = op === 'userfollowing' ? 'following' : 'followers';
+        const j = await stableRequest('POST', '/get_ig_user_followers_v2.php', { username_or_url: stableUrl(ident), data, amount: '50', pagination_token: params.pagination_token || '' }, key);
+        const arr = (j && (j.users || j.data || j.following || j.followers)) || (Array.isArray(j) ? j : []);
+        return { users: arr.map(mapUser), pagination_token: (j && j.pagination_token) || null };
+    }
+    if (op === 'similarusers') {
+        const j = await stableRequest('GET', '/get_ig_similar_accounts.php', { username_or_url: stableUrl(ident) }, key);
+        const arr = Array.isArray(j) ? j : ((j && (j.users || j.data)) || []);
+        return { users: arr.map(mapUser) };
+    }
+    if (op === 'usertaggedposts') {
+        const j = await stableRequest('POST', '/get_ig_user_tagged_posts.php', { username_or_url: stableUrl(ident), amount: '12' }, key);
+        const items = (j && (j.tagged_posts || j.items)) || [];
+        return { total_count: items.length, items };
+    }
+    throw new Error('stable: operação sem adaptador: ' + operation);
+}
 
 // ── Rate limiting por IP ──
 const rateLimitCache = new Map();
@@ -125,21 +236,28 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         return { json, statusCode: response.status, durationMs: Date.now() - startedAt };
     };
 
-    // Ordem de providers: primário -> fallback (se configurado).
+    // Ordem de providers: primário (Pro-Social) -> fallback (Stable, via adaptador).
     const providers = [];
     const primaryKey = getRapidAPIKey();
-    if (primaryKey) providers.push({ host: PRO_SOCIAL_HOST, key: primaryKey, tag: 'pro_social' });
-    if (FALLBACK_HOST && getRapidAPIFallbackKey()) {
-        providers.push({ host: FALLBACK_HOST, key: getRapidAPIFallbackKey(), tag: 'pro_social_fallback' });
-    }
+    if (primaryKey) providers.push({ kind: 'prosocial', host: PRO_SOCIAL_HOST, key: primaryKey, tag: 'pro_social' });
+    if (fallbackActive()) providers.push({ kind: 'stable', key: getRapidAPIFallbackKey(), tag: 'stable_fallback' });
     if (providers.length === 0) throw new Error('RAPIDAPI_KEY not configured');
 
     let lastErr = null;
     for (let i = 0; i < providers.length; i++) {
         const p = providers[i];
+        const startedAt = Date.now();
         try {
-            const { json, statusCode, durationMs } = await attempt(p.host, p.key);
-            logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs });
+            let json, statusCode = 200;
+            if (p.kind === 'stable') {
+                // Adaptador: traduz endpoint/params e normaliza a resposta.
+                json = await fetchViaStable(operation, params, p.key);
+            } else {
+                const r = await attempt(p.host, p.key);
+                json = r.json; statusCode = r.statusCode;
+                rememberUser(json); // aprende userid->username p/ o fallback resolver depois
+            }
+            logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
             if (!noCache) {
                 rapidCache.set(cacheKey, { json, ts: Date.now() });
                 if (rapidCache.size > RAPID_CACHE_MAX) {
@@ -150,7 +268,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
             return json;
         } catch (err) {
             lastErr = err;
-            logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: err.durationMs || 0, error: err.message });
+            logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: Date.now() - startedAt, error: err.message });
             const code = err.statusCode || 0;
             // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
             const canFailover = (i < providers.length - 1) &&
@@ -1130,7 +1248,8 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         cache: null,
         quota: null,
         respCache: null,
-        fallbackConfigured: !!(FALLBACK_HOST && getRapidAPIFallbackKey()),
+        fallbackConfigured: fallbackActive(),
+        fallbackHost: fallbackActive() ? STABLE_HOST : null,
         funnel24h: null,
         status: 'unknown'
     };
