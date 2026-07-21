@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <!-- UTMify tracking -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Gram Spia - Analista del Comportamento con IA</title>
+    
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    
+    var userData = {};
+    try {
+        var em = localStorage.getItem('userEmail');
+        var ph = localStorage.getItem('userWhatsApp');
+        var fn = localStorage.getItem('userName');
+        var ct = localStorage.getItem('userCity');
+        var co = localStorage.getItem('userCountryCode');
+        var ge = localStorage.getItem('targetGender');
+        var st = localStorage.getItem('userState');
+        if (em) userData.em = em.toLowerCase().trim();
+        if (ph) userData.ph = ph.replace(/\D/g, '');
+        if (fn) {
+            var names = fn.trim().split(' ');
+            userData.fn = names[0].toLowerCase();
+            if (names.length > 1) userData.ln = names.slice(1).join(' ').toLowerCase();
+        }
+        if (ct) userData.ct = ct.toLowerCase().replace(/[^a-z]/g, '');
+        if (co) userData.country = co.toLowerCase();
+        if (ge) userData.ge = ge === 'female' ? 'f' : 'm';
+        if (st) userData.st = st.toLowerCase().replace(/[^a-z]/g, '');
+    } catch(e) {}
+    
+    fbq('init', '1511221260183373', userData);
+    var pvId = 'PageView_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    fbq('track', 'PageView', {}, { eventID: pvId });
+    window._fbPageViewFired = true;
+    </script>
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=1511221260183373&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code -->
+    
+    <!-- Facebook CAPI Client -->
+    <script src="/en/js/fc.js" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof FacebookCAPI !== 'undefined') {
+                FacebookCAPI.init('Upsell 7 - Behavior Analyst');
+                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 35);
+            }
+        });
+    </script>
+    
+    <meta name="description" content="L'IA scansiona la sua attività su Instagram alla ricerca di schemi di infedeltà, prevede la prossima mossa e ti avvisa 24/7 prima che le prove vengano cancellate.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
+    <link rel="stylesheet" href="upsell1-styles.css?v=9.0">
+    <style>
+    .scan-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0a0a 0%,#1a1025 40%,#0f1a2e 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
+    .scan-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
+    .scan-container{position:relative;z-index:2;width:90%;max-width:420px;text-align:center}
+    .scan-icon{font-size:44px;margin-bottom:10px;animation:brainPulse 1.5s ease-in-out infinite}
+    @keyframes brainPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(139,92,246,.4))}50%{transform:scale(1.1);filter:drop-shadow(0 0 20px rgba(139,92,246,.8))}}
+    .scan-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:5px}
+    .scan-subtitle{font-family:'DM Sans',sans-serif;font-size:12.5px;color:rgba(255,255,255,.4);margin-bottom:22px}
+    .scan-box{background:rgba(255,255,255,.04);border:1px solid rgba(139,92,246,.15);border-radius:14px;padding:18px;margin-bottom:16px}
+    .scan-label{font-family:'DM Sans',sans-serif;font-size:11px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+    .scan-bars{display:flex;flex-direction:column;gap:8px}
+    .scan-bar-item{display:flex;align-items:center;gap:10px;font-family:'DM Sans',sans-serif;font-size:12px;color:rgba(255,255,255,.5)}
+    .scan-bar-label{width:100px;text-align:right;flex-shrink:0}
+    .scan-bar-track{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:20px;overflow:hidden}
+    .scan-bar-fill{height:100%;width:0%;border-radius:20px;transition:width 1.5s ease}
+    .bar-purple{background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
+    .bar-red{background:linear-gradient(90deg,#ef4444,#f87171)}
+    .bar-yellow{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+    .bar-green{background:linear-gradient(90deg,#22c55e,#4ade80)}
+    .scan-bar-value{width:40px;font-weight:600;color:rgba(255,255,255,.7);font-size:11px}
+    .scan-findings{margin-top:14px;text-align:left;font-family:'DM Sans',sans-serif}
+    .scan-finding{padding:5px 0;font-size:12px;color:rgba(255,255,255,.4);opacity:0;transform:translateX(-10px);transition:all .4s ease}
+    .scan-finding.visible{opacity:1;transform:translateX(0)}
+    .scan-finding.alert{color:#f87171}
+    .scan-finding.warn{color:#fbbf24}
+    .scan-finding.ok{color:#4ade80}
+    .scan-result{display:none;margin-top:16px;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(139,92,246,.06),rgba(139,92,246,.12));border:1px solid rgba(139,92,246,.3)}
+    .scan-result.visible{display:block;animation:resultAppear .7s cubic-bezier(.22,1,.36,1)}
+    @keyframes resultAppear{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    .scan-result-icon{font-size:26px;display:block;margin-bottom:6px;animation:brainBounce .6s ease-in-out infinite alternate}
+    @keyframes brainBounce{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+    .scan-result-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;color:#a78bfa;margin-bottom:4px;letter-spacing:.5px}
+    .scan-result-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5}
+    .scan-result-text strong{color:#fff}
+    .page.hidden-content{opacity:1;pointer-events:auto}
+    .page.reveal-content{animation:contentReveal .8s ease forwards}
+    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    </style>
+    <script src="/en/js/sentry-init.js" defer></script>
+
+
+<style id="mobile-safety">
+html,body{max-width:100vw;overflow-x:hidden;}
+*{box-sizing:border-box;}
+@media (max-width: 480px) {
+  button:not([class*="close"]):not([class*="icon"]),
+  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
+    min-height: 44px;
+  }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+}
+img,video,iframe{max-width:100%;height:auto;}
+@supports (padding: env(safe-area-inset-bottom)) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
+  .bottom-bar, .bottom-cta, .fixed-bottom {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+  }
+}
+</style>
+    <script src="/shared/js/upsell-affiliate.js?v=1" defer></script>
+</head>
+<body>
+    <div class="scan-overlay" id="scanOverlay">
+        <div class="scan-container">
+            <div class="scan-icon">🧠</div>
+            <h2 class="scan-title">L'IA sta scansionando i tuoi dati raccolti...</h2>
+            <p class="scan-subtitle">Esecuzione dell'analisi degli schemi di comportamento sul suo account Instagram</p>
+
+            <div class="scan-box">
+                <div class="scan-label">Avanzamento dell'analisi</div>
+                <div class="scan-bars">
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">Messaggi</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-purple" id="barMessages"></div></div>
+                        <span class="scan-bar-value" id="valMessages">0%</span>
+                    </div>
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">Posizioni</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-green" id="barLocations"></div></div>
+                        <span class="scan-bar-value" id="valLocations">0%</span>
+                    </div>
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">File multimediali</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-yellow" id="barMedia"></div></div>
+                        <span class="scan-bar-value" id="valMedia">0%</span>
+                    </div>
+                    <div class="scan-bar-item">
+                        <span class="scan-bar-label">Comportamento</span>
+                        <div class="scan-bar-track"><div class="scan-bar-fill bar-red" id="barBehavior"></div></div>
+                        <span class="scan-bar-value" id="valBehavior">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="scan-findings" id="scanFindings"></div>
+
+            <div class="scan-result" id="scanResult">
+                <span class="scan-result-icon">🧠</span>
+                <div class="scan-result-title">ANALISTA DEL COMPORTAMENTO CON IA DISPONIBILE</div>
+                <div class="scan-result-text"><strong>3 schemi sospetti rilevati.</strong> L'IA può monitorare continuamente e prevedere i cambiamenti di comportamento in tempo reale.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page" id="mainPage">
+        <main class="content">
+            <section class="hero">
+                <h1 class="main-title">🧠 Smetti di Indovinare. Lascia che l'IA Preveda la Sua Prossima Mossa</h1>
+                
+                <div class="intro-section">
+                    <p class="problem-text">😰 <strong>Proprio ora, stai solo reagendo:</strong> Controlli messaggi, posizioni e foto DOPO che tutto è accaduto. Quando noti qualcosa di sospetto, ha già cancellato le tracce. Sei sempre <strong>un passo indietro</strong>.</p>
+                    
+                    <p class="solution-text">🧠 <strong>Con l'Analista del Comportamento con IA:</strong> La nostra IA apprende i suoi schemi e <strong>prevede comportamenti sospetti PRIMA che accadano</strong>. Ricevi avvisi quando il comportamento si discosta dal normale — come messaggi cancellati all'improvviso, nuovi contatti a tarda notte o schemi di posizione insoliti.</p>
+                </div>
+            </section>
+
+            <section class="ai-features-section">
+                <div class="ai-features-card">
+                    <h2 class="ai-features-title">🧠 Funzioni di Rilevamento con IA</h2>
+                    <div class="ai-features-grid">
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">📊</span>
+                            <span class="ai-feature-name">Riconoscimento degli Schemi</span>
+                            <span class="ai-feature-desc">L'IA apprende la sua routine quotidiana e segnala qualsiasi deviazione — attività notturna, nuovi contatti, cambi di orario.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">⚡</span>
+                            <span class="ai-feature-name">Avvisi Predittivi</span>
+                            <span class="ai-feature-desc">Ricevi un avviso PRIMA che cancelli messaggi o foto. L'IA rileva gli schemi di comportamento che precedono la cancellazione.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">🔍</span>
+                            <span class="ai-feature-name">Analisi dei Contatti Sospetti</span>
+                            <span class="ai-feature-desc">L'IA identifica e classifica automaticamente i contatti per livello di rischio in base alla frequenza e all'orario delle interazioni.</span>
+                        </div>
+                        <div class="ai-feature-item">
+                            <span class="ai-feature-icon">📈</span>
+                            <span class="ai-feature-name">Report sulle Tendenze di Comportamento</span>
+                            <span class="ai-feature-desc">Report settimanali generati dall'IA che mostrano cambiamenti di comportamento, valutazioni del rischio e indici di affidabilità.</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="comparison-section">
+                <div class="comparison-card">
+                    <h2 class="comparison-title">👁️ Monitoraggio Manuale vs Analista con IA</h2>
+                    <div class="comparison-grid">
+                        <div class="comparison-item manual">
+                            <span class="comparison-icon">😰</span>
+                            <div class="comparison-text">
+                                <strong>Monitoraggio Manuale:</strong>
+                                <p>• Controlli i dati manualmente, ore dopo<br>• Ti perdi l'80% degli schemi sospetti<br>• Sempre a reagire, mai in anticipo<br>• Le prove vengono cancellate prima che tu le veda</p>
+                            </div>
+                        </div>
+                        <div class="comparison-item ai">
+                            <span class="comparison-icon">🧠</span>
+                            <div class="comparison-text">
+                                <strong>Analista del Comportamento con IA:</strong>
+                                <p>• L'IA monitora 24/7 automaticamente<br>• Rileva il 97% dei cambiamenti di comportamento<br>• Prevede le azioni prima che accadano<br>• Ti avvisa in tempo reale</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <section class="benefits">
+                <div class="benefits-card">
+                    <h2 class="benefits-title">🧠 Cosa Include l'Analista del Comportamento con IA:</h2>
+                    <div class="benefits-grid">
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🧠</span>
+                            <span class="benefit-text"><strong>Motore di Schemi con IA:</strong> Apprende il comportamento e rileva le anomalie</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">⚡</span>
+                            <span class="benefit-text"><strong>Avvisi Predittivi:</strong> Scopri cosa accadrà prima che accada</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔍</span>
+                            <span class="benefit-text"><strong>Indice di Rischio dei Contatti:</strong> L'IA classifica i contatti per livello di sospetto</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">📈</span>
+                            <span class="benefit-text"><strong>Report Settimanali con IA:</strong> Riepiloghi automatici dell'analisi del comportamento</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🔔</span>
+                            <span class="benefit-text"><strong>Monitoraggio in Tempo Reale:</strong> Sorveglianza con IA 24/7, non dorme mai</span>
+                        </div>
+                        <div class="benefit-item">
+                            <span class="benefit-icon">🛡️</span>
+                            <span class="benefit-text"><strong>Protezione delle Prove:</strong> Salva i dati automaticamente prima che vengano cancellati</span>
+                        </div>
+                    </div>
+                    
+                    <p class="benefits-summary">🧠 Smetti di indovinare. Lascia che l'IA faccia il lavoro investigativo per te — 24/7, automaticamente.</p>
+                </div>
+            </section>
+
+
+            <section class="final-cta">
+                <div class="cta-section">
+                    <h2 class="cta-title">Smetti di Restare 3 Passi Indietro. Lascia che l'IA Preveda le Sue Mosse</h2>
+                    <p class="cta-text">Il tuo account ha già gli strumenti di monitoraggio. Ora aggiungi il livello di intelligenza. L'Analista del Comportamento con IA trasforma i dati grezzi in previsioni pratiche — automaticamente.</p>
+                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
+                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Offerta Limitata</span><br>
+                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$47</span><br>
+                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAGAMENTO UNICO &nbsp;·&nbsp; ACCESSO A VITA</span>
+                    </div>
+                    
+                    <div class="cta-buttons">
+<a href='https://go.centerpag.com/PPU38CQEC31?upsell=true' class="btn btn-primary btn-large btn-pulse btn-mega" aria-label="Attiva subito l'Analista del Comportamento con IA" role="button">Sì, Aggiungi l'Analista del Comportamento con IA al Mio Account</a>
+                <a href="https://go.centerpag.com/PPU38CQEC31?upsell=true" class="decline-link">No, grazie, non ho bisogno dell'analisi del comportamento con IA</a>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <div class="smallprint">© <span id="year"></span> Gram Spia. Tutti i diritti riservati.</div>
+        </footer>
+    </div>
+
+    <script src="../polyfills.js?v=8.0"></script>
+    <script src="upsell1-script.js?v=10.0"></script>
+    <script src="../upsell-tracking.js?v=3.0"></script>
+    <script>
+(function(){
+    function __pa() {
+        var el = document.getElementById('qbx'); if (el) el.style.display = '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { links[i].href = '../thankyou/'; }
+    }
+    function __pb() {
+        localStorage.setItem('_qb', '1');
+        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
+        var buy = document.querySelector('.btn-mega');
+        var buyHref = buy ? buy.href : '';
+        var links = document.querySelectorAll('.decline-link');
+        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
+
+    }
+    if (localStorage.getItem('_qb') === '1') {
+        __pb();
+    } else {
+        __pa();
+        var zsp = new URLSearchParams(window.location.search);
+        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
+        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
+        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
+        if (zsPpay || zsEmail || zsMtz) {
+            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
+            // The one-click upsell renders the instant the card is approved —
+            // often BEFORE PerfectPay's webhook has written the sale to our DB.
+            // A single check loses that race and shows the price to a real ad
+            // buyer. So we re-check with backoff (~30s) until the sale lands;
+            // managers / reviewers have no real sale and keep seeing the price.
+            var zsTry = 0;
+            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+            (function zsCheck(){
+                fetch(zsUrl, { cache: 'no-store' })
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        if (d && d.mode === 'customer') { __pb(); return; }
+                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+                    })
+                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
+            })();
+        }
+    }
+})();
+</script>
+    <script>
+    (function(){
+        var o=document.getElementById('scanOverlay'),m=document.getElementById('mainPage'),
+            findings=document.getElementById('scanFindings'),result=document.getElementById('scanResult');
+        if(!o||!m)return;
+
+        var bars=[
+            {el:document.getElementById('barMessages'),val:document.getElementById('valMessages'),target:100,speed:1.2},
+            {el:document.getElementById('barLocations'),val:document.getElementById('valLocations'),target:100,speed:1.0},
+            {el:document.getElementById('barMedia'),val:document.getElementById('valMedia'),target:100,speed:0.8},
+            {el:document.getElementById('barBehavior'),val:document.getElementById('valBehavior'),target:100,speed:0.6}
+        ];
+
+        var findingsData=[
+            {time:1000,text:'📡 Scansione degli schemi di messaggi...',cls:''},
+            {time:1700,text:'⚠️ Schema di cancellazione insolito rilevato alle 2:47',cls:'warn'},
+            {time:2300,text:'🔍 Analisi della frequenza dei contatti...',cls:''},
+            {time:3000,text:'🚨 3 nuovi contatti con interazioni a tarda notte',cls:'alert'},
+            {time:3500,text:'📍 Anomalia di posizione: Visite ripetute a un indirizzo sconosciuto',cls:'alert'},
+            {time:4000,text:'✅ Modello di IA pronto — schemi di comportamento mappati',cls:'ok'}
+        ];
+
+        var TOTAL=5000,start=Date.now(),resultShown=false;
+
+        function tick(){
+            var e=(Date.now()-start)*2.5;
+            var progress=Math.min(e/TOTAL,1);
+
+            bars.forEach(function(b){
+                var p=Math.min(progress*b.speed*100/b.speed,b.target);
+                if(p>100)p=100;
+                var adjusted=Math.min(progress/(b.speed*0.8)*100,100);
+                b.el.style.width=adjusted+'%';
+                b.val.textContent=Math.floor(adjusted)+'%';
+            });
+
+            findingsData.forEach(function(f){
+                if(e>=f.time&&!f.shown){
+                    f.shown=true;
+                    var div=document.createElement('div');
+                    div.className='scan-finding '+(f.cls||'');
+                    div.textContent=f.text;
+                    findings.appendChild(div);
+                    setTimeout(function(){div.classList.add('visible');},50);
+                    if(findings.children.length>4){
+                        findings.children[0].style.opacity='0';
+                        setTimeout(function(){if(findings.children[0])findings.removeChild(findings.children[0]);},300);
+                    }
+                }
+            });
+
+            if(e>=4200&&!resultShown){
+                resultShown=true;
+                result.classList.add('visible');
+                if(navigator.vibrate)navigator.vibrate([150,80,150]);
+            }
+
+            if(e>=TOTAL){
+                setTimeout(function(){
+                    o.classList.add('fade-out');
+                    m.classList.remove('hidden-content');
+                    m.classList.add('reveal-content');
+                    setTimeout(function(){o.style.display='none'},800);
+                },500);
+                return;
+            }
+            requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    })();
+    </script>
+</body>
+</html>

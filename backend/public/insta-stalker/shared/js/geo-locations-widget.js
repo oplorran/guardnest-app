@@ -88,6 +88,34 @@
             distance: 'de votre zone',
             unknownCity: 'Votre zone',
             you: 'Vous'
+        },
+        it: {
+            title: 'Luoghi rilevati vicino a te',
+            subtitle: (city) => `${city} · ultimi 30 giorni`,
+            statHotels: 'Luoghi sospetti',
+            statLateNight: 'Visite notturne',
+            statKm: 'Punto più vicino',
+            mapCta: '🔒 Sblocca per vedere i punti esatti',
+            ctaText: (n) => `${n} punti nascosti — TUTTI a ~10 km da te.`,
+            ctaBtn: 'Sblocca la mappa',
+            visits: (n) => `${n} ${n === 1 ? 'visita' : 'visite'}`,
+            distance: 'dalla tua zona',
+            unknownCity: 'La tua zona',
+            you: 'Tu'
+        },
+        de: {
+            title: 'Erkannte Orte in deiner Nähe',
+            subtitle: (city) => `${city} · letzte 30 Tage`,
+            statHotels: 'Verdächtige Orte',
+            statLateNight: 'Nächtliche Besuche',
+            statKm: 'Nächster Punkt',
+            mapCta: '🔒 Freischalten, um genaue Punkte zu sehen',
+            ctaText: (n) => `${n} weitere Punkte verborgen — ALLE ~10 km von dir entfernt.`,
+            ctaBtn: 'Karte freischalten',
+            visits: (n) => `${n} ${n === 1 ? 'Besuch' : 'Besuche'}`,
+            distance: 'aus deiner Umgebung',
+            unknownCity: 'Deine Umgebung',
+            you: 'Du'
         }
     };
 
@@ -96,10 +124,14 @@
         if (tag.startsWith('es')) return 'es';
         if (tag.startsWith('pt')) return 'pt';
         if (tag.startsWith('fr')) return 'fr';
+        if (tag.startsWith('it')) return 'it';
+        if (tag.startsWith('de')) return 'de';
         const p = window.location.pathname;
         if (/\/insta-stalker\/es\//.test(p) || /\/insta-es\//.test(p)) return 'es';
         if (/\/insta-pt\//.test(p)) return 'pt';
         if (/\/insta-fr\//.test(p)) return 'fr';
+        if (/\/insta-it\//.test(p)) return 'it';
+        if (/\/insta-de\//.test(p)) return 'de';
         return 'en';
     }
 

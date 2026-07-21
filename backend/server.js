@@ -518,6 +518,8 @@ app.use('/insta-es', express.static(path.join(instaStalkerPath, 'es'), staticOpt
 app.use('/insta-en', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
 app.use('/insta-fr', express.static(path.join(instaStalkerPath, 'fr'), staticOpts));
 app.use('/insta-pt', express.static(path.join(instaStalkerPath, 'pt'), staticOpts));
+app.use('/insta-it', express.static(path.join(instaStalkerPath, 'it'), staticOpts));
+app.use('/insta-de', express.static(path.join(instaStalkerPath, 'de'), staticOpts));
 // Face-api.js model proxy (in-memory cached)
 app.use('/insta-stalker/shared/models', faceModelsRoutes);
 // Shared assets (face-api models, gender detector module)

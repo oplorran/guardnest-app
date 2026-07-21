@@ -32,7 +32,7 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_insta_v1';
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
-const FUNNEL_URL = { en: 'https://go.zappdetect.com/insta-en/', es: 'https://go.zappdetect.com/insta-es/', fr: 'https://go.zappdetect.com/insta-fr/', pt: 'https://go.zappdetect.com/insta-pt/' };
+const FUNNEL_URL = { en: 'https://go.zappdetect.com/insta-en/', es: 'https://go.zappdetect.com/insta-es/', fr: 'https://go.zappdetect.com/insta-fr/', pt: 'https://go.zappdetect.com/insta-pt/', it: 'https://go.zappdetect.com/insta-it/', de: 'https://go.zappdetect.com/insta-de/' };
 
 const BLAST_ASSETS = { en: { listId: null, messageId: null, campaignId: null } };
 

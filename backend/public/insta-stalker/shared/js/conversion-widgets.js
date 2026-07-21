@@ -17,6 +17,10 @@
         || /\/insta-stalker\/fr\//.test(location.pathname) || /\/insta-fr(\/|$)/.test(location.pathname);
     var isPt = (d.documentElement.lang || '').toLowerCase().indexOf('pt') === 0
         || /\/insta-stalker\/pt\//.test(location.pathname) || /\/insta-pt(\/|$)/.test(location.pathname);
+    var isIt = (d.documentElement.lang || '').toLowerCase().indexOf('it') === 0
+        || /\/insta-stalker\/it\//.test(location.pathname) || /\/insta-it(\/|$)/.test(location.pathname);
+    var isDe = (d.documentElement.lang || '').toLowerCase().indexOf('de') === 0
+        || /\/insta-stalker\/de\//.test(location.pathname) || /\/insta-de(\/|$)/.test(location.pathname);
 
     /* ---------------- estilos ---------------- */
     var css = ''
@@ -126,6 +130,8 @@
     var CITIES_ES = ['Madrid', 'Barcelona', 'Bogotá', 'Ciudad de México', 'Lima', 'Buenos Aires', 'Santiago', 'Sevilla', 'Valencia'];
     var CITIES_FR = ['Paris', 'Marseille', 'Lyon', 'Toulouse', 'Nice', 'Bordeaux', 'Lille', 'Nantes', 'Bruxelles', 'Genève', 'Montréal'];
     var CITIES_PT = ['São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Brasília', 'Curitiba', 'Porto Alegre', 'Salvador', 'Fortaleza', 'Lisboa', 'Porto', 'Recife'];
+    var CITIES_IT = ['Roma', 'Milano', 'Napoli', 'Torino', 'Palermo', 'Genova', 'Bologna', 'Firenze', 'Bari', 'Catania', 'Venezia'];
+    var CITIES_DE = ['Berlin', 'München', 'Hamburg', 'Köln', 'Frankfurt', 'Stuttgart', 'Düsseldorf', 'Wien', 'Zürich', 'Leipzig', 'Dresden'];
 
     function toastText(name, city) {
         var opts = isPt ? [
@@ -146,6 +152,18 @@
             '<b>' + name + '</b> reveló la <b>ubicación real</b> de su pareja',
             '<b>' + name + '</b> dejó una reseña ⭐⭐⭐⭐⭐',
             'Se detectaron <b>' + (2 + Math.floor(Math.random() * 5)) + ' fotos privadas</b> en un análisis'
+        ] : isIt ? [
+            '<b>' + name + '</b> di ' + city + ' ha appena <b>sbloccato il rapporto completo</b>',
+            'Sono state trovate <b>' + (3 + Math.floor(Math.random() * 6)) + ' conversazioni nascoste</b> su un profilo',
+            '<b>' + name + '</b> ha rivelato la <b>posizione reale</b> del partner',
+            '<b>' + name + '</b> ha lasciato una recensione ⭐⭐⭐⭐⭐',
+            'Sono state rilevate <b>' + (2 + Math.floor(Math.random() * 5)) + ' foto private</b> in un\u2019analisi'
+        ] : isDe ? [
+            '<b>' + name + '</b> aus ' + city + ' hat gerade <b>den vollständigen Bericht freigeschaltet</b>',
+            '<b>' + (3 + Math.floor(Math.random() * 6)) + ' versteckte Chats</b> wurden in einem Profil gefunden',
+            '<b>' + name + '</b> hat den <b>echten Standort</b> des Partners aufgedeckt',
+            '<b>' + name + '</b> hat eine ⭐⭐⭐⭐⭐ Bewertung hinterlassen',
+            '<b>' + (2 + Math.floor(Math.random() * 5)) + ' private Fotos</b> wurden bei einer Analyse erkannt'
         ] : [
             '<b>' + name + '</b> from ' + city + ' just <b>unlocked the full report</b>',
             '<b>' + (3 + Math.floor(Math.random() * 6)) + ' hidden conversations</b> were found on a profile',
@@ -157,7 +175,7 @@
     }
     function agoText() {
         var n = 1 + Math.floor(Math.random() * 40);
-        return isPt ? ('há ' + n + ' s') : isFr ? ('il y a ' + n + ' s') : isEs ? ('hace ' + n + ' s') : (n + 's ago');
+        return isPt ? ('há ' + n + ' s') : isFr ? ('il y a ' + n + ' s') : isEs ? ('hace ' + n + ' s') : isIt ? (n + ' s fa') : isDe ? ('vor ' + n + ' s') : (n + 's ago');
     }
 
     function startSocialProof() {
@@ -172,7 +190,7 @@
         function show() {
             if (overlayOpen() || ctaNearWidgets()) return;
             var name = NAMES[Math.floor(Math.random() * NAMES.length)];
-            var cityArr = isPt ? CITIES_PT : (isFr ? CITIES_FR : (isEs ? CITIES_ES : CITIES));
+            var cityArr = isPt ? CITIES_PT : (isFr ? CITIES_FR : (isEs ? CITIES_ES : (isIt ? CITIES_IT : (isDe ? CITIES_DE : CITIES))));
             var city = cityArr[Math.floor(Math.random() * cityArr.length)];
             ic.textContent = initials(name);
             tx.innerHTML = toastText(name, city);
@@ -189,12 +207,12 @@
     /* ---------------- contador "vendo agora" ---------------- */
     function startViewers() {
         var pill = d.createElement('div'); pill.className = 'cv-viewers';
-        var label = isPt ? 'pessoas analisando agora' : isFr ? 'personnes en train d\u2019analyser' : isEs ? 'personas analizando ahora' : 'people analyzing right now';
+        var label = isPt ? 'pessoas analisando agora' : isFr ? 'personnes en train d\u2019analyser' : isEs ? 'personas analizando ahora' : isIt ? 'persone stanno analizzando ora' : isDe ? 'Personen analysieren gerade' : 'people analyzing right now';
         pill.innerHTML = '<span class="cv-live"></span><span><b class="cv-n"></b> ' + label + '</span>';
         d.body.appendChild(pill);
         var n = 210 + Math.floor(Math.random() * 180);
         var nEl = pill.querySelector('.cv-n');
-        function upd() { nEl.textContent = n.toLocaleString(isPt ? 'pt-BR' : isEs ? 'es' : 'en-US'); }
+        function upd() { nEl.textContent = n.toLocaleString(isPt ? 'pt-BR' : isEs ? 'es' : isFr ? 'fr-FR' : isIt ? 'it-IT' : isDe ? 'de-DE' : 'en-US'); }
         upd();
         setInterval(function () {
             n += Math.floor(Math.random() * 9) - 4;
@@ -221,6 +239,14 @@
             h: '¡Espera! Tu informe está por bloquearse',
             p: 'En segundos, <b>' + nMedia + ' fotos privadas</b> y <b>' + nMsgs + ' mensajes</b> volverán a quedar ocultos. Desbloquéalos ahora antes de perder el acceso.',
             go: 'Desbloquear ahora', dismiss: 'No, prefiero perder el acceso'
+        } : isIt ? {
+            h: 'Aspetta! Il tuo rapporto sta per bloccarsi',
+            p: 'Tra pochi secondi, <b>' + nMedia + ' foto private</b> e <b>' + nMsgs + ' messaggi</b> torneranno nascosti. Sbloccali ora prima di perdere l\u2019accesso.',
+            go: 'Sblocca ora', dismiss: 'No, preferisco perdere l\u2019accesso'
+        } : isDe ? {
+            h: 'Warte! Dein Bericht wird gleich gesperrt',
+            p: 'In wenigen Sekunden werden <b>' + nMedia + ' private Fotos</b> und <b>' + nMsgs + ' Nachrichten</b> wieder ausgeblendet. Schalte sie jetzt frei, bevor du den Zugriff verlierst.',
+            go: 'Jetzt freischalten', dismiss: 'Nein, ich verzichte auf den Zugriff'
         } : {
             h: 'Wait! Your report is about to lock',
             p: 'In seconds, <b>' + nMedia + ' private photos</b> and <b>' + nMsgs + ' messages</b> will be hidden again. Unlock them now before you lose access.',
