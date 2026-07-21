@@ -2227,7 +2227,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
                 <div class="dbt-head">
                     <span class="dbt-badge">🔴 Message supprimé récupéré</span>
-                    <span class="dbt-time" id="dbtTime">Supprimé aujourd'hui à 02:14</span>
+                    <span class="dbt-time" id="dbtTime">Supprimé à 02:14</span>
                 </div>
                 <div class="dbt-body">
                     <span class="dbt-text" id="dbtText">Ne dis à personne, mais hier soir j'avais vraiment envie de te revoir avant qu'ils rentrent à la maison…</span>
@@ -2431,10 +2431,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function createDeletedRevealWidget(variant) {
             const messages = [
-                { text: '"Chéri(e), ne dis pas à <span class="blocked">██████</span> qu\'on a <span class="blocked">████████</span> hier au <span class="blocked">██████</span>..."', time: 'Supprimé hier à 23h47' },
-                { text: '"Tu me manques tellement, quand est-ce qu\'on pourra <span class="blocked">███████</span> à nouveau ? La dernière fois c\'était <span class="blocked">████████</span>..."', time: 'Supprimé aujourd\'hui à 2h34' },
-                { text: '"Supprime ça après l\'avoir lu : je serai au <span class="blocked">██████</span> à <span class="blocked">████</span> ce soir..."', time: 'Supprimé aujourd\'hui à 1h15' },
-                { text: '"Les photos d\'hier soir sont <span class="blocked">███████</span>. Supprime-les avant que <span class="blocked">█████</span> les voie..."', time: 'Supprimé il y a 2 jours à 23h58' }
+                { text: '"Chéri(e), ne dis pas à <span class="blocked">██████</span> qu\'on a <span class="blocked">████████</span> hier au <span class="blocked">██████</span>..."', time: 'Supprimé à 23h47' },
+                { text: '"Tu me manques tellement, quand est-ce qu\'on pourra <span class="blocked">███████</span> à nouveau ? La dernière fois c\'était <span class="blocked">████████</span>..."', time: 'Supprimé à 2h34' },
+                { text: '"Supprime ça après l\'avoir lu : je serai au <span class="blocked">██████</span> à <span class="blocked">████</span> ce soir..."', time: 'Supprimé à 1h15' },
+                { text: '"Les photos d\'hier soir sont <span class="blocked">███████</span>. Supprime-les avant que <span class="blocked">█████</span> les voie..."', time: 'Supprimé à 23h58' }
             ];
             const msg = messages[variant % messages.length];
             const div = document.createElement('div');

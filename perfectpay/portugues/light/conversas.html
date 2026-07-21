@@ -2231,7 +2231,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
                 <div class="dbt-head">
                     <span class="dbt-badge">🔴 Mensagem apagada recuperada</span>
-                    <span class="dbt-time" id="dbtTime">Apagada hoje às 02:14</span>
+                    <span class="dbt-time" id="dbtTime">Apagada às 02:14</span>
                 </div>
                 <div class="dbt-body">
                     <span class="dbt-text" id="dbtText">Não conta pra ninguém, mas ontem à noite eu queria muito te ver de novo antes deles voltarem pra casa…</span>
@@ -2438,10 +2438,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function createApagardRevealWidget(variant) {
             const messages = [
-                { text: '"Amor, não conta pra <span class="blocked">██████</span> que a gente <span class="blocked">████████</span> ontem no <span class="blocked">██████</span>..."', time: 'Apagada ontem às 23:47' },
-                { text: '"Sinto muito sua falta, quando a gente pode <span class="blocked">███████</span> de novo? Da última vez foi <span class="blocked">████████</span>..."', time: 'Apagada hoje às 02:34' },
-                { text: '"Apaga isso depois de ler: vou estar no <span class="blocked">██████</span> às <span class="blocked">████</span> hoje à noite..."', time: 'Apagada hoje às 01:15' },
-                { text: '"As fotos de ontem à noite são <span class="blocked">███████</span>. Apaga antes que <span class="blocked">█████</span> veja..."', time: 'Apagada há 2 dias às 23:58' }
+                { text: '"Amor, não conta pra <span class="blocked">██████</span> que a gente <span class="blocked">████████</span> ontem no <span class="blocked">██████</span>..."', time: 'Apagada às 23:47' },
+                { text: '"Sinto muito sua falta, quando a gente pode <span class="blocked">███████</span> de novo? Da última vez foi <span class="blocked">████████</span>..."', time: 'Apagada às 02:34' },
+                { text: '"Apaga isso depois de ler: vou estar no <span class="blocked">██████</span> às <span class="blocked">████</span> hoje à noite..."', time: 'Apagada às 01:15' },
+                { text: '"As fotos de ontem à noite são <span class="blocked">███████</span>. Apaga antes que <span class="blocked">█████</span> veja..."', time: 'Apagada às 23:58' }
             ];
             const msg = messages[variant % messages.length];
             const div = document.createElement('div');

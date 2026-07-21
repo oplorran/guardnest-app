@@ -2228,7 +2228,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
                 <div class="dbt-head">
                     <span class="dbt-badge">🔴 Mensaje eliminado recuperado</span>
-                    <span class="dbt-time" id="dbtTime">Eliminado hoy a las 02:14 AM</span>
+                    <span class="dbt-time" id="dbtTime">Eliminado a las 02:14 AM</span>
                 </div>
                 <div class="dbt-body">
                     <span class="dbt-text" id="dbtText">No le digas a nadie, pero anoche de verdad quería verte otra vez antes de que volvieran a casa…</span>
@@ -2437,10 +2437,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function createDeletedRevealWidget(variant) {
             const messages = [
-                { text: '"Amor, no le digas a <span class="blocked">██████</span> que nosotros <span class="blocked">████████</span> ayer en el <span class="blocked">██████</span>..."', time: 'Eliminado ayer a las 11:47 PM' },
-                { text: '"Te extraño mucho, ¿cuándo podemos <span class="blocked">███████</span> de nuevo? La última vez fue <span class="blocked">████████</span>..."', time: 'Eliminado hoy a las 2:34 AM' },
-                { text: '"Borra esto después de leer: estaré en el <span class="blocked">██████</span> a las <span class="blocked">████</span> esta noche..."', time: 'Eliminado hoy a la 1:15 AM' },
-                { text: '"Las fotos de anoche son <span class="blocked">███████</span>. Bórralas antes de que <span class="blocked">█████</span> las vea..."', time: 'Eliminado hace 2 días a las 11:58 PM' }
+                { text: '"Amor, no le digas a <span class="blocked">██████</span> que nosotros <span class="blocked">████████</span> ayer en el <span class="blocked">██████</span>..."', time: 'Eliminado a las 11:47 PM' },
+                { text: '"Te extraño mucho, ¿cuándo podemos <span class="blocked">███████</span> de nuevo? La última vez fue <span class="blocked">████████</span>..."', time: 'Eliminado a las 2:34 AM' },
+                { text: '"Borra esto después de leer: estaré en el <span class="blocked">██████</span> a las <span class="blocked">████</span> esta noche..."', time: 'Eliminado a la 1:15 AM' },
+                { text: '"Las fotos de anoche son <span class="blocked">███████</span>. Bórralas antes de que <span class="blocked">█████</span> las vea..."', time: 'Eliminado a las 11:58 PM' }
             ];
             const msg = messages[variant % messages.length];
             const div = document.createElement('div');

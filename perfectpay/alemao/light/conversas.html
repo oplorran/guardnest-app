@@ -2228,7 +2228,7 @@ img,video,iframe{max-width:100%;height:auto;}
             <div class="deblur-teaser" id="deblurTeaser" onclick="peekDeblur()">
                 <div class="dbt-head">
                     <span class="dbt-badge">🔴 Gelöschte Nachricht wiederhergestellt</span>
-                    <span class="dbt-time" id="dbtTime">Gelöscht heute um 02:14</span>
+                    <span class="dbt-time" id="dbtTime">Gelöscht um 02:14</span>
                 </div>
                 <div class="dbt-body">
                     <span class="dbt-text" id="dbtText">Sag es niemandem, aber gestern Abend wollte ich dich wirklich wiedersehen, bevor sie nach Hause kommen…</span>
@@ -2432,10 +2432,10 @@ img,video,iframe{max-width:100%;height:auto;}
 
         function createDeletedRevealWidget(variant) {
             const messages = [
-                { text: '"Schatz, sag <span class="blocked">██████</span> nicht, dass wir gestern im <span class="blocked">██████</span> <span class="blocked">████████</span> haben..."', time: 'Gelöscht gestern um 23:47' },
-                { text: '"Ich vermisse dich so sehr, wann können wir wieder <span class="blocked">███████</span>? Das letzte Mal war <span class="blocked">████████</span>..."', time: 'Gelöscht heute um 2:34' },
-                { text: '"Lösch das nach dem Lesen: Ich bin heute Abend um <span class="blocked">████</span> im <span class="blocked">██████</span>..."', time: 'Gelöscht heute um 1:15' },
-                { text: '"Die Fotos von gestern Abend sind <span class="blocked">███████</span>. Lösch sie, bevor <span class="blocked">█████</span> sie sieht..."', time: 'Gelöscht vor 2 Tagen um 23:58' }
+                { text: '"Schatz, sag <span class="blocked">██████</span> nicht, dass wir gestern im <span class="blocked">██████</span> <span class="blocked">████████</span> haben..."', time: 'Gelöscht um 23:47' },
+                { text: '"Ich vermisse dich so sehr, wann können wir wieder <span class="blocked">███████</span>? Das letzte Mal war <span class="blocked">████████</span>..."', time: 'Gelöscht um 2:34' },
+                { text: '"Lösch das nach dem Lesen: Ich bin heute Abend um <span class="blocked">████</span> im <span class="blocked">██████</span>..."', time: 'Gelöscht um 1:15' },
+                { text: '"Die Fotos von gestern Abend sind <span class="blocked">███████</span>. Lösch sie, bevor <span class="blocked">█████</span> sie sieht..."', time: 'Gelöscht um 23:58' }
             ];
             const msg = messages[variant % messages.length];
             const div = document.createElement('div');
