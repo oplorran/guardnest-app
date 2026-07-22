@@ -1,0 +1,691 @@
+/**
+ * Blast — RECUPERAÇÃO do funil de Instagram (Gram Spy / Gram Detect).
+ *
+ * DIFERENTE do admin-blast-insta.js (que é LANÇAMENTO: convida a base do
+ * WhatsApp a conhecer o funil novo). Aqui a audiência são os PRÓPRIOS leads do
+ * funil de Instagram — quem pesquisou um @, deixou contato no lead-capture e NÃO
+ * comprou. Promessa e copy são de Instagram (não WhatsApp), então tudo é isolado.
+ *
+ * Isolamento total:
+ *   - Audiência = insta_stalker_leads (converted=false, language=X), dedup email.
+ *   - Categoria própria `blast_insta_recovery_v1` na email_dispatch_log — não
+ *     colide com blast_insta_v1 (lançamento) nem blast_recovery_v3 (WhatsApp).
+ *   - Assets próprios em blast_assets_insta_recovery (por language, email_num).
+ *
+ * Sequência (3 e-mails, drip):
+ *   #1 (D0)  lembrete: "seu relatório ficou pronto mas está bloqueado" -> funil
+ *   #2 (D1)  prova+urgência: "o perfil teve nova atividade"            -> funil
+ *   #3 (D3)  oferta final: 50% OFF                                     -> checkout 50%
+ *   Encadeamento: #N (N>1) só vai para quem já recebeu #N-1 como 'sent'.
+ *
+ * Rotas (prefixo /api/admin/dispatch/blast-insta-recovery/):
+ *   POST /create-assets     -> cria/recupera list+message+campaign no AC (por email#)
+ *   GET  /assets            -> lista assets provisionados
+ *   GET  /preview/:lang     -> renderiza HTML p/ QA (?emailNum=1|2|3)
+ *   POST /test              -> envia 1 email de teste (body: {email, emailNum})
+ *   GET  /audience-count    -> conta leads elegíveis (?language&emailNum)
+ *   POST /start             -> dispara em background (body: {language, emailNum, dryRun, limit})
+ *   GET  /status            -> progresso ao vivo
+ *   POST /stop              -> aborta o run em curso
+ *   GET  /metrics           -> enviados por onda + audiência restante
+ */
+
+const express = require('express');
+const router = express.Router();
+const { authenticateToken } = require('../middleware');
+const pool = require('../database');
+const acService = require('../services/activecampaign');
+const { AC_API_URL, AC_API_KEY } = require('../config');
+
+const BLAST_CATEGORY = 'blast_insta_recovery_v1';
+const MAX_EMAIL = 3;
+const LANGS = ['en']; // estrutura pronta p/ mais idiomas; EN é onde há volume
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
+
+const FUNNEL_URL = {
+    en: 'https://go.zappdetect.com/insta-en/',
+    es: 'https://go.zappdetect.com/insta-es/',
+    fr: 'https://go.zappdetect.com/insta-fr/',
+    pt: 'https://go.zappdetect.com/insta-pt/',
+    it: 'https://go.zappdetect.com/insta-it/',
+    de: 'https://go.zappdetect.com/insta-de/',
+};
+
+// Checkout com 50% OFF do e-mail #3. Configurável por env; enquanto não houver
+// link real, o #3 cai no próprio funil (nunca quebra). O checkout PerfectPay
+// 1-click precisa do email na querystring p/ herdar a identidade nos upsells.
+const CHECKOUT_50OFF = {
+    en: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || process.env.INSTA_RECOVERY_CHECKOUT_50OFF || '').trim(),
+};
+
+function emptyStatus() {
+    return {
+        running: false, language: null, emailNum: null, total: 0, processed: 0, success: 0, failed: 0,
+        invalid: 0, skipped: 0, softFailed: 0,
+        startedAt: null, finishedAt: null, lastUpdate: null, errors: [], batchId: null, rate_per_min: 0,
+    };
+}
+const blastStatus = {};
+for (const l of LANGS) blastStatus[l] = emptyStatus();
+
+// ==================== AC API helpers ====================
+
+async function parseAcResponse(r, action) {
+    const txt = await r.text();
+    if (!txt || !txt.trim()) return { result_code: 0, result_message: `AC ${action} empty (HTTP ${r.status})`, _empty: true };
+    try { return JSON.parse(txt); }
+    catch { return { result_code: 0, result_message: `AC ${action} non-JSON: ${txt.slice(0, 200)}`, _nonjson: true }; }
+}
+
+async function acApiV1Get(action, params = {}) {
+    const qs = new URLSearchParams({ api_key: AC_API_KEY, api_action: action, api_output: 'json', ...params });
+    const r = await fetch(`${AC_API_URL}/admin/api.php?${qs}`, { method: 'GET' });
+    return parseAcResponse(r, action);
+}
+
+async function acApiV1Post(action, formData) {
+    const url = `${AC_API_URL}/admin/api.php?api_action=${action}&api_output=json`;
+    const body = new URLSearchParams({ api_key: AC_API_KEY, ...formData });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+    return parseAcResponse(r, action);
+}
+
+// ==================== EMAIL TEMPLATES ====================
+
+function buildCtaUrl(language, emailNum) {
+    const params = new URLSearchParams({
+        email: '%EMAIL%',
+        utm_source: `email_blast_insta_recovery`,
+        utm_medium: 'email',
+        utm_campaign: 'insta_recovery',
+        utm_content: `insta_recovery_${emailNum}`,
+        src: 'ac_blast_insta_recovery',
+    });
+    if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
+
+    // #3 = oferta 50% OFF -> checkout dedicado (se configurado); senão cai no funil.
+    let base;
+    if (emailNum === 3 && CHECKOUT_50OFF[language]) {
+        base = CHECKOUT_50OFF[language];
+    } else {
+        base = FUNNEL_URL[language] || FUNNEL_URL.en;
+    }
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+}
+
+// Copy EN — promessa de Instagram (genérica forte; sem @ por lead pois o
+// campaign_send do AC usa HTML fixo. Personalização por @ = upgrade v2 c/ campo
+// customizado no AC).
+const COPY = {
+    en: {
+        1: {
+            subject: 'Your Instagram analysis is still waiting 👀',
+            preheader: 'The report on the profile you checked is ready — but locked.',
+            heading: 'Your analysis is still open',
+            paragraphs: [
+                `You started checking an Instagram profile with us but never unlocked the full report — so everything we found is still sitting there, waiting for you.`,
+                `The photos that stood out, the accounts they interact with the most, the stories and the private activity our system flagged: it's all one click away.`,
+                `It takes less than a minute, and the profile owner is <strong>never notified</strong>. 100% discreet.`,
+            ],
+            cta: 'Open My Report',
+        },
+        2: {
+            subject: 'The profile you checked has new activity',
+            preheader: 'Something changed since your last analysis.',
+            heading: 'There\u2019s new movement on that profile',
+            paragraphs: [
+                `Since your last visit, the Instagram profile you analyzed kept moving — new interactions, new stories and fresh signals our system picked up.`,
+                `Thousands of people unlocked their full report this week. Yours is still reserved, but we can't keep an analysis open forever.`,
+                `Pick up right where you left off and see exactly what's been happening behind that profile.`,
+            ],
+            cta: 'See What Changed',
+        },
+        3: {
+            subject: 'Last chance: 50% OFF your full report',
+            preheader: 'Your discount expires soon — then it\u2019s back to full price.',
+            heading: 'Final reminder — 50% OFF',
+            paragraphs: [
+                `This is the last reminder about the analysis you started. To help you finish, we're keeping it open with an <strong>exclusive 50% discount</strong>.`,
+                `Unlock the complete report — photos, top interactions, stories and the private activity we detected — for half the price.`,
+                `This offer expires shortly. After that, the price goes back to normal and your analysis may be cleared from our system.`,
+            ],
+            cta: 'Unlock with 50% OFF',
+        },
+    },
+};
+
+function buildEmailHtml(language = 'en', emailNum = 1) {
+    const c = (COPY[language] || COPY.en)[emailNum] || COPY.en[1];
+    const ctaHref = buildCtaUrl(language, emailNum);
+    const supportEmail = 'suportwhatsdetect@gmail.com';
+    const address = 'ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR';
+    const greeting = 'Hi there,';
+    const signoff = `Talk soon,<br>The ZapSpy.ai Team`;
+    const paragraphsHtml = c.paragraphs.map(s => `<p>${s}</p>`).join('\n');
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${c.subject}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f4f4; font-family:Arial, Helvetica, sans-serif;">
+<span style="display:none; max-height:0; overflow:hidden; opacity:0;">${c.preheader}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f4;">
+<tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff; border-radius:4px;">
+<tr><td style="padding:40px 40px 10px 40px; color:#111111; font-size:20px; font-weight:bold;">${c.heading}</td></tr>
+<tr><td style="padding:10px 40px 20px 40px; color:#333333; font-size:15px; line-height:1.6;">
+
+<p>${greeting}</p>
+
+${paragraphsHtml}
+
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:25px auto;">
+<tr><td align="center" style="background:linear-gradient(90deg,#fa7e1e,#d62976,#4f5bd5); border-radius:6px;">
+<a href="${ctaHref}" target="_blank" style="display:inline-block; padding:15px 34px; color:#ffffff; text-decoration:none; font-size:15px; font-weight:bold; letter-spacing:0.3px;">${c.cta}</a>
+</td></tr>
+</table>
+
+<p>${signoff}</p>
+
+</td></tr>
+<tr><td style="padding:0 40px;"><hr style="border:none; border-top:1px solid #eeeeee;"></td></tr>
+<tr><td style="padding:20px 40px 10px 40px; color:#333333; font-size:13px; line-height:1.5;">
+<p><strong>Need Help?</strong></p>
+<p>If you have any questions, just reply or contact us: <a href="mailto:${supportEmail}" style="color:#d62976;">${supportEmail}</a></p>
+</td></tr>
+<tr><td style="padding:20px 40px 30px 40px; color:#999999; font-size:11px; line-height:1.4; text-align:center;">
+<p>${address}</p>
+<p><a href="%UNSUBSCRIBELINK%" style="color:#999999;">Unsubscribe</a> | <a href="https://zapspy.ai/privacy" style="color:#999999;">Privacy Policy</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+// ==================== ASSET PERSISTENCE ====================
+
+const BLAST_ASSETS = {}; // { [lang]: { [emailNum]: { listId, messageId, campaignId } } }
+for (const l of LANGS) BLAST_ASSETS[l] = {};
+
+async function ensureAssetsTable() {
+    await pool.queryRetry(`
+        CREATE TABLE IF NOT EXISTS blast_assets_insta_recovery (
+            language VARCHAR(8) NOT NULL,
+            email_num INTEGER NOT NULL,
+            list_id INTEGER,
+            message_id INTEGER,
+            campaign_id INTEGER,
+            created_at TIMESTAMP DEFAULT NOW(),
+            updated_at TIMESTAMP DEFAULT NOW(),
+            PRIMARY KEY (language, email_num)
+        );
+    `);
+}
+
+async function loadAssetsFromDb() {
+    await ensureAssetsTable();
+    const r = await pool.queryRetry(`SELECT language, email_num, list_id, message_id, campaign_id FROM blast_assets_insta_recovery`);
+    for (const l of LANGS) BLAST_ASSETS[l] = {};
+    for (const row of r.rows) {
+        if (!BLAST_ASSETS[row.language]) BLAST_ASSETS[row.language] = {};
+        BLAST_ASSETS[row.language][row.email_num] = { listId: row.list_id, messageId: row.message_id, campaignId: row.campaign_id };
+    }
+}
+
+async function saveAssetsToDb(language, emailNum, listId, messageId, campaignId) {
+    await ensureAssetsTable();
+    await pool.queryRetry(`
+        INSERT INTO blast_assets_insta_recovery (language, email_num, list_id, message_id, campaign_id, updated_at)
+        VALUES ($1, $2, $3, $4, $5, NOW())
+        ON CONFLICT (language, email_num) DO UPDATE
+        SET list_id = $3, message_id = $4, campaign_id = $5, updated_at = NOW()
+    `, [language, emailNum, listId, messageId, campaignId]);
+}
+
+loadAssetsFromDb().catch(err => console.error('blast-insta-recovery: loadAssetsFromDb failed:', err.message));
+
+// ==================== STEP 1: CREATE ASSETS ====================
+
+const LIST_NAME = { en: 'ZapSpy - Insta Recovery EN' };
+
+async function createAssetsForEmail(language, emailNum) {
+    await loadAssetsFromDb();
+    const out = { language, emailNum };
+
+    // Uma lista por idioma (reaproveitada entre os e-mails da sequência).
+    let listId = null;
+    for (const n of Object.keys(BLAST_ASSETS[language] || {})) {
+        if (BLAST_ASSETS[language][n]?.listId) { listId = BLAST_ASSETS[language][n].listId; break; }
+    }
+    if (!listId) {
+        const created = await acService.apiRequest('POST', 'lists', {
+            list: {
+                name: LIST_NAME[language] || `ZapSpy - Insta Recovery ${language.toUpperCase()}`,
+                stringid: (LIST_NAME[language] || `insta-recovery-${language}`).toLowerCase().replace(/[^a-z0-9]/g, '-'),
+                sender_url: 'https://zappdetect.com',
+                sender_reminder: 'You started an Instagram profile analysis on ZapSpy.',
+            },
+        });
+        listId = created?.list?.id;
+        if (!listId) throw new Error(`Failed to create AC list for ${language}: ${JSON.stringify(created).slice(0, 300)}`);
+    }
+    out.listId = parseInt(listId, 10);
+
+    const html = buildEmailHtml(language, emailNum);
+    const subject = (COPY[language] || COPY.en)[emailNum].subject;
+
+    const messagePayload = {
+        format: 'html', htmlconstructor: 'editor', subject,
+        fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+        priority: '3', charset: 'utf-8', encoding: 'quoted-printable', html, textcopy: '',
+    };
+    messagePayload[`p[${out.listId}]`] = String(out.listId);
+
+    const msgRes = await acApiV1Post('message_add', messagePayload);
+    if (!msgRes || msgRes.result_code === 0 || !msgRes.id) {
+        throw new Error(`message_add failed ${language}#${emailNum}: ${msgRes?.result_message || JSON.stringify(msgRes).slice(0, 300)}`);
+    }
+    out.messageId = parseInt(msgRes.id, 10);
+
+    const sdate = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const campaignPayload = {
+        type: 'single', name: `Insta Recovery ${language.toUpperCase()} #${emailNum}`, sdate, status: '0',
+        public: '1', tracklinks: 'all', tracklinksanalytics: '0', trackreads: '1', trackreadsanalytics: '0',
+        htmlunsub: '1', textunsub: '1',
+    };
+    campaignPayload[`p[${out.listId}]`] = String(out.listId);
+    campaignPayload[`m[${out.messageId}]`] = '100';
+
+    const campRes = await acApiV1Post('campaign_create', campaignPayload);
+    if (!campRes || campRes.result_code === 0 || !campRes.id) {
+        throw new Error(`campaign_create failed ${language}#${emailNum}: ${campRes?.result_message || JSON.stringify(campRes).slice(0, 300)}`);
+    }
+    out.campaignId = parseInt(campRes.id, 10);
+
+    if (!BLAST_ASSETS[language]) BLAST_ASSETS[language] = {};
+    BLAST_ASSETS[language][emailNum] = { listId: out.listId, messageId: out.messageId, campaignId: out.campaignId };
+    await saveAssetsToDb(language, emailNum, out.listId, out.messageId, out.campaignId);
+    return out;
+}
+
+router.post('/api/admin/dispatch/blast-insta-recovery/create-assets', authenticateToken, async (req, res) => {
+    try {
+        const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
+        const force = req.body?.force === true;
+        const nums = req.body?.emailNum ? [parseInt(req.body.emailNum, 10)] : [1, 2, 3];
+
+        await loadAssetsFromDb();
+        const results = [];
+        for (const n of nums) {
+            if (n < 1 || n > MAX_EMAIL) continue;
+            const existing = BLAST_ASSETS[language]?.[n];
+            if (!force && existing?.campaignId && existing?.messageId) {
+                results.push({ emailNum: n, status: 'skipped', reason: 'assets exist (use force:true)' });
+                continue;
+            }
+            if (force && BLAST_ASSETS[language]?.[n]) BLAST_ASSETS[language][n] = { listId: BLAST_ASSETS[language][n].listId, messageId: null, campaignId: null };
+            const out = await createAssetsForEmail(language, n);
+            results.push({ emailNum: n, status: 'created', ...out });
+        }
+        res.json({ success: true, language, results, assets: BLAST_ASSETS[language] });
+    } catch (error) {
+        console.error('blast-insta-recovery/create-assets error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+router.get('/api/admin/dispatch/blast-insta-recovery/assets', authenticateToken, async (_req, res) => {
+    try {
+        await loadAssetsFromDb();
+        res.json({ success: true, assets: BLAST_ASSETS });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Preview HTML para QA (?emailNum=1|2|3)
+router.get('/api/admin/dispatch/blast-insta-recovery/preview/:language', authenticateToken, (req, res) => {
+    const lang = LANGS.includes(req.params.language) ? req.params.language : 'en';
+    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), MAX_EMAIL);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.send(buildEmailHtml(lang, emailNum));
+});
+
+router.get('/api/admin/dispatch/blast-insta-recovery/preview-public/:language', (req, res) => {
+    const expected = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
+    if (req.query.key !== expected) return res.status(403).send('Forbidden');
+    const lang = LANGS.includes(req.params.language) ? req.params.language : 'en';
+    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), MAX_EMAIL);
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.send(buildEmailHtml(lang, emailNum));
+});
+
+// ==================== STEP 2: TEST SEND ====================
+
+router.post('/api/admin/dispatch/blast-insta-recovery/test', authenticateToken, async (req, res) => {
+    try {
+        const { email } = req.body || {};
+        const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
+        const emailNum = Math.min(Math.max(parseInt(req.body?.emailNum || '1', 10), 1), MAX_EMAIL);
+        if (!email) return res.status(400).json({ error: 'email is required' });
+
+        await loadAssetsFromDb();
+        const asset = BLAST_ASSETS[language]?.[emailNum];
+        if (!asset?.campaignId) return res.status(400).json({ error: `Sem campanha p/ ${language}#${emailNum}. Rode create-assets primeiro.` });
+
+        const contactId = await acService.syncContact(email);
+        if (!contactId) throw new Error('syncContact failed (limite de contatos do AC ou 5xx)');
+
+        if (asset.listId) {
+            let subOk = false;
+            for (let a = 1; a <= 4 && !subOk; a++) {
+                subOk = await acService.subscribeToList(contactId, asset.listId);
+                if (!subOk && a < 4) await new Promise(r => setTimeout(r, 1000 * a));
+            }
+            if (!subOk) throw new Error('subscribeToList falhou (AC 5xx)');
+        }
+
+        const sendRes = await acApiV1Get('campaign_send', { email, campaignid: asset.campaignId, messageid: 0, type: 'mime', action: 'send' });
+        res.json({
+            success: sendRes && sendRes.result_code === 1,
+            sentTo: email, language, emailNum,
+            subject: (COPY[language] || COPY.en)[emailNum].subject,
+            campaignId: asset.campaignId, ac_send: sendRes,
+        });
+    } catch (error) {
+        console.error('blast-insta-recovery/test error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+// ==================== STEP 3: AUDIENCE ====================
+
+const TERMINAL_STATUSES = "('sent','invalid','skipped','error')";
+
+function isValidEmailFormat(email) {
+    if (!email || typeof email !== 'string') return false;
+    const e = email.trim();
+    if (e.length < 6 || e.length > 254) return false;
+    if (/[\s,"':;()\[\]\\]/.test(e)) return false;
+    if (e.includes('..')) return false;
+    const m = e.match(/^([^@]+)@([^@]+)$/);
+    if (!m) return false;
+    const domain = m[2];
+    if (domain.startsWith('.') || domain.endsWith('.')) return false;
+    if (!/\.[a-z]{2,}$/i.test(domain)) return false;
+    return true;
+}
+
+function isPermanentSendFailure(message) {
+    const msg = (message || '').toLowerCase();
+    return /not to receive|unsubscrib|does not exist|no longer|invalid email|bad email|hard bounce|bounce/.test(msg);
+}
+
+// Audiência = leads do funil de Instagram (converted=false, idioma X), dedup por
+// email (linha mais recente p/ nome/telefone). Exclui quem converteu no insta ou
+// tem qualquer compra aprovada. Exclui quem já recebeu #emailNum. Para #N>1, exige
+// que #N-1 tenha sido 'sent' (drip encadeado).
+async function getBlastAudience(language, emailNum, limit = null) {
+    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const prevClause = emailNum > 1 ? `
+        AND EXISTS (
+            SELECT 1 FROM email_dispatch_log p
+            WHERE LOWER(p.email) = aud.email AND p.category = $2
+              AND p.language = $3 AND p.email_num = ${emailNum - 1} AND p.status = 'sent'
+        )` : '';
+
+    const sql = `
+        WITH aud AS (
+            SELECT DISTINCT ON (LOWER(email))
+                   LOWER(email) AS email, name, phone, username_searched
+            FROM insta_stalker_leads
+            WHERE email IS NOT NULL AND email <> '' AND language = $1
+            ORDER BY LOWER(email), created_at DESC
+        )
+        SELECT email, name, phone, username_searched
+        FROM aud
+        WHERE NOT EXISTS (
+            SELECT 1 FROM insta_stalker_leads i WHERE LOWER(i.email) = aud.email AND i.converted = true
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM transactions t WHERE LOWER(t.email) = aud.email AND t.status = 'approved'
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM email_dispatch_log d
+            WHERE LOWER(d.email) = aud.email AND d.category = $2
+              AND d.language = $3 AND d.email_num = $4 AND d.status IN ${TERMINAL_STATUSES}
+        )
+        ${prevClause}
+        ${limitClause}
+    `;
+    const r = await pool.queryRetry(sql, [language, BLAST_CATEGORY, language, emailNum]);
+    return r.rows;
+}
+
+router.get('/api/admin/dispatch/blast-insta-recovery/audience-count', authenticateToken, async (req, res) => {
+    try {
+        const language = LANGS.includes(req.query.language) ? req.query.language : 'en';
+        const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), MAX_EMAIL);
+        const rows = await getBlastAudience(language, emailNum, null);
+        res.json({ success: true, language, emailNum, audience: rows.length });
+    } catch (e) {
+        console.error('blast-insta-recovery/audience-count error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// ==================== STEP 4: RUNNER ====================
+
+function decorateStatus(s) {
+    const elapsedMs = s.startedAt ? (Date.now() - new Date(s.startedAt).getTime()) : 0;
+    const ratePerMin = elapsedMs > 0 ? Math.round((s.processed / elapsedMs) * 60000) : 0;
+    const remaining = Math.max(0, (s.total || 0) - (s.processed || 0));
+    const etaSec = ratePerMin > 0 ? Math.round((remaining / ratePerMin) * 60) : null;
+    return { ...s, rate_per_min: ratePerMin, eta_seconds: etaSec, remaining };
+}
+
+router.get('/api/admin/dispatch/blast-insta-recovery/status', authenticateToken, (_req, res) => {
+    const out = {};
+    for (const l of LANGS) out[l] = decorateStatus(blastStatus[l]);
+    res.json({ success: true, status: out });
+});
+
+router.post('/api/admin/dispatch/blast-insta-recovery/start', authenticateToken, async (req, res) => {
+    try {
+        const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
+        const emailNum = Math.min(Math.max(parseInt(req.body?.emailNum || '1', 10), 1), MAX_EMAIL);
+        const { dryRun = false, limit = null } = req.body || {};
+        const concurrency = Math.min(Math.max(parseInt(req.body?.concurrency, 10) || 2, 1), 4);
+        if (blastStatus[language].running) return res.status(409).json({ error: `Blast insta-recovery ${language} already running`, status: blastStatus[language] });
+
+        await loadAssetsFromDb();
+        if (!BLAST_ASSETS[language]?.[emailNum]?.campaignId && !dryRun) {
+            return res.status(400).json({ error: `No campaign asset for ${language}#${emailNum}. Run create-assets first.` });
+        }
+
+        const audience = await getBlastAudience(language, emailNum, limit);
+        if (audience.length === 0) return res.json({ success: true, message: 'No leads to send', language, emailNum, audience: 0 });
+
+        const batchId = `blast_insta_recovery_${Date.now()}_${language}_${emailNum}`;
+        blastStatus[language] = {
+            ...emptyStatus(), running: true, language, emailNum,
+            total: audience.length, startedAt: new Date().toISOString(),
+            lastUpdate: new Date().toISOString(), batchId,
+        };
+
+        res.json({ success: true, started: true, language, emailNum, audience: audience.length, batchId, dryRun, concurrency });
+
+        runBlast(language, emailNum, audience, batchId, dryRun, concurrency).catch(err => {
+            console.error('runBlast insta-recovery error:', err);
+            blastStatus[language].errors.push(err.message);
+            blastStatus[language].running = false;
+            blastStatus[language].finishedAt = new Date().toISOString();
+        });
+    } catch (error) {
+        console.error('blast-insta-recovery/start error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+});
+
+router.post('/api/admin/dispatch/blast-insta-recovery/stop', authenticateToken, (req, res) => {
+    const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
+    if (!blastStatus[language].running) return res.json({ success: true, result: 'not running' });
+    blastStatus[language].running = false;
+    blastStatus[language].finishedAt = new Date().toISOString();
+    blastStatus[language].errors.push('manual_stop');
+    res.json({ success: true, result: 'stop requested' });
+});
+
+async function runBlast(language, emailNum, audience, batchId, dryRun, concurrency = 2) {
+    console.log(`[blast-insta-recovery] start lang=${language} #${emailNum} audience=${audience.length} dryRun=${dryRun} conc=${concurrency}`);
+    const status = blastStatus[language];
+    let i = 0;
+
+    const asset = BLAST_ASSETS[language]?.[emailNum] || {};
+    const campaignId = asset.campaignId;
+    const listId = asset.listId;
+    if (!campaignId && !dryRun) {
+        status.errors.push(`No campaign_id for ${language}#${emailNum}. Run create-assets first.`);
+        status.running = false;
+        status.finishedAt = new Date().toISOString();
+        return;
+    }
+
+    async function syncWithRetry(lead, tries = 4) {
+        for (let attempt = 1; attempt <= tries; attempt++) {
+            const id = await acService.syncContact(lead.email, lead.name, lead.phone);
+            if (id) return id;
+            if (attempt < tries) await new Promise(r => setTimeout(r, 1200 * attempt));
+        }
+        return null;
+    }
+
+    async function resolveContactId(lead) {
+        try {
+            const c = await acService.findContactByEmail(lead.email);
+            if (c && c.id) return c.id;
+        } catch (_) { /* fall through */ }
+        return await syncWithRetry(lead);
+    }
+
+    async function logStatus(email, st) {
+        await pool.queryRetry(`
+            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)
+            VALUES ($1, $2, $3, $4, $5, $6, NOW(), ${st === 'sent' ? 'NOW()' : 'NULL'})
+            ON CONFLICT (email, category, language, email_num) DO UPDATE
+            SET status = $5, batch_id = $6${st === 'sent' ? ', sent_at = NOW()' : ''}
+        `, [email, BLAST_CATEGORY, language, emailNum, st, batchId]).catch(() => {});
+    }
+
+    async function worker() {
+        while (status.running && i < audience.length) {
+            const idx = i++;
+            const lead = audience[idx];
+            try {
+                if (dryRun) {
+                    await new Promise(r => setTimeout(r, 50));
+                } else {
+                    if (!isValidEmailFormat(lead.email)) {
+                        status.failed++; status.invalid = (status.invalid || 0) + 1;
+                        if (status.errors.length < 50) status.errors.push(`${lead.email}: invalid format (removed)`);
+                        await logStatus(lead.email, 'invalid');
+                        continue;
+                    }
+
+                    const contactId = await resolveContactId(lead);
+                    if (!contactId) {
+                        status.failed++; status.softFailed = (status.softFailed || 0) + 1;
+                        if (status.errors.length < 50) status.errors.push(`${lead.email}: AC sync 5xx (left in audience)`);
+                        await new Promise(r => setTimeout(r, 400));
+                        continue;
+                    }
+
+                    if (listId) {
+                        let subOk = false;
+                        for (let a = 1; a <= 4 && !subOk; a++) {
+                            subOk = await acService.subscribeToList(contactId, listId);
+                            if (!subOk && a < 4) await new Promise(r => setTimeout(r, 1200 * a));
+                        }
+                        if (!subOk) {
+                            status.failed++; status.softFailed = (status.softFailed || 0) + 1;
+                            if (status.errors.length < 50) status.errors.push(`${lead.email}: AC subscribe 5xx (left in audience)`);
+                            await new Promise(r => setTimeout(r, 400));
+                            continue;
+                        }
+                    }
+
+                    const sendRes = await acApiV1Get('campaign_send', { email: lead.email, campaignid: campaignId, messageid: 0, type: 'mime', action: 'send' });
+                    if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
+                    acService.unsubscribeOnlyByEmail(lead.email).catch(() => {});
+                }
+
+                await logStatus(lead.email, 'sent');
+                status.success++;
+            } catch (err) {
+                status.failed++;
+                if (status.errors.length < 50) status.errors.push(`${lead.email}: ${err.message}`);
+                if (isPermanentSendFailure(err.message)) {
+                    status.skipped = (status.skipped || 0) + 1;
+                    await logStatus(lead.email, 'skipped');
+                } else {
+                    status.softFailed = (status.softFailed || 0) + 1;
+                }
+            } finally {
+                status.processed++;
+                status.lastUpdate = new Date().toISOString();
+            }
+            await new Promise(r => setTimeout(r, 400));
+        }
+    }
+
+    const workers = Array.from({ length: concurrency }, () => worker());
+    await Promise.all(workers);
+
+    status.running = false;
+    status.finishedAt = new Date().toISOString();
+    console.log(`[blast-insta-recovery] done lang=${language} #${emailNum} sent=${status.success} failed=${status.failed}`);
+}
+
+// ==================== METRICS ====================
+
+router.get('/api/admin/dispatch/blast-insta-recovery/metrics', authenticateToken, async (req, res) => {
+    try {
+        const language = LANGS.includes(req.query.language) ? req.query.language : 'en';
+
+        const sentLog = await pool.queryRetry(`
+            SELECT email_num,
+                   COUNT(*) FILTER (WHERE status='sent')::int    AS sent,
+                   COUNT(*) FILTER (WHERE status='invalid')::int AS invalid,
+                   COUNT(*) FILTER (WHERE status='skipped')::int AS skipped,
+                   COUNT(*) FILTER (WHERE status='error')::int   AS error,
+                   MAX(sent_at) FILTER (WHERE status='sent')     AS last_sent
+            FROM email_dispatch_log
+            WHERE category = $1 AND language = $2
+            GROUP BY email_num ORDER BY email_num
+        `, [BLAST_CATEGORY, language]);
+
+        const waves = {};
+        for (let n = 1; n <= MAX_EMAIL; n++) {
+            const row = sentLog.rows.find(r => r.email_num === n) || {};
+            waves[n] = {
+                subject: (COPY[language] || COPY.en)[n].subject,
+                sent: row.sent || 0, invalid: row.invalid || 0, skipped: row.skipped || 0, error: row.error || 0,
+                last_sent: row.last_sent || null,
+                audience_remaining: (await getBlastAudience(language, n, null)).length,
+            };
+        }
+
+        res.json({ success: true, language, waves, live: decorateStatus(blastStatus[language]) });
+    } catch (e) {
+        console.error('blast-insta-recovery/metrics error:', e);
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+module.exports = router;
