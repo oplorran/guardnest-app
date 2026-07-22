@@ -436,13 +436,22 @@ function isPermanentSendFailure(message) {
 // email (linha mais recente p/ nome/telefone). Exclui quem converteu no insta ou
 // tem qualquer compra aprovada. Exclui quem já recebeu #emailNum. Para #N>1, exige
 // que #N-1 tenha sido 'sent' (drip encadeado).
+// Espaçamento do drip (horas mínimas após o e-mail anterior) — #2 24h após #1,
+// #3 48h após #2. Sobrescrevível por env. É o que dá o ritmo D0/D1/D3.
+const DRIP_GAP_HOURS = {
+    2: parseInt(process.env.INSTA_RECOVERY_DRIP_GAP_2 || '24', 10),
+    3: parseInt(process.env.INSTA_RECOVERY_DRIP_GAP_3 || '48', 10),
+};
+
 async function getBlastAudience(language, emailNum, limit = null) {
     const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const dripGap = DRIP_GAP_HOURS[emailNum] || 0;
     const prevClause = emailNum > 1 ? `
         AND EXISTS (
             SELECT 1 FROM email_dispatch_log p
             WHERE LOWER(p.email) = aud.email AND p.category = $2
               AND p.language = $3 AND p.email_num = ${emailNum - 1} AND p.status = 'sent'
+              AND p.sent_at <= NOW() - INTERVAL '${dripGap} hours'
         )` : '';
 
     const sql = `
@@ -693,4 +702,81 @@ router.get('/api/admin/dispatch/blast-insta-recovery/metrics', authenticateToken
     }
 });
 
+// ==================== AUTO-DRIVER (cron) ====================
+
+async function lastSentAt(language, emailNum) {
+    const r = await pool.queryRetry(
+        `SELECT MAX(sent_at) AS last FROM email_dispatch_log
+         WHERE category = $1 AND language = $2 AND email_num = $3 AND status = 'sent'`,
+        [BLAST_CATEGORY, language, emailNum]
+    );
+    return r.rows[0]?.last ? new Date(r.rows[0].last) : null;
+}
+
+// Cron: avança a sequência de recuperação do Instagram sozinho. No-op a menos de
+// BLAST_INSTA_RECOVERY_AUTO=1. Auto-provisiona os assets no AC na 1ª execução, e
+// depois envia por onda respeitando o drip (o gate de tempo está na audiência).
+// Duas passadas (igual v3): 1ª = menor onda com backlog SUBSTANCIAL (> residual);
+// 2ª = drena trickle da menor onda cujo último envio já passou do gap (evita
+// martelar lotes minúsculos a cada tick). Uma onda por tick por idioma.
+async function autoDriveInstaRecovery() {
+    if (process.env.BLAST_INSTA_RECOVERY_AUTO !== '1') return;
+    try {
+        await loadAssetsFromDb();
+        const residual = parseInt(process.env.INSTA_RECOVERY_RESIDUAL || '40', 10);
+        const gapMs = parseInt(process.env.INSTA_RECOVERY_TRICKLE_GAP_HOURS || '6', 10) * 3600 * 1000;
+        const batchLimit = Math.max(parseInt(process.env.INSTA_RECOVERY_BATCH || '500', 10), 50);
+        const concurrency = Math.min(Math.max(parseInt(process.env.INSTA_RECOVERY_CONCURRENCY || '2', 10), 1), 4);
+
+        for (const lang of LANGS) {
+            if (blastStatus[lang].running) continue;
+
+            // Auto-provisiona assets faltantes (roda 1x; persiste no DB).
+            for (let n = 1; n <= MAX_EMAIL; n++) {
+                if (!BLAST_ASSETS[lang]?.[n]?.campaignId) {
+                    try { await createAssetsForEmail(lang, n); }
+                    catch (e) { console.error(`[insta-recovery-auto] asset provision ${lang}#${n} failed: ${e.message}`); }
+                }
+            }
+            await loadAssetsFromDb();
+            if (!BLAST_ASSETS[lang]?.[1]?.campaignId) continue; // sem assets ainda -> tenta no próximo tick
+
+            const cnt = {};
+            for (let n = 1; n <= MAX_EMAIL; n++) {
+                if (!BLAST_ASSETS[lang]?.[n]?.campaignId) { cnt[n] = 0; continue; }
+                const probe = await getBlastAudience(lang, n, residual + 1);
+                cnt[n] = probe.length;
+            }
+            const probeStr = Object.keys(cnt).map((n) => `#${n}=${cnt[n]}`).join(' ');
+            console.log(`[insta-recovery-auto] ${lang} probe: ${probeStr} (residual=${residual})`);
+
+            let target = null;
+            for (let n = 1; n <= MAX_EMAIL; n++) { if (cnt[n] > residual) { target = n; break; } }
+            if (!target) {
+                for (let n = 1; n <= MAX_EMAIL; n++) {
+                    if (cnt[n] === 0) continue;
+                    const last = await lastSentAt(lang, n);
+                    if (!last || (Date.now() - last.getTime()) >= gapMs) { target = n; break; }
+                }
+            }
+            if (!target) continue;
+
+            const audience = await getBlastAudience(lang, target, batchLimit);
+            if (!audience.length) continue;
+
+            const batchId = `blast_insta_recovery_auto_${Date.now()}_${lang}_${target}`;
+            blastStatus[lang] = {
+                ...emptyStatus(), running: true, language: lang, emailNum: target,
+                total: audience.length, startedAt: new Date().toISOString(),
+                lastUpdate: new Date().toISOString(), batchId,
+            };
+            console.log(`[insta-recovery-auto] sending ${lang}#${target} audience=${audience.length}`);
+            await runBlast(lang, target, audience, batchId, false, concurrency);
+        }
+    } catch (e) {
+        console.error('[insta-recovery-auto] error:', e.message);
+    }
+}
+
 module.exports = router;
+module.exports.autoDriveInstaRecovery = autoDriveInstaRecovery;

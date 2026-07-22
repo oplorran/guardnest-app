@@ -815,6 +815,17 @@ app.listen(PORT, async () => {
         setTimeout(driveBlasts, 90 * 1000);
         console.log(`📨 Blast-v3 auto-driver ${process.env.BLAST_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_AUTO=1)'}`);
     }
+
+    // Cron: Auto-drive da sequência de RECUPERAÇÃO do funil Instagram (Gram Spy).
+    // Auto-provisiona assets no AC e avança #1 → #2 → #3 com drip (24h/48h).
+    // No-op a menos de BLAST_INSTA_RECOVERY_AUTO=1. Roda a cada 5 min + 120s pós-boot.
+    if (typeof adminBlastInstaRecoveryRoutes.autoDriveInstaRecovery === 'function') {
+        const driveInstaRecovery = () => adminBlastInstaRecoveryRoutes.autoDriveInstaRecovery()
+            .catch((e) => console.error('⚠️ Cron insta-recovery-auto error:', e.message));
+        setInterval(driveInstaRecovery, 5 * 60 * 1000);
+        setTimeout(driveInstaRecovery, 120 * 1000);
+        console.log(`📨 Insta-recovery auto-driver ${process.env.BLAST_INSTA_RECOVERY_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_INSTA_RECOVERY_AUTO=1)'}`);
+    }
 });
 
 // Graceful shutdown
