@@ -1056,8 +1056,13 @@ async function autoDriveBlasts() {
         const residual = parseInt(process.env.BLAST_AUTO_RESIDUAL || '150', 10);
         const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_AUTO_CONCURRENCY || '4', 10), 1), 4);
         const batchLimit = Math.max(parseInt(process.env.BLAST_AUTO_BATCH || '8000', 10), 100);
+        // Teto de e-mails por idioma. EN vai ate #5, ES ate #4 (nao ha copy #5 em ES).
+        // Ambos ja tem assets provisionados em blast_assets_v3_full, entao o driver
+        // pode mirar #4/#5 sem erro de "campaign nao encontrado".
+        const MAX_EMAIL = { en: 5, es: 4 };
         for (const lang of ['en', 'es']) {
             if (blastStatus[lang].running) continue; // already sending this language
+            const maxN = MAX_EMAIL[lang] || 3;
 
             // Pick the target email#. Two passes so a daily TRICKLE of new leads on
             // #1 can never block the huge #2/#3 backlogs (the old bug: it locked on
@@ -1073,18 +1078,19 @@ async function autoDriveBlasts() {
             // let the driver get stuck on #1. Here we just need "substantial (> residual)"
             // vs "trickle" vs "empty". Probe cheaply (LIMIT residual+1), fetch full later.
             const cnt = {};
-            for (let n = 1; n <= 3; n++) {
+            for (let n = 1; n <= maxN; n++) {
                 const probe = await getBlastAudience(lang, n, residual + 1);
                 cnt[n] = probe.length;
             }
-            console.log(`[blast-auto] ${lang} backlog probe: #1=${cnt[1]} #2=${cnt[2]} #3=${cnt[3]} (residual=${residual})`);
+            const probeStr = Object.keys(cnt).map((n) => `#${n}=${cnt[n]}`).join(' ');
+            console.log(`[blast-auto] ${lang} backlog probe: ${probeStr} (residual=${residual})`);
 
             let target = null;
-            for (let n = 1; n <= 3; n++) {
+            for (let n = 1; n <= maxN; n++) {
                 if (cnt[n] > residual) { target = n; break; }
             }
             if (!target) {
-                for (let n = 1; n <= 3; n++) {
+                for (let n = 1; n <= maxN; n++) {
                     if (cnt[n] === 0) continue;
                     const last = await lastBlastSentAt(lang, n);
                     if (!last || (Date.now() - last.getTime()) >= gapMs) { target = n; break; }
