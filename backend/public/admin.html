@@ -4087,6 +4087,53 @@
                         <div id="instaBlastStatusBox" style="margin-top:12px; font-size:13px; color:var(--text-secondary);"></div>
                     </div>
 
+                    <!-- ============ RECUPERAÇÃO Gram Spy (leads do próprio funil Instagram) ============ -->
+                    <div class="section-header" style="margin-top: 24px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <h3>🔁 Recuperação Gram Spy (Email → não-compradores do funil Instagram)</h3>
+                        <button class="btn-secondary" onclick="irMetrics()">🔄 Atualizar métricas</button>
+                    </div>
+                    <div class="config-box">
+                        <p style="margin-bottom:12px; color:var(--text-secondary); font-size:13px;">
+                            Sequência de <strong>3 e-mails</strong> para <strong>não-compradores do funil de Instagram</strong> — base isolada da de WhatsApp (categoria <code>blast_insta_recovery_v1</code>).
+                            Drip encadeado: #2 só vai p/ quem recebeu #1, #3 p/ quem recebeu #2. O <strong>#3 leva ao checkout 50% OFF (Complete)</strong>.
+                            <strong>Ordem segura:</strong> Preview → Criar assets → Teste → Disparar #1 → (dias depois) #2 → #3.
+                        </p>
+
+                        <div id="irWaves" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:16px;"></div>
+
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;">
+                            <label style="font-size:13px; color:var(--text-secondary);">E-mail #:</label>
+                            <select id="irEmailNum" onchange="irCount()" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                                <option value="1">#1 — Lembrete (D0)</option>
+                                <option value="2">#2 — Prova + urgência (D1)</option>
+                                <option value="3">#3 — 50% OFF (D3)</option>
+                            </select>
+                            <button class="btn-secondary" onclick="irCount()">👥 Contar audiência</button>
+                            <span id="irAudience" style="font-weight:700;">—</span>
+                            <a class="btn-secondary" href="#" onclick="irPreview(event)">👁️ Preview</a>
+                            <button class="btn-secondary" onclick="irCreateAssets()">🛠️ Criar assets no AC (1·2·3)</button>
+                        </div>
+
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;">
+                            <input id="irTestEmail" type="email" placeholder="seu-email@teste.com" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; min-width:220px;">
+                            <button class="btn-secondary" onclick="irTest()">✉️ Enviar teste (do e-mail # selecionado)</button>
+                        </div>
+
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <label style="font-size:13px; color:var(--text-secondary);">Limite do lote:</label>
+                            <input id="irLimit" type="number" value="50" min="1" max="100000" style="width:100px; padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-secondary" style="padding:6px 10px;" onclick="document.getElementById('irLimit').value=500">500</button>
+                                <button class="btn-secondary" style="padding:6px 10px;" onclick="document.getElementById('irLimit').value=1500">1.5k</button>
+                            </div>
+                            <button class="btn-primary" onclick="irStart(false)">🚀 Disparar lote</button>
+                            <button class="btn-secondary" onclick="irStart(true)">🧪 Dry-run</button>
+                            <button class="btn-secondary" onclick="irStop()">⏹️ Parar</button>
+                            <button class="btn-secondary" onclick="irStatus()">🔄 Status</button>
+                        </div>
+                        <div id="irStatusBox" style="margin-top:12px; font-size:13px; color:var(--text-secondary);"></div>
+                    </div>
+
                     <div class="section-header" style="margin-top: 24px;">
                         <h3>🔗 URLs do Funil</h3>
                     </div>
@@ -8413,6 +8460,7 @@ Estou aqui para esclarecer tudo! 😊`
 
                 loadInstaLeads();
                 loadInstaBlastMetrics();
+                irMetrics();
                 loadInstaFunnel();
                 loadInstaCampaigns();
                 loadInstaTrend();
@@ -8970,6 +9018,99 @@ Estou aqui para esclarecer tudo! 😊`
                     (s.errors && s.errors.length ? `<br><span style="color:var(--danger,#e0245e); font-size:12px;">últimos erros: ${_instaEsc(s.errors.slice(-3).join(' | '))}</span>` : '');
                 if (!s.running && window.__instaBlastPoll) { clearInterval(window.__instaBlastPoll); window.__instaBlastPoll = null; loadInstaBlastMetrics(); }
             } catch (e) { box.textContent = 'erro ao buscar status'; }
+        }
+
+        // ---- Recuperação Gram Spy (leads do próprio funil Instagram) ----
+        const IR_BASE = '/api/admin/dispatch/blast-insta-recovery';
+        function _irNum() { return parseInt(document.getElementById('irEmailNum').value, 10) || 1; }
+        async function irCount() {
+            const el = document.getElementById('irAudience'); el.textContent = '...';
+            const n = _irNum();
+            try {
+                const r = await fetch(`${API_URL}${IR_BASE}/audience-count?language=en&emailNum=${n}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json(); el.textContent = (d.audience ?? 0) + ' leads elegíveis (#' + n + ')';
+            } catch (e) { el.textContent = 'erro'; }
+        }
+        function irPreview(e) {
+            if (e) e.preventDefault();
+            window.open(`${API_URL}${IR_BASE}/preview-public/en?key=preview-v3-2026&emailNum=${_irNum()}`, '_blank');
+        }
+        async function irCreateAssets() {
+            if (!confirm('Criar a lista + 3 campanhas (e-mails 1, 2 e 3) no ActiveCampaign?')) return;
+            showToast('Criando...', 'Provisionando assets no AC', 'info');
+            try {
+                const r = await fetch(`${API_URL}${IR_BASE}/create-assets`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}'
+                });
+                const d = await r.json();
+                if (d.success) showToast('OK', 'Assets: ' + (d.results || []).map(x => '#' + x.emailNum + ' ' + x.status).join(', '), 'success');
+                else showToast('Erro', d.error || 'falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha ao criar assets', 'error'); }
+            irMetrics();
+        }
+        async function irTest() {
+            const email = (document.getElementById('irTestEmail').value || '').trim();
+            const n = _irNum();
+            if (!email) { showToast('Atenção', 'Informe um email de teste', 'error'); return; }
+            showToast('Enviando...', 'Teste #' + n + ' para ' + email, 'info');
+            try {
+                const r = await fetch(`${API_URL}${IR_BASE}/test`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, emailNum: n, language: 'en' })
+                });
+                const d = await r.json();
+                if (d.success) showToast('Enviado!', 'Confira a caixa de ' + email, 'success');
+                else showToast('Erro', d.error || 'falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha no envio de teste', 'error'); }
+        }
+        async function irStart(dryRun) {
+            const limit = parseInt(document.getElementById('irLimit').value, 10) || null;
+            const n = _irNum();
+            const msg = dryRun ? `Rodar DRY-RUN do e-mail #${n} (não envia)?` : `Disparar e-mail #${n} DE VERDADE para até ${limit || 'TODOS'} leads?`;
+            if (!confirm(msg)) return;
+            try {
+                const r = await fetch(`${API_URL}${IR_BASE}/start`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ language: 'en', emailNum: n, dryRun: !!dryRun, limit })
+                });
+                const d = await r.json();
+                if (d.success && d.started) {
+                    showToast('Iniciado', `#${n} audiência: ${d.audience} ${dryRun ? '(dry-run)' : ''}`, 'success');
+                    if (window.__irPoll) clearInterval(window.__irPoll);
+                    window.__irPoll = setInterval(irStatus, 3000); irStatus();
+                } else {
+                    showToast('Info', d.message || d.error || 'nada a enviar', 'info');
+                }
+            } catch (e) { showToast('Erro', 'Falha ao iniciar', 'error'); }
+        }
+        async function irStop() {
+            try {
+                await fetch(`${API_URL}${IR_BASE}/stop`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'en' }) });
+                showToast('OK', 'Parada solicitada', 'info');
+            } catch (e) {}
+        }
+        async function irStatus() {
+            const box = document.getElementById('irStatusBox');
+            try {
+                const r = await fetch(`${API_URL}${IR_BASE}/status`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                const s = d.status?.en || {};
+                box.innerHTML = `<b>${s.running ? '🟢 Rodando #' + (s.emailNum || '') : '⚪ Parado'}</b> · enviados: ${s.success || 0} · falhas: ${s.failed || 0} · processados: ${s.processed || 0}/${s.total || 0} · ${s.rate_per_min || 0}/min` +
+                    (s.errors && s.errors.length ? `<br><span style="color:var(--danger,#e0245e); font-size:12px;">últimos erros: ${_instaEsc(s.errors.slice(-3).join(' | '))}</span>` : '');
+                if (!s.running && window.__irPoll) { clearInterval(window.__irPoll); window.__irPoll = null; irMetrics(); }
+            } catch (e) { box.textContent = 'erro ao buscar status'; }
+        }
+        async function irMetrics() {
+            const host = document.getElementById('irWaves'); if (!host) return;
+            const labels = { 1: '#1 Lembrete (D0)', 2: '#2 Prova+urgência (D1)', 3: '#3 50% OFF (D3)' };
+            try {
+                const r = await fetch(`${API_URL}${IR_BASE}/metrics?language=en`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json(); if (!d.success) return;
+                host.innerHTML = [1, 2, 3].map(n => {
+                    const w = d.waves?.[n] || {};
+                    return `<div class="im-card"><div class="im-lbl">${labels[n]}</div><div class="im-val">${_imNum(w.sent)}</div><div class="im-sub">restam ${_imNum(w.audience_remaining)} · inval ${_imNum(w.invalid)} · skip ${_imNum(w.skipped)}</div></div>`;
+                }).join('');
+            } catch (e) {}
         }
 
         // ==================== CLOAKING MONITOR ====================

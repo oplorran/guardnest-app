@@ -51,11 +51,16 @@ const FUNNEL_URL = {
     de: 'https://go.zappdetect.com/insta-de/',
 };
 
-// Checkout com 50% OFF do e-mail #3. Configurável por env; enquanto não houver
-// link real, o #3 cai no próprio funil (nunca quebra). O checkout PerfectPay
-// 1-click precisa do email na querystring p/ herdar a identidade nos upsells.
+// Checkouts com 50% OFF do e-mail #3 (Gram Detect). Há 2 planos no front (basic
+// e complete); o #3 fala em "full/complete report", então o botão usa COMPLETE
+// por padrão. Ambos ficam configurados e sobrescrevíveis por env. ?upsell=true
+// espelha o front p/ manter a cadeia de 1-click; o email na querystring (setado
+// em buildCtaUrl) herda a identidade nos upsells.
 const CHECKOUT_50OFF = {
-    en: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || process.env.INSTA_RECOVERY_CHECKOUT_50OFF || '').trim(),
+    en: {
+        basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://go.centerpag.com/PPU38CQEHBO?upsell=true').trim(),
+        complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://go.centerpag.com/PPU38CQEHBP?upsell=true').trim(),
+    },
 };
 
 function emptyStatus() {
@@ -103,10 +108,10 @@ function buildCtaUrl(language, emailNum) {
     });
     if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
 
-    // #3 = oferta 50% OFF -> checkout dedicado (se configurado); senão cai no funil.
+    // #3 = oferta 50% OFF -> checkout COMPLETE (se configurado); senão cai no funil.
     let base;
-    if (emailNum === 3 && CHECKOUT_50OFF[language]) {
-        base = CHECKOUT_50OFF[language];
+    if (emailNum === 3 && CHECKOUT_50OFF[language]?.complete) {
+        base = CHECKOUT_50OFF[language].complete;
     } else {
         base = FUNNEL_URL[language] || FUNNEL_URL.en;
     }
