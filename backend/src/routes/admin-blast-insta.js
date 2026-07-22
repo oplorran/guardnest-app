@@ -731,4 +731,52 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
     console.log(`[blast-insta] done lang=${language} sent=${status.success} failed=${status.failed}`);
 }
 
+// ==================== AUTO-DRIVER (cron) ====================
+
+async function lastLaunchSentAt(language = 'en') {
+    const r = await pool.queryRetry(
+        `SELECT MAX(sent_at) AS last FROM email_dispatch_log
+         WHERE category = $1 AND language = $2 AND status = 'sent'`,
+        [BLAST_CATEGORY, language]
+    );
+    return r.rows[0]?.last ? new Date(r.rows[0].last) : null;
+}
+
+// Cron: retoma o disparo de LANÇAMENTO (Gram Detect -> base ZapSpy EN) sozinho.
+// No-op a menos de BLAST_INSTA_LAUNCH_AUTO=1. Ritmo controlado por LOTES ESPAÇADOS
+// (throttle por tempo) p/ proteger a entregabilidade: envia BATCH e-mails e só
+// volta a enviar após GAP_MIN. Ex.: 1000 a cada 120min = ~12k/dia. Assim a query
+// de audiência (pesada) roda ~12x/dia, não a cada tick. Sobrevive a redeploy
+// (a audiência exclui quem já recebeu, então retoma de onde parou).
+async function autoDriveLaunch() {
+    if (process.env.BLAST_INSTA_LAUNCH_AUTO !== '1') return;
+    try {
+        const lang = 'en';
+        if (blastStatus[lang].running) return;
+        await loadAssetsFromDb();
+        if (!BLAST_ASSETS[lang]?.campaignId) return; // sem assets -> nada a fazer
+
+        const gapMin = Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_GAP_MIN || '120', 10), 1);
+        const last = await lastLaunchSentAt(lang);
+        if (last && (Date.now() - last.getTime()) < gapMin * 60 * 1000) return; // throttle
+
+        const batchLimit = Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_BATCH || '1000', 10), 50);
+        const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_CONCURRENCY || '2', 10), 1), 4);
+        const audience = await getBlastAudience(lang, batchLimit);
+        if (!audience.length) return;
+
+        const batchId = `blast_insta_auto_${Date.now()}_${lang}`;
+        blastStatus[lang] = {
+            ...emptyStatus(), running: true, language: lang, emailNum: 1,
+            total: audience.length, startedAt: new Date().toISOString(),
+            lastUpdate: new Date().toISOString(), batchId,
+        };
+        console.log(`[blast-insta-launch-auto] sending ${lang} batch=${audience.length}`);
+        await runBlast(lang, audience, batchId, false, concurrency);
+    } catch (e) {
+        console.error('[blast-insta-launch-auto] error:', e.message);
+    }
+}
+
 module.exports = router;
+module.exports.autoDriveLaunch = autoDriveLaunch;

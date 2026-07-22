@@ -826,6 +826,17 @@ app.listen(PORT, async () => {
         setTimeout(driveInstaRecovery, 120 * 1000);
         console.log(`📨 Insta-recovery auto-driver ${process.env.BLAST_INSTA_RECOVERY_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_INSTA_RECOVERY_AUTO=1)'}`);
     }
+
+    // Cron: Retomada do disparo de LANÇAMENTO (Gram Detect → base ZapSpy EN).
+    // Lotes espaçados (throttle por tempo) p/ ritmo moderado. No-op a menos de
+    // BLAST_INSTA_LAUNCH_AUTO=1. Roda a cada 5 min + 150s pós-boot.
+    if (typeof adminBlastInstaRoutes.autoDriveLaunch === 'function') {
+        const driveLaunch = () => adminBlastInstaRoutes.autoDriveLaunch()
+            .catch((e) => console.error('⚠️ Cron blast-insta-launch error:', e.message));
+        setInterval(driveLaunch, 5 * 60 * 1000);
+        setTimeout(driveLaunch, 150 * 1000);
+        console.log(`📨 Insta-launch auto-driver ${process.env.BLAST_INSTA_LAUNCH_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_INSTA_LAUNCH_AUTO=1)'}`);
+    }
 });
 
 // Graceful shutdown
