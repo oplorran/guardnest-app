@@ -1149,6 +1149,14 @@ router.get('/config', (req, res) => {
         price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '147'),
         currency_pt: process.env.INSTA_CURRENCY_PT || 'BRL',
 
+        // IT/DE vendem em EUR, mesmos valores do EN: Básico €37 / Completo €67 (upsells €47).
+        price_basic_it: parseFloat(process.env.INSTA_PRICE_BASIC_IT || '37'),
+        price_complete_it: parseFloat(process.env.INSTA_PRICE_COMPLETE_IT || '67'),
+        currency_it: process.env.INSTA_CURRENCY_IT || 'EUR',
+        price_basic_de: parseFloat(process.env.INSTA_PRICE_BASIC_DE || '37'),
+        price_complete_de: parseFloat(process.env.INSTA_PRICE_COMPLETE_DE || '67'),
+        currency_de: process.env.INSTA_CURRENCY_DE || 'EUR',
+
         // CAPI ligado por padrao (o pixel dedicado ja tem token). So desliga se
         // INSTA_CAPI_ENABLED for explicitamente "false".
         capi_enabled: (process.env.INSTA_CAPI_ENABLED || 'true') !== 'false'

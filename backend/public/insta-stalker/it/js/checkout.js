@@ -29,9 +29,13 @@
         return config.checkout_url_it_complete || config.checkout_url_it || config.checkout_url_en_complete || config.checkout_url_en;
     }
     function priceForPlan(config, plan) {
+        var suffix = '_' + LANGUAGE;
         return plan === 'basic'
-            ? parseFloat(config.price_basic || 37)
-            : parseFloat(config.price_complete || 67);
+            ? parseFloat(config['price_basic' + suffix] || config.price_basic || 37)
+            : parseFloat(config['price_complete' + suffix] || config.price_complete || 67);
+    }
+    function currencyForLang(config) {
+        return config['currency_' + LANGUAGE] || config.currency || 'USD';
     }
 
     function buildUrl(baseUrl, username, plan) {
@@ -97,7 +101,7 @@
                 (JSON.parse(localStorage.getItem('instagram_profile') || '{}').username) ||
                 'unknown';
             var price = priceForPlan(config, plan);
-            var currency = config.currency || 'USD';
+            var currency = currencyForLang(config);
 
             // InitiateCheckout SÓ aqui (clique real de comprar) e SÓ via CAPI —
             // igual ao Purchase (integração "API de Conversões"). Enviado com toda
@@ -159,9 +163,9 @@
     // Expose resolved prices so the UI can render them from env config.
     loadConfig().then(function (c) {
         window.INSTA_PRICES = {
-            basic: parseFloat(c.price_basic || 37),
-            complete: parseFloat(c.price_complete || 67),
-            currency: c.currency || 'USD'
+            basic: priceForPlan(c, 'basic'),
+            complete: priceForPlan(c, 'complete'),
+            currency: currencyForLang(c)
         };
         document.dispatchEvent(new CustomEvent('insta:prices', { detail: window.INSTA_PRICES }));
     });
