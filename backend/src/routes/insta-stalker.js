@@ -1143,6 +1143,12 @@ router.get('/config', (req, res) => {
         price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
         currency: process.env.INSTA_CURRENCY || 'USD',
 
+        // Preço/moeda por idioma (o checkout.js resolve price_*_<lang> antes do global).
+        // PT vende em BRL: Básico R$97 / Completo R$147.
+        price_basic_pt: parseFloat(process.env.INSTA_PRICE_BASIC_PT || '97'),
+        price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '147'),
+        currency_pt: process.env.INSTA_CURRENCY_PT || 'BRL',
+
         // CAPI ligado por padrao (o pixel dedicado ja tem token). So desliga se
         // INSTA_CAPI_ENABLED for explicitamente "false".
         capi_enabled: (process.env.INSTA_CAPI_ENABLED || 'true') !== 'false'
