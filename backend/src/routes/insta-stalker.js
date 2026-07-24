@@ -1121,10 +1121,10 @@ router.get('/config', (req, res) => {
         checkout_url_pt_basic: process.env.INSTA_CHECKOUT_URL_PT_BASIC || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
         checkout_url_pt_complete: process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUN?upsell=true',
 
-        // Italian — produtos IT dedicados (Gram Spia): reaproveita EN ate haver
-        // produtos IT (basta setar INSTA_CHECKOUT_URL_IT_*).
-        checkout_url_it_basic: process.env.INSTA_CHECKOUT_URL_IT_BASIC || process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
-        checkout_url_it_complete: process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        // Italian — produtos IT dedicados (Gram Spia): Basic PPU38CQEINQ / Complete PPU38CQEINR.
+        // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (IT: IO0..IOC).
+        checkout_url_it_basic: process.env.INSTA_CHECKOUT_URL_IT_BASIC || 'https://go.centerpag.com/PPU38CQEINQ?upsell=true',
+        checkout_url_it_complete: process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
 
         // German — produtos DE dedicados (Gram Spaher): Basic PPU38CQEIOE / Complete PPU38CQEIOF.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (DE: IOJ..IP0).
@@ -1136,7 +1136,7 @@ router.get('/config', (req, res) => {
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
         checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUN?upsell=true',
-        checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
         checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
         price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
