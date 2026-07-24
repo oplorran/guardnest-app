@@ -9,6 +9,13 @@ const { sendToFacebookCAPI, sendMissingCAPIPurchases } = require('../services/fa
 // In-memory postback storage (shared within this module)
 const recentPostbacks = [];
 
+// Throttle expensive maintenance (status-fix + backfill) so it does NOT run on
+// every dashboard read. Those queries do full-table scans on transactions
+// (raw_data::text ILIKE ~3s) + re-attempt 2k+ backfill inserts, saturating the
+// connection pool and stalling the whole dashboard (loadOverview awaits refunds).
+let lastRefundMaintenanceAt = Date.now(); // defer first heavy run until after boot warms up
+const REFUND_MAINTENANCE_INTERVAL_MS = parseInt(process.env.REFUND_MAINTENANCE_INTERVAL_MS || String(10 * 60 * 1000), 10);
+
 // ==================== REFUND DIAGNOSTIC ====================
 
 router.get('/api/admin/refund-diagnostic', authenticateToken, async (req, res) => {
@@ -216,6 +223,12 @@ router.post('/api/admin/backfill-refunds', authenticateToken, requireAdmin, asyn
 // Get all refund requests (protected)
 router.get('/api/admin/refunds', authenticateToken, async (req, res) => {
     try {
+        // Heavy maintenance (status-fix + backfill) runs at most once every
+        // REFUND_MAINTENANCE_INTERVAL_MS, off the hot read path. Force it with ?maintenance=1.
+        const runMaintenance = req.query.maintenance === '1'
+            || (Date.now() - lastRefundMaintenanceAt) > REFUND_MAINTENANCE_INTERVAL_MS;
+        if (runMaintenance) {
+        lastRefundMaintenanceAt = Date.now();
         // Step 1: Fix transaction statuses that were overwritten by auto-sync
         try {
             const fixResult = await pool.query(`
@@ -300,6 +313,7 @@ router.get('/api/admin/refunds', authenticateToken, async (req, res) => {
         } catch (bfErr) {
             console.error('Auto-backfill error (non-blocking):', bfErr.message);
         }
+        } // end runMaintenance
         
         const { status, source, type, language, startDate, endDate } = req.query;
         

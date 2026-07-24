@@ -6129,12 +6129,14 @@ Estou aqui para esclarecer tudo! 😊`
                 }
                 
                 // Fetch all data in parallel - with no-cache headers for real-time updates
+                // Timeout guard: a slow endpoint (e.g. refunds) must not stall the whole dashboard.
+                const tmo = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
                 const [leadsRes, salesRes, mainSalesRes, affSalesRes, refundsRes] = await Promise.all([
-                    fetch(leadsUrl, { headers }),
-                    fetch(salesUrl, { headers }).catch(() => null),
-                    fetch(`${API_URL}/api/admin/sales?source=main&${langFilter ? `language=${langFilter}&` : ''}${dateParams}`, { headers }).catch(() => null),
-                    fetch(`${API_URL}/api/admin/sales?source=affiliate&${langFilter ? `language=${langFilter}&` : ''}${dateParams}`, { headers }).catch(() => null),
-                    fetch(refundsUrl, { headers }).catch(() => null)
+                    fetch(leadsUrl, { headers, signal: tmo(20000) }),
+                    fetch(salesUrl, { headers, signal: tmo(15000) }).catch(() => null),
+                    fetch(`${API_URL}/api/admin/sales?source=main&${langFilter ? `language=${langFilter}&` : ''}${dateParams}`, { headers, signal: tmo(15000) }).catch(() => null),
+                    fetch(`${API_URL}/api/admin/sales?source=affiliate&${langFilter ? `language=${langFilter}&` : ''}${dateParams}`, { headers, signal: tmo(15000) }).catch(() => null),
+                    fetch(refundsUrl, { headers, signal: tmo(12000) }).catch(() => null)
                 ]);
                 
                 if (leadsRes.status === 401 || leadsRes.status === 403) { logout(); return; }
