@@ -23316,6 +23316,16 @@ Posso ajudar em algo mais? 😊`
         console.log(`[${type}] ${title}: ${message}`);
     }
 
+    // Expande/recolhe a quebra por idioma de uma campanha no painel de disparos.
+    function toggleBlastLangs(category) {
+        window.__blastOpen = window.__blastOpen || {};
+        const open = !window.__blastOpen[category];
+        window.__blastOpen[category] = open;
+        document.querySelectorAll('.blast-lang-' + category).forEach((row) => {
+            row.style.display = open ? 'table-row' : 'none';
+        });
+    }
+
     // Painel "Disparos em Tempo Real": consolida todas as campanhas de disparo (email_dispatch_log).
     async function loadBlastOverview(force) {
         const body = document.getElementById('blastOverviewBody');
@@ -23341,14 +23351,21 @@ Posso ajudar em algo mais? 😊`
                 if (h < 24) return `há ${h}h`;
                 return `há ${Math.floor(h / 24)}d`;
             };
+            const LANG_NAMES = { en: 'Inglês', es: 'Espanhol', pt: 'Português', fr: 'Francês', it: 'Italiano', de: 'Alemão', 'n/d': 'Sem idioma' };
+            const langName = (l) => LANG_NAMES[l] || (l || '').toUpperCase();
+            // Mantém abertas as campanhas que o usuário já expandiu entre refreshes.
+            window.__blastOpen = window.__blastOpen || {};
             if (!d.campaigns.length) {
                 body.innerHTML = '<tr><td colspan="7" style="padding:14px;text-align:center;color:var(--text-muted);">Nenhum disparo registrado ainda.</td></tr>';
             } else {
                 body.innerHTML = d.campaigns.map((c) => {
                     const dot = c.active ? '#10b981' : '#6b7280';
                     const statusTxt = c.active ? 'Ativo' : 'Parado';
-                    return `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
-                        <td style="padding:8px;">${c.label}</td>
+                    const isOpen = !!window.__blastOpen[c.category];
+                    const caret = c.byLang && c.byLang.length > 1 ? (isOpen ? '▾' : '▸') : '&nbsp;&nbsp;';
+                    const clickable = c.byLang && c.byLang.length > 1;
+                    const main = `<tr style="border-bottom:1px solid var(--border,#2a2a2a);${clickable ? 'cursor:pointer;' : ''}"${clickable ? ` onclick="toggleBlastLangs('${c.category}')"` : ''}>
+                        <td style="padding:8px;"><span style="display:inline-block;width:14px;color:var(--text-muted);">${caret}</span>${c.label}</td>
                         <td style="padding:8px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dot};margin-right:6px;"></span>${statusTxt}</td>
                         <td style="padding:8px;text-align:right;font-weight:700;">${fmt(c.sent)}</td>
                         <td style="padding:8px;text-align:right;">${fmt(c.last2h)}</td>
@@ -23356,6 +23373,19 @@ Posso ajudar em algo mais? 😊`
                         <td style="padding:8px;text-align:right;color:${c.error > 0 ? '#f59e0b' : 'inherit'};">${fmt(c.error)}</td>
                         <td style="padding:8px;">${timeAgo(c.lastSent)}</td>
                     </tr>`;
+                    const subs = (c.byLang || []).map((L) => {
+                        const ldot = L.active ? '#10b981' : '#6b7280';
+                        return `<tr class="blast-lang-row blast-lang-${c.category}" style="display:${isOpen ? 'table-row' : 'none'};background:rgba(255,255,255,0.02);font-size:12px;color:var(--text-muted);">
+                            <td style="padding:6px 8px 6px 30px;">↳ ${langName(L.language)}</td>
+                            <td style="padding:6px 8px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${ldot};margin-right:6px;"></span>${L.active ? 'Ativo' : 'Parado'}</td>
+                            <td style="padding:6px 8px;text-align:right;">${fmt(L.sent)}</td>
+                            <td style="padding:6px 8px;text-align:right;">${fmt(L.last2h)}</td>
+                            <td style="padding:6px 8px;text-align:right;">${fmt(L.last24h)}</td>
+                            <td style="padding:6px 8px;text-align:right;color:${L.error > 0 ? '#f59e0b' : 'inherit'};">${fmt(L.error)}</td>
+                            <td style="padding:6px 8px;">${timeAgo(L.lastSent)}</td>
+                        </tr>`;
+                    }).join('');
+                    return main + (c.byLang && c.byLang.length > 1 ? subs : '');
                 }).join('');
             }
             const upd = document.getElementById('blastOverviewUpdated');

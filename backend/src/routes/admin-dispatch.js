@@ -71,7 +71,7 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
         const pool = require('../database');
         await pool.query(`SET statement_timeout = 20000`).catch(() => {});
         const r = await pool.queryRetry(`
-            SELECT category,
+            SELECT category, COALESCE(NULLIF(language, ''), 'n/d') AS language,
                 COUNT(*) FILTER (WHERE status='sent')::int      AS sent,
                 COUNT(*) FILTER (WHERE status='error')::int     AS error,
                 COUNT(*) FILTER (WHERE status='invalid')::int   AS invalid,
@@ -81,16 +81,37 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
                 COUNT(*) FILTER (WHERE status='sent' AND sent_at > NOW() - INTERVAL '24 hours')::int AS last24h,
                 MAX(sent_at) FILTER (WHERE status='sent') AS last_sent
             FROM email_dispatch_log
-            GROUP BY category
+            GROUP BY category, COALESCE(NULLIF(language, ''), 'n/d')
         `);
-        const campaigns = r.rows.map((x) => ({
-            category: x.category,
-            label: BLAST_LABELS[x.category] || x.category,
-            sent: x.sent, error: x.error, invalid: x.invalid, skipped: x.skipped, cancelled: x.cancelled,
-            last2h: x.last2h, last24h: x.last24h,
-            lastSent: x.last_sent,
-            active: x.last24h > 0,
-        }));
+        // Agrupa por campanha e agrega a quebra por idioma.
+        const byCat = new Map();
+        for (const x of r.rows) {
+            if (!byCat.has(x.category)) {
+                byCat.set(x.category, {
+                    category: x.category,
+                    label: BLAST_LABELS[x.category] || x.category,
+                    sent: 0, error: 0, invalid: 0, skipped: 0, cancelled: 0,
+                    last2h: 0, last24h: 0, lastSent: null, byLang: [],
+                });
+            }
+            const c = byCat.get(x.category);
+            c.sent += x.sent; c.error += x.error; c.invalid += x.invalid;
+            c.skipped += x.skipped; c.cancelled += x.cancelled;
+            c.last2h += x.last2h; c.last24h += x.last24h;
+            if (x.last_sent && (!c.lastSent || new Date(x.last_sent) > new Date(c.lastSent))) c.lastSent = x.last_sent;
+            c.byLang.push({
+                language: x.language,
+                sent: x.sent, error: x.error, invalid: x.invalid, skipped: x.skipped, cancelled: x.cancelled,
+                last2h: x.last2h, last24h: x.last24h, lastSent: x.last_sent,
+                active: x.last24h > 0,
+            });
+        }
+        const campaigns = Array.from(byCat.values()).map((c) => {
+            c.active = c.last24h > 0;
+            // idiomas ativos primeiro, depois por volume
+            c.byLang.sort((a, b) => (b.active - a.active) || (b.last24h - a.last24h) || (b.sent - a.sent));
+            return c;
+        });
         // Ativas primeiro (mais recentes no topo), depois por volume total.
         campaigns.sort((a, b) => (b.active - a.active) || (b.last24h - a.last24h) || (b.sent - a.sent));
         const data = {
