@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Snap Detect — Recover Deleted Snaps & Snap Map History</title>
+<link rel="stylesheet" href="/snap-stalker/shared/css/snap-theme.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👻</text></svg>">
+<style>
+    .hero-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: rgba(255,252,0,.1); border: 1px solid rgba(255,252,0,.3);
+        color: var(--snap-yellow); font-size: 11.5px; font-weight: 800;
+        padding: 5px 11px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .ghost-hero {
+        width: 74px; height: 74px; margin: 0 auto 16px;
+        background: var(--snap-yellow); border-radius: 22px;
+        display: grid; place-items: center; font-size: 42px;
+        box-shadow: 0 12px 40px rgba(255,252,0,.28);
+        animation: float 3.4s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+
+    /* Quiz */
+    .dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; }
+    .dots i { width: 26px; height: 4px; border-radius: 99px; background: var(--line); transition: background .25s; }
+    .dots i.on { background: var(--snap-yellow); }
+    .opt {
+        display: flex; align-items: center; gap: 12px;
+        background: var(--card-2); border: 1.5px solid var(--line);
+        border-radius: 14px; padding: 15px; margin-bottom: 10px;
+        cursor: pointer; transition: border-color .15s, transform .12s;
+    }
+    .opt:active { transform: scale(.99); }
+    .opt.sel { border-color: var(--snap-yellow); background: rgba(255,252,0,.07); }
+    .opt .ico { font-size: 22px; width: 26px; text-align: center; flex-shrink: 0; }
+    .opt .txt { flex: 1; }
+    .opt .txt b { display: block; font-size: 15px; font-weight: 700; }
+    .opt .txt span { font-size: 12.5px; color: var(--muted); }
+    .opt .rad { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex-shrink: 0; }
+    .opt.sel .rad { border-color: var(--snap-yellow); background: var(--snap-yellow); box-shadow: inset 0 0 0 4px var(--card-2); }
+
+    .step { display: none; }
+    .step.on { display: block; animation: fadeIn .3s ease both; }
+
+    /* Confirmação */
+    .snapcode-box {
+        width: 132px; height: 132px; margin: 0 auto 4px;
+        background: var(--snap-yellow); border-radius: 20px; padding: 8px;
+        display: grid; place-items: center;
+        box-shadow: 0 10px 30px rgba(255,252,0,.25);
+    }
+    .snapcode-box img { width: 100%; height: 100%; }
+    .lockmeter { display: flex; gap: 4px; margin-top: 6px; }
+    .lockmeter i { flex: 1; height: 5px; border-radius: 99px; background: var(--line); }
+    .lockmeter i.on { background: var(--danger); }
+
+    .howrow { display: flex; gap: 12px; margin-bottom: 14px; }
+    .hownum {
+        width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+        background: rgba(255,252,0,.14); color: var(--snap-yellow);
+        display: grid; place-items: center; font-size: 12.5px; font-weight: 800;
+    }
+    .proof { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+    .proof:last-child { border-bottom: 0; }
+</style>
+</head>
+<body>
+
+<div class="snap-topbar">
+    <div class="snap-logo"><span class="ghost">👻</span> Snap<span class="hl">Detect</span></div>
+    <span class="snap-live"><i class="dot-live"></i> <span id="snapViewers">412</span> online</span>
+</div>
+
+<div class="wrap" style="padding-top:26px;padding-bottom:40px">
+
+    <!-- ═══════════ HERO ═══════════ -->
+    <div id="hero" class="center">
+        <div class="ghost-hero">👻</div>
+        <div class="hero-badge">⚡ 1 free scan per device</div>
+        <h1>Snapchat deletes everything.<br><span class="hl">That's exactly why they use it.</span></h1>
+        <p style="font-size:15.5px;max-width:390px;margin:0 auto 22px">
+            Recover their <b style="color:var(--text)">deleted snaps</b>, open their
+            <b style="color:var(--text)">Snap Map history</b>, and see who they really
+            talk to every single day — without them ever knowing.
+        </p>
+
+        <div class="card card-flat" style="text-align:left">
+            <div class="proof">🗑️ <span><b>Deleted snaps &amp; chats</b> recovered from server backup</span></div>
+            <div class="proof">📍 <span><b>Snap Map history</b> — every place, every hour</span></div>
+            <div class="proof">🔥 <span><b>Streaks</b> — who they message every single day</span></div>
+            <div class="proof">🔒 <span><b>My Eyes Only</b> — the password-locked vault</span></div>
+        </div>
+
+        <button class="btn btn-primary btn-pulse mt14" onclick="startQuiz()">
+            Start free scan →
+        </button>
+        <div class="tiny mt10">👻 Fully anonymous · they are never notified</div>
+    </div>
+
+    <!-- ═══════════ QUIZ ═══════════ -->
+    <div id="quiz" style="display:none">
+        <div class="dots"><i id="d1"></i><i id="d2"></i><i id="d3"></i></div>
+
+        <!-- Passo 1 -->
+        <div class="step on" id="s1">
+            <h2>What do you want to uncover first?</h2>
+            <p>This sets the priority of the scan.</p>
+            <div class="opt" data-q="goal" data-v="deleted">
+                <span class="ico">🗑️</span>
+                <span class="txt"><b>Deleted snaps &amp; messages</b><span>What they erased so you'd never see it</span></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="goal" data-v="contacts">
+                <span class="ico">🔥</span>
+                <span class="txt"><b>Who they talk to every day</b><span>Streaks and top contacts</span></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="goal" data-v="location">
+                <span class="ico">📍</span>
+                <span class="txt"><b>Where they've really been</b><span>Full Snap Map location history</span></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="goal" data-v="all">
+                <span class="ico">🎯</span>
+                <span class="txt"><b>Everything</b><span>Complete report — recommended</span></span>
+                <span class="rad"></span>
+            </div>
+        </div>
+
+        <!-- Passo 2 -->
+        <div class="step" id="s2">
+            <h2>Who are you checking on?</h2>
+            <p>Only scan accounts you have the right to monitor.</p>
+            <div class="opt" data-q="who" data-v="partner">
+                <span class="ico">💔</span>
+                <span class="txt"><b>My partner</b><span>Something feels off</span></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="who" data-v="dating">
+                <span class="ico">💬</span>
+                <span class="txt"><b>Someone I'm dating</b><span>I want to know if I'm the only one</span></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="who" data-v="ex">
+                <span class="ico">🕯️</span>
+                <span class="txt"><b>My ex</b><span>I need to move on knowing the truth</span></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="who" data-v="child">
+                <span class="ico">🛡️</span>
+                <span class="txt"><b>My child</b><span>Parental safety check</span></span>
+                <span class="rad"></span>
+            </div>
+        </div>
+
+        <!-- Passo 3 -->
+        <div class="step" id="s3">
+            <h2>Is the account male or female?</h2>
+            <p>We cross-reference contacts by gender to flag the suspicious ones.</p>
+            <div class="opt" data-q="gender" data-v="female">
+                <span class="ico">👩</span>
+                <span class="txt"><b>Female</b></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="gender" data-v="male">
+                <span class="ico">👨</span>
+                <span class="txt"><b>Male</b></span>
+                <span class="rad"></span>
+            </div>
+
+            <div class="card card-yellow mt20" style="margin-bottom:0">
+                <div class="flex aic gap8 mb6"><span>🔓</span><b style="font-size:14px">Public accounts crack ~4x faster</b></div>
+                <div class="tiny">Private accounts still work — they just take longer and are the ones that usually hide the most.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ BUSCA ═══════════ -->
+    <div id="search" style="display:none">
+        <div class="center mb16">
+            <div class="ghost-hero" style="width:58px;height:58px;font-size:32px;border-radius:18px">👻</div>
+            <h2>Enter their Snapchat username</h2>
+            <p style="margin-bottom:0">We'll pull the account straight from Snapchat's directory.</p>
+        </div>
+
+        <div class="field mb10">
+            <span class="at">@</span>
+            <input id="uname" type="text" inputmode="latin" autocapitalize="none"
+                   autocorrect="off" spellcheck="false" placeholder="username"
+                   maxlength="40" enterkeyhint="search">
+        </div>
+        <div id="uerr" class="tiny hl-danger mb10" style="display:none">Enter a valid username.</div>
+
+        <button class="btn btn-primary" id="findBtn" onclick="findAccount()">
+            <span id="findLabel">🔍 Locate account</span>
+        </button>
+
+        <div class="card card-flat mt14" style="margin-bottom:0">
+            <div class="flex aic gap8">
+                <span style="font-size:18px">⚠️</span>
+                <div class="tiny">Confirm carefully — <b style="color:var(--text)">this is your single free scan</b> on this device.</div>
+            </div>
+        </div>
+
+        <div class="tiny center mt14">Don't know the username? Try their first name + birth year — most people use it.</div>
+    </div>
+
+    <!-- ═══════════ CONFIRMAÇÃO ═══════════ -->
+    <div id="confirm" style="display:none">
+        <div class="center mb16">
+            <span class="chip chip-ok mb10">✓ ACCOUNT LOCATED IN SNAPCHAT DIRECTORY</span>
+            <div class="snapcode-box"><img id="scImg" alt="Snapcode"></div>
+            <div class="tiny mb16">Live Snapcode · pulled from Snapchat servers</div>
+
+            <div id="avatarWrap" style="display:none;margin:0 auto 10px">
+                <div class="av-ring" style="width:88px;height:88px;margin:0 auto">
+                    <img id="avImg" class="av av-80" alt="">
+                </div>
+            </div>
+
+            <h2 id="cName" style="margin-bottom:2px">@username</h2>
+            <div class="tiny" id="cMeta">—</div>
+        </div>
+
+        <div class="card card-alert">
+            <div class="flex between aic mb6">
+                <b style="font-size:14.5px" id="lockTitle">Privacy lock detected</b>
+                <span class="chip chip-danger" id="lockLevel">LEVEL 3</span>
+            </div>
+            <div class="tiny" id="lockDesc">—</div>
+            <div class="lockmeter" id="lockMeter"><i></i><i></i><i></i></div>
+        </div>
+
+        <div class="card card-flat">
+            <div class="tiny mb10" style="font-weight:800;letter-spacing:.06em;color:var(--muted)">WHAT WE CAN RECOVER</div>
+            <div class="proof">🗑️ <span>Deleted snaps &amp; messages <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
+            <div class="proof">📍 <span>Snap Map location history <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
+            <div class="proof">🔥 <span>Daily streak contacts <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
+            <div class="proof">🔒 <span>My Eyes Only vault <span class="chip chip-warn" style="margin-left:4px">ENCRYPTED</span></span></div>
+        </div>
+
+        <button class="btn btn-danger btn-pulse" onclick="runScan()">
+            👻 Yes — scan this account
+        </button>
+        <button class="btn btn-ghost mt10" onclick="backToSearch()">That's not them — search again</button>
+
+        <div class="tiny center mt14">
+            🔒 The account owner is never notified. No login required.
+        </div>
+    </div>
+
+    <!-- ═══════════ COMO FUNCIONA (rodapé) ═══════════ -->
+    <div id="footer" class="mt28">
+        <div class="sep"><span>How it works</span></div>
+        <div class="howrow">
+            <span class="hownum">1</span>
+            <div><b style="font-size:14.5px">We locate the account</b>
+            <div class="tiny">Pulled directly from Snapchat's public directory using their Snapcode fingerprint.</div></div>
+        </div>
+        <div class="howrow">
+            <span class="hownum">2</span>
+            <div><b style="font-size:14.5px">We recover what was deleted</b>
+            <div class="tiny">Snaps don't vanish instantly — they sit on backup servers before wipe. That window is what we read.</div></div>
+        </div>
+        <div class="howrow">
+            <span class="hownum">3</span>
+            <div><b style="font-size:14.5px">You get the full report</b>
+            <div class="tiny">Deleted media, Snap Map history, streak contacts and late-night activity — in one dashboard.</div></div>
+        </div>
+
+        <div class="card card-flat mt20">
+            <div class="tiny" style="line-height:1.6">
+                Snap Detect is an independent monitoring tool and is not affiliated with,
+                endorsed by, or connected to Snap Inc. Intended for adults (18+) checking
+                accounts they own or are legally authorized to monitor, and for parental
+                supervision of minors in their care.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/snap-stalker/shared/js/snap-core.js"></script>
+<script src="/snap-stalker/shared/js/snap-widgets.js"></script>
+<script>
+(function () {
+    var C = window.SnapCore;
+    var answers = {};
+    var stepIdx = 1;
+
+    C.track.init();
+    SnapWidgets.init({ toasts: true, viewers: true });
+
+    // ── Quiz ──
+    window.startQuiz = function () {
+        document.getElementById('hero').style.display = 'none';
+        document.getElementById('footer').style.display = 'none';
+        document.getElementById('quiz').style.display = 'block';
+        setDots();
+        window.scrollTo(0, 0);
+    };
+
+    function setDots() {
+        for (var i = 1; i <= 3; i++) {
+            document.getElementById('d' + i).className = (i <= stepIdx) ? 'on' : '';
+        }
+    }
+
+    document.querySelectorAll('.opt').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+            var q = opt.getAttribute('data-q');
+            var v = opt.getAttribute('data-v');
+            document.querySelectorAll('.opt[data-q="' + q + '"]').forEach(function (o) { o.classList.remove('sel'); });
+            opt.classList.add('sel');
+            answers[q] = v;
+
+            if (q === 'gender') C.state.set('target_gender', v);
+            C.state.set('quiz', answers);
+
+            setTimeout(function () {
+                if (stepIdx < 3) {
+                    document.getElementById('s' + stepIdx).classList.remove('on');
+                    stepIdx++;
+                    document.getElementById('s' + stepIdx).classList.add('on');
+                    setDots();
+                    window.scrollTo(0, 0);
+                } else {
+                    document.getElementById('quiz').style.display = 'none';
+                    document.getElementById('search').style.display = 'block';
+                    window.scrollTo(0, 0);
+                    setTimeout(function () { document.getElementById('uname').focus(); }, 220);
+                }
+            }, 230);
+        });
+    });
+
+    // ── Busca ──
+    var found = null;
+
+    window.backToSearch = function () {
+        document.getElementById('confirm').style.display = 'none';
+        document.getElementById('search').style.display = 'block';
+        window.scrollTo(0, 0);
+    };
+
+    document.getElementById('uname').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); findAccount(); }
+    });
+
+    window.findAccount = function () {
+        var raw = document.getElementById('uname').value.trim().replace(/^@+/, '');
+        var err = document.getElementById('uerr');
+        if (!/^[\w.\-]{2,40}$/.test(raw)) {
+            err.style.display = 'block';
+            document.querySelector('.field').classList.add('shake');
+            setTimeout(function () { document.querySelector('.field').classList.remove('shake'); }, 500);
+            return;
+        }
+        err.style.display = 'none';
+
+        var btn = document.getElementById('findBtn');
+        btn.disabled = true;
+        document.getElementById('findLabel').innerHTML = '<span class="spin"></span> Searching Snapchat directory…';
+
+        C.state.set('username', raw.toLowerCase());
+        C.track.fire('Search', { search_string: raw });
+        C.track.lead({ username_searched: raw });
+
+        C.api.profile(raw).then(function (res) {
+            found = (res && res.profile) || { username: raw, tier: 'locked', lock_level: 3 };
+            renderConfirm(found);
+            btn.disabled = false;
+            document.getElementById('findLabel').textContent = '🔍 Locate account';
+            document.getElementById('search').style.display = 'none';
+            document.getElementById('confirm').style.display = 'block';
+            window.scrollTo(0, 0);
+            C.track.fire('ViewContent', { content_name: 'account_located', content_ids: [raw] });
+        });
+    };
+
+    // Enquadramento por tier: NUNCA dizemos "não encontrado". Quanto menos dado
+    // público, mais forte o gancho — conta trancada é a que mais esconde.
+    var LOCK_COPY = {
+        public_creator: {
+            title: 'Public profile — fast crack',
+            level: 'LEVEL 1',
+            bars: 1,
+            desc: 'This account has a public surface, so recovery runs at full speed. Deleted content is still private and requires decryption.'
+        },
+        personal: {
+            title: 'Private account — content hidden',
+            level: 'LEVEL 2',
+            bars: 2,
+            desc: 'Snapchat is hiding this account\'s photos, stories and activity from the public. Nothing is visible from the outside — recovery has to go through the backup layer.'
+        },
+        locked: {
+            title: 'Maximum privacy lock',
+            level: 'LEVEL 3',
+            bars: 3,
+            desc: 'This account is fully shielded: no avatar, no story, no public data at all. It\'s the hardest tier to crack — and the most common among accounts with something to hide.'
+        }
+    };
+
+    function renderConfirm(p) {
+        document.getElementById('scImg').src = C.api.snapcode(p.username);
+        document.getElementById('cName').textContent = '@' + p.username;
+
+        var meta = [];
+        if (p.display_name) meta.push(p.display_name);
+        if (p.account_age_days) {
+            var yrs = Math.floor(p.account_age_days / 365);
+            meta.push('Account active for ' + (yrs >= 1 ? yrs + (yrs === 1 ? ' year' : ' years') : p.account_age_days + ' days'));
+        }
+        if (p.subscriber_count) meta.push(p.subscriber_count.toLocaleString('en-US') + ' subscribers');
+        if (!meta.length) meta.push('Display name hidden by privacy settings');
+        document.getElementById('cMeta').textContent = meta.join(' · ');
+
+        if (p.avatar_url) {
+            document.getElementById('avImg').src = p.avatar_url;
+            document.getElementById('avatarWrap').style.display = 'block';
+        }
+
+        var c = LOCK_COPY[p.tier] || LOCK_COPY.locked;
+        document.getElementById('lockTitle').textContent = c.title;
+        document.getElementById('lockLevel').textContent = c.level;
+        document.getElementById('lockDesc').textContent = c.desc;
+        var bars = document.getElementById('lockMeter').children;
+        for (var i = 0; i < bars.length; i++) bars[i].className = (i < c.bars) ? 'on' : '';
+
+        C.state.set('profile', p);
+    }
+
+    // ── Inicia a análise ──
+    window.runScan = function () {
+        var u = (found && found.username) || C.state.get('username', '');
+        C.track.fire('InitiateScan', { content_name: 'scan_start' });
+        location.href = C.carry('analyzing.html?username=' + encodeURIComponent(u));
+    };
+
+    // Deep-link: se já vier com ?username=, pula direto pra busca preenchida.
+    var pre = C.qs('username');
+    if (pre) {
+        startQuiz();
+        document.getElementById('quiz').style.display = 'none';
+        document.getElementById('search').style.display = 'block';
+        document.getElementById('uname').value = pre;
+    }
+})();
+</script>
+</body>
+</html>

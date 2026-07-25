@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Recovered Chats — Snap Detect</title>
+<link rel="stylesheet" href="/snap-stalker/shared/css/snap-theme.css">
+<style>
+    .score-ring {
+        position: relative; width: 84px; height: 84px; flex-shrink: 0;
+    }
+    .score-ring svg { transform: rotate(-90deg); }
+    .score-ring .val {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        font-size: 21px; font-weight: 800; color: var(--danger);
+    }
+
+    .top-suspect {
+        background: linear-gradient(135deg, rgba(255,59,92,.14), var(--card));
+        border: 1px solid rgba(255,59,92,.35);
+    }
+    .flame { font-size: 30px; animation: flick 1.6s infinite; }
+    @keyframes flick { 0%,100%{transform:scale(1) rotate(-3deg)} 50%{transform:scale(1.12) rotate(3deg)} }
+
+    .row .av { filter: blur(4px); }
+    .row.top .av { filter: blur(2.5px); }
+    .msg-preview { font-size: 13px; line-height: 1.5; }
+    .msg-preview .w { filter: blur(4.5px); user-select: none; }
+    .msg-preview .vis { color: var(--text); font-weight: 700; }
+
+    .bubble {
+        max-width: 78%; padding: 10px 13px; border-radius: 16px;
+        font-size: 13.5px; line-height: 1.5; margin-bottom: 8px;
+    }
+    .bubble.in { background: var(--card-2); border-bottom-left-radius: 5px; }
+    .bubble.out { background: rgba(255,252,0,.14); border: 1px solid rgba(255,252,0,.22); margin-left: auto; border-bottom-right-radius: 5px; }
+    .bubble .meta { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+    .del-note {
+        display: flex; align-items: center; gap: 8px;
+        background: var(--danger-soft); border: 1px dashed rgba(255,59,92,.4);
+        border-radius: 10px; padding: 9px 11px; font-size: 12px; margin-bottom: 8px;
+    }
+    .typing span {
+        display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+        background: var(--muted); margin-right: 3px; animation: ty 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: .2s; }
+    .typing span:nth-child(3) { animation-delay: .4s; }
+    @keyframes ty { 0%,60%,100%{opacity:.25;transform:translateY(0)} 30%{opacity:1;transform:translateY(-3px)} }
+</style>
+</head>
+<body class="pad-cta">
+
+<div class="urgency">⏳ Report access expires in <b data-snap-timer>10:00</b></div>
+
+<div class="snap-topbar">
+    <div class="snap-logo"><span class="ghost">👻</span> Snap<span class="hl">Detect</span></div>
+    <span class="chip chip-danger" id="unreadChip">0 locked</span>
+</div>
+
+<div class="wrap" style="padding-top:18px">
+
+    <!-- Score -->
+    <div class="card card-alert">
+        <div class="flex aic gap12">
+            <div class="score-ring">
+                <svg width="84" height="84">
+                    <circle cx="42" cy="42" r="36" stroke="#272733" stroke-width="7" fill="none"></circle>
+                    <circle id="ring" cx="42" cy="42" r="36" stroke="#ff3b5c" stroke-width="7" fill="none"
+                            stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226"
+                            style="transition:stroke-dashoffset 1.4s ease"></circle>
+                </svg>
+                <div class="val" id="scoreVal">0%</div>
+            </div>
+            <div style="flex:1">
+                <b style="font-size:15.5px">Suspicion index</b>
+                <div class="tiny mt6" id="scoreDesc">Calculating…</div>
+            </div>
+        </div>
+    </div>
+
+    <h2>Who they really talk to</h2>
+    <p style="margin-bottom:14px">
+        We recovered <b class="hl" id="chatN">—</b> conversations, including
+        <b class="hl-danger" id="delN">—</b> messages that were deleted after being read.
+    </p>
+
+    <!-- Top streak: o detalhe que mais dói -->
+    <div class="card top-suspect">
+        <div class="flex aic gap12">
+            <span class="flame">🔥</span>
+            <div style="flex:1;min-width:0">
+                <div class="flex aic gap6">
+                    <b style="font-size:16px" id="topName">—</b>
+                    <span class="chip chip-danger">TOP CONTACT</span>
+                </div>
+                <div class="tiny mt6">
+                    <b class="streak" id="topStreak">—</b> day streak ·
+                    messaged <b style="color:var(--text)">every single day</b>
+                </div>
+            </div>
+            <div class="av-ring" style="width:52px;height:52px">
+                <img id="topAv" class="av" style="width:48px;height:48px;filter:blur(3px)" alt="">
+            </div>
+        </div>
+        <div class="tiny mt10" style="color:#ff8098">
+            ⚠️ A streak this long means they haven't missed a single day — not even the days they were with you.
+        </div>
+    </div>
+
+    <!-- Mensagem apagada recuperada -->
+    <div class="card">
+        <div class="flex between aic mb10">
+            <b style="font-size:14px">🗑️ Deleted message recovered</b>
+            <span class="chip chip-danger">RESTORED</span>
+        </div>
+        <div class="del-note">🕐 Sent at <b id="delTime">02:14</b> · deleted <b>41 seconds</b> after being opened</div>
+        <div class="msg-preview" id="delMsg"></div>
+        <div class="tiny mt10">Only fragments survive the wipe window. The full thread is in the report.</div>
+    </div>
+
+    <div class="sep"><span>Recovered conversations</span></div>
+
+    <div class="card" style="padding-top:2px;padding-bottom:2px" id="chatList">
+        <div class="tiny center" style="padding:20px">Loading conversations…</div>
+    </div>
+
+    <div class="stats mb16">
+        <div class="stat danger"><b id="sDel">0</b><span>Deleted snaps</span></div>
+        <div class="stat warn"><b id="sVault">0</b><span>My Eyes Only files</span></div>
+        <div class="stat yellow"><b id="sNew">0</b><span>New contacts (30d)</span></div>
+        <div class="stat"><b id="sShots">0</b><span>Screenshots taken</span></div>
+    </div>
+
+    <button class="btn btn-primary btn-pulse" onclick="goNext()">
+        🔓 Unlock the full report →
+    </button>
+    <div class="tiny center mt10">👻 They are never notified · 100% anonymous</div>
+</div>
+
+<div class="sticky-cta">
+    <div class="inner">
+        <button class="btn btn-danger" onclick="goNext()">🔓 Read the messages →</button>
+    </div>
+</div>
+
+<!-- Modal de conversa -->
+<div class="modal" id="chatModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="flex aic gap10 mb16">
+            <img id="cmAv" class="av av-44" style="filter:blur(4px)" alt="">
+            <div style="flex:1;min-width:0">
+                <b id="cmName" style="font-size:15.5px">—</b>
+                <div class="tiny" id="cmMeta">—</div>
+            </div>
+            <span class="chip chip-danger">🔒 LOCKED</span>
+        </div>
+
+        <div id="cmThread"></div>
+
+        <div class="typing tiny mb16" id="cmTyping" style="display:none">
+            <span></span><span></span><span></span> typing…
+        </div>
+
+        <div class="card card-flat" style="margin-bottom:14px">
+            <div class="flex between mb6"><span class="tiny">Messages in thread</span><b id="cmCount">—</b></div>
+            <div class="flex between mb6"><span class="tiny">Deleted &amp; recovered</span><b class="hl-danger" id="cmDel">—</b></div>
+            <div class="flex between"><span class="tiny">Last snap</span><b id="cmLast">—</b></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="goNext()">🔓 Unlock this conversation</button>
+        <button class="btn btn-ghost mt10" onclick="document.getElementById('chatModal').classList.remove('on')">Close</button>
+    </div>
+</div>
+
+<!-- Exit intent -->
+<div class="modal" id="snapExitModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center">
+            <div style="font-size:40px">🗑️</div>
+            <h3>These messages will be lost</h3>
+            <p>The deleted snaps we recovered are held for <b style="color:var(--text)">10 minutes</b> only.
+            Leave now and the recovery is wiped — including the
+            <b style="color:var(--text)" id="exitDel">—</b> deleted messages we just restored.</p>
+        </div>
+        <button class="btn btn-danger" onclick="goNext()">Keep my report →</button>
+        <button class="btn btn-ghost mt10" onclick="document.getElementById('snapExitModal').classList.remove('on')">Let them be deleted</button>
+    </div>
+</div>
+
+<script src="/snap-stalker/shared/js/snap-core.js"></script>
+<script src="/snap-stalker/shared/js/snap-widgets.js"></script>
+<script>
+(function () {
+    var C = window.SnapCore;
+    var username = C.target();
+    if (!username) { location.replace('index.html'); return; }
+
+    var D = C.dossier();
+
+    C.track.init();
+    C.track.step('chats');
+    C.track.fire('ViewContent', { content_name: 'recovered_chats' });
+
+    document.getElementById('delN').textContent = D.deletedChats;
+    document.getElementById('sDel').textContent = D.deletedSnaps;
+    document.getElementById('sVault').textContent = D.vaultItems;
+    document.getElementById('sNew').textContent = D.newContacts;
+    document.getElementById('sShots').textContent = D.screenshots;
+    document.getElementById('topStreak').textContent = D.topStreak;
+    document.getElementById('delTime').textContent = D.peakHour;
+    document.getElementById('exitDel').textContent = D.deletedChats;
+
+    // Score animado
+    setTimeout(function () {
+        var pctv = D.suspicion;
+        document.getElementById('ring').style.strokeDashoffset = String(226 - (226 * pctv / 100));
+        var n = 0;
+        var iv = setInterval(function () {
+            n += 2;
+            if (n >= pctv) { n = pctv; clearInterval(iv); }
+            document.getElementById('scoreVal').textContent = n + '%';
+        }, 26);
+        document.getElementById('scoreDesc').innerHTML =
+            'Based on <b style="color:var(--text)">' + D.deletedSnaps + '</b> deleted snaps, <b style="color:var(--text)">' +
+            D.lateNight + '</b> late-night sessions and <b style="color:var(--text)">' + D.ghostMode +
+            '</b> Ghost Mode activations.';
+    }, 350);
+
+    // ── Mensagem apagada: quase tudo borrado, UMA palavra legível.
+    // É o que gera curiosidade máxima sem afirmar nada contestável — e sem
+    // implicar gênero (lição do funil de Instagram).
+    var VISIBLE_WORDS = ['tonight', 'alone', 'again', 'delete this', 'same place', '20 min', 'don\'t tell'];
+    (function () {
+        var rng = C.rng('delmsg|' + username);
+        var word = VISIBLE_WORDS[Math.floor(rng() * VISIBLE_WORDS.length)];
+        var filler = ['can we', 'i really need to', 'nobody knows about', 'just like', 'promise me',
+            'before anyone sees', 'after they', 'meet me at the'];
+        function f() { return filler[Math.floor(rng() * filler.length)]; }
+        document.getElementById('delMsg').innerHTML =
+            '<span class="w">' + f() + '</span> <span class="vis">' + word + '</span> ' +
+            '<span class="w">' + f() + ' ' + f() + '</span> ' +
+            '<span class="w">' + f() + '</span>';
+    })();
+
+    // ── Lista de conversas ──
+    C.suspects(14).then(function (list) {
+        var locked = list.length;
+        document.getElementById('chatN').textContent = locked;
+        document.getElementById('unreadChip').textContent = locked + ' locked';
+
+        // Top contact = o de maior streak
+        var top = list.slice().sort(function (a, b) { return b.streak - a.streak; })[0];
+        if (top) {
+            document.getElementById('topName').textContent = top.name + ' ' + top.handle;
+            document.getElementById('topStreak').textContent = top.streak;
+            if (top.avatar) document.getElementById('topAv').src = top.avatar;
+        }
+
+        var el = document.getElementById('chatList');
+        el.innerHTML = '';
+        list.forEach(function (p, i) {
+            var row = document.createElement('div');
+            row.className = 'row' + (i === 0 ? ' top' : '');
+            row.innerHTML =
+                (p.avatar ? '<img class="av av-44" src="' + p.avatar + '" alt="">'
+                          : '<div class="av av-44" style="display:grid;place-items:center;font-size:18px">👤</div>') +
+                '<div class="row-body">' +
+                    '<div class="row-top">' +
+                        '<span class="row-name">' + p.name + ' <span style="color:var(--muted);font-weight:500">' + p.handle + '</span></span>' +
+                        '<span class="row-time">' + p.lastSnap + '</span>' +
+                    '</div>' +
+                    '<div class="row-sub">' +
+                        (p.streak ? '<span class="streak">🔥 ' + p.streak + '</span>' : '') +
+                        (p.deleted ? '<span class="chip chip-danger">🗑️ ' + p.deleted + ' deleted</span>' : '<span>📸 Snap opened</span>') +
+                        (p.online ? '<span class="chip chip-ok">● online</span>' : '') +
+                    '</div>' +
+                '</div>' +
+                '<span style="color:var(--snap-yellow);font-size:15px">🔒</span>';
+            row.addEventListener('click', function () { openChat(p); });
+            el.appendChild(row);
+        });
+    });
+
+    // ── Modal de conversa ──
+    var THREADS = [
+        { dir: 'in',  txt: 'are you free later' },
+        { dir: 'out', txt: 'depends who\'s asking' },
+        { dir: 'in',  txt: 'you know who' },
+        { dir: 'out', txt: 'same place then' }
+    ];
+
+    window.openChat = function (p) {
+        document.getElementById('cmName').textContent = p.name + ' ' + p.handle;
+        document.getElementById('cmMeta').textContent = p.streak ? '🔥 ' + p.streak + '-day streak' : 'Snap history recovered';
+        if (p.avatar) document.getElementById('cmAv').src = p.avatar;
+        document.getElementById('cmCount').textContent = 40 + (p.streak % 180);
+        document.getElementById('cmDel').textContent = p.deleted || 3;
+        document.getElementById('cmLast').textContent = p.lastSnap;
+
+        var th = document.getElementById('cmThread');
+        th.innerHTML = '<div class="del-note">🗑️ <span><b>' + (p.deleted || 3) +
+            '</b> messages in this thread were deleted after being read</span></div>';
+        THREADS.forEach(function (m, i) {
+            var b = document.createElement('div');
+            b.className = 'bubble ' + m.dir;
+            b.innerHTML = '<span class="' + (i === 1 ? 'vis' : 'blur-text') + '">' + m.txt + '</span>' +
+                '<div class="meta">' + (i === 0 ? p.lastSnap : '••:••') + (i === 3 ? ' · 📍 location shared' : '') + '</div>';
+            th.appendChild(b);
+        });
+
+        document.getElementById('chatModal').classList.add('on');
+        // "typing" falso: reforça a sensação de conversa viva acontecendo agora.
+        var ty = document.getElementById('cmTyping');
+        ty.style.display = 'none';
+        setTimeout(function () { ty.style.display = 'block'; }, 1400);
+
+        C.track.fire('ViewContent', { content_name: 'chat_detail' });
+    };
+
+    window.goNext = function () {
+        location.href = C.carry('lead-capture.html?username=' + encodeURIComponent(username));
+    };
+
+    SnapWidgets.init({
+        toasts: true,
+        viewers: false,
+        urgency: { minutes: 10, onExpire: goNext },
+        exit: { modalId: 'snapExitModal', idleSeconds: 65 }
+    });
+})();
+</script>
+</body>
+</html>

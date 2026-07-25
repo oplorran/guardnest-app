@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Scanning… — Snap Detect</title>
+<link rel="stylesheet" href="/snap-stalker/shared/css/snap-theme.css">
+<style>
+    .radar {
+        position: relative; width: 108px; height: 108px; margin: 0 auto 14px;
+    }
+    .radar .ring {
+        position: absolute; inset: 0; border-radius: 50%;
+        border: 2px solid rgba(255,252,0,.45);
+        animation: ping 2s cubic-bezier(0,.2,.8,1) infinite;
+    }
+    .radar .ring:nth-child(2) { animation-delay: .66s; }
+    .radar .ring:nth-child(3) { animation-delay: 1.32s; }
+    @keyframes ping { 0% { transform: scale(.55); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+    .radar .core {
+        position: absolute; inset: 18px; border-radius: 50%;
+        background: var(--snap-yellow); display: grid; place-items: center;
+        overflow: hidden;
+    }
+    .radar .core img { width: 100%; height: 100%; object-fit: cover; }
+    .radar .core span { font-size: 30px; }
+
+    .pct { font-size: 44px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+    .phase { font-size: 13.5px; color: var(--snap-yellow); font-weight: 700; min-height: 20px; }
+
+    /* Brute force */
+    .keys {
+        font-family: var(--mono); font-size: 11px; line-height: 1.7;
+        height: 62px; overflow: hidden; color: #5c5c72;
+    }
+    .keys .try { color: var(--danger); }
+    .keys .win { color: var(--ok); font-weight: 700; }
+
+    /* Grid de mídia recuperada */
+    .mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .mcell {
+        aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+        background: var(--card-2); position: relative;
+        opacity: 0; transform: scale(.85); transition: opacity .35s, transform .35s;
+    }
+    .mcell.on { opacity: 1; transform: none; }
+    .mcell img { width: 100%; height: 100%; object-fit: cover; filter: blur(7px); }
+    .mcell .tag {
+        position: absolute; bottom: 3px; left: 3px;
+        font-size: 8px; font-weight: 800; color: #fff;
+        background: rgba(255,59,92,.9); padding: 1px 4px; border-radius: 4px;
+    }
+
+    /* Cards de revelação */
+    .reveal {
+        display: flex; align-items: center; gap: 11px;
+        background: var(--card-2); border: 1px solid var(--line);
+        border-left: 3px solid var(--danger);
+        border-radius: 10px; padding: 11px 13px; margin-bottom: 8px;
+        opacity: 0; transform: translateX(-10px);
+        transition: opacity .35s, transform .35s;
+    }
+    .reveal.on { opacity: 1; transform: none; }
+    .reveal .ic { font-size: 19px; flex-shrink: 0; }
+    .reveal b { font-size: 14px; display: block; }
+    .reveal span { font-size: 12px; color: var(--muted); }
+
+    .geo-box {
+        background: linear-gradient(135deg, rgba(255,59,92,.12), var(--card-2));
+        border: 1px solid rgba(255,59,92,.3); border-radius: 12px;
+        padding: 14px; opacity: 0; transition: opacity .4s;
+    }
+    .geo-box.on { opacity: 1; }
+    .crosshair {
+        display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+        background: var(--danger); box-shadow: 0 0 0 4px rgba(255,59,92,.25);
+        animation: pulse 1.2s infinite;
+    }
+    .done-badge {
+        display: none; text-align: center; padding: 18px;
+        background: rgba(34,214,123,.1); border: 1px solid rgba(34,214,123,.3);
+        border-radius: 14px;
+    }
+</style>
+</head>
+<body>
+
+<div class="snap-topbar">
+    <div class="snap-logo"><span class="ghost">👻</span> Snap<span class="hl">Detect</span></div>
+    <span class="chip chip-danger" id="statusChip">● SCANNING</span>
+</div>
+
+<div class="wrap" style="padding-top:22px;padding-bottom:36px">
+
+    <div class="center mb16">
+        <div class="radar">
+            <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+            <div class="core" id="core"><span>👻</span></div>
+        </div>
+        <div class="pct"><span id="pctNum">0</span>%</div>
+        <div class="phase" id="phase">Initializing secure tunnel…</div>
+        <div class="bar mt10" style="max-width:300px;margin:10px auto 0"><i id="bar" style="width:0"></i></div>
+        <div class="tiny mt10">Target: <b class="hl mono" id="tgt">@—</b></div>
+    </div>
+
+    <!-- Terminal -->
+    <div class="term mb16" id="term"></div>
+
+    <!-- Brute force -->
+    <div class="card" id="bfCard" style="display:none">
+        <div class="flex between aic mb6">
+            <b style="font-size:14px">🔐 Session token brute-force</b>
+            <span class="chip chip-warn" id="bfCount">0 / 512</span>
+        </div>
+        <div class="keys mono" id="keys"></div>
+    </div>
+
+    <!-- Mídia recuperada -->
+    <div class="card" id="mediaCard" style="display:none">
+        <div class="flex between aic mb10">
+            <b style="font-size:14px">🗑️ Recovering deleted media</b>
+            <span class="chip chip-danger"><span id="mCount">0</span> found</span>
+        </div>
+        <div class="mgrid" id="mgrid"></div>
+        <div class="tiny mt10">Files pulled from Snapchat's pre-wipe backup window.</div>
+    </div>
+
+    <!-- Triangulação -->
+    <div class="geo-box mb16" id="geoBox">
+        <div class="flex aic gap8 mb6">
+            <span class="crosshair"></span>
+            <b style="font-size:14px">Snap Map triangulation</b>
+        </div>
+        <div style="font-size:13.5px">Last known area: <b class="hl-danger" id="geoCity">locating…</b></div>
+        <div class="tiny mt6"><span id="geoCount">0</span> distinct locations recorded · <span id="geoGhost">0</span> Ghost Mode activations</div>
+    </div>
+
+    <!-- Revelações -->
+    <div id="reveals"></div>
+
+    <!-- Conclusão -->
+    <div class="done-badge" id="done">
+        <div style="font-size:34px">✅</div>
+        <b style="font-size:17px">Scan complete</b>
+        <div class="tiny mt6">Opening report…</div>
+    </div>
+</div>
+
+<script src="/snap-stalker/shared/js/snap-core.js"></script>
+<script>
+(function () {
+    var C = window.SnapCore;
+    var username = C.target();
+    if (!username) { location.replace('index.html'); return; }
+
+    var D = C.dossier();
+    var profile = C.state.get('profile', null);
+
+    document.getElementById('tgt').textContent = '@' + username;
+    C.track.init();
+    C.track.step('analyzing', { tier: profile ? profile.tier : null, profile_found: true });
+    C.track.fire('ViewContent', { content_name: 'analyzing' });
+
+    // Avatar real (Bitmoji) no centro do radar quando existir — âncora visual.
+    if (profile && profile.avatar_url) {
+        var core = document.getElementById('core');
+        core.innerHTML = '<img src="' + profile.avatar_url + '" alt="">';
+    }
+
+    function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+    // ───────── terminal ─────────
+    var termEl = document.getElementById('term');
+    function log(text, cls) {
+        var l = document.createElement('div');
+        l.className = 'l ' + (cls || 'c');
+        l.textContent = text;
+        termEl.appendChild(l);
+        while (termEl.children.length > 11) termEl.removeChild(termEl.firstChild);
+    }
+
+    // ───────── progresso ─────────
+    var pct = 0, target = 0, realDataReady = false;
+    var pctEl = document.getElementById('pctNum'), barEl = document.getElementById('bar');
+    setInterval(function () {
+        // Trava em 96% até o dado real (geo) chegar: a espera é verdadeira, e é
+        // isso que faz o tempo de carregamento parecer legítimo.
+        var cap = realDataReady ? 100 : 96;
+        if (pct < Math.min(target, cap)) {
+            pct += 1;
+            pctEl.textContent = pct;
+            barEl.style.width = pct + '%';
+        }
+    }, 90);
+
+    function setPhase(txt, to) {
+        document.getElementById('phase').textContent = txt;
+        target = to;
+    }
+
+    // ───────── geo real (roda em paralelo) ─────────
+    C.api.geo(D.locations).then(function (j) {
+        if (j && j.geo && j.geo.city) {
+            C.state.set('geo_city', j.geo.city);
+            C.state.set('geo', j.geo);
+            document.getElementById('geoCity').textContent = j.geo.city + (j.geo.state ? ', ' + j.geo.state : '');
+        } else {
+            document.getElementById('geoCity').textContent = 'area confirmed';
+        }
+        if (j && j.locations) C.state.set('locations', j.locations);
+        realDataReady = true;
+    }).catch(function () { realDataReady = true; });
+
+    // ───────── roteiro ─────────
+    var t = 0;
+    function at(ms, fn) { setTimeout(fn, ms); t = Math.max(t, ms); }
+
+    // Fase 1 — conexão
+    at(200,  function () { setPhase('Opening secure tunnel to Snapchat…', 12); log('$ snapdetect --target @' + username, 'yl'); });
+    at(900,  function () { log('resolving app.snapchat.com … 34.117.x.x', 'c'); });
+    at(1600, function () { log('[OK] TLS handshake complete (h2)', 'ok'); });
+    at(2300, function () { setPhase('Reading account fingerprint…', 22); log('GET /web/deeplink/snapcode?username=' + username, 'c'); });
+    at(3000, function () { log('[OK] snapcode fingerprint acquired', 'ok'); vibrate(20); });
+    at(3700, function () {
+        log('[OK] account exists in directory', 'ok');
+        if (profile && profile.tier === 'locked') log('[WARN] no public surface — privacy level 3', 'wa');
+        else if (profile && profile.tier === 'personal') log('[WARN] private account — content hidden', 'wa');
+    });
+
+    // Fase 2 — brute force
+    at(4400, function () {
+        setPhase('Brute-forcing session token…', 44);
+        document.getElementById('bfCard').style.display = 'block';
+        runBruteForce();
+    });
+
+    function runBruteForce() {
+        var keysEl = document.getElementById('keys');
+        var cnt = 0, total = 512;
+        var hex = '0123456789abcdef';
+        var iv = setInterval(function () {
+            var k = '';
+            for (var i = 0; i < 32; i++) k += hex[Math.floor(Math.random() * 16)];
+            cnt += Math.floor(Math.random() * 14) + 5;
+            if (cnt >= total) {
+                cnt = total;
+                clearInterval(iv);
+                keysEl.innerHTML = '<div class="win">' + k + ' → ACCESS GRANTED</div>';
+                document.getElementById('bfCount').textContent = total + ' / ' + total;
+                document.getElementById('bfCount').className = 'chip chip-ok';
+                log('[OK] session token cracked', 'ok');
+                vibrate([30, 60, 30]);
+                return;
+            }
+            keysEl.innerHTML = '<div class="try">' + k + ' ✗</div>' + keysEl.innerHTML;
+            while (keysEl.children.length > 3) keysEl.removeChild(keysEl.lastChild);
+            document.getElementById('bfCount').textContent = cnt + ' / ' + total;
+        }, 190);
+    }
+
+    // Fase 3 — mídia apagada
+    at(10500, function () {
+        setPhase('Recovering deleted snaps…', 62);
+        document.getElementById('mediaCard').style.display = 'block';
+        log('recover --deleted --deep --window=30d', 'yl');
+        fillMedia();
+    });
+
+    function fillMedia() {
+        var grid = document.getElementById('mgrid');
+        var cellCount = 12;
+        // Miniaturas REAIS do Spotlight (borradas) — textura autêntica em vez de
+        // placeholder cinza. Se a API falhar, cai em blocos neutros.
+        fetch(C.API + '/faces?count=' + cellCount).then(function (r) { return r.json(); })
+            .then(function (j) { render((j && j.faces) || []); })
+            .catch(function () { render([]); });
+
+        function render(faces) {
+            for (var i = 0; i < cellCount; i++) {
+                var d = document.createElement('div');
+                d.className = 'mcell';
+                var f = faces[i % (faces.length || 1)];
+                d.innerHTML = (f && f.avatar ? '<img src="' + f.avatar + '" alt="">' : '') +
+                    (i % 3 === 0 ? '<span class="tag">DELETED</span>' : '');
+                grid.appendChild(d);
+            }
+            var cells = grid.children, k = 0;
+            var shown = 0;
+            var iv = setInterval(function () {
+                if (k >= cells.length) { clearInterval(iv); return; }
+                cells[k].classList.add('on');
+                k++;
+                shown = Math.round(D.deletedSnaps * (k / cells.length));
+                document.getElementById('mCount').textContent = shown;
+            }, 420);
+        }
+    }
+
+    // Fase 4 — triangulação
+    at(16500, function () {
+        setPhase('Triangulating Snap Map history…', 78);
+        document.getElementById('geoBox').classList.add('on');
+        log('snapmap --history --resolve-ghost', 'yl');
+        document.getElementById('geoCount').textContent = D.locations;
+        document.getElementById('geoGhost').textContent = D.ghostMode;
+        vibrate(25);
+    });
+    at(18200, function () { log('[ALERT] ' + D.ghostMode + ' Ghost Mode activations detected', 'er'); });
+    at(19400, function () { log('[ALERT] location hidden during ' + D.ghostMode + ' windows', 'er'); });
+
+    // Fase 5 — comportamento + revelações
+    at(21000, function () { setPhase('Analyzing behaviour patterns…', 88); log('analyze --streaks --latenight', 'yl'); });
+
+    var REVEALS = [
+        { ic: '🗑️', t: function () { return D.deletedSnaps + ' deleted snaps recovered'; }, s: 'Erased by the user — restored from backup' },
+        { ic: '💬', t: function () { return D.deletedChats + ' deleted chat messages'; }, s: 'Text removed after being read' },
+        { ic: '🔒', t: function () { return D.vaultItems + ' files in My Eyes Only'; }, s: 'Password-protected vault — encrypted' },
+        { ic: '🌙', t: function () { return D.lateNight + ' late-night snaps'; }, s: 'Peak activity around ' + D.peakHour },
+        { ic: '🔥', t: function () { return D.topStreak + '-day streak with 1 contact'; }, s: 'Messaged every single day without fail' },
+        { ic: '👤', t: function () { return D.newContacts + ' new contacts this month'; }, s: 'Added recently — not in old contact list' }
+    ];
+
+    REVEALS.forEach(function (r, i) {
+        at(22000 + i * 1500, function () {
+            var el = document.createElement('div');
+            el.className = 'reveal';
+            el.innerHTML = '<span class="ic">' + r.ic + '</span><div><b>' + r.t() + '</b><span>' + r.s + '</span></div>';
+            document.getElementById('reveals').appendChild(el);
+            requestAnimationFrame(function () { el.classList.add('on'); });
+            log('[ALERT] ' + r.t(), 'er');
+            vibrate(18);
+        });
+    });
+
+    // Conclusão
+    at(31500, function () { setPhase('Compiling report…', 96); });
+    at(33500, function () {
+        setPhase('Report ready', 100);
+        document.getElementById('statusChip').className = 'chip chip-ok';
+        document.getElementById('statusChip').textContent = '● COMPLETE';
+        log('[OK] report compiled — ' + D.suspicion + '% suspicion index', 'ok');
+        document.getElementById('done').style.display = 'block';
+        vibrate([40, 80, 40]);
+        document.getElementById('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    at(36000, function () {
+        location.href = C.carry('map.html?username=' + encodeURIComponent(username));
+    });
+})();
+</script>
+</body>
+</html>

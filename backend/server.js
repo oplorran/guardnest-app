@@ -47,6 +47,7 @@ const adminTrackingRoutes = require('./src/routes/admin-tracking');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
 const zapiProxy = require('./src/routes/zapi-proxy');
 const instaStalkerRoutes = require('./src/routes/insta-stalker');
+const snapStalkerRoutes = require('./src/routes/snap-stalker');
 const faceModelsRoutes = require('./src/routes/face-models');
 const { createCloakingMiddleware } = require('./src/middleware/cloaking');
 const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
@@ -530,6 +531,14 @@ app.use('/insta-stalker/shared', express.static(path.join(instaStalkerPath, 'sha
     immutable: true
 }));
 
+// Snap Stalker funnel (Snapchat / "Snap Detect") — backend/public/snap-stalker/
+const snapStalkerPath = path.join(__dirname, 'public', 'snap-stalker');
+app.use('/snap-en', express.static(path.join(snapStalkerPath, 'en'), staticOpts));
+app.use('/snap-stalker/shared', express.static(path.join(snapStalkerPath, 'shared'), {
+    ...staticOpts,
+    maxAge: '7d'
+}));
+
 // Funnel-local assets (imagens/js/css) referenced by ROOT funnel pages via
 // "../imagens", "../js", "../css" resolve to "/imagens", "/js", "/css" — paths
 // that aren't mounted globally. On domains without a funnel keyword (e.g.
@@ -609,6 +618,7 @@ app.use('/api/zapi', zapiProxy);
 
 // Insta Stalker API routes
 app.use('/api/insta', instaStalkerRoutes);
+app.use('/api/snap', snapStalkerRoutes);
 
 // ==================== ERROR HANDLING ====================
 

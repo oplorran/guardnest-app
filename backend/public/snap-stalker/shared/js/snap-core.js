@@ -1,0 +1,382 @@
+/* ==========================================================================
+   Snap Detect — núcleo do funil
+   Reúne: cliente da API, estado (localStorage), dossiê determinístico,
+   pessoas (rostos reais do Spotlight) e tracking (Pixel + CAPI + etapas).
+
+   DOSSIÊ DETERMINÍSTICO é a espinha dorsal da credibilidade: todos os números
+   nascem de uma seed do @username. O lead vê "127 snaps apagados" na análise e
+   os MESMOS 127 no mapa, nos chats e no relatório. Número que muda entre telas
+   destrói a percepção de ferramenta real.
+   ========================================================================== */
+(function (w) {
+    'use strict';
+
+    var API = (w.SNAP_API_URL || '') + '/api/snap';
+    var LANG = w.SNAP_LANG || 'en';
+
+    // ───────────────────────── util ─────────────────────────
+    function qs(name) {
+        return new URLSearchParams(w.location.search).get(name);
+    }
+
+    /** Propaga query string (UTMs, fbclid, username) entre páginas do funil. */
+    function carry(url) {
+        var cur = w.location.search;
+        if (!cur) return url;
+        var extra = cur.slice(1);
+        return url + (url.indexOf('?') > -1 ? '&' : '?') + extra;
+    }
+
+    function visitorId() {
+        var v = localStorage.getItem('snap_visitor_id');
+        if (!v) {
+            v = 'sv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('snap_visitor_id', v);
+        }
+        return v;
+    }
+
+    function cookie(name) {
+        var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return m ? m[2] : null;
+    }
+
+    function getUTMs() {
+        var p = new URLSearchParams(w.location.search);
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem('snap_utms') || '{}'); } catch (e) {}
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+            if (p.get(k)) saved[k] = p.get(k);
+        });
+        try { localStorage.setItem('snap_utms', JSON.stringify(saved)); } catch (e) {}
+        return saved;
+    }
+
+    function nowHHMM(offsetMin) {
+        var d = new Date(Date.now() - (offsetMin || 0) * 60000);
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    /** "02:14" fixo para narrativa de madrugada (hora sem data — indefensável de contestar). */
+    function lateNightClock(rng) {
+        var h = Math.floor(rng() * 4);          // 00..03
+        var m = Math.floor(rng() * 60);
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
+    // ───────────────────────── estado ─────────────────────────
+    var S = {
+        get: function (k, def) {
+            try {
+                var v = localStorage.getItem('snap_' + k);
+                return v === null ? def : JSON.parse(v);
+            } catch (e) { return def; }
+        },
+        set: function (k, v) {
+            try { localStorage.setItem('snap_' + k, JSON.stringify(v)); } catch (e) {}
+        },
+        del: function (k) { try { localStorage.removeItem('snap_' + k); } catch (e) {} }
+    };
+
+    function target() {
+        return (qs('username') || S.get('username', '') || '').replace(/^@+/, '').toLowerCase();
+    }
+
+    // ───────────────────────── PRNG determinístico ─────────────────────────
+    function hash(str) {
+        var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+        for (var i = 0; i < str.length; i++) {
+            var ch = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        return (h1 ^ (h1 >>> 16)) >>> 0;
+    }
+
+    function mulberry(seed) {
+        return function () {
+            seed = (seed + 0x6D2B79F5) >>> 0;
+            var t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    var ri = function (rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); };
+
+    // ───────────────────────── dossiê ─────────────────────────
+    function buildDossier(username) {
+        var rng = mulberry(hash(username || 'anon'));
+        rng(); rng();
+
+        var deletedSnaps = ri(rng, 84, 312);
+        var deletedChats = ri(rng, 12, 47);
+        var vaultItems = ri(rng, 9, 61);        // "My Eyes Only"
+        var lateNight = ri(rng, 18, 96);
+        var ghostMode = ri(rng, 4, 22);
+        var topStreak = ri(rng, 47, 366);
+        var newContacts = ri(rng, 3, 14);
+        var snapsPerDay = ri(rng, 30, 140);
+        var locations = ri(rng, 5, 9);
+        var screenshots = ri(rng, 2, 19);
+        var peakHour = lateNightClock(rng);
+        var mutedContact = rng() < 0.72;
+
+        // Score cresce com o que mais dói: apagados + madrugada + ghost mode.
+        var suspicion = Math.min(97, 71
+            + Math.floor(deletedSnaps / 40)
+            + Math.floor(lateNight / 14)
+            + Math.floor(ghostMode / 6));
+
+        return {
+            username: username,
+            deletedSnaps: deletedSnaps,
+            deletedChats: deletedChats,
+            vaultItems: vaultItems,
+            lateNight: lateNight,
+            ghostMode: ghostMode,
+            topStreak: topStreak,
+            newContacts: newContacts,
+            snapsPerDay: snapsPerDay,
+            locations: locations,
+            screenshots: screenshots,
+            peakHour: peakHour,
+            mutedContact: mutedContact,
+            suspicion: suspicion,
+            builtAt: Date.now()
+        };
+    }
+
+    function dossier() {
+        var u = target();
+        var d = S.get('dossier', null);
+        if (d && d.username === u) return d;
+        d = buildDossier(u);
+        S.set('dossier', d);
+        return d;
+    }
+
+    // ───────────────────────── pessoas (suspeitos) ─────────────────────────
+    // Nomes por gênero: o "suspeito" é sempre do gênero OPOSTO ao alvo (é o que
+    // dispara o ciúme). Os avatares vêm do Spotlight real MAS entram borrados —
+    // isso mata o risco de rosto não bater com o nome/gênero e ainda reforça o
+    // paywall ("desbloqueie para ver quem é").
+    var NAMES = {
+        female: ['Ashley', 'Megan', 'Bri', 'Jess', 'Kayla', 'Nicole', 'Sam', 'Taylor', 'Chloe', 'Madi', 'Alexis', 'Jordan', 'Riley', 'Sierra', 'Paige', 'Hannah'],
+        male: ['Tyler', 'Jake', 'Chris', 'Ryan', 'Dylan', 'Austin', 'Brandon', 'Kyle', 'Nate', 'Cody', 'Trey', 'Marcus', 'Devin', 'Shane', 'Blake', 'Logan']
+    };
+
+    function suspectGender() {
+        var g = S.get('target_gender', '');
+        if (g === 'male') return 'female';
+        if (g === 'female') return 'male';
+        return 'female';
+    }
+
+    var _faces = null;
+    function loadFaces() {
+        if (_faces) return Promise.resolve(_faces);
+        var cached = S.get('faces_cache', null);
+        if (cached && cached.list && cached.list.length && (Date.now() - cached.ts) < 6 * 3600 * 1000) {
+            _faces = cached.list;
+            return Promise.resolve(_faces);
+        }
+        return fetch(API + '/faces?count=40')
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+                _faces = (j && j.faces) || [];
+                if (_faces.length) S.set('faces_cache', { list: _faces, ts: Date.now() });
+                return _faces;
+            })
+            .catch(function () { _faces = []; return _faces; });
+    }
+
+    /**
+     * Lista estável de "suspeitos" para o alvo atual.
+     * @param {number} n quantos
+     * @returns {Promise<Array>} [{ name, handle, avatar, blurred, streak, ... }]
+     */
+    function suspects(n) {
+        n = n || 14;
+        return loadFaces().then(function (faces) {
+            var u = target();
+            var rng = mulberry(hash('suspects|' + u));
+            var g = suspectGender();
+            var pool = NAMES[g].slice();
+            var out = [];
+            for (var i = 0; i < n; i++) {
+                var name = pool.length ? pool.splice(Math.floor(rng() * pool.length), 1)[0] : NAMES[g][i % NAMES[g].length];
+                var f = faces.length ? faces[Math.floor(rng() * faces.length)] : null;
+                // Handle censurado: 3 primeiras letras + asteriscos (padrão que o
+                // lead reconhece de "dado protegido" e que aumenta a curiosidade).
+                var raw = f ? f.username : (name.toLowerCase() + ri(rng, 10, 99));
+                var handle = raw.slice(0, 3) + '*'.repeat(Math.max(3, Math.min(7, raw.length - 3)));
+                out.push({
+                    name: name,
+                    handle: handle,
+                    avatar: f ? f.avatar : null,
+                    streak: rng() < 0.45 ? ri(rng, 12, 340) : 0,
+                    lastSnap: lateNightClock(rng),
+                    deleted: ri(rng, 0, 9),
+                    unread: rng() < 0.5 ? ri(rng, 1, 6) : 0,
+                    online: rng() < 0.28,
+                    suspicious: i < 5 || rng() < 0.3
+                });
+            }
+
+            // Consistência com o dossiê: o "top contact" (topStreak) é citado na
+            // análise, no mapa, na captura e no relatório. Se algum suspeito da
+            // lista aparecesse com streak MAIOR que o topStreak, o lead veria a
+            // contradição na hora — e a ferramenta viraria mentira aos olhos dele.
+            var d = dossier();
+            out.forEach(function (p) {
+                if (p.streak >= d.topStreak) p.streak = Math.max(8, d.topStreak - 1 - Math.floor(rng() * 40));
+            });
+            out[0].streak = d.topStreak;
+            return out;
+        });
+    }
+
+    // ───────────────────────── API ─────────────────────────
+    var api = {
+        config: function () {
+            if (api._cfg) return Promise.resolve(api._cfg);
+            return fetch(API + '/config').then(function (r) { return r.json(); })
+                .then(function (j) { api._cfg = j; return j; })
+                .catch(function () { return {}; });
+        },
+        profile: function (username) {
+            return fetch(API + '/profile?username=' + encodeURIComponent(username))
+                .then(function (r) { return r.json(); })
+                .catch(function () { return { success: false }; });
+        },
+        geo: function (count) {
+            return fetch(API + '/geo-locations?target=' + encodeURIComponent(target()) +
+                '&lang=' + LANG + '&count=' + (count || 7))
+                .then(function (r) { return r.json(); })
+                .catch(function () { return { success: false, locations: [] }; });
+        },
+        snapcode: function (username) {
+            return API + '/snapcode?username=' + encodeURIComponent(username);
+        }
+    };
+
+    // ───────────────────────── tracking ─────────────────────────
+    function eventId(prefix) {
+        return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    var track = {
+        /** Inicializa o Pixel com o ID vindo do backend (nunca hardcoded no HTML). */
+        init: function () {
+            return api.config().then(function (cfg) {
+                var pid = cfg.pixel_id_en;
+                if (!pid || String(pid).indexOf('YOUR_') === 0) return;
+                if (w.fbq) return;
+                /* eslint-disable */
+                !function (f, b, e, v, n, t, s) {
+                    if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) };
+                    if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
+                    t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0];
+                    s.parentNode.insertBefore(t, s)
+                }(w, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+                /* eslint-enable */
+                var em = S.get('email', null);
+                w.fbq('init', pid, em ? { em: em } : {});
+                track.fire('PageView');
+            });
+        },
+
+        /** Dispara no Pixel E no CAPI com o MESMO event_id (Meta deduplica). */
+        fire: function (name, params, userData) {
+            var id = eventId(name.toLowerCase().slice(0, 3));
+            try { if (w.fbq) w.fbq('track', name, params || {}, { eventID: id }); } catch (e) {}
+            var ud = userData || {};
+            var body = {
+                event_name: name,
+                event_id: id,
+                event_time: Math.floor(Date.now() / 1000),
+                event_source_url: w.location.href,
+                language: LANG,
+                custom_data: params || {},
+                user_data: {
+                    email: ud.email || S.get('email', null),
+                    name: ud.name || S.get('name', null),
+                    fbc: cookie('_fbc'),
+                    fbp: cookie('_fbp'),
+                    external_id: visitorId()
+                }
+            };
+            try {
+                fetch(API + '/capi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                    keepalive: true
+                });
+            } catch (e) {}
+            return id;
+        },
+
+        /** Marca a etapa alcançada (para o relatório de funil do admin). */
+        step: function (name, extra) {
+            var body = Object.assign({ visitor_id: visitorId(), step: name }, extra || {});
+            var payload = JSON.stringify(body);
+            try {
+                if (navigator.sendBeacon) {
+                    navigator.sendBeacon(API + '/step', new Blob([payload], { type: 'application/json' }));
+                    return;
+                }
+            } catch (e) {}
+            try {
+                fetch(API + '/step', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true });
+            } catch (e) {}
+        },
+
+        /** Grava/atualiza o lead. Chamado na busca e na captura de e-mail. */
+        lead: function (extra) {
+            var utms = getUTMs();
+            var body = Object.assign({
+                username_searched: target() || 'unknown',
+                visitor_id: visitorId(),
+                language: LANG,
+                fbc: cookie('_fbc'),
+                fbp: cookie('_fbp'),
+                target_gender: S.get('target_gender', null),
+                utm_source: utms.utm_source || null,
+                utm_medium: utms.utm_medium || null,
+                utm_campaign: utms.utm_campaign || null,
+                utm_content: utms.utm_content || null,
+                utm_term: utms.utm_term || null
+            }, extra || {});
+            return fetch(API + '/lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                keepalive: true
+            }).then(function (r) { return r.json(); }).catch(function () { return null; });
+        }
+    };
+
+    // ───────────────────────── export ─────────────────────────
+    w.SnapCore = {
+        API: API,
+        LANG: LANG,
+        qs: qs,
+        carry: carry,
+        visitorId: visitorId,
+        nowHHMM: nowHHMM,
+        state: S,
+        target: target,
+        dossier: dossier,
+        rebuildDossier: function () { S.del('dossier'); return dossier(); },
+        suspects: suspects,
+        suspectGender: suspectGender,
+        api: api,
+        track: track,
+        hash: hash,
+        rng: function (seedStr) { return mulberry(hash(seedStr)); }
+    };
+})(window);

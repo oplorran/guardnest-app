@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Snap Map History — Snap Detect</title>
+<link rel="stylesheet" href="/snap-stalker/shared/css/snap-theme.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+    .loc {
+        display: flex; align-items: flex-start; gap: 11px;
+        padding: 12px 0; border-bottom: 1px solid var(--line);
+    }
+    .loc:last-child { border-bottom: 0; }
+    .loc .pin {
+        width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+        background: var(--card-2); display: grid; place-items: center; font-size: 18px;
+    }
+    .loc .info { flex: 1; min-width: 0; }
+    .loc .nm { font-size: 14.5px; font-weight: 700; }
+    .loc .mt { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .loc .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .loc .tags .chip { font-size: 9.5px; padding: 3px 7px; }
+    .loc.locked .nm, .loc.locked .mt { filter: blur(4.5px); user-select: none; }
+    .loc .lk { font-size: 15px; color: var(--snap-yellow); flex-shrink: 0; align-self: center; }
+
+    .ghostcard {
+        background: linear-gradient(135deg, rgba(255,176,32,.12), var(--card));
+        border: 1px solid rgba(255,176,32,.32);
+    }
+    .maskbar { display: flex; gap: 3px; margin-top: 8px; }
+    .maskbar i { flex: 1; height: 16px; border-radius: 3px; background: var(--card-2); }
+    .maskbar i.hid { background: repeating-linear-gradient(45deg, #3a2f14, #3a2f14 3px, #241d0c 3px, #241d0c 6px); }
+</style>
+</head>
+<body class="pad-cta">
+
+<div class="urgency">⏳ Report access expires in <b data-snap-timer>10:00</b></div>
+
+<div class="snap-topbar">
+    <div class="snap-logo"><span class="ghost">👻</span> Snap<span class="hl">Detect</span></div>
+    <span class="snap-live"><i class="dot-live"></i> LIVE</span>
+</div>
+
+<div class="wrap" style="padding-top:18px">
+
+    <div class="flex aic gap12 mb16">
+        <div class="av-ring" style="width:54px;height:54px">
+            <img id="tAv" class="av av-56" style="width:50px;height:50px" alt="">
+        </div>
+        <div style="flex:1;min-width:0">
+            <div style="font-weight:800;font-size:16px" id="tName">@—</div>
+            <div class="tiny">📍 Snap Map history recovered</div>
+        </div>
+        <span class="chip chip-danger" id="susChip">—% risk</span>
+    </div>
+
+    <h2>Where they've really been</h2>
+    <p style="margin-bottom:14px">
+        Snapchat keeps location pings even when the map looks off to friends.
+        We recovered <b class="hl" id="locN">—</b> distinct places near
+        <b class="hl" id="cityName">your area</b>.
+    </p>
+
+    <div id="snapMap" class="mb14"></div>
+    <div class="tiny center mb16" id="mapNote">Pins show recorded location pings · tap a pin for details</div>
+
+    <!-- Ghost Mode: explica os "buracos" no histórico E implica ocultação deliberada -->
+    <div class="card ghostcard">
+        <div class="flex between aic mb6">
+            <b style="font-size:14.5px">👻 Ghost Mode activity</b>
+            <span class="chip chip-warn"><span id="ghostN">0</span>× hidden</span>
+        </div>
+        <div class="tiny">
+            Location sharing was manually switched <b style="color:var(--text)">off</b> during these windows.
+            Ghost Mode hides the pin from friends — but the ping still reaches Snapchat's servers.
+        </div>
+        <div class="maskbar" id="maskbar"></div>
+        <div class="tiny mt6" style="color:var(--warn)">⚠️ Hidden windows are the ones we decrypt in the full report.</div>
+    </div>
+
+    <div class="sep"><span>Recorded locations</span></div>
+
+    <div class="card" style="padding-top:4px;padding-bottom:4px" id="locList"></div>
+
+    <div class="stats mb16">
+        <div class="stat danger"><b id="sLate">0</b><span>Late-night arrivals</span></div>
+        <div class="stat warn"><b id="sGhost">0</b><span>Ghost Mode windows</span></div>
+        <div class="stat yellow"><b id="sLoc">0</b><span>Places recorded</span></div>
+        <div class="stat"><b id="sPeak">--:--</b><span>Peak activity hour</span></div>
+    </div>
+
+    <div class="card card-alert">
+        <b style="font-size:15px">🔥 There's more than location</b>
+        <p style="margin:6px 0 0">
+            We also recovered <b style="color:var(--text)" id="delN">—</b> deleted snaps and the
+            contact they message <b style="color:var(--text)">every single day</b>.
+        </p>
+    </div>
+
+    <button class="btn btn-primary btn-pulse" onclick="goChats()">
+        See who they talk to →
+    </button>
+    <div class="tiny center mt10">👻 Fully anonymous · they are never notified</div>
+</div>
+
+<div class="sticky-cta">
+    <div class="inner">
+        <button class="btn btn-danger" onclick="goChats()">🔥 See their daily contacts →</button>
+    </div>
+</div>
+
+<!-- Modal de local -->
+<div class="modal" id="locModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center mb16">
+            <div style="font-size:38px" id="mIcon">📍</div>
+            <h3 id="mName" style="margin-bottom:4px">—</h3>
+            <div class="tiny" id="mMeta">—</div>
+        </div>
+        <div class="card card-flat" style="margin-bottom:12px">
+            <div class="flex between mb6"><span class="tiny">Visits recorded</span><b id="mVisits">—</b></div>
+            <div class="flex between mb6"><span class="tiny">Arrival time</span><b id="mTime">—</b></div>
+            <div class="flex between"><span class="tiny">Distance from you</span><b id="mDist">—</b></div>
+        </div>
+        <div class="locked-wrap mb16">
+            <div class="card card-flat" style="margin:0">
+                <div class="blur-text" style="font-size:13px;line-height:1.7">
+                    Snap sent from this location at 02:14 — recipient identified as
+                    contact #3, 247-day streak, message deleted 40 seconds after opening.
+                </div>
+            </div>
+            <div class="locked-overlay"><span class="lock-pill">🔒 Locked</span></div>
+        </div>
+        <button class="btn btn-primary" onclick="goCta()">Unlock full location report</button>
+        <button class="btn btn-ghost mt10" onclick="closeLoc()">Close</button>
+    </div>
+</div>
+
+<!-- Exit intent -->
+<div class="modal" id="snapExitModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center">
+            <div style="font-size:40px">⚠️</div>
+            <h3>Your scan results will be wiped</h3>
+            <p>We only keep a recovered report for <b style="color:var(--text)">10 minutes</b>.
+            If you leave now, the deleted snaps and Snap Map history are deleted from our servers
+            and you'd need a brand-new scan.</p>
+        </div>
+        <button class="btn btn-danger" onclick="goCta()">Keep my report →</button>
+        <button class="btn btn-ghost mt10" onclick="document.getElementById('snapExitModal').classList.remove('on')">Discard it</button>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/snap-stalker/shared/js/snap-core.js"></script>
+<script src="/snap-stalker/shared/js/snap-widgets.js"></script>
+<script>
+(function () {
+    var C = window.SnapCore;
+    var username = C.target();
+    if (!username) { location.replace('index.html'); return; }
+
+    var D = C.dossier();
+    var profile = C.state.get('profile', null);
+
+    C.track.init();
+    C.track.step('map');
+    C.track.fire('ViewContent', { content_name: 'snap_map' });
+    C.track.lead({});
+
+    document.getElementById('tName').textContent = '@' + username;
+    document.getElementById('susChip').textContent = D.suspicion + '% risk';
+    document.getElementById('ghostN').textContent = D.ghostMode;
+    document.getElementById('sGhost').textContent = D.ghostMode;
+    document.getElementById('sLate').textContent = D.lateNight;
+    document.getElementById('sPeak').textContent = D.peakHour;
+    document.getElementById('delN').textContent = D.deletedSnaps;
+
+    if (profile && profile.avatar_url) document.getElementById('tAv').src = profile.avatar_url;
+    else document.getElementById('tAv').src = C.api.snapcode(username);
+
+    // Barra de janelas ocultas (visual do Ghost Mode)
+    (function () {
+        var bar = document.getElementById('maskbar');
+        var rng = C.rng('mask|' + username);
+        for (var i = 0; i < 14; i++) {
+            var i2 = document.createElement('i');
+            if (rng() < 0.42) i2.className = 'hid';
+            bar.appendChild(i2);
+        }
+    })();
+
+    // ── Locais (reais perto do lead) ──
+    var locations = C.state.get('locations', null);
+    var geo = C.state.get('geo', null);
+
+    function render(locs, g) {
+        if (g && g.city) {
+            // Rótulo genérico do backend (IP não resolvido) precisa ler natural
+            // dentro da frase "places near ___".
+            var isGeneric = /your area/i.test(g.city);
+            document.getElementById('cityName').textContent = isGeneric ? 'your area' : g.city;
+            if (!isGeneric) C.state.set('geo_city', g.city);
+        }
+        document.getElementById('locN').textContent = locs.length;
+        document.getElementById('sLoc').textContent = locs.length;
+
+        var list = document.getElementById('locList');
+        list.innerHTML = '';
+        locs.forEach(function (L, i) {
+            var el = document.createElement('div');
+            el.className = 'loc' + (L.blurred ? ' locked' : '');
+            el.innerHTML =
+                '<div class="pin">' + (L.icon || '📍') + '</div>' +
+                '<div class="info">' +
+                    '<div class="nm">' + L.name + '</div>' +
+                    '<div class="mt">' + L.last_seen + ' · arrived ' + L.time_seen +
+                        (L.distance_label ? ' · ' + L.distance_label + ' away' : '') + '</div>' +
+                    '<div class="tags">' + (L.tags || []).map(function (t) {
+                        var cls = t.indexOf('LATE') > -1 ? 'chip-danger' : (t.indexOf('GHOST') > -1 ? 'chip-warn' : 'chip');
+                        return '<span class="chip ' + cls + '">' + t + '</span>';
+                    }).join('') + '</div>' +
+                '</div>' +
+                (L.blurred ? '<span class="lk">🔒</span>' : '');
+            el.addEventListener('click', function () { openLoc(L); });
+            list.appendChild(el);
+        });
+
+        // Mapa
+        if (g && g.lat != null && g.lon != null && window.L) {
+            var map = L.map('snapMap', { zoomControl: false, attributionControl: false, dragging: true })
+                .setView([g.lat, g.lon], 12);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 18 }).addTo(map);
+            locs.forEach(function (Lc) {
+                if (Lc.lat == null) return;
+                var icon = L.divIcon({
+                    className: '', html: '<div class="map-pin">' + (Lc.icon || '📍') + '</div>',
+                    iconSize: [30, 30], iconAnchor: [15, 15]
+                });
+                L.marker([Lc.lat, Lc.lon], { icon: icon }).addTo(map).on('click', function () { openLoc(Lc); });
+            });
+        } else {
+            document.getElementById('snapMap').style.display = 'none';
+            document.getElementById('mapNote').textContent = 'Map view requires precise coordinates — list below is complete.';
+        }
+    }
+
+    if (locations && locations.length) {
+        render(locations, geo);
+    } else {
+        C.api.geo(D.locations).then(function (j) {
+            var locs = (j && j.locations) || [];
+            if (j && j.geo) C.state.set('geo', j.geo);
+            if (locs.length) C.state.set('locations', locs);
+            render(locs, j && j.geo);
+        });
+    }
+
+    // ── Modal ──
+    var cur = null;
+    window.openLoc = function (L) {
+        cur = L;
+        document.getElementById('mIcon').textContent = L.icon || '📍';
+        document.getElementById('mName').textContent = L.blurred ? 'Location #' + (L.id || '') .slice(-3) : L.name;
+        document.getElementById('mName').className = L.blurred ? 'blur-text' : '';
+        document.getElementById('mMeta').textContent = L.last_seen;
+        document.getElementById('mVisits').textContent = L.visits + '×';
+        document.getElementById('mTime').textContent = L.time_seen;
+        document.getElementById('mDist').textContent = L.distance_label || '—';
+        document.getElementById('locModal').classList.add('on');
+        C.track.fire('ViewContent', { content_name: 'location_detail' });
+    };
+    window.closeLoc = function () { document.getElementById('locModal').classList.remove('on'); };
+
+    window.goChats = function () {
+        location.href = C.carry('chats.html?username=' + encodeURIComponent(username));
+    };
+    window.goCta = function () {
+        location.href = C.carry('cta.html?username=' + encodeURIComponent(username));
+    };
+
+    SnapWidgets.init({
+        toasts: true,
+        viewers: false,
+        urgency: { minutes: 10, onExpire: goCta },
+        exit: { modalId: 'snapExitModal', idleSeconds: 70 }
+    });
+})();
+</script>
+</body>
+</html>

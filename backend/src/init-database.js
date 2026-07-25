@@ -346,6 +346,56 @@ async function _initDatabaseCore() {
         // (visitor_id, username_searched) ordenado por created_at. Composto = O(1).
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_visitor_user ON insta_stalker_leads(visitor_id, username_searched, created_at DESC) WHERE visitor_id IS NOT NULL;`);
 
+        // Snap Stalker leads (funil Snapchat / "Snap Detect"). Mesma anatomia da
+        // tabela do Instagram, mas com as etapas próprias do funil Snapchat
+        // (analyzing -> map -> chats -> lead_capture -> cta -> checkout) e
+        // target_tier no lugar de is_private: o Snapchat não expõe "privado",
+        // e sim quanto de superfície pública a conta tem
+        // (locked | personal | public_creator).
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS snap_stalker_leads (
+                id SERIAL PRIMARY KEY,
+                username_searched VARCHAR(255) NOT NULL,
+                visitor_id VARCHAR(100),
+                fbc VARCHAR(255),
+                fbp VARCHAR(255),
+                user_agent TEXT,
+                ip_address VARCHAR(45),
+                country VARCHAR(100),
+                country_code VARCHAR(10),
+                city VARCHAR(255),
+                state VARCHAR(255),
+                utm_source VARCHAR(255),
+                utm_medium VARCHAR(255),
+                utm_campaign VARCHAR(500),
+                utm_content VARCHAR(500),
+                utm_term VARCHAR(255),
+                language VARCHAR(10) DEFAULT 'en',
+                name VARCHAR(255),
+                email VARCHAR(255),
+                phone VARCHAR(50),
+                target_gender VARCHAR(20),
+                target_tier VARCHAR(20),
+                profile_found BOOLEAN,
+                furthest_step VARCHAR(24),
+                furthest_step_rank INT DEFAULT 1,
+                reached_analyzing_at TIMESTAMPTZ,
+                reached_map_at TIMESTAMPTZ,
+                reached_chats_at TIMESTAMPTZ,
+                reached_lead_capture_at TIMESTAMPTZ,
+                reached_cta_at TIMESTAMPTZ,
+                reached_checkout_at TIMESTAMPTZ,
+                contact_captured_at TIMESTAMPTZ,
+                converted BOOLEAN DEFAULT FALSE,
+                converted_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_snap_leads_created ON snap_stalker_leads(created_at DESC);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_snap_leads_username ON snap_stalker_leads(username_searched);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_snap_leads_email ON snap_stalker_leads(email) WHERE email IS NOT NULL;`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_snap_leads_visitor_user ON snap_stalker_leads(visitor_id, username_searched, created_at DESC) WHERE visitor_id IS NOT NULL;`);
+
         // Log de entrega por WhatsApp (idempotência: 1 mensagem por transação).
         await pool.query(`
             CREATE TABLE IF NOT EXISTS insta_whatsapp_log (
