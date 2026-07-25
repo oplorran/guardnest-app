@@ -1400,6 +1400,38 @@
                             </div>
                         </div>
 
+                        <!-- Disparos em Tempo Real (email_dispatch_log) -->
+                        <div class="chart-card" style="margin-bottom:20px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <h3 style="margin:0;">📡 Disparos em Tempo Real</h3>
+                                    <span style="color:var(--text-muted);font-size:12px;" id="blastOverviewUpdated">carregando…</span>
+                                </div>
+                                <button class="ac-refresh-btn" onclick="loadBlastOverview(true)" title="Atualizar agora">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                </button>
+                            </div>
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                    <thead>
+                                        <tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border,#333);">
+                                            <th style="padding:8px;">Campanha</th>
+                                            <th style="padding:8px;">Status</th>
+                                            <th style="padding:8px;text-align:right;">Enviados (total)</th>
+                                            <th style="padding:8px;text-align:right;">Últimas 2h</th>
+                                            <th style="padding:8px;text-align:right;">Últimas 24h</th>
+                                            <th style="padding:8px;text-align:right;">Erros</th>
+                                            <th style="padding:8px;">Último envio</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="blastOverviewBody">
+                                        <tr><td colspan="7" style="padding:14px;text-align:center;color:var(--text-muted);">Carregando…</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div style="margin-top:10px;color:var(--text-muted);font-size:12px;" id="blastOverviewTotals"></div>
+                        </div>
+
                         <!-- KPI Cards -->
                         <div class="ac-kpi-grid">
                             <div class="ac-kpi-card">
@@ -6288,7 +6320,12 @@ Estou aqui para esclarecer tudo! 😊`
             else if (tabName === 'users') loadUsers();
             else if (tabName === 'pixel') { loadPixelStats(); loadPurchaseCAPILogs(); loadCAPIMonitor(); loadCapiFunnel(); loadApisOverview(); loadWhatsAppStats(); }
             else if (tabName === 'abtests') loadABTests();
-            else if (tabName === 'emailautomations') loadACDashboard();
+            else if (tabName === 'emailautomations') {
+                loadACDashboard();
+                loadBlastOverview(true);
+                if (window.__blastOverviewInterval) clearInterval(window.__blastOverviewInterval);
+                window.__blastOverviewInterval = setInterval(loadBlastOverview, 30000);
+            }
             else if (tabName === 'cloaking') {
                 loadCloakingStats();
                 if (window.__cloakingInterval) clearInterval(window.__cloakingInterval);
@@ -23277,6 +23314,57 @@ Posso ajudar em algo mais? 😊`
     function _acShowToast(title, message, type) {
         try { if (typeof showToast === 'function') { showToast(title, message, type); return; } } catch(e) {}
         console.log(`[${type}] ${title}: ${message}`);
+    }
+
+    // Painel "Disparos em Tempo Real": consolida todas as campanhas de disparo (email_dispatch_log).
+    async function loadBlastOverview(force) {
+        const body = document.getElementById('blastOverviewBody');
+        if (!body) return;
+        // Evita polling em background: só o refresh manual (force) roda com a aba fechada.
+        if (!force) {
+            const tab = document.getElementById('tab-emailautomations');
+            if (!tab || !tab.classList.contains('active')) return;
+        }
+        try {
+            const headers = { 'Authorization': `Bearer ${authToken}` };
+            const res = await fetch(`${API_URL}/api/admin/blast-overview${force ? '?force=1' : ''}`, { headers });
+            if (res.status === 401 || res.status === 403) return;
+            const d = await res.json();
+            if (!d || !d.campaigns) return;
+            const fmt = (n) => (n || 0).toLocaleString('pt-BR');
+            const timeAgo = (iso) => {
+                if (!iso) return '—';
+                const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+                if (m < 1) return 'agora';
+                if (m < 60) return `há ${m} min`;
+                const h = Math.floor(m / 60);
+                if (h < 24) return `há ${h}h`;
+                return `há ${Math.floor(h / 24)}d`;
+            };
+            if (!d.campaigns.length) {
+                body.innerHTML = '<tr><td colspan="7" style="padding:14px;text-align:center;color:var(--text-muted);">Nenhum disparo registrado ainda.</td></tr>';
+            } else {
+                body.innerHTML = d.campaigns.map((c) => {
+                    const dot = c.active ? '#10b981' : '#6b7280';
+                    const statusTxt = c.active ? 'Ativo' : 'Parado';
+                    return `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
+                        <td style="padding:8px;">${c.label}</td>
+                        <td style="padding:8px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dot};margin-right:6px;"></span>${statusTxt}</td>
+                        <td style="padding:8px;text-align:right;font-weight:700;">${fmt(c.sent)}</td>
+                        <td style="padding:8px;text-align:right;">${fmt(c.last2h)}</td>
+                        <td style="padding:8px;text-align:right;">${fmt(c.last24h)}</td>
+                        <td style="padding:8px;text-align:right;color:${c.error > 0 ? '#f59e0b' : 'inherit'};">${fmt(c.error)}</td>
+                        <td style="padding:8px;">${timeAgo(c.lastSent)}</td>
+                    </tr>`;
+                }).join('');
+            }
+            const upd = document.getElementById('blastOverviewUpdated');
+            if (upd) upd.textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR') + (d.cached ? ' (cache)' : '');
+            const totals = document.getElementById('blastOverviewTotals');
+            if (totals) totals.textContent = `Total enviado (todas as campanhas): ${fmt(d.totalSentAll)} · Últimas 24h: ${fmt(d.sentLast24hAll)}`;
+        } catch (e) {
+            console.error('loadBlastOverview error', e);
+        }
     }
 
     async function loadACDashboard() {

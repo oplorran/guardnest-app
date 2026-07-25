@@ -48,6 +48,65 @@ router.get('/api/admin/dispatch/log-summary', authenticateToken, async (req, res
     }
 });
 
+// GET /api/admin/blast-overview - visão consolidada de TODAS as campanhas de disparo
+// (totais por status + enviados nas últimas 2h/24h + último envio). Cache curto p/ o painel
+// poder atualizar em tempo real sem martelar o banco.
+let _blastOverviewCache = { at: 0, data: null };
+const BLAST_OVERVIEW_TTL_MS = 30 * 1000;
+const BLAST_LABELS = {
+    blast_insta_v1: 'Lançamento Gram Detect (base ZapSpy EN)',
+    blast_insta_recovery_v1: 'Recuperação Instagram (Gram Spy)',
+    blast_recovery_v3: 'Recuperação WhatsApp',
+    blast_recovery_v1: 'Recuperação WhatsApp (v1 antiga)',
+    funnel_abandon: 'Abandono de Funil',
+    checkout_abandon: 'Abandono de Checkout',
+    sale_cancelled: 'Venda Cancelada',
+};
+router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
+    try {
+        const force = req.query.force === '1';
+        if (!force && _blastOverviewCache.data && (Date.now() - _blastOverviewCache.at) < BLAST_OVERVIEW_TTL_MS) {
+            return res.json({ success: true, cached: true, ..._blastOverviewCache.data });
+        }
+        const pool = require('../database');
+        await pool.query(`SET statement_timeout = 20000`).catch(() => {});
+        const r = await pool.queryRetry(`
+            SELECT category,
+                COUNT(*) FILTER (WHERE status='sent')::int      AS sent,
+                COUNT(*) FILTER (WHERE status='error')::int     AS error,
+                COUNT(*) FILTER (WHERE status='invalid')::int   AS invalid,
+                COUNT(*) FILTER (WHERE status='skipped')::int   AS skipped,
+                COUNT(*) FILTER (WHERE status='cancelled')::int AS cancelled,
+                COUNT(*) FILTER (WHERE status='sent' AND sent_at > NOW() - INTERVAL '2 hours')::int  AS last2h,
+                COUNT(*) FILTER (WHERE status='sent' AND sent_at > NOW() - INTERVAL '24 hours')::int AS last24h,
+                MAX(sent_at) FILTER (WHERE status='sent') AS last_sent
+            FROM email_dispatch_log
+            GROUP BY category
+        `);
+        const campaigns = r.rows.map((x) => ({
+            category: x.category,
+            label: BLAST_LABELS[x.category] || x.category,
+            sent: x.sent, error: x.error, invalid: x.invalid, skipped: x.skipped, cancelled: x.cancelled,
+            last2h: x.last2h, last24h: x.last24h,
+            lastSent: x.last_sent,
+            active: x.last24h > 0,
+        }));
+        // Ativas primeiro (mais recentes no topo), depois por volume total.
+        campaigns.sort((a, b) => (b.active - a.active) || (b.last24h - a.last24h) || (b.sent - a.sent));
+        const data = {
+            generatedAt: new Date().toISOString(),
+            totalSentAll: campaigns.reduce((a, c) => a + c.sent, 0),
+            sentLast24hAll: campaigns.reduce((a, c) => a + c.last24h, 0),
+            campaigns,
+        };
+        _blastOverviewCache = { at: Date.now(), data };
+        res.json({ success: true, cached: false, ...data });
+    } catch (error) {
+        console.error('blast-overview error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== BATCH DISPATCH ====================
 
 // POST /api/admin/dispatch/start - Start a batch dispatch
