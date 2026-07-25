@@ -1149,7 +1149,11 @@ router.get('/config', (req, res) => {
         price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '147'),
         currency_pt: process.env.INSTA_CURRENCY_PT || 'BRL',
 
-        // IT/DE vendem em EUR, mesmos valores do EN: Básico €37 / Completo €67 (upsells €47).
+        // FR/IT/DE vendem em EUR, mesmos valores do EN: Básico €37 / Completo €67 (upsells €47).
+        // ES permanece em USD (mercado internacional) — usa o global.
+        price_basic_fr: parseFloat(process.env.INSTA_PRICE_BASIC_FR || '37'),
+        price_complete_fr: parseFloat(process.env.INSTA_PRICE_COMPLETE_FR || '67'),
+        currency_fr: process.env.INSTA_CURRENCY_FR || 'EUR',
         price_basic_it: parseFloat(process.env.INSTA_PRICE_BASIC_IT || '37'),
         price_complete_it: parseFloat(process.env.INSTA_PRICE_COMPLETE_IT || '67'),
         currency_it: process.env.INSTA_CURRENCY_IT || 'EUR',
