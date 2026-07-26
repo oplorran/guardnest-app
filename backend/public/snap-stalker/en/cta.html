@@ -441,6 +441,14 @@
     document.getElementById('vaultN').textContent = D.vaultItems;
     document.getElementById('vaultUser').textContent = username;
 
+    // Definido ANTES do renderMedia: as células de mídia referenciam scrollPlans
+    // no addEventListener. Se ele só existir depois, o render lança ReferenceError
+    // e derruba o restante do script (preços/checkout/exit-intent).
+    window.scrollPlans = function () {
+        var el = document.getElementById('planComplete');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
     (function renderMedia() {
         var all = C.media(9);
         var feed = all.slice(0, 6);
@@ -464,11 +472,6 @@
         var v = document.getElementById('vaultGrid');
         vault.forEach(function (m) { m.vault = true; m.tag = 'MY EYES ONLY'; v.appendChild(cell(m)); });
     })();
-
-    window.scrollPlans = function () {
-        var el = document.getElementById('planComplete');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
 
     function setAll(cls, val) {
         var els = document.getElementsByClassName(cls);

@@ -237,6 +237,13 @@
 
     var D = C.dossier();
 
+    // Definido cedo: as células de mídia/CTA referenciam goNext em addEventListener.
+    // Se ele só existir no fim do script, o primeiro uso lança ReferenceError e
+    // derruba tudo depois (lista de conversas, score, match do rival).
+    window.goNext = function () {
+        location.href = C.carry('lead-capture.html?username=' + encodeURIComponent(username));
+    };
+
     C.track.init();
     C.track.step('chats');
     C.track.fire('ViewContent', { content_name: 'recovered_chats' });
@@ -395,10 +402,6 @@
         setTimeout(function () { ty.style.display = 'block'; }, 1400);
 
         C.track.fire('ViewContent', { content_name: 'chat_detail' });
-    };
-
-    window.goNext = function () {
-        location.href = C.carry('lead-capture.html?username=' + encodeURIComponent(username));
     };
 
     SnapWidgets.init({
