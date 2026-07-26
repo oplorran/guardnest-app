@@ -219,7 +219,7 @@
     <!-- ═══════════ CONFIRMAÇÃO ═══════════ -->
     <div id="confirm" style="display:none">
         <div class="center mb16">
-            <span class="chip chip-ok mb10">✓ ACCOUNT LOCATED IN SNAPCHAT DIRECTORY</span>
+            <span class="chip chip-ok mb10" id="foundChip">✓ ACCOUNT LOCATED IN SNAPCHAT DIRECTORY</span>
             <div class="snapcode-box"><img id="scImg" alt="Snapcode"></div>
             <div class="tiny mb16">Live Snapcode · pulled from Snapchat servers</div>
 
@@ -432,6 +432,12 @@
     function renderConfirm(p) {
         document.getElementById('scImg').src = C.api.snapcode(p.username);
         document.getElementById('cName').textContent = '@' + p.username;
+
+        // Só reivindica "verificada" quando a existência foi de fato confirmada.
+        // Quando a checagem não conclui (API fora), mantém o texto mais fraco.
+        document.getElementById('foundChip').textContent = p.exists === true
+            ? '✓ ACCOUNT VERIFIED IN SNAPCHAT DIRECTORY'
+            : '✓ ACCOUNT LOCATED IN SNAPCHAT DIRECTORY';
 
         var meta = [];
         if (p.display_name) meta.push(p.display_name);
