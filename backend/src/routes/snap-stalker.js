@@ -38,14 +38,17 @@ const SNAP_FALLBACK_HOST = process.env.SNAP_RAPIDAPI_FALLBACK_HOST || null;
 const getSnapFallbackKey = () => process.env.RAPIDAPI_KEY_SNAP_FALLBACK || null;
 
 const SNAPCODE_BASE = 'https://app.snapchat.com/web/deeplink/snapcode';
+const SNAP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
 // ── Caches em memória ──
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;      // perfis: 6h
 const SNAPCODE_TTL_MS = 24 * 60 * 60 * 1000;  // snapcode/bitmoji: 24h
 const FACES_TTL_MS = 12 * 60 * 60 * 1000;     // spotlight: 12h
 const CACHE_MAX = 3000;
+const EXISTS_TTL_MS = 24 * 60 * 60 * 1000;    // existência do @: 24h
 const apiCache = new Map();      // key -> { json, ts }
 const snapcodeCache = new Map(); // username -> { svg, bitmoji(Buffer|null), ts }
+const existsCache = new Map();   // username -> { exists, ts }
 let facesCache = { list: [], ts: 0 };
 
 function cacheSet(map, key, val) {
@@ -175,6 +178,42 @@ async function getSnapcode(username) {
     return entry;
 }
 
+/**
+ * Confirma se o @ existe de fato.
+ *
+ * O getFullProfile devolve `info: null` tanto para conta inexistente quanto
+ * para conta sem superfície pública, e o Snapcode é gerado para QUALQUER
+ * string — então nenhum dos dois prova existência. www.snapchat.com/add/<u>
+ * responde 200 para conta real (inclusive pessoal) e 404 para inexistente.
+ * HEAD seguindo redirect resolve isso em ~0.5s sem baixar corpo.
+ *
+ * Retorna true/false, ou null quando não foi possível verificar (nesse caso
+ * quem chama deve seguir sem afirmar nada).
+ */
+async function accountExists(username) {
+    const hit = existsCache.get(username);
+    if (hit && (Date.now() - hit.ts) < EXISTS_TTL_MS) return hit.exists;
+
+    try {
+        const r = await fetchWithTimeout(`https://www.snapchat.com/add/${encodeURIComponent(username)}`, {
+            method: 'HEAD',
+            redirect: 'follow',
+            headers: { 'User-Agent': SNAP_UA },
+        }, 6000);
+
+        // Só 200 e 404 são conclusivos; qualquer outro status é indefinido.
+        let exists = null;
+        if (r.status === 200) exists = true;
+        else if (r.status === 404) exists = false;
+
+        if (exists !== null) cacheSet(existsCache, username, { exists, ts: Date.now() });
+        return exists;
+    } catch (e) {
+        console.warn(`[snap] exists @${username} falhou: ${e.message}`);
+        return null;
+    }
+}
+
 /** Normaliza getFullProfile em algo estável — e sempre "vendável". */
 function normalizeProfile(username, json) {
     const data = json && json.data ? json.data : null;
@@ -240,6 +279,10 @@ router.get('/profile', async (req, res) => {
     const username = cleanUsername(req.query.username);
     if (!username) return res.status(400).json({ error: 'username required' });
 
+    // Existência roda em paralelo com o perfil: são hosts diferentes, então não
+    // custa latência somada.
+    const existsPromise = accountExists(username);
+
     let profile;
     let apiOk = true;
     try {
@@ -250,6 +293,13 @@ router.get('/profile', async (req, res) => {
         console.warn(`[snap] getFullProfile @${username} falhou: ${e.message}`);
         profile = normalizeProfile(username, null); // locked
     }
+
+    // Se a conta tem dado público, ela obviamente existe — não precisa do check.
+    // Ele importa no caso `locked`, onde "trancada" e "inexistente" são
+    // indistinguíveis pela API. Dizer "localizada" para um @ inventado é o que
+    // um lead desconfiado usa para nos desmascarar.
+    const exists = profile.tier === 'locked' ? await existsPromise : true;
+    profile.exists = exists;
 
     // Snapcode + bitmoji (independente da RapidAPI — é endpoint da Snapchat).
     let hasBitmoji = false;

@@ -194,6 +194,14 @@
         </div>
         <div id="uerr" class="tiny hl-danger mb10" style="display:none">Enter a valid username.</div>
 
+        <div class="card card-alert mb10" id="notFound" style="display:none">
+            <b style="font-size:14.5px">❌ No account with that username</b>
+            <div class="tiny mt6">Snapchat's directory has no <b id="nfName" style="color:var(--text)">@—</b>.
+                Check the spelling — usernames have no spaces and can't be changed, so it's
+                exactly as it appears in their profile.</div>
+            <div class="tiny mt6">Your free scan is still available.</div>
+        </div>
+
         <button class="btn btn-primary" id="findBtn" onclick="findAccount()">
             <span id="findLabel">🔍 Locate account</span>
         </button>
@@ -359,20 +367,37 @@
             return;
         }
         err.style.display = 'none';
+        document.getElementById('notFound').style.display = 'none';
 
         var btn = document.getElementById('findBtn');
         btn.disabled = true;
         document.getElementById('findLabel').innerHTML = '<span class="spin"></span> Searching Snapchat directory…';
 
-        C.state.set('username', raw.toLowerCase());
         C.track.fire('Search', { search_string: raw });
-        C.track.lead({ username_searched: raw });
 
         C.api.profile(raw).then(function (res) {
             found = (res && res.profile) || { username: raw, tier: 'locked', lock_level: 3 };
-            renderConfirm(found);
             btn.disabled = false;
             document.getElementById('findLabel').textContent = '🔍 Locate account';
+
+            // Conta inexistente: dizer "localizada" aqui é o teste que um lead
+            // desconfiado faz de propósito. Admitir que não achamos é o que dá
+            // peso ao "encontramos" quando a conta é real.
+            if (found.exists === false) {
+                document.getElementById('nfName').textContent = '@' + raw;
+                document.getElementById('notFound').style.display = 'block';
+                document.querySelector('.field').classList.add('shake');
+                setTimeout(function () { document.querySelector('.field').classList.remove('shake'); }, 500);
+                C.track.fire('ViewContent', { content_name: 'account_not_found', content_ids: [raw] });
+                return;
+            }
+
+            // Só grava o alvo e o lead depois de confirmar que a conta existe,
+            // para não poluir a base com erros de digitação.
+            C.state.set('username', raw.toLowerCase());
+            C.track.lead({ username_searched: raw });
+
+            renderConfirm(found);
             document.getElementById('search').style.display = 'none';
             document.getElementById('confirm').style.display = 'block';
             window.scrollTo(0, 0);
@@ -380,8 +405,9 @@
         });
     };
 
-    // Enquadramento por tier: NUNCA dizemos "não encontrado". Quanto menos dado
-    // público, mais forte o gancho — conta trancada é a que mais esconde.
+    // Enquadramento por tier: conta com menos dado público é o gancho mais forte
+    // (é a que mais esconde). Só não vale para @ inexistente — esse caso é
+    // tratado antes, no findAccount.
     var LOCK_COPY = {
         public_creator: {
             title: 'Public profile — fast crack',
