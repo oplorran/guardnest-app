@@ -69,6 +69,40 @@
         border: 1px dashed var(--line); border-radius: 14px;
         display: grid; place-items: center; text-align: center; padding: 20px;
     }
+
+    /* Grade de mídia recuperada (snaps/fotos) */
+    .mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mcell {
+        position: relative; aspect-ratio: 3/4; border-radius: 12px; overflow: hidden;
+        background: var(--card-2); cursor: pointer;
+    }
+    .mcell img {
+        width: 100%; height: 100%; object-fit: cover;
+        filter: blur(15px) brightness(.82); transform: scale(1.15);
+    }
+    .mcell .mlock {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        font-size: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6);
+    }
+    .mcell .mtag {
+        position: absolute; top: 6px; left: 6px; z-index: 2;
+        font-size: 8.5px; font-weight: 800; letter-spacing: .03em; color: #fff;
+        background: rgba(255,59,92,.92); padding: 2px 6px; border-radius: 6px;
+    }
+    .mcell .mtag.vault { background: rgba(255,176,32,.95); color: #1a1300; }
+    .mcell .mtype {
+        position: absolute; bottom: 6px; right: 6px; z-index: 2; font-size: 12px;
+        color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7);
+    }
+    .vault-card {
+        background: linear-gradient(135deg, rgba(255,176,32,.14), var(--card));
+        border: 1px solid rgba(255,176,32,.36);
+    }
+    .nsfw-note {
+        display: flex; gap: 8px; align-items: center;
+        background: var(--card-2); border-radius: 10px; padding: 9px 11px;
+        font-size: 11.5px; color: var(--muted); margin-top: 10px;
+    }
 </style>
 </head>
 <body class="pad-cta">
@@ -138,6 +172,39 @@
             </div>
             <div class="tiny mt6"><b style="color:var(--text)" id="mInter">—</b> interactions · <b style="color:var(--text)" id="mStreak">—</b>-day streak · full thread locked below.</div>
         </div>
+    </div>
+
+    <!-- ═══ Snaps recuperados (fotos) ═══ -->
+    <div class="sep"><span>Recovered snaps</span></div>
+    <div class="card">
+        <div class="flex between aic mb6">
+            <b style="font-size:15px">📸 Photos &amp; videos they sent to disappear</b>
+            <span class="chip chip-danger"><span id="mediaCount">0</span></span>
+        </div>
+        <p class="tiny" style="margin:0 0 12px">
+            Snapchat sets these to vanish after one view. We pulled them from the
+            pre-wipe buffer <b style="color:var(--text)">before they cleared</b> — including
+            <b class="hl-danger" id="viewOnceN">0</b> "view once" snaps and
+            <b class="hl-danger" id="shotsN">0</b> that were screenshotted.
+        </p>
+        <div class="mgrid" id="mediaGrid"></div>
+        <div class="nsfw-note">🔞 <span>Sensitive content is auto-blurred. Some recovered snaps are flagged explicit — unlock to view at full resolution.</span></div>
+        <button class="btn btn-danger mt14" onclick="scrollPlans()">🔓 See the recovered snaps</button>
+    </div>
+
+    <!-- ═══ My Eyes Only (cofre) ═══ -->
+    <div class="card vault-card">
+        <div class="flex between aic mb6">
+            <b style="font-size:15px">🔒 My Eyes Only vault</b>
+            <span class="chip chip-warn">PASSWORD-LOCKED</span>
+        </div>
+        <p class="tiny" style="margin:0 0 12px">
+            The vault is where the most private media is hidden behind a separate
+            passcode. We recovered <b class="hl" id="vaultN">0</b> files stored inside
+            <b class="hl">@<span id="vaultUser">—</span></b>'s vault.
+        </p>
+        <div class="mgrid" id="vaultGrid"></div>
+        <div class="tiny mt10" style="color:var(--warn)">⚠️ Vault media is only decrypted in the Complete Report.</div>
     </div>
 
     <!-- ═══ Planos ═══ -->
@@ -305,8 +372,8 @@
         <div class="center">
             <div style="font-size:40px">⏳</div>
             <h3>Wait — your report is still here</h3>
-            <p>Once the timer hits zero, the <b style="color:var(--text)"><span class="cDel">—</span> deleted snaps</b>
-            and the full Snap Map history are permanently wiped from our servers.
+            <p>Once the timer hits zero, the <b style="color:var(--text)"><span class="cDel">—</span> deleted snaps</b>,
+            the recovered photos and the full Snap Map history are permanently wiped from our servers.
             You'd have to start a brand-new scan.</p>
         </div>
         <button class="btn btn-danger" onclick="closeExit();checkout()">🔓 Unlock before it's wiped</button>
@@ -364,6 +431,44 @@
         document.getElementById('mStreak').textContent = cross.streak;
         document.getElementById('matchLine').style.display = 'block';
     }
+
+    // ── Snaps/mídia recuperada (fotos borradas, gênero oposto) ──
+    var intimate = D.intimateMedia || Math.max(8, Math.round(D.deletedSnaps / 9));
+    var viewOnce = D.viewOnce || Math.max(5, Math.round(D.deletedSnaps / 12));
+    document.getElementById('mediaCount').textContent = intimate + ' media';
+    document.getElementById('viewOnceN').textContent = viewOnce;
+    document.getElementById('shotsN').textContent = D.screenshots;
+    document.getElementById('vaultN').textContent = D.vaultItems;
+    document.getElementById('vaultUser').textContent = username;
+
+    (function renderMedia() {
+        var all = C.media(9);
+        var feed = all.slice(0, 6);
+        var vault = all.slice(6, 9);
+
+        function cell(m) {
+            var d = document.createElement('div');
+            d.className = 'mcell';
+            var tagCls = m.vault ? 'mtag vault' : 'mtag';
+            d.innerHTML =
+                '<span class="' + tagCls + '">' + m.tag + '</span>' +
+                '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+                '<div class="mlock">🔒</div>' +
+                (m.type === 'video' ? '<span class="mtype">▶</span>' : '<span class="mtype">📷</span>');
+            d.addEventListener('click', scrollPlans);
+            return d;
+        }
+
+        var g = document.getElementById('mediaGrid');
+        feed.forEach(function (m) { g.appendChild(cell(m)); });
+        var v = document.getElementById('vaultGrid');
+        vault.forEach(function (m) { m.vault = true; m.tag = 'MY EYES ONLY'; v.appendChild(cell(m)); });
+    })();
+
+    window.scrollPlans = function () {
+        var el = document.getElementById('planComplete');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
 
     function setAll(cls, val) {
         var els = document.getElementsByClassName(cls);

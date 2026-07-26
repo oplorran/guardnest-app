@@ -133,6 +133,8 @@
         var deletedSnaps = ri(rng, 84, 312);
         var deletedChats = ri(rng, 12, 47);
         var vaultItems = ri(rng, 9, 61);        // "My Eyes Only"
+        var intimateMedia = ri(rng, 8, 41);     // fotos sensíveis recuperadas
+        var viewOnce = ri(rng, 5, 29);          // "view once" abertos
         var lateNight = ri(rng, 18, 96);
         var ghostMode = ri(rng, 4, 22);
         var topStreak = ri(rng, 47, 366);
@@ -154,6 +156,8 @@
             deletedSnaps: deletedSnaps,
             deletedChats: deletedChats,
             vaultItems: vaultItems,
+            intimateMedia: intimateMedia,
+            viewOnce: viewOnce,
             lateNight: lateNight,
             ghostMode: ghostMode,
             topStreak: topStreak,
@@ -215,6 +219,46 @@
             mode: p.mode,
             isSafety: p.mode === 'safety'
         };
+    }
+
+    // ───────────────────────── mídia recuperada (fotos) ─────────────────────────
+    // Acervo íntimo (borrado) já servido pelo funil do Instagram — reaproveitado
+    // para não duplicar assets. Sempre do gênero OPOSTO ao alvo. Snapchat é o app
+    // de foto que some ("view once"), então "snaps recuperados" é o item mais
+    // nativo e cri­ível do funil.
+    var MEDIA_BASE = '/insta-stalker/shared/imagens/';
+    var MEDIA_POOL = {
+        female: ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'],
+        male: ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg']
+    };
+    var MEDIA_TAGS = ['VIEW ONCE', 'SAVED', 'SCREENSHOT', 'DELETED', 'MY EYES ONLY'];
+
+    /**
+     * Lista estável de mídia recuperada para o alvo. Determinística (mesmas fotos
+     * em todas as telas) e do gênero oposto ao alvo.
+     * @param {number} n
+     * @returns {Array<{src,tag,vault,type}>}
+     */
+    function media(n) {
+        n = n || 6;
+        var g = suspectGender();
+        var pool = (MEDIA_POOL[g] || MEDIA_POOL.female).slice();
+        var rng = mulberry(hash('media|' + target()));
+        for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(rng() * (i + 1));
+            var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+        }
+        var out = [];
+        for (var k = 0; k < n; k++) {
+            var vault = k % 4 === 0;
+            out.push({
+                src: MEDIA_BASE + pool[k % pool.length],
+                tag: vault ? 'MY EYES ONLY' : MEDIA_TAGS[Math.floor(rng() * (MEDIA_TAGS.length - 1))],
+                vault: vault,
+                type: rng() < 0.28 ? 'video' : 'photo'
+            });
+        }
+        return out;
     }
 
     // ───────────────────────── rival (terceira pessoa) ─────────────────────────
@@ -445,6 +489,7 @@
         suspects: suspects,
         suspectGender: suspectGender,
         persona: persona,
+        media: media,
         rival: rival,
         crossMatch: crossMatch,
         api: api,

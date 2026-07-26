@@ -49,6 +49,12 @@
     .typing span:nth-child(2) { animation-delay: .2s; }
     .typing span:nth-child(3) { animation-delay: .4s; }
     @keyframes ty { 0%,60%,100%{opacity:.25;transform:translateY(0)} 30%{opacity:1;transform:translateY(-3px)} }
+
+    .mstrip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mstrip .c { position: relative; aspect-ratio: 3/4; border-radius: 11px; overflow: hidden; background: var(--card-2); }
+    .mstrip .c img { width: 100%; height: 100%; object-fit: cover; filter: blur(15px) brightness(.82); transform: scale(1.15); }
+    .mstrip .c .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+    .mstrip .c .tg { position: absolute; top: 5px; left: 5px; font-size: 8px; font-weight: 800; color: #fff; background: rgba(255,59,92,.92); padding: 2px 5px; border-radius: 5px; }
 </style>
 </head>
 <body class="pad-cta">
@@ -138,6 +144,16 @@
         <div class="del-note">🕐 Sent at <b id="delTime">02:14</b> · deleted <b>41 seconds</b> after being opened</div>
         <div class="msg-preview" id="delMsg"></div>
         <div class="tiny mt10">Only fragments survive the wipe window. The full thread is in the report.</div>
+    </div>
+
+    <!-- Teaser de mídia: cria desejo antes do gate -->
+    <div class="card">
+        <div class="flex between aic mb8">
+            <b style="font-size:14px">📸 Snaps they sent to disappear</b>
+            <span class="chip chip-danger"><span id="mediaN">0</span> recovered</span>
+        </div>
+        <div class="mstrip" id="mediaStrip"></div>
+        <div class="tiny mt10">🔞 Pulled from the pre-wipe buffer · blurred until you open the report.</div>
     </div>
 
     <div class="sep"><span>Recovered conversations</span></div>
@@ -240,6 +256,22 @@
         document.getElementById('topWarn').innerHTML =
             '⚠️ A streak this long means an adult contact your child talks to <b style="color:#ffb3c1">every single day</b> — including late at night.';
     }
+
+    // Teaser de mídia recuperada (fotos borradas do gênero oposto).
+    (function () {
+        var intimate = D.intimateMedia || Math.max(8, Math.round(D.deletedSnaps / 9));
+        document.getElementById('mediaN').textContent = intimate;
+        var strip = document.getElementById('mediaStrip');
+        C.media(3).forEach(function (m) {
+            var c = document.createElement('div');
+            c.className = 'c';
+            c.innerHTML = '<span class="tg">' + m.tag + '</span>' +
+                '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+                '<div class="lk">🔒</div>';
+            c.addEventListener('click', goNext);
+            strip.appendChild(c);
+        });
+    })();
 
     // Match do rival: o gancho mais forte do funil, se houver terceira pessoa.
     var cross = C.crossMatch();

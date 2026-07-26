@@ -15,9 +15,13 @@
     };
 
     var NAMES = ['Michael', 'Jessica', 'David', 'Ashley', 'Chris', 'Amanda', 'Ryan', 'Sarah',
-        'Kevin', 'Megan', 'Justin', 'Nicole', 'Brandon', 'Rachel', 'Tyler', 'Lauren'];
-    var CITIES = ['Dallas', 'Phoenix', 'Miami', 'Chicago', 'Atlanta', 'Denver', 'Seattle',
-        'Houston', 'Boston', 'Charlotte', 'Las Vegas', 'Portland'];
+        'Kevin', 'Megan', 'Justin', 'Nicole', 'Brandon', 'Rachel', 'Tyler', 'Lauren',
+        'Daniel', 'Sofia', 'Lucas', 'Emma', 'Mateo', 'Olivia', 'Liam', 'Mia'];
+    // Fallback global: o funil é acessado no mundo todo. A cidade real do IP é
+    // usada quando resolve; este pool só entra quando o IP não resolve.
+    var CITIES = ['Dallas', 'Miami', 'Chicago', 'London', 'Toronto', 'Sydney',
+        'Madrid', 'Berlin', 'Paris', 'Dublin', 'Manchester', 'Melbourne',
+        'Amsterdam', 'Lisbon', 'Auckland', 'Phoenix', 'Seattle', 'Denver'];
 
     function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 

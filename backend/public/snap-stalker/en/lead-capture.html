@@ -47,6 +47,7 @@
         <div class="tiny mb6" style="font-weight:800;letter-spacing:.06em">RECOVERED &amp; WAITING</div>
         <div class="sum">🗑️ <span><b id="sDel">—</b> deleted snaps restored</span></div>
         <div class="sum">💬 <span><b id="sChat">—</b> deleted messages recovered</span></div>
+        <div class="sum">📸 <span><b id="sMedia">—</b> photos &amp; videos recovered</span></div>
         <div class="sum">📍 <span><b id="sLoc">—</b> Snap Map locations mapped</span></div>
         <div class="sum">🔥 <span><b id="sStreak">—</b>-day streak contact identified</span></div>
         <div class="sum">🔒 <span><b id="sVault">—</b> My Eyes Only files decrypted</span></div>
@@ -104,6 +105,7 @@
     document.getElementById('sLoc').textContent = D.locations;
     document.getElementById('sStreak').textContent = D.topStreak;
     document.getElementById('sVault').textContent = D.vaultItems;
+    document.getElementById('sMedia').textContent = (D.intimateMedia || Math.max(8, Math.round(D.deletedSnaps / 9)));
 
     // Mostra o match do rival no resumo (se houver): reforça o motivo de abrir.
     var cross = C.crossMatch();
