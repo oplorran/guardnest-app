@@ -443,9 +443,16 @@
         if (!meta.length) meta.push('Display name hidden by privacy settings');
         document.getElementById('cMeta').textContent = meta.join(' · ');
 
+        // Precisa limpar quando não há foto: quem pesquisa uma segunda conta via
+        // "search again" veria o rosto da primeira colado no @ da segunda.
+        var avWrap = document.getElementById('avatarWrap');
+        var avImg = document.getElementById('avImg');
         if (p.avatar_url) {
-            document.getElementById('avImg').src = p.avatar_url;
-            document.getElementById('avatarWrap').style.display = 'block';
+            avImg.src = p.avatar_url;
+            avWrap.style.display = 'block';
+        } else {
+            avImg.removeAttribute('src');
+            avWrap.style.display = 'none';
         }
 
         var c = LOCK_COPY[p.tier] || LOCK_COPY.locked;
