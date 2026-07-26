@@ -19,12 +19,31 @@
         return new URLSearchParams(w.location.search).get(name);
     }
 
-    /** Propaga query string (UTMs, fbclid, username) entre páginas do funil. */
+    /**
+     * Propaga query string (UTMs, fbclid, username) entre páginas do funil.
+     * Faz merge por chave: concatenar as querystrings cruas duplicaria os
+     * params a cada salto de página (?username=x&username=x&...) até inflar a
+     * URL e sujar os params enviados ao checkout.
+     */
     function carry(url) {
         var cur = w.location.search;
         if (!cur) return url;
-        var extra = cur.slice(1);
-        return url + (url.indexOf('?') > -1 ? '&' : '?') + extra;
+
+        var hashIdx = url.indexOf('#');
+        var hash = hashIdx > -1 ? url.slice(hashIdx) : '';
+        var base = hashIdx > -1 ? url.slice(0, hashIdx) : url;
+
+        var qIdx = base.indexOf('?');
+        var path = qIdx > -1 ? base.slice(0, qIdx) : base;
+        var own = new URLSearchParams(qIdx > -1 ? base.slice(qIdx + 1) : '');
+
+        // Params já presentes na URL de destino vencem os herdados.
+        new URLSearchParams(cur).forEach(function (val, key) {
+            if (!own.has(key) && val !== '') own.set(key, val);
+        });
+
+        var out = own.toString();
+        return path + (out ? '?' + out : '') + hash;
     }
 
     function visitorId() {
