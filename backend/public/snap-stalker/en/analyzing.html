@@ -270,31 +270,27 @@
     function fillMedia() {
         var grid = document.getElementById('mgrid');
         var cellCount = 12;
-        // Miniaturas REAIS do Spotlight (borradas) — textura autêntica em vez de
-        // placeholder cinza. Se a API falhar, cai em blocos neutros.
-        fetch(C.API + '/faces?count=' + cellCount).then(function (r) { return r.json(); })
-            .then(function (j) { render((j && j.faces) || []); })
-            .catch(function () { render([]); });
-
-        function render(faces) {
-            for (var i = 0; i < cellCount; i++) {
-                var d = document.createElement('div');
-                d.className = 'mcell';
-                var f = faces[i % (faces.length || 1)];
-                d.innerHTML = (f && f.avatar ? '<img src="' + f.avatar + '" alt="">' : '') +
-                    (i % 3 === 0 ? '<span class="tag">DELETED</span>' : '');
-                grid.appendChild(d);
-            }
-            var cells = grid.children, k = 0;
-            var shown = 0;
-            var iv = setInterval(function () {
-                if (k >= cells.length) { clearInterval(iv); return; }
-                cells[k].classList.add('on');
-                k++;
-                shown = Math.round(D.deletedSnaps * (k / cells.length));
-                document.getElementById('mCount').textContent = shown;
-            }, 420);
+        // Mesmo acervo íntimo borrado (gênero oposto ao alvo) usado em chats/CTA.
+        // Antes vinha de /faces (rostos do Spotlight): misturava gênero e às vezes
+        // 404 (tile quebrado). C.media() é determinístico, sempre carrega e casa
+        // com as fotos que o lead vê no relatório.
+        var items = C.media(cellCount);
+        for (var i = 0; i < cellCount; i++) {
+            var m = items[i % items.length];
+            var d = document.createElement('div');
+            d.className = 'mcell';
+            d.innerHTML = '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+                (i % 3 === 0 ? '<span class="tag">DELETED</span>' : '');
+            grid.appendChild(d);
         }
+        var cells = grid.children, k = 0, shown = 0;
+        var iv = setInterval(function () {
+            if (k >= cells.length) { clearInterval(iv); return; }
+            cells[k].classList.add('on');
+            k++;
+            shown = Math.round(D.deletedSnaps * (k / cells.length));
+            document.getElementById('mCount').textContent = shown;
+        }, 420);
     }
 
     // Fase 4 — triangulação

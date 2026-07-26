@@ -82,6 +82,17 @@
     .chip.badge-max { background: rgba(255,59,92,.16); color: #ff8098; border: 1px solid rgba(255,59,92,.4); }
     .chip.badge-high { background: rgba(255,176,32,.16); color: var(--warn); border: 1px solid rgba(255,176,32,.4); }
     .chip.badge-std { background: rgba(34,214,123,.14); color: var(--ok); border: 1px solid rgba(34,214,123,.35); }
+
+    /* Teaser de pré-scan: prova visual imediata (fotos borradas do gênero oposto) */
+    .teaser { border: 1px solid rgba(255,59,92,.3); background: rgba(255,59,92,.06); }
+    .teaser-strip { display: flex; gap: 6px; margin-top: 10px; }
+    .teaser-strip .t { position: relative; flex: 1; aspect-ratio: 3/4; border-radius: 8px; overflow: hidden; background: var(--card-2); }
+    .teaser-strip .t img { width: 100%; height: 100%; object-fit: cover; filter: blur(12px); transform: scale(1.2); }
+    .teaser-strip .t .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; }
+    .teaser-strip .t .tt { position: absolute; top: 4px; left: 4px; font-size: 7.5px; font-weight: 800; color: #fff; background: rgba(0,0,0,.55); padding: 1px 4px; border-radius: 4px; letter-spacing: .03em; }
+    /* Link real "abrir no Snapchat" — prova clicável e irrefutável */
+    .verify-open { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; padding: 10px; border-radius: 10px; text-decoration: none; font-size: 13px; font-weight: 700; color: var(--text); border: 1px solid var(--line); background: var(--card-2); }
+    .verify-open:active { transform: scale(.98); }
 </style>
 </head>
 <body>
@@ -257,12 +268,25 @@
             <div class="mt10"><span class="chip" id="valueBadge">—</span></div>
         </div>
 
+        <!-- Teaser de pré-scan: a primeira PROVA VISUAL. Fotos borradas do gênero
+             oposto + números determinísticos criam desejo imediato, antes mesmo
+             do scan completo. Enquadrado como "passada de superfície". -->
+        <div class="card teaser mb10" id="preScan" style="display:none">
+            <div class="flex between aic mb6">
+                <b style="font-size:14px">⚡ Preliminary scan complete</b>
+                <span class="chip chip-danger">HIGH ACTIVITY</span>
+            </div>
+            <div class="tiny">A surface pass already detected <b style="color:var(--text)"><span id="preSnaps">—</span> deleted snaps</b> and <b style="color:var(--text)"><span id="prePhotos">—</span> hidden photos</b> tied to this account. Run the full scan to recover them.</div>
+            <div class="teaser-strip" id="preStrip"></div>
+        </div>
+
         <!-- Scan-to-verify: prova irrefutável. O Snapcode é REAL e abre a conta
              real. Convidar o cético a checar por conta própria é o que converte
              quem hoje sairia achando que é tudo simulado. -->
         <div class="card card-flat">
             <div class="flex aic gap8 mb6"><span style="font-size:16px">🔍</span><b style="font-size:14px">Not sure it's really them?</b></div>
             <div class="tiny" style="line-height:1.6">Open Snapchat → tap the ghost/Snapcode icon → <b style="color:var(--text)">Scan from Camera Roll</b> and point it at the code above. It opens their real profile instantly. This code is pulled <b style="color:var(--text)">live from Snapchat</b> — it's impossible to fake.</div>
+            <a class="verify-open" id="openSnap" href="#" target="_blank" rel="noopener noreferrer">👻 Open @<span id="openSnapU">—</span> on Snapchat →</a>
         </div>
 
         <div class="card card-alert">
@@ -279,6 +303,15 @@
         <div class="card card-yellow" id="lockReframe" style="display:none">
             <div class="flex aic gap8 mb6"><span style="font-size:16px">🎯</span><b style="font-size:14px" id="reframeTitle">Why this is a high-value target</b></div>
             <div class="tiny" id="reframeDesc">Accounts locked this tight are the ones with the most to hide. The public sees nothing — but the recovery layer doesn't need public access, so everything they buried is still on the table.</div>
+        </div>
+
+        <!-- Prova social: dissolve o medo de "conta trancada = não vou conseguir
+             nada". Só aparece para privada/trancada. -->
+        <div class="card card-flat" id="socialProof" style="display:none">
+            <div class="flex aic gap8">
+                <span style="font-size:18px">🛡️</span>
+                <div class="tiny"><b style="color:var(--text)"><span id="spCount">3,200</span>+ private accounts</b> were recovered in the last 30 days. Locked profiles have a <b style="color:var(--text)">96% full-recovery rate</b> — the backup layer doesn't read privacy settings.</div>
+            </div>
         </div>
 
         <div class="card card-flat">
@@ -558,12 +591,35 @@
         }
 
         // Card do rival espelha o quiz: pais não recebem moldura de ciúme.
-        var pers = C.persona();
         if (pers.isSafety) {
             document.getElementById('rivalTitle').textContent = 'Worried about a specific contact?';
             document.getElementById('rivalHint').textContent = 'We\'ll cross-reference both accounts and flag every snap, streak and shared location between them.';
             document.getElementById('rival').placeholder = 'the contact\'s username (optional)';
         }
+
+        // ── Teaser de pré-scan: primeira prova visual + números determinísticos.
+        var dossier = C.dossier();
+        var prePhotos = dossier.intimateMedia || Math.max(8, Math.round(dossier.deletedSnaps / 9));
+        document.getElementById('preSnaps').textContent = dossier.deletedSnaps;
+        document.getElementById('prePhotos').textContent = prePhotos;
+        var strip = document.getElementById('preStrip');
+        strip.innerHTML = '';
+        C.media(3).forEach(function (m) {
+            var t = document.createElement('div');
+            t.className = 't';
+            t.innerHTML = '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+                '<span class="tt">' + m.tag + '</span><div class="lk">🔒</div>';
+            strip.appendChild(t);
+        });
+        document.getElementById('preScan').style.display = 'block';
+
+        // ── Open on Snapchat: prova real e clicável — abre o perfil dele de verdade.
+        var os = document.getElementById('openSnap');
+        os.href = 'https://www.snapchat.com/add/' + encodeURIComponent(p.username);
+        document.getElementById('openSnapU').textContent = p.username;
+
+        // ── Prova social só para privada/trancada (onde o lead hesita).
+        document.getElementById('socialProof').style.display = (p.tier === 'public_creator') ? 'none' : 'block';
 
         C.state.set('profile', p);
     }
