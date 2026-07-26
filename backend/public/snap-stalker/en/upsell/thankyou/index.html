@@ -73,9 +73,11 @@ window.SNAP_OFFER = { n: 'thankyou' };
     if (id.email) document.getElementById('tyEmail').textContent = id.email;
 
     var u = new URLSearchParams(location.search).get('username');
-    try { u = u || localStorage.getItem('snap_target'); } catch (e) { }
+    try { u = u || JSON.parse(localStorage.getItem('snap_username')); } catch (e) { }
     var slots = document.querySelectorAll('[data-target]');
-    for (var i = 0; i < slots.length; i++) slots[i].textContent = '@' + (u || 'your target');
+    for (var i = 0; i < slots.length; i++) {
+        slots[i].textContent = u ? '@' + u : 'your target account';
+    }
 
     SnapUpsell.track('snap_thankyou_view');
 })();

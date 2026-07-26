@@ -14,8 +14,21 @@
     // ───────────────────────── util ─────────────────────────
     function qs(k) { return new URLSearchParams(w.location.search).get(k); }
 
+    /**
+     * Leitura tolerante do localStorage. O snap-core grava com JSON.stringify
+     * (o e-mail fica como "\"a@b.com\""), enquanto chaves herdadas de outros
+     * funis (_fbc, userEmail) são cruas. Ler sem desserializar mandaria aspas
+     * literais para a URL do checkout.
+     */
     function ls(k, fb) {
-        try { return localStorage.getItem(k) || fb; } catch (e) { return fb; }
+        try {
+            var v = localStorage.getItem(k);
+            if (v === null || v === '') return fb;
+            try {
+                var p = JSON.parse(v);
+                return (typeof p === 'string' || typeof p === 'number') ? String(p) : v;
+            } catch (e) { return v; }
+        } catch (e) { return fb; }
     }
 
     function money(v) { return '$' + (Math.round(v * 100) / 100).toString().replace(/\.00$/, ''); }
@@ -64,7 +77,7 @@
     }
 
     function target() {
-        return qs('username') || ls('snap_target', '') || '';
+        return qs('username') || ls('snap_username', '') || '';
     }
 
     // ───────────────────────── tracking ─────────────────────────
