@@ -194,6 +194,57 @@
         return 'female';
     }
 
+    // ───────────────────────── persona (respostas do quiz) ─────────────────────────
+    // Espelhar o medo específico da pessoa converte muito mais que copy genérica.
+    // 'child' NÃO usa moldura romântica (ciúme) — é segurança (quem fala com ele).
+    var PERSONA = {
+        partner: { rel: 'your partner', poss: 'their', mode: 'romantic', pron: 'they' },
+        dating: { rel: 'the person you\'re seeing', poss: 'their', mode: 'romantic', pron: 'they' },
+        ex: { rel: 'your ex', poss: 'their', mode: 'romantic', pron: 'they' },
+        child: { rel: 'your child', poss: 'their', mode: 'safety', pron: 'they' }
+    };
+
+    function persona() {
+        var q = S.get('quiz', {}) || {};
+        var p = PERSONA[q.who] || PERSONA.partner;
+        return {
+            who: q.who || 'partner',
+            rel: p.rel,
+            poss: p.poss,
+            pron: p.pron,
+            mode: p.mode,
+            isSafety: p.mode === 'safety'
+        };
+    }
+
+    // ───────────────────────── rival (terceira pessoa) ─────────────────────────
+    // O lead digita o @ de quem suspeita. É a pergunta que ele mais quer responder
+    // — e o "match" no relatório é o gancho mais forte do funil.
+    function rival() {
+        return (S.get('rival', '') || '').replace(/^@+/, '').toLowerCase();
+    }
+
+    /** Cruzamento determinístico alvo×rival: sempre "positivo" mas coerente. */
+    function crossMatch() {
+        var r = rival();
+        if (!r) return null;
+        var u = target();
+        var rng = mulberry(hash('cross|' + u + '|' + r));
+        rng(); rng();
+        var d = dossier();
+        // Streak entre os dois nunca passa do topStreak do alvo (consistência).
+        var streak = Math.max(11, Math.min(d.topStreak, ri(rng, 40, d.topStreak)));
+        return {
+            handle: r,
+            interactions: ri(rng, 28, 180),
+            streak: streak,
+            lastSnap: lateNightClock(rng),
+            deletedWith: ri(rng, 3, 21),
+            locationShared: rng() < 0.7,
+            savedToVault: ri(rng, 1, 9)
+        };
+    }
+
     var _faces = null;
     function loadFaces() {
         if (_faces) return Promise.resolve(_faces);
@@ -393,6 +444,9 @@
         rebuildDossier: function () { S.del('dossier'); return dossier(); },
         suspects: suspects,
         suspectGender: suspectGender,
+        persona: persona,
+        rival: rival,
+        crossMatch: crossMatch,
         api: api,
         track: track,
         hash: hash,

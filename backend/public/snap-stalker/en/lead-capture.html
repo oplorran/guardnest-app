@@ -50,6 +50,7 @@
         <div class="sum">📍 <span><b id="sLoc">—</b> Snap Map locations mapped</span></div>
         <div class="sum">🔥 <span><b id="sStreak">—</b>-day streak contact identified</span></div>
         <div class="sum">🔒 <span><b id="sVault">—</b> My Eyes Only files decrypted</span></div>
+        <div class="sum" id="sumMatch" style="display:none">🎯 <span>Cross-reference match with <b id="sumRival">@—</b> confirmed</span></div>
     </div>
 
     <div class="card">
@@ -103,6 +104,13 @@
     document.getElementById('sLoc').textContent = D.locations;
     document.getElementById('sStreak').textContent = D.topStreak;
     document.getElementById('sVault').textContent = D.vaultItems;
+
+    // Mostra o match do rival no resumo (se houver): reforça o motivo de abrir.
+    var cross = C.crossMatch();
+    if (cross) {
+        document.getElementById('sumRival').textContent = '@' + cross.handle;
+        document.getElementById('sumMatch').style.display = 'flex';
+    }
 
     // Pré-preenche se o lead já passou por aqui.
     var savedEmail = C.state.get('email', '');

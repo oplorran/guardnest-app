@@ -333,6 +333,23 @@
         });
     });
 
+    // Cruzamento com o rival (só se informado): a revelação mais quente.
+    var cross = C.crossMatch();
+    if (cross) {
+        at(21500, function () { log('cross-ref --with @' + cross.handle, 'yl'); });
+        at(22000 + REVEALS.length * 1500, function () {
+            var el = document.createElement('div');
+            el.className = 'reveal';
+            el.style.borderLeftColor = 'var(--snap-yellow)';
+            el.innerHTML = '<span class="ic">🎯</span><div><b>Match with @' + cross.handle + ' confirmed</b>' +
+                '<span>' + cross.interactions + ' interactions · ' + cross.streak + '-day streak</span></div>';
+            document.getElementById('reveals').appendChild(el);
+            requestAnimationFrame(function () { el.classList.add('on'); });
+            log('[ALERT] cross-reference match: @' + cross.handle, 'er');
+            vibrate([30, 60, 30]);
+        });
+    }
+
     // Conclusão
     at(31500, function () { setPhase('Compiling report…', 96); });
     at(33500, function () {

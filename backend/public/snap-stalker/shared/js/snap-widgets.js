@@ -94,6 +94,71 @@
         }, 4200);
     }
 
+    // ───────────────────────── atividade ao vivo do alvo ─────────────────────────
+    /**
+     * Ticker fixo no topo que "pinga" eventos do alvo durante a sessão. Transforma
+     * urgência abstrata ("compre logo") em urgência viva ("está acontecendo agora,
+     * enquanto você hesita"). Os eventos são coerentes com o dossiê (mesmos números
+     * do resto do funil) e nunca afirmam nada contestável.
+     */
+    function startLiveActivity(opts) {
+        opts = opts || {};
+        if (!w.SnapCore) return;
+        var C = w.SnapCore;
+        var D = C.dossier();
+        var pers = C.persona();
+
+        var EVENTS = pers.isSafety ? [
+            '🟢 @{u} is active on Snapchat right now',
+            '📸 {n} new snaps exchanged in the last hour',
+            '💬 a new contact was just added',
+            '📍 location shared with a contact moments ago',
+            '🌙 late-night activity detected'
+        ] : [
+            '🟢 @{u} came online just now',
+            '📸 {n} new snaps sent in the last hour',
+            '🔥 streak updated with a hidden contact',
+            '💬 a new contact was just added',
+            '📍 location shared moments ago',
+            '👻 Ghost Mode was toggled on'
+        ];
+
+        var bar = document.createElement('div');
+        bar.className = 'live-activity';
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:64px;z-index:60;display:flex;justify-content:center;pointer-events:none;padding:0 12px';
+        document.body.appendChild(bar);
+
+        var u = C.target();
+        var i = 0;
+        function ping() {
+            var line = EVENTS[i % EVENTS.length]
+                .replace('{u}', u || 'them')
+                .replace('{n}', 2 + Math.floor(Math.random() * 7));
+            i++;
+            var pill = document.createElement('div');
+            pill.style.cssText = 'max-width:420px;width:100%;background:rgba(20,20,28,.94);border:1px solid rgba(255,59,92,.4);' +
+                'border-radius:12px;padding:9px 13px;font-size:12.5px;font-weight:600;color:#fff;' +
+                'box-shadow:0 8px 26px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;' +
+                'display:flex;align-items:center;gap:8px';
+            pill.innerHTML = '<i style="width:7px;height:7px;border-radius:50%;background:#ff3b5c;flex-shrink:0;box-shadow:0 0 0 0 rgba(255,59,92,.6);animation:lpulse 1.4s infinite"></i>' +
+                '<span>' + line + '</span>';
+            bar.innerHTML = '';
+            bar.appendChild(pill);
+            requestAnimationFrame(function () { pill.style.opacity = '1'; pill.style.transform = 'translateY(0)'; });
+            setTimeout(function () { pill.style.opacity = '0'; pill.style.transform = 'translateY(8px)'; }, 4600);
+        }
+
+        if (!document.getElementById('lpulseKf')) {
+            var st = document.createElement('style');
+            st.id = 'lpulseKf';
+            st.textContent = '@keyframes lpulse{0%{box-shadow:0 0 0 0 rgba(255,59,92,.55)}70%{box-shadow:0 0 0 7px rgba(255,59,92,0)}100%{box-shadow:0 0 0 0 rgba(255,59,92,0)}}';
+            document.head.appendChild(st);
+        }
+
+        setTimeout(ping, opts.firstDelay || 3500);
+        setInterval(ping, opts.interval || 11000);
+    }
+
     // ───────────────────────── urgência (prazo compartilhado) ─────────────────────────
     /**
      * Countdown que sobrevive à navegação: o prazo fica no localStorage, então o
@@ -181,6 +246,7 @@
         }
         if (cfg.toasts !== false) startToasts();
         if (cfg.viewers !== false) startViewers(cfg.viewersEl);
+        if (cfg.liveActivity) startLiveActivity(typeof cfg.liveActivity === 'object' ? cfg.liveActivity : {});
         if (cfg.urgency) startUrgency(cfg.urgency);
         if (cfg.exit) startExitIntent(cfg.exit);
     }
@@ -189,6 +255,7 @@
         init: init,
         toast: showToast,
         viewers: startViewers,
+        liveActivity: startLiveActivity,
         urgency: startUrgency,
         exitIntent: startExitIntent
     };

@@ -284,8 +284,9 @@
     };
 
     SnapWidgets.init({
-        toasts: true,
+        toasts: false,
         viewers: false,
+        liveActivity: true,
         urgency: { minutes: 10, onExpire: goCta },
         exit: { modalId: 'snapExitModal', idleSeconds: 70 }
     });

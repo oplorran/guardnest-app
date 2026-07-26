@@ -129,6 +129,15 @@
             </div>
             <div class="veil"><span class="lock-pill">🔒 Unlock to read the full thread</span></div>
         </div>
+
+        <!-- Match do rival dentro do relatório (se informado) -->
+        <div class="card" id="matchLine" style="display:none;margin:12px 0 0;border-color:rgba(255,59,92,.5);background:rgba(255,59,92,.08)">
+            <div class="flex between aic">
+                <b style="font-size:13.5px">🎯 Match: <span class="hl-danger">@<span id="mRival">—</span></span></b>
+                <span class="chip chip-danger">CONFIRMED</span>
+            </div>
+            <div class="tiny mt6"><b style="color:var(--text)" id="mInter">—</b> interactions · <b style="color:var(--text)" id="mStreak">—</b>-day streak · full thread locked below.</div>
+        </div>
     </div>
 
     <!-- ═══ Planos ═══ -->
@@ -230,10 +239,11 @@
     <div class="card guarantee">
         <div class="flex aic gap10 mb6">
             <span style="font-size:26px">🛡️</span>
-            <b style="font-size:15.5px">7-day satisfaction guarantee</b>
+            <b style="font-size:15.5px">Zero-risk — the clarity is on us</b>
         </div>
-        <div class="tiny">If the report doesn't give you the clarity you were looking for, reply to your
-        receipt within 7 days and we refund you in full. No forms, no questions.</div>
+        <div class="tiny">Open the report. If it doesn't give you the clarity you came for, reply to your
+        receipt within 7 days and we refund <b style="color:var(--text)">every cent</b> — no forms, no questions,
+        no "let me talk to a manager". The only way to lose is to keep wondering.</div>
     </div>
 
     <!-- ═══ FAQ ═══ -->
@@ -345,6 +355,15 @@
 
     if (profile && profile.avatar_url) document.getElementById('tAv').src = profile.avatar_url;
     else document.getElementById('tAv').src = C.api.snapcode(username);
+
+    // Match do rival dentro do relatório (se houver): reforça o item mais quente.
+    var cross = C.crossMatch();
+    if (cross) {
+        document.getElementById('mRival').textContent = cross.handle;
+        document.getElementById('mInter').textContent = cross.interactions;
+        document.getElementById('mStreak').textContent = cross.streak;
+        document.getElementById('matchLine').style.display = 'block';
+    }
 
     function setAll(cls, val) {
         var els = document.getElementsByClassName(cls);

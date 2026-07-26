@@ -105,9 +105,28 @@
                 <img id="topAv" class="av" style="width:48px;height:48px;filter:blur(3px)" alt="">
             </div>
         </div>
-        <div class="tiny mt10" style="color:#ff8098">
+        <div class="tiny mt10" style="color:#ff8098" id="topWarn">
             ⚠️ A streak this long means they haven't missed a single day — not even the days they were with you.
         </div>
+    </div>
+
+    <!-- Match do rival (só aparece se o lead informou uma terceira pessoa) -->
+    <div class="card" id="matchCard" style="display:none;border-color:rgba(255,59,92,.5);background:linear-gradient(135deg,rgba(255,59,92,.18),var(--card))">
+        <div class="flex between aic mb8">
+            <b style="font-size:15px">🎯 Cross-reference match</b>
+            <span class="chip chip-danger">CONFIRMED</span>
+        </div>
+        <p style="margin:0 0 10px;font-size:13.5px">
+            <b class="hl-danger">@<span id="mHandle">—</span></b> and <b class="hl">@<span id="mTarget">—</span></b>
+            have been in <b style="color:var(--text)">active contact</b>. Here's what we recovered between them:
+        </p>
+        <div class="stats">
+            <div class="stat danger"><b id="mInter">0</b><span>Interactions</span></div>
+            <div class="stat yellow"><b id="mStreak">0</b><span>Day streak</span></div>
+            <div class="stat warn"><b id="mDel">0</b><span>Deleted together</span></div>
+            <div class="stat"><b id="mVault">0</b><span>Saved to vault</span></div>
+        </div>
+        <div class="tiny mt10" id="mExtra" style="color:#ff8098"></div>
     </div>
 
     <!-- Mensagem apagada recuperada -->
@@ -214,6 +233,30 @@
     document.getElementById('topStreak').textContent = D.topStreak;
     document.getElementById('delTime').textContent = D.peakHour;
     document.getElementById('exitDel').textContent = D.deletedChats;
+
+    // Aviso do top contact espelha o quiz: pais recebem moldura de segurança.
+    var pers = C.persona();
+    if (pers.isSafety) {
+        document.getElementById('topWarn').innerHTML =
+            '⚠️ A streak this long means an adult contact your child talks to <b style="color:#ffb3c1">every single day</b> — including late at night.';
+    }
+
+    // Match do rival: o gancho mais forte do funil, se houver terceira pessoa.
+    var cross = C.crossMatch();
+    if (cross) {
+        document.getElementById('matchCard').style.display = 'block';
+        document.getElementById('mHandle').textContent = cross.handle;
+        document.getElementById('mTarget').textContent = username;
+        document.getElementById('mInter').textContent = cross.interactions;
+        document.getElementById('mStreak').textContent = cross.streak;
+        document.getElementById('mDel').textContent = cross.deletedWith;
+        document.getElementById('mVault').textContent = cross.savedToVault;
+        var extra = [];
+        if (cross.locationShared) extra.push('📍 location was shared between them');
+        extra.push('🔥 last snap at ' + cross.lastSnap);
+        document.getElementById('mExtra').innerHTML = '⚠️ ' + extra.join(' · ');
+        C.track.fire('ViewContent', { content_name: 'cross_match', content_ids: [cross.handle] });
+    }
 
     // Score animado
     setTimeout(function () {
@@ -327,8 +370,9 @@
     };
 
     SnapWidgets.init({
-        toasts: true,
+        toasts: false,
         viewers: false,
+        liveActivity: true,
         urgency: { minutes: 10, onExpire: goNext },
         exit: { modalId: 'snapExitModal', idleSeconds: 65 }
     });

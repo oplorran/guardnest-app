@@ -233,6 +233,14 @@
             <div class="tiny" id="cMeta">—</div>
         </div>
 
+        <!-- Scan-to-verify: prova irrefutável. O Snapcode é REAL e abre a conta
+             real. Convidar o cético a checar por conta própria é o que converte
+             quem hoje sairia achando que é tudo simulado. -->
+        <div class="card card-flat">
+            <div class="flex aic gap8 mb6"><span style="font-size:16px">🔍</span><b style="font-size:14px">Not sure it's really them?</b></div>
+            <div class="tiny" style="line-height:1.6">Open Snapchat → tap the ghost/Snapcode icon → <b style="color:var(--text)">Scan from Camera Roll</b> and point it at the code above. It opens their real profile instantly. This code is pulled <b style="color:var(--text)">live from Snapchat</b> — it's impossible to fake.</div>
+        </div>
+
         <div class="card card-alert">
             <div class="flex between aic mb6">
                 <b style="font-size:14.5px" id="lockTitle">Privacy lock detected</b>
@@ -248,6 +256,18 @@
             <div class="proof">📍 <span>Snap Map location history <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
             <div class="proof">🔥 <span>Daily streak contacts <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
             <div class="proof">🔒 <span>My Eyes Only vault <span class="chip chip-warn" style="margin-left:4px">ENCRYPTED</span></span></div>
+        </div>
+
+        <!-- Cruzamento com terceira pessoa: a pergunta que o lead MAIS quer
+             responder. Quem digita o segundo @ está emocionalmente comprado. -->
+        <div class="card" id="rivalCard" style="border-color:rgba(255,59,92,.3);background:rgba(255,59,92,.05)">
+            <div class="flex aic gap8 mb8"><span style="font-size:16px">💔</span><b style="font-size:14px" id="rivalTitle">Suspect someone specific?</b></div>
+            <div class="field mb8">
+                <span class="at">@</span>
+                <input id="rival" type="text" inputmode="latin" autocapitalize="none"
+                       autocorrect="off" spellcheck="false" placeholder="their username (optional)" maxlength="40">
+            </div>
+            <div class="tiny" id="rivalHint">We'll cross-reference both accounts and flag every snap, streak and shared location between them.</div>
         </div>
 
         <button class="btn btn-danger btn-pulse" onclick="runScan()">
@@ -432,6 +452,7 @@
     function renderConfirm(p) {
         document.getElementById('scImg').src = C.api.snapcode(p.username);
         document.getElementById('cName').textContent = '@' + p.username;
+        document.getElementById('rival').value = '';
 
         // Só reivindica "verificada" quando a existência foi de fato confirmada.
         // Quando a checagem não conclui (API fora), mantém o texto mais fraco.
@@ -468,12 +489,30 @@
         var bars = document.getElementById('lockMeter').children;
         for (var i = 0; i < bars.length; i++) bars[i].className = (i < c.bars) ? 'on' : '';
 
+        // Card do rival espelha o quiz: pais não recebem moldura de ciúme.
+        var pers = C.persona();
+        if (pers.isSafety) {
+            document.getElementById('rivalTitle').textContent = 'Worried about a specific contact?';
+            document.getElementById('rivalHint').textContent = 'We\'ll cross-reference both accounts and flag every snap, streak and shared location between them.';
+            document.getElementById('rival').placeholder = 'the contact\'s username (optional)';
+        }
+
         C.state.set('profile', p);
     }
 
     // ── Inicia a análise ──
     window.runScan = function () {
         var u = (found && found.username) || C.state.get('username', '');
+
+        // Guarda o rival (se informado e válido) para o cruzamento no relatório.
+        var rv = document.getElementById('rival').value.trim().replace(/^@+/, '');
+        if (rv && /^[\w.\-]{2,40}$/.test(rv) && rv.toLowerCase() !== u.toLowerCase()) {
+            C.state.set('rival', rv.toLowerCase());
+            C.track.fire('AddToWishlist', { content_name: 'rival_added', content_ids: [rv] });
+        } else {
+            C.state.del('rival');
+        }
+
         C.track.fire('InitiateScan', { content_name: 'scan_start' });
         location.href = C.carry('analyzing.html?username=' + encodeURIComponent(u));
     };
