@@ -65,6 +65,23 @@
     }
     .proof { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
     .proof:last-child { border-bottom: 0; }
+
+    /* Escudo de privacidade (fallback quando não há foto pública) */
+    .shield-ring {
+        width: 88px; height: 88px; margin: 0 auto; border-radius: 50%;
+        display: grid; place-items: center; font-size: 34px;
+        background: radial-gradient(circle at 50% 40%, rgba(255,59,92,.18), var(--card-2));
+        border: 2px solid rgba(255,59,92,.4);
+        box-shadow: 0 0 0 6px rgba(255,59,92,.06);
+        animation: shieldPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes shieldPulse {
+        0%,100% { box-shadow: 0 0 0 6px rgba(255,59,92,.06); }
+        50% { box-shadow: 0 0 0 10px rgba(255,59,92,.12); }
+    }
+    .chip.badge-max { background: rgba(255,59,92,.16); color: #ff8098; border: 1px solid rgba(255,59,92,.4); }
+    .chip.badge-high { background: rgba(255,176,32,.16); color: var(--warn); border: 1px solid rgba(255,176,32,.4); }
+    .chip.badge-std { background: rgba(34,214,123,.14); color: var(--ok); border: 1px solid rgba(34,214,123,.35); }
 </style>
 </head>
 <body>
@@ -229,8 +246,15 @@
                 </div>
             </div>
 
+            <!-- Fallback quando não há foto pública: em vez de vazio, um escudo de
+                 privacidade que reforça "essa conta esconde tudo" (vira argumento). -->
+            <div id="avShield" style="display:none;margin:0 auto 10px">
+                <div class="shield-ring">🔒</div>
+            </div>
+
             <h2 id="cName" style="margin-bottom:2px">@username</h2>
             <div class="tiny" id="cMeta">—</div>
+            <div class="mt10"><span class="chip" id="valueBadge">—</span></div>
         </div>
 
         <!-- Scan-to-verify: prova irrefutável. O Snapcode é REAL e abre a conta
@@ -248,6 +272,13 @@
             </div>
             <div class="tiny" id="lockDesc">—</div>
             <div class="lockmeter" id="lockMeter"><i></i><i></i><i></i></div>
+        </div>
+
+        <!-- Reenquadramento: quanto mais trancada a conta, mais ela esconde.
+             Só aparece para contas privadas/trancadas (o gancho é a ausência). -->
+        <div class="card card-yellow" id="lockReframe" style="display:none">
+            <div class="flex aic gap8 mb6"><span style="font-size:16px">🎯</span><b style="font-size:14px" id="reframeTitle">Why this is a high-value target</b></div>
+            <div class="tiny" id="reframeDesc">Accounts locked this tight are the ones with the most to hide. The public sees nothing — but the recovery layer doesn't need public access, so everything they buried is still on the table.</div>
         </div>
 
         <div class="card card-flat">
@@ -470,16 +501,21 @@
         if (!meta.length) meta.push('Display name hidden by privacy settings');
         document.getElementById('cMeta').textContent = meta.join(' · ');
 
-        // Precisa limpar quando não há foto: quem pesquisa uma segunda conta via
-        // "search again" veria o rosto da primeira colado no @ da segunda.
+        // Foto: quando existe, mostra. Quando não, mostra um ESCUDO (em vez de
+        // vazio) — a ausência de foto vira sinal de "conta que esconde tudo".
+        // Também precisa limpar entre buscas: quem pesquisa um segundo @ via
+        // "search again" veria o rosto da primeira conta colado no novo @.
         var avWrap = document.getElementById('avatarWrap');
         var avImg = document.getElementById('avImg');
+        var avShield = document.getElementById('avShield');
         if (p.avatar_url) {
             avImg.src = p.avatar_url;
             avWrap.style.display = 'block';
+            avShield.style.display = 'none';
         } else {
             avImg.removeAttribute('src');
             avWrap.style.display = 'none';
+            avShield.style.display = 'block';
         }
 
         var c = LOCK_COPY[p.tier] || LOCK_COPY.locked;
@@ -488,6 +524,38 @@
         document.getElementById('lockDesc').textContent = c.desc;
         var bars = document.getElementById('lockMeter').children;
         for (var i = 0; i < bars.length; i++) bars[i].className = (i < c.bars) ? 'on' : '';
+
+        // Badge de valor: transforma o nível de privacidade em "quanto vale o
+        // alvo". Quanto mais fechada, mais alto o valor — o oposto do que o lead
+        // teme ("não vou conseguir nada dessa conta trancada").
+        var pers = C.persona();
+        var badge = document.getElementById('valueBadge');
+        var reframe = document.getElementById('lockReframe');
+        var VALUE = {
+            public_creator: { txt: '✓ STANDARD TARGET · fast recovery', cls: 'chip badge-std' },
+            personal: { txt: '🎯 HIGH-VALUE TARGET · hidden profile', cls: 'chip badge-high' },
+            locked: { txt: '🎯 MAXIMUM-VALUE TARGET · fully shielded', cls: 'chip badge-max' }
+        };
+        var v = VALUE[p.tier] || VALUE.locked;
+        badge.textContent = v.txt;
+        badge.className = v.cls;
+
+        // Reframe só para privada/trancada — é onde o lead hesita.
+        if (p.tier === 'public_creator') {
+            reframe.style.display = 'none';
+        } else {
+            reframe.style.display = 'block';
+            if (pers.isSafety) {
+                document.getElementById('reframeTitle').textContent = 'Why a locked account matters more';
+                document.getElementById('reframeDesc').textContent =
+                    'A fully private account is exactly where risky contact hides from parents. The public sees nothing — but the recovery layer doesn\'t need public access, so what\'s hidden is still recoverable.';
+            } else {
+                document.getElementById('reframeTitle').textContent =
+                    p.tier === 'locked' ? 'Why this is a maximum-value target' : 'Why this is a high-value target';
+                document.getElementById('reframeDesc').textContent =
+                    'Accounts locked this tight are the ones with the most to hide. The public sees nothing — but the recovery layer doesn\'t need public access, so everything they buried is still on the table.';
+            }
+        }
 
         // Card do rival espelha o quiz: pais não recebem moldura de ciúme.
         var pers = C.persona();
