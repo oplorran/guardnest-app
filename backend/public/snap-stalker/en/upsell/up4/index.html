@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Lifetime monitoring — Snap Detect</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔔</text></svg>">
+    <link rel="stylesheet" href="/snap-stalker/shared/css/snap-theme.css">
+    <link rel="stylesheet" href="../snap-upsell.css">
+</head>
+<body class="up-body">
+
+<div class="up-page" id="upPage">
+
+    <header class="snap-topbar">
+        <div class="snap-logo"><span class="ghost">👻</span> Snap <span class="hl">Detect</span></div>
+        <span class="chip chip-warn">30 days included</span>
+    </header>
+
+    <div class="wrap">
+        <div class="up-head">
+            <span class="up-kicker">Upgrade your live monitor</span>
+            <h1>Your monitoring stops in 30 days.<span class="hl-danger">Their behaviour won't.</span></h1>
+            <p>Your order already includes 30 days of live alerts. What happens on day 31 is the part
+                most people regret not covering — because that's usually when things restart.</p>
+        </div>
+
+        <div class="up-finding">
+            <div class="up-finding-row">
+                <span class="ic">✓</span>
+                <span class="lb">Live alerts included</span>
+                <span class="vl" style="color:var(--ok)">30 days</span>
+            </div>
+            <div class="up-finding-row">
+                <span class="ic">⏳</span>
+                <span class="lb">After that</span>
+                <span class="vl">Monitoring ends</span>
+            </div>
+            <div class="up-finding-row">
+                <span class="ic">🔁</span>
+                <span class="lb">New contacts added recently</span>
+                <span class="vl"><span data-dossier="newContacts|9"></span></span>
+            </div>
+        </div>
+
+        <div class="up-includes">
+            <div class="up-includes-t">What lifetime monitoring adds</div>
+            <div class="up-inc">
+                <span class="ic">♾️</span>
+                <div><b>Alerts that never expire</b><span>No renewal, no monthly fee, no gap after the first month.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">🚨</span>
+                <div><b>Instant notification</b><span>The moment a new contact appears, a streak starts or the map moves.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">🌙</span>
+                <div><b>Late-night watch</b><span>Separate alert when activity happens between midnight and 5am.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">📊</span>
+                <div><b>Weekly summary</b><span>One digest so you don't have to keep opening the report.</span></div>
+            </div>
+        </div>
+
+        <div class="up-pending" id="upPending" style="display:none"></div>
+
+        <div class="up-price">
+            <span class="up-price-anchor" id="upPriceAnchor"></span>
+            <span class="up-price-now" id="upPriceNow"></span>
+            <span class="up-price-note">One-time · never renews</span>
+        </div>
+
+        <button class="up-buy" id="upBuy">Yes — monitor for life</button>
+        <a class="up-decline" id="upDecline" href="../up5/">No thanks, 30 days is enough</a>
+
+        <div class="up-secure tiny">🔒 One-time payment · no subscription</div>
+        <p class="tiny center mt20 mb24">Alerts are delivered by email. Lifetime means for as long as the
+            service operates, with no recurring charge.</p>
+    </div>
+</div>
+
+<script>
+window.SNAP_OFFER = { n: 4, next: '../up5/', price: 47, anchor: 141 };
+</script>
+<script src="../snap-upsell.js"></script>
+<script>SnapUpsell.init();</script>
+</body>
+</html>

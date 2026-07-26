@@ -468,8 +468,27 @@ router.get('/config', (req, res) => {
 
         checkout_configured: !!process.env.SNAP_CHECKOUT_URL_EN_COMPLETE,
         capi_enabled: (process.env.SNAP_CAPI_ENABLED || 'true') !== 'false',
+
+        // Upsells 1..7 (1-click PerfectPay). Vêm daqui em vez de hardcoded no
+        // HTML para trocar link/preço sem redeploy do frontend.
+        upsells: upsellConfig(),
     });
 });
+
+/** Monta a lista de upsells a partir de SNAP_UPSELL_URL_N / SNAP_UPSELL_PRICE_N. */
+function upsellConfig() {
+    const out = [];
+    for (let i = 1; i <= 7; i++) {
+        const url = process.env[`SNAP_UPSELL_URL_${i}`] || '';
+        out.push({
+            n: i,
+            url,
+            price: parseFloat(process.env[`SNAP_UPSELL_PRICE_${i}`] || '47'),
+            configured: !!url,
+        });
+    }
+    return out;
+}
 
 // ══════════════════════════════════════════════════════════════
 // POST /api/snap/lead — captura/atualiza lead (mesma lógica anti-duplicata do insta)

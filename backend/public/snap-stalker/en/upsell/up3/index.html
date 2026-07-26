@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title>12-month history — Snap Detect</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕰️</text></svg>">
+    <link rel="stylesheet" href="/snap-stalker/shared/css/snap-theme.css">
+    <link rel="stylesheet" href="../snap-upsell.css">
+</head>
+<body class="up-body">
+
+<div class="up-page" id="upPage">
+
+    <header class="snap-topbar">
+        <div class="snap-logo"><span class="ghost">👻</span> Snap <span class="hl">Detect</span></div>
+        <span class="chip chip-warn">Recent window only</span>
+    </header>
+
+    <div class="wrap">
+        <div class="up-head">
+            <span class="up-kicker">Depth upgrade</span>
+            <h1>Your report covers recent days.<span class="hl-danger">The pattern started long before that.</span></h1>
+            <p>The backup window we read holds the most recent activity. Everything older sits in
+                cold storage — including when this actually began.</p>
+        </div>
+
+        <div class="up-finding">
+            <div class="up-finding-row">
+                <span class="ic">📅</span>
+                <span class="lb">Included in your report</span>
+                <span class="vl" style="color:var(--ok)">Recent window</span>
+            </div>
+            <div class="up-finding-row">
+                <span class="ic">🗄️</span>
+                <span class="lb">Sitting in cold storage</span>
+                <span class="vl">12 months</span>
+            </div>
+            <div class="up-finding-row">
+                <span class="ic">🔥</span>
+                <span class="lb">Streak already running for</span>
+                <span class="vl"><span data-dossier="topStreak|332"></span> days</span>
+            </div>
+        </div>
+
+        <div class="card card-alert mb16">
+            <b style="font-size:14.5px">A <span data-dossier="topStreak|332"></span>-day streak means this contact
+                existed long before the days you can see.</b>
+            <p class="tiny mt6 mb0">The full history is what tells you when it started — and whether it
+                overlapped with the moments you were told nothing was happening.</p>
+        </div>
+
+        <div class="up-includes">
+            <div class="up-includes-t">What the 12-month history adds</div>
+            <div class="up-inc">
+                <span class="ic">🕰️</span>
+                <div><b>One full year of deleted activity</b><span>Snaps, chats and contacts recovered month by month.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">📈</span>
+                <div><b>When each contact appeared</b><span>The exact month a new person entered their daily routine.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">🗺️</span>
+                <div><b>Full Snap Map timeline</b><span>Every recorded location for the last 12 months, not just the recent ones.</span></div>
+            </div>
+            <div class="up-inc">
+                <span class="ic">🧩</span>
+                <div><b>Pattern report</b><span>Which days and hours repeat — the routine behind the activity.</span></div>
+            </div>
+        </div>
+
+        <div class="up-pending" id="upPending" style="display:none"></div>
+
+        <div class="up-price">
+            <span class="up-price-anchor" id="upPriceAnchor"></span>
+            <span class="up-price-now" id="upPriceNow"></span>
+            <span class="up-price-note">One-time · retrieved within minutes</span>
+        </div>
+
+        <button class="up-buy" id="upBuy">Yes — pull the full 12 months</button>
+        <a class="up-decline" id="upDecline" href="../up4/">No thanks, recent days are enough</a>
+
+        <div class="up-secure tiny">🔒 Added to your existing order</div>
+        <p class="tiny center mt20 mb24">Recovery depth depends on how long each item remained on backup servers.</p>
+    </div>
+</div>
+
+<script>
+window.SNAP_OFFER = { n: 3, next: '../up4/', price: 47, anchor: 141 };
+</script>
+<script src="../snap-upsell.js"></script>
+<script>SnapUpsell.init();</script>
+</body>
+</html>
