@@ -135,15 +135,15 @@
         <div class="tiny mt10" id="mExtra" style="color:#ff8098"></div>
     </div>
 
-    <!-- Mensagem apagada recuperada -->
-    <div class="card">
+    <!-- Mensagem apagada recuperada — REVELADA de graça (prova concreta) -->
+    <div class="card" style="border-color:rgba(34,214,123,.35)">
         <div class="flex between aic mb10">
             <b style="font-size:14px">🗑️ Deleted message recovered</b>
-            <span class="chip chip-danger">RESTORED</span>
+            <span class="chip chip-ok">🔓 UNLOCKED FREE</span>
         </div>
         <div class="del-note">🕐 Sent at <b id="delTime">02:14</b> · deleted <b>41 seconds</b> after being opened</div>
         <div class="msg-preview" id="delMsg"></div>
-        <div class="tiny mt10">Only fragments survive the wipe window. The full thread is in the report.</div>
+        <div class="tiny mt10">This one's on us — proof the recovery is real. The recipient and <b style="color:var(--text)"><span id="lockedMsgs">33</span> more</b> deleted messages are in the full report.</div>
     </div>
 
     <!-- Teaser de mídia: cria desejo antes do gate -->
@@ -316,17 +316,26 @@
     // ── Mensagem apagada: quase tudo borrado, UMA palavra legível.
     // É o que gera curiosidade máxima sem afirmar nada contestável — e sem
     // implicar gênero (lição do funil de Instagram).
-    var VISIBLE_WORDS = ['tonight', 'alone', 'again', 'delete this', 'same place', '20 min', 'don\'t tell'];
+    // UMA mensagem apagada revelada de graça: prova concreta de que há conteúdo
+    // real recuperado (mata o "e se não tiver nada atrás do paywall?"). Linha
+    // completa e incriminadora, mas SEM implicar gênero/pessoa — o destinatário
+    // fica borrado, o que cria a curiosidade ("quem é?") que mais converte.
+    var FREE_LINES = [
+        'can we do the same place tonight? don\u2019t tell anyone',
+        'delete this the second you read it \u2014 i mean it',
+        'they\u2019re out till late \u2014 come over, nobody will know',
+        'same time as last week? just don\u2019t screenshot this one',
+        'i can\u2019t stop thinking about the other night \ud83d\ude48'
+    ];
     (function () {
         var rng = C.rng('delmsg|' + username);
-        var word = VISIBLE_WORDS[Math.floor(rng() * VISIBLE_WORDS.length)];
-        var filler = ['can we', 'i really need to', 'nobody knows about', 'just like', 'promise me',
-            'before anyone sees', 'after they', 'meet me at the'];
-        function f() { return filler[Math.floor(rng() * filler.length)]; }
+        var line = FREE_LINES[Math.floor(rng() * FREE_LINES.length)];
         document.getElementById('delMsg').innerHTML =
-            '<span class="w">' + f() + '</span> <span class="vis">' + word + '</span> ' +
-            '<span class="w">' + f() + ' ' + f() + '</span> ' +
-            '<span class="w">' + f() + '</span>';
+            '<span class="vis">\u201c' + line + '\u201d</span> ' +
+            '<span class="tiny" style="color:var(--muted)">\u2014 sent to </span><span class="w">@blockedhandle</span>';
+        var locked = Math.max(1, (D.deletedChats || 34) - 1);
+        var lm = document.getElementById('lockedMsgs');
+        if (lm) lm.textContent = locked;
     })();
 
     // ── Lista de conversas ──

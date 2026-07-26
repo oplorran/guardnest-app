@@ -220,7 +220,9 @@
                     '<div class="nm">' + L.name + '</div>' +
                     '<div class="mt">' + L.last_seen + ' · arrived ' + L.time_seen +
                         (L.distance_label ? ' · ' + L.distance_label + ' away' : '') + '</div>' +
-                    '<div class="tags">' + (L.tags || []).map(function (t) {
+                    '<div class="tags">' +
+                        (L.blurred ? '' : '<span class="chip chip-ok">✓ CONFIRMED · FREE</span>') +
+                        (L.tags || []).map(function (t) {
                         var cls = t.indexOf('LATE') > -1 ? 'chip-danger' : (t.indexOf('GHOST') > -1 ? 'chip-warn' : 'chip');
                         return '<span class="chip ' + cls + '">' + t + '</span>';
                     }).join('') + '</div>' +
