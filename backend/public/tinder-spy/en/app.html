@@ -72,7 +72,7 @@
         <div class="chatHead">
             <div class="back" onclick="setTab('matches')">&#8249;</div>
             <div class="av"><img id="chatAv" referrerpolicy="no-referrer" alt=""></div>
-            <div class="nm"><span class="blurtxt" id="chatName">Match</span></div>
+            <div class="nm"><span id="chatName">Match</span></div>
         </div>
         <div class="chatBody" id="chatBody"></div>
         <div class="chatInput">
@@ -442,7 +442,7 @@
         el.className = 'newface';
         el.innerHTML = '<div class="av"><img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' +
             (m.active ? '<span class="on"></span>' : '') + '</div>' +
-            '<div class="nm blurtxt">' + m.name + '</div>';
+            '<div class="nm">' + m.name + '</div>';
         el.addEventListener('click', function () { openChat(m); });
         nm.appendChild(el);
     });
@@ -456,7 +456,7 @@
             : '<span class="blurtxt">' + (m.superLike ? '\u2b50 they super liked you \u2026' : 'hey, i saw your profile and\u2026') + '</span>';
         el.innerHTML =
             '<div class="av"><img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' + (m.active ? '<span class="on"></span>' : '') + '</div>' +
-            '<div class="bd"><div class="t1"><span class="nm"><span class="blurtxt">' + m.name + '</span></span>' +
+            '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
             '<span class="tm">' + m.lastMsg + '</span></div>' +
             '<div class="pv">' + preview + '</div></div>' +
             (m.unread ? '<span class="unread">' + m.unread + '</span>' : (i === 0 ? '<span class="newpill">NEW</span>' : ''));

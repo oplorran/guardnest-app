@@ -196,6 +196,60 @@
         return 'female';
     }
 
+    // ───────────────────────── classificador de gênero por nome ─────────────
+    // Usado para filtrar os SEGUIDOS reais do alvo (Instagram) e manter só o
+    // gênero oposto — as "mulheres/homens que ele segue" viram os matches.
+    var FEMALE_SET = wordSet('amanda thais thaina ana maria julia juliana beatriz bruna camila carla carol carolina fernanda gabriela gabriella isabela isabella larissa leticia luana mariana natalia paula rafaela sabrina tatiane tatiana vanessa vitoria aline andressa bianca daniela debora jessica patricia priscila renata sara sofia laura alice helena valentina manuela luiza marina nicole yasmin raquel monica adriana sandra simone viviane elaine cristina michele michelle stephanie stefani livia lorena milena karina kelly cintia claudia rosa rita fatima flavia luciana roberta barbara carolina eduarda emanuelle giovanna heloisa ingrid jaqueline joana katia luana marcela nadia natasha priscila regina sabrina samara sonia vera ashley megan kayla taylor chloe madison alexis riley sierra paige hannah emma sophie olivia ava mia amelia charlotte abigail emily elizabeth avery ella scarlett grace victoria lily hailey brooke lauren samantha jennifer sarah amber brittany danielle rachel katie chelsea kelsey');
+    var MALE_SET = wordSet('fabiano artur joao jose pedro lucas gabriel rafael felipe bruno guilherme gustavo matheus thiago tiago vinicius rodrigo marcelo ricardo andre carlos daniel diego eduardo fernando henrique leonardo luiz luis marcos paulo roberto wesley alexandre anderson caio danilo douglas jefferson igor renato sergio wagner claudio marcio fabio flavio julio cesar antonio francisco raimundo joaquim mateus lucas victor vitor wallace bernardo enzo davi miguel heitor samuel joel jonas otavio tyler jake chris christopher ryan dylan austin brandon kyle nate nathan cody marcus devin shane blake logan josh joshua aaron james john michael william david richard joseph thomas charles matthew anthony mark donald steven andrew kevin brian george edward jason jeffrey');
+
+    function wordSet(str) { var o = {}; str.split(' ').forEach(function (w) { if (w) o[w] = 1; }); return o; }
+    function normName(s) {
+        return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+    }
+    function classifyGender(fullName) {
+        var toks = String(fullName || '').trim().split(/\s+/);
+        var first = normName(toks[0] || '');
+        if (!first) return 'unknown';
+        if (FEMALE_SET[first]) return 'female';
+        if (MALE_SET[first]) return 'male';
+        var last = first.charAt(first.length - 1); // heurística PT
+        if (last === 'a') return 'female';
+        if (last === 'o') return 'male';
+        return 'unknown';
+    }
+    function displayName(fullName, username) {
+        var toks = String(fullName || '').trim().split(/\s+/).filter(function (t) { return /[a-zA-ZÀ-ÿ]/.test(t); });
+        if (!toks.length) return username ? ('@' + username) : 'Someone';
+        var first = toks[0].charAt(0).toUpperCase() + toks[0].slice(1);
+        if (toks[1]) {
+            var li = toks[1].replace(/[^a-zA-ZÀ-ÿ]/g, '').charAt(0).toUpperCase();
+            if (li) return first + ' ' + li + '.';
+        }
+        return first;
+    }
+    // Constrói a lista de "suspeitos" reais (seguidos do gênero oposto).
+    function buildSuspects(items, g) {
+        var out = [];
+        for (var i = 0; i < (items || []).length; i++) {
+            var it = items[i]; if (!it) continue;
+            var pic = it.profile_pic_url || it.profile_pic_url_hd || '';
+            if (!pic) continue;
+            var fn = it.full_name || '';
+            if (classifyGender(fn || it.username) !== g) continue;
+            var disp = displayName(fn, it.username);
+            out.push({ name: disp, firstName: disp.split(' ')[0], photo: pic, username: it.username || '', verified: !!it.is_verified });
+            if (out.length >= 24) break;
+        }
+        return out;
+    }
+    function suspectList() { var r = api.resolved(); return (r && r.suspects && r.suspects.length) ? r.suspects : []; }
+    function suspectsShuffled(seed) {
+        var s = suspectList().slice();
+        var rng = mulberry(hash(seed + '|' + target()));
+        for (var i = s.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = s[i]; s[i] = s[j]; s[j] = t; }
+        return s;
+    }
+
     var PERSONA = {
         partner: { rel: 'your partner', poss: 'their', mode: 'romantic', pron: 'they' },
         spouse: { rel: 'your spouse', poss: 'their', mode: 'romantic', pron: 'they' },
@@ -256,16 +310,20 @@
     function matches(n) {
         n = n || 12;
         var pool = shuffledPool('matchav');
+        var sus = suspectsShuffled('matches');
         var g = suspectGender();
         var names = NAMES[g].slice();
         var rng = mulberry(hash('matches|' + target()));
         var out = [];
         for (var i = 0; i < n; i++) {
-            var name = names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length];
+            var s = sus.length ? sus[i % sus.length] : null;
+            var name = s ? s.name : (names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length]);
             out.push({
                 name: name,
+                real: !!s,
+                verified: s ? s.verified : false,
                 age: ri(rng, 21, 34),
-                avatar: MEDIA_BASE + pool[i % pool.length],
+                avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
                 distance: ri(rng, 1, 11),
                 lastMsg: lateNightClock(rng),
                 unread: rng() < 0.5 ? ri(rng, 1, 6) : 0,
@@ -283,16 +341,20 @@
     function swipeFeed(n) {
         n = n || 10;
         var pool = shuffledPool('swipe');
+        var sus = suspectsShuffled('swipe');
         var g = suspectGender();
         var names = NAMES[g].slice();
         var rng = mulberry(hash('swipe|' + target()));
         var out = [];
         for (var i = 0; i < n; i++) {
-            var name = names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length];
+            var s = sus.length ? sus[i % sus.length] : null;
+            var name = s ? s.name : (names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length]);
             out.push({
                 name: name,
+                real: !!s,
+                verified: s ? s.verified : false,
                 age: ri(rng, 20, 33),
-                avatar: MEDIA_BASE + pool[i % pool.length],
+                avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
                 liked: rng() < 0.62
             });
         }
@@ -368,6 +430,7 @@
     // dossiê para manter a consistência.
     function likesYou(n) {
         var pool = shuffledPool('likesyou');
+        var sus = suspectsShuffled('likesyou');
         var g = suspectGender();
         var names = NAMES[g].slice();
         var rng = mulberry(hash('likesyou|' + target()));
@@ -375,11 +438,13 @@
         n = n || Math.min(9, total);
         var out = [];
         for (var i = 0; i < n; i++) {
-            var name = names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length];
+            var s = sus.length ? sus[i % sus.length] : null;
+            var name = s ? s.name : (names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length]);
             out.push({
                 name: name,
+                real: !!s,
                 age: ri(rng, 20, 34),
-                avatar: MEDIA_BASE + pool[i % pool.length],
+                avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
                 distance: ri(rng, 1, 14),
                 superLike: rng() < 0.2,
                 justNow: i < 2
@@ -527,13 +592,28 @@
                 })
                 .catch(function () { return null; });
         },
+        /** Seguidos reais do alvo no Instagram (para gerar matches/feed reais). */
+        igFollowing: function (handle) {
+            var h = String(handle || '').replace(/^@+/, '').trim();
+            if (!h) return Promise.resolve([]);
+            return fetch(INSTA_API + '/userfollowing?username_or_id=' + encodeURIComponent(h))
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (j) {
+                    if (!j) return [];
+                    var d = j.data || j;
+                    var items = d.items || d.users || j.items || [];
+                    return Array.isArray(items) ? items : [];
+                })
+                .catch(function () { return []; });
+        },
         /**
          * Resolve o alvo cruzando IG + WhatsApp. A foto/nome real vira a âncora.
-         * @returns {Promise<{name,photo,verified,ig,wa,crossMatch,found}>}
+         * Também puxa os SEGUIDOS reais (gênero oposto) para os matches/feed.
+         * @returns {Promise<{name,photo,verified,ig,wa,suspects,crossMatch,found}>}
          */
         resolve: function (handle, num) {
-            return Promise.all([api.igProfile(handle), api.waProfile(num)]).then(function (res) {
-                var ig = res[0], wa = res[1];
+            return Promise.all([api.igProfile(handle), api.waProfile(num), api.igFollowing(handle)]).then(function (res) {
+                var ig = res[0], wa = res[1], following = res[2] || [];
                 // Candidatos de foto em ordem de preferência: IG (rosto nítido) ->
                 // WhatsApp (avatar próprio, confiável) -> proxy do IG (último recurso).
                 // O <img> tenta em cascata (onerror) até uma carregar.
@@ -548,12 +628,16 @@
                 var verified = !!(ig && ig.verified);
                 var igOk = !!(ig && (ig.name || ig.photo));
                 var waOk = !!(wa && (wa.name || wa.photo));
+                // Suspeitos reais: seguidos do gênero oposto (rostos/nomes que a
+                // lead pode RECONHECER). Vazio se IG privado/sem retorno.
+                var suspects = buildSuspects(following, suspectGender());
                 var out = {
                     name: name,
                     photo: photo,
                     photoCandidates: photoCandidates,
                     verified: verified,
                     ig: ig, wa: wa,
+                    suspects: suspects,
                     crossMatch: igOk && waOk,
                     found: igOk || waOk
                 };
