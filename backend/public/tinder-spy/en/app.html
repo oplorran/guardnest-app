@@ -181,10 +181,15 @@
     C.track.fire('ViewContent', { content_name: 'tinder_app' });
     try { C.track.lead(); } catch (e) {}
 
-    // Placeholder p/ foto do alvo (quando não há foto pública real)
-    var FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FD297B"/><stop offset="1" stop-color="#FF655B"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="50%" y="54%" font-size="200" text-anchor="middle" fill="rgba(255,255,255,.9)" font-family="sans-serif">&#128100;</text></svg>');
-    var targetPhoto = profile.hasPhoto ? profile.photo : FALLBACK;
+    // Placeholder com a INICIAL do alvo (quando não há foto pública real)
+    function fallbackAvatar(nm) {
+        var L = String(nm || '?').replace(/^@+/, '').charAt(0).toUpperCase() || '?';
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FD297B"/><stop offset="1" stop-color="#FF655B"/></linearGradient></defs><rect width="500" height="640" fill="url(#g)"/><text x="50%" y="52%" font-size="240" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="rgba(255,255,255,.92)" font-family="Arial,sans-serif">' + L + '</text></svg>');
+    }
+    var targetPhoto = profile.hasPhoto ? profile.photo : fallbackAvatar(profile.name);
+    // onerror global: se a foto real (proxy) falhar, cai no avatar da inicial.
+    window.__tgtFallback = function (img) { img.onerror = null; img.src = fallbackAvatar(profile.name); };
 
     // Nome/pronomes na narrativa
     // Pronomes gramaticais: sujeito (they), objeto (them), possessivo (their).
@@ -262,8 +267,27 @@
         return el;
     }
 
+    // Card do PRÓPRIO alvo (foto real nítida) — fica no TOPO da pilha, é a
+    // primeira coisa que aparece. Swipar avança para o feed dele.
+    function buildTargetCard() {
+        var el = document.createElement('div');
+        el.className = 'swcard target';
+        el.setAttribute('data-target', '1');
+        var actTxt = profile.online ? 'Active now' : 'Active ' + profile.lastActiveMin + 'm ago';
+        el.innerHTML =
+            '<img class="photo" id="deckTargetImg" src="' + targetPhoto + '" referrerpolicy="no-referrer" onerror="window.__tgtFallback(this)" alt="">' +
+            '<div class="shade"></div>' +
+            '<span class="tgtbadge">\uD83C\uDFAF THE TARGET \u00b7 live profile</span>' +
+            '<div class="cinfo"><div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
+            (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '') + '</div>' +
+            '<div class="row"><span class="active-dot"></span> ' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</div>' +
+            '<div class="row" style="margin-top:7px;font-size:13px;opacity:.92">\uD83D\uDC46 Tap to view \u00b7 \u2190 swipe to see who they swipe on</div></div>';
+        return el;
+    }
+
     // Renderiza em ordem: primeiro card do feed no fundo, último no topo.
     feed.slice().reverse().forEach(function (p) { deckWrap.appendChild(buildCard(p)); });
+    deckWrap.appendChild(buildTargetCard());
 
     var topCard = null, dragging = false, sx = 0, sy = 0, dx = 0, dy = 0;
     var THRESH = 105;
@@ -310,6 +334,10 @@
         if (up) return fling('up');
         if (dx > THRESH) return fling('right');
         if (dx < -THRESH) return fling('left');
+        // Toque (sem arrastar) no card do alvo -> abre o perfil dele.
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && topCard.getAttribute('data-target') === '1') {
+            setTab('profile');
+        }
         // volta ao centro
         topCard.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)';
         topCard.style.transform = '';
@@ -324,10 +352,11 @@
         card.style.transform = 'translate(' + tx + 'px,' + ty + 'px) rotate(' + (tx / 12) + 'deg)';
         card.style.opacity = '0';
         var liked = (dir === 'right' || dir === 'up');
+        var isTarget = card.getAttribute('data-target') === '1';
         setTimeout(function () {
             card.remove();
             bindTop();
-            if (liked && Math.random() < 0.55) showMatch();
+            if (liked && !isTarget && Math.random() < 0.55) showMatch();
         }, 300);
         if (dir === 'up') C.track.fire('AddToWishlist', { content_name: 'superlike' });
     }
@@ -342,6 +371,7 @@
     // Match overlay
     var matchOtherSrc = (C.matches(1)[0] || {}).avatar || feed[0].avatar;
     window.showMatch = function () {
+        $('matchMe').onerror = function () { window.__tgtFallback(this); };
         $('matchMe').src = targetPhoto;
         $('matchOther').src = matchOtherSrc;
         $('matchSub').textContent = cap(pers.pron) + ' liked each other with someone new';
@@ -438,6 +468,7 @@
     };
 
     // ============================ PROFILE (do alvo) ============================
+    $('profPhoto').onerror = function () { window.__tgtFallback(this); };
     $('profPhoto').src = targetPhoto;
     $('profName').textContent = profile.name;
     $('profAge').textContent = profile.age;
@@ -465,6 +496,32 @@
         el.addEventListener('click', function () { openSheet('More photos locked', 'The rest of their profile photos are recovered in the report.'); });
         pp.appendChild(el);
     });
+
+    // Atualiza a foto/nome do alvo em todos os lugares (card, perfil, match).
+    function applyIdentity() {
+        ['deckTargetImg', 'profPhoto', 'matchMe'].forEach(function (id) {
+            var el = $(id);
+            if (el) { el.onerror = function () { window.__tgtFallback(this); }; el.src = targetPhoto; }
+        });
+        $('profName').textContent = profile.name;
+        $('spyName').textContent = profile.hasPhoto ? profile.name + "'s" : pers.poss;
+        var dn = $('deckTargetName');
+        if (dn) dn.innerHTML = profile.name + ' <span class="ag">' + profile.age + '</span>' +
+            (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '');
+    }
+
+    // Robustez: sem foto real em cache, tenta resolver de novo (IG + WhatsApp)
+    // e injeta a foto assim que chegar. (Em produção, com as APIs ligadas.)
+    if (!profile.hasPhoto && handle && C.phone()) {
+        C.api.resolve(handle, C.phone()).then(function (r) {
+            if (!r || !r.photo) return;
+            targetPhoto = r.photo;
+            profile.hasPhoto = true;
+            if (r.name) profile.name = String(r.name).split(' ')[0];
+            if (r.verified) { profile.verified = true; $('profVerified').style.display = 'inline'; }
+            applyIdentity();
+        });
+    }
 
     setTab('discover');
 })();
