@@ -356,7 +356,6 @@
     window.closeSheet = function () { $('sheet').classList.remove('show'); };
 
     // ============================ DISCOVER: card stack ============================
-    var feed = C.swipeFeed(8);
     var deckWrap = $('deckWrap');
 
     var FEED_PREFS = ['Something casual', 'Non-smoker', 'Drinks sometimes', 'Loves dogs', 'Works out'];
@@ -439,9 +438,17 @@
         return el;
     }
 
-    // Renderiza em ordem: primeiro card do feed no fundo, último no topo.
-    feed.slice().reverse().forEach(function (p) { deckWrap.appendChild(buildCard(p)); });
-    deckWrap.appendChild(buildTargetCard());
+    // (Re)constrói a pilha: cards do feed (fundo) + card do alvo (topo).
+    // Recriável para trocar suspeitos sintéticos pelos follows REAIS quando o
+    // resolve (IG + WhatsApp) terminar.
+    function buildDeck() {
+        deckWrap.innerHTML = '';
+        C.swipeFeed(8).slice().reverse().forEach(function (p) { deckWrap.appendChild(buildCard(p)); });
+        deckWrap.appendChild(buildTargetCard());
+        $('deckEmpty').style.display = 'none';
+        $('actions').style.display = '';
+        bindTop();
+    }
 
     var topCard = null, dragging = false, sx = 0, sy = 0, dx = 0, dy = 0;
     var THRESH = 105;
@@ -528,7 +535,7 @@
     $('actions').querySelector('.boost').addEventListener('click', function () { openSheet('Boost is locked', 'Unlock to reveal their full activity and who they boosted to.'); });
 
     // Match overlay
-    var matchOtherSrc = (C.matches(1)[0] || {}).avatar || feed[0].avatar;
+    var matchOtherSrc = '';
     window.showMatch = function () {
         vibrate([15, 60, 15, 60, 25]);
         C.applyPhoto($('matchOther'), C.photoList(matchOtherSrc), 'match');
@@ -539,56 +546,61 @@
     };
     window.closeMatch = function () { $('matchOv').classList.remove('show'); };
 
-    bindTop();
-
     // ============================ LIKES YOU ============================
-    var likes = C.likesYou(8);
-    $('likesN').textContent = likes.total + ' people';
-    var lg = $('likeGrid');
-    likes.list.forEach(function (p) {
-        var el = document.createElement('div');
-        el.className = 'liketile';
-        el.innerHTML = imgTag(p.avatar, p.name, '') +
-            '<div class="gr"></div>' +
-            (p.superLike ? '<span class="sl">\u2605</span>' : '') +
-            '<span class="lk">\uD83D\uDD12</span>' +
-            '<span class="nm">' + p.name + ', ' + p.age + '</span>';
-        el.addEventListener('click', function () { openSheet(likes.total + ' people like ' + OBJ, 'Unlock to reveal every face that swiped right on ' + OBJ + ' — and who ' + pers.pron + ' matched back.'); });
-        lg.appendChild(el);
-    });
+    function renderLikes() {
+        var likes = C.likesYou(8);
+        $('likesN').textContent = likes.total + ' people';
+        var lg = $('likeGrid'); lg.innerHTML = '';
+        likes.list.forEach(function (p) {
+            var el = document.createElement('div');
+            el.className = 'liketile';
+            el.innerHTML = imgTag(p.avatar, p.name, '') +
+                '<div class="gr"></div>' +
+                (p.superLike ? '<span class="sl">\u2605</span>' : '') +
+                '<span class="lk">\uD83D\uDD12</span>' +
+                '<span class="nm">' + p.name + ', ' + p.age + '</span>';
+            el.addEventListener('click', function () { openSheet(likes.total + ' people like ' + OBJ, 'Unlock to reveal every face that swiped right on ' + OBJ + ' — and who ' + pers.pron + ' matched back.'); });
+            lg.appendChild(el);
+        });
+    }
 
     // ============================ MATCHES / MESSAGES ============================
-    var matchList = C.matches(8);
-    // New matches (linha horizontal)
-    var nm = $('newMatches');
-    matchList.slice(0, 6).forEach(function (m) {
-        var el = document.createElement('div');
-        el.className = 'newface';
-        var wave = m.superLike ? '\u2b50' : '\uD83D\uDC4B';
-        el.innerHTML = '<div class="av">' + imgTag(m.avatar, m.name, '') +
-            (m.active ? '<span class="on"></span>' : '') +
-            '<span class="wave">' + wave + '</span></div>' +
-            '<div class="nm">' + m.name + '</div>';
-        el.addEventListener('click', function () { openChat(m); });
-        nm.appendChild(el);
-    });
-    // Lista de mensagens
-    var ml = $('msgList');
-    matchList.forEach(function (m, i) {
-        var el = document.createElement('div');
-        el.className = 'mrow';
-        var preview = i === 0
-            ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal() + '</span>'
-            : '<span class="blurtxt">' + (m.superLike ? '\u2b50 they super liked you \u2026' : 'hey, i saw your profile and\u2026') + '</span>';
-        el.innerHTML =
-            '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
-            '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
-            '<span class="tm">' + m.lastMsg + '</span></div>' +
-            '<div class="pv">' + preview + '</div></div>' +
-            (m.unread ? '<span class="unread">' + m.unread + '</span>' : (i === 0 ? '<span class="newpill">NEW</span>' : ''));
-        el.addEventListener('click', function () { openChat(m, i === 0); });
-        ml.appendChild(el);
-    });
+    function renderMatches() {
+        var matchList = C.matches(8);
+        matchOtherSrc = (matchList[0] || {}).avatar || '';
+        var nm = $('newMatches'); nm.innerHTML = '';
+        matchList.slice(0, 6).forEach(function (m) {
+            var el = document.createElement('div');
+            el.className = 'newface';
+            var wave = m.superLike ? '\u2b50' : '\uD83D\uDC4B';
+            el.innerHTML = '<div class="av">' + imgTag(m.avatar, m.name, '') +
+                (m.active ? '<span class="on"></span>' : '') +
+                '<span class="wave">' + wave + '</span></div>' +
+                '<div class="nm">' + m.name + '</div>';
+            el.addEventListener('click', function () { openChat(m); });
+            nm.appendChild(el);
+        });
+        var ml = $('msgList'); ml.innerHTML = '';
+        matchList.forEach(function (m, i) {
+            var el = document.createElement('div');
+            el.className = 'mrow';
+            var preview = i === 0
+                ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal() + '</span>'
+                : '<span class="blurtxt">' + (m.superLike ? '\u2b50 they super liked you \u2026' : 'hey, i saw your profile and\u2026') + '</span>';
+            el.innerHTML =
+                '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
+                '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
+                '<span class="tm">' + m.lastMsg + '</span></div>' +
+                '<div class="pv">' + preview + '</div></div>' +
+                (m.unread ? '<span class="unread">' + m.unread + '</span>' : (i === 0 ? '<span class="newpill">NEW</span>' : ''));
+            el.addEventListener('click', function () { openChat(m, i === 0); });
+            ml.appendChild(el);
+        });
+    }
+
+    // Render (re)utilizável de todas as pessoas (deck + likes + matches).
+    function renderPeople() { buildDeck(); renderLikes(); renderMatches(); }
+    renderPeople();
 
     // ============================ CHAT ============================
     window.openChat = function (m, freeSample) {
@@ -723,16 +735,19 @@
     // Pinta as fotos do alvo (cascata IG -> WhatsApp -> inicial) já no load.
     paintTargetPhotos();
 
-    // Robustez: sem candidatos em cache, tenta resolver de novo (IG + WhatsApp)
-    // e injeta a foto assim que chegar. (Em produção, com as APIs ligadas.)
-    if (!photoCands.length && handle && C.phone()) {
+    // Robustez: se faltar a foto do alvo OU a lista de follows reais (suspects)
+    // em cache, resolve de novo (IG + WhatsApp + following) e RE-RENDERIZA tudo
+    // (deck, likes, matches) com os dados reais — trocando os sintéticos pelas
+    // mulheres/homens reais que o alvo segue. Cobre também recarregar direto.
+    var hadSuspects = !!(((C.api.resolved() || {}).suspects) || []).length;
+    if (handle && (!photoCands.length || !hadSuspects)) {
         C.api.resolve(handle, C.phone()).then(function (r) {
             if (!r) return;
-            photoCands = (r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates.slice() : (r.photo ? [r.photo] : []);
-            profile.hasPhoto = !!photoCands.length;
-            if (r.name) profile.name = String(r.name).split(' ')[0];
-            if (r.verified && $('profVerified')) { profile.verified = true; $('profVerified').style.display = 'inline'; }
+            profile = C.targetProfile();
+            photoCands = (profile.photoCandidates && profile.photoCandidates.length) ? profile.photoCandidates.slice() : [];
+            if ($('profVerified')) $('profVerified').style.display = profile.verified ? 'inline' : 'none';
             applyIdentity();
+            renderPeople();
         });
     }
 
