@@ -304,16 +304,16 @@
         var L = $('abLeft'), Cc = $('abCenter'), R = $('abRight');
         L.style.visibility = 'visible'; R.style.visibility = 'visible';
         if (tab === 'discover') {
-            L.innerHTML = SVG_FILTER; L.title = 'Filters';
-            R.innerHTML = SVG_BOLT; R.title = 'Boost';
+            L.innerHTML = SVG_FILTER; L.title = 'Filters'; L.style.color = '';
+            R.innerHTML = SVG_BOLT; R.title = 'Boost'; R.style.color = 'var(--t-purple)';
             Cc.className = 'disctabsWrap';
             Cc.innerHTML = '<div class="disctabs">' + DISC_TABS.map(function (t, i) {
                 return '<span class="disctab' + (i === 0 ? ' on' : '') + '" onclick="pickDisc(this)">' + t + '</span>';
             }).join('') + '</div>';
             return;
         }
-        L.innerHTML = SVG_PERSON; L.title = 'Profile';
-        R.innerHTML = SVG_STAR; R.title = 'Likes You';
+        L.innerHTML = SVG_PERSON; L.title = 'Profile'; L.style.color = '';
+        R.innerHTML = SVG_STAR; R.title = 'Likes You'; R.style.color = '';
         Cc.className = 'title';
         if (tab === 'explore') Cc.textContent = 'Explore';
         else if (tab === 'likes') Cc.textContent = 'Likes You';
@@ -438,29 +438,27 @@
             '<div class="cbars">' + bars + '</div>' +
             '<img class="photo" id="deckTargetImg" referrerpolicy="no-referrer" alt="">' +
             '<div class="shade"></div>' +
-            '<span class="tgtbadge">\uD83C\uDFAF THE TARGET \u00b7 live profile</span>' +
             '<span class="locktag" id="tgtLockTag" style="display:none">\uD83D\uDD12 Recovered photo \u00b7 locked</span>' +
             '<div class="cinfo">' +
             '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> <span id="deckTargetLoc">' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</span></div>' +
             '<div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
             (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '') + '</div>' +
             (mpills ? '<div class="prefline">\u21C4 Matched on ' + mprefs.length + ' preference' + (mprefs.length > 1 ? 's' : '') + '</div><div class="prefrow">' + mpills + '</div>' : '') +
-            '<div class="row" style="margin-top:9px;font-size:13px;opacity:.9">\uD83D\uDC46 Tap photos \u00b7 \u2190 swipe to see who they swipe on</div></div>';
+            '</div>';
 
         var idx = 0;
         function showPhoto(i) {
             idx = Math.max(0, Math.min(photos.length - 1, i));
             var img = el.querySelector('#deckTargetImg');
             var lockTag = el.querySelector('#tgtLockTag');
-            var badge = el.querySelector('.tgtbadge');
             if (photos[idx].real) {
                 C.applyPhoto(img, photoCands, profile.name);
                 img.classList.remove('blur');
-                lockTag.style.display = 'none'; badge.style.display = '';
+                lockTag.style.display = 'none';
             } else {
                 img.onerror = null; img.referrerPolicy = 'no-referrer'; img.src = photos[idx].src;
                 img.classList.add('blur');
-                lockTag.style.display = ''; badge.style.display = 'none';
+                lockTag.style.display = '';
             }
             var segs = el.querySelectorAll('.cbars i');
             for (var s = 0; s < segs.length; s++) segs[s].classList.toggle('on', s === idx);
