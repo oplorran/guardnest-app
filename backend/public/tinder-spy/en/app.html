@@ -36,12 +36,13 @@
                 <button class="btn pulse" style="max-width:300px;margin-top:8px" onclick="goUnlock('deck_empty')">&#128274; Unlock full history</button>
             </div>
         </div>
+        <div class="upbtn" id="upBtn" title="View profile">&#8593;</div>
         <div class="actions" id="actions">
             <button class="act sm rewind" title="Rewind">&#8634;</button>
             <button class="act lg nope" data-dir="left" title="Nope">&#10005;</button>
             <button class="act sm super" data-dir="up" title="Super Like">&#9733;</button>
             <button class="act lg like" data-dir="right" title="Like">&#9829;</button>
-            <button class="act sm boost" title="Boost">&#9889;</button>
+            <button class="act sm send" title="Send"><svg viewBox="0 0 24 24"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a1 1 0 0 0-1.39 1.19L4 11l10 1-10 1-1.99 6.21a1 1 0 0 0 1.39 1.19z"/></svg></button>
         </div>
     </div>
 
@@ -413,7 +414,7 @@
             '<span class="stamp nope">NOPE</span>' +
             '<span class="stamp sup">SUPER</span>' +
             '<div class="cinfo">' +
-            '<div class="locpill"><span class="pin">\uD83D\uDCCD</span> Nearby</div>' +
+            '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> Nearby</div>' +
             '<div class="nm">' + p.name + ' <span class="ag">' + p.age + '</span></div>' +
             '<div class="prefline">\u21C4 Matched on ' + np + ' preference' + (np > 1 ? 's' : '') + '</div>' +
             '<div class="prefrow">' + pills + '</div></div>';
@@ -440,7 +441,7 @@
             '<span class="tgtbadge">\uD83C\uDFAF THE TARGET \u00b7 live profile</span>' +
             '<span class="locktag" id="tgtLockTag" style="display:none">\uD83D\uDD12 Recovered photo \u00b7 locked</span>' +
             '<div class="cinfo">' +
-            '<div class="locpill"><span class="active-dot"></span> <span id="deckTargetLoc">' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</span></div>' +
+            '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> <span id="deckTargetLoc">' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</span></div>' +
             '<div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
             (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '') + '</div>' +
             (mpills ? '<div class="prefline">\u21C4 Matched on ' + mprefs.length + ' preference' + (mprefs.length > 1 ? 's' : '') + '</div><div class="prefrow">' + mpills + '</div>' : '') +
@@ -568,7 +569,8 @@
         b.addEventListener('click', function () { if (topCard && !dragging) fling(b.getAttribute('data-dir')); });
     });
     $('actions').querySelector('.rewind').addEventListener('click', function () { openSheet('Rewind is locked', 'See every profile they swiped on — including the ones they went back for.'); });
-    $('actions').querySelector('.boost').addEventListener('click', function () { openSheet('Boost is locked', 'Unlock to reveal their full activity and who they boosted to.'); });
+    $('actions').querySelector('.send').addEventListener('click', function () { openSheet('Messages are locked', 'Read the messages they sent and received — recovered in the full report.'); });
+    $('upBtn').addEventListener('click', function () { setTab('profile'); });
 
     // Match overlay
     var matchOtherSrc = '';

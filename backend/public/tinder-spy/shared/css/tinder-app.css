@@ -91,10 +91,10 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 
 /* Abas de categoria do Discover (For You / Double Date / Astrology / Music) */
 .appbar .disctabsWrap { flex: 1; min-width: 0; overflow: hidden; margin: 0 4px; align-self: stretch; }
-.disctabs { display: flex; align-items: flex-end; gap: 18px; height: 100%; overflow-x: auto; scrollbar-width: none; padding-top: 12px; }
+.disctabs { display: flex; align-items: center; gap: 10px; height: 100%; overflow-x: auto; scrollbar-width: none; }
 .disctabs::-webkit-scrollbar { display: none; }
-.disctab { font-size: 15px; font-weight: 700; color: var(--ink-4); white-space: nowrap; padding-bottom: 9px; border-bottom: 2px solid transparent; flex-shrink: 0; }
-.disctab.on { color: #fff; border-bottom-color: #fff; }
+.disctab { font-size: 14.5px; font-weight: 700; color: var(--ink-3); white-space: nowrap; padding: 6px 13px; border-radius: 999px; flex-shrink: 0; }
+.disctab.on { color: #fff; background: rgba(255, 255, 255, .14); }
 
 /* ── Área de conteúdo (rola) ── */
 .screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; position: relative; background: var(--bg); }
@@ -162,12 +162,13 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 /* Pill de localização (verde) igual ao "Perto de mim" */
 .locpill { display: inline-flex; align-items: center; gap: 5px; background: rgba(0,0,0,.45); backdrop-filter: blur(4px); color: #fff; font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; margin-bottom: 9px; }
 .locpill .pin { color: #2ee6a8; }
+.locpill .locpin { width: 14px; height: 14px; fill: #2ee6a8; flex-shrink: 0; }
 /* Linha "Matched on N preferences" + pills */
 .prefline { display: flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: .9; margin: 8px 0 7px; }
 .prefrow { display: flex; flex-wrap: wrap; gap: 8px; }
 .prefpill { background: rgba(0,0,0,.55); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
 .prefpill .ic { font-size: 13px; line-height: 1; }
-.prefpill .ck { color: #2ee6a8; margin-left: 2px; }
+.prefpill .ck { color: #f5b642; margin-left: 3px; font-weight: 800; }
 .swcard .locktag {
     position: absolute; top: 12px; left: 12px;
     background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
@@ -203,6 +204,18 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .act.super { color: var(--t-blue); }
 .act.like { color: var(--t-green); font-weight: 900; }
 .act.boost { color: var(--t-purple); }
+.act.send { color: var(--t-blue); }
+.act.send svg { width: 22px; height: 22px; fill: currentColor; }
+
+/* Botão ↑ (subir para ver o perfil) — igual ao Tinder real, canto direito */
+.upbtn {
+    position: absolute; right: 14px; bottom: 96px; z-index: 6;
+    width: 42px; height: 42px; border-radius: 50%;
+    background: #1c1c22; border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+    display: grid; place-items: center; color: #fff; font-size: 20px;
+}
+.upbtn:active { transform: scale(.9); }
 
 .deck-empty { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 8px; color: var(--ink); }
 .deck-empty h3 { font-size: 19px; margin: 0; }
