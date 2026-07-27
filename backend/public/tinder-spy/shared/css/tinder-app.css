@@ -116,7 +116,9 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .tab.on svg { fill: #fff; }
 .tab.on .navlabel { color: #fff; }
 .tab[data-tab="discover"].on svg { fill: var(--t-red); }
+.tab[data-tab="discover"].on .navlabel { color: var(--t-red); }
 .tab.gold.on svg { fill: var(--t-gold-solid); }
+.tab.gold.on .navlabel { color: var(--t-gold-solid); }
 .tab .badge {
     position: absolute; top: 6px; right: 50%; transform: translateX(20px);
     background: var(--t-red); color: #fff; font-size: 10px; font-weight: 800;
@@ -190,26 +192,26 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
     display: flex; align-items: center; justify-content: center; gap: 12px;
 }
 .act {
-    background: #1c1c22; border-radius: 50%;
+    background: rgba(18, 18, 24, .92); border-radius: 50%;
     display: grid; place-items: center;
     box-shadow: 0 4px 14px rgba(0,0,0,.5);
-    border: 1px solid rgba(255,255,255,.06);
+    border: 2px solid rgba(255,255,255,.08);
     transition: transform .12s;
 }
 .act:active { transform: scale(.9); }
-.act.sm { width: 46px; height: 46px; font-size: 21px; }
-.act.lg { width: 58px; height: 58px; font-size: 28px; }
-.act.rewind { color: #f7b500; }
-.act.nope { color: var(--t-pink); font-weight: 900; }
-.act.super { color: var(--t-blue); }
-.act.like { color: var(--t-green); font-weight: 900; }
-.act.boost { color: var(--t-purple); }
-.act.send { color: var(--t-blue); }
+.act.sm { width: 52px; height: 52px; font-size: 23px; }
+.act.lg { width: 64px; height: 64px; font-size: 31px; }
+.act.rewind { color: #f7b500; border-color: rgba(247,181,0,.6); }
+.act.nope { color: var(--t-pink); border-color: rgba(253,41,123,.6); font-weight: 900; }
+.act.super { color: var(--t-blue); border-color: rgba(33,176,244,.6); }
+.act.like { color: var(--t-green); border-color: rgba(34,197,94,.65); font-weight: 900; }
+.act.boost { color: var(--t-purple); border-color: rgba(177,75,255,.6); }
+.act.send { color: var(--t-blue); border-color: rgba(33,176,244,.6); }
 .act.send svg { width: 22px; height: 22px; fill: currentColor; }
 
 /* Botão ↑ (subir para ver o perfil) — igual ao Tinder real, canto direito */
 .upbtn {
-    position: absolute; right: 14px; bottom: 96px; z-index: 6;
+    position: absolute; right: 14px; bottom: 104px; z-index: 6;
     width: 42px; height: 42px; border-radius: 50%;
     background: #1c1c22; border: 1px solid rgba(255, 255, 255, .08);
     box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
