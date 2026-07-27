@@ -190,7 +190,7 @@
             <span class="navlabel">Explore</span>
         </div>
         <div class="tab gold" data-tab="likes">
-            <svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.6-5 4.4 1.5 6.5L12 17.2 5.5 20.6 7 14.1l-5-4.4 6.6-.6z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
             <span class="navlabel">Likes</span>
         </div>
         <div class="tab" data-tab="matches">
@@ -286,21 +286,38 @@
     var SCREENS = { discover: 'scDiscover', explore: 'scExplore', likes: 'scLikes', matches: 'scMatches', chat: 'scChat', profile: 'scProfile' };
     var current = 'discover';
 
+    // Ícones do topo (SVG) — filtro/boost no Discover; pessoa/estrela nas demais.
+    var SVG_FILTER = '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15" cy="7" r="2.7"/><circle cx="9" cy="17" r="2.7"/></svg>';
+    var SVG_BOLT = '<svg viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13z"/></svg>';
+    var SVG_PERSON = '<svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg>';
+    var SVG_STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.6-5 4.4 1.5 6.5L12 17.2 5.5 20.6 7 14.1l-5-4.4 6.6-.6z"/></svg>';
+    var DISC_TABS = ['For You', 'Double Date', 'Astrology', 'Music'];
+
+    window.pickDisc = function (el) {
+        var sib = el.parentNode.querySelectorAll('.disctab');
+        for (var i = 0; i < sib.length; i++) sib[i].classList.remove('on');
+        el.classList.add('on');
+    };
+
     function updateAppbar(tab) {
         var L = $('abLeft'), Cc = $('abCenter'), R = $('abRight');
         L.style.visibility = 'visible'; R.style.visibility = 'visible';
         if (tab === 'discover') {
-            Cc.innerHTML = '<span class="fl">\uD83D\uDD25</span><span class="wm">tinder</span>';
-            Cc.className = 'logo';
-        } else if (tab === 'explore') {
-            Cc.textContent = 'Explore'; Cc.className = 'title';
-        } else if (tab === 'likes') {
-            Cc.textContent = 'Likes You'; Cc.className = 'title';
-        } else if (tab === 'matches') {
-            Cc.textContent = 'Chat'; Cc.className = 'title';
-        } else if (tab === 'profile') {
-            Cc.textContent = profile.name; Cc.className = 'title';
+            L.innerHTML = SVG_FILTER; L.title = 'Filters';
+            R.innerHTML = SVG_BOLT; R.title = 'Boost';
+            Cc.className = 'disctabsWrap';
+            Cc.innerHTML = '<div class="disctabs">' + DISC_TABS.map(function (t, i) {
+                return '<span class="disctab' + (i === 0 ? ' on' : '') + '" onclick="pickDisc(this)">' + t + '</span>';
+            }).join('') + '</div>';
+            return;
         }
+        L.innerHTML = SVG_PERSON; L.title = 'Profile';
+        R.innerHTML = SVG_STAR; R.title = 'Likes You';
+        Cc.className = 'title';
+        if (tab === 'explore') Cc.textContent = 'Explore';
+        else if (tab === 'likes') Cc.textContent = 'Likes You';
+        else if (tab === 'matches') Cc.textContent = 'Chat';
+        else if (tab === 'profile') Cc.textContent = profile.name;
     }
 
     window.setTab = function (tab) {
@@ -320,8 +337,14 @@
     document.querySelectorAll('.tab').forEach(function (t) {
         t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
     });
-    $('abLeft').addEventListener('click', function () { setTab('profile'); });
-    $('abRight').addEventListener('click', function () { setTab('likes'); });
+    $('abLeft').addEventListener('click', function () {
+        if (current === 'discover') return openSheet('Filters locked', 'Distance, age and preference filters are part of the full report.');
+        setTab('profile');
+    });
+    $('abRight').addEventListener('click', function () {
+        if (current === 'discover') return openSheet('Boost locked', 'See who they boosted to and their peak activity in the report.');
+        setTab('likes');
+    });
 
     // ============================ EXPLORE (cosmético) ============================
     var EXP_CATS = [
@@ -359,6 +382,19 @@
     var deckWrap = $('deckWrap');
 
     var FEED_PREFS = ['Something casual', 'Non-smoker', 'Drinks sometimes', 'Loves dogs', 'Works out'];
+    // Ícone por preferência (igual ao Tinder real: ícone à esquerda, check à direita).
+    function prefIcon(p) {
+        var s = String(p || '').toLowerCase();
+        if (/smok/.test(s)) return '\uD83D\uDEAD';
+        if (/casual|serious|relationship|long.?term|looking|marriage|dating/.test(s)) return '\uD83D\uDC41\uFE0F';
+        if (/drink|wine|beer|alcohol/.test(s)) return '\uD83C\uDF77';
+        if (/dog|cat|pet/.test(s)) return '\uD83D\uDC36';
+        if (/work|gym|fit|exercise|active|sport/.test(s)) return '\uD83D\uDCAA';
+        return '\u2728';
+    }
+    function prefPill(label) {
+        return '<span class="prefpill"><span class="ic">' + prefIcon(label) + '</span> ' + label + ' <span class="ck">\u2713</span></span>';
+    }
     function buildCard(p) {
         var el = document.createElement('div');
         el.className = 'swcard';
@@ -367,7 +403,7 @@
         var pills = '';
         for (var k = 0; k < np && used.length; k++) {
             var pr = used.splice(Math.floor(Math.random() * used.length), 1)[0];
-            pills += '<span class="prefpill"><span class="ck">\u2713</span> ' + pr + '</span>';
+            pills += prefPill(pr);
         }
         el.innerHTML =
             imgTag(p.avatar, p.name, 'photo blur') +
@@ -396,7 +432,7 @@
         var bars = '';
         for (var b = 0; b < photos.length; b++) bars += '<i' + (b === 0 ? ' class="on"' : '') + '></i>';
         var mprefs = (profile.matchedPrefs || []);
-        var mpills = mprefs.map(function (p) { return '<span class="prefpill"><span class="ck">\u2713</span> ' + p.replace(' \u2713', '') + '</span>'; }).join('');
+        var mpills = mprefs.map(function (p) { return prefPill(p.replace(' \u2713', '')); }).join('');
         el.innerHTML =
             '<div class="cbars">' + bars + '</div>' +
             '<img class="photo" id="deckTargetImg" referrerpolicy="no-referrer" alt="">' +

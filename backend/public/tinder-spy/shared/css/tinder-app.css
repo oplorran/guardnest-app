@@ -79,7 +79,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
     padding: 0 16px;
     background: var(--bg);
 }
-.appbar .ic { width: 30px; height: 30px; color: var(--ink-2); display: grid; place-items: center; font-size: 22px; }
+.appbar .ic { width: 30px; height: 30px; color: var(--ink-2); display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+.appbar .ic svg { width: 25px; height: 25px; fill: currentColor; }
 .appbar .logo { display: flex; align-items: center; gap: 5px; font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
 .appbar .logo .fl {
     font-size: 25px;
@@ -87,6 +88,13 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 .appbar .logo .wm { color: #fff; }
 .appbar .title { font-size: 22px; font-weight: 800; color: #fff; }
+
+/* Abas de categoria do Discover (For You / Double Date / Astrology / Music) */
+.appbar .disctabsWrap { flex: 1; min-width: 0; overflow: hidden; margin: 0 4px; align-self: stretch; }
+.disctabs { display: flex; align-items: flex-end; gap: 18px; height: 100%; overflow-x: auto; scrollbar-width: none; padding-top: 12px; }
+.disctabs::-webkit-scrollbar { display: none; }
+.disctab { font-size: 15px; font-weight: 700; color: var(--ink-4); white-space: nowrap; padding-bottom: 9px; border-bottom: 2px solid transparent; flex-shrink: 0; }
+.disctab.on { color: #fff; border-bottom-color: #fff; }
 
 /* ── Área de conteúdo (rola) ── */
 .screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; position: relative; background: var(--bg); }
@@ -158,7 +166,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .prefline { display: flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: .9; margin: 8px 0 7px; }
 .prefrow { display: flex; flex-wrap: wrap; gap: 8px; }
 .prefpill { background: rgba(0,0,0,.55); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
-.prefpill .ck { color: #2ee6a8; }
+.prefpill .ic { font-size: 13px; line-height: 1; }
+.prefpill .ck { color: #2ee6a8; margin-left: 2px; }
 .swcard .locktag {
     position: absolute; top: 12px; left: 12px;
     background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
