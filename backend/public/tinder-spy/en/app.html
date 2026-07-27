@@ -243,6 +243,25 @@
     var $ = function (id) { return document.getElementById(id); };
     var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
 
+    // Foto que nunca quebra: real do IG via proxy weserv -> inicial do nome.
+    // (As fotos reais dos seguidos só carregam pelo weserv; o CDN do IG bloqueia
+    // tanto a URL crua no <img> quanto o proxy do nosso servidor.)
+    function psrc(url, name) { return C.proxyImg(url) || C.fallbackAvatar(name); }
+    window.TIN_imgfail = function (img) {
+        if (img.getAttribute('data-fb') === '1') { img.onerror = null; return; }
+        var raw = img.getAttribute('data-raw') || '';
+        if (raw && img.src !== raw) { img.onerror = function () { TIN_imgfail(img); }; img.src = raw; return; }
+        img.onerror = null; img.setAttribute('data-fb', '1');
+        img.src = C.fallbackAvatar(img.getAttribute('data-nm') || '');
+    };
+    function imgTag(url, name, cls) {
+        var nm = String(name || '').replace(/"/g, '');
+        var raw = (url && url.indexOf('http') === 0) ? url : '';
+        return '<img class="' + (cls || '') + '" src="' + psrc(url, name) + '"' +
+            ' data-nm="' + nm + '" data-raw="' + raw + '" onerror="TIN_imgfail(this)"' +
+            ' referrerpolicy="no-referrer" alt="">';
+    }
+
     // ── Tracking ──
     C.track.init();
     C.track.step('app');
@@ -352,7 +371,7 @@
             pills += '<span class="prefpill"><span class="ck">\u2713</span> ' + pr + '</span>';
         }
         el.innerHTML =
-            '<img class="photo blur" src="' + p.avatar + '" referrerpolicy="no-referrer" alt="">' +
+            imgTag(p.avatar, p.name, 'photo blur') +
             '<div class="shade"></div>' +
             '<span class="locktag">\uD83D\uDD12 Recovered \u00b7 face locked</span>' +
             '<span class="stamp like">LIKE</span>' +
@@ -386,7 +405,7 @@
             '<span class="tgtbadge">\uD83C\uDFAF THE TARGET \u00b7 live profile</span>' +
             '<span class="locktag" id="tgtLockTag" style="display:none">\uD83D\uDD12 Recovered photo \u00b7 locked</span>' +
             '<div class="cinfo">' +
-            '<div class="locpill"><span class="active-dot"></span> ' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</div>' +
+            '<div class="locpill"><span class="active-dot"></span> <span id="deckTargetLoc">' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</span></div>' +
             '<div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
             (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '') + '</div>' +
             (mpills ? '<div class="prefline">\u21C4 Matched on ' + mprefs.length + ' preference' + (mprefs.length > 1 ? 's' : '') + '</div><div class="prefrow">' + mpills + '</div>' : '') +
@@ -512,7 +531,8 @@
     var matchOtherSrc = (C.matches(1)[0] || {}).avatar || feed[0].avatar;
     window.showMatch = function () {
         vibrate([15, 60, 15, 60, 25]);
-        $('matchOther').src = matchOtherSrc;
+        C.applyPhoto($('matchOther'), C.photoList(matchOtherSrc), 'match');
+        $('matchOther').classList.add('blur');
         $('matchSub').textContent = cap(pers.pron) + ' liked each other with someone new';
         $('matchOv').classList.add('show');
         C.track.fire('ViewContent', { content_name: 'match_overlay' });
@@ -528,7 +548,7 @@
     likes.list.forEach(function (p) {
         var el = document.createElement('div');
         el.className = 'liketile';
-        el.innerHTML = '<img src="' + p.avatar + '" referrerpolicy="no-referrer" alt="">' +
+        el.innerHTML = imgTag(p.avatar, p.name, '') +
             '<div class="gr"></div>' +
             (p.superLike ? '<span class="sl">\u2605</span>' : '') +
             '<span class="lk">\uD83D\uDD12</span>' +
@@ -545,7 +565,7 @@
         var el = document.createElement('div');
         el.className = 'newface';
         var wave = m.superLike ? '\u2b50' : '\uD83D\uDC4B';
-        el.innerHTML = '<div class="av"><img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' +
+        el.innerHTML = '<div class="av">' + imgTag(m.avatar, m.name, '') +
             (m.active ? '<span class="on"></span>' : '') +
             '<span class="wave">' + wave + '</span></div>' +
             '<div class="nm">' + m.name + '</div>';
@@ -561,7 +581,7 @@
             ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal() + '</span>'
             : '<span class="blurtxt">' + (m.superLike ? '\u2b50 they super liked you \u2026' : 'hey, i saw your profile and\u2026') + '</span>';
         el.innerHTML =
-            '<div class="av"><img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' + (m.active ? '<span class="on"></span>' : '') + '</div>' +
+            '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
             '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
             '<span class="tm">' + m.lastMsg + '</span></div>' +
             '<div class="pv">' + preview + '</div></div>' +
@@ -572,7 +592,7 @@
 
     // ============================ CHAT ============================
     window.openChat = function (m, freeSample) {
-        $('chatAv').src = m.avatar;
+        C.applyPhoto($('chatAv'), C.photoList(m.avatar), m.name);
         $('chatName').textContent = m.name + ', ' + m.age;
         var body = $('chatBody');
         var now = new Date();
@@ -715,6 +735,21 @@
             applyIdentity();
         });
     }
+
+    // Localização REAL do lead (cidade via IP) — aterra o "N mi away" com a
+    // cidade de quem está acessando, em vez de um texto genérico.
+    try {
+        C.api.geo(6).then(function (g) {
+            var city = (g && ((g.geo && g.geo.city) ||
+                (g.locations && g.locations[0] && (g.locations[0].city || g.locations[0].name)))) || '';
+            if (!city) return;
+            var act = profile.online ? 'Active now' : 'Active ' + profile.lastActiveMin + 'm ago';
+            var loc = $('deckTargetLoc');
+            if (loc) loc.textContent = act + ' \u00b7 ' + city;
+            var pb = document.querySelector('#profBasics .pbasic');
+            if (pb) pb.innerHTML = '<span class="bi">\uD83D\uDCCD</span> ' + profile.distance + ' mi away \u00b7 ' + city;
+        });
+    } catch (e) {}
 
     setTab('discover');
     // Deep-link opcional: ?tab=profile|likes|matches|explore abre direto a aba.

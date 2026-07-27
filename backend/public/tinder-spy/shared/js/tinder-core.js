@@ -556,9 +556,38 @@
     }
 
     // ───────────────────────── enriquecimento real (IG + WhatsApp) ─────────
+    // Proxy de imagem via weserv.nl — roda no navegador do VISITANTE (não no
+    // nosso datacenter, que o CDN do Instagram bloqueia). Mesma técnica provada
+    // no funil do Insta: é o único jeito das fotos reais do IG carregarem.
     function proxyImg(url) {
         if (!url) return '';
-        return INSTA_API + '/proxy-img?url=' + encodeURIComponent(url);
+        if (url.indexOf('data:') === 0) return url;
+        if (url.charAt(0) === '/') return url;
+        if (url.indexOf('http') !== 0) return '';
+        // Alguns retornos embrulham a foto real num proxy CORS (cors.php?url=...).
+        // Desembrulha para a URL scontent interna, que o weserv consegue servir.
+        if (url.indexOf('cors.php') > -1 || url.indexOf('igapi') > -1) {
+            var m = url.match(/[?&]url=(.+)$/i);
+            if (m && m[1]) {
+                var inner = m[1];
+                try { if (/%[0-9a-f]{2}/i.test(inner)) inner = decodeURIComponent(inner); } catch (e) {}
+                url = inner;
+            }
+        }
+        if (url.indexOf('images.weserv.nl') > -1) return url;
+        var clean = url.replace(/^https?:\/\//, '');
+        var heic = url.toLowerCase().indexOf('.heic') > -1 ? '&output=jpg' : '';
+        return 'https://images.weserv.nl/?url=' + encodeURIComponent(clean) + heic;
+    }
+
+    // Lista de candidatos p/ um <img>: foto real via weserv -> URL crua -> inicial.
+    // (applyPhoto tenta em cascata no onerror e, no fim, usa a inicial do nome.)
+    function photoList(url) {
+        var out = [];
+        var px = proxyImg(url);
+        if (px) out.push(px);
+        if (url && url.indexOf('http') === 0 && out.indexOf(url) === -1) out.push(url);
+        return out;
     }
 
     // Avatar de fallback com a INICIAL do nome (gradiente chama).
@@ -660,10 +689,12 @@
                 // Candidatos de foto em ordem de preferência: IG (rosto nítido) ->
                 // WhatsApp (avatar próprio, confiável) -> proxy do IG (último recurso).
                 // O <img> tenta em cascata (onerror) até uma carregar.
+                // Foto real via weserv (carrega no navegador) primeiro; depois a
+                // URL crua; o <img> cai na inicial se tudo falhar.
                 var photoCandidates = [];
-                if (ig && ig.photo) photoCandidates.push(ig.photo);
-                if (wa && wa.photo) photoCandidates.push(wa.photo);
-                if (ig && ig.photoProxy) photoCandidates.push(ig.photoProxy);
+                if (ig && ig.photo) { photoCandidates.push(proxyImg(ig.photo)); photoCandidates.push(ig.photo); }
+                if (wa && wa.photo) { photoCandidates.push(proxyImg(wa.photo)); photoCandidates.push(wa.photo); }
+                photoCandidates = photoCandidates.filter(Boolean);
                 var photo = photoCandidates[0] || '';
                 // Nome: WhatsApp costuma trazer o nome "de contato" (real);
                 // Instagram o full_name. Preferimos o mais completo.
@@ -818,6 +849,7 @@
         fallbackAvatar: fallbackAvatar,
         applyPhoto: applyPhoto,
         proxyImg: proxyImg,
+        photoList: photoList,
         api: api,
         track: track,
         hash: hash,
