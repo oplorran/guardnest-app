@@ -73,6 +73,22 @@
         background: rgba(34,214,123,.1); border: 1px solid rgba(34,214,123,.3);
         border-radius: 14px;
     }
+
+    /* Card do Tinder que "materializa" no fim da invasão. */
+    .tcard-preview {
+        max-width: 224px; margin: 4px auto 16px; border-radius: 16px; overflow: hidden;
+        background: #fff; box-shadow: 0 14px 44px rgba(0,0,0,.55);
+        opacity: 0; transform: scale(.82) translateY(12px);
+        transition: opacity .5s, transform .5s;
+    }
+    .tcard-preview.on { opacity: 1; transform: none; }
+    .tp-bar { display: flex; align-items: center; justify-content: center; gap: 5px; font-weight: 800; color: #FF4458; padding: 8px; font-size: 15px; letter-spacing: -.02em; }
+    .tp-photo { position: relative; aspect-ratio: 3/4; background: #eee; }
+    .tp-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .tp-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.72), transparent 46%); }
+    .tp-badge { position: absolute; top: 10px; left: 10px; background: rgba(34,214,123,.95); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
+    .tp-info { position: absolute; bottom: 11px; left: 13px; color: #fff; font-size: 18px; font-weight: 700; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
+    .tp-info .a { font-weight: 500; }
 </style>
 </head>
 <body>
@@ -128,6 +144,17 @@
 
     <div id="reveals"></div>
 
+    <!-- Card do Tinder do alvo (aparece ao conceder acesso) -->
+    <div class="tcard-preview" id="tcardPrev">
+        <div class="tp-bar"><span class="flame">🔥</span> tinder</div>
+        <div class="tp-photo">
+            <img id="tpImg" referrerpolicy="no-referrer" alt="">
+            <div class="tp-shade"></div>
+            <span class="tp-badge">✓ Profile located</span>
+            <div class="tp-info"><b id="tpName">—</b> <span class="a" id="tpAge"></span></div>
+        </div>
+    </div>
+
     <div class="done-badge" id="done">
         <div style="font-size:34px">✅</div>
         <b style="font-size:17px">Access granted</b>
@@ -151,8 +178,13 @@
     C.track.fire('ViewContent', { content_name: 'analyzing' });
 
     // Foto real (IG/WhatsApp) no centro do radar — âncora visual do alvo.
-    if (resolved && resolved.photo) {
-        document.getElementById('core').innerHTML = '<img src="' + resolved.photo + '" referrerpolicy="no-referrer" alt="">';
+    var acands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
+    if (acands.length) {
+        var coreEl = document.getElementById('core');
+        coreEl.innerHTML = '';
+        var ci = document.createElement('img');
+        coreEl.appendChild(ci);
+        C.applyPhoto(ci, acands, (resolved && resolved.name) || handle);
     }
 
     function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -313,9 +345,17 @@
         document.getElementById('statusChip').className = 'chip chip-ok';
         document.getElementById('statusChip').textContent = '● UNLOCKED';
         log('[OK] report compiled — ' + D.suspicion + '% suspicion index', 'ok');
+        // Materializa o card do Tinder do alvo (foto real + nome).
+        var tpName = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
+        document.getElementById('tpName').textContent = tpName;
+        document.getElementById('tpAge').textContent = D.age;
+        if (acands.length) { C.applyPhoto(document.getElementById('tpImg'), acands, tpName); }
+        else { C.applyPhoto(document.getElementById('tpImg'), [], tpName); }
+        var prev = document.getElementById('tcardPrev');
+        requestAnimationFrame(function () { prev.classList.add('on'); });
         document.getElementById('done').style.display = 'block';
         vibrate([40, 80, 40]);
-        document.getElementById('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        prev.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     at(36000, function () {
         location.href = C.carry('app.html?ig=' + encodeURIComponent(handle));

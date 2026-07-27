@@ -396,10 +396,9 @@
     setAll('cMatches', D.matches);
     setAll('cVault', D.hiddenPhotos);
 
-    if (resolved && resolved.photo) {
-        var av = document.getElementById('tAv');
-        av.src = resolved.photo;
-        av.referrerPolicy = 'no-referrer';
+    var avCands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
+    if (avCands.length) {
+        C.applyPhoto(document.getElementById('tAv'), avCands, name);
     } else {
         document.getElementById('tAv').parentNode.innerHTML = '<div style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:var(--grad-135)">🔥</div>';
     }

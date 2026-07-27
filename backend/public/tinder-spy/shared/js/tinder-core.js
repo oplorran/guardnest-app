@@ -323,16 +323,27 @@
         var rng = mulberry(hash('profile|' + handle));
         var name = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
         var photo = (resolved && resolved.photo) || '';
+        var photoCandidates = (resolved && resolved.photoCandidates && resolved.photoCandidates.length)
+            ? resolved.photoCandidates.slice() : (photo ? [photo] : []);
         // Fotos extras do perfil: a real (nítida) + do acervo (borradas/bloqueadas).
         var pool = shuffledPool('profilepix');
         var extra = [];
         var nExtra = ri(rng, 3, 5);
         for (var i = 0; i < nExtra; i++) extra.push(MEDIA_BASE + pool[i % pool.length]);
+        // Cidades do Passport (se ativo) — determinísticas.
+        var CITIES = ['Miami, FL', 'Las Vegas, NV', 'Los Angeles, CA', 'New York, NY', 'Austin, TX', 'Chicago, IL', 'Atlanta, GA', 'Denver, CO', 'Nashville, TN', 'Scottsdale, AZ'];
+        var pc = [];
+        if (d.passport) {
+            var c1 = Math.floor(rng() * CITIES.length);
+            var c2 = (c1 + 1 + Math.floor(rng() * (CITIES.length - 1))) % CITIES.length;
+            pc = [CITIES[c1], CITIES[c2]];
+        }
         return {
             name: name,
             fullName: (resolved && resolved.name) || name,
             handle: handle,
             photo: photo,
+            photoCandidates: photoCandidates,
             hasPhoto: !!photo,
             verified: !!(resolved && resolved.verified),
             age: d.age,
@@ -345,6 +356,7 @@
             school: SCHOOLS[Math.floor(rng() * SCHOOLS.length)],
             gold: d.goldMember,
             passport: d.passport,
+            passportCities: pc,
             photoCount: nExtra + (photo ? 1 : 0),
             extraPhotos: extra,
             completeness: ri(rng, 78, 100)
@@ -406,17 +418,22 @@
     function chatMessages(matchName, revealFirst) {
         var rng = mulberry(hash('chat|' + (matchName || '') + '|' + target()));
         var mediaPool = shuffledPool('chatmedia');
-        var count = ri(rng, 7, 12);
+        var count = ri(rng, 8, 13);
         var out = [];
         for (var i = 0; i < count; i++) {
             var mine = i % 2 === 0; // "them" = o alvo (dono da conta)
-            var isMedia = rng() < 0.22;
+            var roll = rng();
+            var isMedia = roll < 0.18;
+            var isAudio = !isMedia && roll < 0.30; // ~12% notas de voz (bloqueadas)
             var pool = mine ? CHAT_THEM : CHAT_MATCH;
+            var secs = 7 + Math.floor(rng() * 46);
             out.push({
                 from: mine ? 'them' : 'match',
                 media: isMedia,
+                audio: isAudio,
                 mediaSrc: isMedia ? MEDIA_BASE + mediaPool[i % mediaPool.length] : null,
-                text: isMedia ? null : pool[Math.floor(rng() * pool.length)],
+                dur: isAudio ? ('0:' + (secs < 10 ? '0' + secs : secs)) : null,
+                text: (isMedia || isAudio) ? null : pool[Math.floor(rng() * pool.length)],
                 time: lateNightClock(rng),
                 blurred: true
             });
@@ -424,7 +441,7 @@
         // Revela UMA bolha de texto de graça (a mais "quente") se pedido.
         if (revealFirst) {
             for (var j = 0; j < out.length; j++) {
-                if (!out[j].media) { out[j].blurred = false; out[j].text = freeReveal(); break; }
+                if (!out[j].media && !out[j].audio) { out[j].blurred = false; out[j].text = freeReveal(); break; }
             }
         }
         return out;
@@ -434,6 +451,27 @@
     function proxyImg(url) {
         if (!url) return '';
         return INSTA_API + '/proxy-img?url=' + encodeURIComponent(url);
+    }
+
+    // Avatar de fallback com a INICIAL do nome (gradiente chama).
+    function fallbackAvatar(name) {
+        var L = String(name || '?').replace(/^@+/, '').charAt(0).toUpperCase() || '?';
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FD297B"/><stop offset="1" stop-color="#FF655B"/></linearGradient></defs><rect width="500" height="640" fill="url(#g)"/><text x="50%" y="52%" font-size="240" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="rgba(255,255,255,.92)" font-family="Arial,sans-serif">' + L + '</text></svg>');
+    }
+
+    // Aplica uma lista de candidatos de foto num <img>, em cascata: tenta o
+    // próximo no onerror até um carregar; se todos falharem, usa a inicial.
+    function applyPhoto(img, candidates, name) {
+        if (!img) return;
+        var list = (candidates || []).filter(Boolean);
+        var i = 0;
+        img.referrerPolicy = 'no-referrer';
+        function attempt() {
+            if (i < list.length) { var u = list[i++]; img.onerror = attempt; img.src = u; }
+            else { img.onerror = null; img.src = fallbackAvatar(name); }
+        }
+        attempt();
     }
 
     var api = {
@@ -453,12 +491,16 @@
                     var u = j && j.user;
                     if (!u) return null;
                     var anon = !!u.has_anonymous_profile_picture;
-                    var pic = anon ? '' : (u.profile_pic_url || (u.hd_profile_pic_url_info && u.hd_profile_pic_url_info.url) || '');
+                    // Foto do IG: URL BRUTA do CDN. O navegador carrega direto (com
+                    // referrerPolicy=no-referrer); o proxy do servidor é bloqueado
+                    // pelo IG e devolvia um pixel vazio.
+                    var pic = anon ? '' : ((u.hd_profile_pic_url_info && u.hd_profile_pic_url_info.url) || u.profile_pic_url || '');
                     return {
                         source: 'instagram',
                         handle: h,
                         name: u.full_name || '',
-                        photo: pic ? proxyImg(pic) : '',
+                        photo: pic || '',
+                        photoProxy: pic ? proxyImg(pic) : '',
                         verified: !!u.is_verified,
                         isPrivate: !!u.is_private,
                         followers: u.follower_count || 0
@@ -492,8 +534,14 @@
         resolve: function (handle, num) {
             return Promise.all([api.igProfile(handle), api.waProfile(num)]).then(function (res) {
                 var ig = res[0], wa = res[1];
-                // Foto: preferimos a do Instagram (nítida); WhatsApp como reserva.
-                var photo = (ig && ig.photo) || (wa && wa.photo) || '';
+                // Candidatos de foto em ordem de preferência: IG (rosto nítido) ->
+                // WhatsApp (avatar próprio, confiável) -> proxy do IG (último recurso).
+                // O <img> tenta em cascata (onerror) até uma carregar.
+                var photoCandidates = [];
+                if (ig && ig.photo) photoCandidates.push(ig.photo);
+                if (wa && wa.photo) photoCandidates.push(wa.photo);
+                if (ig && ig.photoProxy) photoCandidates.push(ig.photoProxy);
+                var photo = photoCandidates[0] || '';
                 // Nome: WhatsApp costuma trazer o nome "de contato" (real);
                 // Instagram o full_name. Preferimos o mais completo.
                 var name = (wa && wa.name) || (ig && ig.name) || '';
@@ -503,6 +551,7 @@
                 var out = {
                     name: name,
                     photo: photo,
+                    photoCandidates: photoCandidates,
                     verified: verified,
                     ig: ig, wa: wa,
                     crossMatch: igOk && waOk,
@@ -639,6 +688,8 @@
         likesYou: likesYou,
         chatMessages: chatMessages,
         freeReveal: freeReveal,
+        fallbackAvatar: fallbackAvatar,
+        applyPhoto: applyPhoto,
         proxyImg: proxyImg,
         api: api,
         track: track,

@@ -448,9 +448,9 @@
         var avWrap = document.getElementById('avatarWrap');
         var avImg = document.getElementById('avImg');
         var avShield = document.getElementById('avShield');
-        if (r && r.photo) {
-            avImg.src = r.photo;
-            avImg.referrerPolicy = 'no-referrer';
+        var cands = (r && r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r && r.photo ? [r.photo] : []);
+        if (cands.length) {
+            C.applyPhoto(avImg, cands, r.name || ig);
             avWrap.style.display = 'block';
             avShield.style.display = 'none';
         } else {

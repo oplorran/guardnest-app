@@ -18,9 +18,9 @@
 
     <!-- Header do app -->
     <div class="appbar" id="appbar">
-        <div class="ic" id="abLeft">&#9776;</div>
+        <div class="ic" id="abLeft" title="Profile">&#128100;</div>
         <div class="logo" id="abCenter"><span class="fl">&#128293;</span><span class="wm">tinder</span></div>
-        <div class="ic" id="abRight">&#9673;</div>
+        <div class="ic" id="abRight" title="Likes You">&#11088;</div>
     </div>
 
     <!-- ============================ SCREENS ============================ -->
@@ -181,15 +181,11 @@
     C.track.fire('ViewContent', { content_name: 'tinder_app' });
     try { C.track.lead(); } catch (e) {}
 
-    // Placeholder com a INICIAL do alvo (quando não há foto pública real)
-    function fallbackAvatar(nm) {
-        var L = String(nm || '?').replace(/^@+/, '').charAt(0).toUpperCase() || '?';
-        return 'data:image/svg+xml;utf8,' + encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FD297B"/><stop offset="1" stop-color="#FF655B"/></linearGradient></defs><rect width="500" height="640" fill="url(#g)"/><text x="50%" y="52%" font-size="240" font-weight="700" text-anchor="middle" dominant-baseline="middle" fill="rgba(255,255,255,.92)" font-family="Arial,sans-serif">' + L + '</text></svg>');
+    // Candidatos de foto do alvo (IG -> WhatsApp -> proxy) com cascata em <img>.
+    var photoCands = (profile.photoCandidates && profile.photoCandidates.length) ? profile.photoCandidates.slice() : [];
+    function paintTargetPhotos() {
+        ['deckTargetImg', 'profPhoto', 'matchMe'].forEach(function (id) { C.applyPhoto($(id), photoCands, profile.name); });
     }
-    var targetPhoto = profile.hasPhoto ? profile.photo : fallbackAvatar(profile.name);
-    // onerror global: se a foto real (proxy) falhar, cai no avatar da inicial.
-    window.__tgtFallback = function (img) { img.onerror = null; img.src = fallbackAvatar(profile.name); };
 
     // Nome/pronomes na narrativa
     // Pronomes gramaticais: sujeito (they), objeto (them), possessivo (their).
@@ -235,6 +231,8 @@
     document.querySelectorAll('.tab').forEach(function (t) {
         t.addEventListener('click', function () { setTab(t.getAttribute('data-tab')); });
     });
+    $('abLeft').addEventListener('click', function () { setTab('profile'); });
+    $('abRight').addEventListener('click', function () { setTab('likes'); });
 
     // ============================ UNLOCK ============================
     window.goUnlock = function (reason) {
@@ -268,20 +266,52 @@
     }
 
     // Card do PRÓPRIO alvo (foto real nítida) — fica no TOPO da pilha, é a
-    // primeira coisa que aparece. Swipar avança para o feed dele.
+    // primeira coisa que aparece. Carrossel: foto 0 = real; demais = fotos
+    // "recuperadas" borradas/bloqueadas. Tap dir/esq troca; swipe abre o feed.
     function buildTargetCard() {
         var el = document.createElement('div');
         el.className = 'swcard target';
         el.setAttribute('data-target', '1');
         var actTxt = profile.online ? 'Active now' : 'Active ' + profile.lastActiveMin + 'm ago';
+        var photos = [{ real: true }].concat((profile.extraPhotos || []).slice(0, 4).map(function (s) { return { src: s }; }));
+        var bars = '';
+        for (var b = 0; b < photos.length; b++) bars += '<i' + (b === 0 ? ' class="on"' : '') + '></i>';
         el.innerHTML =
-            '<img class="photo" id="deckTargetImg" src="' + targetPhoto + '" referrerpolicy="no-referrer" onerror="window.__tgtFallback(this)" alt="">' +
+            '<div class="cbars">' + bars + '</div>' +
+            '<img class="photo" id="deckTargetImg" referrerpolicy="no-referrer" alt="">' +
             '<div class="shade"></div>' +
             '<span class="tgtbadge">\uD83C\uDFAF THE TARGET \u00b7 live profile</span>' +
+            '<span class="locktag" id="tgtLockTag" style="display:none">\uD83D\uDD12 Recovered photo \u00b7 locked</span>' +
             '<div class="cinfo"><div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
             (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '') + '</div>' +
             '<div class="row"><span class="active-dot"></span> ' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</div>' +
-            '<div class="row" style="margin-top:7px;font-size:13px;opacity:.92">\uD83D\uDC46 Tap to view \u00b7 \u2190 swipe to see who they swipe on</div></div>';
+            '<div class="row" style="margin-top:7px;font-size:13px;opacity:.92">\uD83D\uDC46 Tap photos \u00b7 \u2190 swipe to see who they swipe on</div></div>';
+
+        var idx = 0;
+        function showPhoto(i) {
+            idx = Math.max(0, Math.min(photos.length - 1, i));
+            var img = el.querySelector('#deckTargetImg');
+            var lockTag = el.querySelector('#tgtLockTag');
+            var badge = el.querySelector('.tgtbadge');
+            if (photos[idx].real) {
+                C.applyPhoto(img, photoCands, profile.name);
+                img.classList.remove('blur');
+                lockTag.style.display = 'none'; badge.style.display = '';
+            } else {
+                img.onerror = null; img.referrerPolicy = 'no-referrer'; img.src = photos[idx].src;
+                img.classList.add('blur');
+                lockTag.style.display = ''; badge.style.display = 'none';
+            }
+            var segs = el.querySelectorAll('.cbars i');
+            for (var s = 0; s < segs.length; s++) segs[s].classList.toggle('on', s === idx);
+        }
+        el.__carousel = function (dir) {
+            var ni = idx + dir;
+            if (ni < 0) return;
+            if (ni >= photos.length) { openSheet('More photos locked', 'See every recovered photo from ' + (profile.hasPhoto ? profile.name + "'s" : pers.poss) + ' Tinder profile.'); return; }
+            showPhoto(ni);
+        };
+        showPhoto(0);
         return el;
     }
 
@@ -327,24 +357,29 @@
         topCard.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (dx / 18) + 'deg)';
         setStamps(dx, dy);
     }
-    function onUp() {
+    function onUp(e) {
         if (!dragging) return;
         dragging = false;
         var up = dy < -110 && Math.abs(dx) < 90;
         if (up) return fling('up');
         if (dx > THRESH) return fling('right');
         if (dx < -THRESH) return fling('left');
-        // Toque (sem arrastar) no card do alvo -> abre o perfil dele.
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && topCard.getAttribute('data-target') === '1') {
-            setTab('profile');
+        // Toque (sem arrastar) no card do alvo -> troca de foto (carrossel).
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && topCard.__carousel) {
+            var rect = topCard.getBoundingClientRect();
+            var relx = ((e && e.clientX != null) ? e.clientX : sx) - rect.left;
+            topCard.__carousel(relx < rect.width * 0.34 ? -1 : 1);
         }
         // volta ao centro
         topCard.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)';
         topCard.style.transform = '';
         setStamps(0, 0);
     }
+    function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
     function fling(dir) {
         if (!topCard) return;
+        vibrate(dir === 'up' ? [12, 40, 12] : 14);
         var card = topCard;
         card.style.transition = 'transform .35s ease-out, opacity .35s';
         var tx = dir === 'right' ? 700 : dir === 'left' ? -700 : 0;
@@ -371,8 +406,7 @@
     // Match overlay
     var matchOtherSrc = (C.matches(1)[0] || {}).avatar || feed[0].avatar;
     window.showMatch = function () {
-        $('matchMe').onerror = function () { window.__tgtFallback(this); };
-        $('matchMe').src = targetPhoto;
+        vibrate([15, 60, 15, 60, 25]);
         $('matchOther').src = matchOtherSrc;
         $('matchSub').textContent = cap(pers.pron) + ' liked each other with someone new';
         $('matchOv').classList.add('show');
@@ -446,6 +480,12 @@
                 b.innerHTML = '<img src="' + msg.mediaSrc + '" referrerpolicy="no-referrer" alt="">' +
                     '<div class="lk">\uD83D\uDD12</div>';
                 b.addEventListener('click', function () { openSheet('Private photo locked', 'Photos exchanged inside this chat are recovered in the report.'); });
+            } else if (msg.audio) {
+                var wave = '';
+                for (var k = 0; k < 18; k++) { wave += '<i style="height:' + (5 + ((k * 7 + 4) % 15)) + 'px"></i>'; }
+                b.className = 'bub ' + side + ' audio';
+                b.innerHTML = '<span class="play">\u25B6</span><span class="wave">' + wave + '</span><span class="adur">' + msg.dur + '</span><span class="lk">\uD83D\uDD12</span>';
+                b.addEventListener('click', function () { openSheet('Voice message locked', 'Recovered voice notes from this chat are unlocked in the full report.'); });
             } else if (!msg.blurred && !revealed) {
                 revealed = true;
                 b.className = 'bub ' + side;
@@ -456,6 +496,10 @@
                 b.addEventListener('click', function () { openSheet('Message locked', 'Unlock to read every message in this conversation.'); });
             }
             body.appendChild(b);
+            var t = document.createElement('div');
+            t.className = 'tstamp ' + side;
+            t.textContent = msg.time;
+            body.appendChild(t);
         });
         if (freeSample) {
             var flag = document.createElement('div');
@@ -468,8 +512,7 @@
     };
 
     // ============================ PROFILE (do alvo) ============================
-    $('profPhoto').onerror = function () { window.__tgtFallback(this); };
-    $('profPhoto').src = targetPhoto;
+    // (foto pintada por paintTargetPhotos via cascata de candidatos)
     $('profName').textContent = profile.name;
     $('profAge').textContent = profile.age;
     if (profile.verified) $('profVerified').style.display = 'inline';
@@ -483,6 +526,15 @@
     $('profJob').textContent = profile.job;
     if (profile.school) { $('profSchoolWrap').style.display = 'inline'; $('profSchool').textContent = profile.school; }
     if (profile.gold) $('profGold').style.display = 'flex';
+    // Passport — cidades onde também está ativo (prova de "encontros em viagem")
+    if (profile.passport && profile.passportCities && profile.passportCities.length) {
+        var pcCard = document.createElement('div');
+        pcCard.className = 'pcard';
+        pcCard.innerHTML = '<div class="h">\uD83C\uDF0D PASSPORT \u2014 ACTIVE IN OTHER CITIES</div>' +
+            '<div class="bio">Also swiping in <b>' + profile.passportCities.join('</b> and <b>') + '</b> \u2014 not just nearby.</div>';
+        var jc = $('profJobCard');
+        jc.parentNode.insertBefore(pcCard, jc.nextSibling);
+    }
     $('profPhotoN').textContent = profile.photoCount;
     // Dots do carrossel
     var dots = $('profDots');
@@ -499,10 +551,7 @@
 
     // Atualiza a foto/nome do alvo em todos os lugares (card, perfil, match).
     function applyIdentity() {
-        ['deckTargetImg', 'profPhoto', 'matchMe'].forEach(function (id) {
-            var el = $(id);
-            if (el) { el.onerror = function () { window.__tgtFallback(this); }; el.src = targetPhoto; }
-        });
+        paintTargetPhotos();
         $('profName').textContent = profile.name;
         $('spyName').textContent = profile.hasPhoto ? profile.name + "'s" : pers.poss;
         var dn = $('deckTargetName');
@@ -510,15 +559,18 @@
             (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '');
     }
 
-    // Robustez: sem foto real em cache, tenta resolver de novo (IG + WhatsApp)
+    // Pinta as fotos do alvo (cascata IG -> WhatsApp -> inicial) já no load.
+    paintTargetPhotos();
+
+    // Robustez: sem candidatos em cache, tenta resolver de novo (IG + WhatsApp)
     // e injeta a foto assim que chegar. (Em produção, com as APIs ligadas.)
-    if (!profile.hasPhoto && handle && C.phone()) {
+    if (!photoCands.length && handle && C.phone()) {
         C.api.resolve(handle, C.phone()).then(function (r) {
-            if (!r || !r.photo) return;
-            targetPhoto = r.photo;
-            profile.hasPhoto = true;
+            if (!r) return;
+            photoCands = (r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates.slice() : (r.photo ? [r.photo] : []);
+            profile.hasPhoto = !!photoCands.length;
             if (r.name) profile.name = String(r.name).split(' ')[0];
-            if (r.verified) { profile.verified = true; $('profVerified').style.display = 'inline'; }
+            if (r.verified && $('profVerified')) { profile.verified = true; $('profVerified').style.display = 'inline'; }
             applyIdentity();
         });
     }

@@ -126,6 +126,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 /* Card do PRÓPRIO alvo: foto nítida (prova de identidade). */
 .swcard.target { box-shadow: 0 0 0 2px var(--t-red), var(--shadow-card); }
 .swcard.target .photo { filter: none; transform: none; }
+/* Fotos "recuperadas" do carrossel do alvo continuam BORRADAS (bloqueadas). */
+.swcard.target .photo.blur { filter: blur(20px); transform: scale(1.14); }
 .tgtbadge {
     position: absolute; top: 12px; left: 12px;
     background: var(--t-grad-h); color: #fff; font-size: 11px; font-weight: 800;
@@ -133,6 +135,12 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
     display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.3);
 }
 .active-dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 0 2px rgba(34,197,94,.3); }
+/* Barras de foto (carrossel estilo Tinder) no topo do card. */
+.cbars { position: absolute; top: 9px; left: 10px; right: 10px; display: flex; gap: 5px; z-index: 4; }
+.cbars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.4); transition: background .2s; }
+.cbars i.on { background: #fff; }
+/* Zonas invisíveis de toque p/ trocar foto (esq/dir). */
+.swcard.target .tgtbadge { top: 20px; }
 .swcard .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.75) 0%, rgba(0,0,0,0) 42%); }
 .swcard .cinfo { position: absolute; left: 16px; right: 16px; bottom: 16px; color: #fff; }
 .swcard .cinfo .nm { font-size: 26px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
@@ -250,7 +258,12 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .chatHead .av img { width: 100%; height: 100%; object-fit: cover; filter: blur(8px); }
 .chatHead .nm { font-size: 13px; font-weight: 700; }
 .chatHead .nm .blurtxt { filter: blur(5px); }
-.chatBody { padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 3px; }
+/* Chat: cabeçalho + input fixos, corpo rolável. */
+#scChat { display: flex; flex-direction: column; overflow: hidden; }
+#scChat .chatHead { flex-shrink: 0; }
+#scChat .chatInput { flex-shrink: 0; }
+.chatBody { flex: 1; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 3px; }
+.chatBody::-webkit-scrollbar { display: none; }
 .daydiv { text-align: center; color: var(--ink-4); font-size: 11px; font-weight: 700; letter-spacing: .06em; margin: 8px 0; }
 .bub { max-width: 74%; padding: 9px 13px; border-radius: 18px; font-size: 14.5px; line-height: 1.35; position: relative; word-break: break-word; }
 .bub.them { align-self: flex-end; background: var(--t-grad-h); color: #fff; border-bottom-right-radius: 5px; }
@@ -262,6 +275,17 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .bub.media { padding: 0; overflow: hidden; width: 150px; height: 190px; }
 .bub.media img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px); }
 .bub.media .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; color: #fff; background: rgba(0,0,0,.2); }
+/* Nota de voz (bloqueada) — waveform + duração + cadeado. */
+.bub.audio { display: flex; align-items: center; gap: 2px; padding: 9px 12px; cursor: pointer; }
+.bub.audio .play { font-size: 13px; margin-right: 4px; }
+.bub.audio .wave { display: flex; align-items: center; gap: 2px; height: 22px; }
+.bub.audio .wave i { width: 2.5px; background: currentColor; opacity: .55; border-radius: 2px; }
+.bub.audio .adur { font-size: 11px; margin-left: 6px; opacity: .85; }
+.bub.audio .lk { font-size: 12px; margin-left: 6px; }
+/* Horário sob cada bolha (atividade de madrugada = prova). */
+.tstamp { font-size: 10px; color: var(--ink-4); margin: -1px 3px 5px; }
+.tstamp.them { align-self: flex-end; }
+.tstamp.match { align-self: flex-start; }
 .freeflag { align-self: center; background: #e7f9ef; color: #10894e; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin: 6px 0; }
 .chatInput { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--bg); }
 .chatInput .fake { flex: 1; background: var(--bg-2); border-radius: 999px; padding: 11px 16px; color: var(--ink-4); font-size: 14px; }
