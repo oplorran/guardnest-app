@@ -45,6 +45,20 @@
         </div>
     </div>
 
+    <!-- EXPLORE (grade de categorias — cosmético, igual ao app) -->
+    <div class="screen hidden" id="scExplore">
+        <div class="expWrap">
+            <div class="expTitle">Explore</div>
+            <div class="expBig">
+                <div class="bgc" style="background:linear-gradient(135deg,#7a2b52,#c74d7a)"></div>
+                <span class="cnt" style="top:12px">&#128101; 99+</span>
+                <div class="lbl">Something Casual</div>
+            </div>
+            <div class="expCap">It's easier when you know what you want</div>
+            <div class="expGrid" id="expGrid"></div>
+        </div>
+    </div>
+
     <!-- LIKES YOU (Gold) -->
     <div class="screen hidden" id="scLikes">
         <div class="likesHead">
@@ -57,6 +71,14 @@
 
     <!-- MATCHES / MESSAGES -->
     <div class="screen hidden" id="scMatches">
+        <div class="chatTop">
+            <div class="h1">Chat</div>
+            <div class="ics">
+                <div class="cic" title="Safety">&#128737;</div>
+                <div class="cic" title="Matches">&#128149;</div>
+            </div>
+        </div>
+        <div class="gold-banner" style="margin:0 16px 12px">&#128293; Get ahead with priority likes — up to 30% more matches.</div>
         <div class="newm">
             <div class="lbl">New Matches</div>
             <div class="rowx" id="newMatches"></div>
@@ -73,9 +95,11 @@
             <div class="back" onclick="setTab('matches')">&#8249;</div>
             <div class="av"><img id="chatAv" referrerpolicy="no-referrer" alt=""></div>
             <div class="nm"><span id="chatName">Match</span></div>
+            <div class="opt" onclick="openSheet('Chat options locked','Unlock the full report to see everything in this conversation.')">&#8943;</div>
         </div>
         <div class="chatBody" id="chatBody"></div>
         <div class="chatInput">
+            <div class="gif">GIF</div>
             <div class="fake">Type a message&#8230;</div>
             <div class="lockbtn" onclick="goUnlock('chat_input')">&#128274;</div>
         </div>
@@ -104,11 +128,37 @@
                 <div class="h">ABOUT</div>
                 <div class="bio" id="profBio">—</div>
             </div>
+            <div class="pcard">
+                <div class="h">&#128269; LOOKING FOR</div>
+                <div class="big" id="profLooking">—</div>
+            </div>
+            <div class="pcard">
+                <div class="h">&#128100; BASICS</div>
+                <div id="profBasics"></div>
+            </div>
             <div class="pcard" id="profJobCard">
                 <div class="h">LIFESTYLE</div>
                 <div class="bio"><span id="profJob"></span><span id="profSchoolWrap" style="display:none"> · <span id="profSchool"></span></span></div>
             </div>
-            <div style="padding:0 16px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--ink-4)">THEIR PHOTOS &#8212; <span id="profPhotoN">0</span></div>
+            <div class="pcard">
+                <div class="h">&#10084;&#65039; INTERESTS</div>
+                <div class="pchips" id="profInterests"></div>
+            </div>
+            <div class="pmatched" id="profMatchedCard" style="display:none">
+                <div class="top">&#8644; Matched on <span id="profMatchedN">1</span> preference <span class="gbadge">Tinder Gold</span></div>
+                <div id="profMatchedPills"></div>
+            </div>
+            <div class="pcard">
+                <div class="h">&#127925; MY ANTHEM</div>
+                <div class="panthem">
+                    <div class="cover">&#9835;</div>
+                    <div class="meta">
+                        <div class="t" id="profAnthemT">—</div>
+                        <div class="a"><span class="sp">&#9679;</span> Spotify · <span id="profAnthemA">—</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="pheadlbl">THEIR PHOTOS &#8212; <span id="profPhotoN">0</span></div>
             <div class="pphotos" id="profPhotos"></div>
             <div class="tinybar">&#128274; The rest of their profile & activity is in the full report</div>
         </div>
@@ -119,20 +169,28 @@
         <button class="btn pulse" id="unlockBtn" onclick="goUnlock('ubar')">&#128274; Unlock everything</button>
     </div>
 
-    <!-- Tab bar -->
+    <!-- Tab bar (5 abas, com rótulos — igual ao app atual) -->
     <div class="tabbar" id="tabbar">
         <div class="tab on" data-tab="discover">
             <svg viewBox="0 0 24 24"><path d="M13.5 1.5c.4 2.4-.7 3.7-1.9 5.3-1.3 1.7-2.7 3.6-2.7 6.2 0 .9.2 1.7.6 2.4-1.3-.5-2.3-1.7-2.7-3.2-1.1 1.3-1.8 3-1.8 4.9A6.8 6.8 0 0 0 18 18c0-4.2-2.6-6.2-3.4-9.8-.3-1.5-.4-3.9-1.1-6.7z"/></svg>
+            <span class="navlabel">Swipe</span>
+        </div>
+        <div class="tab" data-tab="explore">
+            <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.9 6.1l-2 5.1-5.1 2 2-5.1 5.1-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+            <span class="navlabel">Explore</span>
         </div>
         <div class="tab gold" data-tab="likes">
             <svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.6-5 4.4 1.5 6.5L12 17.2 5.5 20.6 7 14.1l-5-4.4 6.6-.6z"/></svg>
+            <span class="navlabel">Likes</span>
         </div>
         <div class="tab" data-tab="matches">
             <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.5L4 21V6a2 2 0 0 1 0-2z"/></svg>
-            <span class="badge" id="tabMatchBadge">0</span>
+            <span class="reddot" id="tabRedDot"></span>
+            <span class="navlabel">Chat</span>
         </div>
         <div class="tab" data-tab="profile">
             <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-5 0-9 2.6-9 6v2h18v-2c0-3.4-4-6-9-6z"/></svg>
+            <span class="navlabel">Profile</span>
         </div>
     </div>
 
@@ -196,7 +254,7 @@
     $('likesWho3').textContent = OBJ;      // "...who likes them"
 
     // ============================ TAB SWITCHING ============================
-    var SCREENS = { discover: 'scDiscover', likes: 'scLikes', matches: 'scMatches', chat: 'scChat', profile: 'scProfile' };
+    var SCREENS = { discover: 'scDiscover', explore: 'scExplore', likes: 'scLikes', matches: 'scMatches', chat: 'scChat', profile: 'scProfile' };
     var current = 'discover';
 
     function updateAppbar(tab) {
@@ -205,10 +263,12 @@
         if (tab === 'discover') {
             Cc.innerHTML = '<span class="fl">\uD83D\uDD25</span><span class="wm">tinder</span>';
             Cc.className = 'logo';
+        } else if (tab === 'explore') {
+            Cc.textContent = 'Explore'; Cc.className = 'title';
         } else if (tab === 'likes') {
             Cc.textContent = 'Likes You'; Cc.className = 'title';
         } else if (tab === 'matches') {
-            Cc.textContent = 'Matches'; Cc.className = 'title';
+            Cc.textContent = 'Chat'; Cc.className = 'title';
         } else if (tab === 'profile') {
             Cc.textContent = profile.name; Cc.className = 'title';
         }
@@ -234,6 +294,26 @@
     $('abLeft').addEventListener('click', function () { setTab('profile'); });
     $('abRight').addEventListener('click', function () { setTab('likes'); });
 
+    // ============================ EXPLORE (cosmético) ============================
+    var EXP_CATS = [
+        { t: 'Only serious', g: '#8a2f2f,#d15b5b', n: 69 }, { t: 'Serious relationship', g: '#a23636,#e06a6a', n: 93 },
+        { t: 'Plans for today?', g: '#4a2e7a,#8154c9', n: 71 }, { t: 'New friends', g: '#8a6a1e,#d0a83f', n: 47 },
+        { t: 'Foodies', g: '#7a2b52,#c74d7a', n: 184 }, { t: 'Travel', g: '#2f5a8a,#5b8ad1', n: 118 },
+        { t: 'Fitness', g: '#8a4a2f,#d1815b', n: 49 }, { t: 'Self care', g: '#2f8a5a,#5bd18a', n: 103 },
+        { t: 'Creatives', g: '#2f6a8a,#5bb0d1', n: 108 }, { t: 'Gamers', g: '#2f8a4a,#5bd16a', n: 11 }
+    ];
+    (function () {
+        var eg = $('expGrid');
+        EXP_CATS.forEach(function (c) {
+            var el = document.createElement('div');
+            el.className = 'expCard';
+            el.innerHTML = '<div class="bgc" style="background:linear-gradient(135deg,' + c.g + ')"></div>' +
+                '<span class="cnt">\uD83D\uDC65 ' + c.n + '</span><div class="lbl">' + c.t + '</div>';
+            el.addEventListener('click', function () { openSheet('Explore is locked', 'Unlock to see which communities ' + pers.pron + ' is active in right now.'); });
+            eg.appendChild(el);
+        });
+    })();
+
     // ============================ UNLOCK ============================
     window.goUnlock = function (reason) {
         C.track.fire('InitiateCheckout', { content_name: 'unlock_' + (reason || 'app') });
@@ -250,9 +330,17 @@
     var feed = C.swipeFeed(8);
     var deckWrap = $('deckWrap');
 
+    var FEED_PREFS = ['Something casual', 'Non-smoker', 'Drinks sometimes', 'Loves dogs', 'Works out'];
     function buildCard(p) {
         var el = document.createElement('div');
         el.className = 'swcard';
+        var np = 1 + Math.floor(Math.random() * 2);
+        var used = FEED_PREFS.slice();
+        var pills = '';
+        for (var k = 0; k < np && used.length; k++) {
+            var pr = used.splice(Math.floor(Math.random() * used.length), 1)[0];
+            pills += '<span class="prefpill"><span class="ck">\u2713</span> ' + pr + '</span>';
+        }
         el.innerHTML =
             '<img class="photo blur" src="' + p.avatar + '" referrerpolicy="no-referrer" alt="">' +
             '<div class="shade"></div>' +
@@ -260,8 +348,11 @@
             '<span class="stamp like">LIKE</span>' +
             '<span class="stamp nope">NOPE</span>' +
             '<span class="stamp sup">SUPER</span>' +
-            '<div class="cinfo"><div class="nm">' + p.name + ' <span class="ag">' + p.age + '</span></div>' +
-            '<div class="row">\uD83D\uDCCD ' + (1 + Math.floor(Math.random() * 9)) + ' mi away</div></div>';
+            '<div class="cinfo">' +
+            '<div class="locpill"><span class="pin">\uD83D\uDCCD</span> Nearby</div>' +
+            '<div class="nm">' + p.name + ' <span class="ag">' + p.age + '</span></div>' +
+            '<div class="prefline">\u21C4 Matched on ' + np + ' preference' + (np > 1 ? 's' : '') + '</div>' +
+            '<div class="prefrow">' + pills + '</div></div>';
         return el;
     }
 
@@ -276,16 +367,20 @@
         var photos = [{ real: true }].concat((profile.extraPhotos || []).slice(0, 4).map(function (s) { return { src: s }; }));
         var bars = '';
         for (var b = 0; b < photos.length; b++) bars += '<i' + (b === 0 ? ' class="on"' : '') + '></i>';
+        var mprefs = (profile.matchedPrefs || []);
+        var mpills = mprefs.map(function (p) { return '<span class="prefpill"><span class="ck">\u2713</span> ' + p.replace(' \u2713', '') + '</span>'; }).join('');
         el.innerHTML =
             '<div class="cbars">' + bars + '</div>' +
             '<img class="photo" id="deckTargetImg" referrerpolicy="no-referrer" alt="">' +
             '<div class="shade"></div>' +
             '<span class="tgtbadge">\uD83C\uDFAF THE TARGET \u00b7 live profile</span>' +
             '<span class="locktag" id="tgtLockTag" style="display:none">\uD83D\uDD12 Recovered photo \u00b7 locked</span>' +
-            '<div class="cinfo"><div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
+            '<div class="cinfo">' +
+            '<div class="locpill"><span class="active-dot"></span> ' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</div>' +
+            '<div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
             (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '') + '</div>' +
-            '<div class="row"><span class="active-dot"></span> ' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</div>' +
-            '<div class="row" style="margin-top:7px;font-size:13px;opacity:.92">\uD83D\uDC46 Tap photos \u00b7 \u2190 swipe to see who they swipe on</div></div>';
+            (mpills ? '<div class="prefline">\u21C4 Matched on ' + mprefs.length + ' preference' + (mprefs.length > 1 ? 's' : '') + '</div><div class="prefrow">' + mpills + '</div>' : '') +
+            '<div class="row" style="margin-top:9px;font-size:13px;opacity:.9">\uD83D\uDC46 Tap photos \u00b7 \u2190 swipe to see who they swipe on</div></div>';
 
         var idx = 0;
         function showPhoto(i) {
@@ -434,14 +529,15 @@
 
     // ============================ MATCHES / MESSAGES ============================
     var matchList = C.matches(8);
-    $('tabMatchBadge').textContent = D.matches;
     // New matches (linha horizontal)
     var nm = $('newMatches');
     matchList.slice(0, 6).forEach(function (m) {
         var el = document.createElement('div');
         el.className = 'newface';
+        var wave = m.superLike ? '\u2b50' : '\uD83D\uDC4B';
         el.innerHTML = '<div class="av"><img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' +
-            (m.active ? '<span class="on"></span>' : '') + '</div>' +
+            (m.active ? '<span class="on"></span>' : '') +
+            '<span class="wave">' + wave + '</span></div>' +
             '<div class="nm">' + m.name + '</div>';
         el.addEventListener('click', function () { openChat(m); });
         nm.appendChild(el);
@@ -469,7 +565,10 @@
         $('chatAv').src = m.avatar;
         $('chatName').textContent = m.name + ', ' + m.age;
         var body = $('chatBody');
-        body.innerHTML = '<div class="daydiv">TODAY</div>';
+        var now = new Date();
+        var dstr = (now.getMonth() + 1) + '/' + now.getDate() + '/' + now.getFullYear();
+        body.innerHTML = '<div class="matchline">You matched with <b>' + m.name + '</b> on ' + dstr + '</div>' +
+            '<div class="daydiv">TODAY</div>';
         var msgs = C.chatMessages(m.name, !!freeSample);
         var revealed = false;
         msgs.forEach(function (msg) {
@@ -526,6 +625,31 @@
     $('profJob').textContent = profile.job;
     if (profile.school) { $('profSchoolWrap').style.display = 'inline'; $('profSchool').textContent = profile.school; }
     if (profile.gold) $('profGold').style.display = 'flex';
+    // Looking for / Basics / Interests / Matched / Anthem
+    $('profLooking').textContent = profile.lookingFor;
+    var basics = [
+        { i: '\uD83D\uDCCD', t: profile.distance + ' ' + (profile.distanceUnit || 'mi') + ' away' },
+        { i: '\uD83D\uDCCF', t: profile.heightCm + ' cm' },
+        { i: '\uD83D\uDDE3\uFE0F', t: profile.languages.join(', ') }
+    ];
+    $('profBasics').innerHTML = basics.map(function (b) {
+        return '<div class="pbasic"><span class="bi">' + b.i + '</span> ' + b.t + '</div>';
+    }).join('');
+    var pi = $('profInterests');
+    profile.interests.forEach(function (it, ix) {
+        var el = document.createElement('div');
+        el.className = 'pchip' + (ix === 0 ? ' hot' : '');
+        el.textContent = it;
+        pi.appendChild(el);
+    });
+    if (profile.matchedPrefs && profile.matchedPrefs.length) {
+        $('profMatchedCard').style.display = 'block';
+        $('profMatchedN').textContent = profile.matchedPrefs.length;
+        $('profMatchedPills').innerHTML = profile.matchedPrefs.map(function (p) {
+            return '<span class="pill"><span class="ck">\u2713</span> ' + p.replace(' \u2713', '') + '</span>';
+        }).join(' ');
+    }
+    if (profile.anthem) { $('profAnthemT').textContent = profile.anthem.t; $('profAnthemA').textContent = profile.anthem.a; }
     // Passport — cidades onde também está ativo (prova de "encontros em viagem")
     if (profile.passport && profile.passportCities && profile.passportCities.length) {
         var pcCard = document.createElement('div');
@@ -576,6 +700,11 @@
     }
 
     setTab('discover');
+    // Deep-link opcional: ?tab=profile|likes|matches|explore abre direto a aba.
+    try {
+        var qtab = (new URLSearchParams(location.search)).get('tab');
+        if (qtab && SCREENS[qtab] && qtab !== 'chat') setTab(qtab);
+    } catch (e) {}
 })();
 </script>
 </body>

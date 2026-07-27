@@ -388,6 +388,16 @@
     ];
     var JOBS = ['Sales', 'Personal Trainer', 'Bartender', 'Model', 'Nurse', 'Real Estate', 'Marketing', 'Photographer'];
     var SCHOOLS = ['State University', 'City College', 'Tech Institute', ''];
+    // Campos ricos do perfil expandido (iguais ao Tinder real).
+    var LOOKING = ['Still figuring it out', 'Short-term fun', 'Something casual', 'Open to chat', 'New friends', 'Don\u2019t know yet'];
+    var INTERESTS = ['\uD83C\uDFA7 Music', '\uD83C\uDFCB\uFE0F Gym', '\u2615 Café hopping', '\u2708\uFE0F Travel', '\uD83C\uDF77 Wine', '\uD83C\uDFAC Movies', '\uD83D\uDCF8 Photography', '\uD83C\uDF63 Sushi', '\uD83C\uDFD6\uFE0F Beach', '\uD83C\uDFAE Gaming', '\uD83D\uDC36 Dogs', '\uD83D\uDC83 Dancing', '\uD83C\uDFC3 Running', '\uD83D\uDCDA Reading', '\uD83C\uDF55 Foodie', '\uD83C\uDFA8 Art', '\uD83C\uDF2E Street food', '\u26BD Soccer'];
+    var ANTHEMS = [
+        { t: 'Die With A Smile', a: 'Bruno Mars, Lady Gaga' }, { t: 'Espresso', a: 'Sabrina Carpenter' },
+        { t: 'Not Like Us', a: 'Kendrick Lamar' }, { t: 'Birds Of A Feather', a: 'Billie Eilish' },
+        { t: 'Beautiful Things', a: 'Benson Boone' }, { t: 'Good Luck, Babe!', a: 'Chappell Roan' },
+        { t: 'Too Sweet', a: 'Hozier' }, { t: 'Lose Control', a: 'Teddy Swims' }
+    ];
+    var MATCHED_PREFS = ['Non-smoker \u2713', 'Something casual \u2713', 'Drinks sometimes \u2713', 'Loves dogs \u2713', 'Works out \u2713'];
 
     function targetProfile() {
         var handle = target();
@@ -411,6 +421,17 @@
             var c2 = (c1 + 1 + Math.floor(rng() * (CITIES.length - 1))) % CITIES.length;
             pc = [CITIES[c1], CITIES[c2]];
         }
+        // Interesses (chips) — 6 a 8, determinísticos.
+        var ipool = INTERESTS.slice();
+        var interests = [];
+        var nInt = ri(rng, 6, 8);
+        for (var q = 0; q < nInt && ipool.length; q++) interests.push(ipool.splice(Math.floor(rng() * ipool.length), 1)[0]);
+        var langs = ['English'];
+        if (rng() < 0.5) langs.push('Spanish');
+        var mp = [];
+        var mpp = MATCHED_PREFS.slice();
+        var nMp = ri(rng, 1, 2);
+        for (var w = 0; w < nMp && mpp.length; w++) mp.push(mpp.splice(Math.floor(rng() * mpp.length), 1)[0]);
         return {
             name: name,
             fullName: (resolved && resolved.name) || name,
@@ -432,7 +453,13 @@
             passportCities: pc,
             photoCount: nExtra + (photo ? 1 : 0),
             extraPhotos: extra,
-            completeness: ri(rng, 78, 100)
+            completeness: ri(rng, 78, 100),
+            lookingFor: LOOKING[Math.floor(rng() * LOOKING.length)],
+            heightCm: ri(rng, 158, 190),
+            languages: langs,
+            interests: interests,
+            anthem: ANTHEMS[Math.floor(rng() * ANTHEMS.length)],
+            matchedPrefs: mp
         };
     }
 
