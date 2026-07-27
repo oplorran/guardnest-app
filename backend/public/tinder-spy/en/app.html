@@ -160,6 +160,16 @@
             </div>
             <div class="pheadlbl">THEIR PHOTOS &#8212; <span id="profPhotoN">0</span></div>
             <div class="pphotos" id="profPhotos"></div>
+            <div class="pcard">
+                <div class="h">&#127925; TOP ARTISTS</div>
+                <div id="profArtists"></div>
+            </div>
+            <div class="pactions">
+                <div class="pa" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Share <span id="paShareName">their</span> profile</div>
+                <div class="pa" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Unmatch</div>
+                <div class="pa" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Block</div>
+                <div class="pa danger" onclick="openSheet('Locked','The full report unlocks everything on this profile.')">Report</div>
+            </div>
             <div class="tinybar">&#128274; The rest of their profile & activity is in the full report</div>
         </div>
     </div>
@@ -568,6 +578,7 @@
         var now = new Date();
         var dstr = (now.getMonth() + 1) + '/' + now.getDate() + '/' + now.getFullYear();
         body.innerHTML = '<div class="matchline">You matched with <b>' + m.name + '</b> on ' + dstr + '</div>' +
+            '<div class="matchline"><b>' + m.name + '</b> liked ' + pers.poss + ' photo &#183; Double tap to &#10084;&#65039;</div>' +
             '<div class="daydiv">TODAY</div>';
         var msgs = C.chatMessages(m.name, !!freeSample);
         var revealed = false;
@@ -650,6 +661,12 @@
         }).join(' ');
     }
     if (profile.anthem) { $('profAnthemT').textContent = profile.anthem.t; $('profAnthemA').textContent = profile.anthem.a; }
+    if (profile.artists && profile.artists.length) {
+        $('profArtists').innerHTML = profile.artists.map(function (a) {
+            return '<div class="partist"><span class="cv">\u266B</span><span class="an">' + a + '</span><span class="sp">\u25CF Spotify</span></div>';
+        }).join('');
+    }
+    $('paShareName').textContent = profile.hasPhoto ? (profile.name + "'s") : pers.poss;
     // Passport — cidades onde também está ativo (prova de "encontros em viagem")
     if (profile.passport && profile.passportCities && profile.passportCities.length) {
         var pcCard = document.createElement('div');

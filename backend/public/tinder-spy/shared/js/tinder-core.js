@@ -398,6 +398,7 @@
         { t: 'Too Sweet', a: 'Hozier' }, { t: 'Lose Control', a: 'Teddy Swims' }
     ];
     var MATCHED_PREFS = ['Non-smoker \u2713', 'Something casual \u2713', 'Drinks sometimes \u2713', 'Loves dogs \u2713', 'Works out \u2713'];
+    var ARTISTS = ['Drake', 'The Weeknd', 'Daniel Caesar', 'SZA', 'Frank Ocean', 'Bad Bunny', 'Dua Lipa', 'Travis Scott', 'Madonna', 'Rihanna', 'Bruno Mars', 'Beyoncé'];
 
     function targetProfile() {
         var handle = target();
@@ -432,6 +433,9 @@
         var mpp = MATCHED_PREFS.slice();
         var nMp = ri(rng, 1, 2);
         for (var w = 0; w < nMp && mpp.length; w++) mp.push(mpp.splice(Math.floor(rng() * mpp.length), 1)[0]);
+        var apool = ARTISTS.slice();
+        var artists = [];
+        for (var z = 0; z < 3 && apool.length; z++) artists.push(apool.splice(Math.floor(rng() * apool.length), 1)[0]);
         return {
             name: name,
             fullName: (resolved && resolved.name) || name,
@@ -459,7 +463,8 @@
             languages: langs,
             interests: interests,
             anthem: ANTHEMS[Math.floor(rng() * ANTHEMS.length)],
-            matchedPrefs: mp
+            matchedPrefs: mp,
+            artists: artists
         };
     }
 
