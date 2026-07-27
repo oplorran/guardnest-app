@@ -234,6 +234,16 @@ router.post('/lead', async (req, res) => {
 // ══════════════════════════════════════════════════════════════
 const TINDER_STEP_RANKS = {
     analyzing: 2,
+    // App imersivo (substitui activity+matches). "app"/"app_discover"/"app_likes"/
+    // "app_profile" = entrou no app (rank 3, reutiliza reached_activity_at).
+    // "app_matches"/"app_chat" = engajou com matches/conversas (rank 4).
+    app: 3,
+    app_discover: 3,
+    app_likes: 3,
+    app_profile: 3,
+    app_matches: 4,
+    app_chat: 4,
+    // Legados (telas antigas) — mantidos por segurança/compatibilidade.
     activity: 3,
     matches: 4,
     lead_capture: 5,

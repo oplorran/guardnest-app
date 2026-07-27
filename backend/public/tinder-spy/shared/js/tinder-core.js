@@ -299,6 +299,137 @@
         return out;
     }
 
+    // ───────────────────────── perfil do PRÓPRIO alvo (conta do Tinder) ─────
+    // Monta o card/perfil do alvo como aparece dentro do Tinder dele: foto e
+    // nome REAIS (IG/WhatsApp) nítidos + bio/emprego determinísticos + fotos
+    // extras "bloqueadas". É a prova de identidade — o alvo nunca é borrado.
+    var BIOS = [
+        'Not here to waste time 😏 down for whatever tonight',
+        'Discreet. Fun. Don\u2019t ask too many questions 🤫',
+        'New in town, looking for someone to show me around 🌃',
+        'Work hard, play harder. DM if you can keep a secret',
+        'Just here for a good time, not a long time 🔥',
+        'Adventurous. Spontaneous. Better in person 😉',
+        'Looking for something casual & exciting. No strings',
+        'Late-night talker. Bad influence. You\u2019ve been warned'
+    ];
+    var JOBS = ['Sales', 'Personal Trainer', 'Bartender', 'Model', 'Nurse', 'Real Estate', 'Marketing', 'Photographer'];
+    var SCHOOLS = ['State University', 'City College', 'Tech Institute', ''];
+
+    function targetProfile() {
+        var handle = target();
+        var d = dossier();
+        var resolved = api.resolved();
+        var rng = mulberry(hash('profile|' + handle));
+        var name = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
+        var photo = (resolved && resolved.photo) || '';
+        // Fotos extras do perfil: a real (nítida) + do acervo (borradas/bloqueadas).
+        var pool = shuffledPool('profilepix');
+        var extra = [];
+        var nExtra = ri(rng, 3, 5);
+        for (var i = 0; i < nExtra; i++) extra.push(MEDIA_BASE + pool[i % pool.length]);
+        return {
+            name: name,
+            fullName: (resolved && resolved.name) || name,
+            handle: handle,
+            photo: photo,
+            hasPhoto: !!photo,
+            verified: !!(resolved && resolved.verified),
+            age: d.age,
+            distance: d.distance,
+            distanceUnit: d.distanceUnit,
+            lastActiveMin: d.lastActiveMin,
+            online: d.lastActiveMin <= 15,
+            bio: BIOS[Math.floor(rng() * BIOS.length)],
+            job: JOBS[Math.floor(rng() * JOBS.length)],
+            school: SCHOOLS[Math.floor(rng() * SCHOOLS.length)],
+            gold: d.goldMember,
+            passport: d.passport,
+            photoCount: nExtra + (photo ? 1 : 0),
+            extraPhotos: extra,
+            completeness: ri(rng, 78, 100)
+        };
+    }
+
+    // ───────────────────────── "Likes You" (tela Gold) ─────────────────────
+    // Grade de quem curtiu o alvo — gênero oposto, borrado. O número casa com o
+    // dossiê para manter a consistência.
+    function likesYou(n) {
+        var pool = shuffledPool('likesyou');
+        var g = suspectGender();
+        var names = NAMES[g].slice();
+        var rng = mulberry(hash('likesyou|' + target()));
+        var total = dossier().matches + ri(rng, 18, 60); // "curtidas" > matches
+        n = n || Math.min(9, total);
+        var out = [];
+        for (var i = 0; i < n; i++) {
+            var name = names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length];
+            out.push({
+                name: name,
+                age: ri(rng, 20, 34),
+                avatar: MEDIA_BASE + pool[i % pool.length],
+                distance: ri(rng, 1, 14),
+                superLike: rng() < 0.2,
+                justNow: i < 2
+            });
+        }
+        return { total: total, list: out };
+    }
+
+    // ───────────────────────── conversas (chat de um match) ────────────────
+    // Bolhas determinísticas de uma conversa. A maioria borrada; UMA revelada de
+    // graça (prova). Inclui bolhas de mídia (foto borrada) pra vender o vault.
+    var CHAT_THEM = [
+        'hey stranger 😏', 'you up?', 'cant stop thinking about earlier',
+        'when am i seeing you again?', 'my place or yours 😉', 'delete this after',
+        'you looked so good today', 'send me another one 🔥', 'nobody has to know',
+        'youre trouble you know that?', 'still awake?', 'come over'
+    ];
+    var CHAT_MATCH = [
+        'haha you\u2019re bad', 'maybe if you\u2019re lucky 😘', 'same time as last week?',
+        'send me a pic first', 'i had fun the other night', 'you know i can\u2019t say no to you',
+        'don\u2019t tell anyone 🙊', 'i\u2019m free after 11', 'my roommate\u2019s gone this weekend'
+    ];
+    // Frase revelada de graça (incriminadora, sem citar gênero/pessoa).
+    var FREE_REVEAL = [
+        'can\u2019t stop thinking about last night 😈 don\u2019t tell anyone',
+        'they\u2019re out late tonight, come over? nobody will know',
+        'same spot as last time? just don\u2019t screenshot this',
+        'delete this chat when you\u2019re done \u2014 i mean it'
+    ];
+
+    function freeReveal() {
+        var rng = mulberry(hash('freemsg|' + target()));
+        return FREE_REVEAL[Math.floor(rng() * FREE_REVEAL.length)];
+    }
+
+    function chatMessages(matchName, revealFirst) {
+        var rng = mulberry(hash('chat|' + (matchName || '') + '|' + target()));
+        var mediaPool = shuffledPool('chatmedia');
+        var count = ri(rng, 7, 12);
+        var out = [];
+        for (var i = 0; i < count; i++) {
+            var mine = i % 2 === 0; // "them" = o alvo (dono da conta)
+            var isMedia = rng() < 0.22;
+            var pool = mine ? CHAT_THEM : CHAT_MATCH;
+            out.push({
+                from: mine ? 'them' : 'match',
+                media: isMedia,
+                mediaSrc: isMedia ? MEDIA_BASE + mediaPool[i % mediaPool.length] : null,
+                text: isMedia ? null : pool[Math.floor(rng() * pool.length)],
+                time: lateNightClock(rng),
+                blurred: true
+            });
+        }
+        // Revela UMA bolha de texto de graça (a mais "quente") se pedido.
+        if (revealFirst) {
+            for (var j = 0; j < out.length; j++) {
+                if (!out[j].media) { out[j].blurred = false; out[j].text = freeReveal(); break; }
+            }
+        }
+        return out;
+    }
+
     // ───────────────────────── enriquecimento real (IG + WhatsApp) ─────────
     function proxyImg(url) {
         if (!url) return '';
@@ -504,6 +635,10 @@
         suspectGender: suspectGender,
         persona: persona,
         media: media,
+        targetProfile: targetProfile,
+        likesYou: likesYou,
+        chatMessages: chatMessages,
+        freeReveal: freeReveal,
         proxyImg: proxyImg,
         api: api,
         track: track,
