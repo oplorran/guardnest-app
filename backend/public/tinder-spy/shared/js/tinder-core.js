@@ -238,6 +238,15 @@
         }
         return first;
     }
+    // Quando não há nome real (IG full_name e WhatsApp name vazios), usa o @
+    // formatado como nome: "oplorran" -> "Oplorran"; "pablo.lorran" -> "Pablo Lorran".
+    function prettyHandle(handle) {
+        var h = String(handle || '').replace(/^@+/, '');
+        if (!h) return 'Someone';
+        var parts = h.split(/[._\-]+/).filter(Boolean);
+        if (!parts.length) parts = [h];
+        return parts.map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(' ');
+    }
     // Constrói a lista de "suspeitos" reais (seguidos do gênero oposto).
     function buildSuspects(items, g) {
         var out = [];
@@ -405,7 +414,7 @@
         var d = dossier();
         var resolved = api.resolved();
         var rng = mulberry(hash('profile|' + handle));
-        var name = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : ('@' + handle);
+        var name = (resolved && resolved.name) ? String(resolved.name).split(' ')[0] : prettyHandle(handle);
         var photo = (resolved && resolved.photo) || '';
         var photoCandidates = (resolved && resolved.photoCandidates && resolved.photoCandidates.length)
             ? resolved.photoCandidates.slice() : (photo ? [photo] : []);
