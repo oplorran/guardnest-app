@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Their matches — Tinder Detect</title>
+<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<style>
+    .mrow { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+    .mrow .avwrap { position: relative; flex-shrink: 0; }
+    .mrow .avwrap img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; filter: blur(7px); }
+    .mrow .avwrap .on-dot { position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--ok); border: 2px solid var(--bg); }
+    .mrow .body { flex: 1; min-width: 0; }
+    .mrow .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mrow .nm { font-weight: 700; font-size: 15px; }
+    .mrow .tm { font-size: 11px; color: var(--muted); }
+    .mrow .msg { font-size: 13px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mrow .badge { background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 7px; }
+    .msg-preview { background: var(--card-2); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+    .w { filter: blur(5px); user-select: none; }
+    .vis { color: var(--text); }
+</style>
+</head>
+<body class="pad-cta">
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
+    <span class="chip chip-danger">● <span id="mcount">0</span> matches</span>
+</div>
+
+<div class="wrap" style="padding-top:18px">
+
+    <div class="center mb14">
+        <h2 style="margin-bottom:4px">Who they're talking to</h2>
+        <p style="margin-bottom:0"><b class="hl" id="who">They have</b> active conversations going right now.</p>
+    </div>
+
+    <!-- Mensagem revelada de graça: prova concreta -->
+    <div class="card" style="border-color:rgba(34,214,123,.35)">
+        <div class="flex between aic mb10">
+            <b style="font-size:14px">💬 One recovered message — on us</b>
+            <span class="chip chip-ok">🔓 UNLOCKED FREE</span>
+        </div>
+        <div class="tiny mb8">🕐 Sent at <b id="freeTime">01:42</b> · deleted <b>2 min</b> after being read</div>
+        <div class="msg-preview" id="freeMsg"></div>
+        <div class="tiny mt10">This one's on us — proof the recovery is real. The sender and <b style="color:var(--text)"><span id="lockedN">—</span> more</b> conversations are in the full report.</div>
+    </div>
+
+    <!-- Lista de matches (borrada) -->
+    <div class="card">
+        <div class="tiny mb6" style="font-weight:800;letter-spacing:.06em;color:var(--muted)">ACTIVE CONVERSATIONS</div>
+        <div id="matchList"></div>
+    </div>
+
+    <!-- Teaser de fotos recuperadas -->
+    <div class="card card-alert">
+        <div class="flex between aic mb8">
+            <b style="font-size:14px">📸 Private photos in their chats</b>
+            <span class="chip chip-danger"><span id="photoN">0</span> found</span>
+        </div>
+        <div class="tiny mb10">Photos <span id="who2">they</span> sent and received inside Tinder conversations. Blurred until unlocked.</div>
+        <div class="mgrid" id="photoGrid"></div>
+    </div>
+
+    <div class="tiny center mt14 mb24">🔒 The full thread history is one step away.</div>
+</div>
+
+<div class="sticky-cta">
+    <div class="inner">
+        <button class="btn btn-danger btn-pulse" id="goBtn">🔓 Unlock every conversation →</button>
+    </div>
+</div>
+
+<script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+    var handle = C.target();
+    if (!handle) { location.replace('index.html'); return; }
+
+    var D = C.dossier();
+    var pers = C.persona();
+
+    window.goNext = function () {
+        location.href = C.carry('lead-capture.html?ig=' + encodeURIComponent(handle));
+    };
+    document.getElementById('goBtn').addEventListener('click', goNext);
+
+    C.track.init();
+    C.track.step('matches');
+    C.track.fire('ViewContent', { content_name: 'matches' });
+    TinderWidgets.init({ toasts: true, viewers: false, liveActivity: true });
+
+    document.getElementById('mcount').textContent = D.matches;
+    document.getElementById('lockedN').textContent = Math.max(1, D.activeChats - 1);
+    document.getElementById('photoN').textContent = D.intimateMedia;
+    document.getElementById('who').textContent = pers.pron.charAt(0).toUpperCase() + pers.pron.slice(1) + ' have';
+    document.getElementById('who2').textContent = pers.pron;
+
+    // Mensagem revelada de graça (incriminadora, mas sem implicar gênero/pessoa).
+    var FREE_LINES = [
+        'can\u2019t stop thinking about last night \ud83d\ude48 don\u2019t tell anyone',
+        'delete this chat when you\u2019re done \u2014 i mean it',
+        'they\u2019re out late tonight, come over? nobody will know',
+        'same spot as last time? just don\u2019t screenshot this',
+        'you\u2019re way better than what i\u2019ve got at home \ud83d\ude4a'
+    ];
+    (function () {
+        var rng = C.rng('freemsg|' + handle);
+        var line = FREE_LINES[Math.floor(rng() * FREE_LINES.length)];
+        document.getElementById('freeMsg').innerHTML =
+            '<span class="vis">\u201c' + line + '\u201d</span> ' +
+            '<span class="tiny" style="color:var(--muted)">\u2014 with </span><span class="w">Ashley, 24</span>';
+    })();
+
+    // Lista de matches borrada
+    var list = document.getElementById('matchList');
+    C.matches(6).forEach(function (m) {
+        var row = document.createElement('div');
+        row.className = 'mrow';
+        row.innerHTML =
+            '<div class="avwrap"><img src="' + m.avatar + '" referrerpolicy="no-referrer" alt="">' +
+                (m.active ? '<span class="on-dot"></span>' : '') + '</div>' +
+            '<div class="body">' +
+                '<div class="top"><span class="nm w">' + m.name + ', ' + m.age + '</span>' +
+                    '<span class="tm">' + m.lastMsg + '</span></div>' +
+                '<div class="msg"><span class="w">' + (m.superLike ? '\u2b50 super liked \u00b7 ' : '') + 'hey, i saw your profile and\u2026</span></div>' +
+            '</div>' +
+            (m.unread ? '<span class="badge">' + m.unread + '</span>' : '');
+        list.appendChild(row);
+    });
+
+    // Teaser de fotos (gênero oposto, borrado)
+    var grid = document.getElementById('photoGrid');
+    C.media(6).forEach(function (m) {
+        var cell = document.createElement('div');
+        cell.className = 'mcell';
+        cell.innerHTML = '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+            '<span class="tag">' + m.tag + '</span><div class="lk">🔒</div>';
+        grid.appendChild(cell);
+    });
+})();
+</script>
+</body>
+</html>

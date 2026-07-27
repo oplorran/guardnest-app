@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Special offer — Tinder Detect</title>
+<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<link rel="stylesheet" href="../tinder-upsell.css">
+</head>
+<body class="up-body">
+
+<!-- Overlay de varredura -->
+<div class="up-scan" id="upScan">
+    <div class="up-scan-in">
+        <div class="up-scan-ic">🔥</div>
+        <h2>Keeping the connection open…</h2>
+        <div class="up-scan-bar"><div class="up-scan-fill" id="upScanFill"></div></div>
+        <div class="up-scan-pct" id="upScanPct">0%</div>
+        <div id="upScanRows"></div>
+    </div>
+</div>
+
+<div class="up-page veiled" id="upPage">
+
+    <div class="up-approved">
+        <b>✅ Payment approved — report unlocked</b>
+        <div class="tiny">One-time offer for <span data-target>your target</span> · won't be shown again</div>
+    </div>
+
+    <div class="wrap">
+        <div class="up-head">
+            <span class="up-kicker">Add-on · 1-click</span>
+            <h1>Their Tinder is <span class="hl-danger">still live right now.</span></h1>
+            <p>Your report is a snapshot of today. But they keep swiping — new matches, new messages, tonight. Want to know the moment it happens?</p>
+        </div>
+
+        <div class="up-finding">
+            <div class="up-finding-row"><span class="ic">🔥</span><span class="lb">Active matches today</span><span class="vl" data-dossier="matches|24"></span></div>
+            <div class="up-finding-row"><span class="ic">💘</span><span class="lb">New matches this week</span><span class="vl" data-dossier="newMatches7d|5"></span></div>
+            <div class="up-finding-row"><span class="ic">🌙</span><span class="lb">Late-night swipes</span><span class="vl" data-dossier="nightSwipes|120"></span></div>
+        </div>
+
+        <div class="up-includes">
+            <div class="up-includes-t">30-Day Live Monitor includes</div>
+            <div class="up-inc"><span class="ic">📡</span><div><b>Real-time alerts</b><span>Get notified the second they get a new match or send a message.</span></div></div>
+            <div class="up-inc"><span class="ic">🌙</span><div><b>Late-night activity log</b><span>See exactly when they're swiping while you're asleep.</span></div></div>
+            <div class="up-inc"><span class="ic">📊</span><div><b>Weekly activity digest</b><span>A clean summary of everything they did — straight to your inbox.</span></div></div>
+        </div>
+
+        <div class="up-price">
+            <span class="up-price-anchor" id="upPriceAnchor">$97</span>
+            <span class="up-price-now" id="upPriceNow">$47</span>
+            <span class="up-price-note">One-time · 30 days of monitoring</span>
+        </div>
+
+        <div class="up-pending" id="upPending" style="display:none"></div>
+        <button class="up-buy" id="upBuy">🔓 Yes — monitor them for 30 days</button>
+        <a class="up-decline" id="upDecline" href="../up2/index.html">No thanks, I don't want live alerts</a>
+        <div class="up-secure tiny">🔒 Secure · charged to the same card · they're never notified</div>
+    </div>
+</div>
+
+<script src="../tinder-upsell.js"></script>
+<script>
+    window.TINDER_OFFER = {
+        n: 1, price: 47, anchor: 97, next: '../up2/index.html',
+        scan: { rows: [
+            { icon: '📡', name: 'Opening live monitoring channel', result: 'ONLINE' },
+            { icon: '🔥', name: 'Locking onto their Tinder session', result: 'LOCKED' },
+            { icon: '🌙', name: 'Enabling late-night alerts', result: 'ARMED' }
+        ] }
+    };
+    TinderUpsell.init();
+</script>
+</body>
+</html>

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Unlock Report — Tinder Detect</title>
+<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<style>
+    .report-head {
+        background: linear-gradient(135deg, rgba(255,88,100,.16), var(--card));
+        border: 1px solid rgba(255,88,100,.34);
+    }
+    .locked-block { position: relative; }
+    .locked-block .veil {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        background: linear-gradient(180deg, rgba(10,10,15,.1), rgba(10,10,15,.75));
+        border-radius: 12px;
+    }
+    .plan {
+        position: relative; border: 2px solid var(--line); border-radius: 16px;
+        padding: 16px; margin-bottom: 12px; cursor: pointer;
+        background: var(--card); transition: border-color .15s, transform .12s;
+    }
+    .plan:active { transform: scale(.995); }
+    .plan.sel { border-color: var(--accent); background: rgba(255,88,100,.05); }
+    .plan .badge {
+        position: absolute; top: -10px; left: 16px;
+        background: var(--grad); color: #fff;
+        font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+    }
+    .plan .ttl { font-size: 16px; font-weight: 800; }
+    .plan .anchor { color: var(--muted); text-decoration: line-through; font-size: 13px; }
+    .plan .price { font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+    .plan ul { list-style: none; padding: 0; margin: 10px 0 0; }
+    .plan li { font-size: 13px; padding: 4px 0; color: var(--muted); display: flex; gap: 7px; }
+    .plan li b { color: var(--text); font-weight: 600; }
+    .plan li.no { opacity: .45; }
+    .plan .radio {
+        position: absolute; top: 16px; right: 16px;
+        width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line);
+    }
+    .plan.sel .radio { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 4.5px var(--card); }
+
+    .bonus { display: flex; gap: 9px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+    .bonus:last-child { border-bottom: 0; }
+    .bonus .val { margin-left: auto; color: var(--muted); text-decoration: line-through; font-size: 12px; flex-shrink: 0; }
+
+    .cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .cmp td { padding: 9px 6px; border-bottom: 1px solid var(--line); }
+    .cmp td:first-child { color: var(--muted); }
+    .cmp td:last-child, .cmp td:nth-child(2) { text-align: center; width: 68px; }
+    .cmp .yes { color: var(--ok); font-weight: 800; }
+    .cmp .no { color: var(--danger); }
+
+    .faq { border-bottom: 1px solid var(--line); padding: 12px 0; }
+    .faq b { font-size: 14px; display: block; margin-bottom: 5px; }
+    .faq p { font-size: 12.5px; margin: 0; }
+
+    .guarantee {
+        background: linear-gradient(135deg, rgba(34,214,123,.1), var(--card));
+        border: 1px solid rgba(34,214,123,.3);
+    }
+    .mcell .mlock { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+    .mcell .mtype { position: absolute; bottom: 6px; right: 6px; z-index: 2; font-size: 12px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+    .vault-card {
+        background: linear-gradient(135deg, rgba(255,176,32,.14), var(--card));
+        border: 1px solid rgba(255,176,32,.36);
+    }
+    .nsfw-note {
+        display: flex; gap: 8px; align-items: center;
+        background: var(--card-2); border-radius: 10px; padding: 9px 11px;
+        font-size: 11.5px; color: var(--muted); margin-top: 10px;
+    }
+</style>
+</head>
+<body class="pad-cta">
+
+<div class="urgency">🔥 Report expires in <b data-tinder-timer>10:00</b> — then it's wiped</div>
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
+    <span class="tinder-live"><i class="dot-live"></i> <span id="tinderViewers">380</span> viewing</span>
+</div>
+
+<div class="wrap" style="padding-top:18px">
+
+    <!-- ═══ Cabeçalho do relatório ═══ -->
+    <div class="card report-head">
+        <div class="flex aic gap12 mb10">
+            <div class="av-ring" style="width:56px;height:56px">
+                <img id="tAv" class="av" style="width:52px;height:52px" alt="">
+            </div>
+            <div style="flex:1;min-width:0">
+                <b style="font-size:16.5px" id="tName">—</b>
+                <div class="tiny">Report compiled · <span class="hl-danger" id="susTxt">—% suspicion</span></div>
+            </div>
+        </div>
+        <div class="bar bar-danger"><i style="width:12%"></i></div>
+        <div class="flex between mt6">
+            <span class="tiny">12% unlocked (free preview)</span>
+            <span class="tiny hl">88% encrypted 🔒</span>
+        </div>
+    </div>
+
+    <h1 style="font-size:25px">Everything they hid on Tinder<br><span class="hl-grad">is one tap away.</span></h1>
+    <p style="margin-bottom:16px">
+        We already pulled it. It's sitting on our server, encrypted, under
+        <b class="hl" id="tName2">their</b> report ID. Unlock it before the wipe timer hits zero.
+    </p>
+
+    <!-- ═══ Prévia bloqueada ═══ -->
+    <div class="card">
+        <div class="tiny mb10" style="font-weight:800;letter-spacing:.06em">INSIDE THE REPORT</div>
+
+        <div class="stats mb14">
+            <div class="stat flame"><b id="sMatches">0</b><span>Active matches</span></div>
+            <div class="stat danger"><b id="sChat">0</b><span>Deleted conversations</span></div>
+            <div class="stat warn"><b id="sMedia">0</b><span>Private photos</span></div>
+            <div class="stat"><b id="sLikes">0</b><span>Right-swipes</span></div>
+            <div class="stat"><b id="sSuper">0</b><span>Super Likes</span></div>
+            <div class="stat"><b id="sNight">0</b><span>Late-night swipes</span></div>
+        </div>
+
+        <div class="locked-block">
+            <div class="card card-flat" style="margin:0">
+                <div class="blur-text" style="font-size:13px;line-height:1.8">
+                    Match #1 — 24 — 1.2 mi away — talking for 34 days — last message 01:42 —
+                    "come over, they're out late" — deleted 2 min after opening — 6 photos exchanged —
+                    Super Liked on the first day — still active this week.
+                </div>
+            </div>
+            <div class="veil"><span class="lock-pill">🔒 Unlock to read the full thread</span></div>
+        </div>
+    </div>
+
+    <!-- ═══ Fotos recuperadas ═══ -->
+    <div class="sep"><span>Recovered photos</span></div>
+    <div class="card">
+        <div class="flex between aic mb6">
+            <b style="font-size:15px">📸 Photos in their Tinder chats</b>
+            <span class="chip chip-danger"><span id="mediaCount">0</span></span>
+        </div>
+        <p class="tiny" style="margin:0 0 12px">
+            Photos <span id="who1">they</span> sent and received inside matches — including
+            <b class="hl-danger" id="privN">0</b> flagged private and
+            <b class="hl-danger" id="hidN">0</b> hidden after being opened.
+        </p>
+        <div class="mgrid" id="mediaGrid"></div>
+        <div class="nsfw-note">🔞 <span>Sensitive content is auto-blurred. Some recovered photos are flagged explicit — unlock to view at full resolution.</span></div>
+        <button class="btn btn-danger mt14" onclick="scrollPlans()">🔓 See the recovered photos</button>
+    </div>
+
+    <!-- ═══ Álbum privado (cofre) ═══ -->
+    <div class="card vault-card">
+        <div class="flex between aic mb6">
+            <b style="font-size:15px">🔒 Private album</b>
+            <span class="chip chip-warn">LOCKED</span>
+        </div>
+        <p class="tiny" style="margin:0 0 12px">
+            The photos they only share after matching. We recovered
+            <b class="hl" id="vaultN">0</b> files exchanged in private conversations.
+        </p>
+        <div class="mgrid" id="vaultGrid"></div>
+        <div class="tiny mt10" style="color:var(--warn)">⚠️ Private album is only decrypted in the Complete Report.</div>
+    </div>
+
+    <!-- ═══ Planos ═══ -->
+    <div class="sep"><span>Choose your access</span></div>
+
+    <div class="plan" id="planComplete" onclick="selectPlan('complete')">
+        <span class="badge">⭐ MOST CHOSEN — 94%</span>
+        <span class="radio"></span>
+        <div class="ttl">Complete Report</div>
+        <div class="flex aic gap8 mt6">
+            <span class="anchor" id="anchorComplete">$397</span>
+            <span class="price">$<span id="priceComplete">67</span></span>
+            <span class="chip chip-ok">one-time</span>
+        </div>
+        <ul>
+            <li>✅ <b>Their full Tinder profile</b> + all photos</li>
+            <li>✅ <b>All <span class="cMatches">—</span> matches</b> + full conversations</li>
+            <li>✅ <b>Every deleted message</b> recovered</li>
+            <li>✅ <b>Complete swipe history</b> (likes &amp; passes)</li>
+            <li>✅ <b>Private album</b> (<span class="cVault">—</span> photos)</li>
+            <li>✅ <b>30 days of live monitoring</b> — new match alerts</li>
+            <li>✅ <b>5 bonuses</b> included (see below)</li>
+        </ul>
+    </div>
+
+    <div class="plan" id="planBasic" onclick="selectPlan('basic')">
+        <span class="radio"></span>
+        <div class="ttl">Basic Report</div>
+        <div class="flex aic gap8 mt6">
+            <span class="anchor" id="anchorBasic">$67</span>
+            <span class="price">$<span id="priceBasic">37</span></span>
+        </div>
+        <ul>
+            <li>✅ <b>Confirm the account</b> + profile photo</li>
+            <li>✅ <b>Top 3 matches</b> only</li>
+            <li class="no">❌ Deleted conversations</li>
+            <li class="no">❌ Full swipe history</li>
+            <li class="no">❌ Private album</li>
+            <li class="no">❌ Live monitoring</li>
+        </ul>
+    </div>
+
+    <button class="btn btn-danger btn-pulse mt14" id="buyBtn" onclick="checkout()">
+        <span id="buyLabel">🔓 Unlock my report — $67</span>
+    </button>
+    <div class="tiny center mt10">🔒 Secure checkout · instant access · they're never notified</div>
+
+    <!-- ═══ Bônus ═══ -->
+    <div class="sep"><span>Included free today</span></div>
+    <div class="card">
+        <div class="bonus">🎁 <div><b style="color:var(--text)">Private Photo Vault</b><div class="tiny">Every recovered photo/video in original quality</div></div><span class="val">$47</span></div>
+        <div class="bonus">📡 <div><b style="color:var(--text)">30-Day Live Monitor</b><div class="tiny">Alert whenever they get a new match or message</div></div><span class="val">$67</span></div>
+        <div class="bonus">👉 <div><b style="color:var(--text)">Swipe History Decryptor</b><div class="tiny">Everyone they liked, ranked by activity</div></div><span class="val">$39</span></div>
+        <div class="bonus">💬 <div><b style="color:var(--text)">Deleted Chat Recovery</b><div class="tiny">Messages erased right after being read</div></div><span class="val">$29</span></div>
+        <div class="bonus">🕵️ <div><b style="color:var(--text)">Invisible Mode</b><div class="tiny">Your scans leave zero trace, forever</div></div><span class="val">$37</span></div>
+        <div class="flex between mt10" style="padding-top:10px;border-top:1px solid var(--line)">
+            <b>Total value</b><b class="hl">$616</b>
+        </div>
+        <div class="flex between mt6">
+            <b>You pay today</b><b style="color:var(--ok);font-size:18px">$<span class="payToday">67</span></b>
+        </div>
+    </div>
+
+    <!-- ═══ Comparação ═══ -->
+    <div class="sep"><span>Why not just confront them?</span></div>
+    <div class="card">
+        <table class="cmp">
+            <tr><td></td><td><b>Tinder<br>Detect</b></td><td><b>Private<br>investigator</b></td></tr>
+            <tr><td>Finds hidden Tinder profile</td><td class="yes">✓</td><td class="no">✗</td></tr>
+            <tr><td>Recovers matches &amp; chats</td><td class="yes">✓</td><td class="no">✗</td></tr>
+            <tr><td>Results in minutes</td><td class="yes">✓</td><td class="no">✗</td></tr>
+            <tr><td>They never find out</td><td class="yes">✓</td><td class="no">✗</td></tr>
+            <tr><td>Cost</td><td class="yes">$<span class="payToday">67</span></td><td class="no">$800+</td></tr>
+        </table>
+    </div>
+
+    <!-- ═══ Depoimentos ═══ -->
+    <div class="sep"><span>Real users</span></div>
+    <div id="testimonials">
+        <div class="card">
+            <div class="flex aic gap8 mb6">
+                <div class="av av-44" style="display:grid;place-items:center;font-size:18px">👤</div>
+                <div><b style="font-size:14px">Marcus D.</b><div class="tiny">⭐⭐⭐⭐⭐ verified purchase</div></div>
+            </div>
+            <p style="margin:0;font-size:13.5px">"She swore she deleted Tinder years ago. The report showed she matched with
+            someone new three days ago. The deleted messages said everything."</p>
+        </div>
+        <div class="card">
+            <div class="flex aic gap8 mb6">
+                <div class="av av-44" style="display:grid;place-items:center;font-size:18px">👤</div>
+                <div><b style="font-size:14px">Ashley R.</b><div class="tiny">⭐⭐⭐⭐⭐ verified purchase</div></div>
+            </div>
+            <p style="margin:0;font-size:13.5px">"He was Super Liking girls at 2am while telling me he was asleep. The swipe
+            history didn't lie. I finally stopped feeling crazy."</p>
+        </div>
+    </div>
+
+    <!-- ═══ Garantia ═══ -->
+    <div class="card guarantee">
+        <div class="flex aic gap10 mb6">
+            <span style="font-size:26px">🛡️</span>
+            <b style="font-size:15.5px">Zero-risk — the clarity is on us</b>
+        </div>
+        <div class="tiny">Open the report. If it doesn't give you the clarity you came for, reply to your
+        receipt within 7 days and we refund <b style="color:var(--text)">every cent</b> — no forms, no questions.
+        The only way to lose is to keep wondering.</div>
+    </div>
+
+    <!-- ═══ FAQ ═══ -->
+    <div class="sep"><span>Questions</span></div>
+    <div class="card">
+        <div class="faq"><b>Will they know I did this?</b><p>No. Tinder Detect never interacts with their account — it reads the
+        recovery layer. There is no login, no request and no notification. Ever.</p></div>
+        <div class="faq"><b>How do you find their Tinder from Instagram + WhatsApp?</b><p>We cross-match the photo and identity across platforms to locate the same
+        person's Tinder account, even when it's hidden from their public profiles.</p></div>
+        <div class="faq"><b>What if they deleted the app?</b><p>Deleting the app doesn't delete the account. Dormant and hidden profiles are
+        still stored — and still recoverable.</p></div>
+        <div class="faq"><b>How fast do I get it?</b><p>Instantly. Your report opens right after checkout and a copy goes to
+        your email.</p></div>
+        <div class="faq" style="border-bottom:0"><b>Is this a subscription?</b><p>No. One-time payment, lifetime access to this report.</p></div>
+    </div>
+
+    <button class="btn btn-danger btn-pulse mb16" onclick="checkout()">
+        🔓 Unlock my report now
+    </button>
+
+    <div class="card card-flat">
+        <div class="tiny" style="line-height:1.6">
+            Tinder Detect is an independent monitoring tool, not affiliated with or endorsed by Tinder,
+            Match Group, Meta, Instagram or WhatsApp. For adults (18+) monitoring accounts they own or are
+            legally authorized to access. By purchasing you confirm you have the legal right to access the
+            requested data.
+        </div>
+    </div>
+</div>
+
+<div class="sticky-cta">
+    <div class="inner">
+        <button class="btn btn-danger" onclick="checkout()">
+            🔓 Unlock — $<span class="payToday">67</span> <span style="opacity:.7;font-weight:600">· <span data-tinder-timer>10:00</span></span>
+        </button>
+    </div>
+</div>
+
+<!-- ═══ Popup de responsabilidade ═══ -->
+<div class="modal" id="respModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center mb16">
+            <div style="font-size:38px">⚖️</div>
+            <h3>Before you continue</h3>
+            <p>This report contains private data. Confirm that you are
+            <b style="color:var(--text)">18 or older</b> and that you are legally authorized
+            to access this account's information.</p>
+        </div>
+        <button class="btn btn-primary" onclick="confirmCheckout()">I confirm — continue to checkout</button>
+        <button class="btn btn-ghost mt10" onclick="document.getElementById('respModal').classList.remove('on')">Cancel</button>
+    </div>
+</div>
+
+<!-- ═══ Exit intent ═══ -->
+<div class="modal" id="tinderExitModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center">
+            <div style="font-size:40px">⏳</div>
+            <h3>Wait — their report is still here</h3>
+            <p>Once the timer hits zero, the <b style="color:var(--text)"><span class="cMatches">—</span> matches</b>,
+            the recovered photos and the full swipe history are permanently wiped from our servers.
+            You'd have to start a brand-new scan.</p>
+        </div>
+        <button class="btn btn-danger" onclick="closeExit();checkout()">🔓 Unlock before it's wiped</button>
+        <button class="btn btn-ghost mt10" onclick="closeExit()">Let it be deleted</button>
+    </div>
+</div>
+
+<script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
+<script>
+(function () {
+    var C = window.TinderCore;
+    var handle = C.target();
+    if (!handle) { location.replace('index.html'); return; }
+
+    // Gate de captura: sem e-mail, volta pro lead-capture (o preço só aparece
+    // depois do e-mail — mesma ordem dos outros funis).
+    if (!C.state.get('lead_captured', 0)) {
+        location.replace(C.carry('lead-capture.html'));
+        return;
+    }
+
+    var D = C.dossier();
+    var resolved = C.api.resolved();
+    var pers = C.persona();
+    var plan = 'complete';
+    var prices = { basic: 37, complete: 67 };
+    var currency = 'USD';
+    var cfg = null;
+
+    C.track.init();
+    C.track.step('cta');
+    C.track.fire('ViewContent', { content_name: 'cta', value: prices.complete, currency: 'USD' });
+
+    // Definido ANTES do renderMedia: as células referenciam scrollPlans.
+    window.scrollPlans = function () {
+        var el = document.getElementById('planComplete');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    function setAll(cls, val) {
+        var els = document.getElementsByClassName(cls);
+        for (var i = 0; i < els.length; i++) els[i].textContent = val;
+    }
+
+    // ── Cabeçalho / números ──
+    var name = (resolved && resolved.name) || ('@' + handle);
+    document.getElementById('tName').textContent = name;
+    document.getElementById('tName2').textContent = pers.poss;
+    document.getElementById('who1').textContent = pers.pron;
+    document.getElementById('susTxt').textContent = D.suspicion + '% suspicion';
+    document.getElementById('sMatches').textContent = D.matches;
+    document.getElementById('sChat').textContent = D.deletedChats;
+    document.getElementById('sMedia').textContent = D.intimateMedia;
+    document.getElementById('sLikes').textContent = D.likesSent;
+    document.getElementById('sSuper').textContent = D.superLikes;
+    document.getElementById('sNight').textContent = D.nightSwipes;
+    document.getElementById('mediaCount').textContent = D.intimateMedia + ' media';
+    document.getElementById('privN').textContent = D.intimateMedia;
+    document.getElementById('hidN').textContent = D.hiddenPhotos;
+    document.getElementById('vaultN').textContent = D.hiddenPhotos;
+    setAll('cMatches', D.matches);
+    setAll('cVault', D.hiddenPhotos);
+
+    if (resolved && resolved.photo) {
+        var av = document.getElementById('tAv');
+        av.src = resolved.photo;
+        av.referrerPolicy = 'no-referrer';
+    } else {
+        document.getElementById('tAv').parentNode.innerHTML = '<div style="width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:var(--grad-135)">🔥</div>';
+    }
+
+    // ── Fotos recuperadas (borradas, gênero oposto) ──
+    (function renderMedia() {
+        var all = C.media(9);
+        var feed = all.slice(0, 6);
+        var vault = all.slice(6, 9);
+
+        function cell(m, forceVault) {
+            var d = document.createElement('div');
+            d.className = 'mcell';
+            var tagCls = (m.vault || forceVault) ? 'tag' : 'tag';
+            d.innerHTML =
+                '<span class="tag">' + (forceVault ? 'PRIVATE' : m.tag) + '</span>' +
+                '<img src="' + m.src + '" referrerpolicy="no-referrer" alt="">' +
+                '<div class="mlock">🔒</div>' +
+                (m.type === 'video' ? '<span class="mtype">▶</span>' : '<span class="mtype">📷</span>');
+            d.addEventListener('click', scrollPlans);
+            return d;
+        }
+
+        var g = document.getElementById('mediaGrid');
+        feed.forEach(function (m) { g.appendChild(cell(m)); });
+        var v = document.getElementById('vaultGrid');
+        vault.forEach(function (m) { v.appendChild(cell(m, true)); });
+    })();
+
+    // ── Preços do backend ──
+    C.api.config().then(function (c) {
+        cfg = c || {};
+        if (cfg.price_basic) prices.basic = parseFloat(cfg.price_basic);
+        if (cfg.price_complete) prices.complete = parseFloat(cfg.price_complete);
+        currency = cfg.currency || 'USD';
+        document.getElementById('priceBasic').textContent = prices.basic;
+        document.getElementById('priceComplete').textContent = prices.complete;
+        document.getElementById('anchorBasic').textContent = '$' + Math.round(prices.basic * 1.8);
+        document.getElementById('anchorComplete').textContent = '$' + Math.round(prices.complete * 5.9);
+        selectPlan(plan);
+
+        if (!cfg.checkout_configured) {
+            var w = document.createElement('div');
+            w.className = 'card';
+            w.style.cssText = 'border-color:var(--warn);background:rgba(255,176,32,.1)';
+            w.innerHTML = '<b style="font-size:14px">⚙️ Checkout pending</b>' +
+                '<div class="tiny mt6">Tinder Detect products aren\'t linked yet. Set ' +
+                '<span class="mono">TINDER_CHECKOUT_URL_EN_BASIC</span> and ' +
+                '<span class="mono">TINDER_CHECKOUT_URL_EN_COMPLETE</span> before running traffic.</div>';
+            var wrap = document.querySelector('.wrap');
+            wrap.insertBefore(w, wrap.firstChild);
+        }
+    });
+
+    window.selectPlan = function (p) {
+        plan = p;
+        document.getElementById('planComplete').classList.toggle('sel', p === 'complete');
+        document.getElementById('planBasic').classList.toggle('sel', p === 'basic');
+        var val = prices[p];
+        setAll('payToday', val);
+        document.getElementById('buyLabel').textContent = '🔓 Unlock my report — $' + val;
+    };
+    selectPlan('complete');
+
+    // ── Checkout ──
+    window.checkout = function () {
+        C.track.fire('AddToCart', {
+            content_name: 'tinder_report_' + plan,
+            value: prices[plan], currency: currency
+        });
+        document.getElementById('respModal').classList.add('on');
+    };
+
+    window.confirmCheckout = function () {
+        document.getElementById('respModal').classList.remove('on');
+        var btn = document.getElementById('buyBtn');
+        btn.disabled = true;
+        document.getElementById('buyLabel').innerHTML = '<span class="spin"></span> Opening secure checkout…';
+
+        C.track.step('checkout');
+        C.track.fire('InitiateCheckout', {
+            content_name: 'tinder_report_' + plan,
+            content_ids: [handle],
+            value: prices[plan], currency: currency, num_items: 1
+        });
+
+        var base = (cfg && (plan === 'basic' ? cfg.checkout_url_en_basic : cfg.checkout_url_en_complete)) || '';
+        if (!base) {
+            btn.disabled = false;
+            document.getElementById('buyLabel').textContent = '⚙️ Checkout not configured yet';
+            alert('Checkout not configured yet.\n\nSet TINDER_CHECKOUT_URL_EN_BASIC and TINDER_CHECKOUT_URL_EN_COMPLETE with the Tinder Detect product links.');
+            return;
+        }
+
+        var u = new URL(base);
+        var email = C.state.get('email', '');
+        var nm = C.state.get('name', '');
+        if (email) u.searchParams.set('email', email);
+        if (nm) u.searchParams.set('name', nm);
+        u.searchParams.set('vid', C.visitorId());
+        u.searchParams.set('tinder_user', handle);
+        u.searchParams.set('plan', plan);
+        u.searchParams.set('src', 'tinderdetect');
+        var utms = {};
+        try { utms = JSON.parse(localStorage.getItem('tinder_utms') || '{}'); } catch (e) {}
+        Object.keys(utms).forEach(function (k) { if (utms[k]) u.searchParams.set(k, utms[k]); });
+
+        setTimeout(function () { location.href = u.toString(); }, 900);
+    };
+
+    window.closeExit = function () { document.getElementById('tinderExitModal').classList.remove('on'); };
+
+    TinderWidgets.init({
+        toasts: true,
+        viewers: true,
+        urgency: { minutes: 10, onExpire: function () {} },
+        exit: { modalId: 'tinderExitModal', idleSeconds: 80 }
+    });
+})();
+</script>
+</body>
+</html>

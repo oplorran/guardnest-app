@@ -396,6 +396,56 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_snap_leads_email ON snap_stalker_leads(email) WHERE email IS NOT NULL;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_snap_leads_visitor_user ON snap_stalker_leads(visitor_id, username_searched, created_at DESC) WHERE visitor_id IS NOT NULL;`);
 
+        // ── Tinder Spy funnel (funil "Tinder Detect") ──
+        // Espelha snap_stalker_leads, mas o alvo é identificado por DOIS dados:
+        // @ do Instagram (ig_handle, identificador primário) + número de WhatsApp
+        // (phone_number). As etapas do funil são analyzing/activity/matches.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS tinder_spy_leads (
+                id SERIAL PRIMARY KEY,
+                ig_handle VARCHAR(255) NOT NULL,
+                phone_number VARCHAR(50),
+                username_searched VARCHAR(255),
+                visitor_id VARCHAR(100),
+                fbc VARCHAR(255),
+                fbp VARCHAR(255),
+                user_agent TEXT,
+                ip_address VARCHAR(45),
+                country VARCHAR(100),
+                country_code VARCHAR(10),
+                city VARCHAR(255),
+                state VARCHAR(255),
+                utm_source VARCHAR(255),
+                utm_medium VARCHAR(255),
+                utm_campaign VARCHAR(500),
+                utm_content VARCHAR(500),
+                utm_term VARCHAR(255),
+                language VARCHAR(10) DEFAULT 'en',
+                name VARCHAR(255),
+                email VARCHAR(255),
+                phone VARCHAR(50),
+                target_gender VARCHAR(20),
+                target_tier VARCHAR(20),
+                profile_found BOOLEAN,
+                furthest_step VARCHAR(24),
+                furthest_step_rank INT DEFAULT 1,
+                reached_analyzing_at TIMESTAMPTZ,
+                reached_activity_at TIMESTAMPTZ,
+                reached_matches_at TIMESTAMPTZ,
+                reached_lead_capture_at TIMESTAMPTZ,
+                reached_cta_at TIMESTAMPTZ,
+                reached_checkout_at TIMESTAMPTZ,
+                contact_captured_at TIMESTAMPTZ,
+                converted BOOLEAN DEFAULT FALSE,
+                converted_at TIMESTAMPTZ,
+                created_at TIMESTAMPTZ DEFAULT NOW()
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_created ON tinder_spy_leads(created_at DESC);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_handle ON tinder_spy_leads(ig_handle);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_email ON tinder_spy_leads(email) WHERE email IS NOT NULL;`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_tinder_leads_visitor_user ON tinder_spy_leads(visitor_id, ig_handle, created_at DESC) WHERE visitor_id IS NOT NULL;`);
+
         // Log de entrega por WhatsApp (idempotência: 1 mensagem por transação).
         await pool.query(`
             CREATE TABLE IF NOT EXISTS insta_whatsapp_log (

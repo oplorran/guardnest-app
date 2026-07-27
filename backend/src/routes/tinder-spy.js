@@ -1,0 +1,392 @@
+/**
+ * Tinder Spy API Routes — funil "Tinder Detect"
+ *
+ * Descobre se o alvo tem Tinder. O lead informa DOIS dados: @ do Instagram +
+ * número de WhatsApp. O enriquecimento REAL (nome + foto) é feito no FRONTEND,
+ * reaproveitando os endpoints já provados em produção:
+ *
+ *   - Instagram: GET /api/insta/userinfo-username?username=  -> nome, foto, verificado
+ *   - WhatsApp : GET /api/whatsapp-check/:phone              -> nome, foto (/api/avatar)
+ *
+ * Cruzar as duas plataformas é a ÂNCORA real de credibilidade: "confirmamos o
+ * mesmo rosto e nome no Instagram e no WhatsApp -> identidade verificada". O
+ * Tinder não tem URL pública verificável, então a prova vem do cross-match.
+ *
+ * Este backend cuida de: config (pixel/checkout/upsells via env), geo do lead,
+ * lead/step tracking e CAPI — espelhando snap-stalker.js. NUNCA trava o funil.
+ */
+
+const express = require('express');
+const router = express.Router();
+const pool = require('../database');
+const { getDetailedGeoFromIP } = require('../services/geolocation');
+const { authenticateToken } = require('../middleware');
+const { INSTA_PIXELS } = require('../config');
+const { sendToFacebookCAPI } = require('../services/facebook-capi');
+const { generateSuspiciousPlaces } = require('../lib/suspicious-places');
+
+// ── Rate limit por IP ──
+const rateLimitCache = new Map();
+const RATE_LIMIT_MAX = 40;
+const RATE_LIMIT_WINDOW = 60 * 1000;
+function checkRateLimit(ip) {
+    const now = Date.now();
+    const data = rateLimitCache.get(ip);
+    if (!data || now - data.firstRequestTime > RATE_LIMIT_WINDOW) {
+        rateLimitCache.set(ip, { count: 1, firstRequestTime: now });
+        return false;
+    }
+    data.count++;
+    return data.count > RATE_LIMIT_MAX;
+}
+setInterval(() => {
+    const now = Date.now();
+    for (const [ip, d] of rateLimitCache) {
+        if (now - d.firstRequestTime > RATE_LIMIT_WINDOW * 2) rateLimitCache.delete(ip);
+    }
+}, 5 * 60 * 1000).unref();
+
+function getClientIP(req) {
+    const fwd = req.headers['x-forwarded-for'];
+    if (fwd) return fwd.split(',')[0].trim();
+    return req.headers['x-real-ip'] || req.ip || req.connection?.remoteAddress;
+}
+
+const cleanHandle = (u) => String(u || '').trim().replace(/^@+/, '').replace(/[^\w.\-]/g, '').slice(0, 40).toLowerCase();
+
+// ══════════════════════════════════════════════════════════════
+// GET /api/tinder/geo-locations — lugares "de swipe/match" perto do lead
+// ══════════════════════════════════════════════════════════════
+router.get('/geo-locations', async (req, res) => {
+    try {
+        const lang = String(req.query.lang || 'en').slice(0, 2).toLowerCase();
+        const target = cleanHandle(req.query.target) || 'anon';
+        const count = parseInt(req.query.count, 10) || 6;
+        const geo = await getDetailedGeoFromIP(getClientIP(req));
+        const out = generateSuspiciousPlaces({ geo, target, count, lang });
+        // Distância "aproximada" do alvo (âncora do card do Tinder) derivada da geo.
+        res.json({ success: true, ...out });
+    } catch (error) {
+        console.error('[tinder] geo-locations error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ══════════════════════════════════════════════════════════════
+// GET /api/tinder/config — pixel + checkout + preços (público, sem token)
+// ══════════════════════════════════════════════════════════════
+router.get('/config', (req, res) => {
+    // Sem fallback de checkout de propósito: vazio => o CTA mostra estado
+    // "checkout não configurado". Basta criar os produtos e setar as env vars.
+    res.json({
+        // Pixel: usa o dedicado quando existir; senão reaproveita o do funil
+        // Instagram para o tracking já funcionar no dia 1.
+        pixel_id_en: process.env.TINDER_PIXEL_ID_EN || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en || {}).id || 'YOUR_PIXEL_ID_EN',
+
+        checkout_url_en_basic: process.env.TINDER_CHECKOUT_URL_EN_BASIC || '',
+        checkout_url_en_complete: process.env.TINDER_CHECKOUT_URL_EN_COMPLETE || '',
+        checkout_url_en: process.env.TINDER_CHECKOUT_URL_EN_COMPLETE || '',
+
+        price_basic: parseFloat(process.env.TINDER_PRICE_BASIC || '37'),
+        price_complete: parseFloat(process.env.TINDER_PRICE_COMPLETE || '67'),
+        currency: process.env.TINDER_CURRENCY || 'USD',
+
+        checkout_configured: !!process.env.TINDER_CHECKOUT_URL_EN_COMPLETE,
+        capi_enabled: (process.env.TINDER_CAPI_ENABLED || 'true') !== 'false',
+
+        // Upsells 1..7 (1-click PerfectPay). Vêm daqui em vez de hardcoded no
+        // HTML para trocar link/preço sem redeploy do frontend.
+        upsells: upsellConfig(),
+    });
+});
+
+/** Monta a lista de upsells a partir de TINDER_UPSELL_URL_N / TINDER_UPSELL_PRICE_N. */
+function upsellConfig() {
+    const out = [];
+    for (let i = 1; i <= 7; i++) {
+        const url = process.env[`TINDER_UPSELL_URL_${i}`] || '';
+        out.push({
+            n: i,
+            url,
+            price: parseFloat(process.env[`TINDER_UPSELL_PRICE_${i}`] || '47'),
+            configured: !!url,
+        });
+    }
+    return out;
+}
+
+// ══════════════════════════════════════════════════════════════
+// POST /api/tinder/lead — captura/atualiza lead (anti-duplicata como no snap)
+// ══════════════════════════════════════════════════════════════
+router.post('/lead', async (req, res) => {
+    try {
+        const {
+            username_searched, ig_handle, phone_number, visitor_id, fbc, fbp,
+            user_agent, ip_address,
+            utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+            language, name, email, phone, city, state, country, country_code,
+            target_gender,
+        } = req.body || {};
+
+        // username_searched = @ do Instagram (identificador primário do funil).
+        const igh = ig_handle || username_searched;
+        if (!igh) return res.status(400).json({ error: 'ig_handle required' });
+
+        const clientIP = getClientIP(req);
+        const ua = req.headers['user-agent'] || user_agent || '';
+        const lang = language || 'en';
+        const hasContact = !!(email || phone || name);
+
+        // Ping de busca (sem contato): reaproveita a linha do mesmo
+        // (visitor_id, ig_handle) em vez de inserir de novo a cada página.
+        if (!hasContact && visitor_id) {
+            try {
+                const reuse = await pool.query(`
+                    UPDATE tinder_spy_leads
+                    SET utm_source   = COALESCE(utm_source, $2),
+                        utm_medium   = COALESCE(utm_medium, $3),
+                        utm_campaign = COALESCE(utm_campaign, $4),
+                        utm_content  = COALESCE(utm_content, $5),
+                        utm_term     = COALESCE(utm_term, $6),
+                        fbc          = COALESCE(fbc, $7),
+                        fbp          = COALESCE(fbp, $8),
+                        target_gender = COALESCE(target_gender, $9),
+                        phone_number  = COALESCE(phone_number, $11)
+                    WHERE id = (
+                        SELECT id FROM tinder_spy_leads
+                        WHERE visitor_id = $1 AND LOWER(ig_handle) = LOWER($10)
+                        ORDER BY created_at DESC LIMIT 1
+                    )
+                    RETURNING id
+                `, [visitor_id, utm_source || null, utm_medium || null, utm_campaign || null,
+                    utm_content || null, utm_term || null, fbc || null, fbp || null,
+                    target_gender || null, igh, phone_number || null]);
+                if (reuse.rows.length) return res.json({ success: true, lead_id: reuse.rows[0].id, reused: true });
+            } catch (e) {
+                console.error('[tinder] lead reuse error:', e.message);
+            }
+        }
+
+        let geoCity = city || null, geoState = state || null;
+        let geoCountry = country || null, geoCC = country_code || null;
+        if (!geoCity || !geoCC) {
+            try {
+                const g = await getDetailedGeoFromIP(clientIP);
+                if (g) {
+                    geoCity = geoCity || g.city || null;
+                    geoState = geoState || g.state || null;
+                    geoCountry = geoCountry || g.country || null;
+                    geoCC = geoCC || g.country_code || null;
+                }
+            } catch (e) {}
+        }
+
+        if (hasContact && visitor_id) {
+            const upd = await pool.query(`
+                UPDATE tinder_spy_leads
+                SET name = COALESCE($1, name), email = COALESCE($2, email),
+                    phone = COALESCE($3, phone), city = COALESCE($4, city),
+                    state = COALESCE($5, state), country = COALESCE($6, country),
+                    country_code = COALESCE($7, country_code),
+                    target_gender = COALESCE($8, target_gender),
+                    fbc = COALESCE($9, fbc), fbp = COALESCE($10, fbp),
+                    phone_number = COALESCE($12, phone_number),
+                    contact_captured_at = NOW()
+                WHERE id = (
+                    SELECT id FROM tinder_spy_leads
+                    WHERE visitor_id = $11 ORDER BY created_at DESC LIMIT 1
+                )
+                RETURNING id
+            `, [name || null, email || null, phone || null, geoCity, geoState,
+                geoCountry, geoCC, target_gender || null, fbc || null, fbp || null,
+                visitor_id, phone_number || null]);
+            if (upd.rows.length) {
+                console.log(`🔥 Tinder lead CONTACT: ${email || phone || name} (@${igh})`);
+                return res.json({ success: true, lead_id: upd.rows[0].id, updated: true });
+            }
+        }
+
+        const result = await pool.query(`
+            INSERT INTO tinder_spy_leads (
+                ig_handle, phone_number, username_searched, visitor_id, fbc, fbp, user_agent, ip_address,
+                country, country_code, city, state,
+                utm_source, utm_medium, utm_campaign, utm_content, utm_term, language,
+                name, email, phone, target_gender, contact_captured_at, created_at
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,NOW())
+            RETURNING id
+        `, [igh, phone_number || null, igh, visitor_id || null, fbc || null, fbp || null, ua,
+            ip_address || clientIP, geoCountry, geoCC, geoCity, geoState,
+            utm_source || null, utm_medium || null, utm_campaign || null,
+            utm_content || null, utm_term || null, lang,
+            name || null, email || null, phone || null, target_gender || null,
+            hasContact ? new Date() : null]);
+
+        console.log(`🔥 Tinder Spy lead: @${igh}${hasContact ? ' +contact' : ''} (${lang})`);
+        res.json({ success: true, lead_id: result.rows[0].id });
+    } catch (error) {
+        console.error('[tinder] lead error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ══════════════════════════════════════════════════════════════
+// POST /api/tinder/step — etapa mais avançada alcançada (só avança)
+// ══════════════════════════════════════════════════════════════
+const TINDER_STEP_RANKS = {
+    analyzing: 2,
+    activity: 3,
+    matches: 4,
+    lead_capture: 5,
+    cta: 6,
+    checkout: 7,
+};
+router.post('/step', async (req, res) => {
+    try {
+        const { visitor_id, step } = req.body || {};
+        const rank = TINDER_STEP_RANKS[String(step || '').toLowerCase()];
+        if (!visitor_id || !rank) return res.status(400).json({ error: 'visitor_id and valid step required' });
+
+        const tier = typeof req.body.tier === 'string' ? req.body.tier.slice(0, 20) : null;
+        const profileFound = (req.body.profile_found === true || req.body.profile_found === false)
+            ? req.body.profile_found : null;
+
+        const upd = await pool.query(`
+            UPDATE tinder_spy_leads
+            SET furthest_step = CASE WHEN $2 > COALESCE(furthest_step_rank, 1) THEN $3 ELSE furthest_step END,
+                furthest_step_rank = GREATEST(COALESCE(furthest_step_rank, 1), $2),
+                target_tier = COALESCE($4, target_tier),
+                profile_found = COALESCE($5, profile_found),
+                reached_analyzing_at    = CASE WHEN $2 >= 2 THEN COALESCE(reached_analyzing_at, NOW())    ELSE reached_analyzing_at END,
+                reached_activity_at     = CASE WHEN $2 >= 3 THEN COALESCE(reached_activity_at, NOW())     ELSE reached_activity_at END,
+                reached_matches_at      = CASE WHEN $2 >= 4 THEN COALESCE(reached_matches_at, NOW())      ELSE reached_matches_at END,
+                reached_lead_capture_at = CASE WHEN $2 >= 5 THEN COALESCE(reached_lead_capture_at, NOW()) ELSE reached_lead_capture_at END,
+                reached_cta_at          = CASE WHEN $2 >= 6 THEN COALESCE(reached_cta_at, NOW())          ELSE reached_cta_at END,
+                reached_checkout_at     = CASE WHEN $2 >= 7 THEN COALESCE(reached_checkout_at, NOW())     ELSE reached_checkout_at END
+            WHERE id = (
+                SELECT id FROM tinder_spy_leads WHERE visitor_id = $1
+                ORDER BY created_at DESC LIMIT 1
+            )
+            RETURNING id
+        `, [visitor_id, rank, String(step).toLowerCase(), tier, profileFound]);
+
+        if (!upd.rows.length) return res.json({ success: true, updated: false });
+        res.json({ success: true, updated: true, lead_id: upd.rows[0].id });
+    } catch (error) {
+        console.error('[tinder] step error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ══════════════════════════════════════════════════════════════
+// POST /api/tinder/capi — Facebook Conversions API (server-side)
+// ══════════════════════════════════════════════════════════════
+router.post('/capi', async (req, res) => {
+    const { event_name, event_time, event_id, event_source_url, user_data, custom_data, language } = req.body || {};
+    if (!event_name) return res.status(400).json({ error: 'event_name required' });
+
+    const lang = /^[a-z]{2}$/.test(language || '') ? language : 'en';
+    const LANG = lang.toUpperCase();
+    const pixelId = process.env['TINDER_PIXEL_ID_' + LANG] || process.env.TINDER_PIXEL_ID_EN
+        || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en || {}).id;
+    const accessToken = process.env['TINDER_PIXEL_TOKEN_' + LANG] || process.env.TINDER_PIXEL_TOKEN_EN
+        || process.env.INSTA_PIXEL_TOKEN_EN || (INSTA_PIXELS.en || {}).token;
+
+    if (!pixelId || !accessToken || String(pixelId).includes('YOUR_')) {
+        return res.json({ success: false, message: 'Pixel not configured' });
+    }
+
+    try {
+        const clientIP = getClientIP(req);
+        const ua = req.headers['user-agent'] || '';
+        const ud = user_data || {};
+
+        let city = ud.city || null, state = ud.state || null;
+        let country = ud.country || ud.country_code || null, zip = ud.zip || null;
+        if (!city || !country) {
+            try {
+                const g = await getDetailedGeoFromIP(clientIP);
+                if (g) {
+                    city = city || g.city || null;
+                    state = state || g.state || null;
+                    country = country || g.country_code || null;
+                    zip = zip || g.zip || null;
+                }
+            } catch (e) {}
+        }
+
+        const results = await sendToFacebookCAPI(
+            event_name,
+            {
+                email: ud.email || null, phone: ud.phone || null,
+                firstName: ud.name || ud.firstName || null,
+                city, state, country, zip, ip: clientIP, userAgent: ua,
+                fbc: ud.fbc || null, fbp: ud.fbp || null,
+                externalId: ud.external_id || null,
+            },
+            custom_data || {},
+            event_source_url || req.headers.referer || req.headers.origin,
+            event_id || null,
+            { language: lang, pixelIds: [pixelId], accessToken, eventTime: event_time ? event_time * 1000 : null }
+        );
+
+        const ok = Array.isArray(results) && results.some((r) => r && r.success);
+        if (ok) console.log(`✅ CAPI [Tinder ${LANG}] ${event_name}: success`);
+        res.json({ success: ok, results });
+    } catch (error) {
+        console.error('[tinder] CAPI error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ══════════════════════════════════════════════════════════════
+// ADMIN — funil por etapa
+// ══════════════════════════════════════════════════════════════
+router.get('/funnel', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.max(1, Math.min(365, parseInt(req.query.days, 10) || 30));
+        const lang = req.query.language ? String(req.query.language).slice(0, 5) : null;
+        const langWhere = lang ? 'AND language = $2' : '';
+        const params = lang ? [days, lang] : [days];
+
+        const r = await pool.query(`
+            SELECT
+                COUNT(*)::int AS searches,
+                COUNT(*) FILTER (WHERE reached_analyzing_at IS NOT NULL)::int    AS analyzing,
+                COUNT(*) FILTER (WHERE reached_activity_at IS NOT NULL)::int     AS activity,
+                COUNT(*) FILTER (WHERE reached_matches_at IS NOT NULL)::int      AS matches,
+                COUNT(*) FILTER (WHERE reached_lead_capture_at IS NOT NULL)::int AS lead_capture,
+                COUNT(*) FILTER (WHERE reached_cta_at IS NOT NULL)::int          AS cta,
+                COUNT(*) FILTER (WHERE reached_checkout_at IS NOT NULL)::int     AS checkout,
+                COUNT(*) FILTER (WHERE email IS NOT NULL)::int                   AS with_email,
+                COUNT(*) FILTER (WHERE converted = true)::int                    AS conversions
+            FROM tinder_spy_leads
+            WHERE created_at >= NOW() - ($1 || ' days')::interval ${langWhere}
+        `, params);
+
+        res.json({ success: true, days, language: lang, funnel: r.rows[0] });
+    } catch (error) {
+        console.error('[tinder] funnel error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// ADMIN — números gerais
+router.get('/stats', authenticateToken, async (req, res) => {
+    try {
+        const r = await pool.query(`
+            SELECT
+                COUNT(*)::int AS total_leads,
+                COUNT(*) FILTER (WHERE email IS NOT NULL)::int AS total_emails,
+                COUNT(*) FILTER (WHERE converted = true)::int AS conversions,
+                COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '24 hours')::int AS last_24h,
+                COUNT(DISTINCT LOWER(ig_handle))::int AS unique_targets
+            FROM tinder_spy_leads
+        `);
+        res.json({ success: true, stats: r.rows[0] });
+    } catch (error) {
+        console.error('[tinder] stats error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+module.exports = router;

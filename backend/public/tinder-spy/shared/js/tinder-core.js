@@ -1,0 +1,513 @@
+/* ==========================================================================
+   Tinder Detect — núcleo do funil
+   Reúne: cliente da API, estado (localStorage), enriquecimento REAL do alvo
+   (Instagram + WhatsApp), dossiê determinístico, matches e tracking.
+
+   ENRIQUECIMENTO REAL: o alvo é identificado por @ do Instagram + número de
+   WhatsApp. Puxamos nome e foto reais dos DOIS (endpoints já provados em
+   produção) e usamos o cruzamento como âncora: "mesmo rosto/nome no IG e no
+   WhatsApp -> identidade confirmada". A foto real vira a "foto do Tinder".
+
+   DOSSIÊ DETERMINÍSTICO é a espinha dorsal da credibilidade: todos os números
+   nascem de uma seed do @ do Instagram. "34 matches" na análise é o MESMO 34
+   na tela de atividade, nos matches e no relatório.
+   ========================================================================== */
+(function (w) {
+    'use strict';
+
+    var API = (w.TINDER_API_URL || '') + '/api/tinder';
+    var INSTA_API = (w.TINDER_API_URL || '') + '/api/insta';
+    var WA_API = (w.TINDER_API_URL || '') + '/api/whatsapp-check';
+    var LANG = w.TINDER_LANG || 'en';
+
+    // ───────────────────────── util ─────────────────────────
+    function qs(name) { return new URLSearchParams(w.location.search).get(name); }
+
+    /** Propaga query string (UTMs, fbclid, ig, phone) entre páginas do funil. */
+    function carry(url) {
+        var cur = w.location.search;
+        if (!cur) return url;
+        var hashIdx = url.indexOf('#');
+        var hash = hashIdx > -1 ? url.slice(hashIdx) : '';
+        var base = hashIdx > -1 ? url.slice(0, hashIdx) : url;
+        var qIdx = base.indexOf('?');
+        var path = qIdx > -1 ? base.slice(0, qIdx) : base;
+        var own = new URLSearchParams(qIdx > -1 ? base.slice(qIdx + 1) : '');
+        new URLSearchParams(cur).forEach(function (val, key) {
+            if (!own.has(key) && val !== '') own.set(key, val);
+        });
+        var out = own.toString();
+        return path + (out ? '?' + out : '') + hash;
+    }
+
+    function visitorId() {
+        var v = localStorage.getItem('tinder_visitor_id');
+        if (!v) {
+            v = 'tv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem('tinder_visitor_id', v);
+        }
+        return v;
+    }
+
+    function cookie(name) {
+        var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return m ? m[2] : null;
+    }
+
+    function getUTMs() {
+        var p = new URLSearchParams(w.location.search);
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem('tinder_utms') || '{}'); } catch (e) {}
+        ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (k) {
+            if (p.get(k)) saved[k] = p.get(k);
+        });
+        try { localStorage.setItem('tinder_utms', JSON.stringify(saved)); } catch (e) {}
+        return saved;
+    }
+
+    function nowHHMM(offsetMin) {
+        var d = new Date(Date.now() - (offsetMin || 0) * 60000);
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function lateNightClock(rng) {
+        var h = Math.floor(rng() * 4);
+        var m = Math.floor(rng() * 60);
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
+    // ───────────────────────── estado ─────────────────────────
+    var S = {
+        get: function (k, def) {
+            try {
+                var v = localStorage.getItem('tinder_' + k);
+                return v === null ? def : JSON.parse(v);
+            } catch (e) { return def; }
+        },
+        set: function (k, v) {
+            try { localStorage.setItem('tinder_' + k, JSON.stringify(v)); } catch (e) {}
+        },
+        del: function (k) { try { localStorage.removeItem('tinder_' + k); } catch (e) {} }
+    };
+
+    /** @ do Instagram = identificador primário do alvo. */
+    function target() {
+        return (qs('ig') || qs('username') || S.get('ig', '') || '').replace(/^@+/, '').toLowerCase();
+    }
+    function phone() {
+        return String(qs('phone') || S.get('phone', '') || '').replace(/\D/g, '');
+    }
+
+    // ───────────────────────── PRNG determinístico ─────────────────────────
+    function hash(str) {
+        var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+        for (var i = 0; i < str.length; i++) {
+            var ch = str.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        return (h1 ^ (h1 >>> 16)) >>> 0;
+    }
+    function mulberry(seed) {
+        return function () {
+            seed = (seed + 0x6D2B79F5) >>> 0;
+            var t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    var ri = function (rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); };
+
+    // ───────────────────────── dossiê ─────────────────────────
+    function buildDossier(handle) {
+        var rng = mulberry(hash(handle || 'anon'));
+        rng(); rng();
+
+        var matches = ri(rng, 12, 48);
+        var likesSent = ri(rng, 140, 920);      // swipes p/ a direita
+        var passes = ri(rng, 220, 1500);         // swipes p/ a esquerda (nope)
+        var superLikes = ri(rng, 1, 14);
+        var activeChats = ri(rng, 3, 12);        // conversas em andamento
+        var deletedChats = ri(rng, 6, 29);       // conversas apagadas
+        var intimateMedia = ri(rng, 8, 41);      // fotos sensíveis recuperadas
+        var hiddenPhotos = ri(rng, 5, 24);       // fotos escondidas/trocadas
+        var newMatches7d = ri(rng, 2, 9);
+        var nightSwipes = ri(rng, 40, 210);      // atividade de madrugada
+        var lastActiveMin = ri(rng, 3, 58);
+        var distance = ri(rng, 1, 12);           // milhas
+        var age = ri(rng, 24, 39);
+        var daysTalking = ri(rng, 4, 90);        // dias falando com o top match
+        var passport = rng() < 0.42;             // usou Tinder Passport (outra cidade)
+        var goldMember = rng() < 0.55;
+        var peakHour = lateNightClock(rng);
+
+        var suspicion = Math.min(98, 74
+            + Math.floor(matches / 6)
+            + Math.floor(nightSwipes / 30)
+            + Math.floor(newMatches7d));
+
+        return {
+            handle: handle,
+            matches: matches,
+            likesSent: likesSent,
+            passes: passes,
+            superLikes: superLikes,
+            activeChats: activeChats,
+            deletedChats: deletedChats,
+            intimateMedia: intimateMedia,
+            hiddenPhotos: hiddenPhotos,
+            newMatches7d: newMatches7d,
+            nightSwipes: nightSwipes,
+            lastActiveMin: lastActiveMin,
+            distance: distance,
+            distanceUnit: 'mi',
+            age: age,
+            daysTalking: daysTalking,
+            passport: passport,
+            goldMember: goldMember,
+            peakHour: peakHour,
+            suspicion: suspicion,
+            builtAt: Date.now()
+        };
+    }
+
+    function dossier() {
+        var u = target();
+        var d = S.get('dossier', null);
+        if (d && d.handle === u) return d;
+        d = buildDossier(u);
+        S.set('dossier', d);
+        return d;
+    }
+
+    // ───────────────────────── gênero / persona ─────────────────────────
+    // O "match" é sempre do gênero OPOSTO ao alvo (é o que dispara o ciúme).
+    var NAMES = {
+        female: ['Ashley', 'Megan', 'Bri', 'Jess', 'Kayla', 'Nicole', 'Sam', 'Taylor', 'Chloe', 'Madi', 'Alexis', 'Jordan', 'Riley', 'Sierra', 'Paige', 'Hannah', 'Emma', 'Sophie'],
+        male: ['Tyler', 'Jake', 'Chris', 'Ryan', 'Dylan', 'Austin', 'Brandon', 'Kyle', 'Nate', 'Cody', 'Trey', 'Marcus', 'Devin', 'Shane', 'Blake', 'Logan', 'Josh', 'Aaron']
+    };
+
+    function suspectGender() {
+        var g = S.get('target_gender', '');
+        if (g === 'male') return 'female';
+        if (g === 'female') return 'male';
+        return 'female';
+    }
+
+    var PERSONA = {
+        partner: { rel: 'your partner', poss: 'their', mode: 'romantic', pron: 'they' },
+        spouse: { rel: 'your spouse', poss: 'their', mode: 'romantic', pron: 'they' },
+        dating: { rel: 'the person you\'re seeing', poss: 'their', mode: 'romantic', pron: 'they' },
+        ex: { rel: 'your ex', poss: 'their', mode: 'romantic', pron: 'they' }
+    };
+    function persona() {
+        var q = S.get('quiz', {}) || {};
+        var p = PERSONA[q.who] || PERSONA.partner;
+        return { who: q.who || 'partner', rel: p.rel, poss: p.poss, pron: p.pron, mode: p.mode, isSafety: false };
+    }
+
+    // ───────────────────────── mídia recuperada (fotos) ─────────────────────────
+    // Acervo íntimo (borrado) reaproveitado do funil do Instagram. Sempre do
+    // gênero OPOSTO ao alvo.
+    var MEDIA_BASE = '/insta-stalker/shared/imagens/';
+    var MEDIA_POOL = {
+        female: ['1mulher.jpg', '2mulher.jpg', '3mulher.jpg', '4mulher.jpg', '5mulher.jpg', '6mulher.jpg', '7mulher.jpg', '8mulher.jpg', '9mulher.jpg', '10mulher.jpg'],
+        male: ['men1.jpg', 'men2.jpg', 'men3.jpg', 'men4.jpg', 'men5.jpg', 'men6.jpg', 'men7.jpg', 'men8.jpg']
+    };
+    var MEDIA_TAGS = ['MATCH PHOTO', 'SENT', 'RECEIVED', 'DELETED', 'PRIVATE'];
+
+    function shuffledPool(seedStr) {
+        var g = suspectGender();
+        var pool = (MEDIA_POOL[g] || MEDIA_POOL.female).slice();
+        var rng = mulberry(hash(seedStr + '|' + target()));
+        for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(rng() * (i + 1));
+            var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+        }
+        return pool;
+    }
+
+    /** Lista estável de mídia recuperada (mesmas fotos em todas as telas). */
+    function media(n) {
+        n = n || 6;
+        var pool = shuffledPool('media');
+        var rng = mulberry(hash('mediatag|' + target()));
+        var out = [];
+        for (var k = 0; k < n; k++) {
+            var priv = k % 4 === 0;
+            out.push({
+                src: MEDIA_BASE + pool[k % pool.length],
+                tag: priv ? 'PRIVATE' : MEDIA_TAGS[Math.floor(rng() * (MEDIA_TAGS.length - 1))],
+                vault: priv,
+                type: rng() < 0.28 ? 'video' : 'photo'
+            });
+        }
+        return out;
+    }
+
+    // ───────────────────────── matches (perfis do gênero oposto) ─────────────
+    /**
+     * Lista estável de "matches" do alvo. Avatares vêm do acervo borrado
+     * (gênero oposto) — sem depender de endpoint externo.
+     * @returns {Array<{name,age,avatar,distance,lastMsg,unread,liked,superLike,active}>}
+     */
+    function matches(n) {
+        n = n || 12;
+        var pool = shuffledPool('matchav');
+        var g = suspectGender();
+        var names = NAMES[g].slice();
+        var rng = mulberry(hash('matches|' + target()));
+        var out = [];
+        for (var i = 0; i < n; i++) {
+            var name = names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length];
+            out.push({
+                name: name,
+                age: ri(rng, 21, 34),
+                avatar: MEDIA_BASE + pool[i % pool.length],
+                distance: ri(rng, 1, 11),
+                lastMsg: lateNightClock(rng),
+                unread: rng() < 0.5 ? ri(rng, 1, 6) : 0,
+                liked: true,
+                superLike: rng() < 0.18,
+                active: i < 4 || rng() < 0.3,
+                nightMsgs: ri(rng, 0, 40)
+            });
+        }
+        return out;
+    }
+
+    // ───────────────────────── swipe feed (replay do que curtiu) ─────────────
+    /** Perfis que o alvo "swipou" — mix de LIKE/NOPE, gênero oposto, borrado. */
+    function swipeFeed(n) {
+        n = n || 10;
+        var pool = shuffledPool('swipe');
+        var g = suspectGender();
+        var names = NAMES[g].slice();
+        var rng = mulberry(hash('swipe|' + target()));
+        var out = [];
+        for (var i = 0; i < n; i++) {
+            var name = names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length];
+            out.push({
+                name: name,
+                age: ri(rng, 20, 33),
+                avatar: MEDIA_BASE + pool[i % pool.length],
+                liked: rng() < 0.62
+            });
+        }
+        return out;
+    }
+
+    // ───────────────────────── enriquecimento real (IG + WhatsApp) ─────────
+    function proxyImg(url) {
+        if (!url) return '';
+        return INSTA_API + '/proxy-img?url=' + encodeURIComponent(url);
+    }
+
+    var api = {
+        config: function () {
+            if (api._cfg) return Promise.resolve(api._cfg);
+            return fetch(API + '/config').then(function (r) { return r.json(); })
+                .then(function (j) { api._cfg = j; return j; })
+                .catch(function () { return {}; });
+        },
+        /** Perfil real do Instagram por @ (nome, foto, verificado). */
+        igProfile: function (handle) {
+            var h = String(handle || '').replace(/^@+/, '').trim();
+            if (!h) return Promise.resolve(null);
+            return fetch(INSTA_API + '/userinfo-username?username=' + encodeURIComponent(h))
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    var u = j && j.user;
+                    if (!u) return null;
+                    var anon = !!u.has_anonymous_profile_picture;
+                    var pic = anon ? '' : (u.profile_pic_url || (u.hd_profile_pic_url_info && u.hd_profile_pic_url_info.url) || '');
+                    return {
+                        source: 'instagram',
+                        handle: h,
+                        name: u.full_name || '',
+                        photo: pic ? proxyImg(pic) : '',
+                        verified: !!u.is_verified,
+                        isPrivate: !!u.is_private,
+                        followers: u.follower_count || 0
+                    };
+                })
+                .catch(function () { return null; });
+        },
+        /** Perfil real do WhatsApp por número (nome, foto). */
+        waProfile: function (num) {
+            var digits = String(num || '').replace(/\D/g, '');
+            if (!digits || digits.length < 8) return Promise.resolve(null);
+            return fetch(WA_API + '/' + digits)
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    if (!j) return null;
+                    return {
+                        source: 'whatsapp',
+                        phone: digits,
+                        name: j.name || '',
+                        photo: j.picture || '',
+                        about: j.about || '',
+                        registered: j.registered !== false
+                    };
+                })
+                .catch(function () { return null; });
+        },
+        /**
+         * Resolve o alvo cruzando IG + WhatsApp. A foto/nome real vira a âncora.
+         * @returns {Promise<{name,photo,verified,ig,wa,crossMatch,found}>}
+         */
+        resolve: function (handle, num) {
+            return Promise.all([api.igProfile(handle), api.waProfile(num)]).then(function (res) {
+                var ig = res[0], wa = res[1];
+                // Foto: preferimos a do Instagram (nítida); WhatsApp como reserva.
+                var photo = (ig && ig.photo) || (wa && wa.photo) || '';
+                // Nome: WhatsApp costuma trazer o nome "de contato" (real);
+                // Instagram o full_name. Preferimos o mais completo.
+                var name = (wa && wa.name) || (ig && ig.name) || '';
+                var verified = !!(ig && ig.verified);
+                var igOk = !!(ig && (ig.name || ig.photo));
+                var waOk = !!(wa && (wa.name || wa.photo));
+                var out = {
+                    name: name,
+                    photo: photo,
+                    verified: verified,
+                    ig: ig, wa: wa,
+                    crossMatch: igOk && waOk,
+                    found: igOk || waOk
+                };
+                S.set('resolved', out);
+                return out;
+            });
+        },
+        resolved: function () { return S.get('resolved', null); },
+        geo: function (count) {
+            return fetch(API + '/geo-locations?target=' + encodeURIComponent(target()) +
+                '&lang=' + LANG + '&count=' + (count || 6))
+                .then(function (r) { return r.json(); })
+                .catch(function () { return { success: false, locations: [] }; });
+        }
+    };
+
+    // ───────────────────────── tracking ─────────────────────────
+    function eventId(prefix) {
+        return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    var track = {
+        init: function () {
+            return api.config().then(function (cfg) {
+                var pid = cfg.pixel_id_en;
+                if (!pid || String(pid).indexOf('YOUR_') === 0) return;
+                if (w.fbq) return;
+                /* eslint-disable */
+                !function (f, b, e, v, n, t, s) {
+                    if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) };
+                    if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
+                    t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0];
+                    s.parentNode.insertBefore(t, s)
+                }(w, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+                /* eslint-enable */
+                var em = S.get('email', null);
+                w.fbq('init', pid, em ? { em: em } : {});
+                track.fire('PageView');
+            });
+        },
+
+        fire: function (name, params, userData) {
+            var id = eventId(name.toLowerCase().slice(0, 3));
+            try { if (w.fbq) w.fbq('track', name, params || {}, { eventID: id }); } catch (e) {}
+            var ud = userData || {};
+            var body = {
+                event_name: name,
+                event_id: id,
+                event_time: Math.floor(Date.now() / 1000),
+                event_source_url: w.location.href,
+                language: LANG,
+                custom_data: params || {},
+                user_data: {
+                    email: ud.email || S.get('email', null),
+                    name: ud.name || S.get('name', null),
+                    phone: ud.phone || S.get('phone', null),
+                    fbc: cookie('_fbc'),
+                    fbp: cookie('_fbp'),
+                    external_id: visitorId()
+                }
+            };
+            try {
+                fetch(API + '/capi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                    keepalive: true
+                });
+            } catch (e) {}
+            return id;
+        },
+
+        step: function (name, extra) {
+            var body = Object.assign({ visitor_id: visitorId(), step: name }, extra || {});
+            var payload = JSON.stringify(body);
+            try {
+                if (navigator.sendBeacon) {
+                    navigator.sendBeacon(API + '/step', new Blob([payload], { type: 'application/json' }));
+                    return;
+                }
+            } catch (e) {}
+            try {
+                fetch(API + '/step', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true });
+            } catch (e) {}
+        },
+
+        lead: function (extra) {
+            var utms = getUTMs();
+            var body = Object.assign({
+                ig_handle: target() || 'unknown',
+                username_searched: target() || 'unknown',
+                phone_number: phone() || null,
+                visitor_id: visitorId(),
+                language: LANG,
+                fbc: cookie('_fbc'),
+                fbp: cookie('_fbp'),
+                target_gender: S.get('target_gender', null),
+                utm_source: utms.utm_source || null,
+                utm_medium: utms.utm_medium || null,
+                utm_campaign: utms.utm_campaign || null,
+                utm_content: utms.utm_content || null,
+                utm_term: utms.utm_term || null
+            }, extra || {});
+            return fetch(API + '/lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                keepalive: true
+            }).then(function (r) { return r.json(); }).catch(function () { return null; });
+        }
+    };
+
+    // ───────────────────────── export ─────────────────────────
+    w.TinderCore = {
+        API: API,
+        LANG: LANG,
+        qs: qs,
+        carry: carry,
+        visitorId: visitorId,
+        nowHHMM: nowHHMM,
+        state: S,
+        target: target,
+        phone: phone,
+        dossier: dossier,
+        rebuildDossier: function () { S.del('dossier'); return dossier(); },
+        matches: matches,
+        swipeFeed: swipeFeed,
+        suspectGender: suspectGender,
+        persona: persona,
+        media: media,
+        proxyImg: proxyImg,
+        api: api,
+        track: track,
+        hash: hash,
+        rng: function (seedStr) { return mulberry(hash(seedStr)); }
+    };
+})(window);

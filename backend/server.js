@@ -48,6 +48,7 @@ const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
 const zapiProxy = require('./src/routes/zapi-proxy');
 const instaStalkerRoutes = require('./src/routes/insta-stalker');
 const snapStalkerRoutes = require('./src/routes/snap-stalker');
+const tinderSpyRoutes = require('./src/routes/tinder-spy');
 const faceModelsRoutes = require('./src/routes/face-models');
 const { createCloakingMiddleware } = require('./src/middleware/cloaking');
 const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
@@ -539,6 +540,14 @@ app.use('/snap-stalker/shared', express.static(path.join(snapStalkerPath, 'share
     maxAge: '7d'
 }));
 
+// Tinder Spy funnel ("Tinder Detect") — backend/public/tinder-spy/
+const tinderSpyPath = path.join(__dirname, 'public', 'tinder-spy');
+app.use('/tinder-en', express.static(path.join(tinderSpyPath, 'en'), staticOpts));
+app.use('/tinder-spy/shared', express.static(path.join(tinderSpyPath, 'shared'), {
+    ...staticOpts,
+    maxAge: '7d'
+}));
+
 // Funnel-local assets (imagens/js/css) referenced by ROOT funnel pages via
 // "../imagens", "../js", "../css" resolve to "/imagens", "/js", "/css" — paths
 // that aren't mounted globally. On domains without a funnel keyword (e.g.
@@ -619,6 +628,7 @@ app.use('/api/zapi', zapiProxy);
 // Insta Stalker API routes
 app.use('/api/insta', instaStalkerRoutes);
 app.use('/api/snap', snapStalkerRoutes);
+app.use('/api/tinder', tinderSpyRoutes);
 
 // ==================== ERROR HANDLING ====================
 

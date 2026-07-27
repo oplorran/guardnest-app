@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Special offer — Tinder Detect</title>
+<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<link rel="stylesheet" href="../tinder-upsell.css">
+</head>
+<body class="up-body">
+
+<div class="up-scan" id="upScan">
+    <div class="up-scan-in">
+        <div class="up-scan-ic">📸</div>
+        <h2>Decrypting private album…</h2>
+        <div class="up-scan-bar"><div class="up-scan-fill" id="upScanFill"></div></div>
+        <div class="up-scan-pct" id="upScanPct">0%</div>
+        <div id="upScanRows"></div>
+    </div>
+</div>
+
+<div class="up-page veiled" id="upPage">
+
+    <div class="up-approved">
+        <b>✅ Add-on confirmed</b>
+        <div class="tiny">Recovering the private media for <span data-target>your target</span></div>
+    </div>
+
+    <div class="wrap">
+        <div class="up-head">
+            <span class="up-kicker">Add-on · 1-click</span>
+            <h1>The photos are <span class="hl-danger">still blurred.</span></h1>
+            <p>We found <b data-dossier="intimateMedia|22"></b> private photos exchanged in their matches — but they're locked in low resolution. Unlock the full HD album.</p>
+        </div>
+
+        <div class="up-finding">
+            <div class="up-finding-row"><span class="ic">📸</span><span class="lb">Private photos found</span><span class="vl" data-dossier="intimateMedia|22"></span></div>
+            <div class="up-finding-row"><span class="ic">🙈</span><span class="lb">Hidden after opening</span><span class="vl" data-dossier="hiddenPhotos|14"></span></div>
+            <div class="up-finding-row"><span class="ic">🔥</span><span class="lb">Matches who sent them</span><span class="vl" data-dossier="matches|24"></span></div>
+        </div>
+
+        <div class="up-includes">
+            <div class="up-includes-t">Private Photo Vault includes</div>
+            <div class="up-inc"><span class="ic">🖼️</span><div><b>Full HD, un-blurred</b><span>Every recovered photo at original resolution.</span></div></div>
+            <div class="up-inc"><span class="ic">🎥</span><div><b>Videos too</b><span>Any clips sent inside conversations, recovered.</span></div></div>
+            <div class="up-inc"><span class="ic">⬇️</span><div><b>Private download</b><span>Save the album to your device — yours to keep.</span></div></div>
+        </div>
+
+        <div class="up-price">
+            <span class="up-price-anchor" id="upPriceAnchor">$117</span>
+            <span class="up-price-now" id="upPriceNow">$57</span>
+            <span class="up-price-note">One-time · lifetime access</span>
+        </div>
+
+        <div class="up-pending" id="upPending" style="display:none"></div>
+        <button class="up-buy" id="upBuy">🔓 Unlock the HD album</button>
+        <a class="up-decline" id="upDecline" href="../up4/index.html">No thanks, keep the photos blurred</a>
+        <div class="up-secure tiny">🔞 Sensitive content · charged to the same card · they're never notified</div>
+    </div>
+</div>
+
+<script src="../tinder-upsell.js"></script>
+<script>
+    window.TINDER_OFFER = {
+        n: 3, price: 57, anchor: 117, next: '../up4/index.html',
+        scan: { rows: [
+            { icon: '📸', name: 'Locating private album', result: 'FOUND' },
+            { icon: '🔓', name: 'Decrypting media files', result: 'DONE' },
+            { icon: '🖼️', name: 'Restoring full resolution', result: 'HD' }
+        ] }
+    };
+    TinderUpsell.init();
+</script>
+</body>
+</html>

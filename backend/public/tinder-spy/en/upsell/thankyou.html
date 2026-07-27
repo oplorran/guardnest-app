@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>You're all set — Tinder Detect</title>
+<link rel="stylesheet" href="/tinder-spy/shared/css/tinder-theme.css">
+<link rel="stylesheet" href="../tinder-upsell.css">
+</head>
+<body class="up-body">
+
+<div class="tinder-topbar">
+    <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
+    <span class="chip chip-ok">● COMPLETE</span>
+</div>
+
+<div class="wrap" style="padding-bottom:40px">
+    <div class="ty-ic">✅</div>
+    <div class="center mb16">
+        <h1 style="font-size:26px">Your report is ready</h1>
+        <p style="max-width:360px;margin:0 auto">Everything we recovered for <b class="hl" data-target>your target</b> is unlocked and on its way to your email.</p>
+    </div>
+
+    <div class="mt20 mb24">
+        <div class="ty-step"><span class="n">1</span><div><b>Check your inbox</b><span>Your full report and a secure access link were just emailed to you. Check spam if you don't see it in 2 minutes.</span></div></div>
+        <div class="ty-step"><span class="n">2</span><div><b>Open your report</b><span>Tap the link to view their profile, matches, recovered chats and photos in your dashboard.</span></div></div>
+        <div class="ty-step"><span class="n">3</span><div><b>Stay updated</b><span>If you added live monitoring, you'll get an alert the moment they're active again.</span></div></div>
+    </div>
+
+    <div class="card guarantee" style="background:linear-gradient(135deg,rgba(34,214,123,.1),var(--card));border:1px solid rgba(34,214,123,.3)">
+        <div class="flex aic gap10 mb6">
+            <span style="font-size:24px">🛡️</span>
+            <b style="font-size:15px">Backed by our 7-day guarantee</b>
+        </div>
+        <div class="tiny">Not the clarity you came for? Reply to your receipt within 7 days for a full refund — no questions asked.</div>
+    </div>
+
+    <div class="card card-flat">
+        <div class="tiny" style="line-height:1.6">
+            Tinder Detect is an independent monitoring tool, not affiliated with or endorsed by Tinder,
+            Match Group, Meta, Instagram or WhatsApp. Keep your access link private.
+        </div>
+    </div>
+</div>
+
+<script src="../tinder-upsell.js"></script>
+<script>
+    TinderUpsell.track('tinder_thankyou_view');
+    // Preenche @alvo a partir do localStorage/query.
+    (function () {
+        var qs = new URLSearchParams(location.search);
+        var ig = qs.get('ig') || qs.get('username') || '';
+        if (!ig) { try { ig = JSON.parse(localStorage.getItem('tinder_ig') || '""'); } catch (e) {} }
+        var els = document.querySelectorAll('[data-target]');
+        for (var i = 0; i < els.length; i++) els[i].textContent = ig ? '@' + ig : 'your target';
+    })();
+</script>
+</body>
+</html>
