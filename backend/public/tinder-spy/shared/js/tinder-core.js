@@ -199,17 +199,28 @@
     // ───────────────────────── classificador de gênero por nome ─────────────
     // Usado para filtrar os SEGUIDOS reais do alvo (Instagram) e manter só o
     // gênero oposto — as "mulheres/homens que ele segue" viram os matches.
-    var FEMALE_SET = wordSet('amanda thais thaina ana maria julia juliana beatriz bruna camila carla carol carolina fernanda gabriela gabriella isabela isabella larissa leticia luana mariana natalia paula rafaela sabrina tatiane tatiana vanessa vitoria aline andressa bianca daniela debora jessica patricia priscila renata sara sofia laura alice helena valentina manuela luiza marina nicole yasmin raquel monica adriana sandra simone viviane elaine cristina michele michelle stephanie stefani livia lorena milena karina kelly cintia claudia rosa rita fatima flavia luciana roberta barbara carolina eduarda emanuelle giovanna heloisa ingrid jaqueline joana katia luana marcela nadia natasha priscila regina sabrina samara sonia vera ashley megan kayla taylor chloe madison alexis riley sierra paige hannah emma sophie olivia ava mia amelia charlotte abigail emily elizabeth avery ella scarlett grace victoria lily hailey brooke lauren samantha jennifer sarah amber brittany danielle rachel katie chelsea kelsey');
+    var FEMALE_SET = wordSet('amanda thais thaina ana maria julia juliana beatriz bruna camila carla carol carolina fernanda gabriela gabriella isabela isabella larissa leticia luana mariana natalia paula rafaela sabrina tatiane tatiana vanessa vitoria aline andressa bianca daniela debora jessica patricia priscila renata sara sofia laura alice helena valentina manuela luiza marina nicole yasmin raquel monica adriana sandra simone viviane elaine cristina michele michelle stephanie stefani livia lorena milena karina kelly cintia claudia rosa rita fatima flavia luciana roberta barbara carolina eduarda emanuelle giovanna heloisa ingrid jaqueline joana katia luana marcela nadia natasha priscila regina sabrina samara sonia vera ashley megan kayla taylor chloe madison alexis riley sierra paige hannah emma sophie olivia ava mia amelia charlotte abigail emily elizabeth avery ella scarlett grace victoria lily hailey brooke lauren samantha jennifer sarah amber brittany danielle rachel katie chelsea kelsey mayara ariany kimberly evelyn marilyn jaqueline geovana');
     var MALE_SET = wordSet('fabiano artur joao jose pedro lucas gabriel rafael felipe bruno guilherme gustavo matheus thiago tiago vinicius rodrigo marcelo ricardo andre carlos daniel diego eduardo fernando henrique leonardo luiz luis marcos paulo roberto wesley alexandre anderson caio danilo douglas jefferson igor renato sergio wagner claudio marcio fabio flavio julio cesar antonio francisco raimundo joaquim mateus lucas victor vitor wallace bernardo enzo davi miguel heitor samuel joel jonas otavio tyler jake chris christopher ryan dylan austin brandon kyle nate nathan cody marcus devin shane blake logan josh joshua aaron james john michael william david richard joseph thomas charles matthew anthony mark donald steven andrew kevin brian george edward jason jeffrey');
 
     function wordSet(str) { var o = {}; str.split(' ').forEach(function (w) { if (w) o[w] = 1; }); return o; }
+    // Nomes masculinos que terminam em "a" (quebram a heurística PT).
+    var MALE_EXC = wordSet('kaua noa luca josue elias tobias isaias jonatha akira yudi');
+    // Títulos/honoríficos a ignorar ao pegar o primeiro nome.
+    var TITLES = wordSet('dr dra drª prof profa profª sr sra srta me eng engª adv pastor pr past');
     function normName(s) {
         return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
     }
+    // Tokens de nome, sem títulos e só com letras.
+    function nameTokens(fullName) {
+        return String(fullName || '').trim().split(/\s+/)
+            .filter(function (t) { return /[a-zA-ZÀ-ÿ]/.test(t); })
+            .filter(function (t) { return !TITLES[normName(t)]; });
+    }
     function classifyGender(fullName) {
-        var toks = String(fullName || '').trim().split(/\s+/);
+        var toks = nameTokens(fullName);
         var first = normName(toks[0] || '');
         if (!first) return 'unknown';
+        if (MALE_EXC[first]) return 'male';
         if (FEMALE_SET[first]) return 'female';
         if (MALE_SET[first]) return 'male';
         var last = first.charAt(first.length - 1); // heurística PT
@@ -218,7 +229,7 @@
         return 'unknown';
     }
     function displayName(fullName, username) {
-        var toks = String(fullName || '').trim().split(/\s+/).filter(function (t) { return /[a-zA-ZÀ-ÿ]/.test(t); });
+        var toks = nameTokens(fullName);
         if (!toks.length) return username ? ('@' + username) : 'Someone';
         var first = toks[0].charAt(0).toUpperCase() + toks[0].slice(1);
         if (toks[1]) {
