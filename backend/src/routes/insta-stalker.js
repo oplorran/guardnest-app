@@ -274,6 +274,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
 
     let lastErr = null;
     let softJson = null; // ultimo 200-vazio, devolvido se tudo falhar
+    let definitiveNotFound = false; // fallback afirmou "conta nao existe" -> typo, nao re-tenta
     for (let round = 1; round <= maxRounds; round++) {
         for (let i = 0; i < providers.length; i++) {
             const p = providers[i];
@@ -308,6 +309,9 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
             } catch (err) {
                 lastErr = err;
                 logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: Date.now() - startedAt, error: err.message });
+                // Fallback afirmando "conta nao existe" = definitivo (typo). Nao
+                // adianta re-tentar; evita segurar o lead ~18s num @ errado.
+                if (p.kind === 'stable' && isNotFoundError(err.message)) definitiveNotFound = true;
                 const code = err.statusCode || 0;
                 // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
                 const canFailover = (i < providers.length - 1) &&
@@ -315,6 +319,8 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                 if (!canFailover) break;
             }
         }
+        // Conta inexistente confirmada pelo fallback: para de re-tentar.
+        if (definitiveNotFound) break;
         // Fim da rodada: se e perfil e ainda deu vazio, espera e re-tenta.
         if (isUserInfoOp && round < maxRounds) await sleep(500 * round);
     }
