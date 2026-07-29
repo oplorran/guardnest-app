@@ -5,6 +5,10 @@
  */
 
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const os = require('os');
 const router = express.Router();
 const pool = require('../database');
 const { getDetailedGeoFromIP } = require('../services/geolocation');
@@ -749,91 +753,135 @@ router.get('/postlikers', async (req, res) => {
 });
 
 /**
- * GET /api/insta/proxy-img
- * Proxy images to avoid CORS, with weserv.nl fallback and transparent GIF as last resort
+ * GET /api/insta/proxy-img?url=<rawIgUrl>[&w=<size>]
+ *
+ * Proxy de imagem BLINDADO servido do NOSSO dominio. Busca a foto uma unica vez
+ * (via weserv -> wsrv -> CDN direto) e a guarda em CACHE DE DISCO; as proximas
+ * requisicoes sao servidas do cache, sem tocar em proxy externo. Isso remove o
+ * ponto unico de falha do weserv (que limita por IP do visitante) e faz a foto
+ * sobreviver a apagoes de proxy depois de cacheada.
+ *
+ * Em falha TOTAL retorna 502 (nao uma imagem) de proposito, para que o onerror
+ * do cliente dispare e ele tente as fontes de fallback (weserv/URL crua/wsrv).
  */
 
-// 1x1 transparent GIF as final fallback (avoids broken image icons)
-const TRANSPARENT_GIF = Buffer.from(
-    'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
-    'base64'
-);
+// Cache em disco (efemero por deploy — reconstroi sozinho). TTL de 7 dias.
+const IMG_CACHE_DIR = path.join(os.tmpdir(), 'ig-img-cache');
+try { fs.mkdirSync(IMG_CACHE_DIR, { recursive: true }); } catch (e) {}
+const IMG_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+const IMG_BROWSER_HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Referer': 'https://www.instagram.com/'
+};
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        const response = await fetch(url, { ...options, signal: controller.signal });
-        return response;
+        return await fetch(url, { ...options, signal: controller.signal });
     } finally {
         clearTimeout(timer);
     }
 }
 
-router.get('/proxy-img', async (req, res) => {
-    const { url } = req.query;
-    if (!url) {
-        return res.status(400).send('URL required');
+// Trava anti-SSRF: so imagens do CDN do Instagram/Facebook.
+function isAllowedImgHost(u) {
+    try {
+        const h = new URL(u).hostname.toLowerCase();
+        return /(^|\.)cdninstagram\.com$/.test(h) ||
+               /(^|\.)fbcdn\.net$/.test(h) ||
+               /(^|\.)instagram\.com$/.test(h);
+    } catch (e) { return false; }
+}
+
+function imgCacheKey(url, size) {
+    return crypto.createHash('sha1').update((size || '') + '|' + url).digest('hex');
+}
+
+function readImgCache(url, size) {
+    try {
+        const base = path.join(IMG_CACHE_DIR, imgCacheKey(url, size));
+        const st = fs.statSync(base);
+        if (Date.now() - st.mtimeMs > IMG_CACHE_TTL_MS) return null;
+        const buf = fs.readFileSync(base);
+        if (!buf || buf.length < 100) return null;
+        let type = 'image/jpeg';
+        try { type = fs.readFileSync(base + '.t', 'utf8') || type; } catch (e) {}
+        return { buf, type };
+    } catch (e) { return null; }
+}
+
+function writeImgCache(url, size, buf, type) {
+    try {
+        const base = path.join(IMG_CACHE_DIR, imgCacheKey(url, size));
+        fs.writeFileSync(base, buf);
+        fs.writeFileSync(base + '.t', type || 'image/jpeg');
+    } catch (e) {}
+}
+
+// Tenta varias fontes ate obter os BYTES da imagem. Retorna {buf,type} ou null.
+async function fetchImageBuffer(url, size) {
+    const cleanUrl = url.replace(/^https?:\/\//, '');
+    const sizeParams = size ? `&w=${size}&h=${size}&fit=cover&q=82` : '';
+    const attempts = [
+        `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}${sizeParams}`,
+        `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}${sizeParams}`,
+        url // CDN direto (funciona quando nosso IP nao esta bloqueado)
+    ];
+    for (const a of attempts) {
+        try {
+            const r = await fetchWithTimeout(a, { headers: IMG_BROWSER_HEADERS }, 8000);
+            if (!r.ok) continue;
+            const type = r.headers.get('content-type') || 'image/jpeg';
+            if (type.indexOf('image') === -1) continue; // proxy devolveu erro/html
+            const buf = Buffer.from(await r.arrayBuffer());
+            if (buf.length < 100) continue;             // vazio/1x1 -> tenta a proxima
+            return { buf, type };
+        } catch (e) { /* tenta a proxima fonte */ }
     }
+    return null;
+}
 
-    // Browser-like headers to avoid Instagram CDN blocks
-    const browserHeaders = {
-        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
-        'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Accept-Encoding': 'gzip, deflate, br',
-        'Sec-Fetch-Dest': 'image',
-        'Sec-Fetch-Mode': 'no-cors',
-        'Sec-Fetch-Site': 'cross-site',
-        'Referer': 'https://www.instagram.com/'
-    };
+router.get('/proxy-img', async (req, res) => {
+    const url = req.query.url;
+    const size = /^\d{2,4}$/.test(req.query.w || '') ? String(req.query.w) : '';
+    if (!url) return res.status(400).send('URL required');
 
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    // CORS headers REQUIRED for face-api.js to read pixels via canvas
+    // CORS liberado (necessario p/ leitura via canvas no face-api.js).
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    // Cross-Origin Resource Policy must allow cross-origin reads from canvas
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (req.method === 'OPTIONS') return res.status(204).end();
 
-    // Handle preflight
-    if (req.method === 'OPTIONS') {
-        return res.status(204).end();
+    if (!isAllowedImgHost(url)) return res.status(400).send('host not allowed');
+
+    // 1) Cache em disco — serve na hora, sem tocar em proxy externo.
+    const cached = readImgCache(url, size);
+    if (cached) {
+        res.setHeader('Content-Type', cached.type);
+        res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+        res.setHeader('X-Image-Source', 'disk-cache');
+        return res.status(200).end(cached.buf);
     }
 
-    // Attempt 1: direct fetch from Instagram CDN
-    try {
-        const response = await fetchWithTimeout(url, { headers: browserHeaders }, 6000);
-        if (response.ok) {
-            const contentType = response.headers.get('content-type') || 'image/jpeg';
-            res.setHeader('Content-Type', contentType);
-            return response.body.pipe(res);
-        }
-        console.warn(`[proxy-img] Direct fetch returned ${response.status} for ${url.substring(0, 80)}`);
-    } catch (err) {
-        console.warn(`[proxy-img] Direct fetch failed: ${err.message}`);
+    // 2) Busca (weserv -> wsrv -> direto), cacheia e serve.
+    const fetched = await fetchImageBuffer(url, size);
+    if (fetched) {
+        writeImgCache(url, size, fetched.buf, fetched.type);
+        res.setHeader('Content-Type', fetched.type);
+        res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+        res.setHeader('X-Image-Source', 'fetched');
+        return res.status(200).end(fetched.buf);
     }
 
-    // Attempt 2: fallback to images.weserv.nl
-    try {
-        const cleanUrl = url.replace(/^https?:\/\//, '');
-        const weservUrl = `https://images.weserv.nl/?url=${encodeURIComponent(cleanUrl)}`;
-        const response = await fetchWithTimeout(weservUrl, {}, 8000);
-        if (response.ok) {
-            const contentType = response.headers.get('content-type') || 'image/jpeg';
-            res.setHeader('Content-Type', contentType);
-            res.setHeader('X-Image-Source', 'weserv-fallback');
-            return response.body.pipe(res);
-        }
-        console.warn(`[proxy-img] Weserv fallback returned ${response.status}`);
-    } catch (err) {
-        console.warn(`[proxy-img] Weserv fallback failed: ${err.message}`);
-    }
-
-    // Attempt 3: serve transparent GIF (no broken image icon)
-    res.setHeader('Content-Type', 'image/gif');
-    res.setHeader('X-Image-Source', 'transparent-fallback');
-    return res.status(200).end(TRANSPARENT_GIF);
+    // 3) Falhou tudo: 502 (NAO imagem) para o cliente cair no proprio fallback.
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Image-Source', 'failed');
+    return res.status(502).end('image unavailable');
 });
 
 /**

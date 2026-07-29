@@ -285,7 +285,11 @@ function getImageCandidates(imageUrl, size) {
     var clean = u.replace(/^https?:\/\//, '');
     var heic = u.toLowerCase().indexOf('.heic') > -1 ? '&output=jpg' : '';
     var sizep = size ? ('&w=' + size + '&h=' + size + '&fit=cover&q=82') : '';
+    // 1a fonte: NOSSO proxy com cache, servido do proprio dominio -> sem exposicao
+    // ao rate-limit por IP do weserv e, apos cacheado, imune a apagoes de proxy.
+    // Se ele falhar, retorna 502 (nao-imagem) e o onerror cai nas fontes abaixo.
     var out = [
+        API_BASE + '/proxy-img?url=' + encodeURIComponent(u) + (size ? ('&w=' + size) : ''),
         'https://images.weserv.nl/?url=' + encodeURIComponent(clean) + sizep + heic,
         u,
         'https://wsrv.nl/?url=' + encodeURIComponent(clean) + sizep + heic
