@@ -262,56 +262,75 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     if (fallbackActive()) providers.push({ kind: 'stable', key: getRapidAPIFallbackKey(), tag: 'stable_fallback' });
     if (providers.length === 0) throw new Error('RAPIDAPI_KEY not configured');
 
+    // Operacoes de PERFIL sao criticas p/ conversao e os provedores as vezes
+    // devolvem vazio de forma INTERMITENTE (funcionam num request e falham no
+    // seguinte, mesmo a conta existindo — ex.: gaby). Nesses casos tentamos a
+    // cadeia de providers algumas vezes com um pequeno intervalo antes de
+    // aceitar o vazio. Typos genuinos custam esse retry (raro); perfis reais
+    // passam a resolver de forma confiavel.
+    const isUserInfoOp = (operation === 'userinfo_username' || operation === 'userinfo');
+    const maxRounds = isUserInfoOp ? 3 : 1;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
     let lastErr = null;
-    for (let i = 0; i < providers.length; i++) {
-        const p = providers[i];
-        const startedAt = Date.now();
-        try {
-            let json, statusCode = 200;
-            if (p.kind === 'stable') {
-                // Adaptador: traduz endpoint/params e normaliza a resposta.
-                json = await fetchViaStable(operation, params, p.key);
-            } else {
-                const r = await attempt(p.host, p.key);
-                json = r.json; statusCode = r.statusCode;
-                rememberUser(json); // aprende userid->username p/ o fallback resolver depois
-            }
-            // Soft not-found (200 sem perfil): se ha proximo provider, tenta ele
-            // antes de aceitar o vazio. Corrige contas que o primario nao raspa
-            // mas o fallback consegue (ex.: @oplorran).
-            if (p.kind !== 'stable' && (i < providers.length - 1) && isSoftNotFound(operation, json)) {
-                lastErr = new Error(`${p.tag}: soft not-found (200 sem perfil)`);
-                logApiCall({ provider: p.tag, operation, ok: false, statusCode, durationMs: Date.now() - startedAt, error: 'soft not-found -> failover' });
-                continue;
-            }
-            logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
-            if (!noCache) {
-                rapidCache.set(cacheKey, { json, ts: Date.now() });
-                if (rapidCache.size > RAPID_CACHE_MAX) {
-                    const oldest = rapidCache.keys().next().value;
-                    rapidCache.delete(oldest);
+    let softJson = null; // ultimo 200-vazio, devolvido se tudo falhar
+    for (let round = 1; round <= maxRounds; round++) {
+        for (let i = 0; i < providers.length; i++) {
+            const p = providers[i];
+            const startedAt = Date.now();
+            try {
+                let json, statusCode = 200;
+                if (p.kind === 'stable') {
+                    // Adaptador: traduz endpoint/params e normaliza a resposta.
+                    json = await fetchViaStable(operation, params, p.key);
+                } else {
+                    const r = await attempt(p.host, p.key);
+                    json = r.json; statusCode = r.statusCode;
+                    rememberUser(json); // aprende userid->username p/ o fallback resolver depois
                 }
+                // Soft not-found (200 sem perfil): guarda e tenta o proximo
+                // provider; se for o ultimo, a rodada de retry cuida.
+                if (isSoftNotFound(operation, json)) {
+                    softJson = json;
+                    lastErr = new Error(`${p.tag}: soft not-found (200 sem perfil)`);
+                    logApiCall({ provider: p.tag, operation, ok: false, statusCode, durationMs: Date.now() - startedAt, error: 'soft not-found' });
+                    continue;
+                }
+                logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
+                if (!noCache) {
+                    rapidCache.set(cacheKey, { json, ts: Date.now() });
+                    if (rapidCache.size > RAPID_CACHE_MAX) {
+                        const oldest = rapidCache.keys().next().value;
+                        rapidCache.delete(oldest);
+                    }
+                }
+                return json;
+            } catch (err) {
+                lastErr = err;
+                logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: Date.now() - startedAt, error: err.message });
+                const code = err.statusCode || 0;
+                // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
+                const canFailover = (i < providers.length - 1) &&
+                    (code === 401 || code === 403 || code === 429 || code >= 500 || code === 0);
+                if (!canFailover) break;
             }
-            return json;
-        } catch (err) {
-            lastErr = err;
-            logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: Date.now() - startedAt, error: err.message });
-            const code = err.statusCode || 0;
-            // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
-            const canFailover = (i < providers.length - 1) &&
-                (code === 401 || code === 403 || code === 429 || code >= 500 || code === 0);
-            if (!canFailover) break;
         }
+        // Fim da rodada: se e perfil e ainda deu vazio, espera e re-tenta.
+        if (isUserInfoOp && round < maxRounds) await sleep(500 * round);
     }
 
-    // 2) ANTI-APAGÃO: serve o último snapshot em cache mesmo EXPIRADO, se houver.
+    // 2) ANTI-APAGÃO: serve o último snapshot em cache mesmo EXPIRADO, se houver
+    //    (e desde que NAO seja um vazio — preferimos um perfil real antigo).
     if (!noCache) {
         const stale = rapidCache.get(cacheKey);
-        if (stale) {
+        if (stale && !isSoftNotFound(operation, stale.json)) {
             rapidCacheStats.staleServed++;
             return stale.json;
         }
     }
+    // Vazio intermitente sem cache bom: devolve o 200-vazio (o front trata como
+    // "nao encontrado") em vez de estourar 500.
+    if (softJson) return softJson;
     throw lastErr || new Error('RapidAPI request failed');
 }
 
