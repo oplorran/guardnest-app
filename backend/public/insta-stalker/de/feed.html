@@ -291,6 +291,28 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
     function onerr(img) { img.onerror = function () { this.onerror = null; this.src = PH; }; }
 
+    // Monta um <img> resiliente: tenta varias fontes (weserv -> URL crua do IG ->
+    // dominio alt) antes de cair no fallback. Assim um hiccup/rate-limit do
+    // weserv nao apaga a foto. opts.media=true => sem foto real vira bloco cinza;
+    // caso contrario cai num avatar de iniciais (parece conta sem foto).
+    function cimg(cls, url, name, opts) {
+        opts = opts || {};
+        var cands = (IG.getImageCandidates ? IG.getImageCandidates(url, opts.size) : []);
+        if (!cands.length) { var p = proxy(url); if (p) cands = [p]; }
+        var clsAttr = cls ? ' class="' + cls + '"' : '';
+        var follow = opts.follow ? ' data-follow="' + esc(opts.follow) + '"' : '';
+        if (!cands.length) {
+            if (opts.media) return '<div class="post-media ph-empty"' + follow + '></div>';
+            return '<img' + clsAttr + ' src="' + esc(initials(name)) + '" alt="' + esc(name || '') + '"' + follow + '>';
+        }
+        var lazy = opts.lazy ? ' loading="lazy"' : '';
+        var fin = opts.media ? '' : (' data-fb-final="' + esc(initials(name)) + '"');
+        return '<img' + clsAttr + ' src="' + esc(cands[0]) + '"' +
+            ' data-cands="' + esc(JSON.stringify(cands)) + '" data-ci="0"' +
+            ' referrerpolicy="no-referrer" alt="' + esc(name || '') + '"' + lazy + fin + follow +
+            ' onerror="window.__igImgCascade(this)">';
+    }
+
     function readJSON(key, fallbacks) {
         var keys = [key].concat(fallbacks || []);
         for (var i = 0; i < keys.length; i++) {
@@ -431,10 +453,9 @@
         used.forEach(function (u, i) {
             var seen = i % 4 === 3 ? ' seen' : '';
             var uname = esc((u.username || 'user').slice(0, 10));
-            var fb = esc(initials(u.username || u.full_name || 'user'));
             var pic = esc(avatar(u.profile_pic_url, u.username || u.full_name));
             html += '<div class="story" data-user="' + uname + '" data-pic="' + pic + '"><div class="ring' + seen + '">' +
-                '<img src="' + pic + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + fb + '\'">' +
+                cimg('', u.profile_pic_url, u.username || u.full_name, {}) +
                 '</div><div class="st-name">' + uname + '</div></div>';
         });
         host.innerHTML = html;
@@ -495,18 +516,15 @@
     function postCard(item, i) {
         var p = (item && item.post) || {};
         var uname = esc(item.username || TARGET);
-        var av = avatar(item.profile_pic_url || profile.profile_pic_url, item.username || TARGET);
-        var avFb = esc(initials(item.username || TARGET));
         var likes = fmt(p.like_count || Math.floor(1200 + Math.random() * 9000));
         var caption = esc((p.caption || '').split('\n')[0]).slice(0, 140);
-        var mediaUrl = proxy(p.image_url || p.display_url || '');
-        var media = mediaUrl
-            ? '<div class="pm-wrap"><img class="post-media" src="' + esc(mediaUrl) + '" alt="" loading="lazy" onerror="window.__postImgFail(this)"></div>'
-            : '<div class="pm-wrap"><div class="post-media ph-empty"></div></div>';
+        var media = '<div class="pm-wrap">' +
+            cimg('post-media', p.image_url || p.display_url || '', '', { media: true, lazy: true, size: 750 }) +
+            '</div>';
 
         return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + avFb + '\'"></span>' +
+                '<span class="ph-av">' + cimg('', item.profile_pic_url || profile.profile_pic_url, item.username || TARGET, {}) + '</span>' +
                 '<div><div class="ph-name">' + uname + (profile.is_verified ? VBADGE : '') + '</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
@@ -523,11 +541,7 @@
     var followCaptions = ['Sonntagsstimmung ☀️', 'ich vermisse diesen Ort schon', 'schöne Momente mit tollen Menschen ❤️', 'neue Woche, neue Ziele ✨', 'Wochenend-Rückblick 📸', 'dankbar 🙏', 'der beste Tag 💫'];
     function hiPhoto(u) { return (IG.getProxyImageUrlHi ? IG.getProxyImageUrlHi(u, 750) : proxy(u)) || ''; }
     function followPostCard(u, i) {
-        var real = hiPhoto(u.profile_pic_url);          // foto em ALTA p/ a midia grande
-        var avSmall = proxy(u.profile_pic_url);         // avatar pequeno do header
         var uname = esc(u.username || 'user');
-        var avFb = esc(initials(u.username || u.full_name || 'user'));
-        var av = avSmall || avFb;
         var likesN = Math.floor(400 + Math.random() * 4200);
         var cap = followCaptions[i % followCaptions.length];
         // Gatilho de ciume: em parte dos posts, mostra que o ALVO curtiu a foto
@@ -537,9 +551,7 @@
             ? 'Gefällt <b>' + esc(TARGET) + '</b> und ' + fmt(likesN) + ' weiteren'
             : 'Gefällt ' + fmt(likesN) + ' Mal';
         var flagged = (i % 3 === 0);
-        var innerMedia = real
-            ? '<img class="post-media" src="' + esc(real) + '" data-fb="' + esc(avSmall) + '" data-follow="' + uname + '" alt="" loading="lazy" onerror="window.__mediaFallback(this)">'
-            : '<div class="post-media ph-empty" data-follow="' + uname + '"></div>';
+        var innerMedia = cimg('post-media', u.profile_pic_url, u.username || u.full_name || 'user', { media: true, lazy: true, size: 750, follow: u.username || 'user' });
         var flagChip = flagged ? '<span class="feed-flag" data-cta="1">⚠️ ' + (11 + (i * 4) % 14) + ' private Interaktionen</span>' : '';
         var media = '<div class="pm-wrap">' + innerMedia + flagChip + '</div>';
         var alertLine = flagged
@@ -547,7 +559,7 @@
             : '';
         return '<article class="post">' +
             '<div class="post-head">' +
-                '<span class="ph-av"><img src="' + esc(av) + '" alt="' + uname + '" onerror="this.onerror=null;this.src=\'' + avFb + '\'"></span>' +
+                '<span class="ph-av">' + cimg('', u.profile_pic_url, u.username || u.full_name || 'user', {}) + '</span>' +
                 '<div><div class="ph-name">' + uname + (u.is_verified ? VBADGE : '') + '</div></div>' +
                 '<span class="ph-more">···</span>' +
             '</div>' +
@@ -744,25 +756,27 @@
     }
 
     function swapWomanPhoto(uname, rawUrl) {
-        // MESMO caminho dos posts do alvo (proxy sem redimensionar) -> a imagem
-        // real (~1080px) chega em resolucao cheia e fica nitida no mobile retina,
-        // em vez de ser reduzida p/ 750px.
-        var src = proxy(rawUrl); if (!src) return;
+        // Troca a foto de perfil (150px) pela foto REAL do post (~1080px) da
+        // mulher. Usa a cascata de fontes (weserv -> URL crua -> alt) para nao
+        // quebrar se uma origem falhar; ao esgotar, cai no bloco cinza.
+        var cands = (IG.getImageCandidates ? IG.getImageCandidates(rawUrl) : []);
+        if (!cands.length) { var p = proxy(rawUrl); if (p) cands = [p]; }
+        if (!cands.length) return;
         Array.prototype.forEach.call(document.querySelectorAll('[data-follow]'), function (node) {
             if (node.getAttribute('data-follow') !== uname) return;
-            if (node.tagName === 'IMG') {
-                // mantem data-fb (foto de perfil) como rede de seguranca caso a
-                // URL do post real (assinada) tenha expirado -> nao quebra.
-                node.onerror = function () { window.__mediaFallback(this); };
-                node.src = src;
-            } else {
-                var img = document.createElement('img');
+            var img = node;
+            if (node.tagName !== 'IMG') {
+                img = document.createElement('img');
                 img.className = 'post-media'; img.loading = 'lazy'; img.alt = '';
                 img.setAttribute('data-follow', uname);
-                img.onerror = function () { window.__postImgFail(this); };
-                img.src = src;
                 if (node.parentNode) node.parentNode.replaceChild(img, node);
             }
+            img.removeAttribute('data-fb-final'); // midia: sem foto real -> bloco cinza
+            img.setAttribute('data-cands', JSON.stringify(cands));
+            img.setAttribute('data-ci', '0');
+            img.setAttribute('referrerpolicy', 'no-referrer');
+            img.onerror = function () { window.__igImgCascade(this); };
+            img.src = cands[0];
         });
     }
 

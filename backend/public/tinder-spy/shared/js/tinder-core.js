@@ -589,14 +589,27 @@
         return 'https://images.weserv.nl/?url=' + encodeURIComponent(clean) + heic;
     }
 
-    // Lista de candidatos p/ um <img>: foto real via weserv -> URL crua -> inicial.
-    // (applyPhoto tenta em cascata no onerror e, no fim, usa a inicial do nome.)
+    // Nosso proxy com cache, servido do proprio dominio (sem rate-limit por IP do
+    // visitante; apos cacheado, imune a apagoes do weserv). Compartilhado com o
+    // funil do Insta. Em falha retorna 502 -> o <img> cai na proxima fonte.
+    function ourProxy(url) {
+        if (!url || url.indexOf('http') !== 0) return '';
+        if (url.indexOf('images.weserv.nl') > -1 || url.indexOf('wsrv.nl') > -1) return '';
+        return '/api/insta/proxy-img?url=' + encodeURIComponent(url);
+    }
+
+    // Lista de candidatos p/ um <img>, em ordem de resiliencia:
+    // nosso proxy cacheado -> weserv -> URL crua do IG -> wsrv -> (inicial).
     function photoList(url) {
-        var out = [];
-        var px = proxyImg(url);
-        if (px) out.push(px);
-        if (url && url.indexOf('http') === 0 && out.indexOf(url) === -1) out.push(url);
-        return out;
+        if (!url || url.indexOf('http') !== 0) return url ? [url] : [];
+        var clean = url.replace(/^https?:\/\//, '');
+        var out = [
+            ourProxy(url),
+            proxyImg(url),
+            url,
+            'https://wsrv.nl/?url=' + encodeURIComponent(clean)
+        ];
+        return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
     }
 
     // Avatar de fallback com a INICIAL do nome (gradiente chama).
@@ -701,9 +714,9 @@
                 // Foto real via weserv (carrega no navegador) primeiro; depois a
                 // URL crua; o <img> cai na inicial se tudo falhar.
                 var photoCandidates = [];
-                if (ig && ig.photo) { photoCandidates.push(proxyImg(ig.photo)); photoCandidates.push(ig.photo); }
-                if (wa && wa.photo) { photoCandidates.push(proxyImg(wa.photo)); photoCandidates.push(wa.photo); }
-                photoCandidates = photoCandidates.filter(Boolean);
+                if (ig && ig.photo) { photoCandidates = photoCandidates.concat(photoList(ig.photo)); }
+                if (wa && wa.photo) { photoCandidates = photoCandidates.concat(photoList(wa.photo)); }
+                photoCandidates = photoCandidates.filter(function (x, i) { return x && photoCandidates.indexOf(x) === i; });
                 var photo = photoCandidates[0] || '';
                 // Nome: WhatsApp costuma trazer o nome "de contato" (real);
                 // Instagram o full_name. Preferimos o mais completo.

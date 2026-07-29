@@ -258,6 +258,45 @@ function getProxyImageUrlCorsProxy(imageUrl) {
     return `https://corsproxy.io/?${encodeURIComponent(imageUrl)}`;
 }
 
+// Lista ORDENADA de fontes para carregar uma imagem do IG. Antes tudo dependia
+// SO do weserv: se ele desse rate-limit/hiccup, TODAS as fotos sumiam de uma vez
+// (stories viravam letra, posts viravam bloco cinza). Agora, no onerror, a
+// imagem tenta a proxima fonte: weserv -> URL crua do CDN do IG (renderiza
+// direto num <img> com referrerpolicy=no-referrer, sem passar por proxy nenhum,
+// imune ao rate-limit do weserv) -> dominio alternativo do weserv.
+function getImageCandidates(imageUrl, size) {
+    if (!imageUrl || typeof imageUrl !== 'string') return [];
+    var u = imageUrl.trim();
+    if (!u || isNoPhoto(u)) return [];
+    if (u.startsWith('data:')) return [u];
+    if (u.startsWith('/') || u.startsWith('./') || u.startsWith('../')) return [u];
+    // Desembrulha wrappers cors.php / igapi para a URL scontent interna.
+    if (u.indexOf('cors.php') > -1 || u.indexOf('igapi') > -1) {
+        var m = u.match(/[?&]url=(.+)$/i);
+        if (m && m[1]) {
+            var inner = m[1];
+            try { if (/%[0-9a-f]{2}/i.test(inner)) inner = decodeURIComponent(inner); } catch (e) {}
+            u = inner;
+        }
+    }
+    if (!u.startsWith('http')) return [u];
+    // Ja e uma URL de proxy weserv/wsrv? usa como esta (nao temos a origem crua).
+    if (u.indexOf('images.weserv.nl') > -1 || u.indexOf('wsrv.nl') > -1) return [u];
+    var clean = u.replace(/^https?:\/\//, '');
+    var heic = u.toLowerCase().indexOf('.heic') > -1 ? '&output=jpg' : '';
+    var sizep = size ? ('&w=' + size + '&h=' + size + '&fit=cover&q=82') : '';
+    // 1a fonte: NOSSO proxy com cache, servido do proprio dominio -> sem exposicao
+    // ao rate-limit por IP do weserv e, apos cacheado, imune a apagoes de proxy.
+    // Se ele falhar, retorna 502 (nao-imagem) e o onerror cai nas fontes abaixo.
+    var out = [
+        API_BASE + '/proxy-img?url=' + encodeURIComponent(u) + (size ? ('&w=' + size) : ''),
+        'https://images.weserv.nl/?url=' + encodeURIComponent(clean) + sizep + heic,
+        u,
+        'https://wsrv.nl/?url=' + encodeURIComponent(clean) + sizep + heic
+    ];
+    return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
+}
+
 function handleStoryImageError(img) {
     if (!img || img.dataset.errorHandled === 'true') return;
     img.dataset.errorHandled = 'true';
@@ -1330,6 +1369,27 @@ if (typeof window !== 'undefined') {
     window.PLACEHOLDER_AVATAR = PLACEHOLDER_AVATAR;
     window.initialsAvatar = initialsAvatar;
     window.isNoPhoto = isNoPhoto;
+    // Handler de onerror com cascata de fontes (ver getImageCandidates). Avanca
+    // pela lista guardada em data-cands; ao esgotar, usa o fallback terminal
+    // (data-fb-final = avatar de iniciais) ou, se for midia de post sem
+    // fallback, cai no bloco cinza via window.__postImgFail.
+    window.__igImgCascade = function (img) {
+        if (!img) return;
+        try {
+            var cands = [];
+            try { cands = JSON.parse(img.getAttribute('data-cands') || '[]'); } catch (e) { cands = []; }
+            var i = (parseInt(img.getAttribute('data-ci') || '0', 10) || 0) + 1;
+            if (cands && i < cands.length && cands[i]) {
+                img.setAttribute('data-ci', String(i));
+                img.src = cands[i];
+                return;
+            }
+            img.onerror = null;
+            var fin = img.getAttribute('data-fb-final') || '';
+            if (fin) { img.src = fin; return; }
+            if (typeof window.__postImgFail === 'function') window.__postImgFail(img);
+        } catch (e) {}
+    };
     window.getTargetAvatarDataUrl = getTargetAvatarDataUrl;
     window.saveTargetAvatarDataUrl = saveTargetAvatarDataUrl;
     window.cacheTargetAvatar = cacheTargetAvatar;
@@ -1351,6 +1411,7 @@ if (typeof window !== 'undefined') {
         // Image proxy
         getProxyImageUrl,
         getProxyImageUrlHi,
+        getImageCandidates,
         upgradeIgImageSize,
         getProxyImageUrlLight,
         getProxyImageUrlWeserv,

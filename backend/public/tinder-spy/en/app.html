@@ -244,22 +244,23 @@
     var $ = function (id) { return document.getElementById(id); };
     var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
 
-    // Foto que nunca quebra: real do IG via proxy weserv -> inicial do nome.
-    // (As fotos reais dos seguidos só carregam pelo weserv; o CDN do IG bloqueia
-    // tanto a URL crua no <img> quanto o proxy do nosso servidor.)
-    function psrc(url, name) { return C.proxyImg(url) || C.fallbackAvatar(name); }
+    // Foto que nunca quebra: cascata de fontes (nosso proxy cacheado -> weserv ->
+    // URL crua do IG -> wsrv) e, no fim, a inicial do nome. Assim um hiccup de
+    // qualquer proxy nao apaga o rosto.
+    function psrc(url, name) { var l = C.photoList(url); return l[0] || C.fallbackAvatar(name); }
     window.TIN_imgfail = function (img) {
-        if (img.getAttribute('data-fb') === '1') { img.onerror = null; return; }
-        var raw = img.getAttribute('data-raw') || '';
-        if (raw && img.src !== raw) { img.onerror = function () { TIN_imgfail(img); }; img.src = raw; return; }
-        img.onerror = null; img.setAttribute('data-fb', '1');
+        var cands = (img.getAttribute('data-cands') || '').split('|').filter(Boolean);
+        var i = (parseInt(img.getAttribute('data-ci') || '0', 10) || 0) + 1;
+        if (i < cands.length) { img.setAttribute('data-ci', String(i)); img.onerror = function () { TIN_imgfail(img); }; img.src = cands[i]; return; }
+        img.onerror = null;
         img.src = C.fallbackAvatar(img.getAttribute('data-nm') || '');
     };
     function imgTag(url, name, cls) {
         var nm = String(name || '').replace(/"/g, '');
-        var raw = (url && url.indexOf('http') === 0) ? url : '';
-        return '<img class="' + (cls || '') + '" src="' + psrc(url, name) + '"' +
-            ' data-nm="' + nm + '" data-raw="' + raw + '" onerror="TIN_imgfail(this)"' +
+        var list = C.photoList(url);
+        var first = list[0] || C.fallbackAvatar(name);
+        return '<img class="' + (cls || '') + '" src="' + first + '"' +
+            ' data-nm="' + nm + '" data-cands="' + list.join('|') + '" data-ci="0" onerror="TIN_imgfail(this)"' +
             ' referrerpolicy="no-referrer" alt="">';
     }
 
