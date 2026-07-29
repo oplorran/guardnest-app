@@ -532,6 +532,16 @@ app.use('/insta-stalker/shared', express.static(path.join(instaStalkerPath, 'sha
     immutable: true
 }));
 
+// Post-purchase app: the old simulated /app-pt/ SPA has been RETIRED in
+// favour of the full ZappDetect console (zapspy-app, real OSINT + AI +
+// credits). Redirect any lingering /app-pt links to the console's register
+// screen, preserving prefill query params (e / fullName / etc.).
+const POST_PURCHASE_APP_URL = process.env.POST_PURCHASE_APP_URL || 'https://app.stalkerspy.com';
+app.get(['/app-pt', '/app-pt/*'], (req, res) => {
+    const qs = req.originalUrl.includes('?') ? '?' + req.originalUrl.split('?')[1] : '';
+    res.redirect(302, `${POST_PURCHASE_APP_URL}/register${qs}`);
+});
+
 // Snap Stalker funnel (Snapchat / "Snap Detect") — backend/public/snap-stalker/
 const snapStalkerPath = path.join(__dirname, 'public', 'snap-stalker');
 app.use('/snap-en', express.static(path.join(snapStalkerPath, 'en'), staticOpts));
@@ -629,6 +639,9 @@ app.use('/api/zapi', zapiProxy);
 app.use('/api/insta', instaStalkerRoutes);
 app.use('/api/snap', snapStalkerRoutes);
 app.use('/api/tinder', tinderSpyRoutes);
+// NOTE: the old /api/app (simulated /app-pt/ credits SPA) was retired in
+// favour of the full ZappDetect console (zapspy-app). See the /app-pt
+// redirect above.
 
 // ==================== ERROR HANDLING ====================
 
