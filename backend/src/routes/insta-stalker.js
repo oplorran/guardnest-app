@@ -1402,6 +1402,7 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         keyConfigured: !!key,
         keySource,
         probe: null,
+        fallbackProbe: null,
         stats24h: null,
         stats7d: null,
         byOperation: [],
@@ -1431,6 +1432,23 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         }
     } else if (!key) {
         out.probe = { ok: false, error: 'Chave RapidAPI nao configurada (RAPIDAPI_KEY_INSTA / RAPIDAPI_KEY)' };
+    }
+
+    // 1b) Probe INDEPENDENTE do fallback (Stable). Sem isso so testamos o
+    // fallback quando o primario ja caiu — e um fallback quebrado (chave
+    // expirada / endpoint alterado pelo fornecedor) passaria despercebido ate a
+    // hora do aperto. Aqui exercitamos os dois provedores separadamente.
+    if (doProbe && fallbackActive()) {
+        const t0 = Date.now();
+        try {
+            const data = await fetchViaStable('userinfo_username', { username: 'instagram' }, getRapidAPIFallbackKey());
+            const sample = (data && (data.username || (data.user && data.user.username))) || null;
+            out.fallbackProbe = { ok: !!sample, durationMs: Date.now() - t0, host: STABLE_HOST, sample };
+        } catch (e) {
+            out.fallbackProbe = { ok: false, durationMs: Date.now() - t0, host: STABLE_HOST, error: e.message };
+        }
+    } else if (!fallbackActive()) {
+        out.fallbackProbe = { ok: false, error: 'Fallback nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK ausente)' };
     }
 
     // 2) Metricas historicas (external_api_logs, provider pro_social)
@@ -1568,6 +1586,8 @@ router.get('/api-health', authenticateToken, async (req, res) => {
     else if (out.probe && out.probe.ok === false) level = 'down';
     else if (out.stats24h && out.stats24h.calls >= 5 && out.stats24h.successRate != null && out.stats24h.successRate < 80) level = 'degraded';
     else if (out.stats24h && out.stats24h.calls >= 5 && out.stats24h.successRate != null && out.stats24h.successRate < 95) level = 'degraded';
+    // Primario de pe mas fallback quebrado = perdemos a rede de seguranca: avisa.
+    if (level === 'ok' && out.fallbackProbe && out.fallbackProbe.ok === false) level = 'degraded';
     out.status = level;
 
     res.json(out);
