@@ -196,35 +196,50 @@ async function fetchViaRealtime(operation, params, key) {
     const ident = raw != null ? String(raw).replace(/^@/, '') : null;
     if (!ident) throw new Error('realtime: sem identificador');
 
-    // Perfil / userid (aceita @ ou id numérico).
+    // Perfil / userid (aceita @ ou id numérico). Resposta { data:{...user flat...} }.
     if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
         const data = await realtimeRequest('/v1/user_info', { username_or_id: ident }, key);
         const u = (data && (data.user || data)) || null;
         if (!u || !(u.username || u.pk || u.id)) throw new Error('realtime: perfil vazio');
         rememberUser(u);
-        return u; // shape flat nativo do IG (username, pk, full_name, is_private, profile_pic_url, ...)
+        if (op === 'userid') return u; // proSocialUserId le json.id / json.pk
+        // Perfil: devolve o shape flat E tambem embrulhado em `.user`. Cobre os
+        // dois jeitos que o front pode ler (campos no topo OU json.user), sem
+        // risco no caminho de fallback (proSocialInfo le json.user).
+        return Object.assign({}, u, { user: u });
     }
     if (op === 'userposts') {
-        const data = await realtimeRequest('/v1/user_posts', { username_or_id: ident, count: '12' }, key);
-        const items = (data && (data.items || data.posts || data.data)) || (Array.isArray(data) ? data : []);
-        return { posts: items, items, pagination_token: (data && (data.next_max_id || data.pagination_token)) || null };
+        const data = await realtimeRequest('/v1/user_posts', { username_or_id: ident, count: '12' }, key) || {};
+        const items = data.items || data.posts || (Array.isArray(data) ? data : []);
+        return { posts: items, items, pagination_token: data.next_max_id || data.pagination_token || null };
     }
     if (op === 'userfollowing' || op === 'userfollowers') {
-        const path = op === 'userfollowing' ? '/v1/user_following' : '/v1/user_followers';
+        // following: /v1/user_following (data.users). followers: /v1/user_followers_adv
+        // (shape GraphQL: data.edge_followed_by.edges[].node).
+        const path = op === 'userfollowing' ? '/v1/user_following' : '/v1/user_followers_adv';
         const p = { username_or_id: ident, count: '50' };
         if (params.max_id) p.max_id = params.max_id;
-        const data = await realtimeRequest(path, p, key);
-        const arr = (data && (data.items || data.users || data.following || data.followers)) || (Array.isArray(data) ? data : []);
-        return { users: arr.map(mapUser), pagination_token: (data && (data.next_max_id || data.pagination_token)) || null };
+        const data = await realtimeRequest(path, p, key) || {};
+        let arr = data.users || data.following || data.followers || [];
+        if ((!arr || !arr.length) && data.edge_followed_by && Array.isArray(data.edge_followed_by.edges)) {
+            arr = data.edge_followed_by.edges.map(e => (e && e.node) || e);
+        }
+        if ((!arr || !arr.length) && data.edge_follow && Array.isArray(data.edge_follow.edges)) {
+            arr = data.edge_follow.edges.map(e => (e && e.node) || e);
+        }
+        if (!Array.isArray(arr)) arr = [];
+        const pag = data.next_max_id || data.pagination_token ||
+            (data.edge_followed_by && data.edge_followed_by.page_info && data.edge_followed_by.page_info.end_cursor) || null;
+        return { users: arr.map(mapUser), pagination_token: pag };
     }
     if (op === 'similarusers') {
-        const data = await realtimeRequest('/v1/similar_users', { username_or_id: ident }, key);
-        const arr = (data && (data.items || data.users)) || (Array.isArray(data) ? data : []);
+        const data = await realtimeRequest('/v1/similar_users_v2', { username_or_id: ident }, key) || {};
+        const arr = data.users || data.items || (Array.isArray(data) ? data : []);
         return { users: arr.map(mapUser) };
     }
     if (op === 'usertaggedposts') {
-        const data = await realtimeRequest('/v1/user_tagged_posts', { username_or_id: ident }, key);
-        const items = (data && (data.items || data.data)) || (Array.isArray(data) ? data : []);
+        const data = await realtimeRequest('/v1/user_tagged_posts', { username_or_id: ident }, key) || {};
+        const items = data.items || (Array.isArray(data) ? data : []);
         return { total_count: items.length, items };
     }
     throw new Error('realtime: operação sem adaptador: ' + operation);
