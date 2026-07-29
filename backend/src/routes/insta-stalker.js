@@ -56,6 +56,15 @@ let rapidQuota = { limit: null, remaining: null, host: null, updatedAt: null };
 const STABLE_HOST = process.env.INSTA_RAPIDAPI_FALLBACK_HOST || 'instagram-scraper-stable-api.p.rapidapi.com';
 const fallbackActive = () => !!getRapidAPIFallbackKey();
 
+// ── 3º provider (anti-apagão nível 2) — "Real-Time Instagram Scraper API" ──
+// Fornecedor DIFERENTE dos outros dois (redundância real quando os 2 primeiros
+// engasgam juntos). GET + query `username_or_id` (aceita @ OU id numérico, sem
+// precisar do mapa id->@). Resposta padrão { data, status, message }.
+// Ativa só quando RAPIDAPI_KEY_INSTA_FALLBACK2 estiver configurada no Render.
+const getRealtimeKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK2 || null;
+const REALTIME_HOST = process.env.INSTA_RAPIDAPI_FALLBACK2_HOST || 'real-time-instagram-scraper-api1.p.rapidapi.com';
+const realtimeActive = () => !!getRealtimeKey();
+
 // Mapa userid -> username (a Stable precisa de @; o funil chama posts/following/
 // similar por userid). Populado sempre que resolvemos um perfil (primário OU
 // fallback), pois o perfil é buscado por @ ANTES das chamadas secundárias.
@@ -154,6 +163,71 @@ async function fetchViaStable(operation, params, key) {
         return { total_count: items.length, items };
     }
     throw new Error('stable: operação sem adaptador: ' + operation);
+}
+
+// ══════════════════════════════════════════════════════════════
+// ADAPTADOR DO 3º PROVIDER — "Real-Time Instagram Scraper API"
+// ══════════════════════════════════════════════════════════════
+// GET /v1/<endpoint>?username_or_id=<@|id>. Resposta { data, status, message }
+// (status==='ok' no sucesso; status==='error' + message no erro). Normalizamos
+// para o MESMO shape que o Pro-Social/Stable devolvem, então rotas/front não
+// mudam. Diferente da Stable, aceita id numérico direto (não precisa do mapa).
+async function realtimeRequest(path, params, key) {
+    const qsStr = new URLSearchParams(params).toString();
+    const url = `https://${REALTIME_HOST}${path}${qsStr ? '?' + qsStr : ''}`;
+    const resp = await fetch(url, {
+        method: 'GET',
+        headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': REALTIME_HOST },
+        timeout: 30000
+    });
+    captureRapidQuota(resp, REALTIME_HOST);
+    const text = await resp.text();
+    let json = null; try { json = JSON.parse(text); } catch (e) { json = null; }
+    if (!resp.ok) { const e = new Error(`realtime ${resp.status}: ${text.slice(0, 120)}`); e.statusCode = resp.status; throw e; }
+    if (json && json.status === 'error') throw new Error('realtime: ' + (json.message || 'error'));
+    // Desembrulha o envelope { data, status } quando presente.
+    return json && (json.data !== undefined && json.data !== null) ? json.data : json;
+}
+
+async function fetchViaRealtime(operation, params, key) {
+    const op = operation.toLowerCase();
+    const raw = params.username ? String(params.username).replace(/^@/, '')
+        : (params.userid || params.username_or_id);
+    const ident = raw != null ? String(raw).replace(/^@/, '') : null;
+    if (!ident) throw new Error('realtime: sem identificador');
+
+    // Perfil / userid (aceita @ ou id numérico).
+    if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
+        const data = await realtimeRequest('/v1/user_info', { username_or_id: ident }, key);
+        const u = (data && (data.user || data)) || null;
+        if (!u || !(u.username || u.pk || u.id)) throw new Error('realtime: perfil vazio');
+        rememberUser(u);
+        return u; // shape flat nativo do IG (username, pk, full_name, is_private, profile_pic_url, ...)
+    }
+    if (op === 'userposts') {
+        const data = await realtimeRequest('/v1/user_posts', { username_or_id: ident, count: '12' }, key);
+        const items = (data && (data.items || data.posts || data.data)) || (Array.isArray(data) ? data : []);
+        return { posts: items, items, pagination_token: (data && (data.next_max_id || data.pagination_token)) || null };
+    }
+    if (op === 'userfollowing' || op === 'userfollowers') {
+        const path = op === 'userfollowing' ? '/v1/user_following' : '/v1/user_followers';
+        const p = { username_or_id: ident, count: '50' };
+        if (params.max_id) p.max_id = params.max_id;
+        const data = await realtimeRequest(path, p, key);
+        const arr = (data && (data.items || data.users || data.following || data.followers)) || (Array.isArray(data) ? data : []);
+        return { users: arr.map(mapUser), pagination_token: (data && (data.next_max_id || data.pagination_token)) || null };
+    }
+    if (op === 'similarusers') {
+        const data = await realtimeRequest('/v1/similar_users', { username_or_id: ident }, key);
+        const arr = (data && (data.items || data.users)) || (Array.isArray(data) ? data : []);
+        return { users: arr.map(mapUser) };
+    }
+    if (op === 'usertaggedposts') {
+        const data = await realtimeRequest('/v1/user_tagged_posts', { username_or_id: ident }, key);
+        const items = (data && (data.items || data.data)) || (Array.isArray(data) ? data : []);
+        return { total_count: items.length, items };
+    }
+    throw new Error('realtime: operação sem adaptador: ' + operation);
 }
 
 // ── Rate limiting por IP ──
@@ -260,6 +334,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     const primaryKey = getRapidAPIKey();
     if (primaryKey) providers.push({ kind: 'prosocial', host: PRO_SOCIAL_HOST, key: primaryKey, tag: 'pro_social' });
     if (fallbackActive()) providers.push({ kind: 'stable', key: getRapidAPIFallbackKey(), tag: 'stable_fallback' });
+    if (realtimeActive()) providers.push({ kind: 'realtime', key: getRealtimeKey(), tag: 'realtime_fallback2' });
     if (providers.length === 0) throw new Error('RAPIDAPI_KEY not configured');
 
     // Operacoes de PERFIL sao criticas p/ conversao e os provedores as vezes
@@ -284,6 +359,8 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                 if (p.kind === 'stable') {
                     // Adaptador: traduz endpoint/params e normaliza a resposta.
                     json = await fetchViaStable(operation, params, p.key);
+                } else if (p.kind === 'realtime') {
+                    json = await fetchViaRealtime(operation, params, p.key);
                 } else {
                     const r = await attempt(p.host, p.key);
                     json = r.json; statusCode = r.statusCode;
@@ -1403,6 +1480,7 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         keySource,
         probe: null,
         fallbackProbe: null,
+        realtimeProbe: null,
         stats24h: null,
         stats7d: null,
         byOperation: [],
@@ -1449,6 +1527,20 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         }
     } else if (!fallbackActive()) {
         out.fallbackProbe = { ok: false, error: 'Fallback nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK ausente)' };
+    }
+
+    // 1c) Probe INDEPENDENTE do 3º provider (Real-Time).
+    if (doProbe && realtimeActive()) {
+        const t0 = Date.now();
+        try {
+            const data = await fetchViaRealtime('userinfo_username', { username: 'instagram' }, getRealtimeKey());
+            const sample = (data && (data.username || (data.user && data.user.username))) || null;
+            out.realtimeProbe = { ok: !!sample, durationMs: Date.now() - t0, host: REALTIME_HOST, sample };
+        } catch (e) {
+            out.realtimeProbe = { ok: false, durationMs: Date.now() - t0, host: REALTIME_HOST, error: e.message };
+        }
+    } else if (!realtimeActive()) {
+        out.realtimeProbe = { ok: false, configured: false, error: '3o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK2 ausente)' };
     }
 
     // 2) Metricas historicas (external_api_logs, provider pro_social)
@@ -1586,8 +1678,10 @@ router.get('/api-health', authenticateToken, async (req, res) => {
     else if (out.probe && out.probe.ok === false) level = 'down';
     else if (out.stats24h && out.stats24h.calls >= 5 && out.stats24h.successRate != null && out.stats24h.successRate < 80) level = 'degraded';
     else if (out.stats24h && out.stats24h.calls >= 5 && out.stats24h.successRate != null && out.stats24h.successRate < 95) level = 'degraded';
-    // Primario de pe mas fallback quebrado = perdemos a rede de seguranca: avisa.
-    if (level === 'ok' && out.fallbackProbe && out.fallbackProbe.ok === false) level = 'degraded';
+    // Primario de pe mas uma rede de seguranca CONFIGURADA quebrou: avisa
+    // (durationMs presente = o probe rodou de verdade, nao é "nao configurado").
+    const probeDown = (pr) => pr && pr.ok === false && pr.durationMs != null;
+    if (level === 'ok' && (probeDown(out.fallbackProbe) || probeDown(out.realtimeProbe))) level = 'degraded';
     out.status = level;
 
     res.json(out);
