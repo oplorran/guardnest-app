@@ -200,6 +200,21 @@ function captureRapidQuota(response, host) {
     } catch (e) { /* headers ausentes: ignora */ }
 }
 
+// Detecta "soft not-found": o provedor respondeu 200 mas SEM dados de perfil
+// (ex.: Pro-Social devolve {"status":"ok","message":"User not found"} para
+// contas que ele nao consegue raspar no momento, embora existam). Nesses casos
+// tratamos como falha e caimos pro provedor de fallback (que usa outro metodo),
+// em vez de devolver "perfil nao encontrado" ao usuario.
+function isSoftNotFound(operation, json) {
+    if (!json || typeof json !== 'object') return true;
+    const op = String(operation || '').toLowerCase();
+    if (op === 'userinfo_username' || op === 'userinfo') {
+        // Um perfil valido sempre traz `user` (ou o shape nativo com pk/username).
+        return !(json.user || json.pk || json.username);
+    }
+    return false;
+}
+
 // ── Helper: Proxy request to RapidAPI (com cache + failover) ──
 // opts.noCache = true  -> ignora o cache (usado pelo probe de saúde ao vivo).
 async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
@@ -260,6 +275,14 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                 const r = await attempt(p.host, p.key);
                 json = r.json; statusCode = r.statusCode;
                 rememberUser(json); // aprende userid->username p/ o fallback resolver depois
+            }
+            // Soft not-found (200 sem perfil): se ha proximo provider, tenta ele
+            // antes de aceitar o vazio. Corrige contas que o primario nao raspa
+            // mas o fallback consegue (ex.: @oplorran).
+            if (p.kind !== 'stable' && (i < providers.length - 1) && isSoftNotFound(operation, json)) {
+                lastErr = new Error(`${p.tag}: soft not-found (200 sem perfil)`);
+                logApiCall({ provider: p.tag, operation, ok: false, statusCode, durationMs: Date.now() - startedAt, error: 'soft not-found -> failover' });
+                continue;
             }
             logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
             if (!noCache) {
