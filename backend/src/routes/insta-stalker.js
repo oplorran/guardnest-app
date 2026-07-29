@@ -328,6 +328,32 @@ function getClientIP(req) {
 // API ENDPOINTS
 // ══════════════════════════════════════════════════════════════
 
+// Normaliza @: remove @, espacos e coloca em MINUSCULO. Usernames do IG sao
+// sempre minusculos; sem isso "NASA" ou "Cristiano" (lead digitando com
+// maiuscula) caem em "perfil nao encontrado" e viram venda perdida.
+function normUsername(v) {
+    return String(v || '').replace(/^@+/, '').trim().toLowerCase();
+}
+// username_or_id: minusculo se for @, intacto se for id numerico.
+function normUserOrId(v) {
+    const s = String(v || '').trim();
+    return /^\d+$/.test(s) ? s : normUsername(s);
+}
+// Distingue "a conta nao existe" (permanente -> not-found limpo) de falha
+// transitoria do provedor (fora do ar/limite -> 500 de verdade, retentavel).
+function isNotFoundError(msg) {
+    const m = String(msg || '').toLowerCase();
+    return m.indexOf('does not exist') > -1 ||
+           m.indexOf('user not found') > -1 ||
+           m.indexOf('invalid or missing username') > -1 ||
+           m.indexOf('profile not found') > -1;
+}
+// Resposta padronizada de "usuario nao encontrado" (200, mesmo shape do
+// provedor primario) para o front tratar de forma consistente, sem 500.
+function sendNotFound(res) {
+    return res.json({ status: 'ok', message: 'User not found' });
+}
+
 /**
  * GET /api/insta/userid
  * Get Instagram user ID from username
@@ -344,10 +370,11 @@ router.get('/userid', async (req, res) => {
     }
 
     try {
-        const data = await proxyToRapidAPI('/userid/', { username: username.replace(/^@/, '') });
+        const data = await proxyToRapidAPI('/userid/', { username: normUsername(username) });
         res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userid error:', error.message);
+        if (isNotFoundError(error.message)) return sendNotFound(res);
         res.status(500).json({ error: error.message });
     }
 });
@@ -428,13 +455,14 @@ router.get('/userinfo-username', async (req, res) => {
     }
 
     try {
-        const params = { username: username.replace(/^@/, '') };
+        const params = { username: normUsername(username) };
         if (safe_url === 'true') params.safe_url = 'true';
         
         const data = await proxyToRapidAPI('/userinfo_username/', params);
         res.json(sanitizeRateLimitFields(data));
     } catch (error) {
         console.error('Insta userinfo-username error:', error.message);
+        if (isNotFoundError(error.message)) return sendNotFound(res);
         res.status(500).json({ error: error.message });
     }
 });
@@ -482,7 +510,7 @@ router.get('/userfollowers', async (req, res) => {
     }
 
     try {
-        const params = { username_or_id };
+        const params = { username_or_id: normUserOrId(username_or_id) };
         if (max_id) params.max_id = max_id;
         if (pagination_token) params.pagination_token = pagination_token;
         
@@ -510,7 +538,7 @@ router.get('/userfollowing', async (req, res) => {
     }
 
     try {
-        const params = { username_or_id };
+        const params = { username_or_id: normUserOrId(username_or_id) };
         if (max_id) params.max_id = max_id;
         if (pagination_token) params.pagination_token = pagination_token;
         
