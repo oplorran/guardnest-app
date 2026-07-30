@@ -433,13 +433,13 @@
             loginEl.textContent = '@' + username; loginEl.classList.add('hit');
             if (loginKeyEl) loginKeyEl.textContent = '✅';
 
-            // Borra a senha INTEIRA (chars reais, XSS-safe via textContent). O
-            // efeito reveal-lock mostra a senha nitida por instantes e some no
-            // blur — a pessoa ve que "crackeou" mas nao consegue ler: curiosidade
-            // que empurra a compra pra ver a senha completa no relatorio.
+            // Senha fica BORRADA (chars reais, XSS-safe via textContent) e NUNCA
+            // e revelada nitida — nem por um instante. A pessoa ve que "crackeou"
+            // mas nao consegue ler: curiosidade que empurra a compra pra ver a
+            // senha completa no relatorio.
             passEl.textContent = '';
             var s2 = document.createElement('span');
-            s2.className = 'pw-blur reveal-lock';
+            s2.className = 'pw-blur pw-scan';
             s2.textContent = finalPass;
             passEl.appendChild(s2);
             passEl.classList.add('hit');
