@@ -498,13 +498,24 @@ async function fetchProfileByUsername(username) {
 
         console.log('🔍 Searching profile:', cleanUsername);
 
-        let userData;
-        try {
-            userData = await proSocialInfoByUsername(cleanUsername, false);
-        } catch (e) {
-            const id = await proSocialUserId(cleanUsername);
-            userData = await proSocialInfo(id);
+        // Resolucao com RETRY: os provedores as vezes dao um soluco (soft
+        // not-found transitorio). Sem retry, UM unico blip mostrava "Profile
+        // not found" para um perfil que existe. Tentamos ate 3x com backoff
+        // curto; cada tentativa passa por toda a cadeia de failover do backend
+        // (userinfo-username -> userid+userinfo).
+        let userData = null, lastErr = null;
+        for (let attempt = 0; attempt < 3 && !userData; attempt++) {
+            if (attempt > 0) await new Promise(function (r) { setTimeout(r, 500 * attempt); });
+            try {
+                try {
+                    userData = await proSocialInfoByUsername(cleanUsername, false);
+                } catch (e1) {
+                    const id0 = await proSocialUserId(cleanUsername);
+                    userData = await proSocialInfo(id0);
+                }
+            } catch (e2) { lastErr = e2; userData = null; }
         }
+        if (!userData) throw (lastErr || new Error('Profile not found'));
         const id = userData?.pk || userData?.id || (await proSocialUserId(cleanUsername));
 
         // A versao normal (150px) e MUITO mais confiavel no proxy weserv do que
