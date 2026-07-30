@@ -1790,6 +1790,57 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         out.statsError = e.message;
     }
 
+    // 2b) Metricas POR PROVEDOR (todos os 4): uso, sucesso, latencia, erros e
+    // saude ao vivo — pra enxergar cada API separadamente no painel.
+    try {
+        const PROVIDER_DEFS = [
+            { tag: 'pro_social', label: 'Pro-Social', role: 'primário', host: PRO_SOCIAL_HOST, configured: !!getRapidAPIKey(), probe: out.probe, env: 'RAPIDAPI_KEY_INSTA' },
+            { tag: 'stable_fallback', label: 'Stable', role: 'fallback 1', host: STABLE_HOST, configured: fallbackActive(), probe: out.fallbackProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK' },
+            { tag: 'realtime_fallback2', label: 'Real-Time', role: 'fallback 2', host: REALTIME_HOST, configured: realtimeActive(), probe: out.realtimeProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK2' },
+            { tag: 'flash_fallback3', label: 'FlashAPI', role: 'fallback 3', host: FLASH_HOST, configured: flashActive(), probe: out.flashProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK3' }
+        ];
+        const provAgg = async (tag, interval) => {
+            const r = await pool.query(
+                `SELECT COUNT(*)::int AS calls,
+                        SUM(CASE WHEN success THEN 1 ELSE 0 END)::int AS ok,
+                        ROUND(AVG(duration_ms)) AS avg_ms,
+                        ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms)) AS p95_ms
+                 FROM external_api_logs
+                 WHERE provider = $1 AND created_at > NOW() - INTERVAL '${interval}'`, [tag]);
+            const row = r.rows[0] || {};
+            const calls = row.calls || 0, ok = row.ok || 0;
+            return {
+                calls, ok, fail: calls - ok,
+                successRate: calls ? Math.round((ok * 1000) / calls) / 10 : null,
+                avgMs: row.avg_ms != null ? Number(row.avg_ms) : null,
+                p95Ms: row.p95_ms != null ? Number(row.p95_ms) : null
+            };
+        };
+        out.providers = [];
+        for (const pd of PROVIDER_DEFS) {
+            const prov = { tag: pd.tag, label: pd.label, role: pd.role, host: pd.host, configured: pd.configured, env: pd.env, probe: pd.probe || null };
+            try {
+                prov.stats24h = await provAgg(pd.tag, '24 hours');
+                prov.stats7d = await provAgg(pd.tag, '7 days');
+                const le = await pool.query(
+                    `SELECT MAX(created_at) FILTER (WHERE success) AS last_ok,
+                            MAX(created_at) FILTER (WHERE NOT success) AS last_err
+                     FROM external_api_logs WHERE provider = $1`, [pd.tag]);
+                prov.lastSuccessAt = le.rows[0] ? le.rows[0].last_ok : null;
+                prov.lastErrorAt = le.rows[0] ? le.rows[0].last_err : null;
+                const errs = await pool.query(
+                    `SELECT COALESCE(error,'unknown') AS error, COUNT(*)::int AS count, MAX(created_at) AS last_at
+                     FROM external_api_logs
+                     WHERE provider = $1 AND success=false AND created_at > NOW() - INTERVAL '24 hours'
+                     GROUP BY COALESCE(error,'unknown') ORDER BY count DESC LIMIT 4`, [pd.tag]);
+                prov.recentErrors = errs.rows;
+            } catch (e) { prov.statsError = e.message; }
+            out.providers.push(prov);
+        }
+    } catch (e) {
+        out.providersError = e.message;
+    }
+
     // 3) Cache de perfis (indicador indireto de "API funcionou recentemente")
     try {
         const c = await pool.query(`SELECT COUNT(*)::int AS count, MAX(updated_at) AS last FROM insta_profile_cache`);

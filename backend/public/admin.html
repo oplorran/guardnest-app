@@ -8439,6 +8439,43 @@ Estou aqui para esclarecer tudo! 😊`
                 html += '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' + cacheChip + fbChip + '</div>';
             }
 
+            // ── Provedores (failover) — saúde de CADA API separadamente ──
+            if (d.providers && d.providers.length) {
+                const provCard = (p) => {
+                    const s = p.stats24h || {};
+                    const pr = p.probe || {};
+                    // Estado: cinza=não configurado; verde/vermelho=probe ao vivo;
+                    // senão infere pelo sucesso 24h.
+                    let col = '#888', txt = '—';
+                    if (!p.configured) { col = '#888'; txt = 'não configurado'; }
+                    else if (pr.ok === true) { col = '#16a34a'; txt = 'no ar · ' + (pr.durationMs != null ? pr.durationMs + ' ms' : 'ok'); }
+                    else if (pr.ok === false && pr.durationMs != null) { col = '#ef4444'; txt = 'falhou' + (pr.error ? ' · ' + String(pr.error).slice(0, 28) : ''); }
+                    else if (s.successRate != null) { col = s.successRate >= 95 ? '#16a34a' : (s.successRate >= 80 ? '#f59e0b' : '#ef4444'); txt = 'sem teste ao vivo'; }
+                    const srCol = s.successRate == null ? 'var(--text-muted)' : (s.successRate >= 95 ? '#16a34a' : (s.successRate >= 80 ? '#f59e0b' : '#ef4444'));
+                    const topErr = (p.recentErrors && p.recentErrors[0]) ? (p.recentErrors[0].count + '× ' + String(p.recentErrors[0].error || '').replace(/</g, '&lt;').slice(0, 34)) : '';
+                    return '<div style="border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--bg,rgba(0,0,0,.02));">'
+                        + '<div style="display:flex; align-items:center; gap:7px;">'
+                        + '<span style="width:9px; height:9px; border-radius:50%; background:' + col + '; box-shadow:0 0 0 3px ' + col + '28;"></span>'
+                        + '<b style="font-size:13px;">' + p.label + '</b>'
+                        + '<span style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px;">' + (p.role || '') + '</span>'
+                        + '</div>'
+                        + '<div style="font-size:11.5px; margin-top:5px; color:' + col + '; font-weight:700;">' + txt + '</div>'
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin-top:6px;">'
+                        + '<span style="color:var(--text-muted);">Sucesso 24h</span><b style="color:' + srCol + '">' + (s.successRate == null ? '—' : s.successRate + '%') + '</b></div>'
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;">'
+                        + '<span style="color:var(--text-muted);">Chamadas / erros</span><span>' + (s.calls || 0) + ' / <b style="color:' + ((s.fail || 0) > 0 ? '#ef4444' : 'inherit') + '">' + (s.fail || 0) + '</b></span></div>'
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;">'
+                        + '<span style="color:var(--text-muted);">Latência</span><span>' + (s.avgMs == null ? '—' : s.avgMs + ' ms') + (s.p95Ms != null ? ' · p95 ' + s.p95Ms : '') + '</span></div>'
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;">'
+                        + '<span style="color:var(--text-muted);">Último sucesso</span><span>' + iahAgo(p.lastSuccessAt) + '</span></div>'
+                        + (topErr ? '<div style="font-size:10.5px; color:#ef4444; margin-top:5px; border-top:1px solid var(--border); padding-top:5px;" title="erro mais comum 24h"><code>' + topErr + '</code></div>' : '')
+                        + (!p.configured ? '<div style="font-size:10px; color:var(--text-muted); margin-top:5px;">defina <code>' + p.env + '</code></div>' : '')
+                        + '</div>';
+                };
+                html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:12px 0 6px;">🔀 Provedores (cadeia de failover)</div>';
+                html += '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:12px;">' + d.providers.map(provCard).join('') + '</div>';
+            }
+
             if (d.recentErrors && d.recentErrors.length) {
                 html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:6px 0 4px;">Erros recentes (24h)</div>';
                 html += d.recentErrors.map(e => '<div style="font-size:12px; padding:5px 8px; border-left:3px solid #ef4444; background:rgba(239,68,68,.06); border-radius:4px; margin-bottom:4px;"><b>' + e.count + '×</b> <code style="font-size:11px;">' + (e.error || '').replace(/</g, '&lt;').slice(0, 140) + '</code> <span style="color:var(--text-muted);">· ' + iahAgo(e.last_at) + '</span></div>').join('');
