@@ -332,7 +332,10 @@ async function proSocialInfo(id_user) {
     if (res.status === 429) throw new Error('RATE_LIMIT_429');
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
-    const user = json?.user;
+    // Aceita AMBOS os shapes: embrulhado ({user:{...}}) OU "flat" (Pro-Social
+    // passou a devolver o objeto do usuario direto no topo). Sem isso, todo
+    // perfil servido pelo Pro-Social caia em "Profile not found".
+    const user = json?.user || ((json && (json.pk || json.id || json.username)) ? json : null);
     if (!user) throw new Error('Profile not found');
     return user;
 }
@@ -346,7 +349,10 @@ async function proSocialInfoByUsername(username, safe_url = false) {
     if (res.status === 429) throw new Error('RATE_LIMIT_429');
     const json = await res.json();
     if (!res.ok || json.error) throw new Error(json?.error || `HTTP ${res.status}`);
-    const user = json?.user;
+    // Aceita AMBOS os shapes: embrulhado ({user:{...}}) OU "flat" (Pro-Social
+    // passou a devolver o objeto do usuario direto no topo). Sem isso, todo
+    // perfil servido pelo Pro-Social caia em "Profile not found".
+    const user = json?.user || ((json && (json.pk || json.id || json.username)) ? json : null);
     if (!user) throw new Error('Profile not found');
     return user;
 }

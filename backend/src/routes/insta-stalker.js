@@ -708,6 +708,34 @@ function sanitizeRateLimitFields(obj) {
 }
 
 /**
+ * Garante que a resposta de userinfo / userinfo-username tenha SEMPRE a chave
+ * `.user` com o objeto do usuario, independente de qual das 4 APIs respondeu.
+ *
+ * O Pro-Social (primario) passou a devolver "flat" (campos do usuario direto no
+ * topo, SEM `.user`), enquanto os adaptadores de fallback (Stable/Realtime/
+ * Flash) embrulham em `.user`. Como o cliente lia `json.user`, todo perfil
+ * servido pelo Pro-Social caia em "Profile not found" — de forma intermitente,
+ * conforme qual provedor atendia. Aqui normalizamos no servidor para devolver
+ * flat + `.user` ao mesmo tempo, de modo que QUALQUER cliente (inclusive JS
+ * antigo em cache) consiga ler o perfil, com qualquer um dos 4 provedores.
+ */
+function normalizeUserEnvelope(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+    const wrapped = data.user;
+    if (wrapped && typeof wrapped === 'object' && (wrapped.pk || wrapped.id || wrapped.username)) {
+        return data; // ja embrulhado (adaptadores de fallback)
+    }
+    if (data.pk || data.id || data.username) {
+        return Object.assign({}, data, { user: data }); // shape flat (Pro-Social)
+    }
+    const nested = data.data;
+    if (nested && typeof nested === 'object' && (nested.pk || nested.id || nested.username)) {
+        return Object.assign({}, data, { user: nested }); // aninhado em .data
+    }
+    return data;
+}
+
+/**
  * GET /api/insta/userinfo
  * Get Instagram user info by user ID
  */
@@ -724,7 +752,7 @@ router.get('/userinfo', async (req, res) => {
 
     try {
         const data = await proxyToRapidAPI('/userinfo/', { userid });
-        res.json(sanitizeRateLimitFields(data));
+        res.json(normalizeUserEnvelope(sanitizeRateLimitFields(data)));
     } catch (error) {
         console.error('Insta userinfo error:', error.message);
         res.status(500).json({ error: error.message });
@@ -751,7 +779,7 @@ router.get('/userinfo-username', async (req, res) => {
         if (safe_url === 'true') params.safe_url = 'true';
         
         const data = await proxyToRapidAPI('/userinfo_username/', params);
-        res.json(sanitizeRateLimitFields(data));
+        res.json(normalizeUserEnvelope(sanitizeRateLimitFields(data)));
     } catch (error) {
         console.error('Insta userinfo-username error:', error.message);
         if (isNotFoundError(error.message)) return sendNotFound(res);
