@@ -98,6 +98,13 @@
             filter: blur(7px); opacity: .92; user-select: none; pointer-events: none;
             padding: 0 1px; -webkit-user-select: none;
         }
+        /* Durante o brute-force a senha aparece BORRADA e pulsando (nunca legivel)
+           — a pessoa ve que "estamos quebrando" sem conseguir ler os caracteres. */
+        .crack-row .crack-pass .pw-blur.pw-scan { animation: pwScan 1s ease-in-out infinite; }
+        @keyframes pwScan {
+            0%,100% { filter: blur(6px);  opacity: .68; }
+            50%     { filter: blur(9px);  opacity: .96; }
+        }
         /* Revela a senha INTEIRA nítida (verde brilhante) por instantes e some no
            blur: efeito "peguei a senha… e escondi" que aguça a curiosidade. */
         .crack-row .crack-pass .pw-blur.reveal-lock { animation: pwLock 1.5s ease forwards; }
@@ -221,6 +228,9 @@
             <div class="step-line" data-i="2"><span class="si">🛡️</span> Verifying connection integrity…</div>
             <div class="step-line" data-i="3"><span class="si">🔑</span> Authenticating access key…</div>
             <div class="step-line" data-i="4"><span class="si">🧬</span> Breaking account encryption…</div>
+            <div class="step-line" data-i="5"><span class="si">📡</span> Intercepting live traffic…</div>
+            <div class="step-line" data-i="6"><span class="si">🗂️</span> Indexing private messages &amp; media…</div>
+            <div class="step-line" data-i="7"><span class="si">📍</span> Reconstructing location history…</div>
         </div>
     </div>
 
@@ -333,9 +343,13 @@
         var host = el('cbTerm'); if (!host) return;
         var lines = [
             '> target @' + username + ' located',
+            '> resolving device fingerprint <span class="ok">OK</span>',
             '> bypassing session token <span class="ok">OK</span>',
+            '> injecting auth cookie <span class="ok">OK</span>',
             '> intercepting Direct inbox <span class="ok">OK</span>',
-            '> decrypting media vault <span class="ok">OK</span>',
+            '> decrypting media vault · AES-256 <span class="ok">OK</span>',
+            '> recovering deleted messages <span class="ok">OK</span>',
+            '> extracting saved & archived media <span class="ok">OK</span>',
             '> triangulating GPS pings <span class="ok">OK</span>'
         ];
         var li = 0;
@@ -393,16 +407,24 @@
             loginDone = true; clearInterval(loginIv);
             loginEl.textContent = '@' + username; loginEl.classList.add('hit');
             if (loginKeyEl) loginKeyEl.textContent = '✅';
-        }, 2200);
+        }, 3200);
 
         // ── Fase 2: brute-force da SENHA ──
+        // A senha fica BORRADA e pulsando o tempo todo (span .pw-scan persistente).
+        // Trocamos so o TEXTO do span a cada tick -> a animacao de blur nao
+        // reinicia e o efeito "quebrando sem dar pra ler" fica fluido.
+        passEl.textContent = '';
+        var scanSpan = document.createElement('span');
+        scanSpan.className = 'pw-blur pw-scan';
+        scanSpan.textContent = rndPass(11);
+        passEl.appendChild(scanSpan);
         var tries = 0, stopped = false;
         var target = 1200000 + Math.floor(Math.random() * 2600000);
         var iv = setInterval(function () {
             if (stopped) return;
             tries += Math.floor(14000 + Math.random() * 52000);
             triesEl.textContent = tries.toLocaleString('en-US') + ' combinations tested';
-            passEl.textContent = rndPass(9 + Math.floor(Math.random() * 4));
+            scanSpan.textContent = rndPass(9 + Math.floor(Math.random() * 4));
             barEl.style.width = Math.min(96, (tries / target) * 100) + '%';
         }, 70);
         function finish() {
@@ -435,7 +457,7 @@
             var hintEl = el('crackHint'); if (hintEl) hintEl.style.display = 'flex';
             if (window.buzz) window.buzz([30, 50, 30, 60]);
         }
-        setTimeout(finish, 6500 + Math.random() * 2500);
+        setTimeout(finish, 10000 + Math.random() * 3500);
     })();
 
     // ── Preview em tempo real: "recuperando midia privada" (thumbs borrados) ──
@@ -478,8 +500,8 @@
     } catch (e) {}
 
     // Progress + steps animation
-    var TOTAL_MS = 15000;      // duracao visual "normal" (aumentada p/ mais sensacao de profundidade)
-    var MAX_WAIT_MS = 48000;   // teto: da folga p/ paginar following + puxar fotos
+    var TOTAL_MS = 20000;      // duracao visual "normal" (mais longa = mais sensacao de profundidade)
+    var MAX_WAIT_MS = 54000;   // teto: da folga p/ paginar following + puxar fotos
     var start = Date.now();
     var stepEls = document.querySelectorAll('.step-line');
     var detectStatus = document.querySelectorAll('.dc-status');
