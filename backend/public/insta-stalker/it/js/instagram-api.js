@@ -686,6 +686,7 @@ async function fetchCompleteData(username) {
         //   2) SIMILAR USERS — contas PUBLICAS REAIS relacionadas ao alvo (com
         //      foto), que funcionam mesmo com o alvo privado.
         let cachedPosts = null;
+        let usedSimilarFallback = false;
         if ((!followingData || followingData.length === 0) && (!followersData || followersData.length === 0)) {
             console.warn('⚠️ [STEP 4b] Sem following/followers (provavel conta privada).');
             let usedCache = false;
@@ -706,6 +707,7 @@ async function fetchCompleteData(username) {
                     if (Array.isArray(sim) && sim.length > 0) {
                         followingData = sim;
                         followersData = sim;
+                        usedSimilarFallback = true;
                         console.log('✅ [STEP 4b] Similar users usados como fallback:', sim.length);
                     }
                 } catch (e) {
@@ -713,6 +715,12 @@ async function fetchCompleteData(username) {
                 }
             }
         }
+
+        // Marca a ORIGEM das stories: 'following' (dados reais de quem o alvo
+        // segue — ou snapshot proprio em cache) vs 'similar' (fallback de perfis
+        // PARECIDOS que o alvo NAO segue). O feed usa isso pra decidir se pode
+        // priorizar genero oposto — o que so faz sentido no following real.
+        try { localStorage.setItem('stories_source', usedSimilarFallback ? 'similar' : 'following'); } catch (e) {}
 
         // A contagem de marcacoes NAO e buscada aqui: fazer isso antes do save
         // atrasaria (e consumiria slot do rate-limit) a lista de "following" que
