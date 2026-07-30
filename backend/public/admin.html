@@ -8399,8 +8399,30 @@ Estou aqui para esclarecer tudo! 😊`
             const probeColor = probe.ok === true ? '#16a34a' : (probe.ok === false ? '#ef4444' : null);
             const srColor = s24.successRate == null ? null : (s24.successRate >= 95 ? '#16a34a' : (s24.successRate >= 80 ? '#f59e0b' : '#ef4444'));
 
+            // Sub do "Teste ao vivo": mostra following + fotos que vieram AO VIVO
+            // (o que o feed do funil realmente usa). ✓ = veio; ✗ = veio vazio.
+            let probeSub = probe.error ? String(probe.error).slice(0, 40) : 'clique em Testar agora';
+            if (probe.ok === true) {
+                const fTxt = probe.following == null ? 'following —' : ('following ' + (probe.following > 0 ? probe.following + ' ✓' : '0 ✗'));
+                const pTxt = probe.photos == null ? 'fotos —' : ('fotos ' + (probe.photos > 0 ? probe.photos + ' ✓' : '0 ✗'));
+                probeSub = fTxt + ' · ' + pTxt;
+            }
+
+            // Cobertura por endpoint (24h) — quanto das chamadas de following/fotos
+            // retornaram dados. Fonte: external_api_logs (byOperation).
+            const opFind = (name) => (d.byOperation || []).find(o => o.operation === name) || null;
+            const opFoll = opFind('userfollowing');
+            const opPosts = opFind('userposts');
+            const covCard = (label, op) => {
+                if (!op) return iahCard(label, '—', 'sem chamadas 24h', null);
+                const c = op.successRate == null ? null : (op.successRate >= 90 ? '#16a34a' : (op.successRate >= 70 ? '#f59e0b' : '#ef4444'));
+                return iahCard(label, op.successRate == null ? '—' : op.successRate + '%', (op.ok || 0) + '/' + (op.calls || 0) + ' com dados', c);
+            };
+
             metrics.innerHTML = [
-                iahCard('Teste ao vivo', probeVal, probe.ok === true ? '@instagram · ' + iahAgo(new Date().toISOString()) : (probe.error ? String(probe.error).slice(0, 40) : 'clique em Testar agora'), probeColor),
+                iahCard('Teste ao vivo', probeVal, probeSub, probeColor),
+                covCard('Following 24h', opFoll),
+                covCard('Fotos 24h', opPosts),
                 iahCard('Sucesso 24h', s24.successRate == null ? '—' : s24.successRate + '%', (s24.ok || 0) + '/' + (s24.calls || 0) + ' chamadas', srColor),
                 iahCard('Latência média 24h', s24.avgMs == null ? '—' : s24.avgMs + ' ms', s24.p95Ms != null ? 'p95 ' + s24.p95Ms + ' ms' : '', null),
                 iahCard('Erros 24h', String(s24.fail || 0), 'último: ' + iahAgo(d.lastErrorAt), (s24.fail || 0) > 0 ? '#ef4444' : null),

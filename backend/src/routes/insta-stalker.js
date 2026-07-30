@@ -1695,7 +1695,22 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         try {
             const data = await proxyToRapidAPI('/userinfo_username/', { username: probeUser }, { noCache: true });
             const sample = data && (data.username || (data.user && data.user.username) || (data.data && data.data.username)) || null;
-            out.probe = { ok: true, durationMs: Date.now() - t0, username: probeUser, sample };
+            const pk = data && (data.pk || data.id || (data.user && (data.user.pk || data.user.id)) || (data.data && data.data.pk)) || null;
+            // Testa TAMBEM following + fotos ao vivo — sao o que o feed do funil
+            // realmente usa (quem o alvo segue + as fotos). Assim o "Testar agora"
+            // responde: perfil OK? following veio? fotos vieram?
+            let following = null, photos = null;
+            try {
+                const f = await proxyToRapidAPI('/userfollowing/', { username_or_id: probeUser }, { noCache: true });
+                following = extractListLen(f);
+            } catch (e) { following = null; }
+            if (pk) {
+                try {
+                    const p = await proxyToRapidAPI('/userposts/', { userid: String(pk) }, { noCache: true });
+                    photos = extractPostsLen(p);
+                } catch (e) { photos = null; }
+            }
+            out.probe = { ok: true, durationMs: Date.now() - t0, username: probeUser, sample, following, photos };
         } catch (e) {
             out.probe = { ok: false, durationMs: Date.now() - t0, error: e.message };
         }
