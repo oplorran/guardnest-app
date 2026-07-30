@@ -225,9 +225,15 @@ function renderStories(containerId, username, profilePicUrl, options = {}) {
     // Carregar stories do localStorage
     let allUsers = loadStoriesFromCache(username);
 
-    // Aplicar filtro de gênero - priorizar gênero oposto ao alvo
+    // Aplicar filtro de gênero - priorizar gênero oposto ao alvo.
+    // IMPORTANTE: só prioriza gênero oposto quando os dados são o FOLLOWING
+    // REAL (sabemos que o alvo segue essas pessoas). Quando caímos no fallback
+    // de "similar users" (perfis parecidos que o alvo NÃO segue), empurrar
+    // estranhos do gênero oposto pro topo quebrava a credibilidade — apareciam
+    // homens que a alvo nem segue. Nesse caso mantemos a ordem natural.
+    const storiesSource = localStorage.getItem('stories_source');
     const targetGender = localStorage.getItem('target_gender');
-    if (targetGender) {
+    if (targetGender && storiesSource === 'following') {
         allUsers = filterAndSortByOppositeGender(allUsers, targetGender);
     }
 
