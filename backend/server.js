@@ -343,6 +343,12 @@ function domainGuard(req, res, next) {
 }
 app.locals.domainGuard = domainGuard;
 
+// cache-profile recebe snapshots grandes (following/followers/posts com URLs de
+// foto) que estouravam o limite padrao de 100kb do express.json() -> 413
+// "request entity too large". Damos um parser com limite maior SO nessa rota,
+// montado antes do global (o global depois ve req._body e ignora). Nao afeta os
+// demais endpoints.
+app.use('/api/insta/cache-profile', express.json({ limit: '2mb' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
