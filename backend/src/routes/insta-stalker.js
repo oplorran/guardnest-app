@@ -65,6 +65,15 @@ const getRealtimeKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK2 || null;
 const REALTIME_HOST = process.env.INSTA_RAPIDAPI_FALLBACK2_HOST || 'real-time-instagram-scraper-api1.p.rapidapi.com';
 const realtimeActive = () => !!getRealtimeKey();
 
+// ── 4º provider (anti-apagão nível 3) — "FlashAPI" (for-sharm) ──
+// GET /ig/<op>/?id_user=<id> nas listas (following/followers/posts/similar) e
+// /ig/info_username/?user=<@> no perfil. Usa id_user NUMERICO (resolvemos @->id
+// via /ig/info_username quando preciso). Resposta de perfil vem em { user:{...} }
+// (shape nativo do IG). Ativa só quando RAPIDAPI_KEY_INSTA_FALLBACK3 existir.
+const getFlashKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK3 || null;
+const FLASH_HOST = process.env.INSTA_RAPIDAPI_FALLBACK3_HOST || 'flashapi1.p.rapidapi.com';
+const flashActive = () => !!getFlashKey();
+
 // Mapa userid -> username (a Stable precisa de @; o funil chama posts/following/
 // similar por userid). Populado sempre que resolvemos um perfil (primário OU
 // fallback), pois o perfil é buscado por @ ANTES das chamadas secundárias.
@@ -245,6 +254,100 @@ async function fetchViaRealtime(operation, params, key) {
     throw new Error('realtime: operação sem adaptador: ' + operation);
 }
 
+// ══════════════════════════════════════════════════════════════
+// ADAPTADOR DO 4º PROVIDER — "FlashAPI" (for-sharm)
+// ══════════════════════════════════════════════════════════════
+// GET https://flashapi1.p.rapidapi.com/ig/<op>/?id_user=<id>&nocors=false
+// Perfil por @: /ig/info_username/?user=<@>. Listas exigem id_user NUMERICO,
+// entao resolvemos @->id via /ig/info_username quando o identificador nao for
+// numerico. Normalizamos tudo para o MESMO shape dos outros providers.
+async function flashRequest(pathName, params, key) {
+    const qsStr = new URLSearchParams(Object.assign({ nocors: 'false' }, params)).toString();
+    const url = `https://${FLASH_HOST}${pathName}?${qsStr}`;
+    const resp = await fetch(url, {
+        method: 'GET',
+        headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': FLASH_HOST },
+        timeout: 30000
+    });
+    captureRapidQuota(resp, FLASH_HOST);
+    const text = await resp.text();
+    let json = null; try { json = JSON.parse(text); } catch (e) { json = null; }
+    if (!resp.ok) { const e = new Error(`flash ${resp.status}: ${text.slice(0, 120)}`); e.statusCode = resp.status; throw e; }
+    return json;
+}
+
+// Objeto de usuario dentro de uma resposta de perfil da Flash.
+function flashUserObj(json) {
+    return (json && (json.user || (json.data && json.data.user) || json.data || json)) || null;
+}
+
+// Resolve @->id numerico (a Flash exige id_user nas listas). Se ja e numerico,
+// devolve direto (caso comum: o funil resolve o userId antes das listas).
+async function flashResolveId(ident, key) {
+    if (ident != null && /^\d+$/.test(String(ident))) return String(ident);
+    const j = await flashRequest('/ig/info_username/', { user: String(ident).replace(/^@/, '') }, key);
+    const u = flashUserObj(j);
+    const pk = u && (u.pk || u.id || u.user_id);
+    if (!pk) throw new Error('flash: nao resolveu id do @' + ident);
+    rememberUser(u);
+    return String(pk);
+}
+
+async function fetchViaFlash(operation, params, key) {
+    const op = operation.toLowerCase();
+    const raw = params.username ? String(params.username).replace(/^@/, '')
+        : (params.userid || params.username_or_id);
+    const ident = raw != null ? String(raw).replace(/^@/, '') : null;
+    if (!ident) throw new Error('flash: sem identificador');
+
+    // Perfil / userid (aceita @ ou id numerico).
+    if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
+        const isNum = /^\d+$/.test(ident);
+        const j = isNum
+            ? await flashRequest('/ig/info/', { id_user: ident }, key)
+            : await flashRequest('/ig/info_username/', { user: ident }, key);
+        const u = flashUserObj(j);
+        if (!u || !(u.username || u.pk || u.id)) throw new Error('flash: perfil vazio');
+        rememberUser(u);
+        if (op === 'userid') return u; // proSocialUserId le json.id / json.pk
+        return Object.assign({}, u, { user: u });
+    }
+
+    const idUser = await flashResolveId(ident, key);
+
+    if (op === 'userfollowing' || op === 'userfollowers') {
+        const pathName = op === 'userfollowing' ? '/ig/following/' : '/ig/followers/';
+        const p = { id_user: idUser };
+        const cursor = params.pagination_token || params.max_id;
+        if (cursor) p.next_max_id = cursor;
+        const j = await flashRequest(pathName, p, key) || {};
+        let arr = j.users || j.following || j.followers ||
+            (j.data && (j.data.users || j.data.items || j.data.following || j.data.followers)) ||
+            (Array.isArray(j) ? j : []);
+        if (!Array.isArray(arr)) arr = [];
+        const pag = j.next_max_id || j.pagination_token ||
+            (j.data && (j.data.next_max_id || j.data.pagination_token)) || null;
+        return { users: arr.map(mapUser), pagination_token: pag };
+    }
+    if (op === 'userposts') {
+        const p = { id_user: idUser };
+        if (params.max_id) p.end_cursor = params.max_id;
+        const j = await flashRequest('/ig/posts/', p, key) || {};
+        const items = j.items || j.posts ||
+            (j.data && (j.data.items || j.data.posts)) || (Array.isArray(j) ? j : []);
+        return { posts: items, items, pagination_token: j.end_cursor || j.next_max_id || (j.data && j.data.end_cursor) || null };
+    }
+    if (op === 'similarusers') {
+        const j = await flashRequest('/ig/similar_accounts/', { id_user: idUser }, key) || {};
+        const u = flashUserObj(j);
+        let arr = j.users || j.chaining_results || (u && u.chaining_results) ||
+            (j.data && (j.data.users || j.data.chaining_results)) || (Array.isArray(j) ? j : []);
+        if (!Array.isArray(arr)) arr = [];
+        return { users: arr.map(mapUser) };
+    }
+    throw new Error('flash: operação sem adaptador: ' + operation);
+}
+
 // ── Rate limiting por IP ──
 const rateLimitCache = new Map();
 const RATE_LIMIT_MAX = 30; // 30 requests per minute
@@ -387,6 +490,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     if (primaryKey) providers.push({ kind: 'prosocial', host: PRO_SOCIAL_HOST, key: primaryKey, tag: 'pro_social' });
     if (fallbackActive()) providers.push({ kind: 'stable', key: getRapidAPIFallbackKey(), tag: 'stable_fallback' });
     if (realtimeActive()) providers.push({ kind: 'realtime', key: getRealtimeKey(), tag: 'realtime_fallback2' });
+    if (flashActive()) providers.push({ kind: 'flash', key: getFlashKey(), tag: 'flash_fallback3' });
     if (providers.length === 0) throw new Error('RAPIDAPI_KEY not configured');
 
     // Operacoes de PERFIL sao criticas p/ conversao e os provedores as vezes
@@ -413,6 +517,8 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     json = await fetchViaStable(operation, params, p.key);
                 } else if (p.kind === 'realtime') {
                     json = await fetchViaRealtime(operation, params, p.key);
+                } else if (p.kind === 'flash') {
+                    json = await fetchViaFlash(operation, params, p.key);
                 } else {
                     const r = await attempt(p.host, p.key);
                     json = r.json; statusCode = r.statusCode;
@@ -1534,6 +1640,7 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         probe: null,
         fallbackProbe: null,
         realtimeProbe: null,
+        flashProbe: null,
         stats24h: null,
         stats7d: null,
         byOperation: [],
@@ -1594,6 +1701,20 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         }
     } else if (!realtimeActive()) {
         out.realtimeProbe = { ok: false, configured: false, error: '3o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK2 ausente)' };
+    }
+
+    // 1d) Probe INDEPENDENTE do 4º provider (FlashAPI).
+    if (doProbe && flashActive()) {
+        const t0 = Date.now();
+        try {
+            const data = await fetchViaFlash('userinfo_username', { username: 'instagram' }, getFlashKey());
+            const sample = (data && (data.username || (data.user && data.user.username))) || null;
+            out.flashProbe = { ok: !!sample, durationMs: Date.now() - t0, host: FLASH_HOST, sample };
+        } catch (e) {
+            out.flashProbe = { ok: false, durationMs: Date.now() - t0, host: FLASH_HOST, error: e.message };
+        }
+    } else if (!flashActive()) {
+        out.flashProbe = { ok: false, configured: false, error: '4o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK3 ausente)' };
     }
 
     // 2) Metricas historicas (external_api_logs, provider pro_social)
