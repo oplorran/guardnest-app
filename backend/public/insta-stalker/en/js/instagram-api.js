@@ -954,7 +954,8 @@ async function fetchUserFollowing(userid, maxFollowing = 150) {
     let token = null;
     let hasMore = true;
     let page = 0;
-    const maxPages = 4;
+    let emptyStreak = 0;
+    const maxPages = 5;
     while (hasMore && page < maxPages && all.length < maxFollowing) {
         await apiRateLimiter.waitIfNeeded();
         const params = new URLSearchParams({ username_or_id: String(userid) });
@@ -976,7 +977,12 @@ async function fetchUserFollowing(userid, maxFollowing = 150) {
             console.log('📄 Following página ' + (page + 1) + ': ' + items.length + ' (Total: ' + all.length + ')');
         }
         token = json?.pagination_token || json?.data?.next_max_id || null;
-        hasMore = !!token && Array.isArray(items) && items.length > 0;
+        // O provedor as vezes devolve pagina VAZIA + token mesmo com perfil
+        // publico (aquece nas paginas seguintes). Antes o loop parava na 1a
+        // pagina vazia -> caia no fallback de "similar users". Agora seguimos
+        // enquanto houver token, tolerando ate 2 paginas vazias seguidas.
+        if (Array.isArray(items) && items.length > 0) emptyStreak = 0; else emptyStreak++;
+        hasMore = !!token && emptyStreak < 2;
         page++;
     }
     all = all.slice(0, maxFollowing);

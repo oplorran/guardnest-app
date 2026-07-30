@@ -304,6 +304,30 @@ function isSoftNotFound(operation, json) {
     return false;
 }
 
+// Tamanho da lista numa resposta de following/followers (cobre os varios
+// shapes de provider: {users}, {following}, {followers}, {data:{items}}...).
+function extractListLen(json) {
+    if (!json || typeof json !== 'object') return 0;
+    const arr = json.users || json.following || json.followers ||
+        (json.data && (json.data.items || json.data.users || json.data.following || json.data.followers)) ||
+        (Array.isArray(json) ? json : []);
+    return Array.isArray(arr) ? arr.length : 0;
+}
+
+// True quando um endpoint de LISTA (following/followers) volta 200 porem
+// VAZIO na 1a pagina. O provedor primario as vezes devolve lista vazia +
+// pagination_token mesmo com o perfil PUBLICO (ex.: elisabeltramepsi) — sem
+// isso o front cai no fallback de "similar users" (perfis que o alvo NAO
+// segue). Tratando como "soft", a cadeia tenta os proximos provedores antes
+// de aceitar o vazio. So vale na 1a pagina: com cursor, vazio pode ser
+// fim/interior legitimo da paginacao daquele provedor.
+function isEmptyListResult(operation, json, params = {}) {
+    const op = String(operation || '').toLowerCase();
+    if (op !== 'userfollowing' && op !== 'userfollowers') return false;
+    if (params && (params.pagination_token || params.max_id)) return false;
+    return extractListLen(json) === 0;
+}
+
 // ── Helper: Proxy request to RapidAPI (com cache + failover) ──
 // opts.noCache = true  -> ignora o cache (usado pelo probe de saúde ao vivo).
 async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
@@ -381,12 +405,13 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     json = r.json; statusCode = r.statusCode;
                     rememberUser(json); // aprende userid->username p/ o fallback resolver depois
                 }
-                // Soft not-found (200 sem perfil): guarda e tenta o proximo
-                // provider; se for o ultimo, a rodada de retry cuida.
-                if (isSoftNotFound(operation, json)) {
+                // Soft not-found (200 sem perfil) OU lista vazia na 1a pagina
+                // (following/followers): guarda e tenta o proximo provider; se
+                // for o ultimo, devolve o vazio guardado.
+                if (isSoftNotFound(operation, json) || isEmptyListResult(operation, json, params)) {
                     softJson = json;
-                    lastErr = new Error(`${p.tag}: soft not-found (200 sem perfil)`);
-                    logApiCall({ provider: p.tag, operation, ok: false, statusCode, durationMs: Date.now() - startedAt, error: 'soft not-found' });
+                    lastErr = new Error(`${p.tag}: soft not-found / lista vazia (200)`);
+                    logApiCall({ provider: p.tag, operation, ok: false, statusCode, durationMs: Date.now() - startedAt, error: 'soft not-found/empty-list' });
                     continue;
                 }
                 logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
