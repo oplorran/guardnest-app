@@ -314,18 +314,31 @@ function extractListLen(json) {
     return Array.isArray(arr) ? arr.length : 0;
 }
 
-// True quando um endpoint de LISTA (following/followers) volta 200 porem
+// Tamanho da lista de POSTS/fotos numa resposta (cobre {items}, {posts},
+// {data:{items|posts}}). Usado p/ falhar sobre "200 + zero fotos" — o feed de
+// ciume depende das FOTOS reais das pessoas que o alvo segue; se o provedor
+// primario engasgar e devolver vazio, tentamos os outros antes de aceitar.
+function extractPostsLen(json) {
+    if (!json || typeof json !== 'object') return 0;
+    const arr = json.items || json.posts ||
+        (json.data && (json.data.items || json.data.posts)) ||
+        (Array.isArray(json) ? json : []);
+    return Array.isArray(arr) ? arr.length : 0;
+}
+
+// True quando um endpoint de LISTA (following/followers/posts) volta 200 porem
 // VAZIO na 1a pagina. O provedor primario as vezes devolve lista vazia +
 // pagination_token mesmo com o perfil PUBLICO (ex.: elisabeltramepsi) — sem
 // isso o front cai no fallback de "similar users" (perfis que o alvo NAO
-// segue). Tratando como "soft", a cadeia tenta os proximos provedores antes
-// de aceitar o vazio. So vale na 1a pagina: com cursor, vazio pode ser
-// fim/interior legitimo da paginacao daquele provedor.
+// segue) ou fica sem foto. Tratando como "soft", a cadeia tenta os proximos
+// provedores antes de aceitar o vazio. So vale na 1a pagina: com cursor,
+// vazio pode ser fim/interior legitimo da paginacao daquele provedor.
 function isEmptyListResult(operation, json, params = {}) {
     const op = String(operation || '').toLowerCase();
-    if (op !== 'userfollowing' && op !== 'userfollowers') return false;
-    if (params && (params.pagination_token || params.max_id)) return false;
-    return extractListLen(json) === 0;
+    if (params && (params.pagination_token || params.max_id || params.max_id_str)) return false;
+    if (op === 'userfollowing' || op === 'userfollowers') return extractListLen(json) === 0;
+    if (op === 'userposts') return extractPostsLen(json) === 0;
+    return false;
 }
 
 // ── Helper: Proxy request to RapidAPI (com cache + failover) ──
