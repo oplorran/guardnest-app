@@ -178,9 +178,11 @@
 
         function readManualFollows() {
             try {
-                const followers = JSON.parse(localStorage.getItem('instagram_followers') || '[]');
+                // SO quem o alvo SEGUE (following). Seguidores nunca — a ideia
+                // e mostrar as conversas com quem o alvo segue (ex.: os homens
+                // que a namorada segue), nao com quem a segue.
                 const following = JSON.parse(localStorage.getItem('instagram_following') || '[]');
-                return [...following, ...followers].filter(u => u && u.username && u.profile_pic_url);
+                return [...following].filter(u => u && u.username && u.profile_pic_url);
             } catch (e) { return []; }
         }
 

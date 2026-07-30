@@ -294,12 +294,12 @@
             const allProfiles = [...result.following];
             const followingUsernames = new Set(result.following.map(u => u.username));
             
-            // Adicionar followers que não estão no following
-            result.followers.forEach(f => {
-                if (!followingUsernames.has(f.username)) {
-                    allProfiles.push(f);
-                }
-            });
+            // NAO adicionamos followers aos "suspeitos". A ideia do funil e
+            // mostrar QUEM O ALVO SEGUE (following) — ex.: os homens que a
+            // namorada segue. Seguidores (quem segue o alvo) sao estranhos que
+            // ela nem segue de volta e quebram a credibilidade ("ela nem segue
+            // esse cara"). followingUsernames fica so p/ evitar duplicatas.
+            void followingUsernames;
 
             // Calcular estatísticas
             allProfiles.forEach(p => {

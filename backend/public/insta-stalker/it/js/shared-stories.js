@@ -163,9 +163,9 @@ function loadStoriesFromCache(username) {
         'instagram_following',      // Prioridade 2: Quem o alvo segue
         'processed_stories_' + cleanUser,
         'feed_stories_data',
-        'direct-stories-data',
-        'instagram_followers',      // Prioridade menor: Quem segue o alvo
-        'followers'
+        'direct-stories-data'
+        // Seguidores (instagram_followers/followers) NAO entram como fonte:
+        // so mostramos quem o alvo SEGUE (following), nunca quem o segue.
     ];
     
     let allUsers = [];

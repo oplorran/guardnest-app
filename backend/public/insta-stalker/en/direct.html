@@ -283,9 +283,9 @@
     // Mesmos "suspeitos" (genero oposto real que o alvo segue) usados no feed/chats
     var people = (window.InstaPeople ? window.InstaPeople.getSuspects(16) : []).filter(function (u) { return u && u.username; });
     if (!people.length) {
-        var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
+        // Fallback: SO quem o alvo segue (following). Seguidores nunca.
         var following = readJSON('instagram_following') || [];
-        people = following.concat(followers).filter(function (u) { return u && u.username && u.profile_pic_url; });
+        people = following.filter(function (u) { return u && u.username && u.profile_pic_url; });
     }
 
     el('dmUser').textContent = (profile.full_name || TARGET);

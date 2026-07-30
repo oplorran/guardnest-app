@@ -263,11 +263,14 @@
         var targetG = getTargetGender();
         var want = opposite(targetG); // genero que queremos mostrar (mulheres p/ alvo homem)
 
-        // seguir = quem o alvo segue (mais relevante); depois seguidores
+        // SO usamos quem o alvo SEGUE (following). Seguidores (quem segue o
+        // alvo) NUNCA entram como "suspeitos": sao estranhos que o alvo nem
+        // segue de volta e o lead reconhece na hora ("ela nem segue esse cara").
+        // A ideia do funil e mostrar QUEM O ALVO SEGUE (ex.: os homens que a
+        // namorada segue), nunca quem a segue.
         var following = readArr('instagram_following');
-        var followers = dedupe(readArr('followers').concat(readArr('instagram_followers')));
 
-        var pool = dedupe(following.concat(followers))
+        var pool = dedupe(following)
             .filter(function (p) { return p && p.username; });
 
         var withGender = pool.filter(function (p) { return p.profile_pic_url; });
@@ -342,9 +345,9 @@
     function getSameGenderFollows(min) {
         min = min || 6;
         var targetG = getTargetGender(); // queremos MESMO genero do alvo
+        // Somente FOLLOWING (quem o alvo segue) — nunca seguidores.
         var following = readArr('instagram_following');
-        var followers = dedupe(readArr('followers').concat(readArr('instagram_followers')));
-        var pool = dedupe(following.concat(followers))
+        var pool = dedupe(following)
             .filter(function (p) { return p && p.username && p.profile_pic_url; });
 
         var matched = [], others = [];

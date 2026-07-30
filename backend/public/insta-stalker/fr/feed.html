@@ -365,9 +365,9 @@
         // segue (alvo homem -> mulheres que ele segue).
         people = (window.InstaPeople ? window.InstaPeople.getSuspects(30) : []).filter(function (u) { return u && u.username; });
         if (!people.length) {
+            // Fallback: SO quem o alvo segue (following). Seguidores nunca.
             var following = readJSON('instagram_following') || [];
-            var followers = readJSON('followers', ['instagram_followers', 'chaining_results']) || [];
-            people = following.concat(followers).filter(function (u) { return u && u.username; });
+            people = following.filter(function (u) { return u && u.username; });
         }
         // Prioriza perfis ABERTOS (is_private false): sao os unicos de quem
         // conseguimos puxar as fotos reais do feed em HD. Perfis privados vao
