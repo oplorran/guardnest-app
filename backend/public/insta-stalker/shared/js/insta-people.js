@@ -297,15 +297,23 @@
         wanted = seededShuffle(wanted, seed + '|w');
         wantedWeak = seededShuffle(wantedWeak, seed + '|ww');
         unknowns = seededShuffle(unknowns, seed + '|u');
+        sameG = seededShuffle(sameG, seed + '|sg');
 
         var result = wanted.slice();
 
         if (want) {
-            // Alvo com genero definido (quiz): NUNCA mostrar genero errado no tier 1.
-            // 1) completa com tier 2 (terminacao alinhada ao desejado) — gente REAL;
-            // 2) so entao recorre a nomes de fallback do genero CERTO (fotos do acervo).
-            // Nunca usa "unknowns" (ambiguos), que poderiam ser do MESMO genero do alvo.
+            // Alvo com genero definido: gente do genero desejado no TOPO, mas o
+            // rabo do feed deve ser preenchido com PESSOAS REAIS que o alvo segue
+            // — NUNCA com estranhos ficticios do acervo enquanto houver perfis
+            // reais disponiveis (o lead reconhece "gente que ele/ela nem segue").
+            //   1) tier 2: terminacao alinhada ao genero desejado (real);
+            //   2) ambiguos REAIS (muitos sao, de fato, do genero desejado);
+            //   3) mesmo-genero REAIS (amigos de verdade) — ainda 100% crivel
+            //      pois SAO perfis que o alvo realmente segue;
+            //   4) ULTIMO recurso: nomes ficticios do acervo (so se faltou real).
             for (var w2 = 0; w2 < wantedWeak.length && result.length < min; w2++) result.push(wantedWeak[w2]);
+            for (var u2 = 0; u2 < unknowns.length && result.length < min; u2++) result.push(unknowns[u2]);
+            for (var sg = 0; sg < sameG.length && result.length < min; sg++) result.push(sameG[sg]);
             if (result.length < min) {
                 var fb = seededShuffle((want === 'male') ? FALLBACK_M : FALLBACK_F, seed + '|fb');
                 for (var j = 0; result.length < min && j < fb.length; j++) result.push(fb[j]);
