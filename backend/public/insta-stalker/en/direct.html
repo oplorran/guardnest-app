@@ -58,8 +58,15 @@
         .note .bubble {
             position: relative; background: #efefef; color: #262626; font-size: 10px; font-weight: 600;
             border-radius: 14px; padding: 6px 8px; margin: 0 auto 6px; max-width: 68px; line-height: 1.2;
-            min-height: 30px; display: grid; place-items: center;
+            height: 38px; display: grid; place-items: center; overflow: hidden;
         }
+        /* Texto do note: clamp em 2 linhas p/ nao esticar o balao (todos alinham). */
+        .note .bubble .nt-txt {
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; word-break: break-word;
+        }
+        /* Frase dos suspeitos borrada (conteudo bloqueado / teaser). */
+        .note .bubble .nt-blur { filter: blur(3.5px); opacity: .9; user-select: none; }
         .note .bubble::after {
             content: ""; position: absolute; bottom: -4px; left: 16px; width: 9px; height: 9px;
             background: #efefef; border-radius: 50%;
@@ -418,13 +425,13 @@
         // Fallback FINAL = iniciais do alvo (nunca o orbe/placeholder cinza).
         var targetInit = (window.initialsAvatar ? window.initialsAvatar((profile && profile.username) || 'user') : PH);
         var targetAv = (window.getTargetAvatarDataUrl && window.getTargetAvatarDataUrl()) || proxy(profile.profile_pic_url) || targetInit;
-        html += '<div class="note"><div class="bubble">Your note</div>' +
+        html += '<div class="note"><div class="bubble"><span class="nt-txt">Your note</span></div>' +
             '<img src="' + esc(targetAv) + '" alt="you" onerror="this.onerror=null;this.src=\'' + esc(targetInit) + '\'">' +
             '<div class="n-name">You</div></div>';
         for (var i = 0; i < 7; i++) {
             var u = people[i % Math.max(1, people.length)] || {};
             var uname = esc((u.username || 'user').slice(0, 9));
-            html += '<div class="note" role="button" tabindex="0" data-i="' + i + '" style="cursor:pointer;"><div class="bubble">' + esc(texts[i]) + '</div>' +
+            html += '<div class="note" role="button" tabindex="0" data-i="' + i + '" style="cursor:pointer;"><div class="bubble"><span class="nt-txt nt-blur">' + esc(texts[i]) + '</span></div>' +
                 imgTag(u.profile_pic_url, u.username || u.full_name) +
                 '<div class="n-name">' + uname + '</div></div>';
         }
@@ -479,16 +486,9 @@
             var n = firstNameOf(u); n = n.charAt(0).toUpperCase() + n.slice(1);
             t = t.replace('{n}', n);
         }
-        if (!p.blur) return esc(t);
-        var prefix = '', rest = t;
-        var m = t.match(/^([A-Za-zÀ-ÿ]+\s*:\s*)([\s\S]*)$/);
-        if (m) { prefix = m[1]; rest = m[2]; }
-        var parts = rest.split(' ');
-        var teaser = parts.shift() || '';
-        var hidden = parts.join(' ');
-        var out = esc(prefix) + esc(teaser);
-        if (hidden) out += ' <span class="cv-blurtext">' + esc(hidden) + '</span>';
-        return out;
+        // Blur em TODA a previa da mensagem: so foto, nome e hora (adicionada
+        // fora deste span, no renderConvs) ficam legiveis. Nada de texto claro.
+        return '<span class="cv-blurtext">' + esc(t) + '</span>';
     }
     var times = ['now', '2 min', '12 min', '48 min', '1h', '2h', '3h', 'yesterday', 'yesterday', '1d', '2d', '3d', '5d', '1w'];
     var onlineIdx = { 0: 1, 2: 1, 4: 1, 7: 1 };
