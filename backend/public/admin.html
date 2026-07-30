@@ -3920,10 +3920,12 @@
                             </div>
                             <div style="display:flex; gap:8px;">
                                 <button class="btn-secondary" id="iahTestBtn" onclick="testInstaApiHealth()" title="Faz uma chamada real à API agora (perfil @instagram) e mede a latência">⚡ Testar agora</button>
+                                <button class="btn-secondary" id="iahDiagBtn" onclick="diagInstaProviders()" title="Chama Real-Time e FlashAPI direto e mostra o erro CRU (status HTTP + corpo). Use para descobrir por que um fallback está zerado.">🔬 Diagnóstico fallbacks</button>
                                 <button class="btn-secondary" onclick="loadInstaApiHealth(false)" title="Recarrega só as métricas históricas (sem chamar a API)">🔄</button>
                             </div>
                         </div>
                         <div id="iahMetrics" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px;"></div>
+                        <div id="iahDiag" style="margin-top:12px; display:none;"></div>
                         <div id="iahExtra" style="margin-top:12px;"></div>
                     </div>
 
@@ -8533,6 +8535,42 @@ Estou aqui para esclarecer tudo! 😊`
                 if (typeof showToast === 'function') showToast('API Instagram', 'Teste ao vivo concluído.', 'success');
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = '⚡ Testar agora'; }
+            }
+        }
+
+        async function diagInstaProviders() {
+            const btn = document.getElementById('iahDiagBtn');
+            const box = document.getElementById('iahDiag');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ Diagnosticando...'; }
+            try {
+                const res = await fetch(`${API_URL}/api/insta/provider-diag`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const d = await res.json();
+                const chip = (t) => {
+                    if (t.configured === false) return '<span style="color:#f59e0b;">não configurado</span> — ' + (t.note || '');
+                    const parts = [];
+                    ['userinfo', 'following'].forEach(k => {
+                        const r = t[k]; if (!r) return;
+                        const good = r.ok && r.hasUser;
+                        const color = good ? '#16a34a' : '#ef4444';
+                        const label = r.error ? ('ERRO ' + r.error) : ('HTTP ' + r.status + (r.hasUser ? ' · com dados' : ' · SEM dados') + ' · ' + r.ms + 'ms');
+                        parts.push('<div style="margin:4px 0;"><b>' + k + ':</b> <span style="color:' + color + ';">' + label + '</span>'
+                            + (r.body ? '<pre style="white-space:pre-wrap; word-break:break-word; background:rgba(0,0,0,.25); border-radius:6px; padding:8px; margin:4px 0 0; font-size:11px; max-height:160px; overflow:auto;">' + (r.body.replace(/</g, '&lt;')) + '</pre>' : '') + '</div>');
+                    });
+                    return parts.join('');
+                };
+                let html = '<div style="border:1px solid var(--border); border-radius:10px; padding:12px; background:var(--bg-elevated);">';
+                html += '<div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">🔬 Diagnóstico bruto dos fallbacks · @' + (d.username || 'instagram') + ' · ' + (d.at || '') + '</div>';
+                (d.tests || []).forEach(t => {
+                    html += '<div style="margin-bottom:12px;"><div style="font-weight:600; margin-bottom:2px;">' + (t.label || t.provider) + (t.host ? ' <span style="font-weight:400; color:var(--text-muted); font-size:11px;">(' + t.host + ')</span>' : '') + '</div>' + chip(t) + '</div>';
+                });
+                html += '</div>';
+                if (box) { box.style.display = 'block'; box.innerHTML = html; }
+            } catch (e) {
+                if (box) { box.style.display = 'block'; box.innerHTML = '<div style="color:#ef4444; font-size:13px;">Falha no diagnóstico: ' + e.message + '</div>'; }
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '🔬 Diagnóstico fallbacks'; }
             }
         }
 

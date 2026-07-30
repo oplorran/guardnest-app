@@ -1959,6 +1959,67 @@ router.get('/api-health', authenticateToken, async (req, res) => {
 });
 
 /**
+ * GET /api/insta/provider-diag  — PROTECTED: admin.
+ * Diagnostico BRUTO dos fallbacks (Real-Time e FlashAPI): faz chamadas raw
+ * de userinfo + following para @instagram e devolve status HTTP + inicio do
+ * corpo. Serve para descobrir por que um provider esta zerado (assinatura
+ * expirada, endpoint alterado pelo fornecedor, param renomeado, etc.), sem
+ * depender das mensagens sanitizadas dos adaptadores.
+ */
+router.get('/provider-diag', authenticateToken, async (req, res) => {
+    const user = String(req.query.username || 'instagram').replace(/^@+/, '').trim() || 'instagram';
+    const out = { at: new Date().toISOString(), username: user, tests: [] };
+
+    async function rawGet(host, path, params, key) {
+        const qs = new URLSearchParams(params).toString();
+        const url = `https://${host}${path}${qs ? '?' + qs : ''}`;
+        const t0 = Date.now();
+        try {
+            const r = await fetch(url, {
+                method: 'GET',
+                headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': host },
+                timeout: 20000
+            });
+            const text = await r.text();
+            let parsed = null; try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+            // Sinaliza se veio objeto de usuario util no corpo.
+            const hasUser = !!(parsed && (parsed.username || parsed.pk || parsed.id ||
+                (parsed.user && (parsed.user.username || parsed.user.pk)) ||
+                (parsed.data && (parsed.data.username || parsed.data.user || parsed.data.users)) ||
+                parsed.users || parsed.following));
+            return { path, status: r.status, ok: r.ok, ms: Date.now() - t0, hasUser, body: text.slice(0, 600) };
+        } catch (e) {
+            return { path, error: e.message, ms: Date.now() - t0 };
+        }
+    }
+
+    // Real-Time (fallback 2)
+    if (realtimeActive()) {
+        const k = getRealtimeKey();
+        out.tests.push({
+            provider: 'realtime', label: 'Real-Time', host: REALTIME_HOST,
+            userinfo: await rawGet(REALTIME_HOST, '/v1/user_info', { username_or_id: user }, k),
+            following: await rawGet(REALTIME_HOST, '/v1/user_following', { username_or_id: user, count: '50' }, k)
+        });
+    } else {
+        out.tests.push({ provider: 'realtime', label: 'Real-Time', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK2 nao definido' });
+    }
+
+    // FlashAPI (fallback 3)
+    if (flashActive()) {
+        const k = getFlashKey();
+        out.tests.push({
+            provider: 'flash', label: 'FlashAPI', host: FLASH_HOST,
+            userinfo: await rawGet(FLASH_HOST, '/ig/info_username/', { user }, k)
+        });
+    } else {
+        out.tests.push({ provider: 'flash', label: 'FlashAPI', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK3 nao definido' });
+    }
+
+    res.json(out);
+});
+
+/**
  * GET /api/insta/stats
  * Get Insta Stalker stats for admin panel - PROTECTED: Admin only
  */
