@@ -264,16 +264,30 @@ async function fetchViaRealtime(operation, params, key) {
 async function flashRequest(pathName, params, key) {
     const qsStr = new URLSearchParams(Object.assign({ nocors: 'false' }, params)).toString();
     const url = `https://${FLASH_HOST}${pathName}?${qsStr}`;
-    const resp = await fetch(url, {
-        method: 'GET',
-        headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': FLASH_HOST },
-        timeout: 30000
-    });
-    captureRapidQuota(resp, FLASH_HOST);
-    const text = await resp.text();
-    let json = null; try { json = JSON.parse(text); } catch (e) { json = null; }
-    if (!resp.ok) { const e = new Error(`flash ${resp.status}: ${text.slice(0, 120)}`); e.statusCode = resp.status; throw e; }
-    return json;
+    // O plano da Flash impoe rate-limit POR SEGUNDO: sob concorrencia devolve
+    // 429 "Too many requests" mesmo com quota mensal sobrando. Como e o ultimo
+    // provider (volume baixo), toleramos com ate 3 tentativas + backoff curto,
+    // transformando a maioria dos 429 em sucesso em vez de desistir.
+    let last = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const resp = await fetch(url, {
+            method: 'GET',
+            headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': FLASH_HOST },
+            timeout: 30000
+        });
+        captureRapidQuota(resp, FLASH_HOST);
+        if (resp.status === 429) {
+            last = new Error('flash 429: rate limit (too many requests)');
+            last.statusCode = 429;
+            await new Promise(s => setTimeout(s, 500 * (attempt + 1)));
+            continue;
+        }
+        const text = await resp.text();
+        let json = null; try { json = JSON.parse(text); } catch (e) { json = null; }
+        if (!resp.ok) { const e = new Error(`flash ${resp.status}: ${text.slice(0, 120)}`); e.statusCode = resp.status; throw e; }
+        return json;
+    }
+    throw last || new Error('flash: rate limited (429)');
 }
 
 // Objeto de usuario dentro de uma resposta de perfil da Flash.
