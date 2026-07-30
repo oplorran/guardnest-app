@@ -439,8 +439,25 @@ function extractPostsLen(json) {
 function isEmptyListResult(operation, json, params = {}) {
     const op = String(operation || '').toLowerCase();
     if (params && (params.pagination_token || params.max_id || params.max_id_str)) return false;
-    if (op === 'userfollowing' || op === 'userfollowers') return extractListLen(json) === 0;
+    if (op === 'userfollowing' || op === 'userfollowers' || op === 'similarusers') return extractListLen(json) === 0;
     if (op === 'userposts') return extractPostsLen(json) === 0;
+    return false;
+}
+
+// Pro-Social (e outros) as vezes respondem 200 com um ENVELOPE DE ERRO no lugar
+// dos dados — tipicamente { messages: "...timed out...", info: "Your Client
+// (working) ---> Gateway (working) ---> API (took too long...)" }. Isso NAO e
+// dado valido: tratamos como falha p/ cair pro proximo provider em QUALQUER
+// operacao (perfil, listas, fotos, similares), em vez de servir o envelope.
+function isProviderErrorEnvelope(json) {
+    if (!json || typeof json !== 'object') return false;
+    // Se veio dado util junto, NAO e envelope de erro (evita falso positivo).
+    const hasData = !!(json.user || json.users || json.items || json.posts ||
+        json.pk || json.username || json.data || json.following || json.followers);
+    if (hasData) return false;
+    if (typeof json.messages === 'string' && json.messages.trim()) return true;
+    if (typeof json.info === 'string' && /gateway|took too long|timed out/i.test(json.info)) return true;
+    if (typeof json.error === 'string' && /time.?out|timed out|unavailable|try again|gateway|too long/i.test(json.error)) return true;
     return false;
 }
 
@@ -527,10 +544,10 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                 // Soft not-found (200 sem perfil) OU lista vazia na 1a pagina
                 // (following/followers): guarda e tenta o proximo provider; se
                 // for o ultimo, devolve o vazio guardado.
-                if (isSoftNotFound(operation, json) || isEmptyListResult(operation, json, params)) {
+                if (isSoftNotFound(operation, json) || isEmptyListResult(operation, json, params) || isProviderErrorEnvelope(json)) {
                     softJson = json;
-                    lastErr = new Error(`${p.tag}: soft not-found / lista vazia (200)`);
-                    logApiCall({ provider: p.tag, operation, ok: false, statusCode, durationMs: Date.now() - startedAt, error: 'soft not-found/empty-list' });
+                    lastErr = new Error(`${p.tag}: soft not-found / lista vazia / envelope de erro (200)`);
+                    logApiCall({ provider: p.tag, operation, ok: false, statusCode, durationMs: Date.now() - startedAt, error: 'soft not-found/empty-list/error-envelope' });
                     continue;
                 }
                 logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
