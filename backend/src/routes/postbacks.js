@@ -1365,6 +1365,70 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         }
         
         console.log(`📥 PerfectPay Status: enum=${statusEnum} detail="${statusDetail}" -> mapped="${mappedStatus}"`);
+
+        // ==================== DETECTA VENDA DE RECARGA DE CREDITOS ====================
+        // Recargas de credito (top-up da carteira do console de espionagem) NAO sao
+        // vendas do funil: nao devem disparar Pixel/CAPI/Google Purchase nem ser
+        // atribuidas a leads/mentorados. Se a venda do front ja foi atribuida a um
+        // mentorado, disparar um Purchase de credito depois quebraria a atribuicao
+        // (o mentorado nao recebe comissao sobre creditos). O saldo eh creditado
+        // pelo webhook proprio do console (e, para os produtos legados do SPA, abaixo).
+        //
+        // Sinais (qualquer um basta): external_reference do 1-clique (app:<uid>:<pkg>),
+        // codigo de produto/plano da familia de creditos, ou nome contendo "credito".
+        // OBS: os produtos de credito se chamam "N creditos gram espia" e colidiriam
+        // com o detector de produto do Instagram (pixel Gram) — por isso a guarda
+        // roda ANTES de qualquer selecao de pixel/CAPI.
+        const CREDIT_RECHARGE_CODES = new Set([
+            // Console novo (familia "Gram" de creditos) — pt/en/es/fr/it/de · p1..p5
+            'PPU38CQEQIH','PPU38CQERE1','PPU38CQERE2','PPU38CQERE3','PPU38CQERE4',
+            'PPU38CQEQHP','PPU38CQEQHR','PPU38CQEQHQ','PPU38CQEQHS','PPU38CQERFK',
+            'PPU38CQEQI0','PPU38CQEQI1','PPU38CQERFG','PPU38CQERFH','PPU38CQERFI',
+            'PPU38CQEQI3','PPU38CQEQI4','PPU38CQEREP','PPU38CQEREQ','PPU38CQERER',
+            'PPU38CQEQI9','PPU38CQEQIA','PPU38CQEQI7','PPU38CQEQI8','PPU38CQEREH',
+            'PPU38CQEQIC','PPU38CQEQIE','PPU38CQEQID','PPU38CQEQIF','PPU38CQERED',
+        ]);
+        const isRechargeRef = /^app:[^:]+:[A-Za-z0-9_]+$/i.test(String(productExternalRef || '').trim());
+        const isRechargeCode = CREDIT_RECHARGE_CODES.has(String(productCode || '').toUpperCase())
+            || CREDIT_RECHARGE_CODES.has(String(planCode || '').toUpperCase());
+        const isRechargeName = /cr[eé]dito/i.test(productName || '');
+        const isCreditRecharge = isRechargeRef || isRechargeCode || isRechargeName;
+
+        // ==================== SPY APP: RECARGA DE CREDITOS ====================
+        // Se a venda aprovada for de um produto de recarga do app, credita o saldo
+        // do cliente. Idempotente (unique index no ledger por transactionCode).
+        try {
+            const spyApp = require('./spy-app');
+            if (mappedStatus === 'approved' && productCode) {
+                if (spyApp.PACKAGE_BY_CODE && spyApp.PACKAGE_BY_CODE[productCode]) {
+                    // Venda de RECARGA -> credita saldo. Idempotente por transactionCode.
+                    const credited = await spyApp.creditRechargeFromSale({
+                        email: buyerEmail,
+                        productCode: productCode,
+                        transactionId: transactionCode
+                    });
+                    console.log(`💳 Spy App recharge ${credited ? 'CREDITED' : 'skipped'} (product=${productCode}, email=${buyerEmail || 'none'})`);
+                } else if (!isCreditRecharge && spyApp.attachSaleToUser) {
+                    // Venda PRINCIPAL/upsell do funil -> guarda o token no app_user (se existir)
+                    // para recarga 1-clique/pre-preenchida. (Nao roda para recargas.)
+                    const attached = await spyApp.attachSaleToUser({
+                        email: buyerEmail,
+                        transactionId: transactionCode,
+                        phone: buyerPhone
+                    });
+                    if (attached) console.log(`🔗 Spy App sale token attached (email=${buyerEmail}, tx=${transactionCode})`);
+                }
+            }
+        } catch (rechargeErr) {
+            console.error('⚠️ Spy App recharge error (non-blocking):', rechargeErr.message);
+        }
+
+        // Recarga de credito: encerra aqui. Sem Pixel/CAPI/Google, sem gravar venda
+        // e sem atribuir a lead — preserva a atribuicao das vendas do front.
+        if (isCreditRecharge) {
+            console.log(`🚫 Credit-recharge sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
+            return res.json({ status: 'ok', recharge: true, tracking: 'skipped', reason: 'credit_recharge_not_a_funnel_sale' });
+        }
         
         // ==================== DETERMINE FUNNEL LANGUAGE & SOURCE ====================
         // PerfectPay funnel is English by default (perfect.zappdetect.com/ingles)
