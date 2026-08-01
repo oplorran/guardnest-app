@@ -8467,6 +8467,7 @@ Estou aqui para esclarecer tudo! 😊`
             {
                 const rc = d.respCache || {};
                 const cacheChip = '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(59,130,246,.14); color:#3b82f6;">💾 Cache: ' + (rc.entries || 0) + ' itens · ' + (rc.hitRate == null ? '0' : rc.hitRate) + '% hit' + (rc.staleServed ? ' · ' + rc.staleServed + ' servidos do cache no apagão' : '') + '</span>';
+                const saveChip = ((rc.coalesced || rc.negHits) ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(16,185,129,.14); color:#10b981;" title="Chamadas de API evitadas: buscas idênticas em voo unificadas (coalescência) + @ inexistentes cacheados (negativo)">💰 API poupada: ' + (rc.coalesced || 0) + ' coalescidas · ' + (rc.negHits || 0) + ' negativas' + (rc.inflight ? ' · ' + rc.inflight + ' em voo' : '') + '</span>' : '');
                 const dbc = rc.db || {};
                 const dbChip = dbc.enabled
                     ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(139,92,246,.16); color:#8b5cf6;" title="Cache persistente em Postgres: sobrevive a redeploy e economiza API em re-visitas">🗄️ Banco: ' + (dbc.entries != null ? dbc.entries.toLocaleString('pt-BR') : '?') + ' perfis · ' + (dbc.hits || 0) + ' reusos' + (dbc.staleServed ? ' · ' + dbc.staleServed + ' anti-apagão' : '') + '</span>'
@@ -8474,7 +8475,7 @@ Estou aqui para esclarecer tudo! 😊`
                 const fbChip = d.fallbackConfigured
                     ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(22,163,74,.14); color:#16a34a;">🛟 Fallback: ativo</span>'
                     : '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(130,130,140,.16); color:var(--text-muted);" title="Configure INSTA_RAPIDAPI_FALLBACK_HOST + RAPIDAPI_KEY_INSTA_FALLBACK no Render para failover automático">🛟 Fallback: não configurado</span>';
-                html += '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' + cacheChip + dbChip + fbChip + '</div>';
+                html += '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' + cacheChip + dbChip + saveChip + fbChip + '</div>';
             }
 
             // ── Provedores (failover) — saúde de CADA API separadamente ──

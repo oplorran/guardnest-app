@@ -40,7 +40,23 @@ const getRapidAPIFallbackKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK || 
 const RAPID_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h
 const RAPID_CACHE_MAX = 3000;                  // teto de entradas (evita vazar memória)
 const rapidCache = new Map();                  // key -> { json, ts }
-const rapidCacheStats = { hits: 0, misses: 0, staleServed: 0, dbHits: 0, dbStale: 0 };
+const rapidCacheStats = { hits: 0, misses: 0, staleServed: 0, dbHits: 0, dbStale: 0, coalesced: 0, negHits: 0 };
+
+// ── Coalescencia de requisicoes em voo ──
+// Se duas buscas IDENTICAS chegam ao mesmo tempo (pico de anuncio, ou o funil
+// pedindo perfil+following+posts do mesmo alvo), disparariamos N chamadas de API
+// antes da 1a cachear. Aqui a 1a busca vira uma Promise compartilhada; as demais
+// aguardam o MESMO resultado em vez de gastar API de novo.
+const inflightRequests = new Map();            // cacheKey -> Promise<json>
+
+// ── Cache NEGATIVO (só para "conta nao existe" DEFINITIVO) ──
+// Empties/soft-not-found sao INTERMITENTES (perfil real que blipa) e NAO entram
+// aqui — se entrassem, um perfil valido ficaria preso em "nao encontrado". So
+// cacheamos o not-found quando o fallback afirma explicitamente que a conta nao
+// existe (typo real), por um tempo curto, pra nao remartelar a API com o mesmo @.
+const NEG_CACHE_TTL_MS = (() => { const v = parseFloat(process.env.INSTA_NEG_CACHE_MIN); return (Number.isFinite(v) && v > 0 ? v : 10) * 60 * 1000; })();
+const negativeCache = new Map();               // cacheKey -> ts
+const NOT_FOUND_ENVELOPE = { status: 'ok', message: 'User not found' };
 
 // ── Cache PERSISTENTE (Postgres) das respostas do RapidAPI ──
 // O cache em memoria acima e por-processo e some no redeploy/scale. Muita gente
@@ -116,6 +132,31 @@ function dbCacheSet(cacheKey, operation, json) {
         } catch (e) { /* ignore */ }
     })();
 }
+// ── Faxina do cache persistente ──
+// Sem isso a tabela so cresce (linhas expiradas nunca saem) e fica lenta. A cada
+// hora apagamos os expirados; se ainda passar do teto, cortamos os mais antigos.
+const DB_CACHE_MAX_ROWS = (() => { const v = parseInt(process.env.INSTA_DBCACHE_MAX_ROWS, 10); return Number.isFinite(v) && v > 0 ? v : 50000; })();
+async function cleanupApiCache() {
+    if (!DB_CACHE_ENABLED) return;
+    try {
+        await ensureApiCacheTable();
+        const del = await pool.query('DELETE FROM insta_api_cache WHERE expires_at < NOW()');
+        const cnt = await pool.query('SELECT COUNT(*)::int AS n FROM insta_api_cache');
+        const n = cnt.rows[0] ? cnt.rows[0].n : 0;
+        if (n > DB_CACHE_MAX_ROWS) {
+            // Remove os mais antigos alem do teto (mantem os mais recentes/quentes).
+            await pool.query(
+                `DELETE FROM insta_api_cache WHERE cache_key IN (
+                    SELECT cache_key FROM insta_api_cache ORDER BY created_at ASC LIMIT $1
+                 )`,
+                [n - DB_CACHE_MAX_ROWS]
+            );
+        }
+        if ((del.rowCount || 0) > 0) console.log(`🧹 insta_api_cache: ${del.rowCount} expirados removidos (restam ~${n}).`);
+    } catch (e) { /* melhor-esforco */ }
+}
+// Primeira faxina 5 min apos o boot, depois de hora em hora.
+setTimeout(() => { cleanupApiCache(); setInterval(cleanupApiCache, 60 * 60 * 1000).unref(); }, 5 * 60 * 1000).unref();
 
 // Última leitura de quota vinda dos headers do RapidAPI (x-ratelimit-*).
 let rapidQuota = { limit: null, remaining: null, host: null, updatedAt: null };
@@ -624,6 +665,29 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         }
     }
 
+    // 1c) CACHE NEGATIVO: @ que o fallback ja confirmou NAO existir (typo). Evita
+    //     remartelar a API com o mesmo @ errado. So vale p/ perfil; empties
+    //     intermitentes NUNCA entram aqui (senao perfil real que blipou ficaria
+    //     preso em "nao encontrado").
+    if (!noCache) {
+        const negTs = negativeCache.get(cacheKey);
+        if (negTs && (Date.now() - negTs) < NEG_CACHE_TTL_MS) {
+            rapidCacheStats.negHits++;
+            return Object.assign({}, NOT_FOUND_ENVELOPE); // copia: evita mutacao por sanitizers
+        }
+        if (negTs) negativeCache.delete(cacheKey);
+    }
+
+    // 1d) COALESCENCIA: se uma busca IDENTICA ja esta em voo, aguarda ELA em vez
+    //     de disparar outra chamada de API (corta consumo em rajadas/concorrencia).
+    if (!noCache && inflightRequests.has(cacheKey)) {
+        rapidCacheStats.coalesced++;
+        return inflightRequests.get(cacheKey);
+    }
+
+    // A partir daqui, a busca cara (cadeia de providers) roda dentro de uma Promise
+    // compartilhada, registrada em inflightRequests para outras buscas identicas.
+    const _run = (async () => {
     // Uma tentativa contra um provider (host+key).
     const attempt = async (host, key) => {
         const url = `https://${host}${endpoint}${qs ? '?' + qs : ''}`;
@@ -710,7 +774,14 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                 logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: Date.now() - startedAt, error: err.message });
                 // Fallback afirmando "conta nao existe" = definitivo (typo). Nao
                 // adianta re-tentar; evita segurar o lead ~18s num @ errado.
-                if (p.kind === 'stable' && isNotFoundError(err.message)) definitiveNotFound = true;
+                if (p.kind === 'stable' && isNotFoundError(err.message)) {
+                    definitiveNotFound = true;
+                    // Typo confirmado: cacheia negativo (curto) so p/ perfil.
+                    if (!noCache && isUserInfoOp) {
+                        if (negativeCache.size > 5000) negativeCache.clear();
+                        negativeCache.set(cacheKey, Date.now());
+                    }
+                }
                 const code = err.statusCode || 0;
                 // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
                 const canFailover = (i < providers.length - 1) &&
@@ -745,6 +816,16 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     // "nao encontrado") em vez de estourar 500.
     if (softJson) return softJson;
     throw lastErr || new Error('RapidAPI request failed');
+    })();
+
+    // Registra a Promise em voo (so p/ buscas cacheaveis) e garante a limpeza no
+    // fim — sucesso OU erro — pra nunca vazar entradas nem prender buscas futuras.
+    if (!noCache) inflightRequests.set(cacheKey, _run);
+    try {
+        return await _run;
+    } finally {
+        if (!noCache) inflightRequests.delete(cacheKey);
+    }
 }
 
 // ── Get client IP ──
@@ -2129,7 +2210,12 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         staleServed: rapidCacheStats.staleServed,
         hitRate: totalCacheLookups ? Math.round((rapidCacheStats.hits * 1000) / totalCacheLookups) / 10 : null,
         // Cache persistente (Postgres): economia entre visitas/redeploys.
-        db: { enabled: DB_CACHE_ENABLED, entries: dbCacheCount, hits: rapidCacheStats.dbHits, staleServed: rapidCacheStats.dbStale }
+        db: { enabled: DB_CACHE_ENABLED, entries: dbCacheCount, hits: rapidCacheStats.dbHits, staleServed: rapidCacheStats.dbStale },
+        // Coalescencia (buscas identicas em voo) + cache negativo (typos).
+        coalesced: rapidCacheStats.coalesced,
+        inflight: inflightRequests.size,
+        negHits: rapidCacheStats.negHits,
+        negEntries: negativeCache.size
     };
 
     // 4) Saude do funil nas ultimas 24h (taxa de perfil encontrado)
