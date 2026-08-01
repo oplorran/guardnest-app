@@ -784,7 +784,10 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                 }
                 const code = err.statusCode || 0;
                 // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
-                const canFailover = (i < providers.length - 1) &&
+                // Se o fallback ja confirmou "nao existe" (typo), para JA: nao adianta
+                // tentar os outros e mascarar o not-found com um erro (500). Tambem
+                // poupa 2 chamadas de API por @ errado.
+                const canFailover = !definitiveNotFound && (i < providers.length - 1) &&
                     (code === 401 || code === 403 || code === 429 || code >= 500 || code === 0);
                 if (!canFailover) break;
             }
@@ -793,6 +796,12 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         if (definitiveNotFound) break;
         // Fim da rodada: se e perfil e ainda deu vazio, espera e re-tenta.
         if (isUserInfoOp && round < maxRounds) await sleep(500 * round);
+    }
+
+    // Typo confirmado pelo fallback: devolve 200 not-found (o front trata) em vez
+    // de estourar 500 na 1a busca. Fica consistente com o cache negativo.
+    if (definitiveNotFound) {
+        return Object.assign({}, NOT_FOUND_ENVELOPE);
     }
 
     // 2) ANTI-APAGÃO: serve o último snapshot em cache mesmo EXPIRADO, se houver
