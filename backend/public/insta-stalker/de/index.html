@@ -385,9 +385,15 @@
             renderConfirm(profile);
             show('confirmOverlay');
         } catch (e) {
-            el('loadTitle').textContent = 'Profil nicht gefunden';
-            el('loadSub').textContent = 'Überprüfe den @ und versuche es erneut.';
-            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Verbindung zu Instagram…'; el('loadSub').textContent = 'Profil wird lokalisiert'; }, 2200);
+            var busy = /providers_busy|rate_limit|429|too many|busy|quota/i.test(String(e && e.message || ''));
+            if (busy) {
+                el('loadTitle').textContent = 'Hohe Auslastung';
+                el('loadSub').textContent = 'Unsere Server sind ausgelastet. Bitte versuche es in ein paar Sekunden erneut.';
+            } else {
+                el('loadTitle').textContent = 'Profil nicht gefunden';
+                el('loadSub').textContent = 'Überprüfe den @ und versuche es erneut.';
+            }
+            setTimeout(function () { hide('loadOverlay'); el('loadTitle').textContent = 'Verbindung zu Instagram…'; el('loadSub').textContent = 'Profil wird lokalisiert'; }, busy ? 2800 : 2200);
         }
     }
 

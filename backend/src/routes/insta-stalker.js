@@ -40,7 +40,82 @@ const getRapidAPIFallbackKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK || 
 const RAPID_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6h
 const RAPID_CACHE_MAX = 3000;                  // teto de entradas (evita vazar memória)
 const rapidCache = new Map();                  // key -> { json, ts }
-const rapidCacheStats = { hits: 0, misses: 0, staleServed: 0 };
+const rapidCacheStats = { hits: 0, misses: 0, staleServed: 0, dbHits: 0, dbStale: 0 };
+
+// ── Cache PERSISTENTE (Postgres) das respostas do RapidAPI ──
+// O cache em memoria acima e por-processo e some no redeploy/scale. Muita gente
+// re-entra no funil com o MESMO @ — sem persistencia, cada visita gasta API de
+// novo. Este cache grava a resposta crua por (operation+params) e:
+//   (1) corta consumo de API em re-visitas (a fonte some no deploy; o banco nao);
+//   (2) serve de anti-apagao: se todos os provedores caírem (ex.: cota estourada),
+//       devolvemos o ultimo snapshot bom salvo em vez de derrubar o funil.
+// Melhor-esforco: qualquer erro de banco e ignorado (nunca quebra a busca).
+const DB_CACHE_ENABLED = process.env.INSTA_DBCACHE !== '0';
+const HOUR_MS = 3600 * 1000;
+function dbCacheTtlMs(operation) {
+    const op = String(operation || '').toLowerCase();
+    const h = (name, def) => {
+        const v = parseFloat(process.env[name]);
+        return (Number.isFinite(v) && v > 0 ? v : def) * HOUR_MS;
+    };
+    // Perfil muda devagar; listas/fotos idem para o funil. TTL longo = menos API.
+    if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
+        return h('INSTA_DBCACHE_TTL_PROFILE_H', 24 * 14); // 14 dias
+    }
+    return h('INSTA_DBCACHE_TTL_LIST_H', 24 * 7); // 7 dias (following/followers/posts/similar/...)
+}
+let _apiCacheTableReady = false;
+async function ensureApiCacheTable() {
+    if (_apiCacheTableReady) return;
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS insta_api_cache (
+            cache_key TEXT PRIMARY KEY,
+            operation TEXT,
+            payload JSONB,
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            expires_at TIMESTAMPTZ,
+            hits INTEGER DEFAULT 0
+        );
+    `);
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_insta_api_cache_expires ON insta_api_cache (expires_at);').catch(() => {});
+    _apiCacheTableReady = true;
+}
+// Le do cache de banco. allowStale=true devolve mesmo expirado (anti-apagao).
+async function dbCacheGet(cacheKey, { allowStale = false } = {}) {
+    if (!DB_CACHE_ENABLED) return null;
+    try {
+        await ensureApiCacheTable();
+        const r = await pool.queryRetry(
+            'SELECT payload, expires_at FROM insta_api_cache WHERE cache_key = $1',
+            [cacheKey]
+        );
+        if (!r.rows.length) return null;
+        const row = r.rows[0];
+        const fresh = row.expires_at && new Date(row.expires_at).getTime() > Date.now();
+        if (!fresh && !allowStale) return null;
+        pool.queryRetry('UPDATE insta_api_cache SET hits = hits + 1 WHERE cache_key = $1', [cacheKey]).catch(() => {});
+        return { json: row.payload, stale: !fresh };
+    } catch (e) { return null; }
+}
+// Grava no cache de banco (fire-and-forget: nunca segura a resposta ao usuario).
+function dbCacheSet(cacheKey, operation, json) {
+    if (!DB_CACHE_ENABLED) return;
+    (async () => {
+        try {
+            await ensureApiCacheTable();
+            const ttl = dbCacheTtlMs(operation);
+            await pool.queryRetry(`
+                INSERT INTO insta_api_cache (cache_key, operation, payload, created_at, expires_at, hits)
+                VALUES ($1, $2, $3, NOW(), NOW() + ($4 || ' milliseconds')::interval, 0)
+                ON CONFLICT (cache_key) DO UPDATE SET
+                    payload = EXCLUDED.payload,
+                    operation = EXCLUDED.operation,
+                    created_at = NOW(),
+                    expires_at = EXCLUDED.expires_at
+            `, [cacheKey, operation, JSON.stringify(json), String(ttl)]);
+        } catch (e) { /* ignore */ }
+    })();
+}
 
 // Última leitura de quota vinda dos headers do RapidAPI (x-ratelimit-*).
 let rapidQuota = { limit: null, remaining: null, host: null, updatedAt: null };
@@ -390,18 +465,61 @@ setInterval(() => {
     }
 }, 5 * 60 * 1000).unref();
 
+// ── Quota por provedor + alertas ──
+// captureRapidQuota agora registra a quota de CADA host (nao so a ultima) e
+// dispara um alerta quando o uso passa do limiar (padrao 80%). Assim o apagao
+// de fim de mes (cota estourada) e avisado ANTES de derrubar o funil.
+const rapidQuotaByHost = {};        // host -> { limit, remaining, updatedAt }
+const apiQuotaAlerts = [];          // ultimos alertas (ring buffer p/ o admin)
+const _quotaAlertedAt = {};         // host -> ts do ultimo alerta (debounce)
+const QUOTA_ALERT_PCT = (() => { const v = parseFloat(process.env.INSTA_QUOTA_ALERT_PCT); return Number.isFinite(v) && v > 0 && v < 100 ? v : 80; })();
+const QUOTA_ALERT_DEBOUNCE_MS = 6 * 60 * 60 * 1000; // 1 alerta/host a cada 6h
+function hostLabel(host) {
+    if (host === PRO_SOCIAL_HOST) return 'Pro-Social';
+    if (host === STABLE_HOST) return 'Stable';
+    if (host === REALTIME_HOST) return 'Real-Time';
+    if (host === FLASH_HOST) return 'FlashAPI';
+    return host || 'desconhecido';
+}
+function fireQuotaAlert(host, limit, remaining, usedPct) {
+    const now = Date.now();
+    if (_quotaAlertedAt[host] && (now - _quotaAlertedAt[host]) < QUOTA_ALERT_DEBOUNCE_MS) return;
+    _quotaAlertedAt[host] = now;
+    const label = hostLabel(host);
+    const alert = { host, label, limit, remaining, usedPct: Math.round(usedPct), at: new Date().toISOString() };
+    apiQuotaAlerts.unshift(alert);
+    if (apiQuotaAlerts.length > 20) apiQuotaAlerts.pop();
+    console.warn(`🚨 QUOTA ALERT · ${label}: ${usedPct.toFixed(1)}% usado (restam ${remaining}/${limit}). Faca upgrade/renove antes do apagao.`);
+    // Aviso externo opcional (Discord/Slack/Telegram/webhook proprio).
+    const hook = process.env.QUOTA_ALERT_WEBHOOK;
+    if (hook) {
+        try {
+            fetch(hook, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: `🚨 RapidAPI ${label}: ${Math.round(usedPct)}% da cota usada (restam ${remaining}/${limit}). Faça upgrade antes do apagão.`, alert })
+            }).catch(() => {});
+        } catch (e) { /* ignore */ }
+    }
+}
+
 // ── Helper: captura quota dos headers padrão do RapidAPI ──
 function captureRapidQuota(response, host) {
     try {
         const lim = response.headers.get('x-ratelimit-requests-limit');
         const rem = response.headers.get('x-ratelimit-requests-remaining');
         if (lim != null || rem != null) {
-            rapidQuota = {
-                limit: lim != null ? parseInt(lim, 10) : rapidQuota.limit,
-                remaining: rem != null ? parseInt(rem, 10) : rapidQuota.remaining,
-                host,
-                updatedAt: new Date().toISOString()
-            };
+            const limit = lim != null ? parseInt(lim, 10) : (rapidQuotaByHost[host] && rapidQuotaByHost[host].limit) || null;
+            const remaining = rem != null ? parseInt(rem, 10) : (rapidQuotaByHost[host] && rapidQuotaByHost[host].remaining) || null;
+            const updatedAt = new Date().toISOString();
+            rapidQuotaByHost[host] = { limit, remaining, updatedAt };
+            // Mantem o campo legado (ultimo host visto) p/ compatibilidade.
+            rapidQuota = { limit, remaining, host, updatedAt };
+            // Alerta se o uso passou do limiar.
+            if (limit && limit > 0 && remaining != null) {
+                const usedPct = ((limit - remaining) / limit) * 100;
+                if (usedPct >= QUOTA_ALERT_PCT) fireQuotaAlert(host, limit, remaining, usedPct);
+            }
         }
     } catch (e) { /* headers ausentes: ignora */ }
 }
@@ -494,6 +612,18 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     }
     rapidCacheStats.misses++;
 
+    // 1b) CACHE PERSISTENTE (banco): sobrevive a redeploy/scale e e compartilhado
+    //     entre instancias. Se a MESMA pessoa (ou outra) re-busca o mesmo @, servimos
+    //     do banco sem gastar API. So dados validos entram aqui (empties/erros nao).
+    if (!noCache) {
+        const dbHit = await dbCacheGet(cacheKey);
+        if (dbHit && dbHit.json) {
+            rapidCacheStats.dbHits++;
+            rapidCache.set(cacheKey, { json: dbHit.json, ts: Date.now() });
+            return dbHit.json;
+        }
+    }
+
     // Uma tentativa contra um provider (host+key).
     const attempt = async (host, key) => {
         const url = `https://${host}${endpoint}${qs ? '?' + qs : ''}`;
@@ -571,6 +701,8 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                         const oldest = rapidCache.keys().next().value;
                         rapidCache.delete(oldest);
                     }
+                    // Write-through no cache persistente (fire-and-forget).
+                    dbCacheSet(cacheKey, operation, json);
                 }
                 return json;
             } catch (err) {
@@ -599,6 +731,14 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         if (stale && !isSoftNotFound(operation, stale.json)) {
             rapidCacheStats.staleServed++;
             return stale.json;
+        }
+        // Sem stale em memoria (ex.: apos redeploy): tenta o cache PERSISTENTE mesmo
+        // expirado. Isso mantem o funil de pe quando TODAS as APIs caem (cota/limite).
+        const staleDb = await dbCacheGet(cacheKey, { allowStale: true });
+        if (staleDb && staleDb.json && !isSoftNotFound(operation, staleDb.json)) {
+            rapidCacheStats.dbStale++;
+            rapidCacheStats.staleServed++;
+            return staleDb.json;
         }
     }
     // Vazio intermitente sem cache bom: devolve o 200-vazio (o front trata como
@@ -644,6 +784,23 @@ function isNotFoundError(msg) {
 // provedor primario) para o front tratar de forma consistente, sem 500.
 function sendNotFound(res) {
     return res.json({ status: 'ok', message: 'User not found' });
+}
+// Distingue "provedores sobrecarregados/limite" (transitorio -> retry) de erro
+// real. Quando TODAS as APIs estao em rate limit (ex.: cota estourada) e nao ha
+// cache, devolvemos 503 { error:'providers_busy', retry:true } em vez de um 500
+// cru — assim o front mostra "tente novamente" em vez de girar pra sempre.
+function isBusyError(msg) {
+    const m = String(msg || '').toLowerCase();
+    return m.indexOf('429') > -1 ||
+           m.indexOf('rate limit') > -1 ||
+           m.indexOf('too many requests') > -1 ||
+           m.indexOf('quota') > -1 ||
+           m.indexOf('timed out') > -1 || m.indexOf('timeout') > -1 ||
+           m.indexOf('gateway') > -1 ||
+           m.indexOf('503') > -1 || m.indexOf('502') > -1;
+}
+function sendBusy(res) {
+    return res.status(503).json({ error: 'providers_busy', retry: true, message: 'Service busy, please try again in a moment.' });
 }
 
 /**
@@ -755,6 +912,8 @@ router.get('/userinfo', async (req, res) => {
         res.json(normalizeUserEnvelope(sanitizeRateLimitFields(data)));
     } catch (error) {
         console.error('Insta userinfo error:', error.message);
+        if (isNotFoundError(error.message)) return sendNotFound(res);
+        if (isBusyError(error.message)) return sendBusy(res);
         res.status(500).json({ error: error.message });
     }
 });
@@ -783,6 +942,7 @@ router.get('/userinfo-username', async (req, res) => {
     } catch (error) {
         console.error('Insta userinfo-username error:', error.message);
         if (isNotFoundError(error.message)) return sendNotFound(res);
+        if (isBusyError(error.message)) return sendBusy(res);
         res.status(500).json({ error: error.message });
     }
 });
@@ -1875,7 +2035,9 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         };
         out.providers = [];
         for (const pd of PROVIDER_DEFS) {
-            const prov = { tag: pd.tag, label: pd.label, role: pd.role, host: pd.host, configured: pd.configured, env: pd.env, probe: pd.probe || null };
+            const q = rapidQuotaByHost[pd.host] || null;
+            const prov = { tag: pd.tag, label: pd.label, role: pd.role, host: pd.host, configured: pd.configured, env: pd.env, probe: pd.probe || null,
+                quota: q ? { limit: q.limit, remaining: q.remaining, usedPct: (q.limit && q.remaining != null) ? Math.round(((q.limit - q.remaining) / q.limit) * 1000) / 10 : null, updatedAt: q.updatedAt } : null };
             try {
                 prov.stats24h = await provAgg(pd.tag, '24 hours');
                 prov.stats7d = await provAgg(pd.tag, '7 days');
@@ -1940,8 +2102,24 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         out.quota = { note: 'quota indisponível: ' + e.message };
     }
 
+    // 3b') Alertas de cota (uso >= limiar) — o admin ve o aviso ANTES do apagao.
+    out.quotaAlertPct = QUOTA_ALERT_PCT;
+    out.quotaAlerts = apiQuotaAlerts;
+    out.quotaByHost = Object.keys(rapidQuotaByHost).map(h => ({
+        host: h, label: hostLabel(h),
+        limit: rapidQuotaByHost[h].limit, remaining: rapidQuotaByHost[h].remaining,
+        usedPct: (rapidQuotaByHost[h].limit && rapidQuotaByHost[h].remaining != null)
+            ? Math.round(((rapidQuotaByHost[h].limit - rapidQuotaByHost[h].remaining) / rapidQuotaByHost[h].limit) * 1000) / 10 : null,
+        updatedAt: rapidQuotaByHost[h].updatedAt
+    }));
+
     // 3c) Cache de respostas (economia de chamadas + fallback anti-apagão)
     const totalCacheLookups = rapidCacheStats.hits + rapidCacheStats.misses;
+    let dbCacheCount = null;
+    try {
+        const dc = await pool.query('SELECT COUNT(*)::int AS n FROM insta_api_cache');
+        dbCacheCount = dc.rows[0] ? dc.rows[0].n : null;
+    } catch (e) { /* tabela ainda nao criada */ }
     out.respCache = {
         entries: rapidCache.size,
         max: RAPID_CACHE_MAX,
@@ -1949,7 +2127,9 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         hits: rapidCacheStats.hits,
         misses: rapidCacheStats.misses,
         staleServed: rapidCacheStats.staleServed,
-        hitRate: totalCacheLookups ? Math.round((rapidCacheStats.hits * 1000) / totalCacheLookups) / 10 : null
+        hitRate: totalCacheLookups ? Math.round((rapidCacheStats.hits * 1000) / totalCacheLookups) / 10 : null,
+        // Cache persistente (Postgres): economia entre visitas/redeploys.
+        db: { enabled: DB_CACHE_ENABLED, entries: dbCacheCount, hits: rapidCacheStats.dbHits, staleServed: rapidCacheStats.dbStale }
     };
 
     // 4) Saude do funil nas ultimas 24h (taxa de perfil encontrado)
