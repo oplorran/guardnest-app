@@ -1402,34 +1402,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         const isRechargeName = /cr[eé]dito/i.test(productName || '');
         const isCreditRecharge = isRechargeRef || isRechargeCode || isRechargeName;
 
-        // ==================== SPY APP: RECARGA DE CREDITOS ====================
-        // Se a venda aprovada for de um produto de recarga do app, credita o saldo
-        // do cliente. Idempotente (unique index no ledger por transactionCode).
-        try {
-            const spyApp = require('./spy-app');
-            if (mappedStatus === 'approved' && productCode) {
-                if (spyApp.PACKAGE_BY_CODE && spyApp.PACKAGE_BY_CODE[productCode]) {
-                    // Venda de RECARGA -> credita saldo. Idempotente por transactionCode.
-                    const credited = await spyApp.creditRechargeFromSale({
-                        email: buyerEmail,
-                        productCode: productCode,
-                        transactionId: transactionCode
-                    });
-                    console.log(`💳 Spy App recharge ${credited ? 'CREDITED' : 'skipped'} (product=${productCode}, email=${buyerEmail || 'none'})`);
-                } else if (!isCreditRecharge && spyApp.attachSaleToUser) {
-                    // Venda PRINCIPAL/upsell do funil -> guarda o token no app_user (se existir)
-                    // para recarga 1-clique/pre-preenchida. (Nao roda para recargas.)
-                    const attached = await spyApp.attachSaleToUser({
-                        email: buyerEmail,
-                        transactionId: transactionCode,
-                        phone: buyerPhone
-                    });
-                    if (attached) console.log(`🔗 Spy App sale token attached (email=${buyerEmail}, tx=${transactionCode})`);
-                }
-            }
-        } catch (rechargeErr) {
-            console.error('⚠️ Spy App recharge error (non-blocking):', rechargeErr.message);
-        }
+        // NOTE: integração do "Spy App" (recarga de créditos pós-compra) fica fora
+        // da main até a feature estar pronta (rota/tabelas/front ainda em WIP).
 
         // Recarga de credito: encerra aqui. Sem Pixel/CAPI/Google, sem gravar venda
         // e sem atribuir a lead — preserva a atribuicao das vendas do front.
