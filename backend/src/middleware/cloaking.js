@@ -718,7 +718,12 @@ function createCloakingMiddleware() {
         // - Does NOT block Brazil (it's the target audience)
         // - ALWAYS blocks desktop (even emulated mobile via DevTools)
         // - REQUIRES Meta Ads traffic signals (fbclid, fbc, fbp, utm_source=fb/meta)
-        const isPortugueseFunnel = req.path.toLowerCase().startsWith('/portugues');
+        // Funil PT = QUALQUER caminho PT (inclui /portugues, /pt e o funil de
+        // Instagram /insta-pt). Antes só pegava /portugues, então o /insta-pt caía
+        // nas regras GERAIS que bloqueiam o Brasil (CLOAKING_BLOCKED_COUNTRIES=BR)
+        // — justamente o público-alvo dos anúncios PT. Reusa a detecção de locale
+        // (que já classifica /insta-pt como 'pt') para liberar o Brasil aqui.
+        const isPortugueseFunnel = detectFunnelLocale(req) === 'pt';
         
         if (isPortugueseFunnel) {
             // 1) Bot check
