@@ -957,10 +957,18 @@ router.all('/api/postback/monetizze', async (req, res) => {
             // Include actual sale time so Facebook gets the correct event_time
             const capiOptions = { language: funnelLanguage, eventTime: saleDate || null };
             // Produto do funil de Instagram -> Purchase vai para o pixel dedicado GRAM SPY.
-            if (isInstaProduct(productName, productCode) && INSTA_PIXELS.en && INSTA_PIXELS.en.token) {
-                capiOptions.pixelIds = [INSTA_PIXELS.en.id];
-                capiOptions.accessToken = INSTA_PIXELS.en.token;
-                console.log(`📸 Insta product detected -> routing CAPI to GRAM SPY pixel ${INSTA_PIXELS.en.id}`);
+            if (isInstaProduct(productName, productCode)) {
+                // Pixel dedicado POR IDIOMA quando configurado (INSTA_PIXEL_ID_<LANG> +
+                // INSTA_PIXEL_TOKEN_<LANG>); senao cai no GRAM SPY - 2026 (EN) padrao.
+                // Assim cada campanha (ex.: PT) reporta no proprio pixel/conta de anuncios.
+                const instaLang = String(funnelLanguage || 'en').toUpperCase();
+                const instaPixelId = process.env['INSTA_PIXEL_ID_' + instaLang] || (INSTA_PIXELS.en && INSTA_PIXELS.en.id);
+                const instaPixelToken = process.env['INSTA_PIXEL_TOKEN_' + instaLang] || (INSTA_PIXELS.en && INSTA_PIXELS.en.token);
+                if (instaPixelId && instaPixelToken) {
+                    capiOptions.pixelIds = [instaPixelId];
+                    capiOptions.accessToken = instaPixelToken;
+                    console.log(`📸 Insta product (${instaLang}) -> routing CAPI to pixel ${instaPixelId}`);
+                }
             }
             
             // Status 7 and 1: InitiateCheckout is already sent by the frontend (Browser Pixel + CAPI)
@@ -1459,7 +1467,14 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             funnelLanguage = 'es';
         } else if (frenchInstaProductCodes.includes(ppCodeStr) || frenchProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'fr';
-        } else if (portugueseInstaProductCodes.includes(ppCodeStr)) {
+        } else if (portugueseInstaProductCodes.includes(ppCodeStr) ||
+            // Sinais fortes de PT (checados ANTES do ramo ES por nome, pois nomes PT
+            // como "Rastreador 360" / "Multiperfil" colidiriam com o ES). UTM da
+            // campanha PT carrega "G-SPY.PT"; nomes PT usam "Espião"/"Espiao".
+            utmCampaignLower.includes('g-spy.pt') || utmCampaignLower.includes('gspy.pt') ||
+            utmSourceLower.includes('g-spy.pt') || utmSourceLower.includes('gspy.pt') ||
+            utmContent && String(utmContent).toLowerCase().includes('pt-gd') ||
+            productNameLower.includes('espião') || productNameLower.includes('espiao')) {
             funnelLanguage = 'pt';
         } else if (italianProductCodes.includes(ppCodeStr)) {
             funnelLanguage = 'it';
@@ -1927,10 +1942,18 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             const eventId = `perfectpay_${transactionCode}_${statusEnum}`;
             const capiOptions = { language: funnelLanguage, eventTime: saleDate || null };
             // Produto do funil de Instagram -> Purchase vai para o pixel dedicado GRAM SPY.
-            if (isInstaProduct(productName, productCode) && INSTA_PIXELS.en && INSTA_PIXELS.en.token) {
-                capiOptions.pixelIds = [INSTA_PIXELS.en.id];
-                capiOptions.accessToken = INSTA_PIXELS.en.token;
-                console.log(`📸 Insta product detected -> routing CAPI to GRAM SPY pixel ${INSTA_PIXELS.en.id}`);
+            if (isInstaProduct(productName, productCode)) {
+                // Pixel dedicado POR IDIOMA quando configurado (INSTA_PIXEL_ID_<LANG> +
+                // INSTA_PIXEL_TOKEN_<LANG>); senao cai no GRAM SPY - 2026 (EN) padrao.
+                // Assim cada campanha (ex.: PT) reporta no proprio pixel/conta de anuncios.
+                const instaLang = String(funnelLanguage || 'en').toUpperCase();
+                const instaPixelId = process.env['INSTA_PIXEL_ID_' + instaLang] || (INSTA_PIXELS.en && INSTA_PIXELS.en.id);
+                const instaPixelToken = process.env['INSTA_PIXEL_TOKEN_' + instaLang] || (INSTA_PIXELS.en && INSTA_PIXELS.en.token);
+                if (instaPixelId && instaPixelToken) {
+                    capiOptions.pixelIds = [instaPixelId];
+                    capiOptions.accessToken = instaPixelToken;
+                    console.log(`📸 Insta product (${instaLang}) -> routing CAPI to pixel ${instaPixelId}`);
+                }
             }
             
             // Status 12 and 1: InitiateCheckout already sent by frontend (Browser Pixel + CAPI)

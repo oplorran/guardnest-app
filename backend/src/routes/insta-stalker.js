@@ -1813,9 +1813,9 @@ router.get('/config', (req, res) => {
         currency: process.env.INSTA_CURRENCY || 'USD',
 
         // Preço/moeda por idioma (o checkout.js resolve price_*_<lang> antes do global).
-        // PT vende em BRL: Básico R$97 / Completo R$147.
-        price_basic_pt: parseFloat(process.env.INSTA_PRICE_BASIC_PT || '97'),
-        price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '147'),
+        // PT vende em BRL: Básico R$47 / Completo R$97.
+        price_basic_pt: parseFloat(process.env.INSTA_PRICE_BASIC_PT || '47'),
+        price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '97'),
         currency_pt: process.env.INSTA_CURRENCY_PT || 'BRL',
 
         // FR/IT/DE vendem em EUR, mesmos valores do EN: Básico €37 / Completo €67 (upsells €47).

@@ -161,11 +161,11 @@
     // Initialize on load
     loadPixelConfig().then(config => {
         if (config) {
-            const pixelId = LANGUAGE === 'es' ? config.pixel_id_es : config.pixel_id_en;
+            const pixelId = config['pixel_id_' + LANGUAGE] || config.pixel_id_en;
             initPixel(pixelId);
             
             // Store checkout URL for later use
-            window.INSTA_CHECKOUT_URL = LANGUAGE === 'es' ? config.checkout_url_es : config.checkout_url_en;
+            window.INSTA_CHECKOUT_URL = config['checkout_url_' + LANGUAGE] || config.checkout_url_en;
             window.INSTA_CAPI_ENABLED = config.capi_enabled;
         }
         
