@@ -2317,34 +2317,56 @@ router.post('/api/admin/debug/backfill-insta-conversions', authenticateToken, re
 });
 
 // ==================== AUDIT: Insta CAPI Purchase coverage ====================
-// Cruza TODAS as transações Gram Detect APROVADAS (front + upsells) dos últimos
-// N dias com capi_purchase_logs e reporta quais dispararam Purchase (CAPI) com
-// sucesso e quais faltaram/falharam. Separa front × upsell.
+// Cruza TODAS as transações do funil Insta APROVADAS (front + upsells) dos
+// últimos N dias com capi_purchase_logs e reporta quais dispararam Purchase
+// (CAPI) com sucesso, quais faltaram/falharam e a SAÚDE DE ATRIBUIÇÃO (fbc/fbp).
+// Cobre todos os idiomas: "Gram Detect" (EN) e "Gram Espião"/"Espion" (PT/ES/FR).
+// Purchase sem fbc E sem fbp aparece no Events Manager mas NÃO atribui na
+// campanha — é a causa nº1 de "IC marca e Purchase não".
 //   GET /api/admin/debug/audit-insta-capi?days=7
-//   GET /api/admin/debug/audit-insta-capi?days=7&fix=1  -> reenvia os que faltaram
+//   GET /api/admin/debug/audit-insta-capi?days=7&lang=pt   -> só o funil PT
+//   GET /api/admin/debug/audit-insta-capi?days=7&fix=1     -> reenvia os que faltaram
 router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin, async (req, res) => {
     const days = Math.min(90, Math.max(1, parseInt(req.query.days, 10) || 7));
     const fix = req.query.fix === '1' || req.query.fix === 'true';
+    const langFilter = ['en', 'es', 'pt', 'fr', 'it', 'de'].includes(String(req.query.lang || '').toLowerCase())
+        ? String(req.query.lang).toLowerCase()
+        : null;
     try {
+        const params = [days];
+        let langClause = '';
+        if (langFilter) {
+            params.push(langFilter);
+            langClause = ` AND t.funnel_language = $${params.length}`;
+        }
         const q = await pool.query(`
             SELECT t.transaction_id, t.product, t.value, t.created_at, t.funnel_source, t.email,
+                   t.funnel_language,
                    c.capi_success, c.fb_events_received, c.pixel_id, c.pixel_name, c.created_at AS capi_at,
-                   c.has_email, c.has_fbc, c.has_phone, c.match_method,
+                   c.has_email, c.has_fbc, c.has_fbp, c.lead_found, c.has_phone, c.match_method,
                    EXTRACT(EPOCH FROM (c.created_at - t.created_at)) AS delay_sec
             FROM transactions t
             LEFT JOIN capi_purchase_logs c ON c.transaction_id = t.transaction_id
             WHERE t.status = 'approved'
-              AND (LOWER(t.product) LIKE '%gram detect%' OR t.raw_data::text ~* '(PPPBF59[0-7])')
-              AND t.created_at >= NOW() - ($1 * INTERVAL '1 day')
+              AND (
+                    LOWER(t.product) LIKE '%gram detect%'
+                 OR LOWER(t.product) LIKE '%gram esp%'
+                 OR t.raw_data::text ~* '(PPPBF59[0-7])'
+              )
+              AND t.created_at >= NOW() - ($1 * INTERVAL '1 day')${langClause}
             ORDER BY t.created_at DESC
-        `, [days]);
+        `, params);
 
-        // Front = "Gram Detect" (sem "—" separando um add-on). Upsell = tem "—" (ex.: "Gram Detect — Message Vault").
-        const isUpsell = (name) => /—|\bup\s*\d|message vault|tracker|vip|priority|vault/i.test(String(name || ''));
+        // Front = produto base ("Gram Detect"/"Gram Espião" sem add-on). Upsell =
+        // tem separador (—/ - ) ou palavra-chave de add-on (EN + PT/ES/FR).
+        const isUpsell = (name) => /—|\s-\s|\bup\s*\d|message vault|tracker|vip|priority|vault|invisib|instant|cofre|mensagens|rastreador|multiperfil|analista|comportamento|acesso/i.test(String(name || ''));
         const summary = {
-            days, total: q.rows.length,
+            days, lang: langFilter || 'all', total: q.rows.length,
             front: { total: 0, capi_ok: 0, capi_failed: 0, capi_missing: 0 },
             upsell: { total: 0, capi_ok: 0, capi_failed: 0, capi_missing: 0 },
+            // Saúde de atribuição (só entre os que dispararam Purchase com sucesso).
+            attribution: { with_fbc: 0, with_fbp: 0, with_lead: 0, no_fbc_no_fbp: 0 },
+            by_lang: {},
             wrong_pixel: 0
         };
         const problems = [];
@@ -2355,28 +2377,44 @@ router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin,
         for (const r of q.rows) {
             const tier = isUpsell(r.product) ? 'upsell' : 'front';
             summary[tier].total++;
+            const lg = r.funnel_language || 'unknown';
+            if (!summary.by_lang[lg]) summary.by_lang[lg] = { total: 0, capi_ok: 0, capi_missing: 0, capi_failed: 0, with_fbc: 0, no_fbc_no_fbp: 0 };
+            summary.by_lang[lg].total++;
             const hasLog = r.capi_success !== null && r.capi_success !== undefined;
             if (r.delay_sec !== null && r.delay_sec !== undefined) delays.push(Math.max(0, Math.round(r.delay_sec)));
             if (tier === 'upsell') {
                 upsells.push({
-                    tx: r.transaction_id, product: r.product, value: r.value, email: r.email,
+                    tx: r.transaction_id, product: r.product, value: r.value, email: r.email, lang: lg,
                     capi_ok: r.capi_success === true, events_received: r.fb_events_received,
                     delay_sec: r.delay_sec !== null ? Math.round(r.delay_sec) : null,
-                    match_method: r.match_method, has_email: r.has_email, has_fbc: r.has_fbc, has_phone: r.has_phone
+                    match_method: r.match_method, has_email: r.has_email, has_fbc: r.has_fbc, has_fbp: r.has_fbp, lead_found: r.lead_found, has_phone: r.has_phone
                 });
             }
             if (!hasLog) {
                 summary[tier].capi_missing++;
-                problems.push({ tier, status: 'MISSING', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
+                summary.by_lang[lg].capi_missing++;
+                problems.push({ tier, lang: lg, status: 'MISSING', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
             } else if (r.capi_success === true) {
                 summary[tier].capi_ok++;
+                summary.by_lang[lg].capi_ok++;
+                // Atribuição: sem fbc E sem fbp = evento chega no Events Manager mas
+                // não casa com o clique do anúncio -> não conta na campanha.
+                if (r.has_fbc) { summary.attribution.with_fbc++; summary.by_lang[lg].with_fbc++; }
+                if (r.has_fbp) summary.attribution.with_fbp++;
+                if (r.lead_found) summary.attribution.with_lead++;
+                if (!r.has_fbc && !r.has_fbp) {
+                    summary.attribution.no_fbc_no_fbp++;
+                    summary.by_lang[lg].no_fbc_no_fbp++;
+                    problems.push({ tier, lang: lg, status: 'NO_ATTRIBUTION', tx: r.transaction_id, product: r.product, match_method: r.match_method, note: 'Purchase enviado sem fbc/fbp — não atribui no Gerenciador' });
+                }
                 if (r.pixel_id && String(r.pixel_id) !== GRAM_PIXEL) {
                     summary.wrong_pixel++;
-                    problems.push({ tier, status: 'WRONG_PIXEL', tx: r.transaction_id, product: r.product, pixel_id: r.pixel_id, pixel_name: r.pixel_name });
+                    problems.push({ tier, lang: lg, status: 'WRONG_PIXEL', tx: r.transaction_id, product: r.product, pixel_id: r.pixel_id, pixel_name: r.pixel_name });
                 }
             } else {
                 summary[tier].capi_failed++;
-                problems.push({ tier, status: 'FAILED', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
+                summary.by_lang[lg].capi_failed++;
+                problems.push({ tier, lang: lg, status: 'FAILED', tx: r.transaction_id, product: r.product, value: r.value, created_at: r.created_at });
             }
         }
 
@@ -2405,9 +2443,23 @@ router.get('/api/admin/debug/audit-insta-capi', authenticateToken, requireAdmin,
 
         const covOk = summary.front.capi_ok + summary.upsell.capi_ok;
         const covTotal = summary.total || 1;
+        // Diagnóstico automático em 1 linha (o que olhar primeiro).
+        let attribution_hint;
+        if (summary.total === 0) {
+            attribution_hint = 'Nenhuma venda aprovada Insta no período/idioma. Se você fez vendas, o webhook não está gravando a transação (token do webhook ou funnel_language errado).';
+        } else if (covOk === 0) {
+            attribution_hint = `${summary.total} venda(s) aprovada(s) mas NENHUM Purchase no CAPI — ver problems[] (MISSING/FAILED). Rode com &fix=1 para reenviar.`;
+        } else if (summary.attribution.no_fbc_no_fbp > 0) {
+            attribution_hint = `${summary.attribution.no_fbc_no_fbp}/${covOk} Purchase(s) sairam SEM fbc e SEM fbp — chegam no Events Manager mas NÃO atribuem na campanha (causa do "Purchase não marca").`;
+        } else if (summary.wrong_pixel > 0) {
+            attribution_hint = `${summary.wrong_pixel} Purchase(s) foram para um pixel DIFERENTE do GRAM SPY (${GRAM_PIXEL}).`;
+        } else {
+            attribution_hint = 'Purchases com fbc/fbp no pixel GRAM SPY — atribuição OK. Se ainda não aparece no Gerenciador, a campanha pode estar otimizando/reportando em outra conta/pixel, ou é a janela de atribuição.';
+        }
         res.json({
             success: true,
             coverage_pct: Math.round((covOk / covTotal) * 100),
+            attribution_hint,
             summary,
             timing,
             upsells,
