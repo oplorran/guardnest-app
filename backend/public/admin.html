@@ -12112,6 +12112,17 @@ Estou aqui para esclarecer tudo! 😊`
                 if (response.status === 401) { logout(); return; }
                 const data = await response.json();
                 
+                // Degrada com elegancia se a API falhar (evita "Cannot read
+                // properties of undefined (reading 'total')" quando vem 500).
+                if (!response.ok || !data.pagination) {
+                    console.error('Recovery leads error:', (data && (data.detail || data.error)) || response.status);
+                    recoverySegmentLeads = [];
+                    document.getElementById('recoverySegmentCount').textContent = '0 leads';
+                    renderRecoveryLeadsTable([]);
+                    tableBody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><h3>Erro ao carregar</h3><p>Tente novamente</p></div></td></tr>';
+                    return;
+                }
+                
                 recoverySegmentLeads = data.leads || [];
                 document.getElementById('recoverySegmentCount').textContent = `${data.pagination.total} leads`;
                 
@@ -22095,7 +22106,10 @@ Posso ajudar em algo mais? 😊`
         }
         
         // ==================== WEEKLY PERFORMANCE CHART ====================
-        let weeklyChart = null;
+        // var (nao let): renderWeeklyPerformanceChart e' chamado no load inicial
+        // ANTES desta linha rodar. Com let, o acesso caia na temporal dead zone
+        // ("Cannot access 'weeklyChart' before initialization"). var e' hoisted.
+        var weeklyChart = null;
         
         async function loadWeeklyPerformanceChart() {
             try {
@@ -22543,7 +22557,10 @@ Posso ajudar em algo mais? 😊`
         // });
         
         // ==================== REVENUE CHART ====================
-        let revenueChart = null;
+        // var (nao let): loadOverviewData e' chamado no load inicial ANTES desta
+        // linha rodar; com let dava "Cannot access 'revenueChart' before
+        // initialization" (temporal dead zone). var e' hoisted p/ undefined.
+        var revenueChart = null;
         
         function initRevenueChart() {
             const ctx = document.getElementById('revenueChart')?.getContext('2d');

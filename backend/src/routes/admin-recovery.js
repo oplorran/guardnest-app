@@ -769,7 +769,8 @@ router.get('/api/admin/recovery/:segment', authenticateToken, async (req, res, n
         
     } catch (error) {
         console.error('Error fetching recovery segment leads:', error);
-        res.status(500).json({ error: 'Failed to fetch recovery leads' });
+        // Expoe o motivo real (rota admin-only) para diagnostico rapido no painel.
+        res.status(500).json({ error: 'Failed to fetch recovery leads', detail: error.message, segment: req.params.segment });
     }
 });
 
