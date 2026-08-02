@@ -18,7 +18,14 @@ const pool = new Pool({
     keepAlive: true,
     keepAliveInitialDelayMillis: 10000,
     statement_timeout: 20000,
-    query_timeout: 20000
+    query_timeout: 20000,
+    // Desliga PARALLEL QUERY em toda conexão. O Postgres do Railway tem /dev/shm
+    // pequeno; queries pesadas (ex.: /api/admin/recovery/*, analytics do painel)
+    // com workers paralelos tentam alocar um segmento de memória compartilhada
+    // (DSM) em /dev/shm e falham com "could not resize shared memory segment ...
+    // No space left on device" (HTTP 500). Sem paralelismo não há alocação em
+    // /dev/shm. Em um banco deste porte, paralelismo agrega pouco e só causa falha.
+    options: '-c max_parallel_workers_per_gather=0'
 });
 
 pool.on('error', (err) => {
