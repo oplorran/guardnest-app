@@ -2197,6 +2197,18 @@ router.post('/api/admin/debug/resend-insta-purchase', authenticateToken, require
         const capiResult = await sendToFacebookCAPI('Purchase', fbUserData, fbCustomData, eventSourceUrl, eventId, capiOptions);
         const first = capiResult[0] || {};
 
+        // Reenviado com sucesso -> corrige o log para refletir o pixel GRAM SPY
+        // (senao a auditoria continua acusando "pixel errado" para uma venda que
+        // ja foi reprocessada para o pixel certo).
+        if (first.success === true) {
+            try {
+                await pool.query(
+                    `UPDATE capi_purchase_logs SET pixel_id = $2, pixel_name = $3, capi_success = true WHERE transaction_id = $1`,
+                    [tx.transaction_id, INSTA_PIXELS.en.id, INSTA_PIXELS.en.name]
+                );
+            } catch (e) { /* best-effort */ }
+        }
+
         res.json({
             success: first.success === true,
             transaction_id: tx.transaction_id,
