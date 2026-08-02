@@ -2238,8 +2238,8 @@ router.post('/api/admin/debug/backfill-insta-conversions', authenticateToken, re
             SELECT transaction_id, email, name, phone, value, status, visitor_id, raw_data, created_at
             FROM transactions
             WHERE status IN ('approved', 'converted')
-              AND (LOWER(product) LIKE '%gram detect%' OR raw_data::text ~* '(PPPBF59[0-7])')
-            ORDER BY created_at ASC
+              AND (LOWER(product) LIKE '%gram detect%' OR LOWER(product) LIKE '%gram esp%' OR raw_data::text ~* '(PPPBF59[0-7])')
+              ORDER BY created_at ASC
         `);
 
         const summary = { scanned: txr.rows.length, already_linked: 0, marked_converted: 0, lead_created: 0, skipped_no_key: 0, details: [] };
@@ -2249,7 +2249,7 @@ router.post('/api/admin/debug/backfill-insta-conversions', authenticateToken, re
             try { raw = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : (tx.raw_data || {}); } catch (e) {}
             const productCode = String(raw?.product?.code || '');
             const productName = String(raw?.product?.name || tx.product || '');
-            const isInsta = /gram detect/i.test(productName) || INSTA_PRODUCT_CODES.includes(productCode);
+            const isInsta = /gram detect|gram esp/i.test(productName) || INSTA_PRODUCT_CODES.includes(productCode);
             if (!isInsta) continue;
 
             const email = (tx.email || raw?.customer?.email || '').toLowerCase() || null;

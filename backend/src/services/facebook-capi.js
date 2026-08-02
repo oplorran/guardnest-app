@@ -8,14 +8,17 @@ const crypto = require('crypto');
 const pool = require('../database');
 const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS } = require('../config');
 
-// Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase deles
-// deve ir para o pixel dedicado GRAM SPY - 2026, nao o pixel EN compartilhado.
-// (Mesma lista de isInstaProduct em routes/postbacks.js.)
+// Produtos do funil de Instagram (PerfectPay). O Purchase deles deve ir para o
+// pixel dedicado GRAM SPY - 2026, nao o pixel geral por idioma.
+// IMPORTANTE: precisa cobrir TODOS os idiomas, senao o Purchase do funil vai
+// para o pixel errado e some da campanha (ex.: PT "Gram Espião" indo para o
+// pixel EN geral). Mesma regra de isInstaProduct em routes/postbacks.js.
+//   "gram detect" (EN) · "gram espião/espia" (PT/ES) · "gram espion" (FR)
 const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597'];
 function isInstaProduct(productName, productCode) {
     const name = (productName || '').toLowerCase();
     const code = (productCode || '').toUpperCase();
-    return name.includes('gram detect') || INSTA_PRODUCT_CODES.includes(code);
+    return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
 }
 
 // ==================== Core CAPI Functions ====================
