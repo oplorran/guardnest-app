@@ -42,6 +42,7 @@ const adminBlastRoutes = require('./src/routes/admin-blast');
 const adminBlastV3Routes = require('./src/routes/admin-blast-v3');
 const adminBlastInstaRoutes = require('./src/routes/admin-blast-insta');
 const adminBlastInstaRecoveryRoutes = require('./src/routes/admin-blast-insta-recovery');
+const adminBlastAppRoutes = require('./src/routes/admin-blast-app');
 const trackingRoutes = require('./src/routes/tracking');
 const adminTrackingRoutes = require('./src/routes/admin-tracking');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
@@ -631,6 +632,7 @@ app.use('/', adminBlastRoutes);
 app.use('/', adminBlastV3Routes);
 app.use('/', adminBlastInstaRoutes);
 app.use('/', adminBlastInstaRecoveryRoutes);
+app.use('/', adminBlastAppRoutes);
 app.use('/', adminTrackingRoutes);
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
@@ -875,6 +877,16 @@ app.listen(PORT, async () => {
         setInterval(driveLaunch, 5 * 60 * 1000);
         setTimeout(driveLaunch, 150 * 1000);
         console.log(`📨 Insta-launch auto-driver ${process.env.BLAST_INSTA_LAUNCH_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_INSTA_LAUNCH_AUTO=1)'}`);
+    }
+
+    // Convite ao App/Console p/ COMPRADORES (créditos). Lotes espaçados.
+    // No-op a menos de BLAST_APP_AUTO=1. Roda a cada 5 min + 165s pós-boot.
+    if (typeof adminBlastAppRoutes.autoDriveApp === 'function') {
+        const driveApp = () => adminBlastAppRoutes.autoDriveApp()
+            .catch((e) => console.error('⚠️ Cron blast-app error:', e.message));
+        setInterval(driveApp, 5 * 60 * 1000);
+        setTimeout(driveApp, 165 * 1000);
+        console.log(`📨 App-console auto-driver ${process.env.BLAST_APP_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_APP_AUTO=1)'}`);
     }
 });
 
