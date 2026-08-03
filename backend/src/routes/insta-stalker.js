@@ -960,6 +960,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         const stale = rapidCache.get(cacheKey);
         if (stale && !isSoftNotFound(operation, stale.json)) {
             rapidCacheStats.staleServed++;
+            rememberUser(stale.json); // stale tambem alimenta o mapa id->@
             return stale.json;
         }
         // Sem stale em memoria (ex.: apos redeploy): tenta o cache PERSISTENTE mesmo
@@ -968,6 +969,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         if (staleDb && staleDb.json && !isSoftNotFound(operation, staleDb.json)) {
             rapidCacheStats.dbStale++;
             rapidCacheStats.staleServed++;
+            rememberUser(staleDb.json); // stale do banco tambem alimenta o mapa id->@
             return staleDb.json;
         }
     }
