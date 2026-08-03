@@ -68,7 +68,7 @@ function breakerReset(tag) {
 // e um fallback esta mais saudavel/com cota, da pra promove-lo sem deploy via
 // INSTA_PROVIDER_ORDER, ex.: "realtime,stable,flash,prosocial". Kinds ausentes na
 // lista entram no fim; a lista so reordena o que estiver configurado.
-const PROVIDER_ORDER = (process.env.INSTA_PROVIDER_ORDER || 'prosocial,stable,realtime,flash')
+const PROVIDER_ORDER = (process.env.INSTA_PROVIDER_ORDER || 'prosocial,stable,realtime,flash,insta120')
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 // ── Coalescencia de requisicoes em voo ──
@@ -507,6 +507,95 @@ async function fetchViaFlash(operation, params, key) {
     throw new Error('flash: operação sem adaptador: ' + operation);
 }
 
+// ══════════════════════════════════════════════════════════════
+// ADAPTADOR DO 5º PROVIDER — "Instagram Scraper API" (instagram120)
+// ══════════════════════════════════════════════════════════════
+// Provedor DIFERENTE dos outros (redundancia real p/ quando os demais caem/
+// bloqueiam juntos). POST com corpo JSON { username } em /api/instagram/<op>.
+// - perfil:   /api/instagram/profile   -> { result:{ id, username, full_name,
+//             biography, is_private, profile_pic_url(_hd), edge_followed_by.count,
+//             edge_follow.count, edge_owner_to_timeline_media.count } }  (shape web)
+// - posts:    /api/instagram/posts      -> { result:{ edges:[{ node:{...} }] } }
+// - following:/api/instagram/followings  -> { result:{ users:[...] } }
+// - followers:/api/instagram/followers   -> { result:{ users:[...] } }
+// Nao tem similar/tagged (404): essas operacoes caem pro proximo provider.
+// So aceita USERNAME no corpo — id numerico e resolvido via useridToUsername.
+const getInsta120Key = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK4 || null;
+const INSTA120_HOST = process.env.INSTA_RAPIDAPI_FALLBACK4_HOST || 'instagram120.p.rapidapi.com';
+const insta120Active = () => !!getInsta120Key();
+
+async function insta120Request(path, bodyObj, key) {
+    const payload = JSON.stringify(bodyObj);
+    const resp = await fetch(`https://${INSTA120_HOST}${path}`, {
+        method: 'POST',
+        headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': INSTA120_HOST, 'Content-Type': 'application/json' },
+        body: payload,
+        timeout: 30000
+    });
+    captureRapidQuota(resp, INSTA120_HOST);
+    const text = await resp.text();
+    let json = null; try { json = JSON.parse(text); } catch (e) { json = null; }
+    if (!resp.ok) { const e = new Error(`insta120 ${resp.status}: ${text.slice(0, 120)}`); e.statusCode = resp.status; throw e; }
+    // Desembrulha o envelope { result: ... } quando presente.
+    return (json && json.result !== undefined) ? json.result : json;
+}
+
+// instagram120 so aceita username no corpo; id numerico -> @ via mapa.
+function insta120Username(params) {
+    if (params.username) return String(params.username).replace(/^@/, '');
+    const id = params.userid || params.username_or_id;
+    if (id == null) return null;
+    if (/^\d+$/.test(String(id))) return useridToUsername.get(String(id)) || null;
+    return String(id).replace(/^@/, '');
+}
+
+async function fetchViaInsta120(operation, params, key) {
+    const op = operation.toLowerCase();
+
+    if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
+        const uu = params.username ? String(params.username).replace(/^@/, '') : insta120Username(params);
+        if (!uu) throw new Error('insta120: sem username para perfil');
+        const r = await insta120Request('/api/instagram/profile', { username: uu }, key) || {};
+        if (!r || !(r.username || r.id)) throw new Error('insta120: perfil vazio');
+        // Shape web (edge_*.count) -> normaliza p/ o IG-native que o funil espera
+        // (follower_count, etc.), mantendo os campos originais.
+        const u = Object.assign({}, r, {
+            pk: r.id || r.pk || null,
+            id: r.id || r.pk || null,
+            is_verified: !!r.is_verified,
+            follower_count: (r.edge_followed_by && r.edge_followed_by.count != null) ? r.edge_followed_by.count : r.follower_count,
+            following_count: (r.edge_follow && r.edge_follow.count != null) ? r.edge_follow.count : r.following_count,
+            media_count: (r.edge_owner_to_timeline_media && r.edge_owner_to_timeline_media.count != null) ? r.edge_owner_to_timeline_media.count : r.media_count,
+            hd_profile_pic_url_info: r.profile_pic_url_hd ? { url: r.profile_pic_url_hd } : (r.profile_pic_url ? { url: r.profile_pic_url } : undefined)
+        });
+        rememberUser(u);
+        if (op === 'userid') return u; // proSocialUserId le json.id / json.pk
+        return Object.assign({}, u, { user: u });
+    }
+
+    if (op === 'userposts') {
+        const uu = insta120Username(params);
+        if (!uu) throw new Error('insta120: userposts sem username mapeado');
+        const r = await insta120Request('/api/instagram/posts', { username: uu }, key) || {};
+        const edges = (r && r.edges) || [];
+        const items = edges.map(e => (e && e.node) || e).filter(Boolean);
+        return { posts: items, items, pagination_token: (r && (r.next_max_id || (r.page_info && r.page_info.end_cursor))) || null };
+    }
+
+    if (op === 'userfollowing' || op === 'userfollowers') {
+        const uu = insta120Username(params);
+        if (!uu) throw new Error('insta120: lista sem username mapeado');
+        const path = op === 'userfollowing' ? '/api/instagram/followings' : '/api/instagram/followers';
+        const r = await insta120Request(path, { username: uu }, key) || {};
+        const arr = (r && r.users) || [];
+        return { users: arr.map(mapUser), pagination_token: (r && (r.next_max_id || (r.page_info && r.page_info.end_cursor))) || null };
+    }
+
+    // similarusers / usertaggedposts / userstories: instagram120 nao tem -> falha
+    // pro proximo provider da cadeia tratar.
+    throw new Error('insta120: operação sem adaptador: ' + operation);
+}
+
 // ── Rate limiting por IP ──
 const rateLimitCache = new Map();
 const RATE_LIMIT_MAX = 30; // 30 requests per minute
@@ -549,6 +638,7 @@ function hostLabel(host) {
     if (host === STABLE_HOST) return 'Stable';
     if (host === REALTIME_HOST) return 'Real-Time';
     if (host === FLASH_HOST) return 'FlashAPI';
+    if (host === INSTA120_HOST) return 'Instagram120';
     return host || 'desconhecido';
 }
 function fireQuotaAlert(host, limit, remaining, usedPct) {
@@ -745,6 +835,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     if (fallbackActive()) availByKind.stable = { kind: 'stable', key: getRapidAPIFallbackKey(), tag: 'stable_fallback' };
     if (realtimeActive()) availByKind.realtime = { kind: 'realtime', key: getRealtimeKey(), tag: 'realtime_fallback2' };
     if (flashActive()) availByKind.flash = { kind: 'flash', key: getFlashKey(), tag: 'flash_fallback3' };
+    if (insta120Active()) availByKind.insta120 = { kind: 'insta120', host: INSTA120_HOST, key: getInsta120Key(), tag: 'insta120_fallback4' };
     // Ordena pela preferencia (INSTA_PROVIDER_ORDER); o que sobrar entra no fim.
     const providers = [];
     for (const k of PROVIDER_ORDER) { if (availByKind[k]) { providers.push(availByKind[k]); delete availByKind[k]; } }
@@ -785,6 +876,8 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     json = await fetchViaRealtime(operation, params, p.key);
                 } else if (p.kind === 'flash') {
                     json = await fetchViaFlash(operation, params, p.key);
+                } else if (p.kind === 'insta120') {
+                    json = await fetchViaInsta120(operation, params, p.key);
                 } else {
                     const r = await attempt(p.host, p.key);
                     json = r.json; statusCode = r.statusCode;
@@ -2086,6 +2179,20 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         out.flashProbe = { ok: false, configured: false, error: '4o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK3 ausente)' };
     }
 
+    // 1e) Probe INDEPENDENTE do 5º provider (Instagram120).
+    if (doProbe && insta120Active()) {
+        const t0 = Date.now();
+        try {
+            const data = await fetchViaInsta120('userinfo_username', { username: 'instagram' }, getInsta120Key());
+            const sample = (data && (data.username || (data.user && data.user.username))) || null;
+            out.insta120Probe = { ok: !!sample, durationMs: Date.now() - t0, host: INSTA120_HOST, sample };
+        } catch (e) {
+            out.insta120Probe = { ok: false, durationMs: Date.now() - t0, host: INSTA120_HOST, error: e.message };
+        }
+    } else if (!insta120Active()) {
+        out.insta120Probe = { ok: false, configured: false, error: '5o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK4 ausente)' };
+    }
+
     // 2) Metricas historicas (external_api_logs, provider pro_social)
     try {
         const agg = async (interval) => {
@@ -2149,7 +2256,8 @@ router.get('/api-health', authenticateToken, async (req, res) => {
             { tag: 'pro_social', label: 'Pro-Social', role: 'primário', host: PRO_SOCIAL_HOST, configured: !!getRapidAPIKey(), probe: out.probe, env: 'RAPIDAPI_KEY_INSTA' },
             { tag: 'stable_fallback', label: 'Stable', role: 'fallback 1', host: STABLE_HOST, configured: fallbackActive(), probe: out.fallbackProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK' },
             { tag: 'realtime_fallback2', label: 'Real-Time', role: 'fallback 2', host: REALTIME_HOST, configured: realtimeActive(), probe: out.realtimeProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK2' },
-            { tag: 'flash_fallback3', label: 'FlashAPI', role: 'fallback 3', host: FLASH_HOST, configured: flashActive(), probe: out.flashProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK3' }
+            { tag: 'flash_fallback3', label: 'FlashAPI', role: 'fallback 3', host: FLASH_HOST, configured: flashActive(), probe: out.flashProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK3' },
+            { tag: 'insta120_fallback4', label: 'Instagram120', role: 'fallback 4', host: INSTA120_HOST, configured: insta120Active(), probe: out.insta120Probe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK4' }
         ];
         const provAgg = async (tag, interval) => {
             const r = await pool.query(
@@ -2364,6 +2472,36 @@ router.get('/provider-diag', authenticateToken, async (req, res) => {
         });
     } else {
         out.tests.push({ provider: 'flash', label: 'FlashAPI', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK3 nao definido' });
+    }
+
+    // Instagram120 (fallback 4) — POST + corpo JSON { username }.
+    async function rawPost120(path, bodyObj, key) {
+        const t0 = Date.now();
+        try {
+            const payload = JSON.stringify(bodyObj);
+            const r = await fetch(`https://${INSTA120_HOST}${path}`, {
+                method: 'POST',
+                headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': INSTA120_HOST, 'Content-Type': 'application/json' },
+                body: payload, timeout: 20000
+            });
+            const text = await r.text();
+            let parsed = null; try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+            const rr = parsed && parsed.result;
+            const hasUser = !!(rr && (rr.username || rr.id || rr.users || (Array.isArray(rr.edges))));
+            return { path, status: r.status, ok: r.ok, ms: Date.now() - t0, hasUser, body: text.slice(0, 600) };
+        } catch (e) {
+            return { path, error: e.message, ms: Date.now() - t0 };
+        }
+    }
+    if (insta120Active()) {
+        const k = getInsta120Key();
+        out.tests.push({
+            provider: 'insta120', label: 'Instagram120', host: INSTA120_HOST,
+            userinfo: await rawPost120('/api/instagram/profile', { username: user }, k),
+            following: await rawPost120('/api/instagram/followings', { username: user }, k)
+        });
+    } else {
+        out.tests.push({ provider: 'insta120', label: 'Instagram120', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK4 nao definido' });
     }
 
     res.json(out);
