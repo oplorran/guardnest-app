@@ -54,6 +54,7 @@ router.get('/api/admin/dispatch/log-summary', authenticateToken, async (req, res
 let _blastOverviewCache = { at: 0, data: null };
 const BLAST_OVERVIEW_TTL_MS = 30 * 1000;
 const BLAST_LABELS = {
+    blast_app_console_v1: 'Convite ao App/Console (compradores → créditos)',
     blast_insta_v1: 'Lançamento Gram Detect (base ZapSpy EN)',
     blast_insta_recovery_v1: 'Recuperação Instagram (Gram Spy)',
     blast_recovery_v3: 'Recuperação WhatsApp',
