@@ -108,16 +108,77 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
         }
         const campaigns = Array.from(byCat.values()).map((c) => {
             c.active = c.last24h > 0;
+            // Vendas/receita atribuídas ao disparo (preenchido abaixo, best-effort).
+            c.sales = 0; c.revenue = 0; c.sales24h = 0; c.revenue24h = 0; c.sales7d = 0; c.revenue7d = 0;
             // idiomas ativos primeiro, depois por volume
             c.byLang.sort((a, b) => (b.active - a.active) || (b.last24h - a.last24h) || (b.sent - a.sent));
             return c;
         });
+
+        // ── Atribuição de VENDAS/RECEITA por campanha (transactions.raw_data UTM) ──
+        // Une insta_launch/insta_recovery/blast_recovery_v3/ac_recovery num único
+        // classificador e casa com a categoria do log (email_dispatch_log). Usa ILIKE
+        // p/ capturar UTMs mal-formados (bug de double-encoding: "email_blast_insta&utm_...").
+        // Best-effort: se falhar/timeout, o painel ainda mostra os envios.
+        try {
+            const sales = await pool.queryRetry(`
+                WITH attributed AS (
+                    SELECT
+                        CASE
+                            WHEN c.utm_campaign = 'insta_recovery'    OR c.src ILIKE 'email_blast_insta_recovery%' THEN 'blast_insta_recovery_v1'
+                            WHEN c.utm_campaign = 'insta_launch'      OR (c.src ILIKE 'email_blast_insta%' AND c.src NOT ILIKE 'email_blast_insta_recovery%') THEN 'blast_insta_v1'
+                            WHEN c.utm_campaign = 'blast_recovery_v3' OR c.src ILIKE 'email_blast_en%' OR c.src ILIKE 'email_blast_es%' THEN 'blast_recovery_v3'
+                            WHEN c.src = 'activecampaign' AND c.utm_campaign ILIKE '%checkout_abandon%' THEN 'checkout_abandon'
+                            WHEN c.src = 'activecampaign' AND c.utm_campaign ILIKE '%sale_cancelled%'   THEN 'sale_cancelled'
+                            WHEN c.src = 'activecampaign' AND c.utm_campaign ILIKE '%funnel_abandon%'   THEN 'funnel_abandon'
+                            ELSE NULL
+                        END AS category,
+                        c.value_num, c.created_at
+                    FROM (
+                        SELECT
+                            COALESCE(NULLIF(t.raw_data->'venda'->>'utm_source',''),    t.raw_data->'metadata'->>'utm_source', '')   AS src,
+                            COALESCE(NULLIF(t.raw_data->'venda'->>'utm_campaign',''),  t.raw_data->'metadata'->>'utm_campaign', '') AS utm_campaign,
+                            CASE WHEN t.value ~ '^[0-9]+(\\.[0-9]+)?$' THEN t.value::numeric ELSE 0 END AS value_num,
+                            t.created_at
+                        FROM transactions t
+                        WHERE t.status = 'approved'
+                          AND t.created_at > NOW() - INTERVAL '90 days'
+                    ) c
+                )
+                SELECT category,
+                    COUNT(*)::int AS sales,
+                    COALESCE(SUM(value_num),0)::float AS revenue,
+                    COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours')::int AS sales24h,
+                    COALESCE(SUM(value_num) FILTER (WHERE created_at > NOW() - INTERVAL '24 hours'),0)::float AS revenue24h,
+                    COUNT(*) FILTER (WHERE created_at > NOW() - INTERVAL '7 days')::int AS sales7d,
+                    COALESCE(SUM(value_num) FILTER (WHERE created_at > NOW() - INTERVAL '7 days'),0)::float AS revenue7d
+                FROM attributed
+                WHERE category IS NOT NULL
+                GROUP BY category
+            `);
+            const salesByCat = new Map(sales.rows.map((s) => [s.category, s]));
+            for (const c of campaigns) {
+                const s = salesByCat.get(c.category);
+                if (!s) continue;
+                c.sales = s.sales; c.revenue = s.revenue;
+                c.sales24h = s.sales24h; c.revenue24h = s.revenue24h;
+                c.sales7d = s.sales7d; c.revenue7d = s.revenue7d;
+            }
+        } catch (e) {
+            console.error('blast-overview sales attribution failed (non-fatal):', e.message);
+        }
+
         // Ativas primeiro (mais recentes no topo), depois por volume total.
         campaigns.sort((a, b) => (b.active - a.active) || (b.last24h - a.last24h) || (b.sent - a.sent));
         const data = {
             generatedAt: new Date().toISOString(),
+            attributionWindowDays: 90,
             totalSentAll: campaigns.reduce((a, c) => a + c.sent, 0),
             sentLast24hAll: campaigns.reduce((a, c) => a + c.last24h, 0),
+            totalSalesAll: campaigns.reduce((a, c) => a + (c.sales || 0), 0),
+            totalRevenueAll: campaigns.reduce((a, c) => a + (c.revenue || 0), 0),
+            salesLast24hAll: campaigns.reduce((a, c) => a + (c.sales24h || 0), 0),
+            revenueLast24hAll: campaigns.reduce((a, c) => a + (c.revenue24h || 0), 0),
             campaigns,
         };
         _blastOverviewCache = { at: Date.now(), data };

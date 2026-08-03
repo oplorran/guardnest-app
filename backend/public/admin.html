@@ -1421,11 +1421,13 @@
                                             <th style="padding:8px;text-align:right;">Últimas 2h</th>
                                             <th style="padding:8px;text-align:right;">Últimas 24h</th>
                                             <th style="padding:8px;text-align:right;">Erros</th>
+                                            <th style="padding:8px;text-align:right;">Vendas (90d)</th>
+                                            <th style="padding:8px;text-align:right;">Receita (90d)</th>
                                             <th style="padding:8px;">Último envio</th>
                                         </tr>
                                     </thead>
                                     <tbody id="blastOverviewBody">
-                                        <tr><td colspan="7" style="padding:14px;text-align:center;color:var(--text-muted);">Carregando…</td></tr>
+                                        <tr><td colspan="9" style="padding:14px;text-align:center;color:var(--text-muted);">Carregando…</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -23473,6 +23475,7 @@ Posso ajudar em algo mais? 😊`
             const d = await res.json();
             if (!d || !d.campaigns) return;
             const fmt = (n) => (n || 0).toLocaleString('pt-BR');
+            const fmtMoney = (n) => 'R$ ' + (Math.round(n || 0)).toLocaleString('pt-BR');
             const timeAgo = (iso) => {
                 if (!iso) return '—';
                 const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -23487,7 +23490,7 @@ Posso ajudar em algo mais? 😊`
             // Mantém abertas as campanhas que o usuário já expandiu entre refreshes.
             window.__blastOpen = window.__blastOpen || {};
             if (!d.campaigns.length) {
-                body.innerHTML = '<tr><td colspan="7" style="padding:14px;text-align:center;color:var(--text-muted);">Nenhum disparo registrado ainda.</td></tr>';
+                body.innerHTML = '<tr><td colspan="9" style="padding:14px;text-align:center;color:var(--text-muted);">Nenhum disparo registrado ainda.</td></tr>';
             } else {
                 body.innerHTML = d.campaigns.map((c) => {
                     const dot = c.active ? '#10b981' : '#6b7280';
@@ -23502,6 +23505,8 @@ Posso ajudar em algo mais? 😊`
                         <td style="padding:8px;text-align:right;">${fmt(c.last2h)}</td>
                         <td style="padding:8px;text-align:right;">${fmt(c.last24h)}</td>
                         <td style="padding:8px;text-align:right;color:${c.error > 0 ? '#f59e0b' : 'inherit'};">${fmt(c.error)}</td>
+                        <td style="padding:8px;text-align:right;font-weight:700;color:${c.sales > 0 ? '#10b981' : 'var(--text-muted)'};">${c.sales ? fmt(c.sales) : '—'}${c.sales24h ? ` <span style="color:#10b981;font-weight:400;font-size:11px;">(+${fmt(c.sales24h)}/24h)</span>` : ''}</td>
+                        <td style="padding:8px;text-align:right;font-weight:700;color:${c.revenue > 0 ? '#16a34a' : 'var(--text-muted)'};">${c.revenue ? fmtMoney(c.revenue) : '—'}</td>
                         <td style="padding:8px;">${timeAgo(c.lastSent)}</td>
                     </tr>`;
                     const subs = (c.byLang || []).map((L) => {
@@ -23513,6 +23518,8 @@ Posso ajudar em algo mais? 😊`
                             <td style="padding:6px 8px;text-align:right;">${fmt(L.last2h)}</td>
                             <td style="padding:6px 8px;text-align:right;">${fmt(L.last24h)}</td>
                             <td style="padding:6px 8px;text-align:right;color:${L.error > 0 ? '#f59e0b' : 'inherit'};">${fmt(L.error)}</td>
+                            <td style="padding:6px 8px;text-align:right;color:var(--text-muted);">—</td>
+                            <td style="padding:6px 8px;text-align:right;color:var(--text-muted);">—</td>
                             <td style="padding:6px 8px;">${timeAgo(L.lastSent)}</td>
                         </tr>`;
                     }).join('');
@@ -23522,7 +23529,11 @@ Posso ajudar em algo mais? 😊`
             const upd = document.getElementById('blastOverviewUpdated');
             if (upd) upd.textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR') + (d.cached ? ' (cache)' : '');
             const totals = document.getElementById('blastOverviewTotals');
-            if (totals) totals.textContent = `Total enviado (todas as campanhas): ${fmt(d.totalSentAll)} · Últimas 24h: ${fmt(d.sentLast24hAll)}`;
+            if (totals) totals.innerHTML = `Total enviado (todas as campanhas): <strong>${fmt(d.totalSentAll)}</strong> · Últimas 24h: <strong>${fmt(d.sentLast24hAll)}</strong>`
+                + ` &nbsp;|&nbsp; Vendas atribuídas (90d): <strong style="color:#10b981;">${fmt(d.totalSalesAll)}</strong>`
+                + ` · Receita: <strong style="color:#16a34a;">${fmtMoney(d.totalRevenueAll)}</strong>`
+                + (d.salesLast24hAll ? ` · Últimas 24h: <strong style="color:#10b981;">${fmt(d.salesLast24hAll)}</strong> vendas / <strong style="color:#16a34a;">${fmtMoney(d.revenueLast24hAll)}</strong>` : '')
+                + ` <span style="opacity:.7;">(atribuição por UTM em transactions; receita mistura BRL/USD)</span>`;
         } catch (e) {
             console.error('loadBlastOverview error', e);
         }
