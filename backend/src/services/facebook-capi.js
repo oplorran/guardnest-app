@@ -732,13 +732,20 @@ async function sendMissingCAPIPurchases() {
                 // Use the actual sale date from the transaction
                 const capiOptions = { language: funnelLanguage, eventTime: tx.created_at || null };
 
-                // Produto do funil de Instagram -> Purchase vai para o pixel GRAM SPY,
-                // nao o pixel EN compartilhado. Sem isto, a compra some do pixel dedicado.
+                // Produto do funil de Instagram -> Purchase vai para o pixel dedicado,
+                // POR IDIOMA (INSTA_PIXEL_ID_<LANG> + TOKEN_<LANG>); senao cai no
+                // GRAM SPY - 2026 (EN). Sem o por-idioma, compras PT/ES iriam parar no
+                // pixel EN em vez do pixel dedicado do idioma.
                 const instaProduct = isInstaProduct(productName, productCode);
-                if (instaProduct && INSTA_PIXELS.en && INSTA_PIXELS.en.token) {
-                    capiOptions.pixelIds = [INSTA_PIXELS.en.id];
-                    capiOptions.accessToken = INSTA_PIXELS.en.token;
-                    console.log(`📸 CAPI CATCH-UP: Insta product -> routing Purchase to GRAM SPY pixel ${INSTA_PIXELS.en.id}`);
+                const instaLang = String(funnelLanguage || 'en').toUpperCase();
+                if (instaProduct) {
+                    const instaPixelId = process.env['INSTA_PIXEL_ID_' + instaLang] || (INSTA_PIXELS.en && INSTA_PIXELS.en.id);
+                    const instaPixelToken = process.env['INSTA_PIXEL_TOKEN_' + instaLang] || (INSTA_PIXELS.en && INSTA_PIXELS.en.token);
+                    if (instaPixelId && instaPixelToken) {
+                        capiOptions.pixelIds = [instaPixelId];
+                        capiOptions.accessToken = instaPixelToken;
+                        console.log(`📸 CAPI CATCH-UP: Insta product (${instaLang}) -> routing Purchase to pixel ${instaPixelId}`);
+                    }
                 }
                 
                 // SEND Purchase event
@@ -751,7 +758,7 @@ async function sendMissingCAPIPurchases() {
                 const fbEventsReceived = firstResult.result?.events_received || 0;
                 const pixelId = firstResult.pixel || '';
                 const pixelName = instaProduct
-                    ? (INSTA_PIXELS.en?.name || 'GRAM SPY - 2026')
+                    ? (process.env['INSTA_PIXEL_ID_' + instaLang] ? `GRAM SPY ${instaLang}` : (INSTA_PIXELS.en?.name || 'GRAM SPY - 2026'))
                     : (funnelLanguage === 'es' ? 'PIXEL SPY ESPANHOL' : '[PABLO NOVO] - [SPY INGLES]');
                 
                 // Attribution data
