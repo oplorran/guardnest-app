@@ -235,6 +235,12 @@ function rememberUser(json) {
     } catch (e) { /* ignore */ }
 }
 
+// Erro de "pular este provider" (pre-flight, sem HTTP): o provider simplesmente
+// nao consegue servir esta operacao (ex.: id numerico sem @ mapeado, ou operacao
+// que a API nao expoe). NAO e falha de API — o loop de failover pula pro proximo
+// SEM registrar erro (mantem as metricas de sucesso/erro do provider honestas).
+function skipErr(msg) { const e = new Error(msg); e.skipProvider = true; return e; }
+
 async function stableRequest(method, path, params, key) {
     const isGet = method === 'GET';
     const qsStr = new URLSearchParams(params).toString();
@@ -287,14 +293,14 @@ async function fetchViaStable(operation, params, key) {
     // Perfil por @ (não depende do mapa).
     if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
         const u = op === 'userinfo' ? stableIdentifier(params) : (params.username ? String(params.username).replace(/^@/, '') : ident);
-        if (!u) throw new Error('stable: sem username para perfil');
+        if (!u) throw skipErr('stable: sem username para perfil');
         const j = await stableRequest('POST', '/ig_get_fb_profile.php', { username_or_url: stableUrl(u) }, key);
         if (j && j.error) throw new Error('stable: ' + j.error);
         rememberUser(j);
         return j; // shape nativo do IG (pk, username, full_name, is_private, hd_profile_pic_url_info, etc.)
     }
 
-    if (!ident) throw new Error(`stable: userid ${params.userid || params.username_or_id} sem username mapeado`);
+    if (!ident) throw skipErr(`stable: userid ${params.userid || params.username_or_id} sem username mapeado`);
 
     if (op === 'userposts') {
         const j = await stableRequest('POST', '/get_ig_user_posts.php', { username_or_url: stableUrl(ident), amount: '12' }, key);
@@ -316,7 +322,7 @@ async function fetchViaStable(operation, params, key) {
         const items = (j && (j.tagged_posts || j.items)) || [];
         return { total_count: items.length, items };
     }
-    throw new Error('stable: operação sem adaptador: ' + operation);
+    throw skipErr('stable: operação sem adaptador: ' + operation);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -396,7 +402,7 @@ async function fetchViaRealtime(operation, params, key) {
         const items = data.items || (Array.isArray(data) ? data : []);
         return { total_count: items.length, items };
     }
-    throw new Error('realtime: operação sem adaptador: ' + operation);
+    throw skipErr('realtime: operação sem adaptador: ' + operation);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -504,7 +510,7 @@ async function fetchViaFlash(operation, params, key) {
         if (!Array.isArray(arr)) arr = [];
         return { users: arr.map(mapUser) };
     }
-    throw new Error('flash: operação sem adaptador: ' + operation);
+    throw skipErr('flash: operação sem adaptador: ' + operation);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -554,7 +560,7 @@ async function fetchViaInsta120(operation, params, key) {
 
     if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
         const uu = params.username ? String(params.username).replace(/^@/, '') : insta120Username(params);
-        if (!uu) throw new Error('insta120: sem username para perfil');
+        if (!uu) throw skipErr('insta120: sem username para perfil');
         const r = await insta120Request('/api/instagram/profile', { username: uu }, key) || {};
         if (!r || !(r.username || r.id)) throw new Error('insta120: perfil vazio');
         // Shape web (edge_*.count) -> normaliza p/ o IG-native que o funil espera
@@ -575,7 +581,7 @@ async function fetchViaInsta120(operation, params, key) {
 
     if (op === 'userposts') {
         const uu = insta120Username(params);
-        if (!uu) throw new Error('insta120: userposts sem username mapeado');
+        if (!uu) throw skipErr('insta120: userposts sem username mapeado');
         const r = await insta120Request('/api/instagram/posts', { username: uu }, key) || {};
         const edges = (r && r.edges) || [];
         const items = edges.map(e => (e && e.node) || e).filter(Boolean);
@@ -584,7 +590,7 @@ async function fetchViaInsta120(operation, params, key) {
 
     if (op === 'userfollowing' || op === 'userfollowers') {
         const uu = insta120Username(params);
-        if (!uu) throw new Error('insta120: lista sem username mapeado');
+        if (!uu) throw skipErr('insta120: lista sem username mapeado');
         const path = op === 'userfollowing' ? '/api/instagram/followings' : '/api/instagram/followers';
         const r = await insta120Request(path, { username: uu }, key) || {};
         const arr = (r && r.users) || [];
@@ -592,8 +598,8 @@ async function fetchViaInsta120(operation, params, key) {
     }
 
     // similarusers / usertaggedposts / userstories: instagram120 nao tem -> falha
-    // pro proximo provider da cadeia tratar.
-    throw new Error('insta120: operação sem adaptador: ' + operation);
+    // pro proximo provider da cadeia tratar (skip: nao conta como erro de API).
+    throw skipErr('insta120: operação sem adaptador: ' + operation);
 }
 
 // ── Rate limiting por IP ──
@@ -767,6 +773,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         const hit = rapidCache.get(cacheKey);
         if (hit && (Date.now() - hit.ts) < RAPID_CACHE_TTL_MS) {
             rapidCacheStats.hits++;
+            rememberUser(hit.json); // perfil do cache tambem alimenta o mapa id->@
             return hit.json;
         }
     }
@@ -780,6 +787,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         if (dbHit && dbHit.json) {
             rapidCacheStats.dbHits++;
             rapidCache.set(cacheKey, { json: dbHit.json, ts: Date.now() });
+            rememberUser(dbHit.json); // cache persistente tambem alimenta o mapa id->@
             return dbHit.json;
         }
     }
@@ -905,6 +913,10 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                 }
                 return json;
             } catch (err) {
+                // "skip": provider nao consegue servir esta op (id sem @ mapeado ou
+                // op inexistente). Nao e falha de API — nao registra erro e vai pro
+                // proximo provider (mantem metricas honestas; sem inflar erros).
+                if (err.skipProvider) continue;
                 lastErr = err;
                 logApiCall({ provider: p.tag, operation, ok: false, statusCode: err.statusCode || null, durationMs: Date.now() - startedAt, error: err.message });
                 // Fallback afirmando "conta nao existe" = definitivo (typo). Nao
