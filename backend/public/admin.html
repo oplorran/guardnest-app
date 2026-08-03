@@ -8497,6 +8497,7 @@ Estou aqui para esclarecer tudo! 😊`
                         + '<span style="width:9px; height:9px; border-radius:50%; background:' + col + '; box-shadow:0 0 0 3px ' + col + '28;"></span>'
                         + '<b style="font-size:13px;">' + p.label + '</b>'
                         + '<span style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px;">' + (p.role || '') + '</span>'
+                        + ((p.breaker && p.breaker.open) ? '<span title="Circuit breaker aberto: pulando este provider até o cooldown expirar (erro duro recente: ' + (p.breaker.reason || '') + ')" style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(239,68,68,.15); color:#ef4444; font-weight:700;">⛔ pulando</span>' : '')
                         + '</div>'
                         + '<div style="font-size:11.5px; margin-top:5px; color:' + col + '; font-weight:700;">' + txt + '</div>'
                         + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin-top:6px;">'

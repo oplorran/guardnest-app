@@ -42,6 +42,35 @@ const RAPID_CACHE_MAX = 3000;                  // teto de entradas (evita vazar 
 const rapidCache = new Map();                  // key -> { json, ts }
 const rapidCacheStats = { hits: 0, misses: 0, staleServed: 0, dbHits: 0, dbStale: 0, coalesced: 0, negHits: 0 };
 
+// ── Circuit breaker por provider ──
+// Um provider que devolve erro DURO (401 bloqueado, 403, 429 cota estourada) fica
+// "aberto" por um cooldown: paramos de bater nele a CADA request (corta latencia
+// e para de martelar uma API morta — ex.: Pro-Social bloqueado ou fallback com
+// cota zerada). Ele re-testa sozinho quando o cooldown expira: reabre se falhar
+// de novo, fecha no 1o sucesso. Se TODOS estiverem abertos, a busca usa a lista
+// cheia (ultimo recurso — melhor tentar do que falhar seco).
+const PROVIDER_BREAKER_COOLDOWN_MS = (() => {
+    const v = parseFloat(process.env.INSTA_BREAKER_COOLDOWN_MIN);
+    return (Number.isFinite(v) && v > 0 ? v : 10) * 60 * 1000;
+})();
+const providerBreaker = new Map(); // tag -> { openUntil, reason }
+const breakerOpen = (tag) => { const b = providerBreaker.get(tag); return !!(b && b.openUntil > Date.now()); };
+function breakerTrip(tag, reason) {
+    providerBreaker.set(tag, { openUntil: Date.now() + PROVIDER_BREAKER_COOLDOWN_MS, reason });
+    console.warn(`⛔ Provider breaker ABERTO: ${tag} (${reason}) — pulando por ${Math.round(PROVIDER_BREAKER_COOLDOWN_MS / 60000)} min`);
+}
+function breakerReset(tag) {
+    if (providerBreaker.has(tag)) { providerBreaker.delete(tag); console.log(`✅ Provider breaker fechado: ${tag} voltou a responder`); }
+}
+
+// ── Ordem da cadeia de failover (configuravel) ──
+// Default preserva o historico (prosocial primeiro). Quando o primario cai/bloqueia
+// e um fallback esta mais saudavel/com cota, da pra promove-lo sem deploy via
+// INSTA_PROVIDER_ORDER, ex.: "realtime,stable,flash,prosocial". Kinds ausentes na
+// lista entram no fim; a lista so reordena o que estiver configurado.
+const PROVIDER_ORDER = (process.env.INSTA_PROVIDER_ORDER || 'prosocial,stable,realtime,flash')
+    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+
 // ── Coalescencia de requisicoes em voo ──
 // Se duas buscas IDENTICAS chegam ao mesmo tempo (pico de anuncio, ou o funil
 // pedindo perfil+following+posts do mesmo alvo), disparariamos N chamadas de API
@@ -709,13 +738,17 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
         return { json, statusCode: response.status, durationMs: Date.now() - startedAt };
     };
 
-    // Ordem de providers: primário (Pro-Social) -> fallback (Stable, via adaptador).
-    const providers = [];
+    // Providers disponiveis por "kind" (so os que tem chave configurada).
+    const availByKind = {};
     const primaryKey = getRapidAPIKey();
-    if (primaryKey) providers.push({ kind: 'prosocial', host: PRO_SOCIAL_HOST, key: primaryKey, tag: 'pro_social' });
-    if (fallbackActive()) providers.push({ kind: 'stable', key: getRapidAPIFallbackKey(), tag: 'stable_fallback' });
-    if (realtimeActive()) providers.push({ kind: 'realtime', key: getRealtimeKey(), tag: 'realtime_fallback2' });
-    if (flashActive()) providers.push({ kind: 'flash', key: getFlashKey(), tag: 'flash_fallback3' });
+    if (primaryKey) availByKind.prosocial = { kind: 'prosocial', host: PRO_SOCIAL_HOST, key: primaryKey, tag: 'pro_social' };
+    if (fallbackActive()) availByKind.stable = { kind: 'stable', key: getRapidAPIFallbackKey(), tag: 'stable_fallback' };
+    if (realtimeActive()) availByKind.realtime = { kind: 'realtime', key: getRealtimeKey(), tag: 'realtime_fallback2' };
+    if (flashActive()) availByKind.flash = { kind: 'flash', key: getFlashKey(), tag: 'flash_fallback3' };
+    // Ordena pela preferencia (INSTA_PROVIDER_ORDER); o que sobrar entra no fim.
+    const providers = [];
+    for (const k of PROVIDER_ORDER) { if (availByKind[k]) { providers.push(availByKind[k]); delete availByKind[k]; } }
+    for (const k of Object.keys(availByKind)) providers.push(availByKind[k]);
     if (providers.length === 0) throw new Error('RAPIDAPI_KEY not configured');
 
     // Operacoes de PERFIL sao criticas p/ conversao e os provedores as vezes
@@ -731,9 +764,17 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     let lastErr = null;
     let softJson = null; // ultimo 200-vazio, devolvido se tudo falhar
     let definitiveNotFound = false; // fallback afirmou "conta nao existe" -> typo, nao re-tenta
+    // Circuit breaker: tenta so os providers com breaker FECHADO. Se todos
+    // estiverem abertos, cai no "ultimo recurso" (tenta todos, ignorando o breaker).
+    let effProviders = providers.filter(p => !breakerOpen(p.tag));
+    const allOpen = effProviders.length === 0;
+    if (allOpen) effProviders = providers.slice();
     for (let round = 1; round <= maxRounds; round++) {
-        for (let i = 0; i < providers.length; i++) {
-            const p = providers[i];
+        for (let i = 0; i < effProviders.length; i++) {
+            const p = effProviders[i];
+            // Pode ter aberto DURANTE este request (rodada/provider anterior) — pula.
+            // No modo "ultimo recurso" (allOpen) tentamos mesmo assim, p/ recuperar.
+            if (!allOpen && breakerOpen(p.tag)) continue;
             const startedAt = Date.now();
             try {
                 let json, statusCode = 200;
@@ -759,6 +800,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     continue;
                 }
                 logApiCall({ provider: p.tag, operation, ok: true, statusCode, durationMs: Date.now() - startedAt });
+                breakerReset(p.tag); // sucesso: fecha o breaker (se estava aberto)
                 if (!noCache) {
                     rapidCache.set(cacheKey, { json, ts: Date.now() });
                     if (rapidCache.size > RAPID_CACHE_MAX) {
@@ -783,11 +825,14 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     }
                 }
                 const code = err.statusCode || 0;
+                // Erro DURO (bloqueio/cota) -> abre o breaker: paramos de bater nele
+                // nas proximas buscas ate o cooldown expirar (self-healing).
+                if (code === 401 || code === 403 || code === 429) breakerTrip(p.tag, 'HTTP ' + code);
                 // Só cai pro próximo provider em bloqueio/limite/erro de servidor/rede.
                 // Se o fallback ja confirmou "nao existe" (typo), para JA: nao adianta
                 // tentar os outros e mascarar o not-found com um erro (500). Tambem
                 // poupa 2 chamadas de API por @ errado.
-                const canFailover = !definitiveNotFound && (i < providers.length - 1) &&
+                const canFailover = !definitiveNotFound && (i < effProviders.length - 1) &&
                     (code === 401 || code === 403 || code === 429 || code >= 500 || code === 0);
                 if (!canFailover) break;
             }
@@ -2126,7 +2171,9 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         out.providers = [];
         for (const pd of PROVIDER_DEFS) {
             const q = rapidQuotaByHost[pd.host] || null;
+            const brk = providerBreaker.get(pd.tag);
             const prov = { tag: pd.tag, label: pd.label, role: pd.role, host: pd.host, configured: pd.configured, env: pd.env, probe: pd.probe || null,
+                breaker: (brk && brk.openUntil > Date.now()) ? { open: true, reason: brk.reason, openUntil: brk.openUntil } : { open: false },
                 quota: q ? { limit: q.limit, remaining: q.remaining, usedPct: (q.limit && q.remaining != null) ? Math.round(((q.limit - q.remaining) / q.limit) * 1000) / 10 : null, updatedAt: q.updatedAt } : null };
             try {
                 prov.stats24h = await provAgg(pd.tag, '24 hours');
