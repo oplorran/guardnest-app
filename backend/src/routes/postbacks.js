@@ -29,6 +29,46 @@ function isInstaProduct(productName, productCode) {
     return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
 }
 
+// ─────────────────────── PONTE DE CRÉDITOS (console) ───────────────────────
+// Os produtos de CRÉDITO ("Gram Detect credits") são vendidos pelo modal de
+// recarga do console, mas o postback do PerfectPay chega AQUI (no funil), não
+// no console. Sem esta ponte, o crédito pago nunca cai no saldo do usuário
+// (todos ficam só com o bônus de boas-vindas). Aqui reencaminhamos o payload
+// original do PerfectPay ao webhook do console, que resolve o pacote pelo
+// plano e credita a conta pelo e-mail. Idempotente no console (dedupe por
+// sale code). Fire-and-forget: NUNCA bloqueia nem derruba a resposta do
+// postback principal.
+const CONSOLE_CREDIT_PRODUCT_CODES = String(process.env.CONSOLE_CREDIT_PRODUCT_CODES || 'PPPBF78L,PPPBF78P')
+    .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+function isCreditProduct(productName, productCode) {
+    const name = (productName || '').toLowerCase();
+    const code = String(productCode || '').toUpperCase();
+    // "credits" (EN/ES), "crédits" (FR), "créditos"/"crediti" — casa cr[eé]dit.
+    return /cr[eé]dit/.test(name) || CONSOLE_CREDIT_PRODUCT_CODES.includes(code);
+}
+async function forwardCreditRechargeToConsole(rawBody, mappedStatus) {
+    const url = process.env.CONSOLE_RECHARGE_WEBHOOK_URL;
+    if (!url) return;                       // desligado até configurar a env
+    if (mappedStatus !== 'approved') return; // só credita em aprovado (estorno = fase 2)
+    try {
+        // Sobrescreve o token com o segredo compartilhado do console (permite
+        // fechar o webhook lá sem depender do token do PerfectPay).
+        const payload = Object.assign({}, rawBody, {
+            token: process.env.CONSOLE_RECHARGE_WEBHOOK_TOKEN || process.env.PERFECTPAY_WEBHOOK_TOKEN || rawBody.token,
+        });
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(12000),
+        });
+        const txt = await r.text().catch(() => '');
+        console.log(`💳 CREDIT BRIDGE -> console HTTP ${r.status}: ${txt.slice(0, 200)}`);
+    } catch (e) {
+        console.error(`💳 CREDIT BRIDGE failed (non-fatal): ${e.message}`);
+    }
+}
+
 // ==================== MONETIZZE POSTBACK API ====================
 
 const recentPostbacks = [];
@@ -550,6 +590,10 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 null
             ]);
             console.log(`✅ Transaction saved: ${transactionId}`);
+            // Ponte de créditos: produto de crédito + aprovado -> credita no console.
+            if (isCreditProduct(productName, productCode)) {
+                forwardCreditRechargeToConsole(req.body, mappedStatus); // fire-and-forget
+            }
         } catch (dbError) {
             console.error(`❌ DB ERROR saving transaction: ${dbError.message}`);
             console.error(`❌ DB ERROR details:`, { transactionId, email: finalEmail || buyerEmail, product: productName, value: transactionValue });
