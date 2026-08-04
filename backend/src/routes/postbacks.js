@@ -46,15 +46,20 @@ function isCreditProduct(productName, productCode) {
     // "credits" (EN/ES), "crédits" (FR), "créditos"/"crediti" — casa cr[eé]dit.
     return /cr[eé]dit/.test(name) || CONSOLE_CREDIT_PRODUCT_CODES.includes(code);
 }
+// Status que o console sabe tratar: 'approved' credita; 'refunded'/'chargeback'
+// estornam (debita de volta). Demais (cancelado/pendente) não geram crédito.
+const CONSOLE_FORWARD_STATUSES = new Set(['approved', 'refunded', 'chargeback']);
 async function forwardCreditRechargeToConsole(rawBody, mappedStatus) {
     const url = process.env.CONSOLE_RECHARGE_WEBHOOK_URL;
-    if (!url) return;                       // desligado até configurar a env
-    if (mappedStatus !== 'approved') return; // só credita em aprovado (estorno = fase 2)
+    if (!url) return;                                   // desligado até configurar a env
+    if (!CONSOLE_FORWARD_STATUSES.has(mappedStatus)) return;
     try {
         // Sobrescreve o token com o segredo compartilhado do console (permite
-        // fechar o webhook lá sem depender do token do PerfectPay).
+        // fechar o webhook lá sem depender do token do PerfectPay) e anexa o
+        // status já mapeado pelo funil (o console usa p/ decidir creditar x estornar).
         const payload = Object.assign({}, rawBody, {
             token: process.env.CONSOLE_RECHARGE_WEBHOOK_TOKEN || process.env.PERFECTPAY_WEBHOOK_TOKEN || rawBody.token,
+            bridge_event: mappedStatus,
         });
         const r = await fetch(url, {
             method: 'POST',
