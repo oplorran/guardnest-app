@@ -561,13 +561,21 @@ async function fetchViaInsta120(operation, params, key) {
     if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
         const uu = params.username ? String(params.username).replace(/^@/, '') : insta120Username(params);
         if (!uu) throw skipErr('insta120: sem username para perfil');
-        const r = await insta120Request('/api/instagram/profile', { username: uu }, key) || {};
-        if (!r || !(r.username || r.id)) throw new Error('insta120: perfil vazio');
+        const raw = await insta120Request('/api/instagram/profile', { username: uu }, key) || {};
+        // A resposta do instagram120 vem aninhada em .user ({ user: { user_id,
+        // username, ... } }); alguns shapes trazem os campos no topo. Aceita os
+        // dois. O ID vem em "user_id" (nao "id"/"pk"): por nao mapear isso, o
+        // userinfo/userid davam 0% ("perfil vazio") e derrubavam a cadeia.
+        const r = (raw && typeof raw.user === 'object' && raw.user) ? raw.user : raw;
+        const uid = r.user_id || r.id || r.pk || null;
+        if (!r || !(r.username || uid)) throw new Error('insta120: perfil vazio');
         // Shape web (edge_*.count) -> normaliza p/ o IG-native que o funil espera
         // (follower_count, etc.), mantendo os campos originais.
         const u = Object.assign({}, r, {
-            pk: r.id || r.pk || null,
-            id: r.id || r.pk || null,
+            pk: uid,
+            id: uid,
+            user_id: uid,
+            username: r.username || uu,
             is_verified: !!r.is_verified,
             follower_count: (r.edge_followed_by && r.edge_followed_by.count != null) ? r.edge_followed_by.count : r.follower_count,
             following_count: (r.edge_follow && r.edge_follow.count != null) ? r.edge_follow.count : r.following_count,
