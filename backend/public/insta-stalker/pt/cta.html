@@ -277,6 +277,28 @@
             border-radius: 8px; padding: 2px 9px; letter-spacing: .02em; }
         .scarcity .sc-price.expired { color: #b30b56; }
         .scarcity .sc-price.expired .sc-clock { background: #b30b56; color: #fff; border-color: #b30b56; }
+
+        /* ---- Barra de compra fixa no rodape (sempre visivel) ---- */
+        .buy-bar {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+            display: flex; align-items: center; gap: 12px; justify-content: space-between;
+            padding: 9px 14px calc(9px + env(safe-area-inset-bottom));
+            background: rgba(255,255,255,.97); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(214,41,118,.20);
+            box-shadow: 0 -8px 24px rgba(0,0,0,.12);
+            font-family: 'DM Sans', sans-serif;
+            transform: translateY(120%); transition: transform .35s cubic-bezier(.2,.7,.2,1);
+        }
+        .buy-bar.show { transform: translateY(0); }
+        .buy-bar .bb-left { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+        .buy-bar .bb-urgency { font-size: 13px; font-weight: 800; color: var(--danger); }
+        .buy-bar .bb-urgency b { font-variant-numeric: tabular-nums; }
+        .buy-bar .bb-note { font-size: 11px; color: #8a8a92; font-weight: 600; }
+        .buy-bar .bb-cta { flex: 0 0 auto; margin: 0; width: auto; padding: 12px 18px; font-size: 15px; white-space: nowrap; }
+        @media (max-width: 380px) {
+            .buy-bar .bb-cta { padding: 11px 14px; font-size: 14px; }
+            .buy-bar .bb-note { display: none; }
+        }
     </style>
 </head>
 <body>
@@ -672,7 +694,14 @@
 </div>
 
 <!-- Floating CTA -->
-<button class="btn btn-gradient float-cta glow" onclick="scrollToPlans()">🔓 Desbloquear relatório completo</button>
+<!-- Barra de compra fixa (sempre visível) -->
+<div class="buy-bar" id="buyBar">
+    <div class="bb-left">
+        <div class="bb-urgency">⏱ Oferta acaba em <b id="barClock">10:00</b></div>
+        <div class="bb-note">Depois disso o relatório é lacrado novamente</div>
+    </div>
+    <button class="btn btn-gradient glow bb-cta" onclick="scrollToPlans()">🔓 Desbloquear — R$<span class="pc">47</span></button>
+</div>
 
 <script src="/insta-stalker/shared/js/geo-locations-widget.js?v=14" defer></script>
 <script>
@@ -956,15 +985,28 @@
         function fresh() { var t = Date.now() + WINDOW; localStorage.setItem(KEY, String(t)); return t; }
         var deadline = parseInt(localStorage.getItem(KEY) || '0', 10);
         if (!deadline || (deadline - Date.now()) < 60000) deadline = fresh();
-        var cd = el('countdown');
+        var cd = el('countdown'), bc = el('barClock');
         function upd() {
             var left = deadline - Date.now();
             if (left <= 0) { deadline = fresh(); left = deadline - Date.now(); }
             var m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
-            if (cd) cd.textContent = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            var str = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+            if (cd) cd.textContent = str;
+            if (bc) bc.textContent = str;
             setTimeout(upd, 1000);
         }
         upd();
+    })();
+
+    // Barra de compra fixa: desliza pra dentro depois de rolar um pouco (nao cobre
+    // o topo) e garante aparecer mesmo se a pessoa ficar parada.
+    (function buyBar() {
+        var bar = el('buyBar'); if (!bar) return;
+        function reveal() {
+            if (window.scrollY > 250) { bar.classList.add('show'); window.removeEventListener('scroll', reveal); }
+        }
+        window.addEventListener('scroll', reveal, { passive: true });
+        setTimeout(function () { bar.classList.add('show'); }, 3000);
     })();
 
     // Price-lock countdown (per session): reforca a urgencia do preco atual.
