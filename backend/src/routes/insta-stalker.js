@@ -1945,10 +1945,10 @@ router.get('/config', (req, res) => {
         checkout_url_fr_basic: process.env.INSTA_CHECKOUT_URL_FR_BASIC || 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
         checkout_url_fr_complete: process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
 
-        // Portuguese — produto PT unico (Gram Espiao, plano unico R$97): PPU38CQF1EA.
+        // Portuguese — produto PT unico (Gram Espiao, plano unico R$47): PPU38CQEIUL.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (PT: IUP..J0E).
-        checkout_url_pt_basic: process.env.INSTA_CHECKOUT_URL_PT_BASIC || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
-        checkout_url_pt_complete: process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
+        checkout_url_pt_basic: process.env.INSTA_CHECKOUT_URL_PT_BASIC || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
+        checkout_url_pt_complete: process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
 
         // Italian — produtos IT dedicados (Gram Spia): Basic PPU38CQEINQ / Complete PPU38CQEINR.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (IT: IO0..IOC).
@@ -1964,7 +1964,7 @@ router.get('/config', (req, res) => {
         checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
-        checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
+        checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
         checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
         checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
@@ -1975,7 +1975,7 @@ router.get('/config', (req, res) => {
         // Preço/moeda por idioma (o checkout.js resolve price_*_<lang> antes do global).
         // PT vende em BRL: Básico R$47 / Completo R$97.
         price_basic_pt: parseFloat(process.env.INSTA_PRICE_BASIC_PT || '47'),
-        price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '97'),
+        price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '47'),
         currency_pt: process.env.INSTA_CURRENCY_PT || 'BRL',
 
         // FR/IT/DE vendem em EUR, mesmos valores do EN: Básico €37 / Completo €67 (upsells €47).
