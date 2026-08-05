@@ -144,7 +144,7 @@
         /* ---- Recovered deleted message ---- */
         .recovered { background: var(--surface-dark); color: #e7eef0; border-radius: 14px; padding: 14px 16px; }
         .recovered .rc-top { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #ff8fae; letter-spacing: .03em; }
-        .recovered .rc-bubble { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 11px 14px; font-size: 14px; line-height: 1.55; min-height: 22px; }
+        .recovered .rc-bubble { margin-top: 10px; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 11px 14px; font-size: 14px; line-height: 1.55; min-height: 22px; filter: blur(5px); -webkit-filter: blur(5px); user-select: none; pointer-events: none; }
         .recovered .rc-bubble.cur::after { content: "▋"; color: #ff6ba0; animation: blink 1s steps(1) infinite; }
         .recovered .rc-meta { font-size: 11px; opacity: .7; margin-top: 8px; }
         .recovered .censored { background: rgba(255,255,255,.82); color: transparent; border-radius: 4px; padding: 0 3px; user-select: none; }
@@ -494,7 +494,7 @@
                 <div class="vstack">
                     <div class="vs-row"><span>Tudo acima — valor real total</span><b class="old2">R$462</b></div>
                     <div class="vs-row now2"><span>Seu preço hoje</span><b>R$97</b></div>
-                    <div class="vs-note">Pagamento único · Acesso vitalício · Devolução do dinheiro em 7 dias</div>
+                    <div class="vs-note">Pagamento único · Acesso vitalício · Devolução do dinheiro em 30 dias</div>
                 </div>
                 <button class="btn btn-gradient glow" data-checkout data-plan="complete">Desbloquear Completo — R$<span class="pc">97</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> desbloqueados hoje · <b id="bumpHour">41</b> na última hora</div>
@@ -503,7 +503,7 @@
 
         <div class="guar-bar">
             <span>✅ Garantia de resultado</span>
-            <span>↩️ Devolução em 7 dias</span>
+            <span>↩️ Devolução em 30 dias</span>
             <span>🙈 100% discreto</span>
             <span>📧 Entrega instantânea por e-mail</span>
         </div>
@@ -519,7 +519,7 @@
             <div class="guarantee">
                 <div class="g-ic">🔒</div>
                 <div>
-                    <div class="g-t">Garantia de satisfação de 7 dias</div>
+                    <div class="g-t">Garantia de satisfação de 30 dias</div>
                     <div class="g-s">100% discreto e confidencial. Pagamento seguro. O alvo nunca fica sabendo.</div>
                 </div>
             </div>
@@ -540,7 +540,7 @@
             <div class="obj"><div class="o-ic">📵</div><div class="o-t">Sem apps para instalar</div><div class="o-s">Tudo funciona online, nos nossos servidores.</div></div>
             <div class="obj"><div class="o-ic">📱</div><div class="o-t">Sem acesso ao celular dele</div><div class="o-s">Você só precisa do @usuário.</div></div>
             <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisível</div><div class="o-s">A pessoa nunca fica sabendo.</div></div>
-            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">Garantia de 7 dias</div><div class="o-s">Não gostou? Devolvemos o seu dinheiro.</div></div>
+            <div class="obj"><div class="o-ic">↩️</div><div class="o-t">Garantia de 30 dias</div><div class="o-s">Não gostou? Devolvemos o seu dinheiro.</div></div>
         </div>
     </div>
 

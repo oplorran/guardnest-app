@@ -1945,10 +1945,10 @@ router.get('/config', (req, res) => {
         checkout_url_fr_basic: process.env.INSTA_CHECKOUT_URL_FR_BASIC || 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
         checkout_url_fr_complete: process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
 
-        // Portuguese — produtos PT dedicados (Gram Espiao): Basic PPU38CQEIUL (R$97) / Complete PPU38CQEIUN (R$147).
+        // Portuguese — produto PT unico (Gram Espiao, plano unico R$97): PPU38CQF1EA.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (PT: IUP..J0E).
-        checkout_url_pt_basic: process.env.INSTA_CHECKOUT_URL_PT_BASIC || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
-        checkout_url_pt_complete: process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUN?upsell=true',
+        checkout_url_pt_basic: process.env.INSTA_CHECKOUT_URL_PT_BASIC || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
+        checkout_url_pt_complete: process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
 
         // Italian — produtos IT dedicados (Gram Spia): Basic PPU38CQEINQ / Complete PPU38CQEINR.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (IT: IO0..IOC).
@@ -1964,7 +1964,7 @@ router.get('/config', (req, res) => {
         checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
         checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
         checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
-        checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUN?upsell=true',
+        checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true',
         checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
         checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
 
