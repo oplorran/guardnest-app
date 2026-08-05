@@ -269,6 +269,8 @@
         /* ---- #5 bump de urgencia sob o botao Complete ---- */
         .buy-bump { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--text-muted); margin-top: 9px; }
         .buy-bump b { color: #d62976; }
+        /* Plano unico: centraliza e limita a largura do card (sem mexer no tema compartilhado) */
+        .plans { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
         /* ---- #2 faixa "so no Complete" ---- */
         .only-complete { margin: 14px 0 0; border: 1px solid #f3c9dd; border-radius: 14px; padding: 12px 14px; text-align: center;
             background: linear-gradient(100deg, rgba(255,214,0,.10), rgba(214,41,118,.09)); }
@@ -478,31 +480,16 @@
         </div>
 
         <div class="plans">
-            <!-- Basic -->
-            <div class="plan">
-                <div class="plan-name">Básico</div>
-                <div class="plan-price"><small>R$</small><span id="priceBasic">47</span></div>
-                <div class="plan-old">R$197</div>
-                <ul class="plan-feats">
-                    <li>Acesso completo às mensagens do Direct (incl. apagadas)</li>
-                    <li>Fotos e vídeos ocultos e arquivados</li>
-                    <li>Stories que ele salvou / arquivou</li>
-                    <li>Acesso por 7 dias</li>
-                    <li class="off">Localização GPS em tempo real</li>
-                    <li class="off">Transcrições de áudio e alertas</li>
-                </ul>
-                <button class="btn btn-basic" data-checkout data-plan="basic">Obter Básico — R$<span class="pb">47</span></button>
-            </div>
-
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Melhor custo-benefício</div>
                 <div class="plan-name gradient-text">Completo</div>
-                <div class="choose-badge">🔥 <span id="choosePct">83</span>% escolhem este plano</div>
+                <div class="choose-badge">🔥 <span id="choosePct">83</span>% recomendam este acesso</div>
                 <div class="plan-price"><small>R$</small><span id="priceComplete">97</span></div>
                 <div class="plan-old">R$297</div>
                 <ul class="plan-feats">
-                    <li><b>Tudo do Básico</b></li>
+                    <li>Acesso completo às mensagens do Direct (incl. apagadas)</li>
+                    <li>Fotos, vídeos e stories ocultos / arquivados</li>
                     <li>Localização GPS em tempo real + histórico de localizações</li>
                     <li>Mensagens de áudio + transcrições completas</li>
                     <li>Alertas de palavras-chave e comportamento suspeito</li>
@@ -527,7 +514,7 @@
         </div>
 
         <div class="only-complete">
-            <div class="oc-t">🔓 Desbloqueado só no Completo</div>
+            <div class="oc-t">🔓 Tudo isto já incluído</div>
             <div class="oc-items">
                 <span>💬 WhatsApp Spy</span>
                 <span>📍 Localização GPS</span>
@@ -1055,7 +1042,7 @@
 
     // FAQ
     var FAQ = [
-        ['Por quanto tempo tenho acesso?', 'O Básico te dá 7 dias de acesso; o Completo te dá acesso vitalício a este relatório e às suas futuras atualizações.'],
+        ['Por quanto tempo tenho acesso?', 'Você tem acesso vitalício a este relatório e às suas futuras atualizações — pagamento único, sem mensalidade.'],
         ['Funciona em qualquer celular?', 'Sim. O relatório é gerado nos nossos servidores, então funciona em qualquer dispositivo com navegador.'],
         ['A pessoa vai perceber que estou monitorando?', 'Não. O processo é 100% discreto e o alvo nunca fica sabendo.'],
         ['Preciso instalar algum app?', 'Não precisa instalar nada. Tudo funciona online através da sua conta.'],
