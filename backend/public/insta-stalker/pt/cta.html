@@ -191,12 +191,6 @@
         .evidence-proof .ep-note { text-align: center; font-size: 12.5px; color: var(--text-muted); margin: 12px 0 0; }
         .evidence-proof .ep-note b { color: #b30b56; }
 
-        /* ---- Reassurance strip right under the buy buttons ---- */
-        .buy-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 2px; }
-        .buy-trust span {
-            display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: #3b7a4b;
-            background: var(--success-soft); border: 1px solid #bfe6cf; border-radius: 999px; padding: 6px 11px;
-        }
         .loss-note { text-align: center; font-size: 14px; color: var(--text-muted); margin: 16px 8px 4px; font-style: italic; line-height: 1.5; }
 
         /* ---- Comparison vs other apps/methods ---- */
@@ -272,12 +266,6 @@
         /* Plano unico: centraliza e limita a largura do card (sem mexer no tema compartilhado) */
         .plans { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
         /* ---- #2 faixa "so no Complete" ---- */
-        .only-complete { margin: 14px 0 0; border: 1px solid #f3c9dd; border-radius: 14px; padding: 12px 14px; text-align: center;
-            background: linear-gradient(100deg, rgba(255,214,0,.10), rgba(214,41,118,.09)); }
-        .only-complete .oc-t { font-size: 12.5px; font-weight: 800; color: var(--text); }
-        .only-complete .oc-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 9px; }
-        .only-complete .oc-items span { font-size: 11.5px; font-weight: 700; color: #d62976; background: #fff;
-            border: 1px solid #f3c9dd; border-radius: 999px; padding: 3px 10px; }
         /* ---- #3 barra de garantia dupla junto dos botoes ---- */
         .guar-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 0; }
         .guar-bar span { font-size: 11.5px; font-weight: 800; color: #12b76a; background: var(--success-soft);
@@ -360,7 +348,7 @@
         <div class="stat-row"><span><span class="stat-ic">💬</span> Mensagens diretas suspeitas</span><span class="stat-num" id="sMsgs">80</span></div>
         <div class="stat-row"><span><span class="stat-ic">📸</span> Fotos e vídeos privados</span><span class="stat-num" id="sMedia">35</span></div>
         <div class="stat-row"><span><span class="stat-ic">👁️</span> Stories salvos / arquivados</span><span class="stat-num" id="sStories">12</span></div>
-        <div class="stat-row"><span><span class="stat-ic">📌</span> Publicações em que outros o marcaram</span><span class="stat-num" id="sTagged">0</span></div>
+        <div class="stat-row"><span><span class="stat-ic">📌</span> Publicações em que outros o marcaram</span><span class="stat-num" id="sTagged">4</span></div>
         <div class="stat-row"><span><span class="stat-ic">📍</span> Localizações suspeitas</span><span class="stat-num" id="sLoc">3</span></div>
         <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">4 dessas atividades</b> foram classificadas como <b>críticas</b>.</p>
     </div>
@@ -470,7 +458,7 @@
     <div id="plans" style="scroll-margin-top:60px;">
         <div class="center" style="margin:6px 0 14px;">
             <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Desbloqueie o relatório completo</div>
-            <div class="muted" style="font-size:14px;">Escolha seu nível de acesso</div>
+            <div class="muted" style="font-size:14px;">Acesso completo, imediato e vitalício — pagamento único</div>
         </div>
 
         <div class="scarcity">
@@ -513,29 +501,11 @@
             </div>
         </div>
 
-        <div class="only-complete">
-            <div class="oc-t">🔓 Tudo isto já incluído</div>
-            <div class="oc-items">
-                <span>💬 WhatsApp Spy</span>
-                <span>📍 Localização GPS</span>
-                <span>🗑️ Mensagens apagadas</span>
-                <span>🎧 Transcrições de áudio</span>
-                <span>♾️ Acesso vitalício</span>
-            </div>
-        </div>
-
         <div class="guar-bar">
             <span>✅ Garantia de resultado</span>
             <span>↩️ Devolução em 7 dias</span>
             <span>🙈 100% discreto</span>
             <span>📧 Entrega instantânea por e-mail</span>
-        </div>
-
-        <div class="buy-trust">
-            <span>🔒 100% anônimo</span>
-            <span>🙈 O alvo nunca fica sabendo</span>
-            <span>💳 Pagamento seguro</span>
-            <span>↩️ Devolução do dinheiro em 7 dias</span>
         </div>
 
         <div class="card" style="margin-top:16px;">
@@ -554,12 +524,11 @@
                 </div>
             </div>
             <div class="pay-logos">
-                <span>VISA</span><span>Mastercard</span><span>Amex</span><span>PayPal</span><span>Apple&nbsp;Pay</span><span>Google&nbsp;Pay</span>
+                <span>PIX</span><span>VISA</span><span>Mastercard</span><span>Elo</span><span>Boleto</span>
             </div>
             <div class="trust-badges">
                 <span>🔐 Criptografia TLS</span>
                 <span>🧾 Cobrança discreta</span>
-                <span>🙈 O alvo nunca fica sabendo</span>
             </div>
         </div>
     </div>
@@ -642,12 +611,26 @@
     <script>
         (function () {
             var ids = ['6a5ffe878f99c3a55577e814', '6a5ffe79c965ea774c36ddea', '6a5ffe806cac4716fc640f50', '6a5ffe73fd2c055f23a8071f', '6a5ffe8d24bd9b0f7bde7da6'];
-            ids.forEach(function (id) {
-                var s = document.createElement('script');
-                s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
-                s.async = true;
-                document.head.appendChild(s);
-            });
+            var loaded = false;
+            function load() {
+                if (loaded) return; loaded = true;
+                ids.forEach(function (id) {
+                    var s = document.createElement('script');
+                    s.src = 'https://scripts.converteai.net/d331dfa7-f65a-427e-934f-2c0eb96fde35/players/' + id + '/v4/player.js';
+                    s.async = true;
+                    document.head.appendChild(s);
+                });
+            }
+            // Lazy-load: só baixa os players quando a seção de vídeos se aproxima da tela.
+            var grid = document.querySelector('.vt-grid');
+            if (grid && 'IntersectionObserver' in window) {
+                var io = new IntersectionObserver(function (entries) {
+                    if (entries.some(function (e) { return e.isIntersecting; })) { load(); io.disconnect(); }
+                }, { rootMargin: '600px 0px' });
+                io.observe(grid);
+            } else {
+                load();
+            }
         })();
     </script>
 
@@ -716,6 +699,12 @@
     if (el('sTagged')) el('sTagged').textContent = taggedReal > 0 ? taggedReal : (12 + (seed % 40));
     el('scanned').textContent = fmt(3800 + (seed % 1600));
     el('usingNow').textContent = 280 + (seed % 220);
+
+    // Esconde qualquer estatística que fique zerada (evita sinal fraco tipo "0 suspeitas").
+    document.querySelectorAll('.stat-row').forEach(function (row) {
+        var n = row.querySelector('.stat-num');
+        if (n && (parseInt(n.textContent, 10) || 0) === 0) row.style.display = 'none';
+    });
     if (el('vFlags')) el('vFlags').textContent = 5 + (seed % 5);
     if (el('vUser')) el('vUser').textContent = '@' + username;
 
