@@ -164,6 +164,15 @@ body::before {
     -webkit-text-fill-color: transparent;
 }
 
+/* ---------- Teaser blur (números/infos bloqueados p/ gerar curiosidade) ---------- */
+.blur-lock, .blur-lock-lg {
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: none;
+}
+.blur-lock { filter: blur(6px); -webkit-filter: blur(6px); }
+.blur-lock-lg { filter: blur(12px); -webkit-filter: blur(12px); }
+
 /* ---------- Cards ---------- */
 .card {
     background: var(--surface-glass);              /* SPYGRAM: rgba(255,255,255,.92) */
