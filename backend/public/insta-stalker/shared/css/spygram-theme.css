@@ -120,36 +120,44 @@ body::before {
 .brand-logo {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 11px;
     font-weight: 900;
-    font-size: 23px;
-    letter-spacing: -0.035em;
+    font-size: 24px;
+    letter-spacing: -0.045em;
     line-height: 1;
 }
 .brand-logo .brand-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 37px;
+    height: 37px;
+    border-radius: 11px;
     background: var(--grad-ig);
     display: grid;
     place-items: center;
     color: #fff;
-    box-shadow: 0 6px 16px rgba(214, 41, 118, .32);
+    box-shadow: 0 8px 20px rgba(214, 41, 118, .34), inset 0 1px 0 rgba(255, 255, 255, .55);
     flex: none;
     position: relative;
     overflow: hidden;
 }
-/* subtle sheen on the app-icon */
+/* glossy top sheen on the app-icon */
 .brand-logo .brand-icon::after {
     content: ""; position: absolute; inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,.35), transparent 45%);
+    background: linear-gradient(150deg, rgba(255,255,255,.42), transparent 46%);
     pointer-events: none;
 }
-.brand-logo .brand-icon svg { width: 60%; height: 60%; display: block; position: relative; z-index: 1; }
+/* Instagram-style camera "flash" dot (top-right) */
+.brand-logo .brand-icon::before {
+    content: ""; position: absolute; top: 6px; right: 6px;
+    width: 5px; height: 5px; border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 0 6px rgba(255, 255, 255, .7);
+    z-index: 2; pointer-events: none;
+}
+.brand-logo .brand-icon svg { width: 58%; height: 58%; display: block; position: relative; z-index: 1; }
 .brand-logo .brand-word { display: inline-flex; align-items: baseline; }
 .brand-logo .brand-a { color: var(--text); }
 .brand-logo .brand-b {
-    margin-left: .16em;
+    margin-left: .13em;
     background: var(--grad-ig);
     -webkit-background-clip: text;
     background-clip: text;
