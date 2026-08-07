@@ -303,17 +303,6 @@
         <span class="brand-logo"><img src="/insta-stalker/shared/imagens/gram-espion-logo-tight.png?v=1" alt="Gram Espion" style="height:32px;width:auto;display:block"></span>
     </div>
 
-    <!-- Verdict banner -->
-    <div class="verdict fade-up">
-        <div class="v-ic">⚠️</div>
-        <div>
-            <div class="v-hi" id="vHi" style="display:none;"></div>
-            <div class="v-t">Des signes d'infidélité possible ont été détectés</div>
-            <div class="v-s">Notre système a signalé <b id="vFlags">14</b> activités à haut risque sur <b id="vUser">@profil</b> ces 30 derniers jours.</div>
-            <div class="v-s" id="vReal" style="margin-top:4px;display:none;"></div>
-        </div>
-    </div>
-
     <!-- Private-profile trigger (shown only when target account is private) -->
     <div class="card priv-cta fade-up" id="privCta" style="display:none;">
         <div class="pc-head">
@@ -350,17 +339,6 @@
         <span class="ts-stars">★★★★★</span>
         <span class="ts-score">4.9</span>
         <span class="ts-sub">sur la base de <b id="buyersCount">2,847</b> rapports vérifiés débloqués</span>
-    </div>
-
-    <!-- Summary -->
-    <div class="card">
-        <div class="card-title">Résumé de l'analyse</div>
-        <div class="stat-row"><span><span class="stat-ic">💬</span> Messages Direct suspects</span><span class="stat-num" id="sMsgs">80</span></div>
-        <div class="stat-row"><span><span class="stat-ic">📸</span> Photos &amp; vidéos privées</span><span class="stat-num" id="sMedia">35</span></div>
-        <div class="stat-row"><span><span class="stat-ic">👁️</span> Stories enregistrées / archivées</span><span class="stat-num" id="sStories">12</span></div>
-        <div class="stat-row"><span><span class="stat-ic">📌</span> Publications où d'autres l'ont identifié</span><span class="stat-num" id="sTagged">0</span></div>
-        <div class="stat-row"><span><span class="stat-ic">📍</span> Lieux suspects</span><span class="stat-num" id="sLoc">3</span></div>
-        <p class="muted" style="font-size:13px;margin:10px 0 0;"><b class="text-danger">4 de ces activités</b> ont été classées comme <b>critiques</b>.</p>
     </div>
 
     <!-- Infidelity risk score -->
@@ -418,48 +396,12 @@
         <button class="btn btn-gradient" style="margin-top:6px;" onclick="scrollToPlans()">🎧 Écouter les audios complets</button>
     </div>
 
-    <!-- Keywords -->
-    <div class="card">
-        <div class="card-title">Mots-clés détectés</div>
-        <p class="muted" style="font-size:13px;margin:0 0 12px;">Le système a analysé <b id="scanned">4,327</b> messages et signalé des mots liés à un comportement suspect.</p>
-        <div class="kw-row"><span>« je t'aime »</span><span class="kw-count">13</span></div>
-        <div class="kw-row"><span>« tu me manques »</span><span class="kw-count">9</span></div>
-        <div class="kw-row"><span>« ce soir »</span><span class="kw-count">8</span></div>
-        <div class="kw-row"><span>« secret »</span><span class="kw-count">7</span></div>
-        <div class="kw-row"><span>« viens chez moi »</span><span class="kw-count">6</span></div>
-        <div class="kw-row"><span>« ne dis rien »</span><span class="kw-count">5</span></div>
-    </div>
-
     <!-- Locations -->
     <div class="card">
         <div class="card-title">Lieux suspects</div>
         <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger">3 lieux</b> détectés ces 14 derniers jours, près de points de rencontre non divulgués.</p>
         <div id="geoWidget" data-geo-widget data-geo-mode="full" data-geo-cta="#plans"></div>
         <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">📍 Voir les lieux suspects</button>
-    </div>
-
-    <!-- Intel timeline -->
-    <div class="card">
-        <div class="card-title">Dernières 24 heures sur ce profil</div>
-        <p class="muted" style="font-size:13px;margin:0 0 14px;">Activité interceptée pendant ton absence :</p>
-        <div class="timeline">
-            <div class="tl-item"><div class="tl-t">🗑️ Message Direct supprimé <span class="lockic">🔒</span></div><div class="tl-s">Une conversation avec <b id="tlName1">quelqu'un</b> a été effacée juste après avoir été lue.</div><div class="tl-time" id="tlT1">il y a 2h</div></div>
-            <div class="tl-item"><div class="tl-t">👁️ Photo à usage unique ouverte <span class="lockic">🔒</span></div><div class="tl-s">Une photo éphémère a été envoyée et vue une seule fois.</div><div class="tl-time" id="tlT2">il y a 6h</div></div>
-            <div class="tl-item"><div class="tl-t">💬 Réponse à une story en pleine nuit <span class="lockic">🔒</span></div><div class="tl-s">Réponse privée à la story de <b id="tlName2">quelqu'un</b> à <b id="tlHour">01:42</b>.</div><div class="tl-time" id="tlT3">hier</div></div>
-            <div class="tl-item"><div class="tl-t">📍 Nouveau lieu de connexion <span class="lockic">🔒</span></div><div class="tl-s">Compte consulté depuis une zone non reconnue.</div><div class="tl-time" id="tlT4">hier</div></div>
-        </div>
-        <p class="muted" style="font-size:13px;margin:14px 0 0;text-align:center;"><b class="text-danger" id="tlMore">+ 47 autres événements</b> enregistrés récemment</p>
-    </div>
-
-    <!-- Personalized evidence proof (real signals) -->
-    <div class="card evidence-proof fade-up" id="evidenceProof" style="display:none;">
-        <div class="ep-title">🔎 Déjà récupéré sur <span id="epUser">@profil</span></div>
-        <div class="ep-grid">
-            <div class="ep-item"><b id="epFollows">—</b><span id="epFollowsLbl">personnes qu'il suit</span></div>
-            <div class="ep-item"><b id="epTagged">—</b><span>photos identifiées par d'autres</span></div>
-            <div class="ep-item"><b id="epMsgs">—</b><span>messages privés signalés</span></div>
-        </div>
-        <div class="ep-note">Les noms, photos &amp; conversations sont <b>verrouillés</b> — débloque le rapport complet pour les voir.</div>
     </div>
 
     <p class="loss-note">Demain, tu te poseras encore la question — ou tu connaîtras enfin la vérité.</p>
@@ -469,12 +411,6 @@
         <div class="center" style="margin:6px 0 14px;">
             <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Débloque le rapport complet</div>
             <div class="muted" style="font-size:14px;">Choisis ton niveau d'accès</div>
-        </div>
-
-        <div class="scarcity">
-            <div class="sc-top"><span>🔥 Places limitées à ce prix aujourd'hui</span><span id="scLeft">7 left</span></div>
-            <div class="sc-bar"><i></i></div>
-            <div class="sc-price" id="priceLockRow"><span id="priceLockLabel">⏳ Ce prix est réservé pour toi — ensuite il repasse au prix fort</span><span class="sc-clock" id="priceLock">15:00</span></div>
         </div>
 
         <div class="plans">
@@ -664,16 +600,6 @@
         })();
     </script>
 
-    <!-- Testimonials -->
-    <div class="card">
-        <div class="card-title">Ce que les gens en disent <span class="ts-stars" style="font-size:13px;">★★★★★</span> <span class="muted" style="font-size:12px;font-weight:400;">4.9 / 5</span></div>
-        <div class="testi"><div class="t-av">J</div><div><div class="t-name">Jessica M. <span class="stars">★★★★★</span></div><div class="t-text">J'ai enfin eu les réponses dont j'avais besoin. Tout était là, exactement comme le montrait le rapport.</div></div></div>
-        <div class="testi"><div class="t-av">R</div><div><div class="t-name">Ryan T. <span class="stars">★★★★★</span></div><div class="t-text">L'historique de localisation, c'est ce qui m'a ouvert les yeux. Ça vaut chaque centime.</div></div></div>
-        <div class="testi"><div class="t-av">A</div><div><div class="t-name">Amanda K. <span class="stars">★★★★★</span></div><div class="t-text">Rapide et totalement discret. Ils n'en avaient aucune idée.</div></div></div>
-        <div class="testi"><div class="t-av">M</div><div><div class="t-name">Marcus D. <span class="stars">★★★★★</span></div><div class="t-text">Les messages supprimés étaient la preuve que je ne pouvais obtenir autrement. Simple et rapide.</div></div></div>
-        <div class="testi"><div class="t-av">S</div><div><div class="t-name">Sophie L. <span class="stars">★★★★★</span></div><div class="t-text">Voir les comptes avec lesquels elle interagissait le plus disait tout. Contente d'avoir vérifié.</div></div></div>
-    </div>
-
     <!-- FAQ -->
     <div class="card">
         <div class="card-title">Questions fréquentes</div>
@@ -720,14 +646,12 @@
     var username = (localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
     var seed = 0; for (var i = 0; i < username.length; i++) seed = (seed * 31 + username.charCodeAt(i)) >>> 0;
     var nMsgs = 11 + (seed % 8), nMedia = 7 + (seed % 6), nStories = 3 + (seed % 5), nLoc = 2 + (seed % 2);
-    el('sMsgs').textContent = nMsgs; el('sMedia').textContent = nMedia; el('sStories').textContent = nStories; el('sLoc').textContent = nLoc;
     el('mediaCount').textContent = nMedia + ' médias';
 
     // Sinal REAL: nº de posts em que o alvo foi MARCADO por outros (capturado
     // da API — funciona ate em conta privada). Cai para valor por-seed se ausente.
     var taggedReal = parseInt(localStorage.getItem('instagram_tagged_count') || '0', 10) || 0;
     if (el('sTagged')) el('sTagged').textContent = taggedReal > 0 ? taggedReal : (12 + (seed % 40));
-    el('scanned').textContent = fmt(3800 + (seed % 1600));
     el('usingNow').textContent = 280 + (seed % 220);
     if (el('vFlags')) el('vFlags').textContent = 5 + (seed % 5);
     if (el('vUser')) el('vUser').textContent = '@' + username;
