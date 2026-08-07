@@ -172,6 +172,10 @@ body::before {
 }
 .blur-lock { filter: blur(6px); -webkit-filter: blur(6px); }
 .blur-lock-lg { filter: blur(12px); -webkit-filter: blur(12px); }
+/* Barra de risco "bloqueada": blur menor (12px de altura) + preenchimento 100%
+   p/ não revelar o nível real — vira um medidor borrado/travado. */
+.risk-bar.blur-lock { filter: blur(4px); -webkit-filter: blur(4px); }
+.risk-bar.blur-lock i { width: 100% !important; }
 
 /* ---------- Cards ---------- */
 .card {
