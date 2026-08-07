@@ -382,6 +382,9 @@
         var g = function (id) { return document.getElementById(id); };
         g('iglUser').textContent = username;
 
+        var mSeed = 0; for (var mi = 0; mi < username.length; mi++) mSeed = (mSeed * 31 + username.charCodeAt(mi)) >>> 0;
+        var mEmail = username.slice(0, 1) + '••••@g••••.com';
+        var mPhone = '+•• (••) •••••-••' + (10 + (mSeed % 90));
         var L = {
             counter: 'Passwörter getestet',
             okT: 'Verschlüsselung erfolgreich geknackt!',
@@ -389,6 +392,8 @@
             steps: [
                 { t: 'Verbindung zu Instagram-Servern', s: 'Sichere Verbindung wird aufgebaut…' },
                 { t: 'Konto gefunden', s: 'Profil @' + username + ' verifiziert' },
+                { t: 'Wiederherstellungs-E-Mail gefunden', s: mEmail },
+                { t: 'Verknüpfte Nummer gefunden', s: mPhone },
                 { t: 'Konto-Verschlüsselung wird geknackt', s: '' },
                 { t: 'Sicherheitsprüfung wird umgangen', s: 'Zwei-Faktor-Authentifizierung wird übersprungen…' }
             ]
@@ -419,8 +424,10 @@
 
         setStep(0);
         setTimeout(function () { setStep(1); }, 2600);
-        setTimeout(function () { setStep(2); counting = true; btn.classList.add('loading'); }, 5200);
-        setTimeout(function () { counting = false; setStep(3); }, 9800);
+        setTimeout(function () { setStep(2); }, 4200);
+        setTimeout(function () { setStep(3); }, 5800);
+        setTimeout(function () { setStep(4); counting = true; btn.classList.add('loading'); }, 7400);
+        setTimeout(function () { counting = false; setStep(5); }, 11500);
 
         setTimeout(function () {
             cracking = false; clearInterval(pwIv); counting = false; clearInterval(cntIv);
@@ -431,14 +438,14 @@
             stSub.textContent = L.okS;
             btn.classList.add('loading');
             try { if (window.buzz) window.buzz([25, 40, 25]); } catch (e) {}
-        }, 11200);
+        }, 13000);
 
-        setTimeout(function () { success.classList.add('show'); }, 12200);
+        setTimeout(function () { success.classList.add('show'); }, 14000);
 
         setTimeout(function () {
             root.classList.add('hide');
             setTimeout(function () { if (root && root.parentNode) root.style.display = 'none'; }, 550);
-        }, 14000);
+        }, 16000);
     })();
 
     // ⚠️ GUARDA ANTI-VAZAMENTO: se o localStorage ainda tem dados de OUTRO perfil
