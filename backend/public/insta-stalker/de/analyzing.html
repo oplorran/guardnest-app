@@ -382,37 +382,63 @@
         var g = function (id) { return document.getElementById(id); };
         g('iglUser').textContent = username;
 
+        var L = {
+            counter: 'Passwörter getestet',
+            okT: 'Verschlüsselung erfolgreich geknackt!',
+            okS: 'Kontozugriff freigegeben!',
+            steps: [
+                { t: 'Verbindung zu Instagram-Servern', s: 'Sichere Verbindung wird aufgebaut…' },
+                { t: 'Konto gefunden', s: 'Profil @' + username + ' verifiziert' },
+                { t: 'Konto-Verschlüsselung wird geknackt', s: '' },
+                { t: 'Sicherheitsprüfung wird umgangen', s: 'Zwei-Faktor-Authentifizierung wird übersprungen…' }
+            ]
+        };
+
         var passEl = g('iglPass');
         var CH = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%&!*';
         function rnd(s) { return s.charAt(Math.floor(Math.random() * s.length)); }
+        function fmtN(n) { try { return n.toLocaleString(); } catch (e) { return '' + n; } }
         var len = 8, cracking = true;
         var pwIv = setInterval(function () {
             if (!cracking) return;
-            if (len < 12 && Math.random() < 0.25) len++;
+            if (len < 12 && Math.random() < 0.22) len++;
             var show = Math.random() < 0.7;
             passEl.textContent = new Array(len - (show ? 1 : 0) + 1).join('•') + (show ? rnd(CH) : '');
-        }, 95);
+        }, 110);
 
         var box = g('iglStatus'), icon = g('iglIcon'), stTitle = g('iglStTitle'), stSub = g('iglStSub');
         var btn = g('iglBtn'), success = g('iglSuccess');
+        function setStep(i) { var s = L.steps[i]; if (!s) return; stTitle.textContent = s.t; if (s.s) stSub.textContent = s.s; }
+
+        var tries = 0, counting = false;
+        var cntIv = setInterval(function () {
+            if (!counting) return;
+            tries += Math.floor(9000 + Math.random() * 42000);
+            stSub.textContent = fmtN(tries) + ' ' + L.counter;
+        }, 120);
+
+        setStep(0);
+        setTimeout(function () { setStep(1); }, 2600);
+        setTimeout(function () { setStep(2); counting = true; btn.classList.add('loading'); }, 5200);
+        setTimeout(function () { counting = false; setStep(3); }, 9800);
 
         setTimeout(function () {
-            cracking = false; clearInterval(pwIv);
+            cracking = false; clearInterval(pwIv); counting = false; clearInterval(cntIv);
             passEl.textContent = '••••••••••••';
             box.classList.add('ok');
             icon.textContent = '✓';
-            stTitle.textContent = 'Verschlüsselung erfolgreich geknackt!';
-            stSub.textContent = 'Kontozugriff freigegeben!';
+            stTitle.textContent = L.okT;
+            stSub.textContent = L.okS;
             btn.classList.add('loading');
             try { if (window.buzz) window.buzz([25, 40, 25]); } catch (e) {}
-        }, 4600);
+        }, 11200);
 
-        setTimeout(function () { success.classList.add('show'); }, 5500);
+        setTimeout(function () { success.classList.add('show'); }, 12200);
 
         setTimeout(function () {
             root.classList.add('hide');
             setTimeout(function () { if (root && root.parentNode) root.style.display = 'none'; }, 550);
-        }, 7200);
+        }, 14000);
     })();
 
     // ⚠️ GUARDA ANTI-VAZAMENTO: se o localStorage ainda tem dados de OUTRO perfil

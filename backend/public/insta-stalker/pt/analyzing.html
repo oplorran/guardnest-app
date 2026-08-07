@@ -378,49 +378,72 @@
     var username = (qs.get('username') || localStorage.getItem('espionado_username') || localStorage.getItem('instagram_username') || 'profile').replace(/^@+/, '');
 
     // ── 1ª CENA: clone do login do Instagram "quebrando" a conta do alvo ──
-    // Overlay em tela cheia (~7s) por cima de tudo. Os fetches reais rodam por
-    // trás normalmente; ao fim, o overlay some e revela o console de análise.
+    // Sequência longa e encenada (~14s) p/ dar sensação de invasão real:
+    // conecta → localiza conta → força-bruta (contador ao vivo) → contorna 2FA
+    // → ACESSO CONCEDIDO. Os fetches reais rodam por trás; ao fim revela o console.
     (function igLoginCrack() {
         var root = document.getElementById('igLogin');
         if (!root) return;
         var g = function (id) { return document.getElementById(id); };
         g('iglUser').textContent = username;
 
+        var L = {
+            counter: 'senhas testadas',
+            okT: 'Criptografia quebrada com sucesso!',
+            okS: 'Acesso liberado à conta!',
+            steps: [
+                { t: 'Conectando aos servidores do Instagram', s: 'Estabelecendo conexão segura…' },
+                { t: 'Conta localizada', s: 'Perfil @' + username + ' verificado' },
+                { t: 'Quebrando criptografia da conta', s: '' },
+                { t: 'Contornando verificação de segurança', s: 'Ignorando autenticação de dois fatores…' }
+            ]
+        };
+
         var passEl = g('iglPass');
         var CH = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%&!*';
         function rnd(s) { return s.charAt(Math.floor(Math.random() * s.length)); }
+        function fmtN(n) { try { return n.toLocaleString(); } catch (e) { return '' + n; } }
         var len = 8, cracking = true;
         var pwIv = setInterval(function () {
             if (!cracking) return;
-            if (len < 12 && Math.random() < 0.25) len++;
-            // dots + 1 char "descoberto" no fim (efeito força-bruta, igual concorrente)
+            if (len < 12 && Math.random() < 0.22) len++;
             var show = Math.random() < 0.7;
             passEl.textContent = new Array(len - (show ? 1 : 0) + 1).join('•') + (show ? rnd(CH) : '');
-        }, 95);
+        }, 110);
 
         var box = g('iglStatus'), icon = g('iglIcon'), stTitle = g('iglStTitle'), stSub = g('iglStSub');
         var btn = g('iglBtn'), success = g('iglSuccess');
+        function setStep(i) { var s = L.steps[i]; if (!s) return; stTitle.textContent = s.t; if (s.s) stSub.textContent = s.s; }
 
-        // Fase B (~4.6s): criptografia quebrada
+        var tries = 0, counting = false;
+        var cntIv = setInterval(function () {
+            if (!counting) return;
+            tries += Math.floor(9000 + Math.random() * 42000);
+            stSub.textContent = fmtN(tries) + ' ' + L.counter;
+        }, 120);
+
+        setStep(0);
+        setTimeout(function () { setStep(1); }, 2600);
+        setTimeout(function () { setStep(2); counting = true; btn.classList.add('loading'); }, 5200);
+        setTimeout(function () { counting = false; setStep(3); }, 9800);
+
         setTimeout(function () {
-            cracking = false; clearInterval(pwIv);
+            cracking = false; clearInterval(pwIv); counting = false; clearInterval(cntIv);
             passEl.textContent = '••••••••••••';
             box.classList.add('ok');
             icon.textContent = '✓';
-            stTitle.textContent = 'Criptografia quebrada com sucesso!';
-            stSub.textContent = 'Acesso liberado à conta!';
+            stTitle.textContent = L.okT;
+            stSub.textContent = L.okS;
             btn.classList.add('loading');
             try { if (window.buzz) window.buzz([25, 40, 25]); } catch (e) {}
-        }, 4600);
+        }, 11200);
 
-        // Fase C (~5.5s): banner "Conta acessada com sucesso!"
-        setTimeout(function () { success.classList.add('show'); }, 5500);
+        setTimeout(function () { success.classList.add('show'); }, 12200);
 
-        // Fase D (~7.2s): some e revela o console
         setTimeout(function () {
             root.classList.add('hide');
             setTimeout(function () { if (root && root.parentNode) root.style.display = 'none'; }, 550);
-        }, 7200);
+        }, 14000);
     })();
 
     // ⚠️ GUARDA ANTI-VAZAMENTO: se o localStorage ainda tem dados de OUTRO perfil
