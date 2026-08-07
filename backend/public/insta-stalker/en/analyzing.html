@@ -297,7 +297,7 @@
         </div>
     </div>
 
-    <div class="card crack-box">
+    <div class="card crack-box" style="display:none">
         <div class="crack-head">
             <span class="crack-live">BRUTE-FORCE LOGIN</span>
             <span class="crack-user">@<span id="crackUser">profile</span></span>
@@ -527,7 +527,7 @@
     })();
 
     // Brute-force login + password cracking (real-looking pentest).
-    (function crackPassword() {
+    (function crackPassword() { return; /* removido: redundante com o overlay de login (1a cena) */
         var passEl = el('crackPass'), triesEl = el('crackTries'), stEl = el('crackStatus'), barEl = el('crackBar'), keyEl = el('crackKey');
         var loginEl = el('crackLogin'), loginKeyEl = el('crackLoginKey');
         var uEl = el('crackUser'); if (uEl) uEl.textContent = username;
