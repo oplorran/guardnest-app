@@ -1451,37 +1451,18 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         const isRechargeName = /cr[eé]dito/i.test(productName || '');
         const isCreditRecharge = isRechargeRef || isRechargeCode || isRechargeName;
 
-        // EXCECAO PT: os creditos do funil Instagram Espiao PORTUGUES DEVEM disparar
-        // Purchase (Pixel/CAPI). Ao contrario dos demais funis (anuncios de
-        // mentorados, que nao recebem comissao sobre credito), os anuncios PT sao do
-        // proprio dono — entao a conversao de credito precisa aparecer/otimizar na
-        // campanha PT. Alvo: o produto "Créditos Gram Espião" (code PPPBF78R) e seus
-        // planos BRL (PPLQQQ4F*), ou o nome com grafia PT ("espião"/"espiao"; o ES usa
-        // "espía"/"espia" e NAO casa aqui). Segue o fluxo normal -> funnelLanguage='pt'
-        // e isInstaProduct=true roteiam o Purchase pro pixel GRAM SPY / PT.
-        const PT_CREDIT_CODES = new Set([
-            'PPPBF78R', // produto "Créditos Gram Espião"
-            'PPLQQQ4FM', 'PPLQQQ4FN', 'PPLQQQ4FO', 'PPLQQQ4FP', 'PPLQQQ4FQ', // planos ativos (BRL)
-        ]);
-        const isPtCreditByCode = PT_CREDIT_CODES.has(String(productCode || '').toUpperCase())
-            || PT_CREDIT_CODES.has(String(planCode || '').toUpperCase());
-        const isPtCreditByName = isRechargeName && /espi[ãa]o/i.test(productName || '');
-        const isPtInstaCredit = isCreditRecharge && (isPtCreditByCode || isPtCreditByName);
-
         // NOTE: integração do "Spy App" (recarga de créditos pós-compra) fica fora
         // da main até a feature estar pronta (rota/tabelas/front ainda em WIP).
 
         // Recarga de credito: encerra aqui. Sem Pixel/CAPI/Google, sem gravar venda
-        // e sem atribuir a lead — preserva a atribuicao das vendas do front.
-        // EXCECAO: creditos do Instagram Espiao PT NAO encerram aqui — seguem o fluxo
-        // normal para disparar o Purchase na campanha PT (o saldo continua sendo
-        // creditado pelo webhook proprio do console, entao nao ha credito em dobro).
-        if (isCreditRecharge && !isPtInstaCredit) {
+        // e sem atribuir a lead — CREDITO NAO E AQUISICAO. Vale para TODOS os idiomas,
+        // INCLUSIVE PT: o saldo continua sendo creditado pelo webhook proprio do console
+        // (entrega do credito NAO depende deste caminho), so nao dispara Purchase.
+        // Antes o PT tinha excecao p/ disparar Purchase da recarga; removida a pedido —
+        // a compra do credito nao deve aparecer como venda/otimizacao na campanha.
+        if (isCreditRecharge) {
             console.log(`🚫 Credit-recharge sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
             return res.json({ status: 'ok', recharge: true, tracking: 'skipped', reason: 'credit_recharge_not_a_funnel_sale' });
-        }
-        if (isPtInstaCredit) {
-            console.log(`✅ PT Instagram credit sale (product="${productName}", code=${productCode || '?'}, plan=${planCode || '?'}) — proceeding to fire Purchase to the GRAM SPY / PT pixel (per request: track credits only on the PT Instagram funnel).`);
         }
         
         // ==================== DETERMINE FUNNEL LANGUAGE & SOURCE ====================
