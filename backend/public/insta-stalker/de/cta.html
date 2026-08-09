@@ -263,6 +263,8 @@
         .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
         .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
 
+        /* Plano unico: centraliza o card (consolidacao p/ 1 plano) */
+        .plans { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
         /* ---- #1 badge "mais escolhido" no Complete ---- */
         .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
             font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
@@ -410,35 +412,20 @@
     <div id="plans" style="scroll-margin-top:60px;">
         <div class="center" style="margin:6px 0 14px;">
             <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Schalte den vollständigen Bericht frei</div>
-            <div class="muted" style="font-size:14px;">Wähle dein Zugangslevel</div>
+            <div class="muted" style="font-size:14px;">Voller, sofortiger &amp; lebenslanger Zugang — einmalige Zahlung</div>
         </div>
 
         <div class="plans">
-            <!-- Basic -->
-            <div class="plan">
-                <div class="plan-name">Basis</div>
-                <div class="plan-price"><small>€</small><span id="priceBasic">37</span></div>
-                <div class="plan-old">€97</div>
-                <ul class="plan-feats">
-                    <li>Voller Zugang zu den Direct-Nachrichten (inkl. gelöschter)</li>
-                    <li>Versteckte und archivierte Fotos und Videos</li>
-                    <li>Storys, die er gespeichert / archiviert hat</li>
-                    <li>Zugang für 7 Tage</li>
-                    <li class="off">GPS-Standort in Echtzeit</li>
-                    <li class="off">Audio-Transkriptionen und Benachrichtigungen</li>
-                </ul>
-                <button class="btn btn-basic" data-checkout data-plan="basic">Basis holen — €<span class="pb">37</span></button>
-            </div>
-
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Bestes Preis-Leistungs-Verhältnis</div>
                 <div class="plan-name gradient-text">Komplett</div>
-                <div class="choose-badge">🔥 <span id="choosePct">83</span>% wählen diesen Plan</div>
-                <div class="plan-price"><small>€</small><span id="priceComplete">67</span></div>
+                <div class="choose-badge">🔥 <span id="choosePct">83</span>% empfehlen diesen Zugang</div>
+                <div class="plan-price"><small>€</small><span id="priceComplete">37</span></div>
                 <div class="plan-old">€197</div>
                 <ul class="plan-feats">
-                    <li><b>Alles aus Basis</b></li>
+                    <li>Voller Zugang zu den Direct-Nachrichten (inkl. gelöschter)</li>
+                    <li>Versteckte / archivierte Fotos, Videos &amp; Storys</li>
                     <li>GPS-Standort in Echtzeit + Standortverlauf</li>
                     <li>Audionachrichten + vollständige Transkriptionen</li>
                     <li>Benachrichtigungen zu Schlüsselwörtern und verdächtigem Verhalten</li>
@@ -454,22 +441,11 @@
                 </ul>
                 <div class="vstack">
                     <div class="vs-row"><span>Alles oben — realer Gesamtwert</span><b class="old2">€385</b></div>
-                    <div class="vs-row now2"><span>Dein Preis heute</span><b>€67</b></div>
+                    <div class="vs-row now2"><span>Dein Preis heute</span><b>€37</b></div>
                     <div class="vs-note">Einmalige Zahlung · Lebenslanger Zugang · Geld-zurück in 7 Tagen</div>
                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Komplett freischalten — €<span class="pc">67</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Komplett freischalten — €<span class="pc">37</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> heute freigeschaltet · <b id="bumpHour">41</b> in der letzten Stunde</div>
-            </div>
-        </div>
-
-        <div class="only-complete">
-            <div class="oc-t">🔓 Nur im Komplett freigeschaltet</div>
-            <div class="oc-items">
-                <span>💬 WhatsApp Spy</span>
-                <span>📍 GPS-Standort</span>
-                <span>🗑️ Gelöschte Nachrichten</span>
-                <span>🎧 Audio-Transkriptionen</span>
-                <span>♾️ Lebenslanger Zugang</span>
             </div>
         </div>
 
@@ -979,7 +955,7 @@
 
     // FAQ
     var FAQ = [
-        ['Wie lange habe ich Zugang?', 'Basis gibt dir 7 Tage Zugang; Komplett gibt dir lebenslangen Zugang zu diesem Bericht und seinen künftigen Aktualisierungen.'],
+        ['Wie lange habe ich Zugang?', 'Du hast lebenslangen Zugang zu diesem Bericht und seinen künftigen Aktualisierungen — einmalige Zahlung, kein Abo.'],
         ['Funktioniert es auf jedem Handy?', 'Ja. Der Bericht wird auf unseren Servern erstellt, also funktioniert er auf jedem Gerät mit Browser.'],
         ['Wird die Person merken, dass ich sie überwache?', 'Nein. Der Vorgang ist 100% diskret und die Zielperson erfährt es nie.'],
         ['Muss ich eine App installieren?', 'Du musst nichts installieren. Alles läuft online über dein Konto.'],

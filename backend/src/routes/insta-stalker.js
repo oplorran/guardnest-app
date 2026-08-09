@@ -1930,64 +1930,64 @@ router.get('/config', (req, res) => {
         pixel_id_de: process.env.INSTA_PIXEL_ID_DE || process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_DE',
         pixel_id_en: process.env.INSTA_PIXEL_ID_EN || instaPixel('en').id || 'YOUR_PIXEL_ID_EN',
 
-        // English — two tiers (Gram Detect PPPBF590: Basic PPU38CQEC2I / Complete PPU38CQEC32).
+        // English — PLANO UNICO: 'complete' aponta p/ o SKU do Basic ($37). SKUs Gram Detect: Basic PPU38CQEC2I / Complete (antigo) PPU38CQEC32.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.
         checkout_url_en_basic: process.env.INSTA_CHECKOUT_URL_EN_BASIC || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
-        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
+        checkout_url_en_complete: process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || legacyEn || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
 
-        // Spanish — produtos ES dedicados (Gram Espia): Basic PPU38CQEEPN / Complete PPU38CQEEPO.
+        // Spanish — PLANO UNICO: 'complete' aponta p/ o SKU do Basic ($37). SKUs Gram Espia: Basic PPU38CQEEPN / Complete (antigo) PPU38CQEEPO.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.
         checkout_url_es_basic: process.env.INSTA_CHECKOUT_URL_ES_BASIC || 'https://go.centerpag.com/PPU38CQEEPN?upsell=true',
-        checkout_url_es_complete: process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
+        checkout_url_es_complete: process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPN?upsell=true',
 
-        // French — produtos FR dedicados (Gram Espion): Basic PPU38CQEF7J / Complete PPU38CQEF7K.
+        // French — PLANO UNICO: 'complete' aponta p/ o SKU do Basic (€37). SKUs Gram Espion: Basic PPU38CQEF7J / Complete (antigo) PPU38CQEF7K.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7.
         checkout_url_fr_basic: process.env.INSTA_CHECKOUT_URL_FR_BASIC || 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
-        checkout_url_fr_complete: process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
+        checkout_url_fr_complete: process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
 
         // Portuguese — produto PT unico (Gram Espiao, plano unico R$47): PPU38CQEIUL.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (PT: IUP..J0E).
         checkout_url_pt_basic: process.env.INSTA_CHECKOUT_URL_PT_BASIC || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
         checkout_url_pt_complete: process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
 
-        // Italian — produtos IT dedicados (Gram Spia): Basic PPU38CQEINQ / Complete PPU38CQEINR.
+        // Italian — PLANO UNICO: 'complete' aponta p/ o SKU do Basic (€37). SKUs Gram Spia: Basic PPU38CQEINQ / Complete (antigo) PPU38CQEINR.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (IT: IO0..IOC).
         checkout_url_it_basic: process.env.INSTA_CHECKOUT_URL_IT_BASIC || 'https://go.centerpag.com/PPU38CQEINQ?upsell=true',
-        checkout_url_it_complete: process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
+        checkout_url_it_complete: process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINQ?upsell=true',
 
-        // German — produtos DE dedicados (Gram Spaher): Basic PPU38CQEIOE / Complete PPU38CQEIOF.
+        // German — PLANO UNICO: 'complete' aponta p/ o SKU do Basic (€37). SKUs Gram Spaher: Basic PPU38CQEIOE / Complete (antigo) PPU38CQEIOF.
         // ?upsell=true habilita o 1-click upsell (cartao salvo) na cadeia up1..up7 (DE: IOJ..IP0).
         checkout_url_de_basic: process.env.INSTA_CHECKOUT_URL_DE_BASIC || 'https://go.centerpag.com/PPU38CQEIOE?upsell=true',
-        checkout_url_de_complete: process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
+        checkout_url_de_complete: process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOE?upsell=true',
 
-        // Back-compat single URL (older pages)
-        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC32?upsell=true',
-        checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true',
-        checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7K?upsell=true',
+        // Back-compat single URL (older pages) — todos apontam p/ o SKU do Basic (plano unico).
+        checkout_url_en: legacyEn || process.env.INSTA_CHECKOUT_URL_EN_COMPLETE || 'https://go.centerpag.com/PPU38CQEC2I?upsell=true',
+        checkout_url_es: legacyEs || process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPN?upsell=true',
+        checkout_url_fr: process.env.INSTA_CHECKOUT_URL_FR || process.env.INSTA_CHECKOUT_URL_FR_COMPLETE || 'https://go.centerpag.com/PPU38CQEF7J?upsell=true',
         checkout_url_pt: process.env.INSTA_CHECKOUT_URL_PT || process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQEIUL?upsell=true',
-        checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINR?upsell=true',
-        checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOF?upsell=true',
+        checkout_url_it: process.env.INSTA_CHECKOUT_URL_IT || process.env.INSTA_CHECKOUT_URL_IT_COMPLETE || 'https://go.centerpag.com/PPU38CQEINQ?upsell=true',
+        checkout_url_de: process.env.INSTA_CHECKOUT_URL_DE || process.env.INSTA_CHECKOUT_URL_DE_COMPLETE || 'https://go.centerpag.com/PPU38CQEIOE?upsell=true',
 
         price_basic: parseFloat(process.env.INSTA_PRICE_BASIC || '37'),
-        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '67'),
+        // PLANO UNICO: complete = preço do basic (37). Vale p/ EN e ES (usam o global).
+        price_complete: parseFloat(process.env.INSTA_PRICE_COMPLETE || '37'),
         currency: process.env.INSTA_CURRENCY || 'USD',
 
         // Preço/moeda por idioma (o checkout.js resolve price_*_<lang> antes do global).
-        // PT vende em BRL: Básico R$47 / Completo R$97.
+        // PT vende em BRL: plano unico R$47.
         price_basic_pt: parseFloat(process.env.INSTA_PRICE_BASIC_PT || '47'),
         price_complete_pt: parseFloat(process.env.INSTA_PRICE_COMPLETE_PT || '47'),
         currency_pt: process.env.INSTA_CURRENCY_PT || 'BRL',
 
-        // FR/IT/DE vendem em EUR, mesmos valores do EN: Básico €37 / Completo €67 (upsells €47).
-        // ES permanece em USD (mercado internacional) — usa o global.
+        // FR/IT/DE vendem em EUR; EN/ES em USD. PLANO UNICO: complete = preço do basic (€37).
         price_basic_fr: parseFloat(process.env.INSTA_PRICE_BASIC_FR || '37'),
-        price_complete_fr: parseFloat(process.env.INSTA_PRICE_COMPLETE_FR || '67'),
+        price_complete_fr: parseFloat(process.env.INSTA_PRICE_COMPLETE_FR || '37'),
         currency_fr: process.env.INSTA_CURRENCY_FR || 'EUR',
         price_basic_it: parseFloat(process.env.INSTA_PRICE_BASIC_IT || '37'),
-        price_complete_it: parseFloat(process.env.INSTA_PRICE_COMPLETE_IT || '67'),
+        price_complete_it: parseFloat(process.env.INSTA_PRICE_COMPLETE_IT || '37'),
         currency_it: process.env.INSTA_CURRENCY_IT || 'EUR',
         price_basic_de: parseFloat(process.env.INSTA_PRICE_BASIC_DE || '37'),
-        price_complete_de: parseFloat(process.env.INSTA_PRICE_COMPLETE_DE || '67'),
+        price_complete_de: parseFloat(process.env.INSTA_PRICE_COMPLETE_DE || '37'),
         currency_de: process.env.INSTA_CURRENCY_DE || 'EUR',
 
         // CAPI ligado por padrao (o pixel dedicado ja tem token). So desliga se

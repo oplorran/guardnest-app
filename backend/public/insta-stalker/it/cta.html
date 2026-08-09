@@ -263,6 +263,8 @@
         .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
         .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
 
+        /* Plano unico: centraliza o card (consolidacao p/ 1 plano) */
+        .plans { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
         /* ---- #1 badge "mais escolhido" no Complete ---- */
         .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
             font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
@@ -410,35 +412,20 @@
     <div id="plans" style="scroll-margin-top:60px;">
         <div class="center" style="margin:6px 0 14px;">
             <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Sblocca il rapporto completo</div>
-            <div class="muted" style="font-size:14px;">Scegli il tuo livello di accesso</div>
+            <div class="muted" style="font-size:14px;">Accesso completo, immediato e a vita — pagamento unico</div>
         </div>
 
         <div class="plans">
-            <!-- Basic -->
-            <div class="plan">
-                <div class="plan-name">Base</div>
-                <div class="plan-price"><small>€</small><span id="priceBasic">37</span></div>
-                <div class="plan-old">€97</div>
-                <ul class="plan-feats">
-                    <li>Accesso completo ai messaggi del Direct (incl. eliminati)</li>
-                    <li>Foto e video nascosti e archiviati</li>
-                    <li>Storie che ha salvato / archiviato</li>
-                    <li>Accesso per 7 giorni</li>
-                    <li class="off">Posizione GPS in tempo reale</li>
-                    <li class="off">Trascrizioni audio e avvisi</li>
-                </ul>
-                <button class="btn btn-basic" data-checkout data-plan="basic">Ottieni Base — €<span class="pb">37</span></button>
-            </div>
-
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Miglior rapporto qualità-prezzo</div>
                 <div class="plan-name gradient-text">Completo</div>
-                <div class="choose-badge">🔥 <span id="choosePct">83</span>% scelgono questo piano</div>
-                <div class="plan-price"><small>€</small><span id="priceComplete">67</span></div>
+                <div class="choose-badge">🔥 <span id="choosePct">83</span>% consigliano questo accesso</div>
+                <div class="plan-price"><small>€</small><span id="priceComplete">37</span></div>
                 <div class="plan-old">€197</div>
                 <ul class="plan-feats">
-                    <li><b>Tutto del Base</b></li>
+                    <li>Accesso completo ai messaggi del Direct (incl. eliminati)</li>
+                    <li>Foto, video e storie nascoste / archiviate</li>
                     <li>Posizione GPS in tempo reale + cronologia delle posizioni</li>
                     <li>Messaggi audio + trascrizioni complete</li>
                     <li>Avvisi su parole chiave e comportamenti sospetti</li>
@@ -454,22 +441,11 @@
                 </ul>
                 <div class="vstack">
                     <div class="vs-row"><span>Tutto quanto sopra — valore reale totale</span><b class="old2">€385</b></div>
-                    <div class="vs-row now2"><span>Il tuo prezzo oggi</span><b>€67</b></div>
+                    <div class="vs-row now2"><span>Il tuo prezzo oggi</span><b>€37</b></div>
                     <div class="vs-note">Pagamento unico · Accesso a vita · Rimborso entro 7 giorni</div>
                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Sblocca Completo — €<span class="pc">67</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Sblocca Completo — €<span class="pc">37</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> sbloccati oggi · <b id="bumpHour">41</b> nell'ultima ora</div>
-            </div>
-        </div>
-
-        <div class="only-complete">
-            <div class="oc-t">🔓 Sbloccato solo nel Completo</div>
-            <div class="oc-items">
-                <span>💬 WhatsApp Spy</span>
-                <span>📍 Posizione GPS</span>
-                <span>🗑️ Messaggi eliminati</span>
-                <span>🎧 Trascrizioni audio</span>
-                <span>♾️ Accesso a vita</span>
             </div>
         </div>
 
@@ -979,7 +955,7 @@
 
     // FAQ
     var FAQ = [
-        ['Per quanto tempo ho accesso?', 'Il Base ti dà 7 giorni di accesso; il Completo ti dà accesso a vita a questo rapporto e ai suoi futuri aggiornamenti.'],
+        ['Per quanto tempo ho accesso?', 'Hai accesso a vita a questo rapporto e ai suoi futuri aggiornamenti — pagamento unico, senza abbonamento.'],
         ['Funziona su qualsiasi telefono?', 'Sì. Il rapporto viene generato sui nostri server, quindi funziona su qualsiasi dispositivo con un browser.'],
         ['La persona si accorgerà che la sto monitorando?', 'No. Il processo è 100% discreto e il bersaglio non lo saprà mai.'],
         ['Devo installare qualche app?', 'Non devi installare nulla. Tutto funziona online tramite il tuo account.'],
