@@ -1,0 +1,424 @@
+/**
+ * Credit nudges (revenue recovery) — via ActiveCampaign.
+ *
+ * Dois nudges que puxam o usuário de volta a COMPRAR CRÉDITO no console
+ * (stalker/app.stalkerspy.com). Rodam sobre o banco COMPARTILHADO com o
+ * console (zapspy_recharges / zapspy_users):
+ *
+ *   1) Carrinho abandonado — clicou "recarregar" (linha 'pending' em
+ *      zapspy_recharges) e não pagou, sem aprovação desde então. E-mail único
+ *      (recovery_emailed_at) pra concluir a compra.
+ *   2) Saldo baixo — conta ativa cujo saldo caiu abaixo do preço de 1 análise
+ *      (CREDITS_RUN_COST). E-mail no máx. 1x por 14 dias (low_balance_emailed_at).
+ *
+ * Por que aqui e não no console: o AC (contatos/campanhas/entregabilidade) já
+ * vive neste backend, testado. O console continua com o mesmo cron, porém
+ * INERTE (isEmailConfigured() é falso sem Resend) — então NÃO há envio duplo,
+ * e o marcador (recovery_emailed_at / low_balance_emailed_at) é compartilhado.
+ *
+ * Personalização: 1 campo AC (%NUDGE_AMOUNT%) com o número (créditos do
+ * carrinho / saldo atual), já formatado por locale. URLs são fixas.
+ *
+ * Envio via campaign_send (1 campanha por tipo+idioma, criada sob demanda e
+ * persistida em nudge_assets). Drip: autoDriveNudge processa um LOTE por tick,
+ * espaçado no tempo (~200/dia por padrão) pra proteger a entregabilidade.
+ *
+ * Liga com NUDGE_CREDITS_AUTO=1. Tunável por env:
+ *   NUDGE_GAP_MIN (default 180)  intervalo mínimo entre lotes (min)
+ *   NUDGE_BATCH   (default 25)   e-mails por lote  => ~200/dia com gap 180
+ *   NUDGE_APP_URL (default https://app.stalkerspy.com)
+ *   CREDITS_RUN_COST (default 80) limiar de "saldo baixo"
+ */
+
+const express = require('express');
+const router = express.Router();
+const { authenticateToken } = require('../middleware');
+const pool = require('../database');
+const acService = require('../services/activecampaign');
+const { AC_API_URL, AC_API_KEY } = require('../config');
+
+const TYPES = ['abandoned_cart', 'low_balance'];
+const LOCALES = ['pt', 'es', 'en', 'fr', 'it'];
+const FIELD_PERSTAG = 'NUDGE_AMOUNT';
+const LIST_NAME = 'ZapSpy - Credit Nudges';
+const APP_URL = (process.env.NUDGE_APP_URL || 'https://app.stalkerspy.com').replace(/\/+$/, '');
+const RECHARGE_URL = `${APP_URL}/dashboard?recharge=1`;
+const RUN_COST = Math.max(1, parseInt(process.env.CREDITS_RUN_COST || '80', 10));
+
+let lastBatchAt = 0;
+let fieldIdCache = null;
+const assetCache = {}; // `${type}:${locale}` -> { listId, messageId, campaignId }
+
+function narrow(l) {
+    return LOCALES.includes(l) ? l : 'en';
+}
+
+// ==================== AC v1 helpers ====================
+
+async function parseAc(r) {
+    const t = await r.text();
+    if (!t) return { result_code: 0, result_message: 'empty', _http: r.status };
+    try { return JSON.parse(t); } catch { return { result_code: 0, result_message: t.slice(0, 200), _http: r.status }; }
+}
+async function acV1Get(action, params = {}) {
+    const qs = new URLSearchParams({ api_key: AC_API_KEY, api_action: action, api_output: 'json', ...params });
+    return parseAc(await fetch(`${AC_API_URL}/admin/api.php?${qs}`));
+}
+async function acV1Post(action, form) {
+    const url = `${AC_API_URL}/admin/api.php?api_action=${action}&api_output=json`;
+    const body = new URLSearchParams({ api_key: AC_API_KEY, ...form });
+    return parseAc(await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() }));
+}
+
+// ==================== COPY (2 tipos x 5 idiomas) ====================
+// %NUDGE_AMOUNT% = número (créditos do carrinho ou saldo atual).
+
+const COPY = {
+    abandoned_cart: {
+        pt: { subject: 'Faltou 1 passo para liberar seus %NUDGE_AMOUNT% créditos', cta: 'Concluir minha recarga', paras: [
+            'Você começou a recarga de <strong>%NUDGE_AMOUNT% créditos</strong> mas o pagamento não foi concluído — eles ainda não entraram no seu saldo.',
+            'É rápido: retome de onde parou e os <strong>%NUDGE_AMOUNT% créditos</strong> caem na hora na sua conta.',
+        ] },
+        es: { subject: 'Faltó 1 paso para liberar tus %NUDGE_AMOUNT% créditos', cta: 'Completar mi recarga', paras: [
+            'Comenzaste la recarga de <strong>%NUDGE_AMOUNT% créditos</strong> pero el pago no se completó — aún no entraron en tu saldo.',
+            'Es rápido: retoma donde lo dejaste y los <strong>%NUDGE_AMOUNT% créditos</strong> entran al instante en tu cuenta.',
+        ] },
+        en: { subject: 'One step left to unlock your %NUDGE_AMOUNT% credits', cta: 'Finish my recharge', paras: [
+            'You started a recharge of <strong>%NUDGE_AMOUNT% credits</strong> but the payment wasn\'t completed — they haven\'t landed in your balance yet.',
+            'It\'s quick: pick up where you left off and the <strong>%NUDGE_AMOUNT% credits</strong> hit your balance instantly.',
+        ] },
+        fr: { subject: 'Il te reste 1 étape pour débloquer tes %NUDGE_AMOUNT% crédits', cta: 'Terminer ma recharge', paras: [
+            'Tu as commencé une recharge de <strong>%NUDGE_AMOUNT% crédits</strong> mais le paiement n\'a pas abouti — ils ne sont pas encore arrivés.',
+            'C\'est rapide : reprends où tu t\'es arrêté et les <strong>%NUDGE_AMOUNT% crédits</strong> arrivent aussitôt sur ton solde.',
+        ] },
+        it: { subject: 'Manca 1 passo per sbloccare i tuoi %NUDGE_AMOUNT% crediti', cta: 'Completare la ricarica', paras: [
+            'Hai iniziato una ricarica di <strong>%NUDGE_AMOUNT% crediti</strong> ma il pagamento non è stato completato — non sono ancora arrivati.',
+            'È veloce: riprendi da dove eri e i <strong>%NUDGE_AMOUNT% crediti</strong> entrano subito nel tuo saldo.',
+        ] },
+    },
+    low_balance: {
+        pt: { subject: 'Seu saldo de créditos está acabando', cta: 'Recarregar créditos', paras: [
+            'Seu saldo está baixo (<strong>%NUDGE_AMOUNT% créditos</strong>) — não dá para iniciar uma nova análise completa.',
+            'Recarregue agora e continue de onde parou. A recarga vem com bônus extra aplicado na hora.',
+        ] },
+        es: { subject: 'Tu saldo de créditos se está agotando', cta: 'Recargar créditos', paras: [
+            'Tu saldo está bajo (<strong>%NUDGE_AMOUNT% créditos</strong>) — no alcanza para iniciar un nuevo análisis completo.',
+            'Recarga ahora y continúa donde lo dejaste. La recarga viene con bono extra al instante.',
+        ] },
+        en: { subject: 'Your credit balance is running low', cta: 'Recharge credits', paras: [
+            'Your balance is low (<strong>%NUDGE_AMOUNT% credits</strong>) — not enough to start a new full analysis.',
+            'Top up now and pick up where you left off. Your recharge comes with an extra bonus applied instantly.',
+        ] },
+        fr: { subject: 'Ton solde de crédits est presque épuisé', cta: 'Recharger des crédits', paras: [
+            'Ton solde est bas (<strong>%NUDGE_AMOUNT% crédits</strong>) — insuffisant pour lancer une nouvelle analyse complète.',
+            'Recharge maintenant et reprends où tu t\'es arrêté. Ta recharge inclut un bonus supplémentaire immédiat.',
+        ] },
+        it: { subject: 'Il tuo saldo crediti sta finendo', cta: 'Ricaricare crediti', paras: [
+            'Il tuo saldo è basso (<strong>%NUDGE_AMOUNT% crediti</strong>) — non basta per avviare una nuova analisi completa.',
+            'Ricarica ora e riprendi da dove eri. La ricarica include un bonus extra applicato subito.',
+        ] },
+    },
+};
+
+const GREETING = { pt: 'Olá,', es: 'Hola,', en: 'Hi,', fr: 'Bonjour,', it: 'Ciao,' };
+const SIGNOFF = { pt: 'Equipe ZappDetect', es: 'Equipo ZappDetect', en: 'ZappDetect Team', fr: 'L\'équipe ZappDetect', it: 'Il team ZappDetect' };
+const HELP = {
+    pt: 'Qualquer dificuldade no pagamento, é só responder este e-mail.',
+    es: 'Si tienes alguna dificultad con el pago, solo responde a este correo.',
+    en: 'If you had any trouble paying, just reply to this email.',
+    fr: 'En cas de souci de paiement, réponds simplement à cet e-mail.',
+    it: 'Se hai avuto problemi col pagamento, rispondi a questa email.',
+};
+const UNSUB = { pt: 'Cancelar inscrição', es: 'Cancelar suscripción', en: 'Unsubscribe', fr: 'Se désabonner', it: 'Annulla iscrizione' };
+
+function buildHtml(type, locale) {
+    const c = COPY[type][locale];
+    const paras = c.paras.map((p) => `<p>${p}</p>`).join('\n');
+    return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;"><tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:4px;">
+<tr><td style="padding:40px 40px 30px 40px;color:#333;font-size:15px;line-height:1.6;">
+<p>${GREETING[locale]}</p>
+${paras}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:25px auto;"><tr>
+<td align="center" style="background:linear-gradient(90deg,#fa7e1e,#d62976,#4f5bd5);border-radius:6px;">
+<a href="${RECHARGE_URL}" target="_blank" style="display:inline-block;padding:15px 34px;color:#fff;text-decoration:none;font-size:15px;font-weight:bold;">${c.cta}</a>
+</td></tr></table>
+<p style="color:#777;font-size:13px;">${HELP[locale]}</p>
+<p>${SIGNOFF[locale]}</p>
+</td></tr>
+<tr><td style="padding:0 40px 30px 40px;color:#999;font-size:11px;line-height:1.4;text-align:center;">
+<p>ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR</p>
+<p><a href="%UNSUBSCRIBELINK%" style="color:#999;">${UNSUB[locale]}</a></p>
+</td></tr></table>
+</td></tr></table></body></html>`;
+}
+
+// ==================== assets ====================
+
+async function ensureAssetsTable() {
+    await pool.queryRetry(`
+        CREATE TABLE IF NOT EXISTS nudge_assets (
+            type VARCHAR(24) NOT NULL,
+            locale VARCHAR(8) NOT NULL,
+            list_id INTEGER,
+            message_id INTEGER,
+            campaign_id INTEGER,
+            updated_at TIMESTAMP DEFAULT NOW(),
+            PRIMARY KEY (type, locale)
+        );
+    `);
+}
+
+async function ensureField() {
+    if (fieldIdCache) return fieldIdCache;
+    let offset = 0;
+    while (true) {
+        const d = await acService.apiRequest('GET', `fields?limit=100&offset=${offset}`);
+        const fields = d?.fields || [];
+        const hit = fields.find((f) => (f.perstag || '').toUpperCase() === FIELD_PERSTAG);
+        if (hit) { fieldIdCache = hit.id; return fieldIdCache; }
+        if (fields.length < 100) break;
+        offset += 100;
+    }
+    const created = await acService.apiRequest('POST', 'fields', { field: { type: 'text', title: 'Nudge Amount', perstag: FIELD_PERSTAG, visible: 1 } });
+    fieldIdCache = created?.field?.id;
+    if (!fieldIdCache) throw new Error('failed to create NUDGE_AMOUNT field');
+    await acService.apiRequest('POST', 'fieldRels', { fieldRel: { field: fieldIdCache, relid: 0 } });
+    return fieldIdCache;
+}
+
+let sharedListId = null;
+async function ensureList() {
+    if (sharedListId) return sharedListId;
+    sharedListId = await acService.getOrCreateList(LIST_NAME);
+    if (!sharedListId) throw new Error('failed to create nudge list');
+    return sharedListId;
+}
+
+async function ensureAssets(type, locale) {
+    const key = `${type}:${locale}`;
+    if (assetCache[key]?.campaignId) return assetCache[key];
+    await ensureAssetsTable();
+
+    const row = await pool.queryRetry('SELECT list_id, message_id, campaign_id FROM nudge_assets WHERE type=$1 AND locale=$2', [type, locale]);
+    if (row.rows[0]?.campaign_id) {
+        assetCache[key] = { listId: row.rows[0].list_id, messageId: row.rows[0].message_id, campaignId: row.rows[0].campaign_id };
+        return assetCache[key];
+    }
+
+    const listId = await ensureList();
+    const c = COPY[type][locale];
+
+    const msgPayload = {
+        format: 'html', htmlconstructor: 'editor', subject: c.subject,
+        fromemail: 'noreply@xaimonitor.com', fromname: 'ZappDetect', reply2: 'noreply@xaimonitor.com',
+        priority: '3', charset: 'utf-8', encoding: 'quoted-printable', html: buildHtml(type, locale), textcopy: '',
+    };
+    msgPayload[`p[${listId}]`] = String(listId);
+    const msg = await acV1Post('message_add', msgPayload);
+    if (!msg?.id) throw new Error(`message_add failed (${key}): ${msg?.result_message || JSON.stringify(msg).slice(0, 200)}`);
+
+    const sdate = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const campPayload = {
+        type: 'single', name: `Nudge ${type} ${locale.toUpperCase()}`, sdate, status: '0', public: '1',
+        tracklinks: 'all', tracklinksanalytics: '0', trackreads: '1', trackreadsanalytics: '0', htmlunsub: '1', textunsub: '1',
+    };
+    campPayload[`p[${listId}]`] = String(listId);
+    campPayload[`m[${msg.id}]`] = '100';
+    const camp = await acV1Post('campaign_create', campPayload);
+    if (!camp?.id) throw new Error(`campaign_create failed (${key}): ${camp?.result_message || JSON.stringify(camp).slice(0, 200)}`);
+
+    assetCache[key] = { listId: parseInt(listId, 10), messageId: parseInt(msg.id, 10), campaignId: parseInt(camp.id, 10) };
+    await pool.queryRetry(
+        `INSERT INTO nudge_assets (type, locale, list_id, message_id, campaign_id, updated_at)
+         VALUES ($1,$2,$3,$4,$5,NOW())
+         ON CONFLICT (type, locale) DO UPDATE SET list_id=$3, message_id=$4, campaign_id=$5, updated_at=NOW()`,
+        [type, locale, assetCache[key].listId, assetCache[key].messageId, assetCache[key].campaignId],
+    );
+    return assetCache[key];
+}
+
+// ==================== send ====================
+
+async function sendNudge(email, amount, type, locale, name = '') {
+    const fieldId = await ensureField();
+    const assets = await ensureAssets(type, locale);
+    const formatted = Number(amount || 0).toLocaleString(locale);
+
+    const sync = await acService.apiRequest('POST', 'contact/sync', {
+        contact: { email, firstName: name || '', fieldValues: [{ field: String(fieldId), value: formatted }] },
+    });
+    const contactId = sync?.contact?.id;
+    if (!contactId) throw new Error('contact/sync failed');
+
+    let subOk = false;
+    for (let a = 1; a <= 4 && !subOk; a++) {
+        subOk = await acService.subscribeToList(contactId, assets.listId);
+        if (!subOk && a < 4) await new Promise((r) => setTimeout(r, 800 * a));
+    }
+    if (!subOk) throw new Error('subscribeToList failed');
+
+    const res = await acV1Get('campaign_send', { email, campaignid: assets.campaignId, messageid: 0, type: 'mime', action: 'send' });
+    if (res?.result_code !== 1) throw new Error(res?.result_message || 'campaign_send failed');
+    return true;
+}
+
+// ==================== audiences (banco compartilhado) ====================
+
+async function fetchCarts(limit) {
+    const r = await pool.queryRetry(
+        `SELECT DISTINCT ON (lower(r.email)) r.email, r.credits, u.name, u.locale
+           FROM zapspy_recharges r
+           LEFT JOIN zapspy_users u ON u.id::text = r.user_id
+          WHERE r.status = 'pending'
+            AND r.created_at < now() - interval '1 hour'
+            AND r.created_at > now() - interval '7 days'
+            AND r.recovery_emailed_at IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM zapspy_recharges a
+               WHERE lower(a.email) = lower(r.email) AND a.status='approved' AND a.created_at >= r.created_at)
+          ORDER BY lower(r.email), r.created_at DESC
+          LIMIT $1`,
+        [limit],
+    );
+    return r.rows;
+}
+
+async function markCart(email) {
+    await pool.queryRetry(
+        `UPDATE zapspy_recharges SET recovery_emailed_at = now()
+          WHERE lower(email) = lower($1) AND status='pending' AND recovery_emailed_at IS NULL`,
+        [email],
+    );
+}
+
+async function fetchLow(limit) {
+    const r = await pool.queryRetry(
+        `SELECT id, email, locale, credits, name
+           FROM zapspy_users
+          WHERE credits < $1 AND email IS NOT NULL
+            AND last_seen_at > now() - interval '30 days'
+            AND (low_balance_emailed_at IS NULL OR low_balance_emailed_at < now() - interval '14 days')
+          ORDER BY last_seen_at DESC
+          LIMIT $2`,
+        [RUN_COST, limit],
+    );
+    return r.rows;
+}
+
+async function markLow(id) {
+    await pool.queryRetry('UPDATE zapspy_users SET low_balance_emailed_at = now() WHERE id = $1', [id]);
+}
+
+// ==================== drip core ====================
+
+function isValidEmail(e) {
+    if (!e || typeof e !== 'string') return false;
+    const s = e.trim();
+    if (s.length < 6 || s.length > 254) return false;
+    if (/[\s,"':;()\[\]\\]/.test(s)) return false;
+    return /^[^@]+@[^@]+\.[a-z]{2,}$/i.test(s);
+}
+
+// Envia até `batch` e-mails (carrinho primeiro, depois saldo baixo). Idempotente
+// via os marcadores no banco. Retorna um resumo.
+async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
+    if (!acService.isConfigured()) return { skipped: 'ac_not_configured' };
+    const out = { cart: 0, low: 0, failed: 0, dryRun, errors: [] };
+    let budget = Math.max(1, batch);
+
+    const carts = await fetchCarts(budget);
+    for (const row of carts) {
+        if (budget <= 0) break;
+        if (!isValidEmail(row.email)) { await markCart(row.email).catch(() => {}); continue; }
+        try {
+            if (!dryRun) { await sendNudge(row.email, row.credits, 'abandoned_cart', narrow(row.locale), row.name || ''); await markCart(row.email); }
+            out.cart++; budget--;
+        } catch (e) { out.failed++; if (out.errors.length < 20) out.errors.push(`cart ${row.email}: ${e.message}`); }
+        await new Promise((r) => setTimeout(r, 450));
+    }
+
+    if (budget > 0) {
+        const low = await fetchLow(budget);
+        for (const row of low) {
+            if (budget <= 0) break;
+            if (!isValidEmail(row.email)) { await markLow(row.id).catch(() => {}); continue; }
+            try {
+                if (!dryRun) { await sendNudge(row.email, row.credits, 'low_balance', narrow(row.locale), row.name || ''); await markLow(row.id); }
+                out.low++; budget--;
+            } catch (e) { out.failed++; if (out.errors.length < 20) out.errors.push(`low ${row.email}: ${e.message}`); }
+            await new Promise((r) => setTimeout(r, 450));
+        }
+    }
+    return out;
+}
+
+// ==================== cron (drip espaçado) ====================
+
+async function autoDriveNudge() {
+    if (process.env.NUDGE_CREDITS_AUTO !== '1') return;
+    const gapMin = Math.max(parseInt(process.env.NUDGE_GAP_MIN || '180', 10), 5);
+    const batch = Math.max(parseInt(process.env.NUDGE_BATCH || '25', 10), 1);
+    if (Date.now() - lastBatchAt < gapMin * 60 * 1000) return;
+    lastBatchAt = Date.now();
+    try {
+        const res = await runNudgeBatch({ batch, dryRun: false });
+        if ((res.cart || 0) + (res.low || 0) > 0 || res.failed) {
+            console.log(`[nudge-credits] batch cart=${res.cart} low=${res.low} failed=${res.failed}`);
+        }
+    } catch (e) {
+        console.error('[nudge-credits] batch error:', e.message);
+    }
+}
+
+// ==================== admin endpoints (QA) ====================
+
+router.post('/api/admin/nudge-credits/create-assets', authenticateToken, async (req, res) => {
+    try {
+        await ensureField();
+        const results = [];
+        for (const type of TYPES) for (const locale of LOCALES) {
+            const a = await ensureAssets(type, locale);
+            results.push({ type, locale, ...a });
+        }
+        res.json({ success: true, field: fieldIdCache, results });
+    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+
+router.post('/api/admin/nudge-credits/test', authenticateToken, async (req, res) => {
+    try {
+        const { email, type = 'abandoned_cart', locale = 'en', amount = 600 } = req.body || {};
+        if (!email || !TYPES.includes(type)) return res.status(400).json({ error: 'email + valid type required' });
+        await sendNudge(email, amount, type, narrow(locale));
+        res.json({ success: true, sentTo: email, type, locale: narrow(locale) });
+    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+
+router.get('/api/admin/nudge-credits/audience', authenticateToken, async (_req, res) => {
+    try {
+        const carts = await fetchCarts(100000);
+        const low = await fetchLow(100000);
+        res.json({ success: true, carts: carts.length, low: low.length, run_cost: RUN_COST });
+    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+
+router.post('/api/admin/nudge-credits/run', authenticateToken, async (req, res) => {
+    try {
+        const batch = Math.min(Math.max(parseInt(req.body?.batch, 10) || 25, 1), 500);
+        const dryRun = req.body?.dryRun === true;
+        const out = await runNudgeBatch({ batch, dryRun });
+        res.json({ success: true, ...out });
+    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+
+module.exports = router;
+module.exports.autoDriveNudge = autoDriveNudge;
+module.exports.runNudgeBatch = runNudgeBatch;
+module.exports.sendNudge = sendNudge;
+module.exports.ensureAssets = ensureAssets;
+module.exports.ensureField = ensureField;
+module.exports.fetchCarts = fetchCarts;
+module.exports.fetchLow = fetchLow;

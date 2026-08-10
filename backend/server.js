@@ -43,6 +43,7 @@ const adminBlastV3Routes = require('./src/routes/admin-blast-v3');
 const adminBlastInstaRoutes = require('./src/routes/admin-blast-insta');
 const adminBlastInstaRecoveryRoutes = require('./src/routes/admin-blast-insta-recovery');
 const adminBlastAppRoutes = require('./src/routes/admin-blast-app');
+const adminNudgeCreditsRoutes = require('./src/routes/admin-nudge-credits');
 const trackingRoutes = require('./src/routes/tracking');
 const adminTrackingRoutes = require('./src/routes/admin-tracking');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
@@ -633,6 +634,7 @@ app.use('/', adminBlastV3Routes);
 app.use('/', adminBlastInstaRoutes);
 app.use('/', adminBlastInstaRecoveryRoutes);
 app.use('/', adminBlastAppRoutes);
+app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminTrackingRoutes);
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
@@ -887,6 +889,17 @@ app.listen(PORT, async () => {
         setInterval(driveApp, 5 * 60 * 1000);
         setTimeout(driveApp, 165 * 1000);
         console.log(`📨 App-console auto-driver ${process.env.BLAST_APP_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_APP_AUTO=1)'}`);
+    }
+
+    // Nudges de CRÉDITO (carrinho abandonado + saldo baixo) via AC, sobre o
+    // banco compartilhado com o console. Drip espaçado (~200/dia por padrão).
+    // No-op a menos de NUDGE_CREDITS_AUTO=1. Roda a cada 5 min + 195s pós-boot.
+    if (typeof adminNudgeCreditsRoutes.autoDriveNudge === 'function') {
+        const driveNudge = () => adminNudgeCreditsRoutes.autoDriveNudge()
+            .catch((e) => console.error('⚠️ Cron nudge-credits error:', e.message));
+        setInterval(driveNudge, 5 * 60 * 1000);
+        setTimeout(driveNudge, 195 * 1000);
+        console.log(`📨 Credit-nudge auto-driver ${process.env.NUDGE_CREDITS_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set NUDGE_CREDITS_AUTO=1)'}`);
     }
 });
 
