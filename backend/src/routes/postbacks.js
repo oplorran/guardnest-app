@@ -1449,7 +1449,13 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         const isRechargeCode = CREDIT_RECHARGE_CODES.has(String(productCode || '').toUpperCase())
             || CREDIT_RECHARGE_CODES.has(String(planCode || '').toUpperCase());
         const isRechargeName = /cr[eé]dito/i.test(productName || '');
-        const isCreditRecharge = isRechargeRef || isRechargeCode || isRechargeName;
+        // Também casa a família ATUAL de crédito do console ("Gram Detect
+        // credits" / PPPBF78L), que não bate nos códigos legados PPU38CQ… nem
+        // no /crédito/ (nome em inglês "credits"). Sem isto a venda de crédito
+        // era tratada como venda de funil (disparava Pixel/CAPI) e nunca era
+        // encaminhada ao console.
+        const isCreditRecharge = isRechargeRef || isRechargeCode || isRechargeName
+            || isCreditProduct(productName, productCode);
 
         // NOTE: integração do "Spy App" (recarga de créditos pós-compra) fica fora
         // da main até a feature estar pronta (rota/tabelas/front ainda em WIP).
@@ -1462,6 +1468,11 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // a compra do credito nao deve aparecer como venda/otimizacao na campanha.
         if (isCreditRecharge) {
             console.log(`🚫 Credit-recharge sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
+            // ENTREGA DO CRÉDITO: o PerfectPay entrega as recargas AQUI
+            // (/api/postback/perfectpay). A ponte pro console vivia só no handler
+            // /api/postback/monetizze, então o crédito pago nunca caía no saldo.
+            // Encaminha aqui também (idempotente no console; self-filtra por status).
+            forwardCreditRechargeToConsole(req.body, mappedStatus); // fire-and-forget
             return res.json({ status: 'ok', recharge: true, tracking: 'skipped', reason: 'credit_recharge_not_a_funnel_sale' });
         }
         
