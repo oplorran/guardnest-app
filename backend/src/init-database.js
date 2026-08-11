@@ -690,6 +690,37 @@ async function _initDatabaseCore() {
         `);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_financial_costs_date ON financial_costs(cost_date);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_financial_costs_category ON financial_costs(category);`);
+
+        // Memória de mudanças de funil (Inteligência de Funis): registro manual de
+        // cada alteração relevante (preço, oferta, copy…) por funil, pra o painel
+        // calcular automaticamente o antes×depois e dizer se melhorou ou piorou.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS funnel_changes (
+                id SERIAL PRIMARY KEY,
+                funnel VARCHAR(40) NOT NULL,
+                change_date DATE NOT NULL,
+                title VARCHAR(200) NOT NULL,
+                description TEXT,
+                created_by VARCHAR(120),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_changes_funnel ON funnel_changes(funnel);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_changes_date ON funnel_changes(change_date);`);
+
+        // Semente idempotente: documenta o corte de preço de 10/ago (remoção do
+        // plano Basic + Complete mais barato) nos funis EN, pra o painel já nascer
+        // com o caso atual pronto pra medir o antes×depois. Guardado por título+data.
+        for (const seedFunnel of ['whatsapp-en', 'insta-en']) {
+            await pool.query(`
+                INSERT INTO funnel_changes (funnel, change_date, title, description, created_by)
+                SELECT $1::text, DATE '2026-08-10', 'Removeu Basic + baixou Complete',
+                    'Retirou o plano Basic e reduziu o preço do Complete (de $67 para $47 no front).', 'seed'
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM funnel_changes WHERE funnel = $1::text AND change_date = DATE '2026-08-10' AND title = 'Removeu Basic + baixou Complete'
+                );
+            `, [seedFunnel]);
+        }
         
         // Create Google Ads conversion config table (multiple accounts per language)
         await pool.query(`
@@ -1028,7 +1059,67 @@ async function _initDatabaseCore() {
         } catch (orphanError) {
             console.error('⚠️ Orphan transaction backfill error (non-blocking):', orphanError.message);
         }
-        
+
+        // ==================== SPY APP (creditos pos-compra) ====================
+        // App de creditos plugado no funil (estilo Stalkeia): conta do cliente
+        // final, saldo de creditos, servicos que consomem credito e recarga.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS app_users (
+                id SERIAL PRIMARY KEY,
+                email VARCHAR(255) NOT NULL UNIQUE,
+                full_name VARCHAR(255),
+                password_hash VARCHAR(255) NOT NULL,
+                credits INTEGER NOT NULL DEFAULT 0,
+                language VARCHAR(10) DEFAULT 'pt',
+                city VARCHAR(120),
+                source VARCHAR(60) DEFAULT 'insta-pt',
+                lead_id INTEGER,
+                ip_address VARCHAR(45),
+                last_login_at TIMESTAMP WITH TIME ZONE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_app_users_email ON app_users(LOWER(email));`);
+        // Dados para checkout PerfectPay 1-clique/pre-preenchido na recarga:
+        // pp_sale_code = codigo da transacao original (thread do "ppayId"); phone p/ pre-fill.
+        await pool.query(`ALTER TABLE app_users ADD COLUMN IF NOT EXISTS pp_sale_code VARCHAR(120);`);
+        await pool.query(`ALTER TABLE app_users ADD COLUMN IF NOT EXISTS phone VARCHAR(50);`);
+
+        // Razao (ledger) de todo movimento de credito: bonus, gasto, recarga.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS app_credit_ledger (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+                delta INTEGER NOT NULL,
+                balance_after INTEGER,
+                reason VARCHAR(60) NOT NULL,
+                service VARCHAR(60),
+                ref VARCHAR(160),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_app_ledger_user ON app_credit_ledger(user_id, created_at DESC);`);
+        // Idempotencia de recarga: nao credita a mesma transacao 2x (webhook duplicado).
+        await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_app_ledger_recharge_ref ON app_credit_ledger(ref) WHERE reason = 'recharge' AND ref IS NOT NULL;`);
+
+        // Execucoes de servico (investigacoes simuladas) — historico do app.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS app_service_runs (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+                service VARCHAR(60) NOT NULL,
+                target VARCHAR(255),
+                cost INTEGER NOT NULL DEFAULT 0,
+                status VARCHAR(30) DEFAULT 'done',
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_app_runs_user ON app_service_runs(user_id, created_at DESC);`);
+        // details: estado da analise (fila, eta, itens do relatorio em camadas e o que ja foi desbloqueado).
+        await pool.query(`ALTER TABLE app_service_runs ADD COLUMN IF NOT EXISTS details JSONB;`);
+        console.log('✅ Spy App tables ready (app_users, app_credit_ledger, app_service_runs)');
+
     } catch (error) {
         console.error('❌ Database init error:', error.message);
         throw error;

@@ -92,6 +92,10 @@
                         <span class="nav-item-icon">📊</span>
                         Financeiro
                     </div>
+                    <div class="nav-item" onclick="switchTab('funnel-intel')">
+                        <span class="nav-item-icon">🧠</span>
+                        Inteligência de Funis
+                    </div>
                 </div>
                 
                 <div class="nav-section">
@@ -3777,6 +3781,59 @@
 
                 </div>
                 
+                <!-- Tab: Inteligência de Funis -->
+                <div class="tab-content" id="tab-funnel-intel">
+                    <div class="funnel-page-header">
+                        <h2>🧠 Inteligência de Funis</h2>
+                        <div><span class="lang-badge all" id="fiFunnelBadge">Selecione um funil</span></div>
+                    </div>
+
+                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">
+                        <strong style="color:#93c5fd;">Como ler:</strong> como o tracking de visita não separa WhatsApp de Instagram de forma confiável, a normalização é por <strong>tentativa de checkout</strong> (aprovado + recusado) — mede a economia do checkout e é imune à oscilação de tráfego. Créditos do console são sempre excluídos. Moeda por funil: PT = R$, demais = US$.
+                    </div>
+
+                    <!-- Controles -->
+                    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:22px;">
+                        <div>
+                            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Funil</label>
+                            <select id="fiFunnelSelect" onchange="loadFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; min-width:230px; font-size:13px;"></select>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">De</label>
+                            <input type="date" id="fiStartDate" onchange="loadFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Até</label>
+                            <input type="date" id="fiEndDate" onchange="loadFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
+                        </div>
+                        <button class="btn btn-secondary" onclick="loadFunnelIntel()" style="padding:9px 16px;">🔄 Atualizar</button>
+                    </div>
+
+                    <div id="fiContent">
+                        <div class="loading" style="padding:40px;"><div class="spinner"></div>Selecione um funil para começar…</div>
+                    </div>
+                </div>
+
+                <!-- Modal: Mudança (adicionar/editar) -->
+                <div id="fiChangeModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px); z-index:9999; justify-content:center; align-items:center;">
+                    <div style="background:#111; border:1px solid #222; border-radius:14px; width:480px; max-width:92vw; padding:22px; box-shadow:0 20px 60px rgba(0,0,0,0.5);">
+                        <h3 id="fiChangeModalTitle" style="margin:0 0 16px; font-size:16px;">Registrar mudança</h3>
+                        <input type="hidden" id="fiChangeId">
+                        <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Funil</label>
+                        <select id="fiChangeFunnel" style="width:100%; background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:14px;"></select>
+                        <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Data da mudança</label>
+                        <input type="date" id="fiChangeDate" style="width:100%; background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:14px;">
+                        <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Título</label>
+                        <input type="text" id="fiChangeTitle" maxlength="200" placeholder="Ex.: Removeu Basic + baixou Complete" style="width:100%; background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:14px;">
+                        <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Descrição (opcional)</label>
+                        <textarea id="fiChangeDesc" rows="3" style="width:100%; background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:18px; resize:vertical;"></textarea>
+                        <div style="display:flex; gap:10px; justify-content:flex-end;">
+                            <button class="btn btn-secondary" onclick="closeFiChangeModal()">Cancelar</button>
+                            <button class="btn btn-primary" onclick="saveFiChange()">Salvar</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Tab: A/B Tests -->
                 <div class="tab-content" id="tab-abtests">
                     <div id="abTestsContainer">
@@ -5745,7 +5802,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'domains': { title: 'Domínios & White Pages', subtitle: 'Gerencie o pool de white pages e os domínios de front (rotação) ao vivo' },
             'cloaking-google': { title: 'Cloaking (Google)', subtitle: 'Sistema avançado de cloaking para campanhas Google Ads' },
             'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' },
-            'criativos': { title: 'Criativos IA', subtitle: 'Gere copy, hooks, headlines e prompts de vídeo com IA' }
+            'criativos': { title: 'Criativos IA', subtitle: 'Gere copy, hooks, headlines e prompts de vídeo com IA' },
+            'funnel-intel': { title: 'Inteligência de Funis', subtitle: 'Métricas isoladas por funil + memória de mudanças (antes×depois)' }
         };
         
         const templates = {
@@ -6285,6 +6343,276 @@ Estou aqui para esclarecer tudo! 😊`
         }
         
         
+        // ==================== INTELIGÊNCIA DE FUNIS ====================
+        let __fiFunnels = [];
+        let __fiChart = null;
+        let __fiInit = false;
+
+        function fiCur(currency) { return currency === 'BRL' ? 'R$' : 'US$'; }
+        function fiMoney(v, currency) {
+            if (v == null || isNaN(v)) return '—';
+            return `${fiCur(currency)} ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+        function fiPct(v) { return (v == null || isNaN(v)) ? '—' : `${Number(v).toFixed(1)}%`; }
+        function fiNum(v) { return (v == null || isNaN(v)) ? '—' : Number(v).toLocaleString('pt-BR'); }
+
+        async function initFunnelIntel() {
+            if (__fiInit) { return; }
+            try {
+                const res = await fetch(`${API_URL}/api/admin/funnel-intel/list`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const data = await res.json();
+                __fiFunnels = data.funnels || [];
+                const sel = document.getElementById('fiFunnelSelect');
+                const modalSel = document.getElementById('fiChangeFunnel');
+                sel.innerHTML = __fiFunnels.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
+                modalSel.innerHTML = `<option value="all">Todos os funis (marco global)</option>` + __fiFunnels.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
+                // Datas padrão: últimos 21 dias
+                const end = new Date();
+                const start = new Date(); start.setDate(start.getDate() - 20);
+                document.getElementById('fiEndDate').value = end.toISOString().slice(0, 10);
+                document.getElementById('fiStartDate').value = start.toISOString().slice(0, 10);
+                __fiInit = true;
+                loadFunnelIntel();
+            } catch (e) {
+                document.getElementById('fiContent').innerHTML = `<div style="color:#f87171; padding:20px;">Falha ao carregar funis: ${e.message}</div>`;
+            }
+        }
+
+        async function loadFunnelIntel() {
+            const funnel = document.getElementById('fiFunnelSelect').value;
+            const startDate = document.getElementById('fiStartDate').value;
+            const endDate = document.getElementById('fiEndDate').value;
+            if (!funnel) return;
+            const content = document.getElementById('fiContent');
+            content.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Calculando…</div>`;
+            try {
+                const qs = `funnel=${encodeURIComponent(funnel)}&startDate=${startDate}&endDate=${endDate}`;
+                const [mRes, cRes] = await Promise.all([
+                    fetch(`${API_URL}/api/admin/funnel-intel/metrics?${qs}`, { headers: { 'Authorization': `Bearer ${authToken}` } }),
+                    fetch(`${API_URL}/api/admin/funnel-intel/changes?funnel=${encodeURIComponent(funnel)}`, { headers: { 'Authorization': `Bearer ${authToken}` } })
+                ]);
+                if (!mRes.ok) throw new Error((await mRes.json()).error || 'erro');
+                const m = await mRes.json();
+                const c = await cRes.json();
+                document.getElementById('fiFunnelBadge').textContent = m.funnel.label + ' · ' + fiCur(m.funnel.currency);
+                renderFunnelIntel(m, c.changes || []);
+            } catch (e) {
+                content.innerHTML = `<div style="color:#f87171; padding:20px;">Erro: ${e.message}</div>`;
+            }
+        }
+
+        function renderFunnelIntel(m, changes) {
+            const s = m.summary || {};
+            const cur = m.funnel.currency;
+            const kpi = (label, value, sub) => `
+                <div class="stat-card">
+                    <div class="stat-header"><span class="stat-label">${label}</span></div>
+                    <div class="stat-value" style="font-size:22px;">${value}</div>
+                    ${sub ? `<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${sub}</div>` : ''}
+                </div>`;
+
+            const html = `
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Economia do checkout (${s.days || 0} dias)</h3></div>
+                <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr) !important; margin-bottom:22px;">
+                    ${kpi('Receita líq. / tentativa', fiMoney(s.net_rev_per_attempt, cur), 'métrica-norte')}
+                    ${kpi('Receita front / tentativa', fiMoney(s.front_rev_per_attempt, cur), 'isola o front')}
+                    ${kpi('Conclusão de checkout', fiPct(s.completion_rate_pct), 'aprovado / tentativas+abandono')}
+                    ${kpi('Recusa', fiPct(s.decline_rate_pct), 'recusado / tentativas')}
+                </div>
+
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Receita & volume</h3></div>
+                <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr) !important; margin-bottom:22px;">
+                    ${kpi('Receita líquida', fiMoney(s.net_revenue, cur), '− reembolsos − chargebacks')}
+                    ${kpi('Receita total', fiMoney(s.total_revenue, cur), 'front + upsell')}
+                    ${kpi('Vendas front', fiNum(s.front_orders), `${fiNum(s.attempts)} tentativas`)}
+                    ${kpi('Ticket médio front', fiMoney(s.front_aov, cur), '')}
+                </div>
+
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Upsell & perdas</h3></div>
+                <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr) !important; margin-bottom:26px;">
+                    ${kpi('Aprovação upsell (mediana)', fiPct(s.median_upsell_approval_pct), '')}
+                    ${kpi('Attach (upsell/comprador)', s.attach != null ? Number(s.attach).toFixed(2) : '—', '')}
+                    ${kpi('Reembolsos', fiMoney(s.refunded_amt, cur), '')}
+                    ${kpi('Chargebacks', fiMoney(s.chargeback_amt, cur), '')}
+                </div>
+
+                <div class="chart-container" style="height:320px; margin-bottom:26px; position:relative;">
+                    <canvas id="fiChart"></canvas>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0;">Memória de mudanças</h3>
+                    <button class="btn btn-primary" onclick="openFiChangeModal()" style="padding:7px 14px; font-size:12.5px;">+ Registrar mudança</button>
+                </div>
+                <div id="fiChangesList"></div>
+            `;
+            document.getElementById('fiContent').innerHTML = html;
+            renderFiChart(m.series || [], changes, cur);
+            renderFiChanges(changes);
+        }
+
+        function renderFiChart(series, changes, cur) {
+            const ctx = document.getElementById('fiChart');
+            if (!ctx) return;
+            if (__fiChart) { try { __fiChart.destroy(); } catch (e) {} }
+            const labels = series.map(r => r.date.slice(5));
+            const changeDates = new Set((changes || []).map(c => c.change_date));
+            // Plugin inline: linhas verticais tracejadas nas datas de mudança.
+            const markerPlugin = {
+                id: 'fiMarkers',
+                afterDraw(chart) {
+                    const { ctx: cx, chartArea: area, scales } = chart;
+                    if (!area) return;
+                    series.forEach((r, i) => {
+                        if (!changeDates.has(r.date)) return;
+                        const x = scales.x.getPixelForValue(i);
+                        cx.save();
+                        cx.strokeStyle = 'rgba(244,114,182,0.9)';
+                        cx.lineWidth = 1.5;
+                        cx.setLineDash([5, 4]);
+                        cx.beginPath(); cx.moveTo(x, area.top); cx.lineTo(x, area.bottom); cx.stroke();
+                        cx.restore();
+                    });
+                }
+            };
+            __fiChart = new Chart(ctx.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: `Receita líq./tentativa (${fiCur(cur)})`, data: series.map(r => r.net_rev_per_attempt), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.12)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2, yAxisID: 'y' },
+                        { label: 'Conclusão de checkout (%)', data: series.map(r => r.completion_rate_pct), borderColor: '#10b981', backgroundColor: 'transparent', tension: 0.3, pointRadius: 2, borderWidth: 2, borderDash: [4, 3], yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#a1a1aa', usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } },
+                        tooltip: { backgroundColor: 'rgba(15,15,23,0.95)', titleColor: '#fff', bodyColor: '#a1a1aa', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, cornerRadius: 10, padding: 12 }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#71717a', font: { size: 10 } } },
+                        y: { position: 'left', grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#71717a', font: { size: 10 } }, title: { display: true, text: `${fiCur(cur)}/tentativa`, color: '#71717a', font: { size: 10 } } },
+                        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#71717a', font: { size: 10 } }, min: 0, max: 100, title: { display: true, text: 'conclusão %', color: '#71717a', font: { size: 10 } } }
+                    }
+                },
+                plugins: [markerPlugin]
+            });
+        }
+
+        function renderFiChanges(changes) {
+            const el = document.getElementById('fiChangesList');
+            if (!el) return;
+            if (!changes.length) {
+                el.innerHTML = `<div style="color:var(--text-muted); font-size:13px; padding:14px; background:#0f0f17; border:1px solid #1f1f28; border-radius:10px;">Nenhuma mudança registrada para este funil. Registre a data de uma alteração (preço, oferta, copy) para medir o antes×depois.</div>`;
+                return;
+            }
+            const label = (k) => (k === 'all' ? '🌐 Todos' : (__fiFunnels.find(f => f.key === k)?.label || k));
+            el.innerHTML = `<div style="display:flex; flex-direction:column; gap:10px;">` + changes.map(c => `
+                <div style="background:#0f0f17; border:1px solid #1f1f28; border-radius:10px; padding:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                        <div style="flex:1;">
+                            <div style="font-weight:600; font-size:14px;">${escapeHtml(c.title)}</div>
+                            <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">📅 ${c.change_date} · ${label(c.funnel)}${c.created_by ? ' · ' + escapeHtml(c.created_by) : ''}</div>
+                            ${c.description ? `<div style="font-size:12.5px; color:#a1a1aa; margin-top:6px;">${escapeHtml(c.description)}</div>` : ''}
+                        </div>
+                        <div style="display:flex; gap:6px; flex-shrink:0;">
+                            <button class="btn btn-secondary" style="padding:5px 10px; font-size:12px;" onclick="showFiImpact(${c.id})">📊 Impacto</button>
+                            <button class="btn btn-secondary" style="padding:5px 10px; font-size:12px;" onclick='openFiChangeModal(${JSON.stringify(c).replace(/'/g, "&#39;")})'>✏️</button>
+                            <button class="btn btn-secondary" style="padding:5px 10px; font-size:12px;" onclick="deleteFiChange(${c.id})">🗑️</button>
+                        </div>
+                    </div>
+                    <div id="fiImpact-${c.id}"></div>
+                </div>
+            `).join('') + `</div>`;
+        }
+
+        function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+
+        function openFiChangeModal(change) {
+            document.getElementById('fiChangeModalTitle').textContent = change ? 'Editar mudança' : 'Registrar mudança';
+            document.getElementById('fiChangeId').value = change ? change.id : '';
+            document.getElementById('fiChangeFunnel').value = change ? change.funnel : (document.getElementById('fiFunnelSelect').value || 'all');
+            document.getElementById('fiChangeDate').value = change ? change.change_date : new Date().toISOString().slice(0, 10);
+            document.getElementById('fiChangeTitle').value = change ? change.title : '';
+            document.getElementById('fiChangeDesc').value = change ? (change.description || '') : '';
+            document.getElementById('fiChangeModal').style.display = 'flex';
+        }
+        function closeFiChangeModal() { document.getElementById('fiChangeModal').style.display = 'none'; }
+
+        async function saveFiChange() {
+            const id = document.getElementById('fiChangeId').value;
+            const body = {
+                funnel: document.getElementById('fiChangeFunnel').value,
+                change_date: document.getElementById('fiChangeDate').value,
+                title: document.getElementById('fiChangeTitle').value.trim(),
+                description: document.getElementById('fiChangeDesc').value.trim()
+            };
+            if (!body.title || !body.change_date) { showToast('Campos obrigatórios', 'Preencha data e título', 'error'); return; }
+            try {
+                const url = id ? `${API_URL}/api/admin/funnel-intel/changes/${id}` : `${API_URL}/api/admin/funnel-intel/changes`;
+                const res = await fetch(url, { method: id ? 'PUT' : 'POST', headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                if (!res.ok) throw new Error((await res.json()).error || 'erro');
+                closeFiChangeModal();
+                showToast('Salvo', 'Mudança registrada', 'success');
+                loadFunnelIntel();
+            } catch (e) { showToast('Erro', e.message, 'error'); }
+        }
+
+        async function deleteFiChange(id) {
+            if (!confirm('Excluir esta mudança?')) return;
+            try {
+                await fetch(`${API_URL}/api/admin/funnel-intel/changes/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${authToken}` } });
+                loadFunnelIntel();
+            } catch (e) { showToast('Erro', e.message, 'error'); }
+        }
+
+        async function showFiImpact(id) {
+            const box = document.getElementById(`fiImpact-${id}`);
+            if (!box) return;
+            if (box.dataset.open === '1') { box.innerHTML = ''; box.dataset.open = '0'; return; }
+            box.innerHTML = `<div class="loading" style="padding:14px;"><div class="spinner"></div>Calculando impacto…</div>`;
+            box.dataset.open = '1';
+            try {
+                const res = await fetch(`${API_URL}/api/admin/funnel-intel/change-impact?changeId=${id}&window=7`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error((await res.json()).error || 'erro');
+                const d = await res.json();
+                const cur = d.currency;
+                const vColor = d.verdict === 'melhorou' ? '#10b981' : (d.verdict === 'piorou' ? '#f87171' : '#f59e0b');
+                const vLabel = d.verdict === 'melhorou' ? 'MELHOROU' : (d.verdict === 'piorou' ? 'PIOROU' : 'INCONCLUSIVO');
+                const arrow = (v) => v == null ? '' : (v >= 0 ? `<span style="color:#10b981;">▲ ${Number(v).toFixed(1)}</span>` : `<span style="color:#f87171;">▼ ${Number(v).toFixed(1)}</span>`);
+                box.innerHTML = `
+                    <div style="margin-top:12px; border-top:1px solid #1f1f28; padding-top:12px;">
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                            <span style="background:${vColor}22; color:${vColor}; border:1px solid ${vColor}55; border-radius:8px; padding:4px 12px; font-weight:700; font-size:13px;">${vLabel}</span>
+                            <span style="font-size:12.5px; color:var(--text-muted);">Receita líq./tentativa: ${arrow(d.delta_net_rev_per_attempt_pct)}% · janela ${d.window} dias</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; font-size:12.5px;">
+                            <div style="background:#0f0f17; border:1px solid #1f1f28; border-radius:8px; padding:12px;">
+                                <div style="color:var(--text-muted); text-transform:uppercase; font-size:10px; letter-spacing:1px; margin-bottom:6px;">Antes (${d.before.startDate} → ${d.before.endDate})</div>
+                                <div>Rec.líq./tent.: <strong>${fiMoney(d.before.summary.median_net_rev_per_attempt, cur)}</strong></div>
+                                <div>Conclusão: <strong>${fiPct(d.before.summary.median_completion_rate_pct)}</strong> · Recusa: <strong>${fiPct(d.before.summary.median_decline_rate_pct)}</strong></div>
+                                <div>Tentativas: <strong>${fiNum(d.before.summary.attempts)}</strong> · ${d.before.summary.days} dias</div>
+                            </div>
+                            <div style="background:#0f0f17; border:1px solid #1f1f28; border-radius:8px; padding:12px;">
+                                <div style="color:var(--text-muted); text-transform:uppercase; font-size:10px; letter-spacing:1px; margin-bottom:6px;">Depois (${d.after.startDate} → ${d.after.endDate})</div>
+                                <div>Rec.líq./tent.: <strong>${fiMoney(d.after.summary.median_net_rev_per_attempt, cur)}</strong></div>
+                                <div>Conclusão: <strong>${fiPct(d.after.summary.median_completion_rate_pct)}</strong> · Recusa: <strong>${fiPct(d.after.summary.median_decline_rate_pct)}</strong></div>
+                                <div>Tentativas: <strong>${fiNum(d.after.summary.attempts)}</strong> · ${d.after.summary.days} dias</div>
+                            </div>
+                        </div>
+                        <div style="font-size:12px; color:var(--text-muted); margin-top:10px;">
+                            Δ conclusão: ${arrow(d.delta_completion_pp)} p.p. · Δ recusa: ${arrow(d.delta_decline_pp)} p.p. · Δ aprovação upsell: ${arrow(d.delta_upsell_approval_pp)} p.p.
+                        </div>
+                        ${(d.warnings && d.warnings.length) ? `<div style="margin-top:10px; font-size:12px; color:#f59e0b; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:8px 10px;">⚠️ ${d.warnings.map(escapeHtml).join('<br>')}</div>` : ''}
+                    </div>`;
+            } catch (e) {
+                box.innerHTML = `<div style="margin-top:10px; color:#f87171; font-size:12.5px;">Erro: ${e.message}</div>`;
+                box.dataset.open = '0';
+            }
+        }
+
         function switchTab(tabName) {
             // Block restricted tabs for non-admin users
             const adminOnlyTabs = ['settings', 'users'];
@@ -6354,6 +6682,7 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('instaUrlEN').textContent = `${window.location.origin}/insta-en/`;
             }
             else if (tabName === 'criativos') { loadCriativosHistory(); const _ff = document.getElementById('criativoFormat'); if (_ff) onCriativoFormatChange(_ff.value); }
+            else if (tabName === 'funnel-intel') initFunnelIntel();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;
