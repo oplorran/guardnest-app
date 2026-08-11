@@ -45,6 +45,28 @@ function addDays(dateStr, n) {
     return d.toISOString().slice(0, 10);
 }
 
+// Resumo em linguagem natural do impacto de uma mudança.
+function buildSummaryText({ change, verdict, deltaPct, deltaAovPct, deltaCompletionPp, deltaDeclinePp }) {
+    const sPct = (v) => (v == null ? 's/ dado' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(1)}%`);
+    const sPp = (v) => (v == null ? 's/ dado' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(1)} p.p.`);
+    const parts = [];
+    parts.push(`Desde "${change.title}" (${change.change_date}): receita líq./tentativa ${sPct(deltaPct)}`);
+    if (deltaAovPct != null) parts.push(`ticket ${sPct(deltaAovPct)}`);
+    parts.push(`conclusão ${sPp(deltaCompletionPp)}`);
+    if (deltaDeclinePp != null) parts.push(`recusa ${sPp(deltaDeclinePp)}`);
+    let interp;
+    if (verdict === 'piorou') {
+        interp = (deltaAovPct != null && deltaAovPct < 0 && Math.abs(deltaCompletionPp || 0) < 3)
+            ? 'o corte reduziu o ticket sem destravar conversão — custou receita.'
+            : 'a mudança reduziu a receita por tentativa.';
+    } else if (verdict === 'melhorou') {
+        interp = 'a mudança aumentou a receita por tentativa.';
+    } else {
+        interp = 'sem diferença clara ainda — seguir observando (ideal >= 3-5 dias).';
+    }
+    return `${parts.join(', ')} → ${interp}`;
+}
+
 /**
  * Série diária + agregados de um funil no intervalo [startDate, endDate],
  * 100% baseada em transactions (separável por produto). Denominador = tentativa
@@ -148,7 +170,25 @@ function summarize(series) {
         median_decline_rate_pct: r2(median(series.map((r) => r.decline_rate_pct))),
         median_completion_rate_pct: r2(median(series.map((r) => r.completion_rate_pct))),
         median_upsell_approval_pct: r2(median(series.map((r) => r.upsell_approval_pct))),
+        median_front_aov: r2(median(series.map((r) => r.front_aov))),
+        median_attach: r2(median(series.map((r) => r.attach))),
     };
+}
+
+/**
+ * Mix de preços do FRONT aprovado no período: quanto cada faixa de preço
+ * (valor arredondado) representa em pedidos e receita. É a evidência direta
+ * para decisões de plano/preço (ex.: tirar/voltar o plano de $67).
+ */
+async function priceMix(entry, startDate, endDate) {
+    const sql = `
+        SELECT round(value::numeric)::int price, count(*)::int orders, COALESCE(sum(value::numeric),0) revenue
+        FROM transactions
+        WHERE ${entry.txWhere} AND ${RANGE} AND status='approved' AND ${registry.CAT_SQL} = 'front'
+        GROUP BY 1 ORDER BY orders DESC`;
+    const rows = (await pool.queryRetry(sql, [startDate, endDate])).rows;
+    const total = rows.reduce((a, r) => a + num(r.orders), 0);
+    return rows.map((r) => ({ price: num(r.price), orders: num(r.orders), revenue: r2(num(r.revenue)), share: r2(pct(num(r.orders), total)) }));
 }
 
 // ─────────────────────────── ENDPOINTS ───────────────────────────
@@ -163,10 +203,13 @@ router.get('/api/admin/funnel-intel/metrics', authenticateToken, async (req, res
         if (!entry) return res.status(400).json({ error: 'Funil inválido' });
         let { startDate, endDate } = req.query;
         if (!startDate || !endDate) ({ startDate, endDate } = defaultRange(14));
-        const { series, summary } = await computeSeries(entry, startDate, endDate);
+        const [{ series, summary }, mix] = await Promise.all([
+            computeSeries(entry, startDate, endDate),
+            priceMix(entry, startDate, endDate),
+        ]);
         res.json({
             funnel: { key: entry.key, label: entry.label, channel: entry.channel, lang: entry.lang, currency: entry.currency },
-            startDate, endDate, series, summary,
+            startDate, endDate, series, summary, priceMix: mix,
         });
     } catch (e) {
         console.error('funnel-intel/metrics error:', e.message);
@@ -336,9 +379,11 @@ router.get('/api/admin/funnel-intel/change-impact', authenticateToken, async (re
         const d = change.change_date;
         const before = addDays(d, -win), beforeEnd = addDays(d, -1);
         const after = d, afterEnd = addDays(d, win - 1);
-        const [pre, post] = await Promise.all([
+        const [pre, post, preMix, postMix] = await Promise.all([
             computeSeries(entry, before, beforeEnd),
             computeSeries(entry, after, afterEnd),
+            priceMix(entry, before, beforeEnd),
+            priceMix(entry, after, afterEnd),
         ]);
 
         const preM = pre.summary.median_net_rev_per_attempt;
@@ -349,25 +394,35 @@ router.get('/api/admin/funnel-intel/change-impact', authenticateToken, async (re
             if (deltaPct >= 8) verdict = 'melhorou';
             else if (deltaPct <= -8) verdict = 'piorou';
         }
+        const relDelta = (a, b) => (a != null && b != null && a > 0) ? r2(((b - a) / a) * 100) : null;
+        const deltaAovPct = relDelta(pre.summary.median_front_aov, post.summary.median_front_aov);
+        const deltaFrontRpaPct = relDelta(pre.summary.median_front_rev_per_attempt, post.summary.median_front_rev_per_attempt);
+        const deltaCompletionPp = r2((post.summary.median_completion_rate_pct || 0) - (pre.summary.median_completion_rate_pct || 0));
+        const deltaDeclinePp = r2((post.summary.median_decline_rate_pct || 0) - (pre.summary.median_decline_rate_pct || 0));
+        const deltaAttach = r2((post.summary.median_attach || 0) - (pre.summary.median_attach || 0));
+
         const attemptsDelta = pct(post.summary.attempts - pre.summary.attempts, pre.summary.attempts);
         const warnings = [];
         if (post.summary.days < 3) warnings.push('Poucos dias depois (< 3): inconclusivo, ideal >= 3-5 dias.');
         if (attemptsDelta != null && Math.abs(attemptsDelta) >= 50) warnings.push('Volume de tentativas mudou muito entre as fases (possível troca de campanha/tráfego) — leitura pode estar contaminada.');
 
+        const summaryText = buildSummaryText({ change, verdict, deltaPct, deltaAovPct, deltaCompletionPp, deltaDeclinePp });
+
         res.json({
             change,
             window: win,
             currency: entry.currency,
-            before: { startDate: before, endDate: beforeEnd, summary: pre.summary },
-            after: { startDate: after, endDate: afterEnd, summary: post.summary },
+            before: { startDate: before, endDate: beforeEnd, summary: pre.summary, priceMix: preMix },
+            after: { startDate: after, endDate: afterEnd, summary: post.summary, priceMix: postMix },
             verdict,
             delta_net_rev_per_attempt_pct: r2(deltaPct),
-            delta_front_rev_per_attempt_pct: (pre.summary.median_front_rev_per_attempt && post.summary.median_front_rev_per_attempt)
-                ? r2(((post.summary.median_front_rev_per_attempt - pre.summary.median_front_rev_per_attempt) / pre.summary.median_front_rev_per_attempt) * 100)
-                : null,
-            delta_completion_pp: r2((post.summary.median_completion_rate_pct || 0) - (pre.summary.median_completion_rate_pct || 0)),
-            delta_decline_pp: r2((post.summary.median_decline_rate_pct || 0) - (pre.summary.median_decline_rate_pct || 0)),
+            delta_front_rev_per_attempt_pct: deltaFrontRpaPct,
+            delta_aov_pct: deltaAovPct,
+            delta_attach: deltaAttach,
+            delta_completion_pp: deltaCompletionPp,
+            delta_decline_pp: deltaDeclinePp,
             delta_upsell_approval_pp: r2((post.summary.median_upsell_approval_pct || 0) - (pre.summary.median_upsell_approval_pct || 0)),
+            summary_text: summaryText,
             warnings,
         });
     } catch (e) {

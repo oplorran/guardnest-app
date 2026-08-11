@@ -6497,7 +6497,18 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
+        const FI_METRICS = {
+            net_rev_per_attempt: { label: 'Receita líq./tentativa', kind: 'money', color: '#3b82f6' },
+            front_rev_per_attempt: { label: 'Receita front/tentativa', kind: 'money', color: '#8b5cf6' },
+            front_aov: { label: 'Ticket médio front', kind: 'money', color: '#22d3ee' },
+            completion_rate_pct: { label: 'Conclusão de checkout %', kind: 'pct', color: '#10b981' },
+            decline_rate_pct: { label: 'Recusa %', kind: 'pct', color: '#f87171' },
+        };
+        function fiAddDays(dateStr, n) { const d = new Date(dateStr + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+        function fiDaysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 86400000) + 1; }
+
         function renderFunnelIntel(m, changes) {
+            window.__fiState = { m, changes, metric: (window.__fiState && window.__fiState.metric) || 'net_rev_per_attempt', compare: null };
             const s = m.summary || {};
             const cur = m.funnel.currency;
             const kpi = (label, value, sub) => `
@@ -6506,9 +6517,11 @@ Estou aqui para esclarecer tudo! 😊`
                     <div class="stat-value" style="font-size:22px;">${value}</div>
                     ${sub ? `<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${sub}</div>` : ''}
                 </div>`;
+            const metricOpts = Object.keys(FI_METRICS).map(k => `<option value="${k}" ${k === window.__fiState.metric ? 'selected' : ''}>${FI_METRICS[k].label}</option>`).join('');
+            const compareOpts = `<option value="">— sem comparação —</option><option value="__prev__">Período anterior (mesmo funil)</option>` + __fiFunnels.filter(f => f.key !== m.funnel.key).map(f => `<option value="${f.key}">vs ${f.label}</option>`).join('');
 
             const html = `
-                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Economia do checkout (${s.days || 0} dias)</h3></div>
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Economia do checkout (${s.days || 0} dias) · ${m.funnel.label}</h3></div>
                 <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr) !important; margin-bottom:22px;">
                     ${kpi('Receita líq. / tentativa', fiMoney(s.net_rev_per_attempt, cur), 'métrica-norte')}
                     ${kpi('Receita front / tentativa', fiMoney(s.front_rev_per_attempt, cur), 'isola o front')}
@@ -6532,9 +6545,23 @@ Estou aqui para esclarecer tudo! 😊`
                     ${kpi('Chargebacks', fiMoney(s.chargeback_amt, cur), '')}
                 </div>
 
-                <div class="chart-container" style="height:320px; margin-bottom:26px; position:relative;">
+                <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:12px;">
+                    <div>
+                        <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Métrica do gráfico</label>
+                        <select id="fiMetricSel" onchange="onFiMetricChange(this.value)" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">${metricOpts}</select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Comparar</label>
+                        <select id="fiCompareSel" onchange="onFiCompareChange(this.value)" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px; min-width:220px;">${compareOpts}</select>
+                    </div>
+                </div>
+                <div class="chart-container" style="height:320px; margin-bottom:16px; position:relative;">
                     <canvas id="fiChart"></canvas>
                 </div>
+                <div id="fiCompareBox" style="margin-bottom:26px;"></div>
+
+                <div style="margin-bottom:10px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Mix de preços (front aprovado)</h3></div>
+                <div id="fiPriceMix" style="margin-bottom:26px;"></div>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                     <h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0;">Memória de mudanças</h3>
@@ -6543,17 +6570,97 @@ Estou aqui para esclarecer tudo! 😊`
                 <div id="fiChangesList"></div>
             `;
             document.getElementById('fiContent').innerHTML = html;
-            renderFiChart(m.series || [], changes, cur);
+            renderFiChart();
+            renderFiPriceMix(m.priceMix || [], cur);
             renderFiChanges(changes);
         }
 
-        function renderFiChart(series, changes, cur) {
+        function onFiMetricChange(v) { if (window.__fiState) { window.__fiState.metric = v; renderFiChart(); } }
+
+        async function onFiCompareChange(v) {
+            const st = window.__fiState; if (!st) return;
+            const box = document.getElementById('fiCompareBox');
+            if (!v) { st.compare = null; box.innerHTML = ''; renderFiChart(); return; }
+            box.innerHTML = `<div class="loading" style="padding:14px;"><div class="spinner"></div>Carregando comparação…</div>`;
+            try {
+                const start = document.getElementById('fiStartDate').value, end = document.getElementById('fiEndDate').value;
+                let url, label, mode;
+                if (v === '__prev__') {
+                    const len = fiDaysBetween(start, end);
+                    const pe = fiAddDays(start, -1), ps = fiAddDays(pe, -(len - 1));
+                    url = `${API_URL}/api/admin/funnel-intel/metrics?funnel=${encodeURIComponent(st.m.funnel.key)}&startDate=${ps}&endDate=${pe}`;
+                    label = `Período anterior (${ps}→${pe})`; mode = 'prev';
+                } else {
+                    url = `${API_URL}/api/admin/funnel-intel/metrics?funnel=${encodeURIComponent(v)}&startDate=${start}&endDate=${end}`;
+                    label = 'vs ' + (__fiFunnels.find(f => f.key === v)?.label || v); mode = 'funnel';
+                }
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error((await res.json()).error || 'erro');
+                const mb = await res.json();
+                st.compare = { label, series: mb.series || [], summary: mb.summary || {}, funnel: mb.funnel, mode };
+                renderFiChart();
+                renderFiCompareSummary();
+            } catch (e) { box.innerHTML = `<div style="color:#f87171; font-size:12.5px; padding:8px;">Erro na comparação: ${e.message}</div>`; }
+        }
+
+        function renderFiCompareSummary() {
+            const st = window.__fiState; if (!st || !st.compare) return;
+            const box = document.getElementById('fiCompareBox');
+            const A = st.m.summary, B = st.compare.summary;
+            const curA = st.m.funnel.currency, curB = st.compare.funnel ? st.compare.funnel.currency : curA;
+            const relD = (a, b) => (a != null && b != null && a > 0) ? ((b - a) / a * 100) : null;
+            const arrow = (v, invert) => { if (v == null) return '<span style="color:#71717a;">—</span>'; const good = invert ? v < 0 : v > 0; const c = v === 0 ? '#71717a' : (good ? '#10b981' : '#f87171'); return `<span style="color:${c};">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</span>`; };
+            const rowMoney = (lbl, fa, fb, invert) => `<tr style="border-bottom:1px solid #1a1a22;"><td style="padding:7px 8px;">${lbl}</td><td style="padding:7px 8px; text-align:right;">${fiMoney(fa, curA)}</td><td style="padding:7px 8px; text-align:right;">${fiMoney(fb, curB)}</td><td style="padding:7px 8px; text-align:right;">${arrow(relD(fa, fb), invert)}</td></tr>`;
+            const rowPp = (lbl, fa, fb, invert) => { const d = (fa != null && fb != null) ? (fb - fa) : null; const c = d == null ? '#71717a' : (d === 0 ? '#71717a' : ((invert ? d < 0 : d > 0) ? '#10b981' : '#f87171')); return `<tr style="border-bottom:1px solid #1a1a22;"><td style="padding:7px 8px;">${lbl}</td><td style="padding:7px 8px; text-align:right;">${fiPct(fa)}</td><td style="padding:7px 8px; text-align:right;">${fiPct(fb)}</td><td style="padding:7px 8px; text-align:right; color:${c};">${d == null ? '—' : (d >= 0 ? '+' : '') + d.toFixed(1) + ' p.p.'}</td></tr>`; };
+            box.innerHTML = `
+                <div style="background:#0f0f17; border:1px solid #1f1f28; border-radius:12px; padding:14px; overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse; font-size:12.5px; min-width:520px;">
+                        <thead><tr style="color:var(--text-muted); text-transform:uppercase; font-size:10px; letter-spacing:0.5px; border-bottom:1px solid #26262f;">
+                            <th style="padding:7px 8px; text-align:left;">Métrica</th>
+                            <th style="padding:7px 8px; text-align:right;">${st.m.funnel.label}</th>
+                            <th style="padding:7px 8px; text-align:right;">${st.compare.label}</th>
+                            <th style="padding:7px 8px; text-align:right;">Δ</th>
+                        </tr></thead>
+                        <tbody>
+                            ${rowMoney('Receita líq./tentativa', A.net_rev_per_attempt, B.net_rev_per_attempt, false)}
+                            ${rowMoney('Receita front/tentativa', A.front_rev_per_attempt, B.front_rev_per_attempt, false)}
+                            ${rowMoney('Ticket médio front', A.front_aov, B.front_aov, false)}
+                            ${rowPp('Conclusão de checkout', A.completion_rate_pct, B.completion_rate_pct, false)}
+                            ${rowPp('Recusa', A.decline_rate_pct, B.decline_rate_pct, true)}
+                        </tbody>
+                    </table>
+                    ${curA !== curB ? `<div style="font-size:11px; color:#f59e0b; margin-top:8px;">⚠️ Moedas diferentes (${fiCur(curA)} vs ${fiCur(curB)}) — compare os Δ%/p.p., não os valores absolutos.</div>` : ''}
+                </div>`;
+        }
+
+        function renderFiPriceMix(mix, cur) {
+            const el = document.getElementById('fiPriceMix'); if (!el) return;
+            if (!mix.length) { el.innerHTML = `<div style="color:var(--text-muted); font-size:12.5px; padding:12px;">Sem vendas front no período.</div>`; return; }
+            const max = Math.max(...mix.map(r => r.share || 0), 1);
+            el.innerHTML = `<div style="background:#0f0f17; border:1px solid #1f1f28; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:9px;">` +
+                mix.map(r => `
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="width:70px; text-align:right; font-weight:700; font-size:13px;">${fiMoney(r.price, cur).replace(',00', '')}</div>
+                        <div style="flex:1; background:#15151d; border-radius:6px; height:22px; position:relative; overflow:hidden;">
+                            <div style="position:absolute; inset:0 auto 0 0; width:${Math.max(2, (r.share / max) * 100)}%; background:linear-gradient(90deg,#3b82f6,#6366f1); border-radius:6px;"></div>
+                        </div>
+                        <div style="width:180px; text-align:right; font-size:12px; color:var(--text-muted);">${fiNum(r.orders)} vendas · <strong style="color:#e4e4e7;">${fiPct(r.share)}</strong> · ${fiMoney(r.revenue, cur).replace(',00', '')}</div>
+                    </div>`).join('') +
+                `</div><div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; padding-left:4px;">Distribuição das vendas front aprovadas por faixa de preço. É a evidência direta pra decisões de plano/preço.</div>`;
+        }
+
+        function renderFiChart() {
+            const st = window.__fiState; if (!st) return;
             const ctx = document.getElementById('fiChart');
             if (!ctx) return;
             if (__fiChart) { try { __fiChart.destroy(); } catch (e) {} }
+            const series = st.m.series || [];
+            const cur = st.m.funnel.currency;
+            const metric = st.metric;
+            const meta = FI_METRICS[metric] || FI_METRICS.net_rev_per_attempt;
+            const isPct = meta.kind === 'pct';
             const labels = series.map(r => r.date.slice(5));
-            const changeDates = new Set((changes || []).map(c => c.change_date));
-            // Plugin inline: linhas verticais tracejadas nas datas de mudança.
+            const changeDates = new Set((st.changes || []).map(c => c.change_date));
             const markerPlugin = {
                 id: 'fiMarkers',
                 afterDraw(chart) {
@@ -6564,22 +6671,26 @@ Estou aqui para esclarecer tudo! 😊`
                         const x = scales.x.getPixelForValue(i);
                         cx.save();
                         cx.strokeStyle = 'rgba(244,114,182,0.9)';
-                        cx.lineWidth = 1.5;
-                        cx.setLineDash([5, 4]);
+                        cx.lineWidth = 1.5; cx.setLineDash([5, 4]);
                         cx.beginPath(); cx.moveTo(x, area.top); cx.lineTo(x, area.bottom); cx.stroke();
                         cx.restore();
                     });
                 }
             };
+            const datasets = [{ label: `${meta.label} — ${st.m.funnel.label}`, data: series.map(r => r[metric]), borderColor: meta.color, backgroundColor: meta.color + '22', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2 }];
+            if (st.compare) {
+                let cdata;
+                if (st.compare.mode === 'funnel') {
+                    const cmap = new Map(st.compare.series.map(r => [r.date, r[metric]]));
+                    cdata = series.map(r => (cmap.has(r.date) ? cmap.get(r.date) : null));
+                } else {
+                    cdata = series.map((r, i) => (st.compare.series[i] ? st.compare.series[i][metric] : null));
+                }
+                datasets.push({ label: st.compare.label, data: cdata, borderColor: '#f59e0b', backgroundColor: 'transparent', borderDash: [5, 4], tension: 0.3, pointRadius: 2, borderWidth: 2, spanGaps: true });
+            }
             __fiChart = new Chart(ctx.getContext('2d'), {
                 type: 'line',
-                data: {
-                    labels,
-                    datasets: [
-                        { label: `Receita líq./tentativa (${fiCur(cur)})`, data: series.map(r => r.net_rev_per_attempt), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.12)', fill: true, tension: 0.3, pointRadius: 3, borderWidth: 2, yAxisID: 'y' },
-                        { label: 'Conclusão de checkout (%)', data: series.map(r => r.completion_rate_pct), borderColor: '#10b981', backgroundColor: 'transparent', tension: 0.3, pointRadius: 2, borderWidth: 2, borderDash: [4, 3], yAxisID: 'y1' }
-                    ]
-                },
+                data: { labels, datasets },
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
@@ -6589,8 +6700,7 @@ Estou aqui para esclarecer tudo! 😊`
                     },
                     scales: {
                         x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#71717a', font: { size: 10 } } },
-                        y: { position: 'left', grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#71717a', font: { size: 10 } }, title: { display: true, text: `${fiCur(cur)}/tentativa`, color: '#71717a', font: { size: 10 } } },
-                        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#71717a', font: { size: 10 } }, min: 0, max: 100, title: { display: true, text: 'conclusão %', color: '#71717a', font: { size: 10 } } }
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#71717a', font: { size: 10 } }, min: isPct ? 0 : undefined, max: isPct ? 100 : undefined, title: { display: true, text: isPct ? '%' : `${fiCur(cur)}`, color: '#71717a', font: { size: 10 } } }
                     }
                 },
                 plugins: [markerPlugin]
@@ -6677,30 +6787,52 @@ Estou aqui para esclarecer tudo! 😊`
                 const cur = d.currency;
                 const vColor = d.verdict === 'melhorou' ? '#10b981' : (d.verdict === 'piorou' ? '#f87171' : '#f59e0b');
                 const vLabel = d.verdict === 'melhorou' ? 'MELHOROU' : (d.verdict === 'piorou' ? 'PIOROU' : 'INCONCLUSIVO');
-                const arrow = (v) => v == null ? '' : (v >= 0 ? `<span style="color:#10b981;">▲ ${Number(v).toFixed(1)}</span>` : `<span style="color:#f87171;">▼ ${Number(v).toFixed(1)}</span>`);
+                const arrow = (v) => v == null ? '—' : (v >= 0 ? `<span style="color:#10b981;">▲ ${Number(v).toFixed(1)}</span>` : `<span style="color:#f87171;">▼ ${Number(Math.abs(v)).toFixed(1)}</span>`);
+                // Mix de preços antes×depois (união das faixas), pra ver a migração de plano.
+                const mixMap = {};
+                (d.before.priceMix || []).forEach(r => { (mixMap[r.price] = mixMap[r.price] || {}).a = r; });
+                (d.after.priceMix || []).forEach(r => { (mixMap[r.price] = mixMap[r.price] || {}).b = r; });
+                const mixPrices = Object.keys(mixMap).map(Number).sort((x, y) => y - x);
+                const mixRows = mixPrices.map(p => {
+                    const a = mixMap[p].a, b = mixMap[p].b;
+                    return `<tr style="border-bottom:1px solid #1a1a22;">
+                        <td style="padding:5px 8px; font-weight:600;">${fiMoney(p, cur).replace(',00', '')}</td>
+                        <td style="padding:5px 8px; text-align:right;">${a ? `${fiNum(a.orders)} · ${fiPct(a.share)}` : '—'}</td>
+                        <td style="padding:5px 8px; text-align:right;">${b ? `${fiNum(b.orders)} · ${fiPct(b.share)}` : '—'}</td>
+                    </tr>`;
+                }).join('');
                 box.innerHTML = `
                     <div style="margin-top:12px; border-top:1px solid #1f1f28; padding-top:12px;">
-                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
                             <span style="background:${vColor}22; color:${vColor}; border:1px solid ${vColor}55; border-radius:8px; padding:4px 12px; font-weight:700; font-size:13px;">${vLabel}</span>
-                            <span style="font-size:12.5px; color:var(--text-muted);">Receita líq./tentativa: ${arrow(d.delta_net_rev_per_attempt_pct)}% · janela ${d.window} dias</span>
+                            <span style="font-size:12.5px; color:var(--text-muted);">janela ${d.window} dias</span>
                         </div>
+                        ${d.summary_text ? `<div style="font-size:13px; color:#e4e4e7; background:#0f0f17; border:1px solid #1f1f28; border-radius:8px; padding:10px 12px; margin-bottom:12px; line-height:1.5;">🧠 ${escapeHtml(d.summary_text)}</div>` : ''}
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; font-size:12.5px;">
                             <div style="background:#0f0f17; border:1px solid #1f1f28; border-radius:8px; padding:12px;">
                                 <div style="color:var(--text-muted); text-transform:uppercase; font-size:10px; letter-spacing:1px; margin-bottom:6px;">Antes (${d.before.startDate} → ${d.before.endDate})</div>
-                                <div>Rec.líq./tent.: <strong>${fiMoney(d.before.summary.median_net_rev_per_attempt, cur)}</strong></div>
+                                <div>Rec.líq./tent.: <strong>${fiMoney(d.before.summary.median_net_rev_per_attempt, cur)}</strong> · Ticket: <strong>${fiMoney(d.before.summary.median_front_aov, cur)}</strong></div>
                                 <div>Conclusão: <strong>${fiPct(d.before.summary.median_completion_rate_pct)}</strong> · Recusa: <strong>${fiPct(d.before.summary.median_decline_rate_pct)}</strong></div>
                                 <div>Tentativas: <strong>${fiNum(d.before.summary.attempts)}</strong> · ${d.before.summary.days} dias</div>
                             </div>
                             <div style="background:#0f0f17; border:1px solid #1f1f28; border-radius:8px; padding:12px;">
                                 <div style="color:var(--text-muted); text-transform:uppercase; font-size:10px; letter-spacing:1px; margin-bottom:6px;">Depois (${d.after.startDate} → ${d.after.endDate})</div>
-                                <div>Rec.líq./tent.: <strong>${fiMoney(d.after.summary.median_net_rev_per_attempt, cur)}</strong></div>
+                                <div>Rec.líq./tent.: <strong>${fiMoney(d.after.summary.median_net_rev_per_attempt, cur)}</strong> · Ticket: <strong>${fiMoney(d.after.summary.median_front_aov, cur)}</strong></div>
                                 <div>Conclusão: <strong>${fiPct(d.after.summary.median_completion_rate_pct)}</strong> · Recusa: <strong>${fiPct(d.after.summary.median_decline_rate_pct)}</strong></div>
                                 <div>Tentativas: <strong>${fiNum(d.after.summary.attempts)}</strong> · ${d.after.summary.days} dias</div>
                             </div>
                         </div>
                         <div style="font-size:12px; color:var(--text-muted); margin-top:10px;">
-                            Δ conclusão: ${arrow(d.delta_completion_pp)} p.p. · Δ recusa: ${arrow(d.delta_decline_pp)} p.p. · Δ aprovação upsell: ${arrow(d.delta_upsell_approval_pp)} p.p.
+                            Δ receita líq./tent.: ${arrow(d.delta_net_rev_per_attempt_pct)}% · Δ ticket: ${arrow(d.delta_aov_pct)}% · Δ conclusão: ${arrow(d.delta_completion_pp)} p.p. · Δ recusa: ${arrow(d.delta_decline_pp)} p.p. · Δ attach: ${d.delta_attach == null ? '—' : (d.delta_attach >= 0 ? '+' : '') + Number(d.delta_attach).toFixed(2)}
                         </div>
+                        ${mixPrices.length ? `
+                        <div style="margin-top:12px;">
+                            <div style="color:var(--text-muted); text-transform:uppercase; font-size:10px; letter-spacing:1px; margin-bottom:6px;">Mix de preços (front) — antes × depois</div>
+                            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                                <thead><tr style="color:var(--text-muted); font-size:10px;"><th style="padding:4px 8px; text-align:left;">Preço</th><th style="padding:4px 8px; text-align:right;">Antes (vendas · %)</th><th style="padding:4px 8px; text-align:right;">Depois (vendas · %)</th></tr></thead>
+                                <tbody>${mixRows}</tbody>
+                            </table>
+                        </div>` : ''}
                         ${(d.warnings && d.warnings.length) ? `<div style="margin-top:10px; font-size:12px; color:#f59e0b; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:8px 10px;">⚠️ ${d.warnings.map(escapeHtml).join('<br>')}</div>` : ''}
                     </div>`;
             } catch (e) {
