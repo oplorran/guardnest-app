@@ -263,8 +263,6 @@
         .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
         .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
 
-        /* Plano unico: centraliza o card (consolidacao p/ 1 plano) */
-        .plans { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
         /* ---- #1 badge "mais escolhido" no Complete ---- */
         .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
             font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
@@ -412,19 +410,34 @@
     <div id="plans" style="scroll-margin-top:60px;">
         <div class="center" style="margin:6px 0 14px;">
             <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Desbloquea el informe completo</div>
-            <div class="muted" style="font-size:14px;">Acceso completo, inmediato y de por vida — pago único</div>
+            <div class="muted" style="font-size:14px;">Elige tu nivel de acceso</div>
         </div>
 
         <div class="plans">
+            <!-- Basic -->
+            <div class="plan">
+                <div class="plan-name">Básico</div>
+                <div class="plan-price"><small>$</small><span id="priceBasic">37</span></div>
+                <div class="plan-old">$97</div>
+                <ul class="plan-feats">
+                    <li>Acceso completo a los mensajes del Direct (incl. borrados)</li>
+                    <li>Fotos y videos ocultos y archivados</li>
+                    <li>Historias que guardó / archivó</li>
+                    <li>Acceso por 7 días</li>
+                    <li class="off">Ubicación GPS en tiempo real</li>
+                    <li class="off">Transcripciones de audio y alertas</li>
+                </ul>
+                <button class="btn btn-basic" data-checkout data-plan="basic">Obtener Básico — $<span class="pb">37</span></button>
+            </div>
+
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Mejor valor</div>
                 <div class="plan-name gradient-text">Completo</div>
-                <div class="plan-price"><small>$</small><span id="priceComplete">37</span></div>
+                <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
                 <div class="plan-old">$197</div>
                 <ul class="plan-feats">
-                    <li>Acceso completo a los mensajes del Direct (incl. borrados)</li>
-                    <li>Fotos, videos e historias ocultas / archivadas</li>
+                    <li><b>Todo lo del Básico</b></li>
                     <li>Ubicación GPS en tiempo real + historial de ubicaciones</li>
                     <li>Mensajes de audio + transcripciones completas</li>
                     <li>Alertas de palabras clave y comportamiento sospechoso</li>
@@ -440,11 +453,22 @@
                 </ul>
                 <div class="vstack">
                     <div class="vs-row"><span>Todo lo anterior — valor real total</span><b class="old2">$385</b></div>
-                    <div class="vs-row now2"><span>Tu precio hoy</span><b>$37</b></div>
+                    <div class="vs-row now2"><span>Tu precio hoy</span><b>$67</b></div>
                     <div class="vs-note">Pago único · Acceso de por vida · Devolución del dinero en 7 días</div>
                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Desbloquear Completo — $<span class="pc">37</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Desbloquear Completo — $<span class="pc">67</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> desbloqueados hoy · <b id="bumpHour">41</b> en la última hora</div>
+            </div>
+        </div>
+
+        <div class="only-complete">
+            <div class="oc-t">🔓 Desbloqueado solo en el Completo</div>
+            <div class="oc-items">
+                <span>💬 WhatsApp Spy</span>
+                <span>📍 Ubicación GPS</span>
+                <span>🗑️ Mensajes borrados</span>
+                <span>🎧 Transcripciones de audio</span>
+                <span>♾️ Acceso de por vida</span>
             </div>
         </div>
 
@@ -940,7 +964,7 @@
 
     // FAQ
     var FAQ = [
-        ['¿Cuánto tiempo tengo de acceso?', 'Tienes acceso de por vida a este informe y a sus futuras actualizaciones — pago único, sin suscripción.'],
+        ['¿Cuánto tiempo tengo de acceso?', 'El Básico te da 7 días de acceso; el Completo te da acceso de por vida a este informe y a sus futuras actualizaciones.'],
         ['¿Funciona en cualquier teléfono?', 'Sí. El informe se genera en nuestros servidores, así que funciona desde cualquier dispositivo con navegador.'],
         ['¿La persona se dará cuenta de que la estoy monitoreando?', 'No. El proceso es 100% discreto y el objetivo nunca se entera.'],
         ['¿Necesito instalar alguna app?', 'No hace falta instalar nada. Todo funciona en línea a través de tu cuenta.'],

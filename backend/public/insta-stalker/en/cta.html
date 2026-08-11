@@ -263,8 +263,6 @@
         .vstack .vs-row.now2 b { color: var(--success); font-size: 19px; }
         .vstack .vs-note { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; }
 
-        /* Plano unico: centraliza o card (consolidacao p/ 1 plano) */
-        .plans { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
         /* ---- #1 badge "mais escolhido" no Complete ---- */
         .plan .choose-badge { display: inline-flex; align-items: center; gap: 5px; margin: 5px 0 0; font-size: 11px;
             font-weight: 800; color: #d62976; background: rgba(214,41,118,.1); border-radius: 999px; padding: 3px 10px; }
@@ -412,19 +410,34 @@
     <div id="plans" style="scroll-margin-top:60px;">
         <div class="center" style="margin:6px 0 14px;">
             <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;">Unlock the full report</div>
-            <div class="muted" style="font-size:14px;">Full, instant &amp; lifetime access — one-time payment</div>
+            <div class="muted" style="font-size:14px;">Choose your access level</div>
         </div>
 
         <div class="plans">
+            <!-- Basic -->
+            <div class="plan">
+                <div class="plan-name">Basic</div>
+                <div class="plan-price"><small>$</small><span id="priceBasic">37</span></div>
+                <div class="plan-old">$97</div>
+                <ul class="plan-feats">
+                    <li>Full access to Direct messages (incl. deleted)</li>
+                    <li>Hidden &amp; archived photos and videos</li>
+                    <li>Stories they saved / archived</li>
+                    <li>7-day access</li>
+                    <li class="off">Real-time GPS location</li>
+                    <li class="off">Audio transcriptions &amp; alerts</li>
+                </ul>
+                <button class="btn btn-basic" data-checkout data-plan="basic">Get Basic — $<span class="pb">37</span></button>
+            </div>
+
             <!-- Complete -->
             <div class="plan featured">
                 <div class="plan-tag">★ Best value</div>
                 <div class="plan-name gradient-text">Complete</div>
-                <div class="plan-price"><small>$</small><span id="priceComplete">37</span></div>
+                <div class="plan-price"><small>$</small><span id="priceComplete">67</span></div>
                 <div class="plan-old">$197</div>
                 <ul class="plan-feats">
-                    <li>Full access to Direct messages (incl. deleted)</li>
-                    <li>Hidden &amp; archived photos, videos &amp; stories</li>
+                    <li><b>Everything in Basic</b></li>
                     <li>Real-time GPS location + location history</li>
                     <li>Audio messages + full transcriptions</li>
                     <li>Keyword &amp; suspicious-behavior alerts</li>
@@ -440,11 +453,22 @@
                 </ul>
                 <div class="vstack">
                     <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$385</b></div>
-                    <div class="vs-row now2"><span>Your price today</span><b>$37</b></div>
+                    <div class="vs-row now2"><span>Your price today</span><b>$67</b></div>
                     <div class="vs-note">One-time payment · Lifetime access · 7-day money-back</div>
                 </div>
-                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">37</span></button>
+                <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">67</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
+            </div>
+        </div>
+
+        <div class="only-complete">
+            <div class="oc-t">🔓 Unlocked only in Complete</div>
+            <div class="oc-items">
+                <span>💬 WhatsApp Spy</span>
+                <span>📍 GPS location</span>
+                <span>🗑️ Deleted messages</span>
+                <span>🎧 Audio transcriptions</span>
+                <span>♾️ Lifetime access</span>
             </div>
         </div>
 
@@ -940,7 +964,7 @@
 
     // FAQ
     var FAQ = [
-        ['How long do I have access?', 'You get lifetime access to this report and its future updates — one-time payment, no subscription.'],
+        ['How long do I have access?', 'Basic gives you 7 days of access; Complete is lifetime access to this report and future updates.'],
         ['Does it work on any phone?', 'Yes — the report is generated on our servers, so it works from any device with a browser.'],
         ['Will the person find out I\u2019m monitoring them?', 'No. The process is 100% discreet and the target is never notified.'],
         ['Do I need to install an app?', 'No installation needed. Everything runs online through your account.'],
