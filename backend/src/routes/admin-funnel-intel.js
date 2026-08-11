@@ -174,6 +174,84 @@ router.get('/api/admin/funnel-intel/metrics', authenticateToken, async (req, res
     }
 });
 
+// Visão comparativa: TODOS os funis numa varredura só (agrupa por idioma+canal).
+// Métricas agregadas do período (sem série diária) para ranquear e alertar.
+router.get('/api/admin/funnel-intel/overview', authenticateToken, async (req, res) => {
+    try {
+        let { startDate, endDate } = req.query;
+        if (!startDate || !endDate) ({ startDate, endDate } = defaultRange(14));
+        const langs = registry.list().map((f) => f.lang).filter((v, i, a) => a.indexOf(v) === i);
+        const langList = langs.map((l) => `'${l}'`).join(',');
+        const sql = `
+            WITH t AS (
+                SELECT funnel_language lang,
+                    CASE WHEN ${registry.INSTA_TX} THEN 'insta' ELSE 'whatsapp' END channel,
+                    status, ${registry.CAT_SQL} cat, value
+                FROM transactions
+                WHERE NOT ${registry.CREDITS_TX}
+                  AND funnel_language IN (${langList})
+                  AND ${RANGE}
+            )
+            SELECT lang, channel,
+                count(*) FILTER (WHERE status='approved' AND cat='front')::int front_orders,
+                count(*) FILTER (WHERE status='cancelled' AND cat='front')::int cancelled_front,
+                count(*) FILTER (WHERE status='abandoned_checkout' AND cat='front')::int abandoned_front,
+                count(*) FILTER (WHERE status='approved' AND cat='upsell')::int upsell_orders,
+                count(*) FILTER (WHERE status='cancelled' AND cat='upsell')::int upsell_no,
+                COALESCE(sum(CASE WHEN status='approved' AND cat='front' THEN value::numeric END),0) front_revenue,
+                COALESCE(sum(CASE WHEN status='approved' AND cat IN ('front','upsell') THEN value::numeric END),0) total_revenue,
+                COALESCE(sum(CASE WHEN status='refunded' THEN value::numeric END),0) refunded_amt,
+                COALESCE(sum(CASE WHEN status='chargeback' THEN value::numeric END),0) chargeback_amt
+            FROM t GROUP BY lang, channel`;
+        const rows = (await pool.queryRetry(sql, [startDate, endDate])).rows;
+
+        const byKey = new Map(rows.map((r) => [`${r.channel}-${r.lang}`, r]));
+        const funnels = registry.list().map((f) => {
+            const r = byKey.get(f.key);
+            if (!r) return { ...f, attempts: 0, front_orders: 0, empty: true };
+            const fo = num(r.front_orders), cf = num(r.cancelled_front), ab = num(r.abandoned_front);
+            const attempts = fo + cf;
+            const totalRev = num(r.total_revenue);
+            const netRev = totalRev - num(r.refunded_amt) - num(r.chargeback_amt);
+            const upOk = num(r.upsell_orders);
+            return {
+                ...f,
+                front_orders: fo,
+                upsell_orders: upOk,
+                attempts,
+                front_revenue: r2(num(r.front_revenue)),
+                total_revenue: r2(totalRev),
+                net_revenue: r2(netRev),
+                refunded_amt: r2(num(r.refunded_amt)),
+                chargeback_amt: r2(num(r.chargeback_amt)),
+                net_rev_per_attempt: r2(ratio(netRev, attempts)),
+                front_rev_per_attempt: r2(ratio(num(r.front_revenue), attempts)),
+                front_aov: r2(ratio(num(r.front_revenue), fo)),
+                decline_rate_pct: r2(pct(cf, attempts)),
+                completion_rate_pct: r2(pct(fo, fo + cf + ab)),
+                upsell_approval_pct: r2(pct(upOk, upOk + num(r.upsell_no))),
+                attach: r2(ratio(upOk, fo)),
+                refund_pct: r2(pct(num(r.refunded_amt), totalRev)),
+                chargeback_pct: r2(pct(num(r.chargeback_amt), totalRev)),
+                // alertas (só com volume mínimo pra não gritar por ruído)
+                alerts: (() => {
+                    const a = [];
+                    if (attempts >= 20 && pct(cf, attempts) >= 50) a.push({ level: 'crit', msg: 'Recusa ≥ 50% — pagamento é o maior ralo' });
+                    if (totalRev >= 500 && pct(num(r.chargeback_amt), totalRev) >= 1.5) a.push({ level: 'crit', msg: 'Chargeback ≥ 1,5% da receita — risco de conta' });
+                    if (totalRev >= 500 && pct(num(r.refunded_amt), totalRev) >= 12) a.push({ level: 'warn', msg: 'Reembolso ≥ 12% da receita' });
+                    if (fo >= 20 && ratio(upOk, fo) < 0.3) a.push({ level: 'warn', msg: 'Attach de upsell baixo (< 0,3)' });
+                    return a;
+                })(),
+            };
+        });
+
+        res.json({ startDate, endDate, funnels });
+    } catch (e) {
+        console.error('funnel-intel/overview error:', e.message);
+        res.status(500).json({ error: 'Falha ao montar visão comparativa' });
+    }
+});
+
 // ---- Memória de mudanças (CRUD) ----
 router.get('/api/admin/funnel-intel/changes', authenticateToken, async (req, res) => {
     try {

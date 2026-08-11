@@ -3792,21 +3792,32 @@
                         <strong style="color:#93c5fd;">Como ler:</strong> como o tracking de visita não separa WhatsApp de Instagram de forma confiável, a normalização é por <strong>tentativa de checkout</strong> (aprovado + recusado) — mede a economia do checkout e é imune à oscilação de tráfego. Créditos do console são sempre excluídos. Moeda por funil: PT = R$, demais = US$.
                     </div>
 
-                    <!-- Controles -->
-                    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:22px;">
-                        <div>
-                            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Funil</label>
-                            <select id="fiFunnelSelect" onchange="loadFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; min-width:230px; font-size:13px;"></select>
-                        </div>
+                    <!-- Período (vale pra visão comparativa e para o funil individual) -->
+                    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px;">
                         <div>
                             <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">De</label>
-                            <input type="date" id="fiStartDate" onchange="loadFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
+                            <input type="date" id="fiStartDate" onchange="refreshFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
                         </div>
                         <div>
                             <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Até</label>
-                            <input type="date" id="fiEndDate" onchange="loadFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
+                            <input type="date" id="fiEndDate" onchange="refreshFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
                         </div>
-                        <button class="btn btn-secondary" onclick="loadFunnelIntel()" style="padding:9px 16px;">🔄 Atualizar</button>
+                        <button class="btn btn-secondary" onclick="refreshFunnelIntel()" style="padding:9px 16px;">🔄 Atualizar</button>
+                    </div>
+
+                    <!-- Alertas + tabela comparativa de todos os funis -->
+                    <div id="fiAlerts"></div>
+                    <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Comparativo de funis</h3></div>
+                    <div id="fiOverview" style="margin-bottom:26px;">
+                        <div class="loading" style="padding:24px;"><div class="spinner"></div>Carregando funis…</div>
+                    </div>
+
+                    <!-- Funil individual -->
+                    <div style="display:flex; align-items:flex-end; gap:12px; margin-bottom:18px;">
+                        <div>
+                            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Detalhar funil</label>
+                            <select id="fiFunnelSelect" onchange="loadFunnelIntel()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; min-width:230px; font-size:13px;"></select>
+                        </div>
                     </div>
 
                     <div id="fiContent">
@@ -6372,10 +6383,95 @@ Estou aqui para esclarecer tudo! 😊`
                 document.getElementById('fiEndDate').value = end.toISOString().slice(0, 10);
                 document.getElementById('fiStartDate').value = start.toISOString().slice(0, 10);
                 __fiInit = true;
-                loadFunnelIntel();
+                refreshFunnelIntel();
             } catch (e) {
                 document.getElementById('fiContent').innerHTML = `<div style="color:#f87171; padding:20px;">Falha ao carregar funis: ${e.message}</div>`;
             }
+        }
+
+        function refreshFunnelIntel() { loadFiOverview(); loadFunnelIntel(); }
+
+        async function loadFiOverview() {
+            const startDate = document.getElementById('fiStartDate').value;
+            const endDate = document.getElementById('fiEndDate').value;
+            const el = document.getElementById('fiOverview');
+            const alertsEl = document.getElementById('fiAlerts');
+            el.innerHTML = `<div class="loading" style="padding:24px;"><div class="spinner"></div>Carregando funis…</div>`;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/funnel-intel/overview?startDate=${startDate}&endDate=${endDate}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error((await res.json()).error || 'erro');
+                const data = await res.json();
+                const funnels = (data.funnels || []).filter(f => !f.empty && f.attempts > 0);
+                funnels.sort((a, b) => (b.total_revenue || 0) - (a.total_revenue || 0));
+
+                // Alertas consolidados (só funis com volume)
+                const alerts = [];
+                funnels.forEach(f => (f.alerts || []).forEach(a => alerts.push({ ...a, funnel: f.label, key: f.key })));
+                if (alerts.length) {
+                    const crit = alerts.filter(a => a.level === 'crit');
+                    const warn = alerts.filter(a => a.level === 'warn');
+                    alertsEl.innerHTML = `
+                        <div style="background:rgba(248,113,113,0.07); border:1px solid rgba(248,113,113,0.3); border-radius:10px; padding:12px 14px; margin-bottom:18px;">
+                            <div style="font-weight:700; color:#f87171; font-size:13px; margin-bottom:8px;">⚠️ ${alerts.length} alerta(s)</div>
+                            <div style="display:flex; flex-direction:column; gap:5px; font-size:12.5px;">
+                                ${crit.map(a => `<div><span style="color:#f87171;">●</span> <strong>${a.funnel}</strong> — ${escapeHtml(a.msg)}</div>`).join('')}
+                                ${warn.map(a => `<div><span style="color:#f59e0b;">●</span> <strong>${a.funnel}</strong> — ${escapeHtml(a.msg)}</div>`).join('')}
+                            </div>
+                        </div>`;
+                } else {
+                    alertsEl.innerHTML = '';
+                }
+
+                if (!funnels.length) { el.innerHTML = `<div style="color:var(--text-muted); padding:20px;">Sem dados no período.</div>`; return; }
+
+                const flag = (v, bad, warn, inv) => {
+                    if (v == null) return 'color:#71717a;';
+                    const hot = inv ? v <= bad : v >= bad;
+                    const mid = inv ? v <= warn : v >= warn;
+                    return hot ? 'color:#f87171; font-weight:700;' : (mid ? 'color:#f59e0b;' : 'color:#e4e4e7;');
+                };
+                const rows = funnels.map(f => `
+                    <tr style="border-bottom:1px solid #1a1a22; cursor:pointer;" onclick="drillFunnel('${f.key}')" onmouseover="this.style.background='#15151d'" onmouseout="this.style.background='transparent'">
+                        <td style="padding:10px 8px; font-weight:600;">${f.channel === 'instagram' ? '📸' : '💬'} ${f.label}</td>
+                        <td style="padding:10px 8px; text-align:right;">${fiMoney(f.net_rev_per_attempt, f.currency)}</td>
+                        <td style="padding:10px 8px; text-align:right; ${flag(f.decline_rate_pct, 50, 40)}">${fiPct(f.decline_rate_pct)}</td>
+                        <td style="padding:10px 8px; text-align:right;">${fiPct(f.completion_rate_pct)}</td>
+                        <td style="padding:10px 8px; text-align:right;">${fiMoney(f.front_aov, f.currency)}</td>
+                        <td style="padding:10px 8px; text-align:right;">${f.attach != null ? Number(f.attach).toFixed(2) : '—'}</td>
+                        <td style="padding:10px 8px; text-align:right; ${flag(f.chargeback_pct, 1.5, 1)}">${fiPct(f.chargeback_pct)}</td>
+                        <td style="padding:10px 8px; text-align:right; ${flag(f.refund_pct, 12, 8)}">${fiPct(f.refund_pct)}</td>
+                        <td style="padding:10px 8px; text-align:right; color:var(--text-muted);">${fiNum(f.attempts)}</td>
+                        <td style="padding:10px 8px; text-align:right; font-weight:600;">${fiMoney(f.total_revenue, f.currency)}</td>
+                    </tr>`).join('');
+                el.innerHTML = `
+                    <div style="overflow-x:auto; background:#0f0f17; border:1px solid #1f1f28; border-radius:12px;">
+                        <table style="width:100%; border-collapse:collapse; font-size:12.5px; min-width:900px;">
+                            <thead><tr style="color:var(--text-muted); text-transform:uppercase; font-size:10px; letter-spacing:0.5px; border-bottom:1px solid #26262f;">
+                                <th style="padding:10px 8px; text-align:left;">Funil</th>
+                                <th style="padding:10px 8px; text-align:right;">Rec.líq/tent.</th>
+                                <th style="padding:10px 8px; text-align:right;">Recusa</th>
+                                <th style="padding:10px 8px; text-align:right;">Conclusão</th>
+                                <th style="padding:10px 8px; text-align:right;">Ticket front</th>
+                                <th style="padding:10px 8px; text-align:right;">Attach</th>
+                                <th style="padding:10px 8px; text-align:right;">Chargeback</th>
+                                <th style="padding:10px 8px; text-align:right;">Reembolso</th>
+                                <th style="padding:10px 8px; text-align:right;">Tentativas</th>
+                                <th style="padding:10px 8px; text-align:right;">Receita total</th>
+                            </tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; padding-left:4px;">Clique num funil para ver o detalhe e a memória de mudanças abaixo. Vermelho = crítico, amarelo = atenção.</div>`;
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171; padding:20px;">Erro: ${e.message}</div>`;
+            }
+        }
+
+        function drillFunnel(key) {
+            const sel = document.getElementById('fiFunnelSelect');
+            sel.value = key;
+            loadFunnelIntel();
+            document.getElementById('fiContent').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         async function loadFunnelIntel() {
