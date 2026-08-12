@@ -8,6 +8,7 @@ const { parseMonetizzeDate } = require('../helpers');
 const { INSTA_PIXELS } = require('../config');
 const activeCampaign = require('../services/activecampaign');
 const dispatchService = require('../services/email-dispatch');
+const deliveryService = require('../services/delivery');
 const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 const { resolveRealEmail } = require('../lib/email-lookalike');
 
@@ -1227,6 +1228,27 @@ router.all('/api/postback/monetizze', async (req, res) => {
             });
         }
 
+        // ==================== BACKEND DELIVERY EMAIL (front purchase) ====================
+        // Para funis/idiomas sem automação no AC, o backend manda o e-mail de acesso.
+        if (finalEmail && mappedStatus === 'approved' && productType === 'front') {
+            setImmediate(async () => {
+                try {
+                    const r = await deliveryService.sendDeliveryEmail({
+                        email: finalEmail,
+                        funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy',
+                        language: funnelLanguage,
+                        productType,
+                        name: buyerName || '',
+                        phone: buyerPhone || ''
+                    });
+                    if (r.sent) console.log(`📦 Delivery email enviado p/ ${finalEmail} (${r.funnel}/${r.lang}) camp=${r.campaignId}`);
+                    else console.log(`📦 Delivery skip (${finalEmail}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);
+                } catch (delErr) {
+                    console.error('Delivery email error (non-blocking):', delErr.message);
+                }
+            });
+        }
+
         // ==================== CANCEL RECOVERY EMAIL FUNNEL ON PURCHASE ====================
         if (finalEmail && mappedStatus === 'approved') {
             setImmediate(async () => {
@@ -2131,6 +2153,26 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             });
         }
         
+        // ==================== BACKEND DELIVERY EMAIL (front purchase) ====================
+        if (buyerEmail && mappedStatus === 'approved' && productType === 'front') {
+            setImmediate(async () => {
+                try {
+                    const r = await deliveryService.sendDeliveryEmail({
+                        email: buyerEmail,
+                        funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy',
+                        language: funnelLanguage,
+                        productType,
+                        name: buyerName || '',
+                        phone: buyerPhone || ''
+                    });
+                    if (r.sent) console.log(`📦 [PP] Delivery email enviado p/ ${buyerEmail} (${r.funnel}/${r.lang}) camp=${r.campaignId}`);
+                    else console.log(`📦 [PP] Delivery skip (${buyerEmail}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);
+                } catch (delErr) {
+                    console.error('PerfectPay delivery email error (non-blocking):', delErr.message);
+                }
+            });
+        }
+
         // ==================== CANCEL EMAIL FUNNEL ON PURCHASE ====================
         if (buyerEmail && mappedStatus === 'approved') {
             setImmediate(async () => {

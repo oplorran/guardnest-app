@@ -222,6 +222,88 @@ router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (re
     }
 });
 
+// Maps the delivery drafts (created via create-delivery-drafts) to their message IDs.
+const DELIVERY_CAMPAIGN_TARGETS = [
+    { funnel: 'spy', lang: 'de', listId: 102, messageId: 11390 },
+    { funnel: 'spy', lang: 'pt', listId: 103, messageId: 11391 },
+    { funnel: 'gram', lang: 'en', listId: 96, messageId: 11392 },
+    { funnel: 'gram', lang: 'es', listId: 104, messageId: 11393 },
+    { funnel: 'gram', lang: 'fr', listId: 105, messageId: 11394 },
+    { funnel: 'gram', lang: 'it', listId: 106, messageId: 11395 },
+    { funnel: 'gram', lang: 'de', listId: 107, messageId: 11396 },
+    { funnel: 'gram', lang: 'pt', listId: 108, messageId: 11397 }
+];
+
+// POST /api/admin/ac/create-delivery-campaigns - wrap each delivery draft in a
+// draft campaign (status=0, never blasted) so the backend can campaign_send it
+// per buyer. Stores the mapping in ac_delivery_assets. Idempotent.
+router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const pool = require('../database');
+        const delivery = require('../services/delivery');
+        await delivery.ensureTables();
+
+        const sdate = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        const results = [];
+        for (const t of DELIVERY_CAMPAIGN_TARGETS) {
+            const ex = await pool.query(`SELECT campaign_id FROM ac_delivery_assets WHERE funnel = $1 AND lang = $2`, [t.funnel, t.lang]);
+            if (ex.rows[0] && ex.rows[0].campaign_id) {
+                results.push({ ...t, campaignId: ex.rows[0].campaign_id, skipped: true });
+                continue;
+            }
+            const payload = {
+                type: 'single',
+                name: `Entrega ${t.funnel === 'gram' ? 'Gram' : 'Spy'} ${t.lang.toUpperCase()}`,
+                sdate,
+                status: '0', public: '1', tracklinks: 'all', tracklinksanalytics: '0',
+                trackreads: '1', trackreadsanalytics: '0', htmlunsub: '1', textunsub: '1'
+            };
+            payload[`p[${t.listId}]`] = String(t.listId);
+            payload[`m[${t.messageId}]`] = '100';
+            const cr = await acApiV1('campaign_create', payload, 'POST');
+            if (!cr || cr.result_code === 0 || !cr.id) {
+                results.push({ ...t, error: (cr && cr.result_message) || JSON.stringify(cr).slice(0, 200) });
+                continue;
+            }
+            const campaignId = parseInt(cr.id, 10);
+            await pool.query(
+                `INSERT INTO ac_delivery_assets (funnel, lang, list_id, message_id, campaign_id)
+                 VALUES ($1, $2, $3, $4, $5)
+                 ON CONFLICT (funnel, lang) DO UPDATE SET list_id = $3, message_id = $4, campaign_id = $5`,
+                [t.funnel, t.lang, t.listId, t.messageId, campaignId]
+            );
+            results.push({ ...t, campaignId, created: true });
+        }
+        res.json({ ok: true, results });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// POST /api/admin/ac/test-delivery { email, funnel, lang } - send a delivery
+// email to a test address (does NOT write the dedupe log).
+router.post('/api/admin/ac/test-delivery', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const { email, funnel = 'gram', lang = 'pt' } = req.body || {};
+        if (!email) return res.status(400).json({ error: 'email required' });
+        const pool = require('../database');
+        const a = await pool.query(`SELECT list_id, campaign_id FROM ac_delivery_assets WHERE funnel = $1 AND lang = $2`, [funnel, lang]);
+        const campaignId = a.rows[0] && a.rows[0].campaign_id;
+        const listId = a.rows[0] && a.rows[0].list_id;
+        if (!campaignId) return res.status(400).json({ error: `no campaign asset for ${funnel}/${lang} (run create-delivery-campaigns first)` });
+        try {
+            const cid = await acService.syncContact(email, 'Test', '');
+            if (cid && listId) await acService.subscribeToList(cid, listId);
+        } catch (e) { /* best effort */ }
+        const r = await acApiV1('campaign_send', { email, campaignid: campaignId, messageid: 0, type: 'mime', action: 'send' });
+        res.json({ ok: r.result_code === 1, campaignId, result_code: r.result_code, result_message: r.result_message });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== STATUS ====================
 
 // GET /api/admin/ac/status - Check AC connection status
