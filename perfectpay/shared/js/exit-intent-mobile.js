@@ -74,9 +74,11 @@
     }
   });
 
-  // Trigger 2: back button intent (push sentinel state, intercept popstate)
+  // Trigger 2: back button intent (push sentinel state, intercept popstate).
+  // Desativado quando há back-offer dedicado (zs-back-offer.js redireciona o VOLTAR
+  // para a página de promo com desconto) — evita dois handlers de popstate.
   try {
-    if (typeof history !== 'undefined' && history.pushState) {
+    if (!window.ZS_BACK_OFFER_URL && typeof history !== 'undefined' && history.pushState) {
       history.pushState({ zsExitGuard: 1 }, '', window.location.href);
       window.addEventListener('popstate', function () {
         if (window.exitShown) return;
