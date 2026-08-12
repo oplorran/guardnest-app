@@ -198,15 +198,20 @@ async function ensureList() {
     return sharedListId;
 }
 
-async function ensureAssets(type, locale) {
+async function ensureAssets(type, locale, force = false) {
     const key = `${type}:${locale}`;
-    if (assetCache[key]?.campaignId) return assetCache[key];
+    // force=true: recria a mensagem+campanha no AC com o HTML atual (usado quando
+    // o link do console muda — a campanha persistida em nudge_assets fica congelada
+    // com o link antigo, entao um resend so corrige apos recriar o asset).
+    if (!force && assetCache[key]?.campaignId) return assetCache[key];
     await ensureAssetsTable();
 
-    const row = await pool.queryRetry('SELECT list_id, message_id, campaign_id FROM nudge_assets WHERE type=$1 AND locale=$2', [type, locale]);
-    if (row.rows[0]?.campaign_id) {
-        assetCache[key] = { listId: row.rows[0].list_id, messageId: row.rows[0].message_id, campaignId: row.rows[0].campaign_id };
-        return assetCache[key];
+    if (!force) {
+        const row = await pool.queryRetry('SELECT list_id, message_id, campaign_id FROM nudge_assets WHERE type=$1 AND locale=$2', [type, locale]);
+        if (row.rows[0]?.campaign_id) {
+            assetCache[key] = { listId: row.rows[0].list_id, messageId: row.rows[0].message_id, campaignId: row.rows[0].campaign_id };
+            return assetCache[key];
+        }
     }
 
     const listId = await ensureList();
@@ -378,13 +383,37 @@ async function autoDriveNudge() {
 
 router.post('/api/admin/nudge-credits/create-assets', authenticateToken, async (req, res) => {
     try {
+        const force = req.body?.force === true;
         await ensureField();
         const results = [];
         for (const type of TYPES) for (const locale of LOCALES) {
-            const a = await ensureAssets(type, locale);
+            const a = await ensureAssets(type, locale, force);
             results.push({ type, locale, ...a });
         }
-        res.json({ success: true, field: fieldIdCache, results });
+        res.json({ success: true, force, field: fieldIdCache, results });
+    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+
+// Reabre a audiencia p/ REENVIO apos corrigir o link do console: zera os
+// marcadores de dedupe dos que foram e-mailados na janela informada (default 14d).
+// Seguro: fetchCarts ainda exclui quem ja aprovou a recarga, e fetchLow recheca
+// o saldo atual — quem ja recarregou nao volta a receber.
+router.post('/api/admin/nudge-credits/reset-markers', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.body?.days, 10) || 14, 1), 60);
+        const carts = await pool.queryRetry(
+            `UPDATE zapspy_recharges SET recovery_emailed_at = NULL
+              WHERE status = 'pending' AND recovery_emailed_at IS NOT NULL
+                AND recovery_emailed_at > now() - ($1 || ' days')::interval`,
+            [String(days)],
+        );
+        const low = await pool.queryRetry(
+            `UPDATE zapspy_users SET low_balance_emailed_at = NULL
+              WHERE low_balance_emailed_at IS NOT NULL
+                AND low_balance_emailed_at > now() - ($1 || ' days')::interval`,
+            [String(days)],
+        );
+        res.json({ success: true, days, cartsReset: carts.rowCount || 0, lowReset: low.rowCount || 0 });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
