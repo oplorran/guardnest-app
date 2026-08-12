@@ -889,6 +889,17 @@ app.listen(PORT, async () => {
         console.log(`📨 Blast-v3 auto-driver ${process.env.BLAST_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_AUTO=1)'}`);
     }
 
+    // Cron: Driver dedicado do email #6 EN — dispara 1 lote/dia (cap 10k) de forma
+    // segura contra a cota diaria do AC. Ativo por padrao (kill-switch BLAST_EMAIL6_DAILY=0).
+    // Roda de hora em hora + uma vez 4min pos-boot; a trava de 20h garante 1 lote/dia.
+    if (typeof adminBlastV3Routes.autoDriveEmail6Daily === 'function') {
+        const driveEmail6 = () => adminBlastV3Routes.autoDriveEmail6Daily()
+            .catch((e) => console.error('⚠️ Cron email6-daily error:', e.message));
+        setInterval(driveEmail6, 60 * 60 * 1000);
+        setTimeout(driveEmail6, 4 * 60 * 1000);
+        console.log(`📨 Email#6 daily driver ${process.env.BLAST_EMAIL6_DAILY === '0' ? 'disabled (BLAST_EMAIL6_DAILY=0)' : 'ENABLED (1 batch/day, cap 10k)'}`);
+    }
+
     // Cron: Auto-drive da sequência de RECUPERAÇÃO do funil Instagram (Gram Spy).
     // Auto-provisiona assets no AC e avança #1 → #2 → #3 com drip (24h/48h).
     // No-op a menos de BLAST_INSTA_RECOVERY_AUTO=1. Roda a cada 5 min + 120s pós-boot.

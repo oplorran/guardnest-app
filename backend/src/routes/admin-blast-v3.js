@@ -1145,5 +1145,67 @@ async function autoDriveBlasts() {
     }
 }
 
+// ==================== DRIVER DEDICADO: EMAIL #6 EN (1 lote/dia) ====================
+// Diferente do autoDriveBlasts (agressivo, dispara lotes em sequencia sem gap e
+// so roda com BLAST_AUTO=1), este driver e seguro por design para o disparo
+// recorrente do email #6 solicitado: envia NO MAXIMO 1 lote por dia, respeitando
+// a cota diaria de envio do AC (15k, compartilhada com e-mails de entrega).
+//   - Cap por lote:  BLAST_EMAIL6_DAILY_CAP (default 10000)
+//   - Janela minima: BLAST_EMAIL6_GAP_HOURS (default 20h) entre lotes de #6
+//   - Kill-switch:   BLAST_EMAIL6_DAILY=0 desliga sem redeploy
+// Os leads nao enviados no dia PERMANECEM na fila (getBlastAudience so exclui
+// quem tem status terminal), entao a base de ~89k drena ao longo dos dias ate
+// converter/esgotar — sem queimar ninguem.
+let _email6DailyRunning = false;
+async function autoDriveEmail6Daily() {
+    if (process.env.BLAST_EMAIL6_DAILY === '0') return;
+    if (_email6DailyRunning) return;
+    _email6DailyRunning = true;
+    try {
+        const lang = 'en';
+        const emailNum = 6;
+        if (blastStatus[lang].running) return; // ja ha um disparo EN em andamento
+
+        const cap = Math.max(parseInt(process.env.BLAST_EMAIL6_DAILY_CAP || '10000', 10), 100);
+        const gapMs = parseInt(process.env.BLAST_EMAIL6_GAP_HOURS || '20', 10) * 3600 * 1000;
+
+        // Ja disparou um lote de #6 dentro da janela? Entao segura (1 lote/dia).
+        const last = await lastBlastSentAt(lang, emailNum);
+        if (last && (Date.now() - last.getTime()) < gapMs) return;
+
+        // Precisa da campanha pre-criada em blast_assets_v3_full (senao runBlast falha).
+        const asset = await pool.queryRetry(
+            `SELECT campaign_id FROM blast_assets_v3_full WHERE language=$1 AND email_num=$2 LIMIT 1`,
+            [lang, emailNum]
+        );
+        if (!asset.rows?.[0]?.campaign_id) {
+            console.error('[email6-daily] sem campanha para en#6 — rode create-assets-full');
+            return;
+        }
+
+        const audience = await getBlastAudience(lang, emailNum, cap);
+        if (!audience.length) { console.log('[email6-daily] audiencia vazia — nada a enviar'); return; }
+
+        const batchId = `daily_blast_v3_email6_${Date.now()}_${lang}`;
+        blastStatus[lang] = {
+            ...emptyStatus(), running: true, language: lang, emailNum,
+            total: audience.length, startedAt: new Date().toISOString(),
+            lastUpdate: new Date().toISOString(), batchId,
+        };
+        const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_AUTO_CONCURRENCY || '4', 10), 1), 4);
+        runBlast(lang, audience, emailNum, batchId, false, concurrency).catch((err) => {
+            blastStatus[lang].running = false;
+            blastStatus[lang].finishedAt = new Date().toISOString();
+            console.error('[email6-daily] runBlast error:', err.message);
+        });
+        console.log(`[email6-daily] started en#6 audience=${audience.length} cap=${cap} conc=${concurrency} batch=${batchId}`);
+    } catch (e) {
+        console.error('[email6-daily] driver error:', e.message);
+    } finally {
+        _email6DailyRunning = false;
+    }
+}
+
 module.exports = router;
 module.exports.autoDriveBlasts = autoDriveBlasts;
+module.exports.autoDriveEmail6Daily = autoDriveEmail6Daily;
