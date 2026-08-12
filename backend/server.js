@@ -45,6 +45,7 @@ const adminBlastInstaRecoveryRoutes = require('./src/routes/admin-blast-insta-re
 const adminBlastAppRoutes = require('./src/routes/admin-blast-app');
 const adminNudgeCreditsRoutes = require('./src/routes/admin-nudge-credits');
 const adminFunnelIntelRoutes = require('./src/routes/admin-funnel-intel');
+const adminEmailDumpRoutes = require('./src/routes/admin-email-dump');
 const trackingRoutes = require('./src/routes/tracking');
 const adminTrackingRoutes = require('./src/routes/admin-tracking');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
@@ -641,6 +642,7 @@ app.use('/', adminBlastInstaRecoveryRoutes);
 app.use('/', adminBlastAppRoutes);
 app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
+app.use('/', adminEmailDumpRoutes);
 app.use('/', adminTrackingRoutes);
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);

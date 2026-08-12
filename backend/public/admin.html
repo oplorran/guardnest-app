@@ -96,6 +96,10 @@
                         <span class="nav-item-icon">🧠</span>
                         Inteligência de Funis
                     </div>
+                    <div class="nav-item" onclick="switchTab('email-dump')">
+                        <span class="nav-item-icon">📧</span>
+                        Dump de E-mail
+                    </div>
                 </div>
                 
                 <div class="nav-section">
@@ -3845,6 +3849,40 @@
                     </div>
                 </div>
 
+                <!-- Tab: Dump de E-mail -->
+                <div class="tab-content" id="tab-email-dump">
+                    <div class="funnel-page-header">
+                        <h2>📧 Dump de E-mail (look-alike)</h2>
+                        <div><span class="lang-badge all" id="edPeriodBadge">—</span></div>
+                    </div>
+
+                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#93c5fd;">Como funciona:</strong> no checkout enviamos ao processador (PerfectPay/CenterPag) um e-mail <strong>look-alike</strong> (typo determinístico) e guardamos o e-mail <strong>real</strong> no banco. O processador fica com uma caixa que o comprador não monitora → menos reembolso "1 clique". O postback resolve o look-alike de volta pro real p/ entrega e CAPI.
+                        <div style="margin-top:8px;">
+                            <span style="color:#34d399;">● Protegida</span> = venda com look-alike associado (real preservado). &nbsp;
+                            <span style="color:#fbbf24;">● Sem look-alike</span> = e-mail capturado antes do dump / caminho sem obfuscação. &nbsp;
+                            <span style="color:#f87171;">● Não resolvida</span> = guardamos o look-alike como e-mail do comprador (entrega em risco). &nbsp;
+                            <span style="color:#94a3b8;">● Sem lead</span> = venda sem lead correspondente.
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px;">
+                        <div>
+                            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">De</label>
+                            <input type="date" id="edStartDate" onchange="refreshEmailDump()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:6px;">Até</label>
+                            <input type="date" id="edEndDate" onchange="refreshEmailDump()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
+                        </div>
+                        <button class="btn btn-secondary" onclick="refreshEmailDump()" style="padding:9px 16px;">🔄 Atualizar</button>
+                    </div>
+
+                    <div id="edContent">
+                        <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
+                    </div>
+                </div>
+
                 <!-- Tab: A/B Tests -->
                 <div class="tab-content" id="tab-abtests">
                     <div id="abTestsContainer">
@@ -5814,7 +5852,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'cloaking-google': { title: 'Cloaking (Google)', subtitle: 'Sistema avançado de cloaking para campanhas Google Ads' },
             'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' },
             'criativos': { title: 'Criativos IA', subtitle: 'Gere copy, hooks, headlines e prompts de vídeo com IA' },
-            'funnel-intel': { title: 'Inteligência de Funis', subtitle: 'Métricas isoladas por funil + memória de mudanças (antes×depois)' }
+            'funnel-intel': { title: 'Inteligência de Funis', subtitle: 'Métricas isoladas por funil + memória de mudanças (antes×depois)' },
+            'email-dump': { title: 'Dump de E-mail', subtitle: 'Look-alike no checkout: cobertura, vendas protegidas e risco de vazamento' }
         };
         
         const templates = {
@@ -6391,6 +6430,150 @@ Estou aqui para esclarecer tudo! 😊`
 
         function refreshFunnelIntel() { loadFiOverview(); loadFunnelIntel(); }
 
+        // ==================== Dump de E-mail (look-alike) ====================
+        function initEmailDump() {
+            if (!window.__edInit) {
+                const end = new Date(); const start = new Date(); start.setDate(start.getDate() - 6);
+                document.getElementById('edEndDate').value = end.toISOString().slice(0, 10);
+                document.getElementById('edStartDate').value = start.toISOString().slice(0, 10);
+                window.__edInit = true;
+            }
+            refreshEmailDump();
+        }
+
+        async function refreshEmailDump() {
+            const startDate = document.getElementById('edStartDate').value;
+            const endDate = document.getElementById('edEndDate').value;
+            const el = document.getElementById('edContent');
+            el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/email-dump/stats?startDate=${startDate}&endDate=${endDate}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error((await res.json()).error || 'erro');
+                renderEmailDump(await res.json());
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171; padding:20px;">Falha ao carregar: ${e.message}</div>`;
+            }
+        }
+
+        function renderEmailDump(d) {
+            const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const stateMeta = {
+                protegida: { label: 'Protegida', color: '#34d399' },
+                sem_lookalike: { label: 'Sem look-alike', color: '#fbbf24' },
+                nao_resolvida: { label: 'Não resolvida', color: '#f87171' },
+                sem_lead: { label: 'Sem lead', color: '#94a3b8' }
+            };
+            const badge = document.getElementById('edPeriodBadge');
+            if (badge && d.period) badge.textContent = `${d.period.startDate} → ${d.period.endDate}`;
+
+            const covCard = (title, icon, withLA, denom, p, denomLabel) => {
+                const val = (p == null) ? '—' : p + '%';
+                const col = (p == null) ? '#666' : (p >= 80 ? '#34d399' : p >= 40 ? '#fbbf24' : '#f87171');
+                const w = (p == null) ? 0 : Math.min(100, p);
+                return `<div style="flex:1; min-width:210px; background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; padding:16px;">
+                    <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${icon} ${title}</div>
+                    <div style="font-size:28px; font-weight:800; margin:6px 0 2px; color:${col};">${val}</div>
+                    <div style="font-size:12px; color:var(--text-muted);">${withLA} de ${denom} ${denomLabel} com look-alike</div>
+                    <div style="height:6px; background:#1e1e28; border-radius:4px; margin-top:10px; overflow:hidden;"><div style="height:100%; width:${w}%; background:${col};"></div></div>
+                </div>`;
+            };
+
+            const s = d.sales || {};
+            const all = s.all || { protegida: 0, sem_lookalike: 0, nao_resolvida: 0, sem_lead: 0, total: 0 };
+            const riskCount = (all.sem_lookalike || 0) + (all.nao_resolvida || 0) + (all.sem_lead || 0);
+            const protectedPct = s.protectedPct;
+
+            const kpi = (label, value, color, sub) => `<div style="flex:1; min-width:200px; background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; padding:18px;">
+                <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${label}</div>
+                <div style="font-size:32px; font-weight:800; margin:6px 0 2px; color:${color};">${value}</div>
+                <div style="font-size:12px; color:var(--text-muted);">${sub}</div>
+            </div>`;
+
+            const cov = d.coverage || {};
+            const covVal = (o) => (o && !o.error) ? o : null;
+            const wa = covVal(cov.whatsapp), ig = covVal(cov.instagram), co = covVal(cov.console);
+
+            // Breakdown de vendas por estado (com split WhatsApp/Instagram)
+            const stRow = (key) => {
+                const m = stateMeta[key];
+                const t = all[key] || 0;
+                const w = (s.whatsapp || {})[key] || 0;
+                const i = (s.instagram || {})[key] || 0;
+                const pctOf = all.total ? Math.round(1000 * t / all.total) / 10 : 0;
+                return `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:9px 10px;"><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:${m.color}; margin-right:8px;"></span>${m.label}</td>
+                    <td style="padding:9px 10px; text-align:right; font-weight:700; color:${m.color};">${t}</td>
+                    <td style="padding:9px 10px; text-align:right; color:var(--text-muted);">${pctOf}%</td>
+                    <td style="padding:9px 10px; text-align:right;">${w}</td>
+                    <td style="padding:9px 10px; text-align:right;">${i}</td>
+                </tr>`;
+            };
+
+            const riskRows = (d.risk || []).map(r => {
+                const m = stateMeta[r.state] || { label: r.state, color: '#94a3b8' };
+                const dt = r.created_at ? new Date(r.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+                return `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:8px 10px; font-family:monospace; font-size:12px;">${esc(r.email)}</td>
+                    <td style="padding:8px 10px;">${r.funnel === 'instagram' ? '📸 Instagram' : '💬 WhatsApp'}</td>
+                    <td style="padding:8px 10px; color:var(--text-muted); font-size:12px;">${esc(r.product)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${esc(r.value)}</td>
+                    <td style="padding:8px 10px;"><span style="background:${m.color}22; color:${m.color}; border:1px solid ${m.color}55; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">${m.label}</span></td>
+                    <td style="padding:8px 10px; color:var(--text-muted); font-size:12px; white-space:nowrap;">${dt}</td>
+                </tr>`;
+            }).join('');
+
+            let salesErr = s.error ? `<div style="color:#fbbf24; padding:10px 0; font-size:12px;">⚠️ ${esc(s.error)}</div>` : '';
+
+            document.getElementById('edContent').innerHTML = `
+                <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:22px;">
+                    ${kpi('Vendas protegidas', protectedPct == null ? '—' : protectedPct + '%', protectedPct == null ? '#666' : (protectedPct >= 80 ? '#34d399' : protectedPct >= 40 ? '#fbbf24' : '#f87171'), `${all.protegida || 0} de ${all.total || 0} vendas aprovadas`)}
+                    ${kpi('Em risco', riskCount, riskCount > 0 ? '#fbbf24' : '#34d399', 'sem look-alike / sem lead')}
+                    ${kpi('Entrega em risco', all.nao_resolvida || 0, (all.nao_resolvida || 0) > 0 ? '#f87171' : '#34d399', 'guardamos o look-alike como e-mail')}
+                </div>
+
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Cobertura do look-alike (geração)</h3></div>
+                <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:26px;">
+                    ${wa ? covCard('WhatsApp', '💬', wa.withLookalike, wa.withEmail, wa.pct, 'e-mails') : covCard('WhatsApp', '💬', 0, 0, null, 'e-mails')}
+                    ${ig ? covCard('Instagram', '📸', ig.withLookalike, ig.withEmail, ig.pct, 'e-mails') : covCard('Instagram', '📸', 0, 0, null, 'e-mails')}
+                    ${co ? covCard('Créditos (Console)', '💎', co.withLookalike, co.total, co.pct, 'recargas') : covCard('Créditos (Console)', '💎', 0, 0, null, 'recargas')}
+                </div>
+
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Vendas aprovadas por estado</h3></div>
+                ${salesErr}
+                <div style="background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; overflow:hidden; margin-bottom:26px;">
+                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                        <thead><tr style="color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px;">
+                            <th style="padding:10px; text-align:left;">Estado</th>
+                            <th style="padding:10px; text-align:right;">Total</th>
+                            <th style="padding:10px; text-align:right;">%</th>
+                            <th style="padding:10px; text-align:right;">💬 WA</th>
+                            <th style="padding:10px; text-align:right;">📸 IG</th>
+                        </tr></thead>
+                        <tbody>
+                            ${stRow('protegida')}${stRow('sem_lookalike')}${stRow('nao_resolvida')}${stRow('sem_lead')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Vendas em risco (real pode ter vazado)</h3>
+                    <span style="font-size:12px; color:var(--text-muted);">${(d.risk || []).length} venda(s)</span>
+                </div>
+                <div style="background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                        <thead><tr style="color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px;">
+                            <th style="padding:10px; text-align:left;">E-mail (processador)</th>
+                            <th style="padding:10px; text-align:left;">Funil</th>
+                            <th style="padding:10px; text-align:left;">Produto</th>
+                            <th style="padding:10px; text-align:right;">Valor</th>
+                            <th style="padding:10px; text-align:left;">Estado</th>
+                            <th style="padding:10px; text-align:left;">Data</th>
+                        </tr></thead>
+                        <tbody>${riskRows || `<tr><td colspan="6" style="padding:20px; text-align:center; color:#34d399;">✅ Nenhuma venda em risco no período</td></tr>`}</tbody>
+                    </table>
+                </div>`;
+        }
+
         async function loadFiOverview() {
             const startDate = document.getElementById('fiStartDate').value;
             const endDate = document.getElementById('fiEndDate').value;
@@ -6911,6 +7094,7 @@ Estou aqui para esclarecer tudo! 😊`
             }
             else if (tabName === 'criativos') { loadCriativosHistory(); const _ff = document.getElementById('criativoFormat'); if (_ff) onCriativoFormatChange(_ff.value); }
             else if (tabName === 'funnel-intel') initFunnelIntel();
+            else if (tabName === 'email-dump') initEmailDump();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;
