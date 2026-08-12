@@ -548,14 +548,29 @@ router.post('/api/admin/dispatch/blast3/test', authenticateToken, async (req, re
         });
 
         if (msgRes.id) {
-            await acApiV1Get('campaign_send', {
+            // Re-inscreve o contato na lista 1 (status=1) ANTES de enviar. Sem isso,
+            // a AC silenciosamente bloqueia o envio para contatos desinscritos
+            // (o campaign_send retorna sem erro, mas o e-mail nunca sai). Mesmo
+            // padrão usado no disparo real (runBlast) e nos demais /test.
+            let subOk = false;
+            for (let a = 1; a <= 4 && !subOk; a++) {
+                subOk = await acService.subscribeToList(contactId, 1);
+                if (!subOk && a < 4) await new Promise(r => setTimeout(r, 1000 * a));
+            }
+            if (!subOk) throw new Error('subscribeToList falhou (AC 5xx) — contato nao pode ser reinscrito');
+
+            const sendRes = await acApiV1Get('campaign_send', {
                 email,
                 messageid: msgRes.id,
                 type: 'mime',
                 action: 'send',
             });
             acService.fullCleanupByEmail(email).catch(() => {});
-            res.json({ success: true, sentTo: email, language, emailNum, subject, messageId: msgRes.id });
+            res.json({
+                success: sendRes && sendRes.result_code === 1,
+                sentTo: email, language, emailNum, subject, messageId: msgRes.id,
+                ac_send: sendRes,
+            });
         } else {
             throw new Error('message_add failed: ' + JSON.stringify(msgRes));
         }
