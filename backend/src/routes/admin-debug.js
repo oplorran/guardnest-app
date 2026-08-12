@@ -16,6 +16,23 @@ const { recentPostbacks } = require('./postbacks');
 // e-mail gravado em transactions (que deve ser o REAL, resolvido no postback).
 router.get('/api/admin/debug/lookalike-check', authenticateToken, async (req, res) => {
     try {
+        // ?recent=1 => últimos leads (mostra se email_checkout está sendo gravado)
+        if (String(req.query.recent || '') === '1') {
+            const instaR = await pool.query(
+                `SELECT email, email_checkout, funnel_language, created_at FROM insta_stalker_leads
+                  ORDER BY created_at DESC LIMIT 12`);
+            const leadsR = await pool.query(
+                `SELECT email, email_checkout, funnel_language, created_at FROM leads
+                  ORDER BY created_at DESC LIMIT 12`);
+            const instaCnt = await pool.query(
+                `SELECT COUNT(*)::int AS c FROM insta_stalker_leads WHERE email_checkout IS NOT NULL`);
+            const leadsCnt = await pool.query(
+                `SELECT COUNT(*)::int AS c FROM leads WHERE email_checkout IS NOT NULL`);
+            return res.json({
+                counts: { insta_with_checkout: instaCnt.rows[0].c, leads_with_checkout: leadsCnt.rows[0].c },
+                recent_insta: instaR.rows, recent_leads: leadsR.rows
+            });
+        }
         const email = String(req.query.email || '').trim();
         if (!email) return res.status(400).json({ error: 'email query param required' });
         const insta = await pool.query(
