@@ -19,10 +19,10 @@ router.get('/api/admin/debug/lookalike-check', authenticateToken, async (req, re
         // ?recent=1 => últimos leads (mostra se email_checkout está sendo gravado)
         if (String(req.query.recent || '') === '1') {
             const instaR = await pool.query(
-                `SELECT email, email_checkout, funnel_language, created_at FROM insta_stalker_leads
+                `SELECT email, email_checkout, created_at FROM insta_stalker_leads
                   ORDER BY created_at DESC LIMIT 12`);
             const leadsR = await pool.query(
-                `SELECT email, email_checkout, funnel_language, created_at FROM leads
+                `SELECT email, email_checkout, created_at FROM leads
                   ORDER BY created_at DESC LIMIT 12`);
             const instaCnt = await pool.query(
                 `SELECT COUNT(*)::int AS c FROM insta_stalker_leads WHERE email_checkout IS NOT NULL`);
@@ -36,11 +36,11 @@ router.get('/api/admin/debug/lookalike-check', authenticateToken, async (req, re
         const email = String(req.query.email || '').trim();
         if (!email) return res.status(400).json({ error: 'email query param required' });
         const insta = await pool.query(
-            `SELECT email, email_checkout, funnel_language, created_at FROM insta_stalker_leads
+            `SELECT email, email_checkout, created_at FROM insta_stalker_leads
               WHERE LOWER(email) = LOWER($1) OR LOWER(email_checkout) = LOWER($1)
               ORDER BY created_at DESC LIMIT 5`, [email]);
         const leads = await pool.query(
-            `SELECT email, email_checkout, funnel_language, created_at FROM leads
+            `SELECT email, email_checkout, created_at FROM leads
               WHERE LOWER(email) = LOWER($1) OR LOWER(email_checkout) = LOWER($1)
               ORDER BY created_at DESC LIMIT 5`, [email]);
         const tx = await pool.query(
