@@ -26,7 +26,7 @@
  * Liga com NUDGE_CREDITS_AUTO=1. Tunável por env:
  *   NUDGE_GAP_MIN (default 180)  intervalo mínimo entre lotes (min)
  *   NUDGE_BATCH   (default 25)   e-mails por lote  => ~200/dia com gap 180
- *   NUDGE_APP_URL (default https://app.stalkerspy.com)
+ *   NUDGE_APP_URL (default https://stalker.xaimonitor.com)
  *   CREDITS_RUN_COST (default 80) limiar de "saldo baixo"
  */
 
@@ -41,7 +41,7 @@ const TYPES = ['abandoned_cart', 'low_balance'];
 const LOCALES = ['pt', 'es', 'en', 'fr', 'it'];
 const FIELD_PERSTAG = 'NUDGE_AMOUNT';
 const LIST_NAME = 'ZapSpy - Credit Nudges';
-const APP_URL = (process.env.NUDGE_APP_URL || 'https://app.stalkerspy.com').replace(/\/+$/, '');
+const APP_URL = (process.env.NUDGE_APP_URL || 'https://stalker.xaimonitor.com').replace(/\/+$/, '');
 const RECHARGE_URL = `${APP_URL}/dashboard?recharge=1`;
 const RUN_COST = Math.max(1, parseInt(process.env.CREDITS_RUN_COST || '80', 10));
 

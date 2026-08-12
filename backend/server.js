@@ -572,7 +572,7 @@ app.use('/insta-stalker/shared', express.static(path.join(instaStalkerPath, 'sha
 // favour of the full ZappDetect console (zapspy-app, real OSINT + AI +
 // credits). Redirect any lingering /app-pt links to the console's register
 // screen, preserving prefill query params (e / fullName / etc.).
-const POST_PURCHASE_APP_URL = process.env.POST_PURCHASE_APP_URL || 'https://app.stalkerspy.com';
+const POST_PURCHASE_APP_URL = process.env.POST_PURCHASE_APP_URL || 'https://stalker.xaimonitor.com';
 app.get(['/app-pt', '/app-pt/*'], (req, res) => {
     const qs = req.originalUrl.includes('?') ? '?' + req.originalUrl.split('?')[1] : '';
     res.redirect(302, `${POST_PURCHASE_APP_URL}/register${qs}`);

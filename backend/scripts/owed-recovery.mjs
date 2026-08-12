@@ -44,7 +44,7 @@ const AC_API_URL = (process.env.AC_API_URL || "").replace(/\/+$/, "");
 const AC_API_KEY = process.env.AC_API_KEY || "";
 const DATABASE_URL = process.env.DATABASE_URL || "";
 const JWT_SECRET = process.env.JWT_SECRET || "";
-const REGISTER_BASE = (process.env.REGISTER_BASE || "https://app.stalkerspy.com/register").trim();
+const REGISTER_BASE = (process.env.REGISTER_BASE || "https://stalker.xaimonitor.com/register").trim();
 
 const FROM_EMAIL = "noreply@xaimonitor.com";
 const FROM_NAME = "ZapSpy.ai";
