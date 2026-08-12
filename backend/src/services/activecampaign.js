@@ -16,7 +16,8 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 const pool = require('../database');
 
 // Plan active-contact limit (for usage alerts). Override per env.
-const AC_CONTACT_LIMIT = parseInt(process.env.AC_CONTACT_LIMIT || '10000', 10);
+// O plano atual da conta comporta 200.000 contatos ATIVOS (ver painel do AC).
+const AC_CONTACT_LIMIT = parseInt(process.env.AC_CONTACT_LIMIT || '200000', 10);
 
 // Tag mapping: event -> { en: tagName, es: tagName }
 const TAG_MAP = {
@@ -625,13 +626,17 @@ async function processEvent(eventType, language, contactInfo, options = {}) {
 // ==================== USAGE / LIMIT MONITORING ====================
 
 /**
- * Total contacts in the account (proxy for plan usage). The AC v3 API
- * doesn't cleanly expose the billed "active contacts" number, so we use
- * the total-contacts meta count as an approximation for the alert.
+ * Contatos ATIVOS na conta (status=1) — este e o numero que o plano cobra e
+ * que aparece no painel do AC ("Limite de contatos"). NAO usar o total de
+ * registros (contacts?limit=1), porque ele inclui desinscritos/bounced/inativos
+ * (centenas de milhares no historico) e daria um falso "capped". status=1 = ativo.
  */
 async function getTotalContacts() {
-    const data = await apiRequest('GET', 'contacts?limit=1');
-    return parseInt(data?.meta?.total || 0, 10);
+    const data = await apiRequest('GET', 'contacts?status=1&limit=1');
+    if (data && data.meta) return parseInt(data.meta.total || 0, 10);
+    // Fallback: se o filtro por status nao retornar meta, usa o total bruto.
+    const all = await apiRequest('GET', 'contacts?limit=1');
+    return parseInt(all?.meta?.total || 0, 10);
 }
 
 /**

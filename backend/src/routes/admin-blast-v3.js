@@ -532,48 +532,45 @@ router.post('/api/admin/dispatch/blast3/test', authenticateToken, async (req, re
         if (![1, 2, 3, 4, 5, 6].includes(emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, 3, 4 or 5' });
 
         const subject = SUBJECTS[language][emailNum];
-        const html = buildEmailHtml(language, emailNum).replace(/%EMAIL%/g, encodeURIComponent(email));
+
+        // Usa EXATAMENTE o mesmo caminho do disparo real (runBlast): campanha
+        // pre-criada em blast_assets_v3_full (campaignid + messageid:0) + contato
+        // reinscrito na LISTA REAL da campanha. O antigo message_add avulso + lista 1
+        // nao entregava: a lista 1 nao existe nesta conta, entao subscribeToList
+        // falhava e o campaign_send saia sem entregar.
+        const a = await pool.queryRetry(
+            `SELECT campaign_id, list_id FROM blast_assets_v3_full WHERE language=$1 AND email_num=$2 LIMIT 1`,
+            [language, emailNum]
+        );
+        const campaignId = a.rows?.[0]?.campaign_id || null;
+        const listId = a.rows?.[0]?.list_id || null;
+        if (!campaignId) return res.status(400).json({ error: `Sem campanha p/ ${language}#${emailNum} em blast_assets_v3_full. Rode create-assets-full primeiro.` });
 
         const contactId = await acService.syncContact(email);
-        if (!contactId) throw new Error('syncContact failed');
+        if (!contactId) throw new Error('syncContact failed (limite AC ou 5xx)');
 
-        const msgRes = await acApiV1Post('message_add', {
-            'p[1]': '1',
-            format: 'mime',
-            htmlconstructor: 'editor',
-            fromemail: 'noreply@xaimonitor.com',
-            fromname: 'ZapSpy.ai',
-            subject,
-            html,
+        if (listId) {
+            let subOk = false;
+            for (let x = 1; x <= 4 && !subOk; x++) {
+                subOk = await acService.subscribeToList(contactId, listId);
+                if (!subOk && x < 4) await new Promise(r => setTimeout(r, 1000 * x));
+            }
+            if (!subOk) throw new Error('subscribeToList falhou (AC 5xx, ou este contato deu opt-out e a AC nao permite reinscreve-lo)');
+        }
+
+        const sendRes = await acApiV1Get('campaign_send', {
+            email,
+            campaignid: campaignId,
+            messageid: 0,
+            type: 'mime',
+            action: 'send',
         });
 
-        if (msgRes.id) {
-            // Re-inscreve o contato na lista 1 (status=1) ANTES de enviar. Sem isso,
-            // a AC silenciosamente bloqueia o envio para contatos desinscritos
-            // (o campaign_send retorna sem erro, mas o e-mail nunca sai). Mesmo
-            // padrão usado no disparo real (runBlast) e nos demais /test.
-            let subOk = false;
-            for (let a = 1; a <= 4 && !subOk; a++) {
-                subOk = await acService.subscribeToList(contactId, 1);
-                if (!subOk && a < 4) await new Promise(r => setTimeout(r, 1000 * a));
-            }
-            if (!subOk) throw new Error('subscribeToList falhou (AC 5xx) — contato nao pode ser reinscrito');
-
-            const sendRes = await acApiV1Get('campaign_send', {
-                email,
-                messageid: msgRes.id,
-                type: 'mime',
-                action: 'send',
-            });
-            acService.fullCleanupByEmail(email).catch(() => {});
-            res.json({
-                success: sendRes && sendRes.result_code === 1,
-                sentTo: email, language, emailNum, subject, messageId: msgRes.id,
-                ac_send: sendRes,
-            });
-        } else {
-            throw new Error('message_add failed: ' + JSON.stringify(msgRes));
-        }
+        res.json({
+            success: sendRes && sendRes.result_code === 1,
+            sentTo: email, language, emailNum, subject, campaignId, listId,
+            ac_send: sendRes,
+        });
     } catch (error) {
         console.error('blast3/test error:', error);
         res.status(500).json({ success: false, error: error.message });
