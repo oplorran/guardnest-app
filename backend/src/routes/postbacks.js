@@ -1218,7 +1218,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             phone: buyerPhone || '',
                             productName: productName || '',
                             transactionValue: transactionValue || '0'
-                        });
+                        }, { funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy' });
                         console.log(`📧 ActiveCampaign: ${acEvent} event sent for ${finalEmail} (${funnelLanguage})`);
                     }
                 } catch (acError) {
@@ -2122,7 +2122,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                             phone: buyerPhone || '',
                             productName: productName || '',
                             transactionValue: saleAmount || '0'
-                        });
+                        }, { funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy' });
                         console.log(`📧 ActiveCampaign: ${acEvent} event sent for ${buyerEmail} (${funnelLanguage}) [PerfectPay]`);
                     }
                 } catch (acError) {

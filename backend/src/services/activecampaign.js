@@ -291,6 +291,41 @@ async function getOrCreateList(listName) {
     return null;
 }
 
+// Idioma -> palavra usada no nome da lista de comprador no AC.
+const LANG_WORD = { en: 'ingles', es: 'espanhol', fr: 'frances', it: 'italiano', de: 'alemao', pt: 'portugues' };
+
+/**
+ * Resolve o ID de uma lista casando o nome de forma CASE-INSENSITIVE.
+ * As listas do comprador têm caixa inconsistente ("comprou spy ingles" x
+ * "Comprou Spy Frances"); um match exato criaria duplicata vazia (sem a
+ * automação de entrega). Aqui achamos a existente (menor id) ignorando caixa;
+ * só cria (via getOrCreateList) se realmente não existir nenhuma.
+ */
+async function getListIdCI(listName) {
+    await loadCache();
+    if (listIdCache[listName]) return listIdCache[listName];
+    const target = String(listName).trim().toLowerCase();
+    let best = null;
+    for (const [name, id] of Object.entries(listIdCache)) {
+        if (String(name).trim().toLowerCase() === target) {
+            if (best === null || Number(id) < Number(best)) best = id;
+        }
+    }
+    if (best !== null) return best;
+    // Não existe em nenhuma caixa -> cria (nome canônico minúsculo).
+    return await getOrCreateList(listName);
+}
+
+/**
+ * Nome da lista de comprador para (funil, idioma).
+ * funnelType: 'spy' (WhatsApp) | 'gram' (Instagram).
+ */
+function buyerListName(funnelType, language) {
+    const base = funnelType === 'gram' ? 'comprou gram' : 'comprou spy';
+    const word = LANG_WORD[String(language || 'en').toLowerCase()] || 'ingles';
+    return `${base} ${word}`;
+}
+
 /**
  * Create or update a contact in ActiveCampaign
  */
@@ -514,11 +549,26 @@ async function processEvent(eventType, language, contactInfo, options = {}) {
         await addTagToContact(contactId, tagId);
 
         // 4. Subscribe to corresponding list (if exists)
-        const listMapping = LIST_MAP[eventType];
-        if (listMapping && listMapping[lang]) {
-            const listId = await getOrCreateList(listMapping[lang]);
+        if (eventType === 'sale_approved') {
+            // Entrega: roteia por FUNIL (spy=WhatsApp / gram=Instagram) + IDIOMA
+            // real (en/es/fr/it/de/pt). É a lista que dispara a automação de
+            // entrega no AC. Usa o e-mail REAL (resolvido no postback).
+            const funnelType = options.funnelType === 'gram' ? 'gram' : 'spy';
+            const listName = buyerListName(funnelType, language);
+            const listId = await getListIdCI(listName);
             if (listId) {
                 await subscribeToList(contactId, listId);
+                console.log(`📧 AC: comprador inscrito em "${listName}" (id ${listId}) para ${email}`);
+            } else {
+                console.error(`⚠️ AC: lista de comprador não resolvida: "${listName}" (${email})`);
+            }
+        } else {
+            const listMapping = LIST_MAP[eventType];
+            if (listMapping && listMapping[lang]) {
+                const listId = await getOrCreateList(listMapping[lang]);
+                if (listId) {
+                    await subscribeToList(contactId, listId);
+                }
             }
         }
 
