@@ -10,7 +10,7 @@ const activeCampaign = require('../services/activecampaign');
 const dispatchService = require('../services/email-dispatch');
 const deliveryService = require('../services/delivery');
 const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
-const { resolveRealEmail } = require('../lib/email-lookalike');
+const { resolveRealEmail, emailLookalike } = require('../lib/email-lookalike');
 
 // Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
 // produtos deve ir para o pixel dedicado GRAM SPY - 2026, nao o compartilhado.
@@ -685,15 +685,16 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             INSERT INTO leads (email, name, whatsapp, status, funnel_language, funnel_source, 
                                 products_purchased, total_spent, first_purchase_at, last_purchase_at, 
                                 fbc, fbp, utm_source, utm_content, visitor_id,
-                                created_at, updated_at)
+                                created_at, updated_at, email_checkout)
                             VALUES (LOWER($1), $2, $3, 'converted', $4, $5, 
                                 ARRAY[$6]::TEXT[], $7, NOW(), NOW(),
                                 $8, $9, $10, $11, $12,
-                                NOW(), NOW())
+                                NOW(), NOW(), $13)
                             RETURNING id, email
                         `, [emailForLead, buyerName || '', finalPhone || '', funnelLanguage, funnelSource, 
                             productIdentifier, purchaseValue,
-                            postbackFbc || null, postbackFbp || null, utmSource, utmContent, resolvedVid || null]);
+                            postbackFbc || null, postbackFbp || null, utmSource, utmContent, resolvedVid || null,
+                            emailForLead ? emailLookalike(emailForLead) : null]);
                         console.log(`✅ New lead auto-created from Monetizze postback: ${emailForLead} (id: ${newLead.rows[0]?.id})`);
                     } catch (insertErr) {
                         console.error(`⚠️ Error auto-creating lead from Monetizze postback: ${insertErr.message}`);
@@ -1839,16 +1840,17 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                                 INSERT INTO leads (email, name, whatsapp, status, funnel_language, funnel_source,
                                     products_purchased, total_spent, first_purchase_at, last_purchase_at,
                                     fbc, fbp, utm_source, utm_medium, utm_campaign, utm_content, utm_term, visitor_id,
-                                    created_at, updated_at)
+                                    created_at, updated_at, email_checkout)
                                 VALUES (LOWER($1), $2, $3, 'converted', $4, $5,
                                     ARRAY[$6]::TEXT[], $7, NOW(), NOW(),
                                     $8, $9, $10, $11, $12, $13, $14, $15,
-                                    NOW(), NOW())
+                                    NOW(), NOW(), $16)
                                 RETURNING id, email
                             `, [buyerEmail, buyerName || '', finalPhone || '', funnelLanguage, funnelSource,
                                 productIdentifier, purchaseValue,
                                 postbackFbc || null, postbackFbp || null, utmSource, utmMedium, utmCampaign,
-                                utmContent, utmTerm, postbackVid || null]);
+                                utmContent, utmTerm, postbackVid || null,
+                                buyerEmail ? emailLookalike(buyerEmail) : null]);
                             console.log(`✅ New lead auto-created from PerfectPay postback: ${buyerEmail} (id: ${newLead.rows[0]?.id})`);
                         } catch (insertErr) {
                             console.error(`⚠️ PerfectPay: Error auto-creating lead: ${insertErr.message}`);
@@ -1893,9 +1895,11 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                                 country, city, state,
                                 utm_source, utm_medium, utm_campaign, utm_content, utm_term,
                                 language, converted, converted_at, contact_captured_at,
-                                furthest_step, furthest_step_rank, reached_checkout_at, created_at
+                                furthest_step, furthest_step_rank, reached_checkout_at, created_at,
+                                email_checkout
                             ) VALUES ($1, $2, LOWER($3), $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                                      'en', true, NOW(), NOW(), 'checkout', 7, NOW(), NOW())
+                                      'en', true, NOW(), NOW(), 'checkout', 7, NOW(), NOW(),
+                                      $13)
                             RETURNING id
                         `, [
                             usernameGuess,
@@ -1909,7 +1913,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                             utmMedium || null,
                             utmCampaign || null,
                             utmContent || null,
-                            utmTerm || null
+                            utmTerm || null,
+                            buyerEmail ? emailLookalike(buyerEmail) : null
                         ]);
                         console.log(`📸 Insta lead AUTO-CREATED from ${affLabel} purchase: ${buyerEmail || 'no email'} (id: ${ins.rows[0]?.id})`);
                     } catch (insErr) {
