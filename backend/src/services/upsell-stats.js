@@ -48,7 +48,15 @@ function rangeClause(range) {
     }
 }
 
-const EMPTY_REASONS = { token: 0, fbc_tx: 0, lead_paid: 0, fbc_tx_fallback: 0, lead_paid_fallback: 0, no_sale: 0, no_token: 0, no_signal: 0 };
+const EMPTY_REASONS = { token: 0, fbc_tx: 0, lead_paid: 0, fbc_tx_fallback: 0, lead_paid_fallback: 0, no_sale: 0, no_token: 0, no_signal: 0, console: 0 };
+
+// Console credit recharges (zapspy_recharges) sometimes leak into the funnel's
+// PerfectPay upsell chain. They are NOT funnel-front buyers, so every stat query
+// excludes them: both the newly tagged reason='console' decisions AND, retroactively,
+// any decision whose ppay_id matches a console recharge sale_code. Kept as a single
+// snippet so the raw/per-buyer/recent queries stay consistent.
+const EXCLUDE_CONSOLE = `reason IS DISTINCT FROM 'console'
+    AND NOT EXISTS (SELECT 1 FROM zapspy_recharges zr WHERE zr.sale_code = upsell_decisions.ppay_id)`;
 
 // In-memory mirror (fallback only).
 const stats = {
@@ -125,6 +133,7 @@ function _memStats(rangeKey, rangeLabel) {
         rawTotal: stats.total,
         rawCustomer: stats.customer,
         rawReview: stats.review,
+        consoleExcluded: 0,
         recent: stats.recent.slice(0, MAX_RECENT),
     };
 }
@@ -144,7 +153,16 @@ async function getStats(range) {
                     count(*) FILTER (WHERE mode = 'review')::int AS review,
                     min(created_at) AS started_at
                FROM upsell_decisions
-              WHERE ${rangeSql}`
+              WHERE ${rangeSql} AND ${EXCLUDE_CONSOLE}`
+        );
+        // Console credit purchases that leaked into the funnel upsell chain, excluded
+        // above. Surfaced so the panel can show "N compras de console ignoradas".
+        const consoleQ = pool.query(
+            `SELECT count(DISTINCT COALESCE(NULLIF(ppay_id, ''), email))::int AS n
+               FROM upsell_decisions
+              WHERE ${rangeSql}
+                AND (reason = 'console'
+                     OR EXISTS (SELECT 1 FROM zapspy_recharges zr WHERE zr.sale_code = upsell_decisions.ppay_id))`
         );
         // Faithful metric: collapse all decisions of one buyer (ppay_id, else
         // email) into a single outcome. If the price was hidden at ANY point in
@@ -168,6 +186,7 @@ async function getStats(range) {
                   FROM upsell_decisions
                  WHERE ${rangeSql}
                    AND COALESCE(NULLIF(ppay_id, ''), email) IS NOT NULL
+                   AND ${EXCLUDE_CONSOLE}
                  GROUP BY 1
             )
             SELECT
@@ -187,12 +206,12 @@ async function getStats(range) {
         const recQ = pool.query(
             `SELECT mode, reason, email, ppay_id, created_at
                FROM upsell_decisions
-              WHERE ${rangeSql}
+              WHERE ${rangeSql} AND ${EXCLUDE_CONSOLE}
               ORDER BY created_at DESC
               LIMIT $1`,
             [MAX_RECENT]
         );
-        const [rawAgg, buyer, rec] = await Promise.all([rawAggQ, buyerQ, recQ]);
+        const [rawAgg, buyer, rec, consoleAgg] = await Promise.all([rawAggQ, buyerQ, recQ, consoleQ]);
 
         const b = buyer.rows[0] || {};
         const byReason = {
@@ -224,6 +243,9 @@ async function getStats(range) {
             rawTotal: ra.total || 0,
             rawCustomer: ra.customer || 0,
             rawReview: ra.review || 0,
+            // Console credit buyers that leaked into the funnel upsell chain and were
+            // excluded from every count above.
+            consoleExcluded: (consoleAgg.rows[0] || {}).n || 0,
             recent: rec.rows.map(x => ({
                 t: x.created_at ? new Date(x.created_at).toISOString() : '',
                 mode: x.mode,

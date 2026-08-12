@@ -142,6 +142,29 @@ app.get('/api/upsell-mode', async (req, res) => {
         const mtzId = (req.query.mtzId || req.query.venda || '').toString().trim().slice(0, 60);
         const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
 
+        // 0) Console credit recharges (bought in the intelligence console, NOT the
+        //    funnel) flow through the same PerfectPay account, so their post-purchase
+        //    upsell chain can dump the buyer onto the funnel's up1..up7 pages. Their
+        //    ppayId is a zapspy_recharges.sale_code — never a funnel sale. Two rules:
+        //      (a) they must NOT receive the priceless 1-click funnel upsell (they did
+        //          not buy the funnel; a dual buyer would otherwise resolve via email);
+        //      (b) they must be EXCLUDED from the funnel upsell-cloaking metric.
+        //    So: show the price and tag the decision 'console' (filtered out of stats).
+        //    Guarded independently — a failure here must never force the price on real
+        //    funnel buyers, it just falls through to the normal flow.
+        if (ppayId) {
+            try {
+                const rc = await pool.query(
+                    `SELECT 1 FROM zapspy_recharges WHERE sale_code = $1 LIMIT 1`,
+                    [ppayId]
+                );
+                if (rc.rows.length > 0) {
+                    upsellStats.record({ mode: 'review', reason: 'console', email: urlEmail, ppayId });
+                    return res.json({ mode: 'review' });
+                }
+            } catch (_) { /* zapspy_recharges unavailable — continue with normal funnel flow */ }
+        }
+
         // 1) Establish the buyer identity from a REAL sale. The unforgeable key is
         //    the ppayId. We re-derive the email/attribution from our own records;
         //    the URL email is never trusted on its own.
