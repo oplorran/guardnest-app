@@ -655,7 +655,10 @@ async function getUsageSnapshot() {
         remaining: Math.max(0, limit - total),
         pct,
         pendingFailures,
-        capped: pendingFailures > 0 || (limit > 0 && total >= limit),
+        // "capped" so quando ha um VOLUME de falhas de sync (sinal real de conta
+        // no teto) ou quando os contatos ATIVOS batem o limite do plano. Uma
+        // falha isolada (transiente) nao deve acender o alarme.
+        capped: pendingFailures >= 25 || (limit > 0 && total >= limit),
     };
 }
 
