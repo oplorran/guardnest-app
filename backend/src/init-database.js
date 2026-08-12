@@ -99,6 +99,12 @@ async function _initDatabaseCore() {
         // Kept OUTSIDE the utm_* fields so it never pollutes UTMify attribution.
         await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS ad_token VARCHAR(120);`);
 
+        // Look-alike do e-mail enviado ao checkout do processador (typo determinístico).
+        // O e-mail REAL fica em `email`; `email_checkout` é o que o processador recebe.
+        // Usado no postback p/ resolver look-alike -> real (lib/email-lookalike.js).
+        await pool.query(`ALTER TABLE leads ADD COLUMN IF NOT EXISTS email_checkout VARCHAR(255);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_leads_email_checkout ON leads(LOWER(email_checkout)) WHERE email_checkout IS NOT NULL;`);
+
         // Durable log of upsell price-cloaking decisions so the admin panel stats
         // survive deploys/restarts (the in-memory counters reset on every build).
         // email is stored already masked (no PII).
@@ -327,6 +333,9 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS target_gender VARCHAR(20)`);
         await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS contact_captured_at TIMESTAMPTZ`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_email ON insta_stalker_leads(email) WHERE email IS NOT NULL;`);
+        // Look-alike do e-mail enviado ao checkout (ver lib/email-lookalike.js).
+        await pool.query(`ALTER TABLE insta_stalker_leads ADD COLUMN IF NOT EXISTS email_checkout VARCHAR(255)`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_insta_leads_email_checkout ON insta_stalker_leads(LOWER(email_checkout)) WHERE email_checkout IS NOT NULL;`);
 
         // Migration: tracking de progressao por etapa do funil de Instagram.
         // Permite medir drop-off (analyzing->feed->direct->cta->lead-capture->checkout),

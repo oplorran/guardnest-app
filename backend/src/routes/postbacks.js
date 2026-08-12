@@ -9,6 +9,7 @@ const { INSTA_PIXELS } = require('../config');
 const activeCampaign = require('../services/activecampaign');
 const dispatchService = require('../services/email-dispatch');
 const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
+const { resolveRealEmail } = require('../lib/email-lookalike');
 
 // Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
 // produtos deve ir para o pixel dedicado GRAM SPY - 2026, nao o compartilhado.
@@ -385,7 +386,18 @@ router.all('/api/postback/monetizze', async (req, res) => {
         }
         
         const mappedStatus = finalStatus;
-        const buyerEmail = email;
+        // Resolve look-alike -> e-mail REAL. O checkout envia um look-alike ao
+        // processador; aqui voltamos ao real p/ que transações, leads, entrega
+        // (ActiveCampaign) e match do Meta (CAPI) usem sempre o e-mail verdadeiro.
+        // No-op quando não há mapeamento (venda sem look-alike).
+        let buyerEmail = email;
+        try {
+            const resolved = await resolveRealEmail(pool, email);
+            if (resolved && resolved !== email) {
+                console.log(`🔁 [MZ] look-alike resolvido p/ e-mail real`);
+                buyerEmail = resolved;
+            }
+        } catch (e) { console.error('resolveRealEmail (MZ) falhou:', e.message); }
         const buyerPhone = telefone;
         const buyerName = nome;
         const productName = productNameRaw;
@@ -1337,7 +1349,15 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // Customer info
         const customer = body.customer || {};
         const buyerName = customer.full_name || null;
-        const buyerEmail = customer.email || null;
+        // Resolve look-alike -> e-mail REAL (ver handler Monetizze acima).
+        let buyerEmail = customer.email || null;
+        try {
+            const resolvedPP = await resolveRealEmail(pool, buyerEmail);
+            if (resolvedPP && resolvedPP !== buyerEmail) {
+                console.log(`🔁 [PP] look-alike resolvido p/ e-mail real`);
+                buyerEmail = resolvedPP;
+            }
+        } catch (e) { console.error('resolveRealEmail (PP) falhou:', e.message); }
         const buyerPhoneArea = customer.phone_area_code || '';
         const buyerPhoneNumber = customer.phone_number || '';
         const buyerPhone = buyerPhoneArea && buyerPhoneNumber 

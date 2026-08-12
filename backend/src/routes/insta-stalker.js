@@ -16,6 +16,7 @@ const { authenticateToken } = require('../middleware');
 const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI } = require('../services/facebook-capi');
 const { logApiCall } = require('../lib/api-usage-log');
+const { emailLookalike } = require('../lib/email-lookalike');
 
 // Pixel dedicado do funil de Instagram ("GRAM SPY - 2026" p/ EN). Definido em
 // config.js e sobrescrivel por INSTA_PIXEL_ID_EN/ES + INSTA_PIXEL_TOKEN_EN/ES.
@@ -1765,6 +1766,10 @@ router.post('/lead', async (req, res) => {
             } catch (e) {}
         }
 
+        // Look-alike determinístico do e-mail (enviado ao checkout do processador).
+        // O `email` (real) é preservado; `email_checkout` é o que o processador recebe.
+        const emailCheckout = email ? emailLookalike(email) : null;
+
         if (hasContact && visitor_id) {
             const upd = await pool.query(`
                 UPDATE insta_stalker_leads
@@ -1778,6 +1783,7 @@ router.post('/lead', async (req, res) => {
                     target_gender = COALESCE($8, target_gender),
                     fbc = COALESCE($9, fbc),
                     fbp = COALESCE($10, fbp),
+                    email_checkout = COALESCE(email_checkout, $12),
                     contact_captured_at = NOW()
                 WHERE id = (
                     SELECT id FROM insta_stalker_leads
@@ -1790,7 +1796,7 @@ router.post('/lead', async (req, res) => {
                 name || null, email || null, phone || null,
                 geoCity, geoState, geoCountry, geoCC,
                 target_gender || null, fbc || null, fbp || null,
-                visitor_id
+                visitor_id, emailCheckout
             ]);
 
             if (upd.rows.length > 0) {
@@ -1807,8 +1813,8 @@ router.post('/lead', async (req, res) => {
                 user_agent, ip_address, country, country_code, city, state,
                 utm_source, utm_medium, utm_campaign, utm_content, utm_term, language,
                 name, email, phone, target_gender, contact_captured_at,
-                created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, NOW())
+                email_checkout, created_at
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, NOW())
             RETURNING id
         `, [
             username_searched,
@@ -1831,7 +1837,8 @@ router.post('/lead', async (req, res) => {
             email || null,
             phone || null,
             target_gender || null,
-            hasContact ? new Date() : null
+            hasContact ? new Date() : null,
+            emailCheckout
         ]);
 
         console.log(`📸 Insta Stalker lead: @${username_searched}${hasContact ? ' +contact(' + (email || phone) + ')' : ''} (${lang})`);
