@@ -71,6 +71,17 @@ router.get('/api/admin/ac/message-view/:id', authenticateToken, async (req, res)
     }
 });
 
+// GET /api/admin/ac/automation-blocks/:id - inspect an automation's blocks (v3)
+router.get('/api/admin/ac/automation-blocks/:id', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const r = await acApiRequest('GET', `automations/${req.params.id}/blocks`);
+        res.json({ ok: r.ok, status: r.status, data: r.data });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== DELIVERY EMAIL DRAFTS ====================
 // Creates translated buyer-delivery email DRAFTS in AC (v1 message_add) for the
 // languages/funnels that don't have one yet. Drafts only — nothing is sent.
