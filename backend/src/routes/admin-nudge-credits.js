@@ -505,6 +505,67 @@ router.get('/api/admin/nudge-credits/console-metrics', authenticateToken, async 
     res.json({ success: true, ...out });
 });
 
+// Funil de recarga do console (pending -> approved) com janelas, taxa de
+// aprovacao, receita, abandono recuperavel, mix de pacotes e serie diaria.
+// Somente leitura sobre zapspy_recharges/zapspy_users (banco compartilhado).
+router.get('/api/admin/nudge-credits/recharge-funnel', authenticateToken, async (_req, res) => {
+    const out = {};
+    const one = async (key, sql, params = []) => {
+        try { const r = await pool.queryRetry(sql, params); out[key] = r.rows; }
+        catch (e) { out[key] = { error: e.message }; }
+    };
+
+    await one('windows', `
+        SELECT w.label,
+          count(rc.*) AS started,
+          count(rc.*) FILTER (WHERE rc.status='approved')   AS approved,
+          count(rc.*) FILTER (WHERE rc.status='pending')    AS pending,
+          count(rc.*) FILTER (WHERE rc.status='refunded')   AS refunded,
+          count(rc.*) FILTER (WHERE rc.status='chargeback') AS chargeback,
+          COALESCE(SUM(rc.amount_cents) FILTER (WHERE rc.status='approved'),0) AS revenue_cents
+        FROM (VALUES ('24h', interval '24 hours'), ('7d', interval '7 days'), ('30d', interval '30 days')) AS w(label, span)
+        LEFT JOIN zapspy_recharges rc ON rc.created_at > now() - w.span
+        GROUP BY w.label`);
+
+    await one('abandoned7d', `
+        SELECT count(*) AS n FROM zapspy_recharges r
+         WHERE r.status='pending' AND r.created_at > now()-interval '7 days'
+           AND NOT EXISTS (SELECT 1 FROM zapspy_recharges a
+                            WHERE lower(a.email)=lower(r.email) AND a.status='approved' AND a.created_at >= r.created_at)`);
+
+    await one('zero_balance', `SELECT count(*) AS n FROM zapspy_users WHERE credits <= 0`);
+
+    await one('repurchasers', `SELECT count(*) AS n FROM (
+        SELECT lower(email) FROM zapspy_recharges WHERE status='approved'
+        GROUP BY lower(email) HAVING count(*) > 1) t`);
+
+    await one('packages', `
+        SELECT COALESCE(package_id,'(sem pacote)') AS package_id,
+          count(*) AS started,
+          count(*) FILTER (WHERE status='approved') AS approved,
+          COALESCE(SUM(amount_cents) FILTER (WHERE status='approved'),0) AS revenue_cents
+        FROM zapspy_recharges WHERE created_at > now()-interval '30 days'
+        GROUP BY package_id ORDER BY approved DESC, started DESC`);
+
+    await one('daily', `
+        SELECT to_char(date_trunc('day', created_at),'YYYY-MM-DD') AS day,
+          count(*) AS started,
+          count(*) FILTER (WHERE status='approved') AS approved,
+          COALESCE(SUM(amount_cents) FILTER (WHERE status='approved'),0) AS revenue_cents
+        FROM zapspy_recharges WHERE created_at > now()-interval '30 days'
+        GROUP BY 1 ORDER BY 1`);
+
+    let currency = 'USD';
+    try {
+        const c = await pool.queryRetry(`SELECT currency, count(*) n FROM zapspy_recharges
+            WHERE currency IS NOT NULL AND created_at > now()-interval '30 days'
+            GROUP BY currency ORDER BY n DESC LIMIT 1`);
+        if (c.rows[0]?.currency) currency = c.rows[0].currency;
+    } catch (_) { /* keep default */ }
+
+    res.json({ success: true, currency, ...out });
+});
+
 module.exports = router;
 module.exports.autoDriveNudge = autoDriveNudge;
 module.exports.runNudgeBatch = runNudgeBatch;

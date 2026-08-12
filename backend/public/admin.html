@@ -100,6 +100,10 @@
                         <span class="nav-item-icon">📧</span>
                         Dump de E-mail
                     </div>
+                    <div class="nav-item" onclick="switchTab('recharge-funnel')">
+                        <span class="nav-item-icon">🎟️</span>
+                        Funil de Recarga
+                    </div>
                 </div>
                 
                 <div class="nav-section">
@@ -3883,6 +3887,25 @@
                     </div>
                 </div>
 
+                <!-- Tab: Funil de Recarga (console) -->
+                <div class="tab-content" id="tab-recharge-funnel">
+                    <div class="funnel-page-header">
+                        <h2>🎟️ Funil de Recarga (console)</h2>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="lang-badge all" id="rfCurrencyBadge">—</span>
+                            <button class="btn btn-secondary" onclick="refreshRechargeFunnel()" style="padding:9px 16px;">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <div style="background:rgba(167,139,250,0.08); border:1px solid rgba(167,139,250,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#c4b5fd;">O que é:</strong> acompanha o ciclo de crédito do console — recargas <strong>iniciadas</strong> (pending) vs <strong>aprovadas</strong>, taxa de aprovação, receita, abandono recuperável e mix de pacotes. Fonte: <code>zapspy_recharges</code> (banco compartilhado do console).
+                    </div>
+
+                    <div id="rfContent">
+                        <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
+                    </div>
+                </div>
+
                 <!-- Tab: A/B Tests -->
                 <div class="tab-content" id="tab-abtests">
                     <div id="abTestsContainer">
@@ -5853,7 +5876,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'insta-stalker': { title: 'Insta Stalker', subtitle: 'Estatísticas do funil de espionagem de Instagram' },
             'criativos': { title: 'Criativos IA', subtitle: 'Gere copy, hooks, headlines e prompts de vídeo com IA' },
             'funnel-intel': { title: 'Inteligência de Funis', subtitle: 'Métricas isoladas por funil + memória de mudanças (antes×depois)' },
-            'email-dump': { title: 'Dump de E-mail', subtitle: 'Look-alike no checkout: cobertura, vendas protegidas e risco de vazamento' }
+            'email-dump': { title: 'Dump de E-mail', subtitle: 'Look-alike no checkout: cobertura, vendas protegidas e risco de vazamento' },
+            'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' }
         };
         
         const templates = {
@@ -6453,6 +6477,126 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) {
                 el.innerHTML = `<div style="color:#f87171; padding:20px;">Falha ao carregar: ${e.message}</div>`;
             }
+        }
+
+        // ==================== Funil de Recarga (console) ====================
+        function initRechargeFunnel() { refreshRechargeFunnel(); }
+
+        async function refreshRechargeFunnel() {
+            const el = document.getElementById('rfContent');
+            el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/nudge-credits/recharge-funnel`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error((await res.json()).error || 'erro');
+                renderRechargeFunnel(await res.json());
+            } catch (e) {
+                el.innerHTML = `<div class="config-box" style="color:#ff5555;">Falha ao carregar: ${e.message}</div>`;
+            }
+        }
+
+        function renderRechargeFunnel(d) {
+            const n = (v) => Number(v || 0);
+            const cur = d.currency || 'USD';
+            const sym = ({ USD: '$', BRL: 'R$', EUR: '€', GBP: '£' })[cur] || (cur + ' ');
+            const money = (cents) => sym + (n(cents) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const rateColor = (p) => p == null ? '#666' : (p >= 50 ? '#34d399' : p >= 30 ? '#fbbf24' : '#f87171');
+            const badge = document.getElementById('rfCurrencyBadge');
+            if (badge) badge.textContent = cur;
+
+            const winArr = Array.isArray(d.windows) ? d.windows : [];
+            const getWin = (label) => winArr.find(w => w.label === label) || { started: 0, approved: 0, pending: 0, refunded: 0, chargeback: 0, revenue_cents: 0 };
+            const winCard = (label, title) => {
+                const w = getWin(label);
+                const started = n(w.started), approved = n(w.approved);
+                const rate = started ? Math.round(1000 * approved / started) / 10 : null;
+                return `<div style="flex:1; min-width:230px; background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; padding:16px;">
+                    <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${title}</div>
+                    <div style="display:flex; align-items:baseline; gap:10px; margin:8px 0 2px;">
+                        <div style="font-size:30px; font-weight:800; color:${rateColor(rate)};">${rate == null ? '—' : rate + '%'}</div>
+                        <div style="font-size:13px; color:var(--text-muted);">aprovação</div>
+                    </div>
+                    <div style="font-size:13px; color:var(--text-muted);"><b style="color:#e5e7eb;">${approved}</b> aprovadas de <b style="color:#e5e7eb;">${started}</b> iniciadas</div>
+                    <div style="font-size:13px; color:#34d399; margin-top:6px;">Receita: <b>${money(w.revenue_cents)}</b></div>
+                    <div style="height:6px; background:#1e1e28; border-radius:4px; margin-top:10px; overflow:hidden;"><div style="height:100%; width:${rate == null ? 0 : Math.min(100, rate)}%; background:${rateColor(rate)};"></div></div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">pendentes ${n(w.pending)} · reembolsos ${n(w.refunded)} · chargeback ${n(w.chargeback)}</div>
+                </div>`;
+            };
+
+            const kpi = (label, value, color, sub) => `<div style="flex:1; min-width:200px; background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; padding:18px;">
+                <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${label}</div>
+                <div style="font-size:32px; font-weight:800; margin:6px 0 2px; color:${color};">${value}</div>
+                <div style="font-size:12px; color:var(--text-muted);">${sub}</div>
+            </div>`;
+            const abandoned = n((d.abandoned7d || [{}])[0]?.n);
+            const zero = n((d.zero_balance || [{}])[0]?.n);
+            const repurch = n((d.repurchasers || [{}])[0]?.n);
+
+            // Série diária (barras: iniciadas cinza, aprovadas verde)
+            const daily = Array.isArray(d.daily) ? d.daily : [];
+            const maxStarted = Math.max(1, ...daily.map(x => n(x.started)));
+            const bars = daily.map(x => {
+                const st = n(x.started), ap = n(x.approved);
+                const dd = (x.day || '').slice(5); // MM-DD
+                const hSt = Math.round(90 * st / maxStarted);
+                const hAp = Math.round(90 * ap / maxStarted);
+                return `<div style="display:flex; flex-direction:column; align-items:center; gap:4px; min-width:26px;">
+                    <div style="height:96px; display:flex; align-items:flex-end; gap:2px;">
+                        <div title="Iniciadas: ${st}" style="width:8px; height:${hSt}px; background:#3a3a48; border-radius:2px 2px 0 0;"></div>
+                        <div title="Aprovadas: ${ap}" style="width:8px; height:${hAp}px; background:#34d399; border-radius:2px 2px 0 0;"></div>
+                    </div>
+                    <div style="font-size:9px; color:var(--text-muted); transform:rotate(-45deg); white-space:nowrap;">${dd}</div>
+                </div>`;
+            }).join('');
+
+            // Mix de pacotes (30d)
+            const pkgs = Array.isArray(d.packages) ? d.packages : [];
+            const pkgRows = pkgs.map(p => {
+                const st = n(p.started), ap = n(p.approved);
+                const rate = st ? Math.round(1000 * ap / st) / 10 : 0;
+                return `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:9px 10px; font-family:monospace; font-size:12px;">${String(p.package_id)}</td>
+                    <td style="padding:9px 10px; text-align:right;">${st}</td>
+                    <td style="padding:9px 10px; text-align:right; font-weight:700; color:#34d399;">${ap}</td>
+                    <td style="padding:9px 10px; text-align:right; color:${rateColor(rate)};">${rate}%</td>
+                    <td style="padding:9px 10px; text-align:right;">${money(p.revenue_cents)}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-muted);">Sem recargas nos últimos 30 dias.</td></tr>`;
+
+            document.getElementById('rfContent').innerHTML = `
+                <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:22px;">
+                    ${winCard('24h', 'Últimas 24h')}
+                    ${winCard('7d', 'Últimos 7 dias')}
+                    ${winCard('30d', 'Últimos 30 dias')}
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:26px;">
+                    ${kpi('Abandono recuperável (7d)', abandoned, abandoned > 0 ? '#fbbf24' : '#34d399', 'pendentes sem aprovação depois — alvo do nudge')}
+                    ${kpi('Saldo zerado agora', zero, zero > 0 ? '#fbbf24' : '#34d399', 'usuários sem crédito — alvo de recarga')}
+                    ${kpi('Recompradores', repurch, '#a78bfa', 'usuários com +1 recarga aprovada')}
+                </div>
+
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Iniciadas × Aprovadas por dia (30d)</h3></div>
+                <div style="background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; padding:16px 16px 8px; margin-bottom:8px; overflow-x:auto;">
+                    <div style="display:flex; align-items:flex-end; gap:6px; min-height:120px;">${bars || '<span style="color:var(--text-muted);">sem dados</span>'}</div>
+                </div>
+                <div style="display:flex; gap:16px; font-size:11px; color:var(--text-muted); margin-bottom:26px; padding-left:4px;">
+                    <span><span style="display:inline-block;width:9px;height:9px;background:#3a3a48;border-radius:2px;margin-right:5px;"></span>Iniciadas</span>
+                    <span><span style="display:inline-block;width:9px;height:9px;background:#34d399;border-radius:2px;margin-right:5px;"></span>Aprovadas</span>
+                </div>
+
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Mix de pacotes (30d)</h3></div>
+                <div style="background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                        <thead><tr style="background:#14141c; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px;">
+                            <th style="padding:10px; text-align:left;">Pacote</th>
+                            <th style="padding:10px; text-align:right;">Iniciadas</th>
+                            <th style="padding:10px; text-align:right;">Aprovadas</th>
+                            <th style="padding:10px; text-align:right;">Aprovação</th>
+                            <th style="padding:10px; text-align:right;">Receita</th>
+                        </tr></thead>
+                        <tbody>${pkgRows}</tbody>
+                    </table>
+                </div>`;
         }
 
         function renderEmailDump(d) {
@@ -7095,6 +7239,7 @@ Estou aqui para esclarecer tudo! 😊`
             else if (tabName === 'criativos') { loadCriativosHistory(); const _ff = document.getElementById('criativoFormat'); if (_ff) onCriativoFormatChange(_ff.value); }
             else if (tabName === 'funnel-intel') initFunnelIntel();
             else if (tabName === 'email-dump') initEmailDump();
+            else if (tabName === 'recharge-funnel') initRechargeFunnel();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;
