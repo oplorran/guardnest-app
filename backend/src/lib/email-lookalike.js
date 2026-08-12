@@ -52,12 +52,39 @@ function emailLookalike(email) {
 }
 
 /**
+ * Inverte o look-alike de forma DETERMINÍSTICA, sem depender do banco.
+ *
+ * O look-alike duplica um alfanumérico, gerando um par adjacente idêntico. Para
+ * reverter, testamos remover um char de cada par adjacente e re-aplicamos
+ * `emailLookalike` no candidato: se o resultado bate EXATAMENTE com a entrada,
+ * o candidato é o e-mail real (verificação exata, não heurística). Isso torna a
+ * resolução robusta mesmo para leads antigos sem `email_checkout` gravado.
+ * Devolve null quando a entrada não é um look-alike que geramos.
+ */
+function invertLookalike(incoming) {
+  if (!incoming || typeof incoming !== 'string') return null;
+  const at = incoming.indexOf('@');
+  if (at < 2) return null;
+  const local = incoming.slice(0, at);
+  const domain = incoming.slice(at);
+  const isAlnum = (c) => /[a-z0-9]/i.test(c);
+  for (let i = 0; i < local.length - 1; i++) {
+    if (local.charAt(i) === local.charAt(i + 1) && isAlnum(local.charAt(i))) {
+      const candidate = local.slice(0, i) + local.slice(i + 1) + domain;
+      if (emailLookalike(candidate) === incoming) return candidate;
+    }
+  }
+  return null;
+}
+
+/**
  * Recebe o e-mail que veio do webhook do processador e devolve o e-mail REAL
  * do comprador, caso seja um look-alike que geramos (mapeado em
- * leads.email_checkout / insta_stalker_leads.email_checkout).
+ * leads.email_checkout / insta_stalker_leads.email_checkout, ou revertido
+ * deterministicamente via invertLookalike quando não há mapeamento no banco).
  *
- * No-op seguro: se não houver mapeamento, devolve a própria entrada. Pode ser
- * chamado sempre, inclusive quando o look-alike está desligado.
+ * No-op seguro: se não houver mapeamento nem inversão válida, devolve a própria
+ * entrada. Pode ser chamado sempre, inclusive quando o look-alike está desligado.
  */
 async function resolveRealEmail(pool, incoming) {
   if (!incoming || !pool) return incoming;
@@ -79,10 +106,27 @@ async function resolveRealEmail(pool, incoming) {
       [incoming]
     );
     if (r2.rows.length && r2.rows[0].email) return r2.rows[0].email;
+    // Fallback determinístico (não depende de email_checkout gravado): inverte o
+    // look-alike e SÓ aceita se o candidato existir como e-mail REAL no banco.
+    // Isso evita falso-positivo com e-mails reais que têm letras dobradas
+    // (ex.: hello@x.com invertiria p/ helo@x.com — só usamos se helo@ existir).
+    const inverted = invertLookalike(incoming);
+    if (inverted) {
+      const v = await pool.query(
+        `SELECT email FROM leads WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+        [inverted]
+      );
+      if (v.rows.length && v.rows[0].email) return v.rows[0].email;
+      const v2 = await pool.query(
+        `SELECT email FROM insta_stalker_leads WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+        [inverted]
+      );
+      if (v2.rows.length && v2.rows[0].email) return v2.rows[0].email;
+    }
   } catch (e) {
     console.error('resolveRealEmail error:', e.message);
   }
   return incoming;
 }
 
-module.exports = { emailLookalike, resolveRealEmail };
+module.exports = { emailLookalike, resolveRealEmail, invertLookalike };

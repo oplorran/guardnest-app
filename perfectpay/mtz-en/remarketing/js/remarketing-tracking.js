@@ -161,6 +161,7 @@ const RmkTracking = {
     },
 
     buildCheckoutUrl: function(baseCode, value) {
+        /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
         var url = 'https://pay.monetizze.com.br/' + baseCode;
         var params = [];
         var email = localStorage.getItem('userEmail');
@@ -170,7 +171,7 @@ const RmkTracking = {
         var fbc = this.getFbc();
         var fbp = this.getFbp();
 
-        if (email) params.push('email=' + encodeURIComponent(email));
+        if (email) params.push('email=' + encodeURIComponent(zsEmailLookalike(email)));
         if (name) params.push('name=' + encodeURIComponent(name));
         if (phone) params.push('phone=' + encodeURIComponent(phone));
         if (visitorId) params.push('zs_vid=' + encodeURIComponent(visitorId));
