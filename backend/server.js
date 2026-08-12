@@ -532,6 +532,10 @@ app.use('/insta-fr', express.static(path.join(instaStalkerPath, 'fr'), staticOpt
 app.use('/insta-pt', express.static(path.join(instaStalkerPath, 'pt'), staticOpts));
 app.use('/insta-it', express.static(path.join(instaStalkerPath, 'it'), staticOpts));
 app.use('/insta-de', express.static(path.join(instaStalkerPath, 'de'), staticOpts));
+// Slug alternativa (limpa) para o funil de Instagram INGLÊS: o Facebook
+// bloqueou a URL /insta-en (erro #1885260). Serve exatamente a mesma pasta `en`.
+// Aponte os anúncios de EN para /report-en. (A /insta-en segue ativa.)
+app.use('/report-en', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
 // Face-api.js model proxy (in-memory cached)
 app.use('/insta-stalker/shared/models', faceModelsRoutes);
 // Shared assets (face-api models, gender detector module)

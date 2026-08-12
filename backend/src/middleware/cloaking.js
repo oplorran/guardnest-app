@@ -344,7 +344,7 @@ async function getCountryCached(ip) {
 }
 
 // ── Funnel paths that should be cloaked ──
-const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao', '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en', '/insta-fr', '/insta-pt', '/insta-it', '/insta-de', '/snap-en', '/tinder-en'];
+const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao', '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en', '/insta-fr', '/insta-pt', '/insta-it', '/insta-de', '/report-en', '/snap-en', '/tinder-en'];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking).
 // '/white' holds our INTERNAL rotating white pages — they are the safe

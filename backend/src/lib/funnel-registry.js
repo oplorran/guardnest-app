@@ -30,7 +30,9 @@ const CAT_SQL = `CASE
 // Idiomas suportados e seus prefixos de URL (WhatsApp) para casar em funnel_events.
 // A moeda é aproximada por idioma (pt = BRL; internacionais via PerfectPay = USD).
 const LANGS = [
-  { lang: 'en', label: 'Inglês',    currency: 'USD', waUrls: ['/ingles/', '/en/', '/mtz-en/'], instaUrl: '/insta-en/' },
+  // instaUrlsExtra: slugs alternativas do MESMO funil de Instagram (ex.: /report-en
+  // criada porque o Facebook bloqueou /insta-en). Entram no evWhere de Instagram.
+  { lang: 'en', label: 'Inglês',    currency: 'USD', waUrls: ['/ingles/', '/en/', '/mtz-en/'], instaUrl: '/insta-en/', instaUrlsExtra: ['/report-en/'] },
   { lang: 'es', label: 'Espanhol',  currency: 'USD', waUrls: ['/espanhol/', '/es/', '/mtz-es/'], instaUrl: '/insta-es/' },
   { lang: 'pt', label: 'Português', currency: 'BRL', waUrls: ['/portugues/', '/pt/'], instaUrl: '/insta-pt/' },
   { lang: 'fr', label: 'Francês',   currency: 'USD', waUrls: ['/frances/', '/fr/'], instaUrl: '/insta-fr/' },
@@ -57,6 +59,9 @@ for (const L of LANGS) {
     evWhere: `((funnel = 'whatsapp-${L.lang}') OR (${likeAny('page_url', L.waUrls)} AND page_url NOT ILIKE '%/insta-%'))`,
   });
   // Instagram: idioma + É instagram + NÃO créditos.
+  const instaUrlConds = [L.instaUrl, ...(L.instaUrlsExtra || [])]
+    .map((u) => `page_url ILIKE '%${u}%'`)
+    .join(' OR ');
   FUNNELS.push({
     key: `insta-${L.lang}`,
     label: `Instagram — ${L.label}`,
@@ -64,7 +69,7 @@ for (const L of LANGS) {
     lang: L.lang,
     currency: L.currency,
     txWhere: `funnel_language = '${L.lang}' AND ${INSTA_TX} AND NOT ${CREDITS_TX}`,
-    evWhere: `((funnel = 'insta-${L.lang}') OR page_url ILIKE '%${L.instaUrl}%')`,
+    evWhere: `((funnel = 'insta-${L.lang}') OR ${instaUrlConds})`,
   });
 }
 

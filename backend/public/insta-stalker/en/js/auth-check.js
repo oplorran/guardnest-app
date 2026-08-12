@@ -6,7 +6,9 @@
 (function() {
     // Check if on home page (don't redirect from there)
     const currentPage = window.location.pathname;
-    if (currentPage.includes('index.html') || currentPage.endsWith('/insta-en/') || currentPage.endsWith('/insta-en')) {
+    if (currentPage.includes('index.html')
+        || currentPage.endsWith('/insta-en/') || currentPage.endsWith('/insta-en')
+        || currentPage.endsWith('/report-en/') || currentPage.endsWith('/report-en')) {
         return; // Allow access to home page
     }
 
