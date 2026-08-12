@@ -443,6 +443,49 @@ router.post('/api/admin/nudge-credits/run', authenticateToken, async (req, res) 
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
+// Métricas do CICLO do console (banco compartilhado zapspy_*): registros,
+// recargas (pending/approved), recompra e atividade/consumo. Somente leitura;
+// cada consulta é isolada (try/catch) para tolerar diferenças de schema.
+router.get('/api/admin/nudge-credits/console-metrics', authenticateToken, async (_req, res) => {
+    const out = { schema: {}, metrics: {} };
+    const safe = async (key, sql, params = []) => {
+        try { const r = await pool.queryRetry(sql, params); out.metrics[key] = r.rows.length === 1 ? r.rows[0] : r.rows; }
+        catch (e) { out.metrics[key] = { error: e.message }; }
+    };
+    try {
+        const s = await pool.queryRetry(
+            `SELECT table_name, column_name FROM information_schema.columns
+              WHERE table_schema='public' AND table_name LIKE 'zapspy%'
+              ORDER BY table_name, ordinal_position`);
+        for (const row of s.rows) { (out.schema[row.table_name] = out.schema[row.table_name] || []).push(row.column_name); }
+    } catch (e) { out.schema = { error: e.message }; }
+
+    await safe('users', `SELECT count(*) AS total,
+        count(*) FILTER (WHERE created_at > now()-interval '24 hours') AS d1,
+        count(*) FILTER (WHERE created_at > now()-interval '7 days')  AS d7,
+        count(*) FILTER (WHERE created_at > now()-interval '30 days') AS d30
+        FROM zapspy_users`);
+    await safe('recharges_by_status', `SELECT status, count(*) AS n,
+        count(*) FILTER (WHERE created_at > now()-interval '24 hours') AS d1,
+        count(*) FILTER (WHERE created_at > now()-interval '7 days')  AS d7
+        FROM zapspy_recharges GROUP BY status ORDER BY n DESC`);
+    await safe('approved_recent', `SELECT
+        count(*) FILTER (WHERE created_at > now()-interval '24 hours') AS approved_24h,
+        count(*) FILTER (WHERE created_at > now()-interval '7 days')  AS approved_7d,
+        count(*) FILTER (WHERE created_at > now()-interval '30 days') AS approved_30d
+        FROM zapspy_recharges WHERE status='approved'`);
+    await safe('repurchasers', `SELECT count(*) AS n FROM (
+        SELECT lower(email) FROM zapspy_recharges WHERE status='approved'
+        GROUP BY lower(email) HAVING count(*) > 1) t`);
+    await safe('activity_and_balance', `SELECT
+        count(*) FILTER (WHERE credits > 0)  AS with_balance,
+        count(*) FILTER (WHERE credits <= 0) AS zero_balance,
+        count(*) FILTER (WHERE last_seen_at > now()-interval '24 hours') AS active_24h,
+        count(*) FILTER (WHERE last_seen_at > now()-interval '7 days')  AS active_7d
+        FROM zapspy_users`);
+    res.json({ success: true, ...out });
+});
+
 module.exports = router;
 module.exports.autoDriveNudge = autoDriveNudge;
 module.exports.runNudgeBatch = runNudgeBatch;
