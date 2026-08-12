@@ -150,6 +150,7 @@ router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (re
         const TARGETS = [
             { funnel: 'spy', lang: 'de', listId: 102, product: 'X Ai Monitor' },
             { funnel: 'spy', lang: 'pt', listId: 103, product: 'X Ai Monitor' },
+            { funnel: 'spy', lang: 'it', listId: 18, product: 'X Ai Monitor' },
             { funnel: 'gram', lang: 'en', listId: 96, product: 'Gram Detect' },
             { funnel: 'gram', lang: 'es', listId: 104, product: 'Gram Detect' },
             { funnel: 'gram', lang: 'fr', listId: 105, product: 'Gram Detect' },
@@ -226,6 +227,8 @@ router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (re
 const DELIVERY_CAMPAIGN_TARGETS = [
     { funnel: 'spy', lang: 'de', listId: 102, messageId: 11390 },
     { funnel: 'spy', lang: 'pt', listId: 103, messageId: 11391 },
+    // spy/it: draft criado depois; messageId é resolvido por assunto no endpoint.
+    { funnel: 'spy', lang: 'it', listId: 18, product: 'X Ai Monitor' },
     { funnel: 'gram', lang: 'en', listId: 96, messageId: 11392 },
     { funnel: 'gram', lang: 'es', listId: 104, messageId: 11393 },
     { funnel: 'gram', lang: 'fr', listId: 105, messageId: 11394 },
@@ -252,6 +255,24 @@ router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async 
                 results.push({ ...t, campaignId: ex.rows[0].campaign_id, skipped: true });
                 continue;
             }
+            // Resolve messageId by subject when not hardcoded (spy/it draft created later).
+            let messageId = t.messageId;
+            if (!messageId && t.product) {
+                const wantSubj = renderDeliveryStrings(DELIVERY_STR[t.lang], t.product).subject.trim().toLowerCase();
+                let offset = 0;
+                while (!messageId) {
+                    const r = await acApiRequest('GET', `messages?limit=100&offset=${offset}`);
+                    const msgs = (r.ok && r.data.messages) || [];
+                    const found = msgs.find(m => m.subject && m.subject.trim().toLowerCase() === wantSubj);
+                    if (found) { messageId = parseInt(found.id, 10); break; }
+                    if (msgs.length < 100) break;
+                    offset += 100;
+                }
+            }
+            if (!messageId) {
+                results.push({ ...t, error: 'message not found (run create-delivery-drafts first)' });
+                continue;
+            }
             const payload = {
                 type: 'single',
                 name: `Entrega ${t.funnel === 'gram' ? 'Gram' : 'Spy'} ${t.lang.toUpperCase()}`,
@@ -260,7 +281,7 @@ router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async 
                 trackreads: '1', trackreadsanalytics: '0', htmlunsub: '1', textunsub: '1'
             };
             payload[`p[${t.listId}]`] = String(t.listId);
-            payload[`m[${t.messageId}]`] = '100';
+            payload[`m[${messageId}]`] = '100';
             const cr = await acApiV1('campaign_create', payload, 'POST');
             if (!cr || cr.result_code === 0 || !cr.id) {
                 results.push({ ...t, error: (cr && cr.result_message) || JSON.stringify(cr).slice(0, 200) });
@@ -271,9 +292,9 @@ router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async 
                 `INSERT INTO ac_delivery_assets (funnel, lang, list_id, message_id, campaign_id)
                  VALUES ($1, $2, $3, $4, $5)
                  ON CONFLICT (funnel, lang) DO UPDATE SET list_id = $3, message_id = $4, campaign_id = $5`,
-                [t.funnel, t.lang, t.listId, t.messageId, campaignId]
+                [t.funnel, t.lang, t.listId, messageId, campaignId]
             );
-            results.push({ ...t, campaignId, created: true });
+            results.push({ ...t, campaignId, messageId, created: true });
         }
         res.json({ ok: true, results });
     } catch (error) {

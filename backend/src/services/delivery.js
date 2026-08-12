@@ -21,9 +21,11 @@ const pool = require('../database');
 const acService = require('./activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
-// (funnel:lang) entregues pelo backend — os demais têm automação no AC.
+// (funnel:lang) entregues pelo backend — os demais têm automação ATIVA no AC.
+// spy EN/ES/FR entregam por automação ([33]/[44]/[35]). spy IT foi movido pro
+// backend porque a automação [34] não fica ativa (o AC reverte pra inativa).
 const BACKEND_DELIVERY = new Set([
-  'spy:de', 'spy:pt',
+  'spy:de', 'spy:pt', 'spy:it',
   'gram:en', 'gram:es', 'gram:fr', 'gram:it', 'gram:de', 'gram:pt'
 ]);
 
