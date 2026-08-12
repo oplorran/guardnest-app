@@ -10107,7 +10107,7 @@ Estou aqui para esclarecer tudo! 😊`
 
             <div class="config-box" style="margin-bottom:16px">
                 <p style="margin:0 0 12px;color:#888;font-size:13px">Métrica por <b>comprador único</b>: se o preço foi escondido em qualquer momento da sessão, o comprador conta como "sem preço". As verificações brutas (com os retries que disparam antes do webhook da PerfectPay confirmar a venda) ficam só como referência.</p>
-                ${d.consoleExcluded ? `<p style="margin:0 0 12px;color:#a78bfa;font-size:13px">🎟️ <b>${_cloakFmt(d.consoleExcluded)}</b> compra(s) de <b>crédito do console</b> caíram na cadeia de upsell do funil e foram <b>ignoradas</b> nesta métrica (não são compradores do funil).</p>` : ''}
+                ${d.consoleExcluded ? `<p style="margin:0 0 12px;color:#a78bfa;font-size:13px">🎟️ <b>${_cloakFmt(d.consoleExcluded)}</b> compra(s) de <b>crédito do console</b> entraram na cadeia de upsell e receberam o upsell <b>SEM preço (1-clique)</b> — contadas à parte e fora desta métrica do funil.</p>` : ''}
                 <h3 style="margin-top:0">Motivos (por comprador)</h3>
                 <div style="display:flex;gap:18px;flex-wrap:wrap;color:#ccc">
                     <span>🟢 Token: <b>${_cloakFmt(br.token)}</b></span>

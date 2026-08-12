@@ -142,16 +142,15 @@ app.get('/api/upsell-mode', async (req, res) => {
         const mtzId = (req.query.mtzId || req.query.venda || '').toString().trim().slice(0, 60);
         const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
 
-        // 0) Console credit recharges (bought in the intelligence console, NOT the
-        //    funnel) flow through the same PerfectPay account, so their post-purchase
-        //    upsell chain can dump the buyer onto the funnel's up1..up7 pages. Their
-        //    ppayId is a zapspy_recharges.sale_code — never a funnel sale. Two rules:
-        //      (a) they must NOT receive the priceless 1-click funnel upsell (they did
-        //          not buy the funnel; a dual buyer would otherwise resolve via email);
-        //      (b) they must be EXCLUDED from the funnel upsell-cloaking metric.
-        //    So: show the price and tag the decision 'console' (filtered out of stats).
-        //    Guarded independently — a failure here must never force the price on real
-        //    funnel buyers, it just falls through to the normal flow.
+        // 0) Console credit recharges (bought in the intelligence console) flow through
+        //    the same PerfectPay account, so their post-purchase upsell chain can route
+        //    the buyer onto the funnel's up1..up7 pages. Their ppayId is a
+        //    zapspy_recharges.sale_code — a REAL, unforgeable purchase we recorded. We
+        //    WANT them to buy the funnel upsell in 1-click, so we hide the price
+        //    (mode 'customer'): they just paid via PerfectPay, the card token is on file
+        //    and the 1-click charge works. Tagged 'console' so they are counted in a
+        //    SEPARATE bucket and kept OUT of the funnel-front cloaking metric.
+        //    Guarded independently — a failure here just falls through to normal flow.
         if (ppayId) {
             try {
                 const rc = await pool.query(
@@ -159,8 +158,8 @@ app.get('/api/upsell-mode', async (req, res) => {
                     [ppayId]
                 );
                 if (rc.rows.length > 0) {
-                    upsellStats.record({ mode: 'review', reason: 'console', email: urlEmail, ppayId });
-                    return res.json({ mode: 'review' });
+                    upsellStats.record({ mode: 'customer', reason: 'console', email: urlEmail, ppayId });
+                    return res.json({ mode: 'customer' });
                 }
             } catch (_) { /* zapspy_recharges unavailable — continue with normal funnel flow */ }
         }
