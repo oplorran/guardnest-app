@@ -35,6 +35,42 @@ async function acApiRequest(method, endpoint, body = null) {
     return { ok: response.ok, status: response.status, data };
 }
 
+// Legacy API v1 (admin/api.php). Used for message_view / message_add, which the
+// modern v3 API does not expose for email content management.
+async function acApiV1(action, params = {}, method = 'GET') {
+    const base = `${AC_API_URL}/admin/api.php`;
+    const query = new URLSearchParams({
+        api_key: AC_API_KEY,
+        api_action: action,
+        api_output: 'json'
+    });
+    if (method === 'GET') {
+        for (const [k, v] of Object.entries(params)) query.append(k, v);
+        const response = await fetch(`${base}?${query.toString()}`);
+        return await response.json();
+    }
+    // POST: action stays in query, params go in the urlencoded body
+    const body = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) body.append(k, v);
+    const response = await fetch(`${base}?${query.toString()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString()
+    });
+    return await response.json();
+}
+
+// GET /api/admin/ac/message-view/:id - Full raw message (v1) incl. HTML body
+router.get('/api/admin/ac/message-view/:id', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const data = await acApiV1('message_view', { id: req.params.id });
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== STATUS ====================
 
 // GET /api/admin/ac/status - Check AC connection status
