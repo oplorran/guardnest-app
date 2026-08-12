@@ -11,6 +11,31 @@ const { recentPostbacks } = require('./postbacks');
 
 // ==================== DEBUG ENDPOINTS ====================
 
+// Verifica o "dump" de e-mail (look-alike). Dado um e-mail (real OU look-alike),
+// mostra o mapeamento real<->email_checkout em leads/insta_stalker_leads e o
+// e-mail gravado em transactions (que deve ser o REAL, resolvido no postback).
+router.get('/api/admin/debug/lookalike-check', authenticateToken, async (req, res) => {
+    try {
+        const email = String(req.query.email || '').trim();
+        if (!email) return res.status(400).json({ error: 'email query param required' });
+        const insta = await pool.query(
+            `SELECT email, email_checkout, funnel_language, created_at FROM insta_stalker_leads
+              WHERE LOWER(email) = LOWER($1) OR LOWER(email_checkout) = LOWER($1)
+              ORDER BY created_at DESC LIMIT 5`, [email]);
+        const leads = await pool.query(
+            `SELECT email, email_checkout, funnel_language, created_at FROM leads
+              WHERE LOWER(email) = LOWER($1) OR LOWER(email_checkout) = LOWER($1)
+              ORDER BY created_at DESC LIMIT 5`, [email]);
+        const tx = await pool.query(
+            `SELECT transaction_id, email, product, value, status, created_at FROM transactions
+              WHERE LOWER(email) = LOWER($1)
+              ORDER BY created_at DESC LIMIT 5`, [email]);
+        res.json({ query: email, insta_stalker_leads: insta.rows, leads: leads.rows, transactions: tx.rows });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 router.get('/api/admin/debug/refund-check', authenticateToken, async (req, res) => {
     try {
         const txRefunded = await pool.query(`
