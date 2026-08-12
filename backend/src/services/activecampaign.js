@@ -1029,6 +1029,8 @@ module.exports = {
     fullCleanupByEmail,
     getOrCreateTag,
     getOrCreateList,
+    getListIdCI,
+    buyerListName,
     loadCache,
     invalidateCache,
     apiRequest,

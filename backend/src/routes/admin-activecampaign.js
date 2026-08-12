@@ -287,6 +287,60 @@ router.get('/api/admin/ac/lists', authenticateToken, async (req, res) => {
     }
 });
 
+// POST /api/admin/ac/ensure-buyer-lists - Garante que as 12 listas de comprador
+// existam (spy/gram × en/es/fr/it/de/pt). Cria as que faltarem. Idempotente.
+// Depois disso, basta anexar a automação de entrega a cada lista nova.
+router.post('/api/admin/ac/ensure-buyer-lists', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+
+        // Snapshot atual das listas (case-insensitive).
+        const existingByLower = {};
+        let offset = 0;
+        while (true) {
+            const result = await acApiRequest('GET', `lists?limit=100&offset=${offset}`);
+            if (!result.ok || !result.data.lists || result.data.lists.length === 0) break;
+            for (const l of result.data.lists) {
+                const key = String(l.name).trim().toLowerCase();
+                if (existingByLower[key] === undefined || Number(l.id) < Number(existingByLower[key].id)) {
+                    existingByLower[key] = { id: l.id, name: l.name };
+                }
+            }
+            if (result.data.lists.length < 100) break;
+            offset += 100;
+        }
+
+        const funnels = ['spy', 'gram'];
+        const langs = ['en', 'es', 'fr', 'it', 'de', 'pt'];
+        const existing = [];
+        const created = [];
+
+        for (const funnel of funnels) {
+            for (const lang of langs) {
+                const name = acService.buyerListName(funnel, lang);
+                const hit = existingByLower[name.trim().toLowerCase()];
+                if (hit) {
+                    existing.push({ funnel, lang, name: hit.name, id: hit.id });
+                } else {
+                    const id = await acService.getOrCreateList(name);
+                    created.push({ funnel, lang, name, id });
+                }
+            }
+        }
+
+        acService.invalidateCache(); // força recarregar o cache com as novas listas
+        res.json({
+            ok: true,
+            summary: { existing: existing.length, created: created.length },
+            existing,
+            created,
+            note: 'Anexe a automação de entrega a cada lista CRIADA (duplique a existente e troque o gatilho para a lista nova).'
+        });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== MESSAGES (EMAILS) ====================
 
 // GET /api/admin/ac/messages - List all Whats Spy email messages
