@@ -483,6 +483,25 @@ router.get('/api/admin/nudge-credits/console-metrics', authenticateToken, async 
         count(*) FILTER (WHERE last_seen_at > now()-interval '24 hours') AS active_24h,
         count(*) FILTER (WHERE last_seen_at > now()-interval '7 days')  AS active_7d
         FROM zapspy_users`);
+    // Consumo de créditos (gasto) via ledger — delta negativo em reason='spend'.
+    await safe('credits_spent', `SELECT
+        count(*) FILTER (WHERE created_at > now()-interval '24 hours') AS spend_events_24h,
+        count(*) FILTER (WHERE created_at > now()-interval '7 days')  AS spend_events_7d,
+        COALESCE(-SUM(delta) FILTER (WHERE created_at > now()-interval '7 days'),0) AS credits_spent_7d,
+        COALESCE(-SUM(delta) FILTER (WHERE created_at > now()-interval '30 days'),0) AS credits_spent_30d,
+        count(DISTINCT user_id) FILTER (WHERE created_at > now()-interval '7 days') AS spenders_7d
+        FROM zapspy_credit_ledger WHERE delta < 0`);
+    // Análises rodadas (consumo do produto principal).
+    await safe('analyses', `SELECT
+        count(*) AS total,
+        count(*) FILTER (WHERE created_at > now()-interval '24 hours') AS d1,
+        count(*) FILTER (WHERE created_at > now()-interval '7 days')  AS d7
+        FROM zapspy_analyses`);
+    // Créditos aplicados por recarga (entrada) — para comparar com o gasto.
+    await safe('credits_recharged_7d', `SELECT
+        COALESCE(SUM(delta) FILTER (WHERE created_at > now()-interval '7 days'),0) AS credits_in_7d,
+        count(*) FILTER (WHERE created_at > now()-interval '7 days') AS recharge_events_7d
+        FROM zapspy_credit_ledger WHERE delta > 0 AND reason = 'recharge'`);
     res.json({ success: true, ...out });
 });
 
