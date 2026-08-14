@@ -24,8 +24,9 @@ const pool = require('../database');
 const { authenticateToken } = require('../middleware');
 
 const TZ = 'America/Sao_Paulo';
-// Janela [startDate, endDate] inclusiva, em horário de SP.
-const RANGE = `created_at >= ($1::date)::timestamp AT TIME ZONE '${TZ}' AND created_at < (($2::date) + 1)::timestamp AT TIME ZONE '${TZ}'`;
+// Janela [startDate, endDate] inclusiva, em horário de SP, sobre a coluna `col`.
+const rangeOn = (col) => `${col} >= ($1::date)::timestamp AT TIME ZONE '${TZ}' AND ${col} < (($2::date) + 1)::timestamp AT TIME ZONE '${TZ}'`;
+const RANGE = rangeOn('created_at');
 
 function defaultRange(days = 7) {
     const now = new Date(new Date().toLocaleString('en-US', { timeZone: TZ }));
@@ -58,11 +59,17 @@ router.get('/api/admin/email-dump/stats', authenticateToken, async (req, res) =>
     } catch (e) { out.coverage.whatsapp = { error: e.message }; }
 
     // Instagram (insta_stalker_leads)
+    // IMPORTANTE: o ping de busca do funil de IG faz `SET created_at = NOW()` ao
+    // reaproveitar a linha do visitante, então created_at NÃO reflete quando o
+    // e-mail foi capturado (linhas antigas, pré-look-alike, reaparecem na janela
+    // e derrubam a cobertura). Medimos pela janela do CONTATO (contact_captured_at),
+    // que não é renovada pelos pings — é o instante real da captura do e-mail.
     try {
         const r = await pool.query(
             `SELECT COUNT(*) FILTER (WHERE email IS NOT NULL) AS with_email,
                     COUNT(*) FILTER (WHERE email IS NOT NULL AND email_checkout IS NOT NULL) AS with_lookalike
-               FROM insta_stalker_leads WHERE ${RANGE}`, p);
+               FROM insta_stalker_leads
+              WHERE contact_captured_at IS NOT NULL AND ${rangeOn('contact_captured_at')}`, p);
         const row = r.rows[0] || {};
         out.coverage.instagram = { withEmail: n(row.with_email), withLookalike: n(row.with_lookalike), pct: pct(n(row.with_lookalike), n(row.with_email)) };
     } catch (e) { out.coverage.instagram = { error: e.message }; }
