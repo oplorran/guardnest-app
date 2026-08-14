@@ -15,6 +15,34 @@
 const express = require('express');
 const router = express.Router();
 const trackingService = require('../services/email-tracking');
+const { emailLookalike, invertLookalike } = require('../lib/email-lookalike');
+
+const PP_HOST_RE = /(?:^|\.)(?:centerpag\.com|perfectpay\.com\.br)$/i;
+
+function isProcessorCheckout(hostname) {
+  return !!hostname && PP_HOST_RE.test(String(hostname).toLowerCase());
+}
+
+// Se o destino é checkout PerfectPay/CenterPag, troca o e-mail da query pelo
+// look-alike. O comprador continua vendo o mesmo checkout (mesmo produto,
+// upsell=true, UTMs); só o campo e-mail pré-preenchido muda — igual ao CTA
+// principal, no ar desde fevereiro. Não mexe em landing pages nossas.
+function applyCheckoutLookalike(urlString, realEmail) {
+  try {
+    const dest = new URL(urlString);
+    if (!isProcessorCheckout(dest.hostname)) return urlString;
+    const source = (realEmail || dest.searchParams.get('email') || '').trim();
+    if (!source) return urlString;
+    // Se o parâmetro da URL já é um look-alike nosso, não duplica o typo.
+    // Quando temos o e-mail REAL (query `e` do /t/click), sempre reaplicamos.
+    const inverted = invertLookalike(source);
+    const already = !realEmail && inverted && emailLookalike(inverted) === source;
+    dest.searchParams.set('email', already ? source : emailLookalike(realEmail || source));
+    return dest.toString();
+  } catch (e) {
+    return urlString;
+  }
+}
 
 // Safe redirect URL builder for email-click endpoints.
 // - Decodes the URL (in case it was double-encoded)
@@ -22,7 +50,7 @@ const trackingService = require('../services/email-tracking');
 // - Falls back to the safe default if empty/invalid
 // - Logs a warning on fallback to help debug bad email links
 const SAFE_FALLBACK_URL = 'https://zappdetect.com';
-function buildSafeRedirect(rawUrl, context) {
+function buildSafeRedirect(rawUrl, context, realEmail) {
   if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.trim()) {
     console.warn(`⚠️ tracking redirect: empty/invalid url, falling back to ${SAFE_FALLBACK_URL} (context: ${context || 'n/a'})`);
     return SAFE_FALLBACK_URL;
@@ -41,7 +69,7 @@ function buildSafeRedirect(rawUrl, context) {
     console.warn(`⚠️ tracking redirect: unparseable url "${rawUrl}", falling back to ${SAFE_FALLBACK_URL} (context: ${context || 'n/a'})`);
     return SAFE_FALLBACK_URL;
   }
-  return candidate;
+  return applyCheckoutLookalike(candidate, realEmail);
 }
 
 
@@ -96,9 +124,9 @@ router.get('/t/click', async (req, res) => {
     }
 
     // Redirect to the original URL (sanitized + safe fallback)
-    res.redirect(302, buildSafeRedirect(url, `email-click email=${email||'?'} category=${category||'?'}`));
+    res.redirect(302, buildSafeRedirect(url, `email-click email=${email||'?'} category=${category||'?'}`, email));
   } catch (error) {
-    res.redirect(302, buildSafeRedirect(req.query.url, 'email-click error handler'));
+    res.redirect(302, buildSafeRedirect(req.query.url, 'email-click error handler', req.query.e));
   }
 });
 
@@ -142,10 +170,30 @@ router.get('/t/c/:trackId', async (req, res) => {
     trackingService.recordClick(trackId, url, ipAddress, userAgent).catch(() => {});
 
     // Redirect to the original URL (sanitized + safe fallback)
-    res.redirect(302, buildSafeRedirect(url, `email-click-legacy trackId=${trackId||'?'}`));
+    res.redirect(302, buildSafeRedirect(url, `email-click-legacy trackId=${trackId||'?'}`, req.query.e));
   } catch (error) {
-    res.redirect(302, buildSafeRedirect(req.query.url, 'email-click-legacy error handler'));
+    res.redirect(302, buildSafeRedirect(req.query.url, 'email-click-legacy error handler', req.query.e));
   }
+});
+
+// Bridge de checkout: e-mails/blasts apontam pra cá com o e-mail REAL (%EMAIL%).
+// Um 302 manda pra PerfectPay já com look-alike. Mesmo produto, upsell=true e
+// UTMs — só o e-mail pré-preenchido muda (igual ao CTA principal). Hosts
+// fora de CenterPag/PerfectPay são rejeitados (sem open-redirect).
+router.get('/go/pp', (req, res) => {
+  const raw = String(req.query.u || '').trim();
+  const email = String(req.query.email || req.query.e || '').trim();
+  if (!raw) return res.redirect(302, SAFE_FALLBACK_URL);
+  let dest;
+  try { dest = new URL(raw); } catch (e) { return res.redirect(302, SAFE_FALLBACK_URL); }
+  if (!isProcessorCheckout(dest.hostname)) return res.redirect(302, SAFE_FALLBACK_URL);
+  if (email) dest.searchParams.set('email', emailLookalike(email));
+  for (const [k, v] of Object.entries(req.query)) {
+    if (k === 'u' || k === 'email' || k === 'e') continue;
+    if (v == null || v === '') continue;
+    if (!dest.searchParams.has(k)) dest.searchParams.set(k, String(v));
+  }
+  res.redirect(302, dest.toString());
 });
 
 module.exports = router;

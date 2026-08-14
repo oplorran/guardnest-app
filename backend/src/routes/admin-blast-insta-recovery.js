@@ -55,7 +55,8 @@ const FUNNEL_URL = {
 // e complete); o #3 fala em "full/complete report", então o botão usa COMPLETE
 // por padrão. Ambos ficam configurados e sobrescrevíveis por env. ?upsell=true
 // espelha o front p/ manter a cadeia de 1-click; o email na querystring (setado
-// em buildCtaUrl) herda a identidade nos upsells.
+// em buildCtaUrl) herda a identidade nos upsells. O e-mail #3 NÃO manda o
+// e-mail real na PerfectPay: passa por /go/pp que aplica o look-alike.
 const CHECKOUT_50OFF = {
     en: {
         basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://go.centerpag.com/PPU38CQEHBO?upsell=true').trim(),
@@ -107,16 +108,18 @@ function buildCtaUrl(language, emailNum) {
         src: 'ac_blast_insta_recovery',
     });
     if (AD_TOKEN) params.set('utm_term', AD_TOKEN);
+    const qs = params.toString().replace(/%25EMAIL%25/g, '%EMAIL%');
 
-    // #3 = oferta 50% OFF -> checkout COMPLETE (se configurado); senão cai no funil.
-    let base;
+    // #3 = oferta 50% OFF -> checkout COMPLETE, mas NUNCA com o e-mail real na
+    // PerfectPay. O CTA aponta pro bridge /go/pp (302 + look-alike). Mesmo
+    // produto, upsell=true e UTMs; o comprador não ganha passo extra no funil.
     if (emailNum === 3 && CHECKOUT_50OFF[language]?.complete) {
-        base = CHECKOUT_50OFF[language].complete;
-    } else {
-        base = FUNNEL_URL[language] || FUNNEL_URL.en;
+        const pp = CHECKOUT_50OFF[language].complete;
+        return `https://go.zappdetect.com/go/pp?u=${encodeURIComponent(pp)}&${qs}`;
     }
+    const base = FUNNEL_URL[language] || FUNNEL_URL.en;
     const sep = base.includes('?') ? '&' : '?';
-    return `${base}${sep}${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+    return `${base}${sep}${qs}`;
 }
 
 // Copy EN — promessa de Instagram (genérica forte; sem @ por lead pois o
