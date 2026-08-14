@@ -320,9 +320,38 @@ const UpsellTracker = {
         // Buy buttons → PerfectPay checkout. Append so PerfectPay forwards to the
         // next page's URL. Order-safe: runs before the inline __pb() copies buyHref
         // onto the decline links, so that copy inherits the identity too.
+        function appendTracking(url) {
+            url = withParam(url, 'email', email);
+            url = withParam(url, 'vid', vid);
+            try {
+                ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k) {
+                    var v = localStorage.getItem(k);
+                    if (v) url = withParam(url, k, v);
+                });
+                var fbclid = localStorage.getItem('fbclid_raw');
+                if (!fbclid) {
+                    var fbc0 = localStorage.getItem('_fbc') || '';
+                    var m = fbc0.match(/\.([^.]+)$/);
+                    if (m) fbclid = m[1];
+                }
+                if (fbclid) url = withParam(url, 'fbclid', fbclid);
+                var zsFbc = localStorage.getItem('_fbc');
+                if (zsFbc) url = withParam(url, 'zs_fbc', zsFbc);
+                var zsFbp = localStorage.getItem('_fbp');
+                if (!zsFbp) {
+                    var cm = document.cookie.match(/_fbp=([^;]+)/);
+                    if (cm) zsFbp = cm[1];
+                }
+                if (zsFbp) url = withParam(url, 'zs_fbp', zsFbp);
+                var atk = localStorage.getItem('adToken');
+                if (atk) url = withParam(url, 'atk', atk);
+            } catch (e) {}
+            return url;
+        }
+
         document.querySelectorAll('a[href*="centerpag.com"], .btn-primary.btn-mega, .btn-mega').forEach(function(a) {
             if (!a.href || a.href.indexOf('centerpag.com') === -1) return;
-            a.href = withParam(withParam(a.href, 'email', email), 'vid', vid);
+            a.href = appendTracking(a.href);
         });
 
         // Skip/decline links point to same-domain ../upN/ pages. Carry identity

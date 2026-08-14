@@ -7,6 +7,9 @@
 const crypto = require('crypto');
 const pool = require('../database');
 const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS } = require('../config');
+const { isCreditProduct } = require('../lib/credit-product');
+const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
+const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
 
 // Produtos do funil de Instagram (PerfectPay). O Purchase deles deve ir para o
 // pixel dedicado GRAM SPY - 2026, nao o pixel geral por idioma.
@@ -16,6 +19,7 @@ const { FB_PIXELS_BY_LANGUAGE, FB_API_VERSION, INSTA_PIXELS } = require('../conf
 //   "gram detect" (EN) · "gram espião/espia" (PT/ES) · "gram espion" (FR)
 const INSTA_PRODUCT_CODES = ['PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597'];
 function isInstaProduct(productName, productCode) {
+    if (isCreditProduct(productName, productCode)) return false;
     const name = (productName || '').toLowerCase();
     const code = (productCode || '').toUpperCase();
     return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
@@ -35,6 +39,28 @@ function getPixelsForLanguage(language, customPixelIds = null, customAccessToken
     
     // Otherwise use the configured pixels for the language
     return FB_PIXELS_BY_LANGUAGE[language] || FB_PIXELS_BY_LANGUAGE.en;
+}
+
+function sanitizeEventSourceUrl(url, language) {
+    const defaults = {
+        en: 'https://go.zappdetect.com/ingles/',
+        es: 'https://go.zappdetect.com/espanhol/',
+        pt: 'https://go.zappdetect.com/portugues/',
+        fr: 'https://go.zappdetect.com/frances/',
+        it: 'https://go.zappdetect.com/italiano/',
+        de: 'https://go.zappdetect.com/alemao/',
+    };
+    const fallback = defaults[language] || defaults.en;
+    if (!url || typeof url !== 'string') return fallback;
+    try {
+        const host = new URL(url).hostname.toLowerCase();
+        const allowed = host.endsWith('zappdetect.com')
+            || host.endsWith('centerpag.com')
+            || host.endsWith('perfectpay.com.br');
+        return allowed ? url : fallback;
+    } catch (e) {
+        return fallback;
+    }
 }
 
 // Strip diacritics (acentos) - critical for matching consistency with Facebook
@@ -295,9 +321,10 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
         user_data: user_data
     };
     
-    // Always include event_source_url (required for best match quality)
-    // Default to English funnel domain (must match domain where pixel fires for attribution)
-    eventPayload.event_source_url = eventSourceUrl || 'https://ingles.zappdetect.com/';
+    // Always include event_source_url. Domínios de cloaking/clone (não
+    // verificados no BM) fazem o Meta BLOQUEAR o CAPI em vertical restrito —
+    // troca por URL do funil quando o host não é nosso.
+    eventPayload.event_source_url = sanitizeEventSourceUrl(eventSourceUrl, options.language);
     
     // Add referrer URL if available (helps with attribution)
     if (userData.referrer) {
@@ -460,9 +487,78 @@ async function sendMissingCAPIPurchases() {
                 try {
                     const rawData = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
                     if (rawData) {
-                        productCode = rawData.produto?.codigo || rawData['produto.codigo'] || null;
+                        productCode = rawData.produto?.codigo
+                            || rawData['produto.codigo']
+                            || rawData.product?.code
+                            || rawData.code
+                            || rawData.plan?.code
+                            || null;
                     }
                 } catch (e) { /* ignore parse errors */ }
+
+                if (isCreditProduct(productName, productCode)) {
+                    console.log(`🚫 CAPI CATCH-UP: Skipping credit recharge ${transactionId} (product="${productName}", code=${productCode || '?'})`);
+                    try {
+                        await pool.query(`
+                            INSERT INTO capi_purchase_logs (
+                                transaction_id, email, product, value, currency,
+                                funnel_language, funnel_source, event_source_url, event_id,
+                                pixel_id, pixel_name,
+                                has_email, has_fbc, has_fbp, has_ip, has_user_agent,
+                                has_external_id, has_country, has_phone, lead_found,
+                                capi_success, capi_response, fb_events_received, match_method
+                            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+                            ON CONFLICT (transaction_id) DO NOTHING
+                        `, [
+                            transactionId, email, productName,
+                            0, 'USD',
+                            funnelLanguage, funnelSource, null, `skipped_credit_${transactionId}`,
+                            '', 'SKIPPED_CREDIT',
+                            false, false, false, false, false,
+                            false, false, false, false,
+                            false, JSON.stringify({ skipped: true, reason: 'credit_recharge' }), 0, 'skipped_credit_recharge'
+                        ]);
+                    } catch (logErr) {
+                        console.error(`CAPI CATCH-UP: Error saving skip log for ${transactionId}:`, logErr.message);
+                    }
+                    continue;
+                }
+
+                if (await alreadyBoughtThisUpsell(pool, {
+                    email,
+                    productName,
+                    productCode,
+                    currentTransactionId: transactionId,
+                })) {
+                    console.log(`🚫 CAPI CATCH-UP: Repeat upsell for ${email} (${productName}, code=${productCode || '?'}) — skipping Purchase`);
+                    await markCapiSkipped(pool, {
+                        transactionId, email, productName,
+                        funnelLanguage, funnelSource, reason: 'skipped_repeat_upsell',
+                    });
+                    continue;
+                }
+
+                let rawMeta = {};
+                try {
+                    const rawParsed = typeof tx.raw_data === 'string' ? JSON.parse(tx.raw_data) : tx.raw_data;
+                    rawMeta = (rawParsed && (rawParsed.metadata || rawParsed.venda)) || {};
+                } catch (e) { /* ignore */ }
+                const inheritedAttr = await inheritMetaAttribution(pool, {
+                    email,
+                    fbc: tx.tx_fbc || rawMeta._fbc || rawMeta.fbc || null,
+                    fbp: tx.tx_fbp || rawMeta._fbp || rawMeta.fbp || null,
+                    utmSource: rawMeta.utm_source || null,
+                    fbclid: rawMeta.fbclid || null,
+                    atk: rawMeta.atk || null,
+                });
+                if (!hasPaidMetaSignal(inheritedAttr)) {
+                    console.log(`🚫 CAPI CATCH-UP: Skipping ${transactionId} — no paid Meta signal (email/organic)`);
+                    await markCapiSkipped(pool, {
+                        transactionId, email, productName,
+                        funnelLanguage, funnelSource, reason: 'skipped_not_meta',
+                    });
+                    continue;
+                }
                 
                 // ===== LEAD MATCHING (simplified version of postback handler) =====
                 let leadData = null;
@@ -619,8 +715,8 @@ async function sendMissingCAPIPurchases() {
                     firstName: leadData?.name || tx.name,
                     ip: leadData?.ip_address || null,
                     userAgent: leadData?.user_agent || null,
-                    fbc: leadData?.fbc || null,
-                    fbp: leadData?.fbp || null,
+                    fbc: inheritedAttr.fbc || leadData?.fbc || null,
+                    fbp: inheritedAttr.fbp || leadData?.fbp || null,
                     country: inferredCountry,
                     city: leadData?.city || null,
                     state: leadData?.state || null,

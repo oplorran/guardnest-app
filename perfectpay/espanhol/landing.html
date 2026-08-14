@@ -7,8 +7,14 @@
     (function() {
         var m = window.location.search.match(/[?&]fbclid=([^&]+)/);
         if (m) {
-            var fbc = 'fb.1.' + Date.now() + '.' + decodeURIComponent(m[1]);
-            try { localStorage.setItem('_fbc', fbc); } catch(e) {}
+            var fbclid = decodeURIComponent(m[1]);
+            try { localStorage.setItem('fbclid_raw', fbclid); } catch(e) {}
+            var prev = '';
+            try { prev = localStorage.getItem('_fbc') || ''; } catch(e) {}
+            if (!prev || prev.indexOf(fbclid) === -1) {
+                var fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+                try { localStorage.setItem('_fbc', fbc); } catch(e) {}
+            }
         }
         var polls = 0;
         var pi = setInterval(function() {

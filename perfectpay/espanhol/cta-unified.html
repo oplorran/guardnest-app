@@ -17,8 +17,14 @@
     (function() {
         var m = window.location.search.match(/[?&]fbclid=([^&]+)/);
         if (m) {
-            var fbc = 'fb.1.' + Date.now() + '.' + decodeURIComponent(m[1]);
-            try { localStorage.setItem('_fbc', fbc); } catch(e) {}
+            var fbclid = decodeURIComponent(m[1]);
+            try { localStorage.setItem('fbclid_raw', fbclid); } catch(e) {}
+            var prev = '';
+            try { prev = localStorage.getItem('_fbc') || ''; } catch(e) {}
+            if (!prev || prev.indexOf(fbclid) === -1) {
+                var fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+                try { localStorage.setItem('_fbc', fbc); } catch(e) {}
+            }
         }
         var polls = 0;
         var pi = setInterval(function() {
@@ -4154,29 +4160,28 @@ body.theme-light .ca-microcopy { color: #b45309; }
             // Build checkout URL with user data
             let checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode;
             
-            // Get preserved UTMs from Meta Ads (if they exist)
-            const utm_source = localStorage.getItem('utm_source') || 'Whats Spy';
-            const utm_medium = localStorage.getItem('utm_medium') || 'funnel';
-            const utm_campaign = localStorage.getItem('utm_campaign') || utmCampaign;
+            // UTMs reais only — never invent utm_source=Whats Spy (pollutes Utmify + CAPI gate)
+            const utm_source = localStorage.getItem('utm_source');
+            const utm_medium = localStorage.getItem('utm_medium');
+            const utm_campaign_ls = localStorage.getItem('utm_campaign');
             const utm_content = localStorage.getItem('utm_content');
             const utm_term = localStorage.getItem('utm_term');
-            
-            // Add original UTMs (compatible with Utmify)
-            checkoutUrl += '?utm_source=' + encodeURIComponent(utm_source);
-            checkoutUrl += '&utm_medium=' + encodeURIComponent(utm_medium);
-            checkoutUrl += '&utm_campaign=' + encodeURIComponent(utm_campaign);
+
+            checkoutUrl += '?zs_source=Whats Spy';
+            checkoutUrl += '&zs_funnel=' + encodeURIComponent(utmCampaign);
+            if (utm_source) checkoutUrl += '&utm_source=' + encodeURIComponent(utm_source);
+            if (utm_medium) checkoutUrl += '&utm_medium=' + encodeURIComponent(utm_medium);
+            if (utm_campaign_ls) checkoutUrl += '&utm_campaign=' + encodeURIComponent(utm_campaign_ls);
             if (utm_content) checkoutUrl += '&utm_content=' + encodeURIComponent(utm_content);
             if (utm_term) checkoutUrl += '&utm_term=' + encodeURIComponent(utm_term);
-            
-            // Add custom zs_* params for internal tracking
-            checkoutUrl += '&zs_source=Whats Spy';
-            checkoutUrl += '&zs_funnel=' + encodeURIComponent(utmCampaign);
-            
-            // IMPORTANT: Pass visitor_id for upsell tracking continuity
+
             const visitorId = typeof TrackingUtils !== 'undefined' ? TrackingUtils.getVisitorId() : localStorage.getItem('funnelVisitorId');
             if (visitorId) {
                 checkoutUrl += '&vid=' + encodeURIComponent(visitorId);
+                checkoutUrl += '&sck=' + encodeURIComponent(visitorId);
             }
+            var atkTok = (typeof TrackingUtils !== 'undefined' && TrackingUtils.getAdToken) ? TrackingUtils.getAdToken() : localStorage.getItem('adToken');
+            if (atkTok) checkoutUrl += '&atk=' + encodeURIComponent(atkTok);
             
             // Pass Facebook IDs for CAPI attribution
             const checkoutFbc = (typeof FacebookCAPI !== 'undefined') ? FacebookCAPI.getFbc() : localStorage.getItem('_fbc');
@@ -4193,14 +4198,9 @@ body.theme-light .ca-microcopy { color: #b45309; }
             // Add user data from localStorage to pre-fill PerfectPay checkout
             const userName = localStorage.getItem('userName');
             const userEmail = localStorage.getItem('userEmail');
-            const userWhatsApp = localStorage.getItem('userWhatsApp');
-            const userCountryCode = localStorage.getItem('userCountryCode');
-            const userPhoneNumber = localStorage.getItem('userPhoneNumber');
-            
             if (userName) checkoutUrl += '&name=' + encodeURIComponent(userName);
             /*ZSLA*/function zsEmailLookalike(e){if(!e||typeof e!=='string')return e;var a=e.indexOf('@');if(a<1)return e;var l=e.slice(0,a),d=e.slice(a);if(l.length<3)return e;var an=function(c){return /[a-z0-9]/i.test(c);};var m=Math.floor(l.length/2),f=-1;for(var x=0;x<l.length;x++){var L=m-x,R=m+x;if(L>=0&&an(l.charAt(L))){f=L;break;}if(R<l.length&&an(l.charAt(R))){f=R;break;}}if(f<0)return e;return l.slice(0,f)+l.charAt(f)+l.slice(f)+d;}
             if (userEmail) checkoutUrl += '&email=' + encodeURIComponent(zsEmailLookalike(userEmail));
-            if (userPhoneNumber) checkoutUrl += '&phone=' + encodeURIComponent(userPhoneNumber);
 
             // Forward affiliate ref (captured from landing URL) so commission is attributed
             try {

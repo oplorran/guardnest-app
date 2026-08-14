@@ -6,6 +6,8 @@
  */
 
 const pool = require('../database');
+const { isCreditProduct } = require('../lib/credit-product');
+const { alreadyBoughtThisUpsell, extractProductCode } = require('../lib/repeat-upsell');
 
 let configCache = {};
 let configCacheTime = 0;
@@ -164,7 +166,7 @@ async function sendMissingGoogleAdsPurchases() {
 
         const txResult = await pool.query(`
             SELECT t.transaction_id, t.email, t.value, t.funnel_language, t.funnel_source, t.created_at,
-                   COALESCE(t.gclid, l.gclid) AS gclid
+                   t.product, t.raw_data, COALESCE(t.gclid, l.gclid) AS gclid
             FROM transactions t
             LEFT JOIN leads l ON LOWER(t.email) = LOWER(l.email)
             WHERE t.status = 'approved'
@@ -181,6 +183,18 @@ async function sendMissingGoogleAdsPurchases() {
         let failed = 0;
 
         for (const tx of txResult.rows) {
+            const productCode = extractProductCode(tx.raw_data);
+            if (isCreditProduct(tx.product, productCode)) {
+                continue;
+            }
+            if (await alreadyBoughtThisUpsell(pool, {
+                email: tx.email,
+                productName: tx.product,
+                productCode,
+                currentTransactionId: tx.transaction_id,
+            })) {
+                continue;
+            }
             const lang = tx.funnel_language || 'en';
             const configsForLang = activeConfigs.rows.filter(c => c.language === lang);
 

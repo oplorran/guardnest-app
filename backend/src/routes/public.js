@@ -1242,8 +1242,17 @@ const capiHandler = async (req, res) => {
             return res.status(400).json({ error: 'eventName is required' });
         }
 
+        // Eventos de engajamento não ajudam Purchase e incham o Diagnóstico
+        // (IP compartilhado em 69% dos PageView/ScrollDepth). Só pixel no browser.
+        const skipCapi = new Set(['ScrollDepth', 'TimeOnPage', 'ExitIntent', 'FormStart', 'ButtonClick', 'BackOffer']);
+        if (skipCapi.has(eventName)) {
+            return res.json({ success: true, skipped: true, reason: 'noisy_engagement_event' });
+        }
+
         // Get IP and User Agent from request
-        const ipAddress = req.headers['x-forwarded-for']?.split(',')[0] || req.ip;
+        const ipAddress = (req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+            || req.headers['cf-connecting-ip']
+            || req.ip;
         const userAgent = req.headers['user-agent'];
 
         // FALLBACK: If country not provided, infer from funnel language

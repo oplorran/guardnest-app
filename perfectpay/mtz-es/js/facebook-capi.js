@@ -33,18 +33,18 @@ const FacebookCAPI = {
 
     getFbc: function() {
         const urlParams = new URLSearchParams(window.location.search);
-        const fbclid = urlParams.get('fbclid');
+        const fbclid = urlParams.get('fbclid') || localStorage.getItem('fbclid_raw');
+        const existing = this._getCookie('_fbc') || localStorage.getItem('_fbc') || '';
+        if (existing && (!fbclid || existing.indexOf(fbclid) !== -1)) {
+            try { localStorage.setItem('_fbc', existing); } catch (e) {}
+            return existing;
+        }
         if (fbclid) {
-            const fbc = `fb.1.${Date.now()}.${fbclid}`;
-            localStorage.setItem('_fbc', fbc);
+            const fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+            try { localStorage.setItem('_fbc', fbc); } catch (e) {}
             return fbc;
         }
-        const cookieFbc = this._getCookie('_fbc');
-        if (cookieFbc) {
-            localStorage.setItem('_fbc', cookieFbc);
-            return cookieFbc;
-        }
-        return localStorage.getItem('_fbc') || null;
+        return existing || null;
     },
 
     getFbp: function() {
@@ -142,9 +142,11 @@ const FacebookCAPI = {
                 fbc: userData.fbc,
                 fbp: userData.fbp,
                 eventSourceUrl: window.location.href,
-                funnelLanguage: 'es',
-                ...customData
+                funnelLanguage: 'es'
             };
+            Object.keys(customData || {}).forEach(function(k) {
+                if (payload[k] === undefined || payload[k] === null) payload[k] = customData[k];
+            });
             const response = await fetch(`${this.API_URL}/api/capi/event`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

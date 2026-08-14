@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+    <html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -169,8 +169,8 @@
     <!-- Brand -->
     <div class="center" style="margin-bottom:18px;">
         <span class="brand-logo"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-word"><span class="brand-a">Gram</span><span class="brand-b">Espía</span></span></span>
-    </div>
-
+                    </div>
+                    
     <!-- Hero / Search card -->
     <div class="card fade-up">
         <div class="hero-visual">
@@ -178,7 +178,7 @@
             <div class="hero-ov"></div>
             <div class="hero-scan"></div>
             <div class="hero-tag"><span class="live"></span> Monitoreo en vivo · <span id="heroOnline">393</span> en línea</div>
-        </div>
+                    </div>
         <h1 class="hero-title">Ingresa el nombre de usuario de <span class="gradient-text">Instagram</span></h1>
         <p class="search-hint">Escribe el @ exacto de la persona que quieres analizar.</p>
         <div class="center"><span class="free-badge">⚡ 1 análisis gratis por dispositivo</span></div>
@@ -190,32 +190,32 @@
         </div>
         <button class="btn btn-gradient glow" style="margin-top:16px;" id="startBtn">
             🔍 EMPEZAR MONITOREO
-        </button>
+                        </button>
         <div class="pen-note">
             <span class="pn-ic">⚡</span>
             <span><b>Los perfiles públicos se descifran más rápido.</b> Una falla en la indexación pública de Instagram permite que nuestro motor evada las protecciones y recupere el informe completo en segundos. <span class="pn-priv">Los perfiles privados también se analizan, pero los datos llegan parciales y tardan más.</span></span>
-        </div>
-    </div>
-
+                    </div>
+                </div>
+                
     <!-- FAQ -->
     <div class="card">
         <div class="card-title">¿Necesitas ayuda? 🤔</div>
         <div id="faq"></div>
-    </div>
+                </div>
 
     <div class="center muted" style="font-size:12px;margin-top:8px;">
         <a href="/insta-stalker/shared/legal/terms-es.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Términos de uso</a>
         ·
         <a href="/insta-stalker/shared/legal/privacy-es.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Política de privacidad</a>
-    </div>
-</div>
+                                </div>
+                                    </div>
 
 <!-- ===== QUIZ OVERLAY ===== -->
 <div class="overlay hidden" id="quizOverlay">
     <div class="modal">
         <div class="center" style="margin-bottom:14px;">
             <span class="brand-logo" style="font-size:17px;"><span class="brand-icon" style="width:28px;height:28px;font-size:15px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-word"><span class="brand-a">Gram</span><span class="brand-b">Espía</span></span></span>
-        </div>
+                        </div>
         <div class="center" style="margin-bottom:16px;"><span class="step-dots" id="quizDots"><i class="on"></i><i></i><i></i></span></div>
 
         <!-- Step 1 -->
@@ -223,21 +223,21 @@
             <div class="modal-head">
                 <h2>¿Qué quieres descubrir?</h2>
                 <p>Todo está seleccionado por defecto. Elige qué desbloquear en el teléfono de esta persona — <span class="gradient-text">nada se escapa.</span></p>
-            </div>
+                                </div>
             <div class="quiz-opt on" data-disc="messages"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Mensajes eliminados y mensajes directos de Instagram</div>
             <div class="quiz-opt on" data-disc="media"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Fotos y videos ocultos en la galería</div>
             <div class="quiz-opt on" data-disc="location"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Ubicación exacta en tiempo real</div>
             <div class="quiz-opt on" data-disc="feed"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Feed, historias y lo que le dio like</div>
             <button class="quiz-big" onclick="quizNext(2)">→ Confirmar y continuar</button>
             <div class="center"><span class="step-pill">Paso 1 de 3</span></div>
-        </div>
-
+                            </div>
+                            
         <!-- Step 2 -->
         <div id="qs2" class="hidden">
             <div class="modal-head">
                 <h2>¿A quién vas a monitorear?</h2>
                 <p>Lo necesitamos para ajustar el rastreador y encontrar exactamente <span class="gradient-text">los secretos que esta persona esconde.</span></p>
-            </div>
+                                    </div>
             <button class="quiz-big gender-opt" onclick="pickGender('male')">
                 <span class="gender-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="14.5" r="6"/><line x1="14" y1="10" x2="20" y2="4"/><polyline points="15 4 20 4 20 9"/></svg></span>
                 <span class="gender-txt">Un hombre</span>
@@ -249,24 +249,24 @@
                 <span class="gender-chev"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg></span>
             </button>
             <div class="center"><span class="step-pill">Paso 2 de 3</span></div>
-        </div>
-
+                                </div>
+                                
         <!-- Step 3 -->
         <div id="qs3" class="hidden">
             <div class="modal-head">
                 <h2>¿Activar el modo invisible?</h2>
-            </div>
+                                        </div>
             <div class="card-tight" style="background:var(--surface-2);border-radius:var(--radius);padding:14px;margin-bottom:14px;">
                 <b style="font-size:14px;">ⓘ ¿Qué es el modo invisible?</b>
                 <p class="muted" style="font-size:13px;margin:6px 0 0;line-height:1.5;">Oculta todas las notificaciones de nuestra app de monitoreo en el teléfono del objetivo, para que pases <b>completamente desapercibido</b>.</p>
-            </div>
+                                        </div>
             <button class="quiz-big" onclick="finishQuiz(true)">🛡️ Sí, mantenme 100% invisible</button>
             <button class="btn btn-outline" onclick="finishQuiz(false)">🚫 No hace falta</button>
             <div class="center" style="margin-top:12px;"><span class="step-pill">Paso 3 de 3</span></div>
-        </div>
-    </div>
-</div>
-
+                                    </div>
+                                </div>
+                            </div>
+                            
 <!-- ===== LOADING OVERLAY ===== -->
 <div class="overlay hidden" id="loadOverlay">
     <div class="modal center">
@@ -274,8 +274,8 @@
         <h2 style="font-size:19px;font-weight:800;margin:0 0 6px;" id="loadTitle">Conectando con Instagram…</h2>
         <p class="muted" style="font-size:14px;margin:0;" id="loadSub">Localizando el perfil</p>
     </div>
-</div>
-
+                            </div>
+                            
 <!-- ===== CONFIRM PROFILE OVERLAY ===== -->
 <div class="overlay hidden" id="confirmOverlay">
     <div class="modal">
@@ -287,14 +287,14 @@
                 <div><b id="pcPosts">0</b><span>Publicaciones</span></div>
                 <div><b id="pcFollowers">0</b><span>Seguidores</span></div>
                 <div><b id="pcFollowing">0</b><span>Seguidos</span></div>
-            </div>
+                            </div>
             <div class="pc-thumbs hidden" id="pcThumbs"></div>
             <div class="warn-line">⚠️ Confirma con cuidado — este es tu único análisis gratis.</div>
             <div style="font-weight:800;font-size:16px;margin-bottom:14px;">¿Es este el perfil correcto?</div>
             <button class="btn btn-gradient" id="confirmYes">✓ SÍ, CONFIRMAR</button>
             <button class="btn btn-ghost" id="confirmNo" style="margin-top:8px;">No, buscar de nuevo</button>
-        </div>
-    </div>
+                        </div>
+                    </div>
 </div>
 
 <script>
@@ -321,7 +321,7 @@
             var key = opt.getAttribute('data-disc');
             if (opt.classList.contains('on')) {
                 if (quiz.discover.indexOf(key) === -1) quiz.discover.push(key);
-            } else {
+                            } else {
                 quiz.discover = quiz.discover.filter(function (k) { return k !== key; });
             }
         });
@@ -374,8 +374,8 @@
         if (!username || username.length < 1) {
             var w = el('atWrap'); w.classList.add('shake');
             setTimeout(function () { w.classList.remove('shake'); }, 450);
-            return;
-        }
+                            return;
+                        }
         show('loadOverlay');
         try {
             var profile = await IG.fetchProfileByUsername(username);
@@ -389,7 +389,7 @@
             if (busy) {
                 el('loadTitle').textContent = 'Mucha demanda ahora';
                 el('loadSub').textContent = 'Nuestros servidores están ocupados. Inténtalo de nuevo en unos segundos.';
-            } else {
+                            } else {
                 el('loadTitle').textContent = 'Perfil no encontrado';
                 el('loadSub').textContent = 'Revisa el @ e inténtalo de nuevo.';
             }
@@ -478,14 +478,14 @@
             localStorage.setItem('instagram_username', p.username);
             if (IG.saveProfileToStorage) IG.saveProfileToStorage(p);
             localStorage.setItem('instagram_data_owner', p.username);
-        } catch (e) {}
+                            } catch (e) {}
         // Nova analise => timer do feed comeca do zero. Sem isso, um prazo/flag
         // de teste anterior (salvos no localStorage) faz o feed pular direto
         // para o CTA em vez de abrir feed -> directs -> chats.
         try {
             localStorage.removeItem('insta_feed_deadline');
             localStorage.removeItem('cta_timer_expired');
-        } catch (e) {}
+                            } catch (e) {}
         // tracking (event_id comum p/ deduplicar Pixel x CAPI)
         var _vcId = (window.newEventId ? window.newEventId('vc') : null);
         if (typeof trackProfileSearch === 'function') trackProfileSearch(p.username, _vcId);
@@ -520,8 +520,8 @@
             item.querySelector('.faq-q').addEventListener('click', function () { item.classList.toggle('open'); });
             host.appendChild(item);
         });
+        })();
     })();
-})();
 </script>
 </body>
 </html>

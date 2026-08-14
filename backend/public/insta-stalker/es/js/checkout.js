@@ -71,19 +71,28 @@
 
         var cur = new URLSearchParams(window.location.search);
         ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(function (p) {
-            var v = cur.get(p);
+            var v = cur.get(p) || localStorage.getItem(p);
             if (v) url.searchParams.set(p, v);
         });
-        var fbclid = cur.get('fbclid');
+        var fbclid = cur.get('fbclid') || localStorage.getItem('fbclid_raw');
         if (fbclid) url.searchParams.set('fbclid', fbclid);
+        var atk = localStorage.getItem('adToken');
+        if (atk) url.searchParams.set('atk', atk);
 
         var getCookie = function (name) {
             var m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
             return m ? m[2] : null;
         };
-        var fbc = getCookie('_fbc'), fbp = getCookie('_fbp');
-        if (fbc) url.searchParams.set('fbc', fbc);
-        if (fbp) url.searchParams.set('fbp', fbp);
+        var fbc = getCookie('_fbc') || localStorage.getItem('_fbc');
+        var fbp = getCookie('_fbp') || localStorage.getItem('_fbp');
+        if (fbc) {
+            url.searchParams.set('fbc', fbc);
+            url.searchParams.set('zs_fbc', fbc);
+        }
+        if (fbp) {
+            url.searchParams.set('fbp', fbp);
+            url.searchParams.set('zs_fbp', fbp);
+        }
 
         return url.toString();
     }

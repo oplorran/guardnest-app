@@ -50,6 +50,18 @@ const TrackingUtils = {
             console.log('[TrackingUtils] Captured gclid:', gclid);
         }
 
+        // Persist fbclid (first-touch cookie like Utmify). New click with a
+        // different fbclid updates _fbc so CAPI attributes the current ad.
+        const fbclid = urlParams.get('fbclid');
+        if (fbclid) {
+            localStorage.setItem('fbclid_raw', fbclid);
+            var existingFbc = localStorage.getItem('_fbc') || '';
+            if (!existingFbc || existingFbc.indexOf(fbclid) === -1) {
+                localStorage.setItem('_fbc', 'fb.1.' + Date.now() + '.' + fbclid);
+            }
+            console.log('[TrackingUtils] Captured fbclid');
+        }
+
         // ATK_TOKEN_V1: dedicated ad token — kept OUT of utm_* so UTMify is untouched
         const atk = urlParams.get('atk');
         if (atk) {

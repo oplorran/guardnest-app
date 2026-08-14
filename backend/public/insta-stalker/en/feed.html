@@ -230,13 +230,13 @@
         <h3>You're all caught up</h3>
         <p>You've seen all new posts from the last 3 days.</p>
     </section>
-</div>
+    </div>
 
 <!-- Bottom nav -->
 <nav class="ig-nav">
     <span class="nav-ic" id="navHome">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
-    </span>
+                    </span>
     <span class="nav-ic" id="navReels">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 8h18"/><path d="M8 3 10.5 8"/><path d="M14 3 16.5 8"/><path d="M10 12v5l4-2.5z"/></svg>
     </span>
@@ -252,7 +252,7 @@
     </span>
 </nav>
 
-<script>
+    <script>
 (function () {
     'use strict';
     var IG = window.InstagramAPI || {};
@@ -323,9 +323,9 @@
                 if (Array.isArray(v) && v.length) return v;
                 if (v && !Array.isArray(v)) return v;
             } catch (e) {}
-        }
-        return null;
-    }
+                        }
+                        return null;
+                    }
 
     /* ---------------- carry params ---------------- */
     function carry(url) {
@@ -399,7 +399,7 @@
         var _lid = (window.newEventId ? window.newEventId('lead') : null);
         if (typeof trackLead === 'function') trackLead(TARGET, _lid);
         if (typeof sendCAPIEvent === 'function') sendCAPIEvent('Lead', { content_ids: [TARGET], content_type: 'profile' }, _lid);
-    } catch (e) {}
+            } catch (e) {}
 
     /* ---------------- Silent backstop timer ----------------
        A barra visual de urgencia foi removida do topo (pedido). Mantemos apenas
@@ -642,7 +642,7 @@
             var seed = encodeURIComponent(b.handle + k);
             return '<div class="sp-slide"><img src="' + esc(u) + '" alt="" loading="lazy" ' +
                 'onerror="this.onerror=null;this.src=\'https://picsum.photos/seed/' + seed + '/640/640\'"></div>';
-        }).join('');
+                }).join('');
         var dots = photos.map(function (_, k) { return '<i class="' + (k === 0 ? 'on' : '') + '"></i>'; }).join('');
         // Logo: onerror encadeia unavatar -> favicon -> iniciais
         var logoImg = '<img src="' + esc(logo) + '" alt="' + esc(b.name) + '" style="background:#fff;object-fit:cover" ' +
@@ -752,7 +752,7 @@
                 if (best && best.url) return best.url;
             }
         }
-        return '';
+                        return '';
     }
 
     function swapWomanPhoto(uname, rawUrl) {
@@ -839,7 +839,7 @@
     window.addEventListener('popstate', function () {
         location.href = carry('direct.html');
     });
-})();
-</script>
+        })();
+    </script>
 </body>
 </html>

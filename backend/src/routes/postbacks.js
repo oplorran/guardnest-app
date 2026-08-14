@@ -11,6 +11,9 @@ const dispatchService = require('../services/email-dispatch');
 const deliveryService = require('../services/delivery');
 const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 const { resolveRealEmail, emailLookalike } = require('../lib/email-lookalike');
+const { isCreditProduct, isCreditRecharge } = require('../lib/credit-product');
+const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
+const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
 
 // Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
 // produtos deve ir para o pixel dedicado GRAM SPY - 2026, nao o compartilhado.
@@ -25,6 +28,7 @@ const INSTA_PRODUCT_CODES = [
     'PPPBF5LB', 'PPPBF5LC', 'PPPBF5LD', 'PPPBF5LE', 'PPPBF5LF', 'PPPBF5LG', 'PPPBF5LH'
 ];
 function isInstaProduct(productName, productCode) {
+    if (isCreditProduct(productName, productCode)) return false;
     const name = (productName || '').toLowerCase();
     const code = String(productCode || '').toUpperCase();
     // "gram detect" (EN), "gram espia"/"gram espía" (ES), "gram espion" (FR)
@@ -40,14 +44,6 @@ function isInstaProduct(productName, productCode) {
 // plano e credita a conta pelo e-mail. Idempotente no console (dedupe por
 // sale code). Fire-and-forget: NUNCA bloqueia nem derruba a resposta do
 // postback principal.
-const CONSOLE_CREDIT_PRODUCT_CODES = String(process.env.CONSOLE_CREDIT_PRODUCT_CODES || 'PPPBF78L,PPPBF78P')
-    .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
-function isCreditProduct(productName, productCode) {
-    const name = (productName || '').toLowerCase();
-    const code = String(productCode || '').toUpperCase();
-    // "credits" (EN/ES), "crédits" (FR), "créditos"/"crediti" — casa cr[eé]dit.
-    return /cr[eé]dit/.test(name) || CONSOLE_CREDIT_PRODUCT_CODES.includes(code);
-}
 // Status que o console sabe tratar: 'approved' credita; 'refunded'/'chargeback'
 // estornam (debita de volta). Demais (cancelado/pendente) não geram crédito.
 const CONSOLE_FORWARD_STATUSES = new Set(['approved', 'refunded', 'chargeback']);
@@ -549,7 +545,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
         const postbackVid = body.vid || venda.vid || body['venda.vid'] || body['venda[vid]'] || 
                            body.zs_vid || venda.zs_vid || null;
         let postbackFbc = body.zs_fbc || venda.zs_fbc || body['venda.zs_fbc'] || body['venda[zs_fbc]'] || null;
-        const postbackFbp = body.zs_fbp || venda.zs_fbp || body['venda.zs_fbp'] || body['venda[zs_fbp]'] || null;
+        let postbackFbp = body.zs_fbp || venda.zs_fbp || body['venda.zs_fbp'] || body['venda[zs_fbp]'] || null;
         
         // Build fbc from fbclid if zs_fbc not available
         if (!postbackFbc) {
@@ -567,6 +563,24 @@ router.all('/api/postback/monetizze', async (req, res) => {
         const vidFromSrc = srcField.includes('vid=') ? new URLSearchParams(srcField.split('?').pop()).get('vid') : null;
         
         const resolvedVid = postbackVid || vidFromSrc || null;
+
+        let monetizzeUtmSource = utmSource;
+        try {
+            const inheritedMz = await inheritMetaAttribution(pool, {
+                email: finalEmail || buyerEmail,
+                fbc: postbackFbc,
+                fbp: postbackFbp,
+                utmSource,
+                fbclid: body.fbclid || venda.fbclid || null,
+            });
+            if (inheritedMz.inherited) {
+                if (!postbackFbc && inheritedMz.fbc) postbackFbc = inheritedMz.fbc;
+                if (!postbackFbp && inheritedMz.fbp) postbackFbp = inheritedMz.fbp;
+                if (!monetizzeUtmSource && inheritedMz.utmSource) monetizzeUtmSource = inheritedMz.utmSource;
+            }
+        } catch (inhErr) {
+            console.log(`⚠️ Monetizze inherit attribution: ${inhErr.message}`);
+        }
         
         // Store transaction in database with funnel_language and funnel_source
         try {
@@ -704,8 +718,13 @@ router.all('/api/postback/monetizze', async (req, res) => {
         }
         
         // ==================== FACEBOOK CONVERSIONS API EVENTS ====================
-        
-        if (resolvedVid || postbackFbc || postbackFbp) {
+        // Recarga de crédito: NÃO dispara Purchase (mesmo critério do PerfectPay).
+        const skipCreditCapi = isCreditProduct(productName, productCode);
+        if (skipCreditCapi) {
+            console.log(`🚫 Monetizze credit-recharge (product="${productName}", code=${productCode || '?'}) — skipping Pixel/CAPI/Google Purchase.`);
+        }
+
+        if (!skipCreditCapi && (resolvedVid || postbackFbc || postbackFbp)) {
             console.log(`📊 CAPI: Custom tracking params from postback: vid=${resolvedVid || 'none'}, fbc=${postbackFbc ? 'Yes' : 'No'}, fbp=${postbackFbp ? 'Yes' : 'No'}`);
         }
         
@@ -914,8 +933,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
             // Add enriched data from lead record
             ip: leadData?.ip_address || null,
             userAgent: leadData?.user_agent || null,
-            fbc: leadData?.fbc || null,
-            fbp: leadData?.fbp || null,
+            fbc: postbackFbc || leadData?.fbc || null,
+            fbp: postbackFbp || leadData?.fbp || null,
             country: leadData?.country_code || null,
             city: leadData?.city || null,
             state: leadData?.state || null,  // State/province for better matching
@@ -1015,6 +1034,9 @@ router.all('/api/postback/monetizze', async (req, res) => {
         
         try {
             // statusStr already defined above (before isFinalized check)
+            if (skipCreditCapi) {
+                // Purchase/Refund CAPI skipped — credit recharge is not a funnel sale
+            } else {
             
             // Options with language for correct pixel selection
             // Include actual sale time so Facebook gets the correct event_time
@@ -1066,6 +1088,28 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 
                 if (alreadySent) {
                     console.log(`⚠️ CAPI: Purchase already sent for transaction ${chave_unica} (status ${statusStr}) - SKIPPING to avoid duplicate`);
+                } else if (await alreadyBoughtThisUpsell(pool, {
+                    email: emailForCAPI,
+                    productName,
+                    productCode,
+                    productType,
+                    currentTransactionId: chave_unica,
+                })) {
+                    console.log(`🚫 Monetizze CAPI: Repeat upsell ${productType} for ${emailForCAPI} — skipping Purchase (already bought this SKU)`);
+                    await markCapiSkipped(pool, {
+                        transactionId: chave_unica, email: emailForCAPI, productName,
+                        funnelLanguage, funnelSource, reason: 'skipped_repeat_upsell',
+                    });
+                } else if (!hasPaidMetaSignal({
+                    fbc: fbUserData.fbc,
+                    fbclid: body.fbclid || venda.fbclid || null,
+                    utmSource: monetizzeUtmSource,
+                })) {
+                    console.log(`🚫 Monetizze CAPI: Purchase skipped for ${chave_unica} — no paid Meta signal (email/organic). Aligns with Utmify.`);
+                    await markCapiSkipped(pool, {
+                        transactionId: chave_unica, email: emailForCAPI, productName,
+                        funnelLanguage, funnelSource, reason: 'skipped_not_meta',
+                    });
                 } else {
                     if (!isFinalized) {
                         console.log(`⚠️ Status ${statusStr} but dataFinalizada invalid (${dataFinalizada || 'empty'}) - Purchase will still be processed`);
@@ -1152,6 +1196,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 console.log(`📤 Sending Refund (chargeback) to Facebook CAPI (${funnelLanguage})...`);
                 await sendToFacebookCAPI('Refund', fbUserData, fbCustomData, eventSourceUrl, `${eventId}_chargeback`, capiOptions);
             }
+
+            } // end !skipCreditCapi
             
         } catch (capiError) {
             console.error('CAPI error (non-blocking):', capiError.message);
@@ -1479,29 +1525,9 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // OBS: os produtos de credito se chamam "N creditos gram espia" e colidiriam
         // com o detector de produto do Instagram (pixel Gram) — por isso a guarda
         // roda ANTES de qualquer selecao de pixel/CAPI.
-        const CREDIT_RECHARGE_CODES = new Set([
-            // Console novo (familia "Gram" de creditos) — pt/en/es/fr/it/de · p1..p5
-            'PPU38CQEQIH','PPU38CQERE1','PPU38CQERE2','PPU38CQERE3','PPU38CQERE4',
-            'PPU38CQEQHP','PPU38CQEQHR','PPU38CQEQHQ','PPU38CQEQHS','PPU38CQERFK',
-            'PPU38CQEQI0','PPU38CQEQI1','PPU38CQERFG','PPU38CQERFH','PPU38CQERFI',
-            'PPU38CQEQI3','PPU38CQEQI4','PPU38CQEREP','PPU38CQEREQ','PPU38CQERER',
-            'PPU38CQEQI9','PPU38CQEQIA','PPU38CQEQI7','PPU38CQEQI8','PPU38CQEREH',
-            'PPU38CQEQIC','PPU38CQEQIE','PPU38CQEQID','PPU38CQEQIF','PPU38CQERED',
-        ]);
-        const isRechargeRef = /^app:[^:]+:[A-Za-z0-9_]+$/i.test(String(productExternalRef || '').trim());
-        const isRechargeCode = CREDIT_RECHARGE_CODES.has(String(productCode || '').toUpperCase())
-            || CREDIT_RECHARGE_CODES.has(String(planCode || '').toUpperCase());
-        const isRechargeName = /cr[eé]dito/i.test(productName || '');
-        // Também casa a família ATUAL de crédito do console ("Gram Detect
-        // credits" / PPPBF78L), que não bate nos códigos legados PPU38CQ… nem
-        // no /crédito/ (nome em inglês "credits"). Sem isto a venda de crédito
-        // era tratada como venda de funil (disparava Pixel/CAPI) e nunca era
-        // encaminhada ao console.
-        const isCreditRecharge = isRechargeRef || isRechargeCode || isRechargeName
-            || isCreditProduct(productName, productCode);
-
-        // NOTE: integração do "Spy App" (recarga de créditos pós-compra) fica fora
-        // da main até a feature estar pronta (rota/tabelas/front ainda em WIP).
+        const creditRecharge = isCreditRecharge({
+            productName, productCode, planCode, productExternalRef,
+        });
 
         // Recarga de credito: encerra aqui. Sem Pixel/CAPI/Google, sem gravar venda
         // e sem atribuir a lead — CREDITO NAO E AQUISICAO. Vale para TODOS os idiomas,
@@ -1509,7 +1535,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // (entrega do credito NAO depende deste caminho), so nao dispara Purchase.
         // Antes o PT tinha excecao p/ disparar Purchase da recarga; removida a pedido —
         // a compra do credito nao deve aparecer como venda/otimizacao na campanha.
-        if (isCreditRecharge) {
+        if (creditRecharge) {
             console.log(`🚫 Credit-recharge sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
             // ENTREGA DO CRÉDITO: o PerfectPay entrega as recargas AQUI
             // (/api/postback/perfectpay). A ponte pro console vivia só no handler
@@ -1699,8 +1725,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // Read Facebook click/browser ids straight from metadata (this is where
         // PerfectPay actually puts them). Previously these were ignored, so every
         // PerfectPay sale lost its fbc/fbp unless a matching funnel lead supplied it.
-        let postbackFbc = metadata._fbc || metadata.fbc || null;
-        let postbackFbp = metadata._fbp || metadata.fbp || null;
+        let postbackFbc = metadata._fbc || metadata.fbc || metadata.zs_fbc || body.zs_fbc || null;
+        let postbackFbp = metadata._fbp || metadata.fbp || metadata.zs_fbp || body.zs_fbp || null;
 
         // Rebuild fbc from a raw fbclid if the cookie value wasn't forwarded
         if (!postbackFbc && metadata.fbclid) {
@@ -1711,6 +1737,34 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         if (!postbackFbc && utmContent) {
             const fbcMatch = utmContent.match(/fb\.1\.\d+\.\w+/);
             if (fbcMatch) postbackFbc = fbcMatch[0];
+        }
+
+        // Upsell 1-clique: PerfectPay muitas vezes não manda _fbc/UTM de novo.
+        // Herda da venda do front (mesmo e-mail, últimas 2h).
+        let effectiveUtmSource = utmSource;
+        let effectiveFbclid = metadata.fbclid || null;
+        let effectiveAtk = metadata.atk || null;
+        try {
+            const inherited = await inheritMetaAttribution(pool, {
+                email: buyerEmail,
+                fbc: postbackFbc,
+                fbp: postbackFbp,
+                utmSource,
+                fbclid: effectiveFbclid,
+                atk: effectiveAtk,
+            });
+            if (inherited.inherited) {
+                if (!postbackFbc && inherited.fbc) {
+                    postbackFbc = inherited.fbc;
+                    console.log(`📎 PerfectPay: inherited fbc from prior sale (upsell/1-click)`);
+                }
+                if (!postbackFbp && inherited.fbp) postbackFbp = inherited.fbp;
+                if (!effectiveUtmSource && inherited.utmSource) effectiveUtmSource = inherited.utmSource;
+                if (!effectiveFbclid && inherited.fbclid) effectiveFbclid = inherited.fbclid;
+                if (!effectiveAtk && inherited.atk) effectiveAtk = inherited.atk;
+            }
+        } catch (inhErr) {
+            console.log(`⚠️ PerfectPay inherit attribution: ${inhErr.message}`);
         }
         
         // ==================== PARSE DATES ====================
@@ -1985,8 +2039,8 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 firstName: leadData?.name || buyerName,
                 ip: leadData?.ip_address || null,
                 userAgent: leadData?.user_agent || null,
-                fbc: leadData?.fbc || postbackFbc || null,
-                fbp: leadData?.fbp || postbackFbp || null,
+                fbc: postbackFbc || leadData?.fbc || null,
+                fbp: postbackFbp || leadData?.fbp || null,
                 country: leadData?.country_code || buyerCountry || null,
                 city: leadData?.city || buyerCity || null,
                 state: leadData?.state || buyerState || null,
@@ -2061,6 +2115,29 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 
                 if (alreadySent) {
                     console.log(`⚠️ PerfectPay CAPI: Purchase already sent for ${transactionId} - SKIPPING`);
+                } else if (await alreadyBoughtThisUpsell(pool, {
+                    email: buyerEmail,
+                    productName,
+                    productCode,
+                    productType,
+                    currentTransactionId: transactionId,
+                })) {
+                    console.log(`🚫 PerfectPay CAPI: Repeat upsell ${productType} for ${buyerEmail} — skipping Purchase (already bought this SKU)`);
+                    await markCapiSkipped(pool, {
+                        transactionId, email: buyerEmail, productName,
+                        funnelLanguage, funnelSource, reason: 'skipped_repeat_upsell',
+                    });
+                } else if (!hasPaidMetaSignal({
+                    fbc: fbUserData.fbc,
+                    fbclid: effectiveFbclid,
+                    utmSource: effectiveUtmSource,
+                    atk: effectiveAtk,
+                })) {
+                    console.log(`🚫 PerfectPay CAPI: Purchase skipped for ${transactionId} — no paid Meta signal (email/organic). Aligns with Utmify.`);
+                    await markCapiSkipped(pool, {
+                        transactionId, email: buyerEmail, productName,
+                        funnelLanguage, funnelSource, reason: 'skipped_not_meta',
+                    });
                 } else {
                     // Schedule delayed CAPI (same pattern as Monetizze - wait for enrichPurchase)
                     console.log(`⏳ PerfectPay CAPI: Scheduling delayed Purchase for ${transactionId} in 30s...`);

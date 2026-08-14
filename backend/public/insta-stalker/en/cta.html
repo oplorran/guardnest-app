@@ -295,13 +295,13 @@
 <div class="urgency-bar">
     <span>⏱ Report access expires in <span class="u-time" id="countdown">10:00</span></span>
     <button class="u-btn" onclick="scrollToPlans()">UNLOCK</button>
-</div>
+    </div>
 
 <div class="app-shell">
 
     <div class="center" style="margin:6px 0 14px;">
         <span class="brand-logo"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><circle cx="10.5" cy="10.5" r="2.6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></span><span class="brand-a">Gram&nbsp;</span><span class="brand-b">Detect</span></span>
-    </div>
+        </div>
 
     <!-- Private-profile trigger (shown only when target account is private) -->
     <div class="card priv-cta fade-up" id="privCta" style="display:none;">
@@ -315,7 +315,7 @@
         <div class="pc-track"><i id="pcBar"></i></div>
         <div class="pc-hint">⚡ The moment you unlock, our servers finish decrypting the private account — the hidden messages, photos and contacts are released into your full report.</div>
         <button class="btn btn-gradient glow" onclick="scrollToPlans()">🔓 Unlock the complete private report</button>
-    </div>
+        </div>
 
     <!-- Profile + verdict -->
     <div class="card rep-profile fade-up">
@@ -326,20 +326,20 @@
             <div><b id="repPosts">0</b><span>Posts</span></div>
             <div><b id="repFollowers">0</b><span>Followers</span></div>
             <div><b id="repFollowing">0</b><span>Following</span></div>
-        </div>
+                    </div>
         <div class="badges-row">
             <span class="badge badge-success">✔ Report authenticated</span>
             <span class="badge badge-danger">● Suspicious activity detected</span>
-        </div>
+                </div>
         <div class="social-proof"><span class="dot"></span><b id="usingNow">365</b>&nbsp;people using the system right now</div>
-    </div>
+                        </div>
 
     <!-- Rating strip -->
     <div class="card trust-strip fade-up">
         <span class="ts-stars">★★★★★</span>
         <span class="ts-score">4.9</span>
         <span class="ts-sub">based on <b id="buyersCount">2,847</b> verified reports unlocked</span>
-    </div>
+            </div>
 
     <!-- Infidelity risk score -->
     <div class="card">
@@ -347,7 +347,7 @@
         <div class="risk-head">
             <span class="risk-pct blur-lock-lg" id="riskPct">87%</span>
             <span class="risk-lbl">Risk level: <b class="text-danger blur-lock" id="riskLevel">HIGH</b></span>
-        </div>
+                    </div>
         <div class="risk-bar blur-lock"><i id="riskBar"></i></div>
         <div class="risk-scale"><span>Low</span><span>Moderate</span><span>High</span><span>Critical</span></div>
         <div class="risk-break">
@@ -355,8 +355,8 @@
             <div class="rb"><span>🗑️</span> Messages deleted right after sending <span class="rb-v blur-lock" id="rbDel">42</span></div>
             <div class="rb"><span>👤</span> Private interactions with hidden accounts <span class="rb-v blur-lock" id="rbHidden">17</span></div>
             <div class="rb"><span>🔕</span> Conversations on mute / archived <span class="rb-v blur-lock" id="rbMute">6</span></div>
-        </div>
-    </div>
+                </div>
+            </div>
 
     <!-- Most frequent private contacts (real opposite-gender follows) -->
     <div class="card" id="contactsCard" style="display:none;">
@@ -364,7 +364,7 @@
         <p class="muted" style="font-size:13px;margin:0 0 12px;">These accounts had the <b class="text-danger">highest private interaction</b> with this profile in the last 30 days.</p>
         <div id="contactsList"></div>
         <button class="btn btn-gradient" style="margin-top:12px;" onclick="scrollToPlans()">🔓 Reveal who they are</button>
-    </div>
+            </div>
 
     <!-- Recovered deleted message -->
     <div class="card">
@@ -374,9 +374,9 @@
             <div class="rc-top">● RECONSTRUCTING FROM CACHE</div>
             <div class="rc-bubble" id="rcBubble"></div>
             <div class="rc-meta">Sent 02:14 AM · deleted 4s later · <b id="rcMore">+79</b> more recovered messages locked</div>
-        </div>
+                    </div>
         <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 Read all deleted messages</button>
-    </div>
+        </div>
 
     <!-- Private media -->
     <div class="card">
@@ -384,7 +384,7 @@
         <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger blur-lock" id="mediaCount">35 media</b> exchanged privately with the accounts they interact with most were recovered. Blurred until you unlock.</p>
         <div class="evidence-grid" id="mediaGrid"></div>
         <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">🔓 See suspicious photos</button>
-    </div>
+        </div>
 
     <!-- Direct audios -->
     <div class="card">
@@ -394,7 +394,7 @@
         <div class="wave"><div class="play">▶</div><div class="bars" id="w2"></div><div class="dur">0:47</div></div>
         <div class="wave"><div class="play">▶</div><div class="bars" id="w3"></div><div class="dur">2:05</div></div>
         <button class="btn btn-gradient" style="margin-top:6px;" onclick="scrollToPlans()">🎧 Listen to full audios</button>
-    </div>
+            </div>
 
     <!-- Locations -->
     <div class="card">
@@ -402,7 +402,7 @@
         <p class="muted" style="font-size:13px;margin:0 0 12px;"><b class="text-danger">3 locations</b> detected in the last 14 days, near undisclosed meeting points.</p>
         <div id="geoWidget" data-geo-widget data-geo-mode="full" data-geo-cta="#plans"></div>
         <button class="btn btn-gradient" style="margin-top:14px;" onclick="scrollToPlans()">📍 See suspicious locations</button>
-    </div>
+            </div>
 
     <p class="loss-note">Tomorrow you'll still be wondering — or you'll finally know the truth.</p>
 
@@ -429,7 +429,7 @@
                     <li style="color:#16a34a;font-weight:700;">🛡️ 7-day guarantee</li>
                 </ul>
                 <button class="btn btn-basic" data-checkout data-plan="basic">Get Basic — $<span class="pb">37</span></button>
-            </div>
+        </div>
 
             <!-- Complete -->
             <div class="plan featured">
@@ -460,11 +460,11 @@
                     <div class="vs-row"><span>Everything above — total real value</span><b class="old2">$597</b></div>
                     <div class="vs-row now2"><span>Your price today</span><b>$67</b></div>
                     <div class="vs-note">One-time payment · Lifetime access · 60-day money-back</div>
-                </div>
+                                </div>
                 <button class="btn btn-gradient glow" data-checkout data-plan="complete">Unlock Complete — $<span class="pc">67</span></button>
                 <div class="buy-bump">🔓 <b id="bumpCount">312</b> unlocked today · <b id="bumpHour">41</b> in the last hour</div>
-            </div>
-        </div>
+                                </div>
+                            </div>
 
         <div class="only-complete">
             <div class="oc-t">🔓 Unlocked only in Complete</div>
@@ -474,34 +474,34 @@
                 <span>🗑️ Deleted messages</span>
                 <span>🎧 Audio transcriptions</span>
                 <span>♾️ Lifetime access</span>
-            </div>
-        </div>
-
+                        </div>
+                    </div>
+                    
         <div class="card" style="margin-top:16px;">
             <div class="guarantee" style="margin-bottom:10px;">
                 <div class="g-ic">✅</div>
-                <div>
+                                <div>
                     <div class="g-t">Result guarantee</div>
                     <div class="g-s">If the report doesn't open correctly, we fix it or refund you — no questions asked.</div>
-                </div>
-            </div>
+                                </div>
+                            </div>
             <div class="guarantee">
                 <div class="g-ic">🔒</div>
                 <div>
                     <div class="g-t">60-day money-back guarantee</div>
                     <div class="g-s">100% discreet &amp; confidential. Secure payment. The target is never notified.</div>
-                </div>
-            </div>
+                        </div>
+                    </div>
             <div class="pay-logos">
                 <span>VISA</span><span>Mastercard</span><span>Amex</span><span>PayPal</span><span>Apple&nbsp;Pay</span><span>Google&nbsp;Pay</span>
-            </div>
+                                </div>
             <div class="trust-badges">
                 <span>🔐 TLS encrypted</span>
                 <span>🧾 Discreet billing</span>
                 <span>🙈 Target never notified</span>
-            </div>
-        </div>
-    </div>
+                                </div>
+                            </div>
+                        </div>
 
     <!-- Objection breakers -->
     <div class="card">
@@ -511,9 +511,9 @@
             <div class="obj"><div class="o-ic">📱</div><div class="o-t">No access to their phone</div><div class="o-s">You only need the @username.</div></div>
             <div class="obj"><div class="o-ic">🙈</div><div class="o-t">100% invisible</div><div class="o-s">The person is never notified.</div></div>
             <div class="obj"><div class="o-ic">↩️</div><div class="o-t">60-day guarantee</div><div class="o-s">Not satisfied? Get your money back.</div></div>
-        </div>
-    </div>
-
+                    </div>
+                </div>
+                
     <!-- Comparison vs other methods -->
     <div class="card">
         <div class="card-title">Why Gram Detect wins</div>
@@ -537,8 +537,8 @@
                     <tr><td>Price</td><td class="us us-name">$37</td><td class="no">$50+/mo</td><td class="no">$500+</td><td class="no">—</td></tr>
                 </tbody>
             </table>
+            </div>
         </div>
-    </div>
 
     <!-- Without / With -->
     <div class="card">
@@ -552,7 +552,7 @@
                     <li>✗ Fights with no proof</li>
                     <li>✗ Being the last one to know</li>
                 </ul>
-            </div>
+        </div>
             <div class="col good">
                 <h4>😌 With the report</h4>
                 <ul>
@@ -561,9 +561,9 @@
                     <li>✓ Peace of mind either way</li>
                     <li>✓ You decide your next step</li>
                 </ul>
-            </div>
-        </div>
-    </div>
+                    </div>
+                </div>
+                    </div>
 
     <!-- Video testimonials (real VTurb / ConverteAI players) -->
     <div class="card">
@@ -575,9 +575,9 @@
             <div class="vt-item"><vturb-smartplayer id="vid-6a5af198f20491d575ccae11" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
             <div class="vt-item"><vturb-smartplayer id="vid-6a5af19f43ae734a43de3d3e" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
             <div class="vt-item"><vturb-smartplayer id="vid-6a5af1a79d610fe101dd377d" style="display:block;margin:0 auto;width:100%;max-width:100%;"></vturb-smartplayer></div>
-        </div>
+                </div>
         <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--danger);font-weight:700;">↓ Unlock your own report below</p>
-    </div>
+                    </div>
     <script>
         (function () {
             var ids = ['6a5af187a0145d87d1903f68', '6a5af18ff20491d575ccadee', '6a5af198f20491d575ccae11', '6a5af19f43ae734a43de3d3e', '6a5af1a79d610fe101dd377d'];
@@ -594,15 +594,15 @@
     <div class="card">
         <div class="card-title">Frequently asked questions</div>
         <div id="faq"></div>
-    </div>
+                </div>
 
     <div class="center muted" style="font-size:12px;margin:8px 0 90px;">
         Tool updated: <span id="today"></span><br>
         <a href="/insta-stalker/shared/legal/terms-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Terms of Use</a>
         ·
         <a href="/insta-stalker/shared/legal/privacy-en.html" style="color:var(--text-faint);text-decoration:none;margin:0 8px;">Privacy Policy</a>
-    </div>
-</div>
+            </div>
+        </div>
 
 <!-- Exit / retention modal -->
 <div class="exit-ov" id="exitOv">
@@ -614,14 +614,14 @@
         <div class="ex-lost">🔒 <b id="exitLost">45 private photos</b> &amp; <b id="exitLost2">80 messages</b> will be hidden</div>
         <button class="btn btn-gradient glow" id="exitUnlock" style="width:100%;">🔓 Keep my access — unlock now</button>
         <button class="ex-no" id="exitNo">No, I'll lose the access</button>
+        </div>
     </div>
-</div>
 
 <!-- Floating CTA -->
 <button class="btn btn-gradient float-cta glow" onclick="scrollToPlans()">🔓 Unlock full report</button>
 
 <script src="/insta-stalker/shared/js/geo-locations-widget.js?v=14" defer></script>
-<script>
+    <script>
 (function () {
     'use strict';
     var IG = window.InstagramAPI || {};
@@ -657,7 +657,7 @@
             hi.textContent = '👤 ' + first + ', your private report on @' + username + ' is ready';
             hi.style.display = '';
         }
-    })();
+        })();
 
     // Sinal REAL: quantas contas do GENERO OPOSTO o alvo realmente segue.
     // Usa a lista real de following (quando publica/cacheada). Da credibilidade.
@@ -803,7 +803,7 @@
         var vs = document.querySelector('.verdict .v-s');
         if (vs) vs.innerHTML = 'Our system flagged <b>' + (5 + (seed % 5)) + '</b> high-risk activities on <b>@' + username +
             '</b> — recovered through <b>private-account deep extraction</b>.';
-    })();
+        })();
 
     // Grade de "midia privada recuperada". Mostra SEMPRE as fotos borradas
     // intimas do nosso acervo, do GENERO OPOSTO ao alvo (mulheres se o alvo e
@@ -832,9 +832,9 @@
             d.appendChild(lock);
             d.addEventListener('click', window.scrollToPlans);
             grid.appendChild(d);
-        }
-    })();
-
+            }
+        })();
+        
     // Most frequent private contacts: real opposite-gender follows, blurred
     (function contacts() {
         var list = (window.InstaPeople ? window.InstaPeople.getSuspects(4) : []).filter(function (u) { return u && u.username; });
@@ -859,7 +859,7 @@
         host.innerHTML = html;
         Array.prototype.forEach.call(host.querySelectorAll('.contact-row'), function (r) { r.addEventListener('click', window.scrollToPlans); });
         var card = el('contactsCard'); if (card) card.style.display = '';
-    })();
+        })();
 
     // Audio waveforms (random bars)
     ['w1', 'w2', 'w3'].forEach(function (id) {
@@ -903,7 +903,7 @@
             setTimeout(upd, 1000);
         }
         upd();
-    })();
+        })();
 
     // Price-lock countdown (per session): reforca a urgencia do preco atual.
     (function priceLock() {
@@ -921,8 +921,8 @@
                 clock.textContent = 'Expiring';
                 if (row) row.classList.add('expired');
                 if (label) label.textContent = '⚠️ Your discount is expiring — secure $67 now before it goes back to full price';
-                return;
-            }
+            return;
+        }
             setTimeout(upd, 1000);
         }
         upd();
@@ -984,8 +984,8 @@
             host.appendChild(item);
         });
     })();
-})();
-</script>
+        })();
+    </script>
 
 </body>
 </html>
