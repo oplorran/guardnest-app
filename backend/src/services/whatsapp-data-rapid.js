@@ -32,7 +32,7 @@ const REQUEST_TIMEOUT_MS = (() => {
 // Timeout da 2ª chamada GET /picture/{phone}. Foto média ~5-30KB, raramente
 // passa de 3s mesmo em horário de pico — 5s é suficiente. Era 8s.
 const PICTURE_TIMEOUT_MS = 5000;
-// Timeout do POST /phone-numbers/bulk-check/full (fonte DB de nome+foto+osint).
+// Timeout do POST /bulk_check (fonte DB de nome+foto+osint).
 // MEDIDO (Jul/2026): responde em ~0,3–0,8s por vir do banco (sem scraping ao
 // vivo). 6s é folga de sobra; passou disso, cai pro /number ao vivo.
 const DB_FULL_TIMEOUT_MS = (() => {
@@ -255,7 +255,10 @@ function buildQueryString() {
         telegram: 'false',
         google: 'false',
         includeLeakCheckPro: 'true',
-        fullAiReport: 'false'
+        fullAiReport: 'false',
+        // Foto do Facebook (leak, em cache) quando o WhatsApp não entrega
+        // foto de conta pessoal. Flag oficial da wp-data (Ago/2026).
+        fbProfilePic: '1'
     });
     if (process.env.WHATSAPP_DATA_RAPID_FULL === '1' || process.env.WHATSAPP_DATA_RAPID_FULL === 'true') {
         qs.set('fullAiReport', 'true');
@@ -416,6 +419,20 @@ function extractDisplayNameFromRapid(data) {
  *   - { needsBinary: true } → caller deve chamar `_fetchPictureBinary`
  *   - null → sem foto neste contato
  */
+function _httpUrl(v) {
+    return (typeof v === 'string' && v.startsWith('http')) ? v : null;
+}
+
+/** URL de foto do leak Facebook (fbProfilePic=1), se o provedor devolveu. */
+function facebookPhotoUrlFromRapid(data) {
+    if (!data || typeof data !== 'object') return null;
+    const leak = data.fbLeak;
+    return _httpUrl(leak?.facebookPhotoUrl)
+        || _httpUrl(leak?.facebookProfile)
+        || _httpUrl(leak?.facebookPhoto?.url)
+        || _httpUrl(data.facebookPhotoUrl);
+}
+
 function pickRapidProfileImage(data) {
     if (!data || typeof data !== 'object') return null;
 
@@ -423,15 +440,15 @@ function pickRapidProfileImage(data) {
 
     if (pp && typeof pp === 'object' && !Array.isArray(pp)) {
         if (pp.success === true) return { needsBinary: true };
-        return null;
+        // success:false = WhatsApp sem foto; ainda pode haver foto do Facebook.
+    } else if (typeof pp === 'string' && pp.startsWith('http')) {
+        return pp;
     }
-
-    if (typeof pp === 'string' && pp.startsWith('http')) return pp;
 
     const legacy = data.urlImage || data.pictureHistory?.[0]?.url;
     if (legacy && typeof legacy === 'string' && legacy.startsWith('http')) return legacy;
 
-    return null;
+    return facebookPhotoUrlFromRapid(data);
 }
 
 /**
@@ -625,12 +642,94 @@ async function _fetchRapidJsonOnceInner(phoneDigits) {
     }
 }
 
-// ── Fonte DB: POST /phone-numbers/bulk-check/full ────────────────────────────
-// Retorna nome (pushname/shortName) + profilePic (URL) + osint (about,
-// countryCode, carrierData, aboutHistory, faceAnalysis...) direto do banco do
-// provedor, numa única chamada rápida. Requer o número em E.164 COM `+`
-// (sem o `+` a API responde "Invalid phone number format").
-// Passa pelo MESMO rate-limiter + cap de concorrência das demais chamadas.
+// ── Fonte DB: POST /bulk_check (doc atual) com fallback no path legado ───────
+// Doc oficial (Ago/2026): POST /bulk_check, números SÓ dígitos, resposta
+// `{ success, results: [WhatsAppEntry] }`.
+// Path antigo `POST /phone-numbers/bulk-check/full` (E.164 com `+`, results
+// aninhados em data.results[].data) ainda existe no OpenAPI direto — se o
+// marketplace RapidAPI devolver 404 no path novo, caímos nele e memorizamos.
+let _bulkPathMode = 'new'; // 'new' | 'legacy'
+
+function parseBulkCheckBody(body) {
+    if (!body || typeof body !== 'object') return null;
+    const nested = Array.isArray(body.results)
+        ? body.results[0]
+        : (body.data && Array.isArray(body.data.results) ? body.data.results[0] : null);
+    if (!nested) return { exists: false, data: null, error: 'no_result_row' };
+
+    // Formato legado: { exists, isValid, data: WhatsAppEntry }
+    if (nested.data && typeof nested.data === 'object'
+        && (nested.exists === true || nested.exists === false)
+        && (nested.data.number || nested.data.profilePic || nested.data.pushname || nested.data.isWAContact !== undefined)) {
+        return {
+            exists: nested.exists === true,
+            isValid: nested.isValid === true,
+            data: nested.data,
+            error: nested.error || null
+        };
+    }
+
+    // WhatsAppEntry no topo (POST /bulk_check atual)
+    const exists = nested.exists === true
+        || nested.isWAContact === true
+        || nested.isUser === true;
+    return {
+        exists,
+        isValid: exists,
+        data: nested,
+        error: nested.error || null
+    };
+}
+
+async function _postBulkCheck(sanitizedDigits, { path, withPlus }) {
+    const slot = await _rateLimitAcquire();
+    if (!slot.ok) {
+        console.log(`📇 Rapid DB-full ${sanitizedDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
+        return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'rate_limited' };
+    }
+    const cfg = getWhatsappDataConfig();
+    const url = `${cfg.baseUrl}${path}`;
+    const number = withPlus ? ('+' + sanitizedDigits) : sanitizedDigits;
+    const t0 = Date.now();
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), DB_FULL_TIMEOUT_MS);
+    try {
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: _waHeaders(cfg, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ numbers: [number] }),
+            signal: ac.signal
+        });
+        const durationMs = Date.now() - t0;
+        if (!r.ok) {
+            const snippet = await r.text().catch(() => '');
+            console.log(`📇 Rapid DB-full HTTP ${r.status} ${path} (${sanitizedDigits}) ${String(snippet).slice(0, 180)}`);
+            return { ok: false, status: r.status, exists: false, data: null, durationMs, error: `http_${r.status}` };
+        }
+        const body = await r.json().catch(() => null);
+        const parsed = parseBulkCheckBody(body);
+        if (!parsed) {
+            return { ok: true, status: r.status, exists: false, data: null, durationMs, error: 'no_result_row' };
+        }
+        return {
+            ok: true,
+            status: r.status,
+            exists: parsed.exists,
+            isValid: parsed.isValid,
+            data: parsed.data,
+            durationMs,
+            error: parsed.error
+        };
+    } catch (e) {
+        const durationMs = Date.now() - t0;
+        const err = e.name === 'AbortError' ? 'timeout' : e.message;
+        console.log(`📇 Rapid DB-full erro: ${err} (${sanitizedDigits})`);
+        return { ok: false, status: null, exists: false, data: null, durationMs, error: err };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 async function _fetchDbFullOnce(sanitizedDigits) {
     const r = await _withInflight(RAPID_RL_MAX_WAIT_MS, () => _fetchDbFullOnceInner(sanitizedDigits));
     if (r && r.__inflightSkip) {
@@ -641,51 +740,22 @@ async function _fetchDbFullOnce(sanitizedDigits) {
 }
 
 async function _fetchDbFullOnceInner(sanitizedDigits) {
-    const slot = await _rateLimitAcquire();
-    if (!slot.ok) {
-        console.log(`📇 Rapid DB-full ${sanitizedDigits}: rate-limit skip (fila ~${slot.projectedWaitMs}ms > teto)`);
-        return { ok: false, status: null, exists: false, data: null, durationMs: 0, error: 'rate_limited' };
-    }
-    const cfg = getWhatsappDataConfig();
-    const url = `${cfg.baseUrl}/phone-numbers/bulk-check/full`;
-    const t0 = Date.now();
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), DB_FULL_TIMEOUT_MS);
-    try {
-        const r = await fetch(url, {
-            method: 'POST',
-            headers: _waHeaders(cfg, { 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ numbers: ['+' + sanitizedDigits] }),
-            signal: ac.signal
+    if (_bulkPathMode === 'legacy') {
+        return _postBulkCheck(sanitizedDigits, {
+            path: '/phone-numbers/bulk-check/full',
+            withPlus: true
         });
-        const durationMs = Date.now() - t0;
-        if (!r.ok) {
-            const snippet = await r.text().catch(() => '');
-            console.log(`📇 Rapid DB-full HTTP ${r.status} (${sanitizedDigits}) ${String(snippet).slice(0, 180)}`);
-            return { ok: false, status: r.status, exists: false, data: null, durationMs, error: `http_${r.status}` };
-        }
-        const body = await r.json().catch(() => null);
-        const row = body && body.success && body.data && Array.isArray(body.data.results) ? body.data.results[0] : null;
-        if (!row) {
-            return { ok: true, status: r.status, exists: false, data: null, durationMs, error: 'no_result_row' };
-        }
-        return {
-            ok: true,
-            status: r.status,
-            exists: row.exists === true,
-            isValid: row.isValid === true,
-            data: row.data && typeof row.data === 'object' ? row.data : null,
-            durationMs,
-            error: row.error || null
-        };
-    } catch (e) {
-        const durationMs = Date.now() - t0;
-        const err = e.name === 'AbortError' ? 'timeout' : e.message;
-        console.log(`📇 Rapid DB-full erro: ${err} (${sanitizedDigits})`);
-        return { ok: false, status: null, exists: false, data: null, durationMs, error: err };
-    } finally {
-        clearTimeout(timer);
     }
+    const fresh = await _postBulkCheck(sanitizedDigits, { path: '/bulk_check', withPlus: false });
+    if (fresh.status === 404) {
+        _bulkPathMode = 'legacy';
+        console.log('📇 Rapid bulk: /bulk_check 404 — usando /phone-numbers/bulk-check/full');
+        return _postBulkCheck(sanitizedDigits, {
+            path: '/phone-numbers/bulk-check/full',
+            withPlus: true
+        });
+    }
+    return fresh;
 }
 
 // Wrapper com sanitização + circuit breaker (compartilha o CB da chamada ao vivo:
@@ -922,7 +992,7 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
         : Promise.resolve(null);
 
     // ── DB-FIRST ─────────────────────────────────────────────────────────────
-    // Dispara a fonte de BANCO (POST bulk-check/full) EM PARALELO com a foto. Ela
+    // Dispara a fonte de BANCO (POST /bulk_check) EM PARALELO com a foto. Ela
     // traz nome + osint + URL-de-foto do cache do provedor em ~0,3–0,8s (vs até
     // 10s do /number ao vivo, que estoura sob carga e gera os 429/circuit-breaker).
     // O /number AO VIVO vira fallback: só roda quando o banco dá MISS
@@ -953,7 +1023,8 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
             // WHATSAPP_RAPID_DB_TRUST_EXISTS=1 (menos carga, menos nome).
             const d = db.data;
             const dbHasName = !!(d.pushname || d.shortName || d.name || d.pushName || d.push_name);
-            const dbHasPic = typeof d.profilePic === 'string' && d.profilePic.startsWith('http');
+            const dbHasPic = (typeof d.profilePic === 'string' && d.profilePic.startsWith('http'))
+                || !!facebookPhotoUrlFromRapid(d);
             const trustExists = process.env.WHATSAPP_RAPID_DB_TRUST_EXISTS === '1';
             if (dbHasName || dbHasPic || trustExists) {
                 fetched = { ok: true, noKey: false, status: db.status, data: db.data, durationMs: db.durationMs, error: null, snippet: '' };
@@ -1095,9 +1166,10 @@ async function enrichWhatsappProfileFromRapid(phoneDigits, opts = {}) {
         fallbackImage = picBin.dataUrl;
         diag.rapid.profilePicSignal = 'has_picture';
     } else if (typeof picSignal === 'string') {
-        // Formato legado: a API devolveu URL pronta no corpo do /number.
         fallbackImage = picSignal;
-        diag.rapid.profilePicSignal = 'legacy_url';
+        diag.rapid.profilePicSignal = facebookPhotoUrlFromRapid(data) === picSignal
+            ? 'facebook_leak'
+            : 'legacy_url';
     } else if (picSignal && picSignal.needsBinary) {
         // /number diz que tem foto, mas o /picture paralelo não trouxe o binário
         // (404/no_picture_body/erro) — registramos para diagnóstico.
@@ -1163,6 +1235,8 @@ module.exports = {
     extractDisplayNameFromLeakCheck,
     extractDisplayNameFromRapid,
     pickRapidProfileImage,
+    facebookPhotoUrlFromRapid,
+    parseBulkCheckBody,
     fetchPictureBinary: _fetchPictureBinaryOnce,
     getCircuitBreakerState,
     resetRapidCircuitBreaker,
