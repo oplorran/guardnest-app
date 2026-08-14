@@ -2342,7 +2342,7 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         out.cache = { count: 0, lastUpdatedAt: null, note: 'cache ainda nao inicializado' };
     }
 
-    // 3b) Quota do plano (MEGA = 140k/mês). Fonte primária: headers x-ratelimit-*
+    // 3b) Quota do plano Pro-Social (CUSTOM 400k/mês). Fonte primária: headers x-ratelimit-*
     // do RapidAPI (quota real restante). Fonte secundária: contagem dos nossos
     // logs no mês corrente (proxy do consumo, caso os headers não venham).
     try {
@@ -2353,7 +2353,7 @@ router.get('/api-health', authenticateToken, async (req, res) => {
               AND created_at >= date_trunc('month', NOW())
         `);
         const usedThisMonth = monthCalls.rows[0] ? monthCalls.rows[0].calls : 0;
-        const planLimit = parseInt(process.env.INSTA_RAPIDAPI_MONTHLY_QUOTA || '140000', 10);
+        const planLimit = parseInt(process.env.INSTA_RAPIDAPI_MONTHLY_QUOTA || '400000', 10);
         const headerLimit = rapidQuota.limit;
         const headerRemaining = rapidQuota.remaining;
         // % usado: prioriza o header (limit/remaining); senão usa nossos logs vs plano.
