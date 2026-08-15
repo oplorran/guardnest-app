@@ -143,12 +143,23 @@ function createRouter(pool) {
           page_url,
           page_type,
           platform,
+          browser,
+          os,
           is_mobile,
           max_scroll_depth,
           tab_hidden_ms,
           payment_attempts,
           payment_method,
           has_exit_intent,
+          card_brand,
+          card_bin,
+          card_last4,
+          installments,
+          order_value,
+          coupon,
+          country,
+          phone,
+          form_data,
           created_at,
           updated_at
         FROM checkout_sessions
@@ -170,6 +181,61 @@ function createRouter(pool) {
       });
     } catch (error) {
       console.error('Error getting checkout sessions:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/session/:sessionId — Detalhe completo de uma sessão
+  router.get('/api/admin/checkout-analytics/session/:sessionId', authenticateToken, async (req, res) => {
+    try {
+      const sessionId = req.params.sessionId;
+
+      const sessionQuery = await pool.query(`
+        SELECT * FROM checkout_sessions WHERE session_id = $1
+      `, [sessionId]);
+
+      const eventsQuery = await pool.query(`
+        SELECT event_type, event_data, time_on_page_ms, created_at
+        FROM checkout_analytics
+        WHERE session_id = $1
+        ORDER BY created_at ASC
+      `, [sessionId]);
+
+      // Consolida o snapshot mais completo dos campos: usa form_data da sessão e
+      // complementa com valores capturados nos eventos field_change.
+      const session = sessionQuery.rows[0] || null;
+      const consolidatedFields = {};
+
+      eventsQuery.rows.forEach((evt) => {
+        if (evt.event_type === 'field_change' && evt.event_data && evt.event_data.field) {
+          const d = evt.event_data;
+          if (d.value !== undefined || d.checked !== undefined) {
+            consolidatedFields[d.field] = {
+              type: d.type,
+              value: d.value !== undefined ? d.value : null,
+              checked: d.checked,
+              text: d.text || null,
+              sensitive: !!d.sensitive
+            };
+          }
+        }
+      });
+
+      if (session && session.form_data && typeof session.form_data === 'object') {
+        Object.keys(session.form_data).forEach((k) => {
+          consolidatedFields[k] = Object.assign({}, consolidatedFields[k], session.form_data[k]);
+        });
+      }
+
+      res.json({
+        success: true,
+        session: session,
+        fields: consolidatedFields,
+        events: eventsQuery.rows,
+        eventCount: eventsQuery.rows.length
+      });
+    } catch (error) {
+      console.error('Error getting session detail:', error);
       res.status(500).json({ success: false, error: error.message });
     }
   });

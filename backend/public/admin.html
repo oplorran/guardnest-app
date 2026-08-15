@@ -100,6 +100,10 @@
                         <span class="nav-item-icon">📧</span>
                         Dump de E-mail
                     </div>
+                    <div class="nav-item" onclick="switchTab('checkout-analytics')">
+                        <span class="nav-item-icon">🕵️</span>
+                        Dados do Checkout
+                    </div>
                     <div class="nav-item" onclick="switchTab('recharge-funnel')">
                         <span class="nav-item-icon">🎟️</span>
                         Funil de Recarga
@@ -3863,10 +3867,11 @@
                     <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
                         <strong style="color:#93c5fd;">Como funciona:</strong> no checkout enviamos ao processador (PerfectPay/CenterPag) um e-mail <strong>look-alike</strong> (typo determinístico) e guardamos o e-mail <strong>real</strong> no banco. O processador fica com uma caixa que o comprador não monitora → menos reembolso "1 clique". O postback resolve o look-alike de volta pro real p/ entrega e CAPI.
                         <div style="margin-top:8px;">
-                            <span style="color:#34d399;">● Protegida</span> = venda com look-alike associado (real preservado). &nbsp;
-                            <span style="color:#fbbf24;">● Sem look-alike</span> = e-mail capturado antes do dump / caminho sem obfuscação. &nbsp;
-                            <span style="color:#f87171;">● Não resolvida</span> = guardamos o look-alike como e-mail do comprador (entrega em risco). &nbsp;
-                            <span style="color:#94a3b8;">● Sem lead</span> = venda sem lead correspondente.
+                            <span style="color:#34d399;">● Grudou na PP</span> = o e-mail CRU do webhook é o look-alike. &nbsp;
+                            <span style="color:#f87171;">● Vazou</span> = a PP gravou o e-mail real (typo corrigido, Apple/Google Pay, ou checkout sem o nosso JS).
+                        </div>
+                        <div style="margin-top:6px; font-size:11.5px;">
+                            O KPI antigo “protegida” só dizia se o lead tinha <code>email_checkout</code> — não se a PP recebeu o typo. Cobertura de geração continua abaixo.
                         </div>
                     </div>
 
@@ -3887,7 +3892,48 @@
                     </div>
                 </div>
 
-                <!-- Tab: Funil de Recarga (console) -->
+                <!-- Tab: Dados do Checkout (analytics) -->
+                <div class="tab-content" id="tab-checkout-analytics">
+                    <div class="funnel-page-header">
+                        <h2>🕵️ Dados do Checkout</h2>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select id="caDays" onchange="refreshCheckoutAnalytics()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 12px; font-size:13px;">
+                                <option value="1">Hoje</option>
+                                <option value="7" selected>7 dias</option>
+                                <option value="30">30 dias</option>
+                                <option value="90">90 dias</option>
+                            </select>
+                            <button class="btn btn-secondary" onclick="refreshCheckoutAnalytics()" style="padding:9px 16px;">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#93c5fd;">O que é:</strong> captura em tempo real tudo que o usuário digita no checkout (nome, e-mail, telefone, CPF, endereço, cartão, parcelas, cupom, bandeira, etc.), método de pagamento, tentativas, exit intent e abandono. Campos sensíveis (cartão/CVV) aparecem com <strong>blur</strong> — passe o mouse ou clique em 👁️ para revelar.
+                    </div>
+
+                    <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;"></div>
+
+                    <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center; flex-wrap:wrap;">
+                        <input type="text" id="caEmailFilter" placeholder="Filtrar por e-mail…" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; min-width:240px;">
+                        <button class="btn btn-secondary" onclick="loadCheckoutSessions()" style="padding:9px 16px;">🔍 Buscar</button>
+                    </div>
+
+                    <div id="caContent">
+                        <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
+                    </div>
+                </div>
+
+                <!-- Modal: detalhe da sessão de checkout -->
+                <div id="caModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+                    <div style="background:#0d0d15; border:1px solid #2a2a35; border-radius:14px; max-width:760px; width:100%; max-height:88vh; overflow-y:auto; padding:22px; position:relative;">
+                        <button onclick="closeCheckoutSession()" style="position:absolute; top:14px; right:14px; background:none; border:1px solid #2a2a35; border-radius:8px; color:#fff; cursor:pointer; padding:6px 11px; font-size:14px;">✕</button>
+                        <div id="caModalBody"></div>
+                    </div>
+                </div>
+                <style>
+                    .ca-blurred { filter: blur(6px); transition: filter .15s; user-select:none; }
+                    #caModal .ca-blurred:hover { filter: none; }
+                </style>
                 <div class="tab-content" id="tab-recharge-funnel">
                     <div class="funnel-page-header">
                         <h2>🎟️ Funil de Recarga (console)</h2>
@@ -5877,6 +5923,7 @@ Posso ajudar com alguma dúvida?</textarea>
             'criativos': { title: 'Criativos IA', subtitle: 'Gere copy, hooks, headlines e prompts de vídeo com IA' },
             'funnel-intel': { title: 'Inteligência de Funis', subtitle: 'Métricas isoladas por funil + memória de mudanças (antes×depois)' },
             'email-dump': { title: 'Dump de E-mail', subtitle: 'Look-alike no checkout: cobertura, vendas protegidas e risco de vazamento' },
+            'checkout-analytics': { title: 'Dados do Checkout', subtitle: 'Tudo que o usuário digita no checkout: campos, cartão, bandeira, abandono' },
             'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' }
         };
         
@@ -6479,6 +6526,214 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
+        // ==================== Dados do Checkout (analytics) ====================
+        function initCheckoutAnalytics() {
+            refreshCheckoutAnalytics();
+        }
+
+        async function refreshCheckoutAnalytics() {
+            await Promise.all([loadCheckoutSummary(), loadCheckoutSessions()]);
+        }
+
+        function caDays() {
+            return document.getElementById('caDays') ? document.getElementById('caDays').value : '7';
+        }
+
+        function caEsc(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        async function loadCheckoutSummary() {
+            const wrap = document.getElementById('caStatsCards');
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/summary?days=${caDays()}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || 'erro');
+                const s = data.summary;
+                const card = (label, value, color) => `
+                    <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px 16px;">
+                        <div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin-bottom:6px;">${label}</div>
+                        <div style="font-size:22px; font-weight:700; color:${color || '#fff'};">${value}</div>
+                    </div>`;
+                const methods = (data.breakdown.paymentMethods || []).map(m => `${caEsc(m.method)}: ${m.count}`).join(' · ') || '—';
+                wrap.innerHTML =
+                    card('Sessões', s.totalSessions, '#93c5fd') +
+                    card('Tentaram pagar', `${s.sessionsWithPayment} (${s.paymentAttemptRate}%)`, '#34d399') +
+                    card('Exit intent', `${s.sessionsWithExitIntent} (${s.exitIntentRate}%)`, '#f87171') +
+                    card('Mobile', s.mobileSessions, '#c4b5fd') +
+                    card('Scroll médio', `${s.avgScrollDepth}%`, '#fbbf24') +
+                    card('Métodos', `<span style="font-size:12px; font-weight:500;">${methods}</span>`, '#e5e7eb');
+            } catch (e) {
+                wrap.innerHTML = `<div style="color:#f87171;">Falha ao carregar métricas: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        async function loadCheckoutSessions() {
+            const el = document.getElementById('caContent');
+            el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
+            const emailFilter = (document.getElementById('caEmailFilter').value || '').trim();
+            let url = `${API_URL}/api/admin/checkout-analytics/sessions?limit=100`;
+            if (emailFilter) url += `&email=${encodeURIComponent(emailFilter)}`;
+            try {
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || 'erro');
+                renderCheckoutSessions(data.sessions || []);
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171; padding:20px;">Falha ao carregar: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        function caBrandIcon(brand) {
+            const map = { visa: '💳 Visa', mastercard: '💳 Master', amex: '💳 Amex', elo: '💳 Elo', hipercard: '💳 Hiper', diners: '💳 Diners', discover: '💳 Discover', jcb: '💳 JCB' };
+            return map[brand] || (brand ? '💳 ' + caEsc(brand) : '—');
+        }
+
+        function renderCheckoutSessions(sessions) {
+            const el = document.getElementById('caContent');
+            if (!sessions.length) {
+                el.innerHTML = `<div style="padding:30px; color:var(--text-muted); text-align:center;">Nenhuma sessão ainda. Instale o script no checkout e aguarde os primeiros acessos.</div>`;
+                return;
+            }
+            let rows = sessions.map(s => {
+                const when = new Date(s.created_at).toLocaleString('pt-BR');
+                const dev = `${caEsc(s.platform || '?')}${s.browser ? '/' + caEsc(s.browser) : ''}`;
+                const pay = s.payment_attempts > 0
+                    ? `<span style="color:#34d399;">✓ ${s.payment_attempts}x</span>`
+                    : (s.has_exit_intent ? '<span style="color:#f87171;">exit</span>' : '<span style="color:var(--text-muted);">—</span>');
+                const val = s.order_value ? 'R$ ' + Number(s.order_value).toFixed(2) : '—';
+                return `
+                    <tr style="border-bottom:1px solid #1f1f29; cursor:pointer;" onclick="openCheckoutSession('${caEsc(s.session_id)}')">
+                        <td style="padding:10px 8px; font-size:12px;">${when}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${caEsc(s.email || '—')}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${caEsc(s.page_type || 'checkout')}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${dev}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${caEsc(s.payment_method || '—')}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${caBrandIcon(s.card_brand)}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${s.installments ? s.installments + 'x' : '—'}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${val}</td>
+                        <td style="padding:10px 8px; font-size:12px; text-align:center;">${pay}</td>
+                    </tr>`;
+            }).join('');
+            el.innerHTML = `
+                <div style="overflow-x:auto; background:#12121c; border:1px solid #23232f; border-radius:12px;">
+                    <table style="width:100%; border-collapse:collapse; min-width:820px;">
+                        <thead>
+                            <tr style="text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; border-bottom:1px solid #2a2a35;">
+                                <th style="padding:12px 8px;">Quando</th>
+                                <th style="padding:12px 8px;">E-mail</th>
+                                <th style="padding:12px 8px;">Página</th>
+                                <th style="padding:12px 8px;">Device</th>
+                                <th style="padding:12px 8px;">Pagamento</th>
+                                <th style="padding:12px 8px;">Bandeira</th>
+                                <th style="padding:12px 8px;">Parcelas</th>
+                                <th style="padding:12px 8px;">Valor</th>
+                                <th style="padding:12px 8px; text-align:center;">Tentou</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+                <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">Clique numa linha para ver tudo que o usuário preencheu.</div>`;
+        }
+
+        async function openCheckoutSession(sessionId) {
+            const modal = document.getElementById('caModal');
+            const body = document.getElementById('caModalBody');
+            modal.style.display = 'flex';
+            body.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/session/${encodeURIComponent(sessionId)}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error || 'erro');
+                renderCheckoutSessionDetail(data);
+            } catch (e) {
+                body.innerHTML = `<div style="color:#f87171; padding:20px;">Falha: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        function closeCheckoutSession() {
+            document.getElementById('caModal').style.display = 'none';
+        }
+
+        function caToggleBlur(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('ca-blurred');
+        }
+
+        function renderCheckoutSessionDetail(data) {
+            const body = document.getElementById('caModalBody');
+            const s = data.session || {};
+            const fields = data.fields || {};
+
+            const fieldRows = Object.keys(fields).map((name, i) => {
+                const f = fields[name] || {};
+                let val = f.value;
+                if (f.checked !== undefined) val = f.checked ? '✓ marcado' : '✗ desmarcado';
+                if (f.text) val = `${caEsc(f.value)} (${caEsc(f.text)})`;
+                const display = val === null || val === undefined || val === '' ? '—' : caEsc(val);
+                if (f.sensitive) {
+                    const bid = 'cablur_' + i;
+                    return `
+                        <tr style="border-bottom:1px solid #1f1f29;">
+                            <td style="padding:9px 8px; font-size:12px; color:var(--text-muted);">${caEsc(name)}</td>
+                            <td style="padding:9px 8px; font-size:12px; color:#fbbf24;">${caEsc(f.type || '')} 🔒</td>
+                            <td style="padding:9px 8px; font-size:13px;">
+                                <span id="${bid}" class="ca-blurred" style="font-family:monospace;">${display}</span>
+                                <button onclick="caToggleBlur('${bid}')" style="margin-left:8px; background:none; border:1px solid #2a2a35; border-radius:6px; cursor:pointer; padding:2px 7px; color:#93c5fd; font-size:12px;">👁️</button>
+                            </td>
+                        </tr>`;
+                }
+                return `
+                    <tr style="border-bottom:1px solid #1f1f29;">
+                        <td style="padding:9px 8px; font-size:12px; color:var(--text-muted);">${caEsc(name)}</td>
+                        <td style="padding:9px 8px; font-size:12px;">${caEsc(f.type || '')}</td>
+                        <td style="padding:9px 8px; font-size:13px; font-family:monospace;">${display}</td>
+                    </tr>`;
+            }).join('');
+
+            const meta = (label, val) => val ? `<span style="display:inline-block; margin:0 12px 8px 0;"><span style="color:var(--text-muted); font-size:11px;">${label}:</span> <strong style="font-size:13px;">${caEsc(val)}</strong></span>` : '';
+
+            body.innerHTML = `
+                <div style="margin-bottom:16px;">
+                    <div style="font-size:16px; font-weight:700; margin-bottom:8px;">${caEsc(s.email || 'Sem e-mail')}</div>
+                    <div style="line-height:1.9;">
+                        ${meta('Página', s.page_type)}
+                        ${meta('Device', (s.platform || '') + (s.browser ? '/' + s.browser : '') + (s.os ? '/' + s.os : ''))}
+                        ${meta('País', s.country)}
+                        ${meta('Telefone', s.phone)}
+                        ${meta('Método', s.payment_method)}
+                        ${meta('Bandeira', s.card_brand)}
+                        ${meta('BIN', s.card_bin)}
+                        ${meta('Final', s.card_last4)}
+                        ${meta('Parcelas', s.installments ? s.installments + 'x' : '')}
+                        ${meta('Valor', s.order_value ? 'R$ ' + Number(s.order_value).toFixed(2) : '')}
+                        ${meta('Cupom', s.coupon)}
+                        ${meta('Tentativas', s.payment_attempts)}
+                        ${meta('Scroll', (s.max_scroll_depth || 0) + '%')}
+                        ${meta('Exit intent', s.has_exit_intent ? 'sim' : '')}
+                    </div>
+                </div>
+                <h3 style="font-size:14px; margin:14px 0 8px;">Campos preenchidos</h3>
+                <div style="background:#0f0f17; border:1px solid #23232f; border-radius:10px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; border-bottom:1px solid #2a2a35;">
+                                <th style="padding:10px 8px;">Campo</th>
+                                <th style="padding:10px 8px;">Tipo</th>
+                                <th style="padding:10px 8px;">Valor digitado</th>
+                            </tr>
+                        </thead>
+                        <tbody>${fieldRows || '<tr><td colspan="3" style="padding:16px; color:var(--text-muted);">Nenhum campo capturado.</td></tr>'}</tbody>
+                    </table>
+                </div>
+                <div style="margin-top:12px; font-size:11px; color:var(--text-muted);">${data.eventCount || 0} eventos · sessão ${caEsc(s.session_id || '')}</div>`;
+        }
+
+
         // ==================== Funil de Recarga (console) ====================
         function initRechargeFunnel() { refreshRechargeFunnel(); }
 
@@ -6602,10 +6857,14 @@ Estou aqui para esclarecer tudo! 😊`
         function renderEmailDump(d) {
             const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const stateMeta = {
-                protegida: { label: 'Protegida', color: '#34d399' },
+                protegida: { label: 'Protegida (lead)', color: '#34d399' },
                 sem_lookalike: { label: 'Sem look-alike', color: '#fbbf24' },
                 nao_resolvida: { label: 'Não resolvida', color: '#f87171' },
-                sem_lead: { label: 'Sem lead', color: '#94a3b8' }
+                sem_lead: { label: 'Sem lead', color: '#94a3b8' },
+                wallet: { label: 'Carteira (Apple/Google Pay)', color: '#f87171' },
+                sck_card: { label: 'Cartão + nosso JS (typo corrigido)', color: '#fbbf24' },
+                nosck_card: { label: 'Cartão sem nosso JS', color: '#fb923c' },
+                pix: { label: 'Pix vazou', color: '#fbbf24' }
             };
             const badge = document.getElementById('edPeriodBadge');
             if (badge && d.period) badge.textContent = `${d.period.startDate} → ${d.period.endDate}`;
@@ -6624,8 +6883,11 @@ Estou aqui para esclarecer tudo! 😊`
 
             const s = d.sales || {};
             const all = s.all || { protegida: 0, sem_lookalike: 0, nao_resolvida: 0, sem_lead: 0, total: 0 };
-            const riskCount = (all.sem_lookalike || 0) + (all.nao_resolvida || 0) + (all.sem_lead || 0);
-            const protectedPct = s.protectedPct;
+            const stick = d.stick && !d.stick.error ? d.stick : null;
+            const stickPct = stick ? stick.pct : s.protectedPct;
+            const leaked = stick ? (stick.leaked || 0) : ((all.sem_lookalike || 0) + (all.nao_resolvida || 0) + (all.sem_lead || 0));
+            const reasons = (stick && stick.reasons) || {};
+            const refundReasons = (stick && stick.refundReasons) || {};
 
             const kpi = (label, value, color, sub) => `<div style="flex:1; min-width:200px; background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; padding:18px;">
                 <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${label}</div>
@@ -6656,23 +6918,62 @@ Estou aqui para esclarecer tudo! 😊`
             const riskRows = (d.risk || []).map(r => {
                 const m = stateMeta[r.state] || { label: r.state, color: '#94a3b8' };
                 const dt = r.created_at ? new Date(r.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+                const pay = r.pay_type ? String(r.pay_type).replace(/_/g, ' ') : '—';
                 return `<tr style="border-top:1px solid #1a1a22;">
                     <td style="padding:8px 10px; font-family:monospace; font-size:12px;">${esc(r.email)}</td>
                     <td style="padding:8px 10px;">${r.funnel === 'instagram' ? '📸 Instagram' : '💬 WhatsApp'}</td>
                     <td style="padding:8px 10px; color:var(--text-muted); font-size:12px;">${esc(r.product)}</td>
                     <td style="padding:8px 10px; text-align:right;">${esc(r.value)}</td>
+                    <td style="padding:8px 10px; font-size:12px;">${esc(pay)}</td>
                     <td style="padding:8px 10px;"><span style="background:${m.color}22; color:${m.color}; border:1px solid ${m.color}55; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600;">${m.label}</span></td>
                     <td style="padding:8px 10px; color:var(--text-muted); font-size:12px; white-space:nowrap;">${dt}</td>
                 </tr>`;
             }).join('');
 
+            const byPay = (stick && stick.byPay) || {};
+            const payOrder = ['google_pay', 'apple_pay', 'credit_card', 'pix'];
+            const payLabel = { google_pay: 'Google Pay', apple_pay: 'Apple Pay', credit_card: 'Cartão', pix: 'Pix' };
+            const payRows = Object.keys(byPay)
+                .sort((a, b) => (payOrder.indexOf(a) === -1 ? 99 : payOrder.indexOf(a)) - (payOrder.indexOf(b) === -1 ? 99 : payOrder.indexOf(b)))
+                .map(k => {
+                    const x = byPay[k] || { n: 0, stuck: 0, leaked: 0, refunded: 0 };
+                    const p = x.n ? Math.round(1000 * x.stuck / x.n) / 10 : 0;
+                    const col = p >= 60 ? '#34d399' : p >= 40 ? '#fbbf24' : '#f87171';
+                    return `<tr style="border-top:1px solid #1a1a22;">
+                        <td style="padding:9px 10px;">${esc(payLabel[k] || k)}</td>
+                        <td style="padding:9px 10px; text-align:right;">${x.n}</td>
+                        <td style="padding:9px 10px; text-align:right; color:#34d399;">${x.stuck}</td>
+                        <td style="padding:9px 10px; text-align:right; color:#f87171;">${x.leaked}</td>
+                        <td style="padding:9px 10px; text-align:right; font-weight:700; color:${col};">${p}%</td>
+                        <td style="padding:9px 10px; text-align:right;">${x.refunded}</td>
+                    </tr>`;
+                }).join('');
+
             let salesErr = s.error ? `<div style="color:#fbbf24; padding:10px 0; font-size:12px;">⚠️ ${esc(s.error)}</div>` : '';
+            const stickSub = stick ? `${stick.stuck || 0} de ${stick.total || 0} vendas (approved+refund+chargeback)` : `${all.protegida || 0} de ${all.total || 0} vendas aprovadas (métrica antiga)`;
+            const leakSub = `carteira ${reasons.wallet || 0} · cartão+JS ${reasons.sck_card || 0} · sem JS ${reasons.nosck_card || 0}`;
+            const refundSub = `refunds: carteira ${refundReasons.wallet || 0} · cartão+JS ${refundReasons.sck_card || 0} · sem JS ${refundReasons.nosck_card || 0} · dump grudou ${refundReasons.stuck || 0}`;
 
             document.getElementById('edContent').innerHTML = `
                 <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:22px;">
-                    ${kpi('Vendas protegidas', protectedPct == null ? '—' : protectedPct + '%', protectedPct == null ? '#666' : (protectedPct >= 80 ? '#34d399' : protectedPct >= 40 ? '#fbbf24' : '#f87171'), `${all.protegida || 0} de ${all.total || 0} vendas aprovadas`)}
-                    ${kpi('Em risco', riskCount, riskCount > 0 ? '#fbbf24' : '#34d399', 'sem look-alike / sem lead')}
-                    ${kpi('Entrega em risco', all.nao_resolvida || 0, (all.nao_resolvida || 0) > 0 ? '#f87171' : '#34d399', 'guardamos o look-alike como e-mail')}
+                    ${kpi('Grudou na PP', stickPct == null ? '—' : stickPct + '%', stickPct == null ? '#666' : (stickPct >= 80 ? '#34d399' : stickPct >= 40 ? '#fbbf24' : '#f87171'), stickSub)}
+                    ${kpi('Vazou na PP', leaked, leaked > 0 ? '#f87171' : '#34d399', leakSub)}
+                    ${kpi('Reembolso no vazamento', (refundReasons.wallet || 0) + (refundReasons.sck_card || 0) + (refundReasons.nosck_card || 0) + (refundReasons.pix || 0), '#fbbf24', refundSub)}
+                </div>
+
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Stick por meio de pagamento</h3></div>
+                <div style="background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; overflow:hidden; margin-bottom:26px;">
+                    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                        <thead><tr style="color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:1px;">
+                            <th style="padding:10px; text-align:left;">Meio</th>
+                            <th style="padding:10px; text-align:right;">Vendas</th>
+                            <th style="padding:10px; text-align:right;">Grudou</th>
+                            <th style="padding:10px; text-align:right;">Vazou</th>
+                            <th style="padding:10px; text-align:right;">Stick</th>
+                            <th style="padding:10px; text-align:right;">Refund</th>
+                        </tr></thead>
+                        <tbody>${payRows || `<tr><td colspan="6" style="padding:14px; color:var(--text-muted);">Sem dados de stick neste período.</td></tr>`}</tbody>
+                    </table>
                 </div>
 
                 <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Cobertura do look-alike (geração)</h3></div>
@@ -6682,7 +6983,7 @@ Estou aqui para esclarecer tudo! 😊`
                     ${co ? covCard('Créditos (Console)', '💎', co.withLookalike, co.total, co.pct, 'recargas') : covCard('Créditos (Console)', '💎', 0, 0, null, 'recargas')}
                 </div>
 
-                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Vendas aprovadas por estado</h3></div>
+                <div style="margin-bottom:8px;"><h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Mapeamento no lead (não é stick na PP)</h3></div>
                 ${salesErr}
                 <div style="background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; overflow:hidden; margin-bottom:26px;">
                     <table style="width:100%; border-collapse:collapse; font-size:13px;">
@@ -6700,7 +7001,7 @@ Estou aqui para esclarecer tudo! 😊`
                 </div>
 
                 <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-                    <h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Vendas em risco (real pode ter vazado)</h3>
+                    <h3 style="font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin:0; padding-left:4px;">Vendas em que o e-mail real vazou na PP</h3>
                     <span style="font-size:12px; color:var(--text-muted);">${(d.risk || []).length} venda(s)</span>
                 </div>
                 <div style="background:#0f0f17; border:1px solid #1e1e28; border-radius:12px; overflow:hidden;">
@@ -6710,10 +7011,11 @@ Estou aqui para esclarecer tudo! 😊`
                             <th style="padding:10px; text-align:left;">Funil</th>
                             <th style="padding:10px; text-align:left;">Produto</th>
                             <th style="padding:10px; text-align:right;">Valor</th>
-                            <th style="padding:10px; text-align:left;">Estado</th>
+                            <th style="padding:10px; text-align:left;">Pagamento</th>
+                            <th style="padding:10px; text-align:left;">Por que vazou</th>
                             <th style="padding:10px; text-align:left;">Data</th>
                         </tr></thead>
-                        <tbody>${riskRows || `<tr><td colspan="6" style="padding:20px; text-align:center; color:#34d399;">✅ Nenhuma venda em risco no período</td></tr>`}</tbody>
+                        <tbody>${riskRows || `<tr><td colspan="7" style="padding:20px; text-align:center; color:#34d399;">Nenhuma venda com e-mail real na PP no período</td></tr>`}</tbody>
                     </table>
                 </div>`;
         }
@@ -7239,6 +7541,7 @@ Estou aqui para esclarecer tudo! 😊`
             else if (tabName === 'criativos') { loadCriativosHistory(); const _ff = document.getElementById('criativoFormat'); if (_ff) onCriativoFormatChange(_ff.value); }
             else if (tabName === 'funnel-intel') initFunnelIntel();
             else if (tabName === 'email-dump') initEmailDump();
+            else if (tabName === 'checkout-analytics') initCheckoutAnalytics();
             else if (tabName === 'recharge-funnel') initRechargeFunnel();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);

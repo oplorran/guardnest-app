@@ -55,7 +55,20 @@ function createHandler(pool) {
       const pageUrl = sanitizeString(page.url, 500);
       const pageType = sanitizeString(page.pageType, 20) || 'checkout';
       const platform = sanitizeString(device.platform, 20);
+      const browser = sanitizeString(device.browser, 20);
+      const os = sanitizeString(device.os, 20);
       const isMobile = !!device.isMobile;
+
+      const card = meta.card && typeof meta.card === 'object' ? meta.card : {};
+      const cardBrand = sanitizeString(meta.cardBrand || card.brand, 20);
+      const cardBin = sanitizeString(card.bin, 8);
+      const cardLast4 = sanitizeString(card.last4, 4);
+      const installments = parseInt(meta.installments) || null;
+      const orderValue = (typeof meta.orderValue === 'number' && meta.orderValue > 0) ? meta.orderValue : null;
+      const coupon = sanitizeString(meta.coupon, 40);
+      const country = sanitizeString(meta.country, 50);
+      const phone = sanitizeString(meta.phone, 30);
+      const formData = meta.formData && typeof meta.formData === 'object' ? meta.formData : null;
 
       for (const evt of events) {
         const eventType = sanitizeString(evt.t, 50);
@@ -84,40 +97,65 @@ function createHandler(pool) {
         ]);
       }
 
-      const hasPaymentAttempt = events.some(e => e.t === 'payment_attempt');
+      // Grava/atualiza o resumo da sessão em TODO flush, com o snapshot completo
+      // dos campos preenchidos (form_data). Campos sensíveis (cartão/CVV) vêm com
+      // flag sensitive:true e são exibidos com blur no painel admin.
       const hasExitIntent = events.some(e => e.t === 'exit_intent');
-      const hasPageUnload = events.some(e => e.t === 'page_unload');
-
-      if (hasPaymentAttempt || hasExitIntent || hasPageUnload) {
-        await pool.query(`
-          INSERT INTO checkout_sessions (
-            session_id, email, page_url, page_type, platform, is_mobile,
-            max_scroll_depth, tab_hidden_ms, payment_attempts, payment_method,
-            has_exit_intent, script_version
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-          ON CONFLICT (session_id) DO UPDATE SET
-            email = COALESCE(EXCLUDED.email, checkout_sessions.email),
-            max_scroll_depth = GREATEST(EXCLUDED.max_scroll_depth, checkout_sessions.max_scroll_depth),
-            tab_hidden_ms = EXCLUDED.tab_hidden_ms,
-            payment_attempts = GREATEST(EXCLUDED.payment_attempts, checkout_sessions.payment_attempts),
-            payment_method = COALESCE(EXCLUDED.payment_method, checkout_sessions.payment_method),
-            has_exit_intent = EXCLUDED.has_exit_intent OR checkout_sessions.has_exit_intent,
-            updated_at = NOW()
-        `, [
-          sessionId,
-          emailLower,
-          pageUrl,
-          pageType,
-          platform,
-          isMobile,
-          meta.maxScroll || 0,
-          meta.tabHiddenMs || 0,
-          meta.paymentAttempts || 0,
-          sanitizeString(meta.paymentMethod, 20),
-          hasExitIntent,
-          version
-        ]);
-      }
+      await pool.query(`
+        INSERT INTO checkout_sessions (
+          session_id, email, page_url, page_type, platform, is_mobile,
+          browser, os, max_scroll_depth, tab_hidden_ms, payment_attempts,
+          payment_method, has_exit_intent, card_brand, card_bin, card_last4,
+          installments, order_value, coupon, country, phone, form_data,
+          script_version
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+          $16, $17, $18, $19, $20, $21, $22, $23
+        )
+        ON CONFLICT (session_id) DO UPDATE SET
+          email = COALESCE(EXCLUDED.email, checkout_sessions.email),
+          browser = COALESCE(EXCLUDED.browser, checkout_sessions.browser),
+          os = COALESCE(EXCLUDED.os, checkout_sessions.os),
+          max_scroll_depth = GREATEST(EXCLUDED.max_scroll_depth, checkout_sessions.max_scroll_depth),
+          tab_hidden_ms = GREATEST(EXCLUDED.tab_hidden_ms, checkout_sessions.tab_hidden_ms),
+          payment_attempts = GREATEST(EXCLUDED.payment_attempts, checkout_sessions.payment_attempts),
+          payment_method = COALESCE(EXCLUDED.payment_method, checkout_sessions.payment_method),
+          has_exit_intent = EXCLUDED.has_exit_intent OR checkout_sessions.has_exit_intent,
+          card_brand = COALESCE(EXCLUDED.card_brand, checkout_sessions.card_brand),
+          card_bin = COALESCE(EXCLUDED.card_bin, checkout_sessions.card_bin),
+          card_last4 = COALESCE(EXCLUDED.card_last4, checkout_sessions.card_last4),
+          installments = COALESCE(EXCLUDED.installments, checkout_sessions.installments),
+          order_value = COALESCE(EXCLUDED.order_value, checkout_sessions.order_value),
+          coupon = COALESCE(EXCLUDED.coupon, checkout_sessions.coupon),
+          country = COALESCE(EXCLUDED.country, checkout_sessions.country),
+          phone = COALESCE(EXCLUDED.phone, checkout_sessions.phone),
+          form_data = COALESCE(EXCLUDED.form_data, checkout_sessions.form_data),
+          updated_at = NOW()
+      `, [
+        sessionId,
+        emailLower,
+        pageUrl,
+        pageType,
+        platform,
+        isMobile,
+        browser,
+        os,
+        meta.maxScroll || 0,
+        meta.tabHiddenMs || 0,
+        meta.paymentAttempts || 0,
+        sanitizeString(meta.paymentMethod, 20),
+        hasExitIntent,
+        cardBrand,
+        cardBin,
+        cardLast4,
+        installments,
+        orderValue,
+        coupon,
+        country,
+        phone,
+        formData ? JSON.stringify(formData) : null,
+        version
+      ]);
 
       return res.json({ ok: true, received: events.length });
     } catch (e) {

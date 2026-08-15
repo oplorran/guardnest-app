@@ -528,6 +528,19 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_email ON checkout_sessions(LOWER(email)) WHERE email IS NOT NULL;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_created ON checkout_sessions(created_at DESC);`);
 
+        // Colunas ricas (v2): bandeira, parcelas, valor, cupom, país e snapshot do form
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS card_brand VARCHAR(20);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS card_bin VARCHAR(8);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS card_last4 VARCHAR(4);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS installments INTEGER;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS order_value NUMERIC(10,2);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS coupon VARCHAR(40);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS country VARCHAR(50);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS phone VARCHAR(30);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS browser VARCHAR(20);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS os VARCHAR(20);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS form_data JSONB;`);
+
         // Create refund_requests table
         await pool.query(`
             CREATE TABLE IF NOT EXISTS refund_requests (
