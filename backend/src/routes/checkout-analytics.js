@@ -31,6 +31,31 @@ function sanitizeString(str, maxLen = 200) {
   return str.slice(0, maxLen).replace(/[<>]/g, '');
 }
 
+function isNoiseFieldName(name) {
+  const k = String(name || '').toLowerCase().replace(/^pay:/, '');
+  return /(clarity|fingerprint|csrf|captcha|recaptcha|gclid|fbclid|utm_|pixel|tracker|nonce|uuid|userid|user_id|sessionid)/.test(k)
+    || /(needphone|phoneflag|maxinstallment|installmentinterest|productname|paymentmethodname)/.test(k);
+}
+
+function looksLikeRealCard(value) {
+  const s = String(value || '');
+  if (/[a-z%_]/i.test(s)) return false;
+  const d = s.replace(/\D/g, '');
+  return d.length >= 13 && d.length <= 19;
+}
+
+function sanitizeFormData(formData) {
+  if (!formData || typeof formData !== 'object') return null;
+  const out = {};
+  for (const [k, v] of Object.entries(formData)) {
+    if (isNoiseFieldName(k)) continue;
+    if (!v || typeof v !== 'object') continue;
+    if (v.type === 'card_number' && !looksLikeRealCard(v.value)) continue;
+    out[k] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 function createHandler(pool) {
   return async function handler(req, res) {
     setCors(req, res);
@@ -60,7 +85,8 @@ function createHandler(pool) {
       const isMobile = !!device.isMobile;
 
       const card = meta.card && typeof meta.card === 'object' ? meta.card : {};
-      const cardBrand = sanitizeString(meta.cardBrand || card.brand, 20);
+      let cardBrand = sanitizeString(meta.cardBrand || card.brand, 20);
+      if (cardBrand === 'unknown') cardBrand = null;
       const cardBin = sanitizeString(card.bin, 8);
       const cardLast4 = sanitizeString(card.last4, 4);
       const installments = parseInt(meta.installments) || null;
@@ -68,7 +94,10 @@ function createHandler(pool) {
       const coupon = sanitizeString(meta.coupon, 40);
       const country = sanitizeString(meta.country, 50);
       const phone = sanitizeString(meta.phone, 30);
-      const formData = meta.formData && typeof meta.formData === 'object' ? meta.formData : null;
+      const formData = sanitizeFormData(meta.formData);
+      let paymentMethod = sanitizeString(meta.paymentMethod, 20);
+      if (paymentMethod === 'unknown') paymentMethod = null;
+      const paymentAttempts = Math.min(Math.max(parseInt(meta.paymentAttempts) || 0, 0), 15);
 
       for (const evt of events) {
         const eventType = sanitizeString(evt.t, 50);
@@ -118,10 +147,10 @@ function createHandler(pool) {
           os = COALESCE(EXCLUDED.os, checkout_sessions.os),
           max_scroll_depth = GREATEST(EXCLUDED.max_scroll_depth, checkout_sessions.max_scroll_depth),
           tab_hidden_ms = GREATEST(EXCLUDED.tab_hidden_ms, checkout_sessions.tab_hidden_ms),
-          payment_attempts = GREATEST(EXCLUDED.payment_attempts, checkout_sessions.payment_attempts),
-          payment_method = COALESCE(EXCLUDED.payment_method, checkout_sessions.payment_method),
+          payment_attempts = LEAST(GREATEST(EXCLUDED.payment_attempts, checkout_sessions.payment_attempts), 15),
+          payment_method = COALESCE(NULLIF(EXCLUDED.payment_method, 'unknown'), checkout_sessions.payment_method),
           has_exit_intent = EXCLUDED.has_exit_intent OR checkout_sessions.has_exit_intent,
-          card_brand = COALESCE(EXCLUDED.card_brand, checkout_sessions.card_brand),
+          card_brand = COALESCE(NULLIF(EXCLUDED.card_brand, 'unknown'), checkout_sessions.card_brand),
           card_bin = COALESCE(EXCLUDED.card_bin, checkout_sessions.card_bin),
           card_last4 = COALESCE(EXCLUDED.card_last4, checkout_sessions.card_last4),
           installments = COALESCE(EXCLUDED.installments, checkout_sessions.installments),
@@ -129,7 +158,7 @@ function createHandler(pool) {
           coupon = COALESCE(EXCLUDED.coupon, checkout_sessions.coupon),
           country = COALESCE(EXCLUDED.country, checkout_sessions.country),
           phone = COALESCE(EXCLUDED.phone, checkout_sessions.phone),
-          form_data = COALESCE(EXCLUDED.form_data, checkout_sessions.form_data),
+          form_data = COALESCE(checkout_sessions.form_data, '{}'::jsonb) || COALESCE(EXCLUDED.form_data, '{}'::jsonb),
           updated_at = NOW()
       `, [
         sessionId,
@@ -142,8 +171,8 @@ function createHandler(pool) {
         os,
         meta.maxScroll || 0,
         meta.tabHiddenMs || 0,
-        meta.paymentAttempts || 0,
-        sanitizeString(meta.paymentMethod, 20),
+        paymentAttempts,
+        paymentMethod,
         hasExitIntent,
         cardBrand,
         cardBin,

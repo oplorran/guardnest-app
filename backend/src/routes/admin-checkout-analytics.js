@@ -14,6 +14,37 @@ const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware');
 
+function isNoiseFieldName(name) {
+  const k = String(name || '').toLowerCase().replace(/^pay:/, '');
+  return /(clarity|fingerprint|csrf|captcha|recaptcha|gclid|fbclid|utm_|pixel|tracker|nonce|uuid|userid|user_id|sessionid)/.test(k)
+    || /(needphone|phoneflag|maxinstallment|installmentinterest|productname|paymentmethodname)/.test(k);
+}
+
+function isFakeCard(field) {
+  if (!field || field.type !== 'card_number') return false;
+  const v = String(field.value || '');
+  if (/[a-z%_]/i.test(v)) return true;
+  const d = v.replace(/\D/g, '');
+  return d.length < 13 || d.length > 19;
+}
+
+function cleanFields(fields) {
+  const out = {};
+  const seen = new Set();
+  Object.keys(fields || {}).forEach((k) => {
+    if (isNoiseFieldName(k)) return;
+    const f = fields[k] || {};
+    if (isFakeCard(f)) return;
+    const bare = k.replace(/^pay:/i, '');
+    const sig = `${f.type || ''}|${f.value || ''}|${f.checked || ''}`;
+    if (k.toLowerCase().startsWith('pay:') && (fields[bare] || seen.has(sig))) return;
+    if (seen.has(sig) && /^(pay:)?(email|name)$/i.test(k)) return;
+    seen.add(sig);
+    out[k] = f;
+  });
+  return out;
+}
+
 function createRouter(pool) {
 
   // GET /api/admin/checkout-analytics/summary — Métricas agregadas
@@ -44,10 +75,10 @@ function createRouter(pool) {
       // Payment methods breakdown
       const methodsQuery = await pool.query(`
         SELECT 
-          COALESCE(payment_method, 'unknown') as method,
+          COALESCE(NULLIF(payment_method, 'unknown'), 'credit') as method,
           COUNT(*) as count
         FROM checkout_sessions
-        ${whereClause} AND payment_attempts > 0
+        ${whereClause} AND payment_attempts > 0 AND payment_method IS NOT NULL AND payment_method <> 'unknown'
         GROUP BY payment_method
         ORDER BY count DESC
       `, params);
@@ -127,13 +158,19 @@ function createRouter(pool) {
       const limit = Math.min(parseInt(req.query.limit) || 50, 200);
       const offset = parseInt(req.query.offset) || 0;
       const email = req.query.email ? req.query.email.toLowerCase() : null;
+      const days = Math.min(parseInt(req.query.days) || 7, 90);
+      const pageType = req.query.page_type || null;
 
-      let whereClause = 'WHERE 1=1';
+      let whereClause = `WHERE created_at > NOW() - INTERVAL '${days} days'`;
       const params = [];
 
       if (email) {
         params.push(email);
         whereClause += ` AND LOWER(email) = $${params.length}`;
+      }
+      if (pageType) {
+        params.push(pageType);
+        whereClause += ` AND page_type = $${params.length}`;
       }
 
       const query = await pool.query(`
@@ -230,7 +267,7 @@ function createRouter(pool) {
       res.json({
         success: true,
         session: session,
-        fields: consolidatedFields,
+        fields: cleanFields(consolidatedFields),
         events: eventsQuery.rows,
         eventCount: eventsQuery.rows.length
       });

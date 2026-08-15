@@ -317,21 +317,6 @@ app.options('/api/checkout-analytics', checkoutAnalytics.corsPreflight);
 // navigator.sendBeacon manda text/plain p/ evitar preflight cross-origin).
 app.post('/api/checkout-analytics', express.json({ limit: '50kb', type: () => true }), checkoutAnalytics.createHandler(pool));
 
-// TEMP: verificação de gravação (remover depois). Lista as últimas sessões.
-app.get('/api/_debug_checkout_sessions', async (req, res) => {
-    try {
-        const q = await pool.query(`
-            SELECT session_id, email, card_brand, card_last4,
-                   (form_data IS NOT NULL) AS has_form_data,
-                   payment_attempts, script_version, created_at
-            FROM checkout_sessions ORDER BY created_at DESC LIMIT 15
-        `);
-        res.json({ ok: true, count: q.rows.length, sessions: q.rows });
-    } catch (e) {
-        res.status(500).json({ ok: false, error: e.message });
-    }
-});
-
 // O Chat da PP carrega estes JS com crossorigin=anonymous a partir de
 // checkout.centerpag.com. Sem ACAO * o browser bloqueia e o dump não roda.
 app.get('/js/checkout-email-bump.js', (req, res) => {
