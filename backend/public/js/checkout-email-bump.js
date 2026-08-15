@@ -3,15 +3,13 @@
  * no POST de pagamento. Algoritmo idêntico a backend/src/lib/email-lookalike.js
  * (determinístico) para o webhook inverter mesmo se o save falhar.
  *
- * Instalar em TODOS os checkouts (front + upsells):
- * PerfectPay → Editar checkout → Ferramentas → Script / Chat HTML:
+ * Instalar em TODOS os checkouts (front + upsells) via bloco Tawk.to disfarçado.
+ * Carregar JUNTO com checkout-analytics.js no mesmo bloco (ver snippet no painel).
  *
- * <script src="https://go.zappdetect.com/js/checkout-email-bump.js?v=1"></script>
- *
- * Teste no console do checkout: window.ZS_EMAIL_BUMP_VERSION === 1
+ * Teste no console do checkout: window.ZS_EMAIL_BUMP_VERSION === 2
  */
 (function () {
-  var VERSION = 1;
+  var VERSION = 2;
   var SAVE_URL = (window.ZS_EMAIL_BUMP && window.ZS_EMAIL_BUMP.saveUrl) ||
     'https://go.zappdetect.com/api/checkout-email-pair';
   var STORAGE_KEY = 'zs_email_pair';
@@ -189,7 +187,10 @@
   }
 
   function isSaveUrl(url) {
-    return !!(url && String(url).indexOf('checkout-email-pair') > -1);
+    var u = String(url || '');
+    // Ignora nossos próprios endpoints (par real/look-alike e analytics do checkout),
+    // senão o patch de fetch/XHR trocaria o e-mail dentro dessas requisições.
+    return !!(u && (u.indexOf('checkout-email-pair') > -1 || u.indexOf('checkout-analytics') > -1));
   }
 
   function isPaymentUrl(url) {
