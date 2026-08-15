@@ -3914,12 +3914,43 @@
                     <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;"></div>
 
                     <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center; flex-wrap:wrap;">
-                        <input type="text" id="caEmailFilter" placeholder="Filtrar por e-mail…" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; min-width:240px;">
+                        <input type="text" id="caEmailFilter" placeholder="Filtrar por e-mail…" onkeydown="if(event.key==='Enter')loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; min-width:200px;">
+                        <select id="caStatusFilter" onchange="loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
+                            <option value="">Todos os status</option>
+                            <option value="approved">Aprovadas</option>
+                            <option value="refused">Recusadas</option>
+                            <option value="attempted">Tentaram pagar</option>
+                            <option value="abandoned">Abandonaram</option>
+                            <option value="pending">Pendentes</option>
+                            <option value="refunded">Reembolsadas</option>
+                        </select>
                         <select id="caPageType" onchange="loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
                             <option value="">Todas as páginas</option>
                             <option value="checkout">Checkout</option>
                             <option value="upsell">Upsell</option>
                             <option value="downsell">Downsell</option>
+                        </select>
+                        <select id="caMethodFilter" onchange="loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
+                            <option value="">Todos os métodos</option>
+                            <option value="credit">Cartão</option>
+                            <option value="pix">Pix</option>
+                            <option value="boleto">Boleto</option>
+                            <option value="apple">Apple Pay</option>
+                            <option value="gpay">Google Pay</option>
+                        </select>
+                        <select id="caBrandFilter" onchange="loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
+                            <option value="">Todas as bandeiras</option>
+                            <option value="visa">Visa</option>
+                            <option value="mastercard">Mastercard</option>
+                            <option value="elo">Elo</option>
+                            <option value="amex">Amex</option>
+                            <option value="hipercard">Hipercard</option>
+                        </select>
+                        <select id="caPlatformFilter" onchange="loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
+                            <option value="">Todos os devices</option>
+                            <option value="desktop">Desktop</option>
+                            <option value="android">Android</option>
+                            <option value="ios">iOS</option>
                         </select>
                         <button class="btn btn-secondary" onclick="loadCheckoutSessions()" style="padding:9px 16px;">🔍 Buscar</button>
                     </div>
@@ -6567,10 +6598,10 @@ Estou aqui para esclarecer tudo! 😊`
                 const methods = (data.breakdown.paymentMethods || []).map(m => `${caEsc(m.method)}: ${m.count}`).join(' · ') || '—';
                 wrap.innerHTML =
                     card('Sessões', s.totalSessions, '#93c5fd') +
-                    card('Tentaram pagar', `${s.sessionsWithPayment} (${s.paymentAttemptRate}%)`, '#34d399') +
-                    card('Exit intent', `${s.sessionsWithExitIntent} (${s.exitIntentRate}%)`, '#f87171') +
+                    card('Tentaram pagar', `${s.sessionsWithPayment} (${s.paymentAttemptRate}%)`, '#fbbf24') +
+                    card('Aprovadas', `${s.approvedSessions || 0} (${s.approvalRate || '0.0'}%)`, '#34d399') +
+                    card('Recusadas', s.refusedSessions || 0, '#f87171') +
                     card('Mobile', s.mobileSessions, '#c4b5fd') +
-                    card('Scroll médio', `${s.avgScrollDepth}%`, '#fbbf24') +
                     card('Métodos', `<span style="font-size:12px; font-weight:500;">${methods}</span>`, '#e5e7eb');
             } catch (e) {
                 wrap.innerHTML = `<div style="color:#f87171;">Falha ao carregar métricas: ${caEsc(e.message)}</div>`;
@@ -6582,9 +6613,17 @@ Estou aqui para esclarecer tudo! 😊`
             el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
             const emailFilter = (document.getElementById('caEmailFilter').value || '').trim();
             const pageType = (document.getElementById('caPageType') || {}).value || '';
+            const status = (document.getElementById('caStatusFilter') || {}).value || '';
+            const method = (document.getElementById('caMethodFilter') || {}).value || '';
+            const brand = (document.getElementById('caBrandFilter') || {}).value || '';
+            const platform = (document.getElementById('caPlatformFilter') || {}).value || '';
             let url = `${API_URL}/api/admin/checkout-analytics/sessions?limit=100&days=${caDays()}`;
             if (emailFilter) url += `&email=${encodeURIComponent(emailFilter)}`;
             if (pageType) url += `&page_type=${encodeURIComponent(pageType)}`;
+            if (status) url += `&status=${encodeURIComponent(status)}`;
+            if (method) url += `&method=${encodeURIComponent(method)}`;
+            if (brand) url += `&brand=${encodeURIComponent(brand)}`;
+            if (platform) url += `&platform=${encodeURIComponent(platform)}`;
             try {
                 const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
                 const data = await res.json();
@@ -6605,6 +6644,19 @@ Estou aqui para esclarecer tudo! 😊`
             const map = { credit: 'Cartão', debit: 'Débito', pix: 'Pix', boleto: 'Boleto', apple: 'Apple Pay', gpay: 'Google Pay', credit_card: 'Cartão', apple_pay: 'Apple Pay', google_pay: 'Google Pay' };
             if (!method || method === 'unknown') return '—';
             return map[method] || caEsc(method);
+        }
+
+        function caStatusBadge(status) {
+            const map = {
+                approved: { label: 'Aprovada', bg: 'rgba(52,211,153,.15)', color: '#34d399' },
+                refused: { label: 'Recusada', bg: 'rgba(248,113,113,.15)', color: '#f87171' },
+                pending: { label: 'Pendente', bg: 'rgba(251,191,36,.15)', color: '#fbbf24' },
+                attempted: { label: 'Tentou', bg: 'rgba(96,165,250,.15)', color: '#60a5fa' },
+                abandoned: { label: 'Abandonou', bg: 'rgba(148,163,184,.12)', color: '#94a3b8' },
+                refunded: { label: 'Reembolsada', bg: 'rgba(192,132,252,.15)', color: '#c084fc' }
+            };
+            const m = map[status] || { label: '—', bg: 'transparent', color: 'var(--text-muted)' };
+            return `<span style="display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:600; background:${m.bg}; color:${m.color};">${m.label}</span>`;
         }
 
         function caMoney(value, currency) {
@@ -6633,7 +6685,7 @@ Estou aqui para esclarecer tudo! 😊`
         function renderCheckoutSessions(sessions) {
             const el = document.getElementById('caContent');
             if (!sessions.length) {
-                el.innerHTML = `<div style="padding:30px; color:var(--text-muted); text-align:center;">Nenhuma sessão ainda. Instale o script no checkout e aguarde os primeiros acessos.</div>`;
+                el.innerHTML = `<div style="padding:30px; color:var(--text-muted); text-align:center;">Nenhuma sessão com esses filtros.</div>`;
                 return;
             }
             let rows = sessions.map(s => {
@@ -6643,13 +6695,14 @@ Estou aqui para esclarecer tudo! 😊`
                     ? `<span style="color:#34d399;">✓ ${s.payment_attempts}x</span>`
                     : (s.has_exit_intent ? '<span style="color:#f87171;">exit</span>' : '<span style="color:var(--text-muted);">—</span>');
                 const cur = (s.form_data && s.form_data.currency && (s.form_data.currency.value || s.form_data.currency.text)) || '';
-                const val = caMoney(s.order_value, String(cur).split(' ')[0]);
+                const val = caMoney(s.order_value || s.sale_value, String(cur).split(' ')[0]);
                 const last4 = (s.card_last4 && s.card_brand && s.card_brand !== 'unknown')
                     ? `<div style="font-size:11px; color:var(--text-muted);">•••• ${caEsc(s.card_last4)}</div>` : '';
                 return `
                     <tr style="border-bottom:1px solid #1f1f29; cursor:pointer;" onclick="openCheckoutSession('${caEsc(s.session_id)}')">
                         <td style="padding:10px 8px; font-size:12px;">${when}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caEsc(s.email || '—')}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${caStatusBadge(s.sale_status)}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caEsc(s.page_type || 'checkout')}</td>
                         <td style="padding:10px 8px; font-size:12px;">${dev}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caPayLabel(s.payment_method)}</td>
@@ -6666,6 +6719,7 @@ Estou aqui para esclarecer tudo! 😊`
                             <tr style="text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; border-bottom:1px solid #2a2a35;">
                                 <th style="padding:12px 8px;">Quando</th>
                                 <th style="padding:12px 8px;">E-mail</th>
+                                <th style="padding:12px 8px;">Status</th>
                                 <th style="padding:12px 8px;">Página</th>
                                 <th style="padding:12px 8px;">Device</th>
                                 <th style="padding:12px 8px;">Pagamento</th>
@@ -6708,6 +6762,7 @@ Estou aqui para esclarecer tudo! 😊`
         function renderCheckoutSessionDetail(data) {
             const body = document.getElementById('caModalBody');
             const s = data.session || {};
+            const sale = data.sale || {};
             const fields = data.fields || {};
             const entries = Object.keys(fields).map(name => Object.assign({ _name: name }, fields[name] || {}));
             const pick = (types, nameRe) => entries.find(f => (types && types.includes(f.type)) || (nameRe && nameRe.test(f._name))) || null;
@@ -6755,7 +6810,7 @@ Estou aqui para esclarecer tudo! 😊`
             const hi = highlightItems.map(([k, v]) => `<div style="background:#0f0f17; border:1px solid #23232f; border-radius:10px; padding:10px 12px; min-width:140px; flex:1;"><div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px;">${k}</div><div style="font-size:14px; font-weight:600; word-break:break-all;">${v}</div></div>`).join('');
             body.innerHTML = `
                 <div style="margin-bottom:16px;">
-                    <div style="font-size:16px; font-weight:700; margin-bottom:8px;">${caEsc(s.email || 'Sem e-mail')}</div>
+                    <div style="font-size:16px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">${caEsc(s.email || 'Sem e-mail')} ${caStatusBadge(sale.sale_status)}</div>
                     <div style="line-height:1.9;">
                         ${meta('Região', s.country)}
                         ${meta('Device', [s.os || s.platform, s.browser].filter(Boolean).join('/'))}
@@ -6764,7 +6819,8 @@ Estou aqui para esclarecer tudo! 😊`
                         ${meta('Bandeira', (cardF && s.card_brand && s.card_brand !== 'unknown') ? s.card_brand : '')}
                         ${meta('BIN', cardF ? s.card_bin : '')}
                         ${meta('Final', cardF ? s.card_last4 : '')}
-                        ${meta('Total', s.order_value ? caMoney(s.order_value, String(currency).split(' ')[0]) : '')}
+                        ${meta('Total', (s.order_value || sale.sale_value) ? caMoney(s.order_value || sale.sale_value, String(currency).split(' ')[0]) : '')}
+                        ${meta('Produto', sale.sale_product)}
                         ${meta('Parcelas', s.installments ? String(s.installments) : '')}
                         ${meta('Tentativas', s.payment_attempts > 0 ? String(s.payment_attempts) : '')}
                     </div>

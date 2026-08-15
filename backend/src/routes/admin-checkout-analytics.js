@@ -45,6 +45,42 @@ function cleanFields(fields) {
   return out;
 }
 
+function saleMatchJoin(csAlias = 'cs') {
+  return `
+    LEFT JOIN LATERAL (
+      SELECT
+        BOOL_OR(t.status = 'approved') AS is_approved,
+        (ARRAY_AGG(t.status ORDER BY CASE WHEN t.status = 'approved' THEN 0 WHEN t.status IN ('cancelled','refused','chargeback') THEN 1 ELSE 2 END, t.created_at DESC))[1] AS tx_status,
+        (ARRAY_AGG(t.value ORDER BY CASE WHEN t.status = 'approved' THEN 0 ELSE 1 END, t.created_at DESC))[1] AS tx_value,
+        (ARRAY_AGG(t.transaction_id ORDER BY CASE WHEN t.status = 'approved' THEN 0 ELSE 1 END, t.created_at DESC))[1] AS tx_id,
+        (ARRAY_AGG(t.product ORDER BY CASE WHEN t.status = 'approved' THEN 0 ELSE 1 END, t.created_at DESC))[1] AS tx_product
+      FROM transactions t
+      WHERE ${csAlias}.email IS NOT NULL
+        AND t.created_at BETWEEN ${csAlias}.created_at - INTERVAL '6 hours'
+                            AND ${csAlias}.created_at + INTERVAL '48 hours'
+        AND (
+          LOWER(t.email) = LOWER(${csAlias}.email)
+          OR EXISTS (
+            SELECT 1 FROM checkout_email_pairs p
+            WHERE (LOWER(p.email_original) = LOWER(${csAlias}.email) AND LOWER(p.email_checkout) = LOWER(t.email))
+               OR (LOWER(p.email_checkout) = LOWER(${csAlias}.email) AND LOWER(p.email_original) = LOWER(t.email))
+          )
+        )
+    ) sale ON TRUE`;
+}
+
+function saleStatusExpr(csAlias = 'cs') {
+  return `
+    CASE
+      WHEN sale.is_approved THEN 'approved'
+      WHEN sale.tx_status IN ('cancelled','refused','chargeback') THEN 'refused'
+      WHEN sale.tx_status = 'refunded' THEN 'refunded'
+      WHEN sale.tx_status = 'pending_payment' THEN 'pending'
+      WHEN ${csAlias}.payment_attempts > 0 THEN 'attempted'
+      ELSE 'abandoned'
+    END`;
+}
+
 function createRouter(pool) {
 
   // GET /api/admin/checkout-analytics/summary — Métricas agregadas
@@ -121,12 +157,25 @@ function createRouter(pool) {
 
       const summary = sessionsQuery.rows[0] || {};
 
+      const salesQuery = await pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE sale.is_approved) AS approved_sessions,
+          COUNT(*) FILTER (WHERE ${saleStatusExpr('cs').trim()} = 'refused') AS refused_sessions
+        FROM checkout_sessions cs
+        ${saleMatchJoin('cs')}
+        ${whereClause.replace(/created_at/g, 'cs.created_at').replace(/page_type/g, 'cs.page_type')}
+      `, params);
+
+      const sales = salesQuery.rows[0] || {};
+      const approvedSessions = parseInt(sales.approved_sessions) || 0;
+      const withPayment = parseInt(summary.sessions_with_payment_attempt) || 0;
+
       res.json({
         success: true,
         period: { days },
         summary: {
           totalSessions: parseInt(summary.total_sessions) || 0,
-          sessionsWithPayment: parseInt(summary.sessions_with_payment_attempt) || 0,
+          sessionsWithPayment: withPayment,
           sessionsWithExitIntent: parseInt(summary.sessions_with_exit_intent) || 0,
           mobileSessions: parseInt(summary.mobile_sessions) || 0,
           avgScrollDepth: Math.round(parseFloat(summary.avg_scroll_depth) || 0),
@@ -137,6 +186,11 @@ function createRouter(pool) {
             : '0.0',
           exitIntentRate: summary.total_sessions > 0
             ? ((summary.sessions_with_exit_intent / summary.total_sessions) * 100).toFixed(1)
+            : '0.0',
+          approvedSessions,
+          refusedSessions: parseInt(sales.refused_sessions) || 0,
+          approvalRate: withPayment > 0
+            ? ((approvedSessions / withPayment) * 100).toFixed(1)
             : '0.0'
         },
         breakdown: {
@@ -157,56 +211,85 @@ function createRouter(pool) {
     try {
       const limit = Math.min(parseInt(req.query.limit) || 50, 200);
       const offset = parseInt(req.query.offset) || 0;
-      const email = req.query.email ? req.query.email.toLowerCase() : null;
+      const email = req.query.email ? req.query.email.toLowerCase().trim() : null;
       const days = Math.min(parseInt(req.query.days) || 7, 90);
       const pageType = req.query.page_type || null;
+      const status = req.query.status || null;
+      const method = req.query.method || null;
+      const brand = req.query.brand || null;
+      const platform = req.query.platform || null;
 
-      let whereClause = `WHERE created_at > NOW() - INTERVAL '${days} days'`;
       const params = [];
+      let whereClause = `WHERE cs.created_at > NOW() - INTERVAL '${days} days'`;
 
       if (email) {
-        params.push(email);
-        whereClause += ` AND LOWER(email) = $${params.length}`;
+        params.push('%' + email + '%');
+        whereClause += ` AND LOWER(cs.email) LIKE $${params.length}`;
       }
       if (pageType) {
         params.push(pageType);
-        whereClause += ` AND page_type = $${params.length}`;
+        whereClause += ` AND cs.page_type = $${params.length}`;
+      }
+      if (method) {
+        params.push(method);
+        whereClause += ` AND cs.payment_method = $${params.length}`;
+      }
+      if (brand) {
+        params.push(brand);
+        whereClause += ` AND cs.card_brand = $${params.length}`;
+      }
+      if (platform) {
+        params.push(platform);
+        whereClause += ` AND cs.platform = $${params.length}`;
+      }
+
+      const statusSql = saleStatusExpr('cs');
+      if (status && ['approved', 'refused', 'pending', 'attempted', 'abandoned', 'refunded'].includes(status)) {
+        whereClause += ` AND (${statusSql}) = '${status}'`;
       }
 
       const query = await pool.query(`
         SELECT 
-          session_id,
-          email,
-          page_url,
-          page_type,
-          platform,
-          browser,
-          os,
-          is_mobile,
-          max_scroll_depth,
-          tab_hidden_ms,
-          payment_attempts,
-          payment_method,
-          has_exit_intent,
-          card_brand,
-          card_bin,
-          card_last4,
-          installments,
-          order_value,
-          coupon,
-          country,
-          phone,
-          form_data,
-          created_at,
-          updated_at
-        FROM checkout_sessions
+          cs.session_id,
+          cs.email,
+          cs.page_url,
+          cs.page_type,
+          cs.platform,
+          cs.browser,
+          cs.os,
+          cs.is_mobile,
+          cs.max_scroll_depth,
+          cs.tab_hidden_ms,
+          cs.payment_attempts,
+          cs.payment_method,
+          cs.has_exit_intent,
+          cs.card_brand,
+          cs.card_bin,
+          cs.card_last4,
+          cs.installments,
+          cs.order_value,
+          cs.coupon,
+          cs.country,
+          cs.phone,
+          cs.form_data,
+          cs.created_at,
+          cs.updated_at,
+          (${statusSql}) AS sale_status,
+          sale.tx_value AS sale_value,
+          sale.tx_id AS sale_tx_id,
+          sale.tx_product AS sale_product
+        FROM checkout_sessions cs
+        ${saleMatchJoin('cs')}
         ${whereClause}
-        ORDER BY created_at DESC
+        ORDER BY cs.created_at DESC
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}
       `, [...params, limit, offset]);
 
       const countQuery = await pool.query(`
-        SELECT COUNT(*) as total FROM checkout_sessions ${whereClause}
+        SELECT COUNT(*) as total
+        FROM checkout_sessions cs
+        ${saleMatchJoin('cs')}
+        ${whereClause}
       `, params);
 
       res.json({
@@ -241,6 +324,19 @@ function createRouter(pool) {
       // Consolida o snapshot mais completo dos campos: usa form_data da sessão e
       // complementa com valores capturados nos eventos field_change.
       const session = sessionQuery.rows[0] || null;
+      let sale = null;
+      if (session) {
+        const saleQuery = await pool.query(`
+          SELECT (${saleStatusExpr('cs')}) AS sale_status,
+                 sale.tx_value AS sale_value,
+                 sale.tx_id AS sale_tx_id,
+                 sale.tx_product AS sale_product
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          WHERE cs.session_id = $1
+        `, [sessionId]);
+        sale = saleQuery.rows[0] || null;
+      }
       const consolidatedFields = {};
 
       eventsQuery.rows.forEach((evt) => {
@@ -267,6 +363,7 @@ function createRouter(pool) {
       res.json({
         success: true,
         session: session,
+        sale: sale,
         fields: cleanFields(consolidatedFields),
         events: eventsQuery.rows,
         eventCount: eventsQuery.rows.length
