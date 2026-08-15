@@ -15,15 +15,15 @@
  * - Horário (dia da semana, hora)
  *
  * Instalar no checkout:
- * <script src="https://go.zappdetect.com/js/checkout-analytics.js?v=4"></script>
+ * <script src="https://go.zappdetect.com/js/checkout-analytics.js?v=5"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 4
+ * Teste: window.ZS_ANALYTICS_VERSION === 5
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
   'use strict';
 
-  var VERSION = 4;
+  var VERSION = 5;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -54,7 +54,25 @@
   var detectedCountry = null;
 
   function generateSessionId() {
-    return 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
+    var fresh = 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
+    try {
+      var ss = sessionStorage.getItem('zs_ca_sid');
+      if (ss && ss.indexOf('zs_') === 0) return ss;
+    } catch (e) {}
+    try {
+      var raw = localStorage.getItem('zs_ca_sid');
+      if (raw) {
+        var parts = raw.split('|');
+        var age = Date.now() - parseInt(parts[1], 10);
+        if (parts[0] && parts[0].indexOf('zs_') === 0 && age >= 0 && age < 8 * 60 * 60 * 1000) {
+          try { sessionStorage.setItem('zs_ca_sid', parts[0]); } catch (e2) {}
+          return parts[0];
+        }
+      }
+    } catch (e) {}
+    try { sessionStorage.setItem('zs_ca_sid', fresh); } catch (e) {}
+    try { localStorage.setItem('zs_ca_sid', fresh + '|' + Date.now()); } catch (e) {}
+    return fresh;
   }
 
   function getPageContext() {

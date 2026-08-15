@@ -26,6 +26,31 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[a-z]{2,24}$/i.test(email.trim());
 }
 
+async function foldIntoExistingSession(pool, email, pageType) {
+  if (!email || (pageType !== 'upsell' && pageType !== 'downsell')) return null;
+  try {
+    const q = await pool.query(`
+      SELECT cs.session_id
+      FROM checkout_sessions cs
+      WHERE cs.created_at > NOW() - INTERVAL '8 hours'
+        AND cs.email IS NOT NULL
+        AND (
+          LOWER(cs.email) = LOWER($1)
+          OR EXISTS (
+            SELECT 1 FROM checkout_email_pairs p
+            WHERE (LOWER(p.email_original) = LOWER(cs.email) AND LOWER(p.email_checkout) = LOWER($1))
+               OR (LOWER(p.email_checkout) = LOWER(cs.email) AND LOWER(p.email_original) = LOWER($1))
+          )
+        )
+      ORDER BY CASE cs.page_type WHEN 'checkout' THEN 0 ELSE 1 END, cs.created_at DESC
+      LIMIT 1
+    `, [email]);
+    return q.rows[0] ? q.rows[0].session_id : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function sanitizeString(str, maxLen = 200) {
   if (!str || typeof str !== 'string') return null;
   return str.slice(0, maxLen).replace(/[<>]/g, '');
@@ -79,6 +104,8 @@ function createHandler(pool) {
       const emailLower = email ? email.toLowerCase() : null;
       const pageUrl = sanitizeString(page.url, 500);
       const pageType = sanitizeString(page.pageType, 20) || 'checkout';
+      const foldedId = await foldIntoExistingSession(pool, emailLower, pageType);
+      const sid = foldedId || sessionId;
       const platform = sanitizeString(device.platform, 20);
       const browser = sanitizeString(device.browser, 20);
       const os = sanitizeString(device.os, 20);
@@ -112,7 +139,7 @@ function createHandler(pool) {
             created_at
           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, to_timestamp($11 / 1000.0))
         `, [
-          sessionId,
+          sid,
           emailLower,
           version,
           pageUrl,
@@ -161,7 +188,7 @@ function createHandler(pool) {
           form_data = COALESCE(checkout_sessions.form_data, '{}'::jsonb) || COALESCE(EXCLUDED.form_data, '{}'::jsonb),
           updated_at = NOW()
       `, [
-        sessionId,
+        sid,
         emailLower,
         pageUrl,
         pageType,

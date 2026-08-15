@@ -6646,6 +6646,15 @@ Estou aqui para esclarecer tudo! 😊`
             return map[method] || caEsc(method);
         }
 
+        function caPagesLabel(s) {
+            const parts = [];
+            if (s.has_front || s.page_type === 'checkout') parts.push('front');
+            if (s.has_upsell) parts.push('upsell');
+            if (s.has_downsell) parts.push('downsell');
+            if (!parts.length) return caEsc(s.page_type || 'checkout');
+            return caEsc(parts.join(' + '));
+        }
+
         function caStatusBadge(status) {
             const map = {
                 approved: { label: 'Aprovada', bg: 'rgba(52,211,153,.15)', color: '#34d399' },
@@ -6703,7 +6712,7 @@ Estou aqui para esclarecer tudo! 😊`
                         <td style="padding:10px 8px; font-size:12px;">${when}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caEsc(s.email || '—')}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caStatusBadge(s.sale_status)}</td>
-                        <td style="padding:10px 8px; font-size:12px;">${caEsc(s.page_type || 'checkout')}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${caPagesLabel(s)}</td>
                         <td style="padding:10px 8px; font-size:12px;">${dev}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caPayLabel(s.payment_method)}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caBrandIcon(s.card_brand)}${last4}</td>
@@ -6763,6 +6772,7 @@ Estou aqui para esclarecer tudo! 😊`
             const body = document.getElementById('caModalBody');
             const s = data.session || {};
             const sale = data.sale || {};
+            const funnelPages = data.funnelPages || [];
             const fields = data.fields || {};
             const entries = Object.keys(fields).map(name => Object.assign({ _name: name }, fields[name] || {}));
             const pick = (types, nameRe) => entries.find(f => (types && types.includes(f.type)) || (nameRe && nameRe.test(f._name))) || null;
@@ -6806,6 +6816,9 @@ Estou aqui para esclarecer tudo! 😊`
             }).join('');
             const filled = [nameF, emailF, phoneF, cardF, cvvF].filter(f => f && f.value).length;
             const pct = Math.round((filled / 5) * 100);
+            const funnelLabel = funnelPages.length
+                ? [...new Set(funnelPages.map(p => p.page_type === 'checkout' ? 'front' : (p.page_type || 'checkout')))].join(' → ')
+                : (s.page_type === 'checkout' ? 'front' : s.page_type);
             const meta = (label, val) => val ? `<span style="display:inline-block; margin:0 14px 8px 0;"><span style="color:var(--text-muted); font-size:11px;">${label}:</span> <strong style="font-size:13px;">${caEsc(val)}</strong></span>` : '';
             const hi = highlightItems.map(([k, v]) => `<div style="background:#0f0f17; border:1px solid #23232f; border-radius:10px; padding:10px 12px; min-width:140px; flex:1;"><div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px;">${k}</div><div style="font-size:14px; font-weight:600; word-break:break-all;">${v}</div></div>`).join('');
             body.innerHTML = `
@@ -6814,7 +6827,7 @@ Estou aqui para esclarecer tudo! 😊`
                     <div style="line-height:1.9;">
                         ${meta('Região', s.country)}
                         ${meta('Device', [s.os || s.platform, s.browser].filter(Boolean).join('/'))}
-                        ${meta('Página', s.page_type)}
+                        ${meta('Página', funnelLabel)}
                         ${meta('Método', caPayLabel(s.payment_method) === '—' ? '' : caPayLabel(s.payment_method))}
                         ${meta('Bandeira', (cardF && s.card_brand && s.card_brand !== 'unknown') ? s.card_brand : '')}
                         ${meta('BIN', cardF ? s.card_bin : '')}

@@ -94,18 +94,34 @@ function createRouter(pool) {
         : `WHERE created_at > NOW() - INTERVAL '${days} days'`;
       const params = pageType ? [pageType] : [];
 
-      // Total sessions
+      const uniqKey = `COALESCE(
+        (SELECT LOWER(p.email_original) FROM checkout_email_pairs p
+          WHERE LOWER(p.email_checkout) = LOWER(cs.email) LIMIT 1),
+        LOWER(cs.email),
+        cs.session_id
+      )`;
+
       const sessionsQuery = await pool.query(`
-        SELECT 
+        SELECT
           COUNT(*) as total_sessions,
-          COUNT(CASE WHEN payment_attempts > 0 THEN 1 END) as sessions_with_payment_attempt,
-          COUNT(CASE WHEN has_exit_intent THEN 1 END) as sessions_with_exit_intent,
-          COUNT(CASE WHEN is_mobile THEN 1 END) as mobile_sessions,
-          AVG(max_scroll_depth) as avg_scroll_depth,
-          AVG(tab_hidden_ms) as avg_tab_hidden_ms,
-          AVG(payment_attempts) as avg_payment_attempts
-        FROM checkout_sessions
-        ${whereClause}
+          COUNT(*) FILTER (WHERE max_attempts > 0) as sessions_with_payment_attempt,
+          COUNT(*) FILTER (WHERE had_exit) as sessions_with_exit_intent,
+          COUNT(*) FILTER (WHERE any_mobile) as mobile_sessions,
+          AVG(avg_scroll) as avg_scroll_depth,
+          AVG(avg_hidden) as avg_tab_hidden_ms,
+          AVG(max_attempts) as avg_payment_attempts
+        FROM (
+          SELECT
+            ${uniqKey} AS grp,
+            MAX(cs.payment_attempts) AS max_attempts,
+            BOOL_OR(cs.has_exit_intent) AS had_exit,
+            BOOL_OR(cs.is_mobile) AS any_mobile,
+            AVG(cs.max_scroll_depth) AS avg_scroll,
+            AVG(cs.tab_hidden_ms) AS avg_hidden
+          FROM checkout_sessions cs
+          ${whereClause.replace(/created_at/g, 'cs.created_at').replace(/page_type/g, 'cs.page_type')}
+          GROUP BY 1
+        ) uniq
       `, params);
 
       // Payment methods breakdown
@@ -159,11 +175,18 @@ function createRouter(pool) {
 
       const salesQuery = await pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE sale.is_approved) AS approved_sessions,
-          COUNT(*) FILTER (WHERE ${saleStatusExpr('cs').trim()} = 'refused') AS refused_sessions
-        FROM checkout_sessions cs
-        ${saleMatchJoin('cs')}
-        ${whereClause.replace(/created_at/g, 'cs.created_at').replace(/page_type/g, 'cs.page_type')}
+          COUNT(*) FILTER (WHERE grp_approved) AS approved_sessions,
+          COUNT(*) FILTER (WHERE grp_refused) AS refused_sessions
+        FROM (
+          SELECT
+            ${uniqKey} AS grp,
+            BOOL_OR(sale.is_approved) AS grp_approved,
+            BOOL_OR(sale.tx_status IN ('cancelled','refused','chargeback')) AS grp_refused
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          ${whereClause.replace(/created_at/g, 'cs.created_at').replace(/page_type/g, 'cs.page_type')}
+          GROUP BY 1
+        ) uniq_sales
       `, params);
 
       const sales = salesQuery.rows[0] || {};
@@ -244,52 +267,121 @@ function createRouter(pool) {
       }
 
       const statusSql = saleStatusExpr('cs');
-      if (status && ['approved', 'refused', 'pending', 'attempted', 'abandoned', 'refunded'].includes(status)) {
-        whereClause += ` AND (${statusSql}) = '${status}'`;
-      }
+      const grpKey = `COALESCE(
+        (SELECT LOWER(p.email_original) FROM checkout_email_pairs p
+          WHERE LOWER(p.email_checkout) = LOWER(cs.email) LIMIT 1),
+        LOWER(cs.email),
+        cs.session_id
+      )`;
 
       const query = await pool.query(`
-        SELECT 
-          cs.session_id,
-          cs.email,
-          cs.page_url,
-          cs.page_type,
-          cs.platform,
-          cs.browser,
-          cs.os,
-          cs.is_mobile,
-          cs.max_scroll_depth,
-          cs.tab_hidden_ms,
-          cs.payment_attempts,
-          cs.payment_method,
-          cs.has_exit_intent,
-          cs.card_brand,
-          cs.card_bin,
-          cs.card_last4,
-          cs.installments,
-          cs.order_value,
-          cs.coupon,
-          cs.country,
-          cs.phone,
-          cs.form_data,
-          cs.created_at,
-          cs.updated_at,
-          (${statusSql}) AS sale_status,
-          sale.tx_value AS sale_value,
-          sale.tx_id AS sale_tx_id,
-          sale.tx_product AS sale_product
-        FROM checkout_sessions cs
-        ${saleMatchJoin('cs')}
-        ${whereClause}
-        ORDER BY cs.created_at DESC
+        WITH base AS (
+          SELECT
+            cs.session_id,
+            cs.email,
+            cs.page_url,
+            cs.page_type,
+            cs.platform,
+            cs.browser,
+            cs.os,
+            cs.is_mobile,
+            cs.max_scroll_depth,
+            cs.tab_hidden_ms,
+            cs.payment_attempts,
+            cs.payment_method,
+            cs.has_exit_intent,
+            cs.card_brand,
+            cs.card_bin,
+            cs.card_last4,
+            cs.installments,
+            cs.order_value,
+            cs.coupon,
+            cs.country,
+            cs.phone,
+            cs.form_data,
+            cs.created_at,
+            cs.updated_at,
+            sale.is_approved,
+            sale.tx_status,
+            sale.tx_value,
+            sale.tx_id,
+            sale.tx_product,
+            (${statusSql}) AS row_sale_status,
+            ${grpKey} AS grp
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          ${whereClause}
+        ),
+        ranked AS (
+          SELECT
+            base.*,
+            ROW_NUMBER() OVER (
+              PARTITION BY grp
+              ORDER BY CASE page_type WHEN 'checkout' THEN 0 WHEN 'upsell' THEN 1 ELSE 2 END, created_at DESC
+            ) AS rn,
+            COUNT(*) OVER (PARTITION BY grp) AS session_count,
+            BOOL_OR(page_type = 'checkout' OR page_type IS NULL) OVER (PARTITION BY grp) AS has_front,
+            BOOL_OR(page_type = 'upsell') OVER (PARTITION BY grp) AS has_upsell,
+            BOOL_OR(page_type = 'downsell') OVER (PARTITION BY grp) AS has_downsell,
+            BOOL_OR(is_approved) OVER (PARTITION BY grp) AS grp_approved,
+            MAX(payment_attempts) OVER (PARTITION BY grp) AS grp_attempts,
+            CASE
+              WHEN BOOL_OR(is_approved) OVER (PARTITION BY grp) THEN 'approved'
+              WHEN BOOL_OR(tx_status IN ('cancelled','refused','chargeback')) OVER (PARTITION BY grp) THEN 'refused'
+              WHEN BOOL_OR(tx_status = 'refunded') OVER (PARTITION BY grp) THEN 'refunded'
+              WHEN BOOL_OR(tx_status = 'pending_payment') OVER (PARTITION BY grp) THEN 'pending'
+              WHEN MAX(payment_attempts) OVER (PARTITION BY grp) > 0 THEN 'attempted'
+              ELSE 'abandoned'
+            END AS sale_status
+          FROM base
+        )
+        SELECT
+          session_id, email, page_url, page_type, platform, browser, os, is_mobile,
+          max_scroll_depth, tab_hidden_ms, grp_attempts AS payment_attempts,
+          payment_method, has_exit_intent, card_brand, card_bin, card_last4,
+          installments, order_value, coupon, country, phone, form_data,
+          created_at, updated_at, sale_status,
+          tx_value AS sale_value, tx_id AS sale_tx_id, tx_product AS sale_product,
+          session_count, has_front, has_upsell, has_downsell
+        FROM ranked
+        WHERE rn = 1
+        ${status && ['approved', 'refused', 'pending', 'attempted', 'abandoned', 'refunded'].includes(status)
+          ? `AND sale_status = '${status}'`
+          : ''}
+        ORDER BY created_at DESC
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}
       `, [...params, limit, offset]);
 
       const countQuery = await pool.query(`
-        SELECT COUNT(*) as total
-        FROM checkout_sessions cs
-        ${saleMatchJoin('cs')}
-        ${whereClause}
+        WITH base AS (
+          SELECT ${grpKey} AS grp,
+            sale.is_approved,
+            sale.tx_status,
+            cs.payment_attempts,
+            (${statusSql}) AS row_sale_status
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          ${whereClause}
+        ),
+        ranked AS (
+          SELECT
+            grp,
+            ROW_NUMBER() OVER (PARTITION BY grp ORDER BY 1) AS rn,
+            CASE
+              WHEN BOOL_OR(is_approved) OVER (PARTITION BY grp) THEN 'approved'
+              WHEN BOOL_OR(tx_status IN ('cancelled','refused','chargeback')) OVER (PARTITION BY grp) THEN 'refused'
+              WHEN BOOL_OR(tx_status = 'refunded') OVER (PARTITION BY grp) THEN 'refunded'
+              WHEN BOOL_OR(tx_status = 'pending_payment') OVER (PARTITION BY grp) THEN 'pending'
+              WHEN MAX(payment_attempts) OVER (PARTITION BY grp) > 0 THEN 'attempted'
+              ELSE 'abandoned'
+            END AS sale_status
+          FROM base
+        )
+        SELECT COUNT(*) AS total FROM ranked
+        WHERE rn = 1
+        ${status && ['approved', 'refused', 'pending', 'attempted', 'abandoned', 'refunded'].includes(status)
+          ? `AND sale_status = '${status}'`
+          : ''}
       `, params);
 
       res.json({
@@ -337,6 +429,27 @@ function createRouter(pool) {
         `, [sessionId]);
         sale = saleQuery.rows[0] || null;
       }
+      let funnelPages = [];
+      if (session && session.email) {
+        try {
+          const sib = await pool.query(`
+            SELECT session_id, page_type, payment_attempts, created_at
+            FROM checkout_sessions
+            WHERE email IS NOT NULL
+              AND created_at BETWEEN $2::timestamptz - INTERVAL '8 hours' AND $2::timestamptz + INTERVAL '8 hours'
+              AND (
+                LOWER(email) = LOWER($1)
+                OR EXISTS (
+                  SELECT 1 FROM checkout_email_pairs p
+                  WHERE (LOWER(p.email_original) = LOWER($1) AND LOWER(p.email_checkout) = LOWER(checkout_sessions.email))
+                     OR (LOWER(p.email_checkout) = LOWER($1) AND LOWER(p.email_original) = LOWER(checkout_sessions.email))
+                )
+              )
+            ORDER BY created_at ASC
+          `, [session.email, session.created_at]);
+          funnelPages = sib.rows;
+        } catch (e) {}
+      }
       const consolidatedFields = {};
 
       eventsQuery.rows.forEach((evt) => {
@@ -364,6 +477,7 @@ function createRouter(pool) {
         success: true,
         session: session,
         sale: sale,
+        funnelPages: funnelPages,
         fields: cleanFields(consolidatedFields),
         events: eventsQuery.rows,
         eventCount: eventsQuery.rows.length
