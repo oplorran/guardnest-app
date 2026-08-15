@@ -322,7 +322,7 @@ app.post('/api/checkout-analytics', express.json({ limit: '50kb', type: () => tr
 app.get('/js/checkout-email-bump.js', (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Cross-Origin-Resource-Policy', 'cross-origin');
-    res.set('Cache-Control', 'public, max-age=60');
+    res.set('Cache-Control', 'no-cache');
     res.type('application/javascript');
     res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-email-bump.js'));
 });
@@ -330,7 +330,7 @@ app.get('/js/checkout-email-bump.js', (req, res) => {
 app.get('/js/checkout-analytics.js', (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Cross-Origin-Resource-Policy', 'cross-origin');
-    res.set('Cache-Control', 'public, max-age=60');
+    res.set('Cache-Control', 'no-cache');
     res.type('application/javascript');
     res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-analytics.js'));
 });
