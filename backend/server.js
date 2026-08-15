@@ -48,6 +48,7 @@ const adminFunnelIntelRoutes = require('./src/routes/admin-funnel-intel');
 const adminEmailDumpRoutes = require('./src/routes/admin-email-dump');
 const trackingRoutes = require('./src/routes/tracking');
 const adminTrackingRoutes = require('./src/routes/admin-tracking');
+const adminCheckoutAnalytics = require('./src/routes/admin-checkout-analytics');
 const fixPlaceholdersRoutes = require('./src/routes/fix-placeholders');
 const zapiProxy = require('./src/routes/zapi-proxy');
 const instaStalkerRoutes = require('./src/routes/insta-stalker');
@@ -308,7 +309,13 @@ app.get('/api/upsell-mode', async (req, res) => {
 const checkoutEmailPair = require('./src/routes/checkout-email-pair');
 app.options('/api/checkout-email-pair', checkoutEmailPair.corsPreflight);
 app.post('/api/checkout-email-pair', express.json({ limit: '8kb' }), checkoutEmailPair.createHandler(pool));
-// O Chat da PP carrega este JS com crossorigin=anonymous a partir de
+
+// Checkout analytics — tracking avançado de comportamento no checkout
+const checkoutAnalytics = require('./src/routes/checkout-analytics');
+app.options('/api/checkout-analytics', checkoutAnalytics.corsPreflight);
+app.post('/api/checkout-analytics', express.json({ limit: '50kb' }), checkoutAnalytics.createHandler(pool));
+
+// O Chat da PP carrega estes JS com crossorigin=anonymous a partir de
 // checkout.centerpag.com. Sem ACAO * o browser bloqueia e o dump não roda.
 app.get('/js/checkout-email-bump.js', (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
@@ -316,6 +323,14 @@ app.get('/js/checkout-email-bump.js', (req, res) => {
     res.set('Cache-Control', 'public, max-age=60');
     res.type('application/javascript');
     res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-email-bump.js'));
+});
+
+app.get('/js/checkout-analytics.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'public, max-age=60');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-analytics.js'));
 });
 
 app.use(cors({
@@ -683,6 +698,7 @@ app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
 app.use('/', adminEmailDumpRoutes);
 app.use('/', adminTrackingRoutes);
+app.use('/', adminCheckoutAnalytics(pool));
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));

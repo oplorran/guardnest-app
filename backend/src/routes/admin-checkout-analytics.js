@@ -1,0 +1,427 @@
+'use strict';
+
+/**
+ * Admin Checkout Analytics — Dashboard de comportamento no checkout
+ *
+ * GET /api/admin/checkout-analytics/summary — Métricas agregadas
+ * GET /api/admin/checkout-analytics/sessions — Sessões recentes
+ * GET /api/admin/checkout-analytics/funnel — Funil de conversão
+ * GET /api/admin/checkout-analytics/fields — Análise de campos
+ * GET /api/admin/checkout-analytics/abandonment — Motivos de abandono
+ */
+
+const express = require('express');
+const router = express.Router();
+const { authenticateToken } = require('../middleware');
+
+function createRouter(pool) {
+
+  // GET /api/admin/checkout-analytics/summary — Métricas agregadas
+  router.get('/api/admin/checkout-analytics/summary', authenticateToken, async (req, res) => {
+    try {
+      const days = Math.min(parseInt(req.query.days) || 7, 90);
+      const pageType = req.query.page_type || null;
+
+      const whereClause = pageType 
+        ? `WHERE created_at > NOW() - INTERVAL '${days} days' AND page_type = $1`
+        : `WHERE created_at > NOW() - INTERVAL '${days} days'`;
+      const params = pageType ? [pageType] : [];
+
+      // Total sessions
+      const sessionsQuery = await pool.query(`
+        SELECT 
+          COUNT(*) as total_sessions,
+          COUNT(CASE WHEN payment_attempts > 0 THEN 1 END) as sessions_with_payment_attempt,
+          COUNT(CASE WHEN has_exit_intent THEN 1 END) as sessions_with_exit_intent,
+          COUNT(CASE WHEN is_mobile THEN 1 END) as mobile_sessions,
+          AVG(max_scroll_depth) as avg_scroll_depth,
+          AVG(tab_hidden_ms) as avg_tab_hidden_ms,
+          AVG(payment_attempts) as avg_payment_attempts
+        FROM checkout_sessions
+        ${whereClause}
+      `, params);
+
+      // Payment methods breakdown
+      const methodsQuery = await pool.query(`
+        SELECT 
+          COALESCE(payment_method, 'unknown') as method,
+          COUNT(*) as count
+        FROM checkout_sessions
+        ${whereClause} AND payment_attempts > 0
+        GROUP BY payment_method
+        ORDER BY count DESC
+      `, params);
+
+      // Platform breakdown
+      const platformQuery = await pool.query(`
+        SELECT 
+          COALESCE(platform, 'unknown') as platform,
+          COUNT(*) as count
+        FROM checkout_sessions
+        ${whereClause}
+        GROUP BY platform
+        ORDER BY count DESC
+      `, params);
+
+      // Page type breakdown
+      const pageTypeQuery = await pool.query(`
+        SELECT 
+          COALESCE(page_type, 'checkout') as page_type,
+          COUNT(*) as count
+        FROM checkout_sessions
+        WHERE created_at > NOW() - INTERVAL '${days} days'
+        GROUP BY page_type
+        ORDER BY count DESC
+      `);
+
+      // Daily breakdown
+      const dailyQuery = await pool.query(`
+        SELECT 
+          DATE(created_at) as date,
+          COUNT(*) as sessions,
+          COUNT(CASE WHEN payment_attempts > 0 THEN 1 END) as with_payment,
+          COUNT(CASE WHEN has_exit_intent THEN 1 END) as with_exit_intent
+        FROM checkout_sessions
+        ${whereClause}
+        GROUP BY DATE(created_at)
+        ORDER BY date DESC
+        LIMIT 30
+      `, params);
+
+      const summary = sessionsQuery.rows[0] || {};
+
+      res.json({
+        success: true,
+        period: { days },
+        summary: {
+          totalSessions: parseInt(summary.total_sessions) || 0,
+          sessionsWithPayment: parseInt(summary.sessions_with_payment_attempt) || 0,
+          sessionsWithExitIntent: parseInt(summary.sessions_with_exit_intent) || 0,
+          mobileSessions: parseInt(summary.mobile_sessions) || 0,
+          avgScrollDepth: Math.round(parseFloat(summary.avg_scroll_depth) || 0),
+          avgTabHiddenMs: Math.round(parseFloat(summary.avg_tab_hidden_ms) || 0),
+          avgPaymentAttempts: parseFloat(summary.avg_payment_attempts || 0).toFixed(2),
+          paymentAttemptRate: summary.total_sessions > 0 
+            ? ((summary.sessions_with_payment_attempt / summary.total_sessions) * 100).toFixed(1)
+            : '0.0',
+          exitIntentRate: summary.total_sessions > 0
+            ? ((summary.sessions_with_exit_intent / summary.total_sessions) * 100).toFixed(1)
+            : '0.0'
+        },
+        breakdown: {
+          paymentMethods: methodsQuery.rows,
+          platforms: platformQuery.rows,
+          pageTypes: pageTypeQuery.rows
+        },
+        daily: dailyQuery.rows
+      });
+    } catch (error) {
+      console.error('Error getting checkout analytics summary:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/sessions — Sessões recentes
+  router.get('/api/admin/checkout-analytics/sessions', authenticateToken, async (req, res) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit) || 50, 200);
+      const offset = parseInt(req.query.offset) || 0;
+      const email = req.query.email ? req.query.email.toLowerCase() : null;
+
+      let whereClause = 'WHERE 1=1';
+      const params = [];
+
+      if (email) {
+        params.push(email);
+        whereClause += ` AND LOWER(email) = $${params.length}`;
+      }
+
+      const query = await pool.query(`
+        SELECT 
+          session_id,
+          email,
+          page_url,
+          page_type,
+          platform,
+          is_mobile,
+          max_scroll_depth,
+          tab_hidden_ms,
+          payment_attempts,
+          payment_method,
+          has_exit_intent,
+          created_at,
+          updated_at
+        FROM checkout_sessions
+        ${whereClause}
+        ORDER BY created_at DESC
+        LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+      `, [...params, limit, offset]);
+
+      const countQuery = await pool.query(`
+        SELECT COUNT(*) as total FROM checkout_sessions ${whereClause}
+      `, params);
+
+      res.json({
+        success: true,
+        total: parseInt(countQuery.rows[0].total) || 0,
+        limit,
+        offset,
+        sessions: query.rows
+      });
+    } catch (error) {
+      console.error('Error getting checkout sessions:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/funnel — Funil de conversão
+  router.get('/api/admin/checkout-analytics/funnel', authenticateToken, async (req, res) => {
+    try {
+      const days = Math.min(parseInt(req.query.days) || 7, 90);
+
+      const funnelQuery = await pool.query(`
+        WITH session_events AS (
+          SELECT 
+            session_id,
+            MAX(CASE WHEN event_type = 'page_load' THEN 1 ELSE 0 END) as visited,
+            MAX(CASE WHEN event_type = 'field_change' THEN 1 ELSE 0 END) as interacted,
+            MAX(CASE WHEN event_type = 'field_change' AND event_data->>'type' = 'email' THEN 1 ELSE 0 END) as email_filled,
+            MAX(CASE WHEN event_type = 'field_change' AND event_data->>'type' IN ('card_number', 'cvv') THEN 1 ELSE 0 END) as payment_filled,
+            MAX(CASE WHEN event_type = 'payment_method_select' THEN 1 ELSE 0 END) as payment_selected,
+            MAX(CASE WHEN event_type = 'payment_attempt' THEN 1 ELSE 0 END) as payment_attempted,
+            MAX(CASE WHEN event_type = 'exit_intent' THEN 1 ELSE 0 END) as exit_intent
+          FROM checkout_analytics
+          WHERE created_at > NOW() - INTERVAL '${days} days'
+          GROUP BY session_id
+        )
+        SELECT 
+          SUM(visited) as step_1_visited,
+          SUM(interacted) as step_2_interacted,
+          SUM(email_filled) as step_3_email,
+          SUM(payment_selected) as step_4_payment_method,
+          SUM(payment_filled) as step_5_payment_data,
+          SUM(payment_attempted) as step_6_payment_attempt,
+          SUM(exit_intent) as total_exit_intent
+        FROM session_events
+      `);
+
+      const funnel = funnelQuery.rows[0] || {};
+      const steps = [
+        { step: 1, name: 'Visitou checkout', count: parseInt(funnel.step_1_visited) || 0 },
+        { step: 2, name: 'Interagiu com form', count: parseInt(funnel.step_2_interacted) || 0 },
+        { step: 3, name: 'Preencheu email', count: parseInt(funnel.step_3_email) || 0 },
+        { step: 4, name: 'Selecionou pagamento', count: parseInt(funnel.step_4_payment_method) || 0 },
+        { step: 5, name: 'Preencheu cartão', count: parseInt(funnel.step_5_payment_data) || 0 },
+        { step: 6, name: 'Tentou pagar', count: parseInt(funnel.step_6_payment_attempt) || 0 }
+      ];
+
+      steps.forEach((s, i) => {
+        s.rate = steps[0].count > 0 ? ((s.count / steps[0].count) * 100).toFixed(1) : '0.0';
+        s.dropoff = i > 0 && steps[i-1].count > 0 
+          ? ((1 - s.count / steps[i-1].count) * 100).toFixed(1)
+          : '0.0';
+      });
+
+      res.json({
+        success: true,
+        period: { days },
+        funnel: steps,
+        exitIntentTotal: parseInt(funnel.total_exit_intent) || 0
+      });
+    } catch (error) {
+      console.error('Error getting checkout funnel:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/fields — Análise de campos
+  router.get('/api/admin/checkout-analytics/fields', authenticateToken, async (req, res) => {
+    try {
+      const days = Math.min(parseInt(req.query.days) || 7, 90);
+
+      const fieldsQuery = await pool.query(`
+        SELECT 
+          event_data->>'field' as field_name,
+          event_data->>'type' as field_type,
+          COUNT(*) as interactions,
+          COUNT(CASE WHEN (event_data->>'valid')::boolean = false THEN 1 END) as errors,
+          AVG((event_data->>'durationMs')::numeric) as avg_duration_ms,
+          AVG((event_data->>'corrections')::numeric) as avg_corrections,
+          AVG((event_data->>'keystrokes')::numeric) as avg_keystrokes
+        FROM checkout_analytics
+        WHERE event_type = 'field_blur'
+          AND created_at > NOW() - INTERVAL '${days} days'
+          AND event_data->>'field' IS NOT NULL
+        GROUP BY event_data->>'field', event_data->>'type'
+        ORDER BY interactions DESC
+        LIMIT 30
+      `);
+
+      const validationErrorsQuery = await pool.query(`
+        SELECT 
+          event_data->>'field' as field_name,
+          COUNT(*) as error_count
+        FROM checkout_analytics
+        WHERE event_type = 'validation_error'
+          AND created_at > NOW() - INTERVAL '${days} days'
+        GROUP BY event_data->>'field'
+        ORDER BY error_count DESC
+        LIMIT 20
+      `);
+
+      res.json({
+        success: true,
+        period: { days },
+        fields: fieldsQuery.rows.map(f => ({
+          field: f.field_name,
+          type: f.field_type,
+          interactions: parseInt(f.interactions) || 0,
+          errors: parseInt(f.errors) || 0,
+          errorRate: f.interactions > 0 ? ((f.errors / f.interactions) * 100).toFixed(1) : '0.0',
+          avgDurationMs: Math.round(parseFloat(f.avg_duration_ms) || 0),
+          avgCorrections: parseFloat(f.avg_corrections || 0).toFixed(1),
+          avgKeystrokes: Math.round(parseFloat(f.avg_keystrokes) || 0)
+        })),
+        validationErrors: validationErrorsQuery.rows
+      });
+    } catch (error) {
+      console.error('Error getting checkout fields analysis:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/abandonment — Motivos de abandono
+  router.get('/api/admin/checkout-analytics/abandonment', authenticateToken, async (req, res) => {
+    try {
+      const days = Math.min(parseInt(req.query.days) || 7, 90);
+
+      const abandonmentQuery = await pool.query(`
+        WITH session_last_event AS (
+          SELECT 
+            session_id,
+            email,
+            page_type,
+            platform,
+            MAX(created_at) as last_activity,
+            MAX(time_on_page_ms) as time_on_page,
+            ARRAY_AGG(DISTINCT event_type) as event_types,
+            MAX(CASE WHEN event_type = 'exit_intent' THEN event_data->>'direction' END) as exit_direction,
+            MAX(CASE WHEN event_type = 'payment_attempt' THEN 1 ELSE 0 END) as had_payment_attempt
+          FROM checkout_analytics
+          WHERE created_at > NOW() - INTERVAL '${days} days'
+          GROUP BY session_id, email, page_type, platform
+        ),
+        abandonment_analysis AS (
+          SELECT 
+            session_id,
+            email,
+            page_type,
+            platform,
+            time_on_page,
+            event_types,
+            exit_direction,
+            CASE
+              WHEN had_payment_attempt = 1 THEN 'payment_failed'
+              WHEN 'exit_intent' = ANY(event_types) THEN 'exit_intent'
+              WHEN time_on_page < 5000 THEN 'bounce'
+              WHEN NOT ('field_change' = ANY(event_types)) THEN 'no_interaction'
+              WHEN NOT ('payment_method_select' = ANY(event_types)) THEN 'before_payment_method'
+              ELSE 'during_form'
+            END as abandonment_reason
+          FROM session_last_event
+          WHERE had_payment_attempt = 0 OR had_payment_attempt IS NULL
+        )
+        SELECT 
+          abandonment_reason,
+          COUNT(*) as count,
+          COUNT(CASE WHEN email IS NOT NULL THEN 1 END) as with_email,
+          AVG(time_on_page) as avg_time_on_page
+        FROM abandonment_analysis
+        GROUP BY abandonment_reason
+        ORDER BY count DESC
+      `);
+
+      const exitIntentQuery = await pool.query(`
+        SELECT 
+          event_data->>'direction' as direction,
+          COUNT(*) as count
+        FROM checkout_analytics
+        WHERE event_type = 'exit_intent'
+          AND created_at > NOW() - INTERVAL '${days} days'
+        GROUP BY event_data->>'direction'
+      `);
+
+      const totalSessions = abandonmentQuery.rows.reduce((sum, r) => sum + parseInt(r.count), 0);
+
+      res.json({
+        success: true,
+        period: { days },
+        totalAbandoned: totalSessions,
+        reasons: abandonmentQuery.rows.map(r => ({
+          reason: r.abandonment_reason,
+          count: parseInt(r.count) || 0,
+          withEmail: parseInt(r.with_email) || 0,
+          avgTimeOnPage: Math.round(parseFloat(r.avg_time_on_page) || 0),
+          percentage: totalSessions > 0 ? ((r.count / totalSessions) * 100).toFixed(1) : '0.0'
+        })),
+        exitIntent: {
+          directions: exitIntentQuery.rows
+        }
+      });
+    } catch (error) {
+      console.error('Error getting abandonment analysis:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/events — Eventos brutos (debug)
+  router.get('/api/admin/checkout-analytics/events', authenticateToken, async (req, res) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit) || 100, 500);
+      const sessionId = req.query.session_id;
+      const eventType = req.query.event_type;
+
+      let whereClause = 'WHERE 1=1';
+      const params = [];
+
+      if (sessionId) {
+        params.push(sessionId);
+        whereClause += ` AND session_id = $${params.length}`;
+      }
+      if (eventType) {
+        params.push(eventType);
+        whereClause += ` AND event_type = $${params.length}`;
+      }
+
+      const query = await pool.query(`
+        SELECT 
+          id,
+          session_id,
+          email,
+          event_type,
+          event_data,
+          time_on_page_ms,
+          page_url,
+          platform,
+          created_at
+        FROM checkout_analytics
+        ${whereClause}
+        ORDER BY created_at DESC
+        LIMIT $${params.length + 1}
+      `, [...params, limit]);
+
+      res.json({
+        success: true,
+        count: query.rows.length,
+        events: query.rows
+      });
+    } catch (error) {
+      console.error('Error getting checkout events:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  return router;
+}
+
+module.exports = createRouter;

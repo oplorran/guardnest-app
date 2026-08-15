@@ -483,6 +483,51 @@ async function _initDatabaseCore() {
         `);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_email_pairs_original ON checkout_email_pairs (LOWER(email_original));`);
 
+        // Checkout analytics — eventos detalhados de comportamento no checkout
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS checkout_analytics (
+                id BIGSERIAL PRIMARY KEY,
+                session_id VARCHAR(50) NOT NULL,
+                email VARCHAR(255),
+                script_version INTEGER DEFAULT 1,
+                page_url VARCHAR(500),
+                page_type VARCHAR(20),
+                platform VARCHAR(20),
+                is_mobile BOOLEAN DEFAULT FALSE,
+                event_type VARCHAR(50) NOT NULL,
+                event_data JSONB DEFAULT '{}',
+                time_on_page_ms INTEGER DEFAULT 0,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_analytics_session ON checkout_analytics(session_id);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_analytics_email ON checkout_analytics(LOWER(email)) WHERE email IS NOT NULL;`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_analytics_created ON checkout_analytics(created_at DESC);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_analytics_event ON checkout_analytics(event_type);`);
+
+        // Checkout sessions — resumo agregado por sessão
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS checkout_sessions (
+                id SERIAL PRIMARY KEY,
+                session_id VARCHAR(50) NOT NULL UNIQUE,
+                email VARCHAR(255),
+                page_url VARCHAR(500),
+                page_type VARCHAR(20),
+                platform VARCHAR(20),
+                is_mobile BOOLEAN DEFAULT FALSE,
+                max_scroll_depth INTEGER DEFAULT 0,
+                tab_hidden_ms INTEGER DEFAULT 0,
+                payment_attempts INTEGER DEFAULT 0,
+                payment_method VARCHAR(20),
+                has_exit_intent BOOLEAN DEFAULT FALSE,
+                script_version INTEGER DEFAULT 1,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_email ON checkout_sessions(LOWER(email)) WHERE email IS NOT NULL;`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_created ON checkout_sessions(created_at DESC);`);
+
         // Create refund_requests table
         await pool.query(`
             CREATE TABLE IF NOT EXISTS refund_requests (
