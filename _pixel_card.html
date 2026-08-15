@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>card</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+        --ink: #1a1523; --muted: #4b4556; --faint: #8a8494; --line: #ece8f0;
+        --purple: #8a3ffc; --pink: #d62976; --orange: #fa7e1e;
+        --blue: #2f6fed; --blue-soft: #eaf1fe;
+    }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; background: #eceaf2; padding: 22px; }
+    .card { width: 620px; margin: 0 auto; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 50px rgba(30,20,50,.14); }
+
+    .top {
+        background: linear-gradient(120deg, #6a1fd0 0%, var(--pink) 55%, var(--orange) 115%);
+        color: #fff; padding: 22px 26px 20px;
+    }
+    .top .kicker { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+    .top h1 { font-size: 21px; font-weight: 800; line-height: 1.2; margin-top: 7px; letter-spacing: -0.02em; }
+
+    .body { padding: 22px 26px 26px; }
+
+    .qa-answer {
+        display: flex; align-items: center; gap: 15px;
+        background: linear-gradient(120deg, #0f9d58 0%, #12b76a 100%);
+        color: #fff; border-radius: 16px; padding: 16px 20px; margin-bottom: 16px;
+    }
+    .qa-answer .big { font-size: 40px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; flex: none; }
+    .qa-answer .txt { font-size: 13.5px; line-height: 1.42; }
+    .qa-answer .txt b { font-weight: 800; }
+
+    .points { display: flex; flex-direction: column; gap: 11px; }
+    .point { border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px 13px 46px; position: relative; background: #fcfbfe; }
+    .point .pn {
+        position: absolute; left: 14px; top: 13px; width: 22px; height: 22px; border-radius: 50%;
+        background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 800;
+        display: inline-flex; align-items: center; justify-content: center;
+    }
+    .point .pt { font-weight: 800; font-size: 13.8px; margin-bottom: 3px; color: var(--ink); }
+    .point .ps { color: var(--muted); font-size: 12.6px; line-height: 1.42; }
+    .point .ps b { color: var(--ink); }
+
+    .example { background: var(--blue-soft); border: 1px solid #c9dcfb; border-radius: 14px; padding: 14px 17px; margin-top: 16px; }
+    .example .ct { font-weight: 800; color: #1c50c0; margin-bottom: 5px; font-size: 13.5px; }
+    .example p { color: var(--muted); font-size: 12.8px; line-height: 1.45; }
+    .example p b { color: var(--ink); }
+
+    .foot { margin-top: 18px; text-align: center; font-size: 11px; color: var(--faint); font-weight: 600; }
+    .foot b { color: #6a1fd0; }
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="top">
+        <div class="kicker">Gerenciador do Meta × PerfectPay</div>
+        <h1>A diferença de um dia atrapalha a otimização da campanha?</h1>
+    </div>
+    <div class="body">
+        <div class="qa-answer">
+            <div class="big">NÃO.</div>
+            <div class="txt">Uma diferença grande num <b>único dia</b> não significa campanha quebrada — é <b>timing de atribuição</b>. Ao comparar a mesma campanha numa <b>janela de 7 dias</b>, essa diferença cai bastante.</div>
+        </div>
+
+        <div class="points">
+            <div class="point">
+                <span class="pn">1</span>
+                <div class="pt">O Meta NÃO otimiza pelo número do painel de um dia.</div>
+                <div class="ps">O algoritmo aprende com as <b>compras reais</b> (pixel/CAPI) + janela de atribuição + modelagem, de forma <b>contínua</b>. O número diário é <b>relatório</b>, não o combustível que treina a campanha.</div>
+            </div>
+            <div class="point">
+                <span class="pn">2</span>
+                <div class="pt">O número de um dia isolado é sempre incompleto.</div>
+                <div class="ps">O Meta credita a venda no <b>dia do CLIQUE</b>, não no dia da compra. Como a janela vai até 7 dias, "hoje/ontem" <b>ainda está sendo preenchido</b>. O dia isolado engana; a <b>semana mostra a verdade</b>.</div>
+            </div>
+            <div class="point">
+                <span class="pn">3</span>
+                <div class="pt">O que REALMENTE estraga é reagir a um único dia.</div>
+                <div class="ps">Pausar conjunto ou mexer no orçamento por causa de <b>1 dia incompleto</b> faz a campanha <b>voltar pra fase de aprendizado</b>. Avalie sempre em <b>janela de 3 a 7 dias</b>.</div>
+            </div>
+            <div class="point">
+                <span class="pn">4</span>
+                <div class="pt">O sinal que o pixel recebe é de compra REAL.</div>
+                <div class="ps">Mesmo com o número "inflado" no painel, o algoritmo aprende a achar <b>quem compra o produto</b> — que é o que você quer. A diferença Meta × PerfectPay <b>não contamina</b> esse aprendizado.</div>
+            </div>
+        </div>
+
+        <div class="example">
+            <div class="ct">🔎 Exemplo prático</div>
+            <p>Imagine um dia com <b>15 vendas no Gerenciador e 8 na PerfectPay</b>. Parte dos 15 são <b>view-through</b> e vendas creditadas a <b>cliques de dias anteriores</b>; parte das vendas reais do dia só aparece <b>depois</b>. Em 7 dias tudo se acomoda e a diferença cai muito. É <b>ruído de atribuição</b> — não campanha quebrada. <b>Otimize pela semana, não pelo placar de um dia.</b></p>
+        </div>
+
+        <div class="foot">💰 PerfectPay = sua comissão real &nbsp;•&nbsp; 🧭 Meta = bússola de otimização (janela de 7 dias)</div>
+    </div>
+</div>
+</body>
+</html>

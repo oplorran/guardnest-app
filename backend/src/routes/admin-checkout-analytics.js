@@ -9,6 +9,10 @@
  * GET /api/admin/checkout-analytics/funnel — Funil de conversão
  * GET /api/admin/checkout-analytics/fields — Análise de campos
  * GET /api/admin/checkout-analytics/abandonment — Motivos de abandono
+ * GET /api/admin/checkout-analytics/bins — Análise de BINs problemáticos
+ * GET /api/admin/checkout-analytics/live — Sessões ativas em tempo real
+ * GET /api/admin/checkout-analytics/fraud — Detecção de fraude
+ * GET /api/admin/checkout-analytics/cohort — Cohort de clientes
  */
 
 const express = require('express');
@@ -834,6 +838,457 @@ function createRouter(pool) {
       });
     } catch (error) {
       console.error('Error getting abandonment analysis:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/bins — Análise de BINs problemáticos
+  router.get('/api/admin/checkout-analytics/bins', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const params = [];
+      const where = 'WHERE ' + dateClause(range, 'cs', params);
+
+      const binsQuery = await pool.query(`
+        WITH bin_stats AS (
+          SELECT
+            cs.card_bin,
+            cs.card_brand,
+            COUNT(DISTINCT ${grpKeySql('cs')}) AS total_sessions,
+            COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE cs.payment_attempts > 0) AS attempts,
+            COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE sale.is_approved) AS approved,
+            COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE sale.tx_status IN ('cancelled','refused','chargeback')) AS refused
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          ${where}
+            AND cs.card_bin IS NOT NULL
+            AND LENGTH(cs.card_bin) >= 4
+          GROUP BY cs.card_bin, cs.card_brand
+          HAVING COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE cs.payment_attempts > 0) >= 2
+        )
+        SELECT
+          card_bin AS bin,
+          card_brand AS brand,
+          total_sessions,
+          attempts,
+          approved,
+          refused,
+          ROUND(approved * 100.0 / NULLIF(attempts, 0), 1) AS approval_rate,
+          ROUND(refused * 100.0 / NULLIF(attempts, 0), 1) AS refusal_rate
+        FROM bin_stats
+        ORDER BY refused DESC, attempts DESC
+        LIMIT 100
+      `, params);
+
+      const problematicBins = binsQuery.rows.filter(r =>
+        (parseInt(r.attempts) >= 3 && parseFloat(r.refusal_rate) >= 70) ||
+        (parseInt(r.attempts) >= 5 && parseFloat(r.refusal_rate) >= 50)
+      );
+
+      res.json({
+        success: true,
+        period: range,
+        bins: binsQuery.rows.map(r => ({
+          bin: r.bin,
+          brand: r.brand,
+          totalSessions: parseInt(r.total_sessions) || 0,
+          attempts: parseInt(r.attempts) || 0,
+          approved: parseInt(r.approved) || 0,
+          refused: parseInt(r.refused) || 0,
+          approvalRate: parseFloat(r.approval_rate) || 0,
+          refusalRate: parseFloat(r.refusal_rate) || 0
+        })),
+        problematic: problematicBins.map(r => ({
+          bin: r.bin,
+          brand: r.brand,
+          attempts: parseInt(r.attempts) || 0,
+          refused: parseInt(r.refused) || 0,
+          refusalRate: parseFloat(r.refusal_rate) || 0
+        })),
+        summary: {
+          totalBins: binsQuery.rows.length,
+          problematicCount: problematicBins.length
+        }
+      });
+    } catch (error) {
+      console.error('Error getting BIN analysis:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/live — Sessões ativas em tempo real
+  router.get('/api/admin/checkout-analytics/live', authenticateToken, async (req, res) => {
+    try {
+      const minutes = Math.min(parseInt(req.query.minutes) || 10, 60);
+
+      const liveQuery = await pool.query(`
+        SELECT
+          cs.session_id,
+          cs.email,
+          cs.page_type,
+          cs.page_url,
+          cs.platform,
+          cs.browser,
+          cs.payment_method,
+          cs.payment_attempts,
+          cs.card_brand,
+          cs.order_value,
+          cs.country,
+          cs.created_at,
+          cs.updated_at,
+          EXTRACT(EPOCH FROM (NOW() - cs.updated_at))::int AS seconds_ago,
+          (
+            SELECT ARRAY_AGG(DISTINCT ca.event_type)
+            FROM checkout_analytics ca
+            WHERE ca.session_id = cs.session_id
+              AND ca.created_at > NOW() - INTERVAL '${minutes} minutes'
+          ) AS recent_events
+        FROM checkout_sessions cs
+        WHERE cs.updated_at > NOW() - INTERVAL '${minutes} minutes'
+        ORDER BY cs.updated_at DESC
+        LIMIT 50
+      `);
+
+      const summary = await pool.query(`
+        SELECT
+          COUNT(*) AS active_sessions,
+          COUNT(*) FILTER (WHERE payment_attempts > 0) AS with_payment,
+          COUNT(*) FILTER (WHERE platform = 'mobile') AS mobile,
+          COUNT(DISTINCT country) AS countries
+        FROM checkout_sessions
+        WHERE updated_at > NOW() - INTERVAL '${minutes} minutes'
+      `);
+
+      const eventStream = await pool.query(`
+        SELECT
+          event_type,
+          COUNT(*) AS count
+        FROM checkout_analytics
+        WHERE created_at > NOW() - INTERVAL '${minutes} minutes'
+        GROUP BY event_type
+        ORDER BY count DESC
+      `);
+
+      const summ = summary.rows[0] || {};
+
+      res.json({
+        success: true,
+        window: `${minutes}min`,
+        summary: {
+          activeSessions: parseInt(summ.active_sessions) || 0,
+          withPayment: parseInt(summ.with_payment) || 0,
+          mobile: parseInt(summ.mobile) || 0,
+          countries: parseInt(summ.countries) || 0
+        },
+        sessions: liveQuery.rows.map(r => ({
+          sessionId: r.session_id,
+          email: r.email,
+          pageType: r.page_type,
+          pageUrl: r.page_url,
+          platform: r.platform,
+          browser: r.browser,
+          paymentMethod: r.payment_method,
+          paymentAttempts: r.payment_attempts,
+          cardBrand: r.card_brand,
+          orderValue: r.order_value,
+          country: r.country,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+          secondsAgo: r.seconds_ago,
+          recentEvents: r.recent_events || []
+        })),
+        eventStream: eventStream.rows
+      });
+    } catch (error) {
+      console.error('Error getting live sessions:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/fraud — Detecção de fraude
+  router.get('/api/admin/checkout-analytics/fraud', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const params = [];
+      const where = 'WHERE ' + dateClause(range, 'cs', params);
+
+      // Cards usados em múltiplas sessões/emails
+      const multiUseCards = await pool.query(`
+        SELECT
+          cs.card_bin || '****' || cs.card_last4 AS card_mask,
+          cs.card_brand,
+          COUNT(DISTINCT cs.email) AS unique_emails,
+          COUNT(DISTINCT cs.session_id) AS sessions,
+          ARRAY_AGG(DISTINCT cs.email ORDER BY cs.email) FILTER (WHERE cs.email IS NOT NULL) AS emails,
+          MAX(cs.created_at) AS last_seen
+        FROM checkout_sessions cs
+        ${where}
+          AND cs.card_bin IS NOT NULL
+          AND cs.card_last4 IS NOT NULL
+        GROUP BY cs.card_bin, cs.card_last4, cs.card_brand
+        HAVING COUNT(DISTINCT cs.email) >= 2
+        ORDER BY unique_emails DESC, sessions DESC
+        LIMIT 30
+      `, params);
+
+      // Emails com múltiplos cartões
+      const multiCardEmails = await pool.query(`
+        SELECT
+          cs.email,
+          COUNT(DISTINCT cs.card_bin || cs.card_last4) AS unique_cards,
+          COUNT(DISTINCT cs.session_id) AS sessions,
+          SUM(cs.payment_attempts) AS total_attempts,
+          COUNT(*) FILTER (WHERE sale.is_approved) AS approved,
+          MAX(cs.created_at) AS last_seen
+        FROM checkout_sessions cs
+        ${saleMatchJoin('cs')}
+        ${where}
+          AND cs.email IS NOT NULL
+          AND cs.card_bin IS NOT NULL
+          AND cs.card_last4 IS NOT NULL
+        GROUP BY cs.email
+        HAVING COUNT(DISTINCT cs.card_bin || cs.card_last4) >= 3
+        ORDER BY unique_cards DESC
+        LIMIT 30
+      `, params);
+
+      // Sessões com preenchimento muito rápido (possível bot/fraude)
+      const fastFillSessions = await pool.query(`
+        SELECT
+          ca.session_id,
+          cs.email,
+          cs.card_brand,
+          cs.platform,
+          MIN(ca.created_at) AS first_event,
+          MAX(ca.created_at) AS last_event,
+          EXTRACT(EPOCH FROM (MAX(ca.created_at) - MIN(ca.created_at)))::int AS duration_sec,
+          COUNT(*) AS event_count,
+          COUNT(*) FILTER (WHERE ca.event_type = 'field_change') AS field_changes,
+          MAX(cs.payment_attempts) AS attempts
+        FROM checkout_analytics ca
+        JOIN checkout_sessions cs ON cs.session_id = ca.session_id
+        ${where.replace('WHERE', 'WHERE cs.')}
+          AND cs.payment_attempts > 0
+        GROUP BY ca.session_id, cs.email, cs.card_brand, cs.platform
+        HAVING EXTRACT(EPOCH FROM (MAX(ca.created_at) - MIN(ca.created_at))) < 30
+           AND COUNT(*) FILTER (WHERE ca.event_type = 'field_change') >= 5
+        ORDER BY duration_sec ASC
+        LIMIT 30
+      `, params);
+
+      // BINs de teste conhecidos
+      const testBinsQuery = await pool.query(`
+        SELECT
+          cs.card_bin AS bin,
+          COUNT(*) AS uses,
+          COUNT(DISTINCT cs.email) AS unique_emails
+        FROM checkout_sessions cs
+        ${where}
+          AND cs.card_bin IN ('400000', '411111', '400011', '400012', '555555', '378282', '371449', '000000', '123456')
+        GROUP BY cs.card_bin
+        ORDER BY uses DESC
+      `, params);
+
+      // Resumo de alertas
+      const alerts = [];
+      if (multiUseCards.rows.length > 0) {
+        alerts.push({ type: 'multi_use_card', count: multiUseCards.rows.length, severity: 'high' });
+      }
+      if (multiCardEmails.rows.length > 0) {
+        alerts.push({ type: 'multi_card_email', count: multiCardEmails.rows.length, severity: 'medium' });
+      }
+      if (fastFillSessions.rows.length > 0) {
+        alerts.push({ type: 'fast_fill', count: fastFillSessions.rows.length, severity: 'medium' });
+      }
+      if (testBinsQuery.rows.length > 0) {
+        alerts.push({ type: 'test_bins', count: testBinsQuery.rows.reduce((s, r) => s + parseInt(r.uses), 0), severity: 'low' });
+      }
+
+      res.json({
+        success: true,
+        period: range,
+        alerts,
+        multiUseCards: multiUseCards.rows.map(r => ({
+          cardMask: r.card_mask,
+          brand: r.card_brand,
+          uniqueEmails: parseInt(r.unique_emails),
+          sessions: parseInt(r.sessions),
+          emails: (r.emails || []).slice(0, 5),
+          lastSeen: r.last_seen
+        })),
+        multiCardEmails: multiCardEmails.rows.map(r => ({
+          email: r.email,
+          uniqueCards: parseInt(r.unique_cards),
+          sessions: parseInt(r.sessions),
+          totalAttempts: parseInt(r.total_attempts) || 0,
+          approved: parseInt(r.approved) || 0,
+          lastSeen: r.last_seen
+        })),
+        fastFillSessions: fastFillSessions.rows.map(r => ({
+          sessionId: r.session_id,
+          email: r.email,
+          cardBrand: r.card_brand,
+          platform: r.platform,
+          durationSec: r.duration_sec,
+          fieldChanges: parseInt(r.field_changes),
+          attempts: r.attempts
+        })),
+        testBins: testBinsQuery.rows
+      });
+    } catch (error) {
+      console.error('Error getting fraud analysis:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/cohort — Cohort de clientes
+  router.get('/api/admin/checkout-analytics/cohort', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const params = [];
+      const where = 'WHERE ' + dateClause(range, 't', params);
+
+      // Clientes novos vs recorrentes baseado em transações aprovadas
+      const cohortQuery = await pool.query(`
+        WITH customer_orders AS (
+          SELECT
+            LOWER(email) AS email,
+            COUNT(*) AS order_count,
+            MIN(created_at) AS first_order,
+            MAX(created_at) AS last_order,
+            SUM(CASE WHEN value ~ '^[0-9]+([.,][0-9]+)?$' THEN replace(value, ',', '.')::numeric ELSE 0 END) AS total_revenue
+          FROM transactions
+          ${where}
+            AND status = 'approved'
+            AND email IS NOT NULL
+          GROUP BY LOWER(email)
+        ),
+        cohort_analysis AS (
+          SELECT
+            email,
+            order_count,
+            total_revenue,
+            first_order,
+            last_order,
+            CASE
+              WHEN order_count = 1 THEN 'new'
+              WHEN order_count BETWEEN 2 AND 3 THEN 'returning'
+              ELSE 'loyal'
+            END AS cohort
+          FROM customer_orders
+        )
+        SELECT
+          cohort,
+          COUNT(*) AS customers,
+          SUM(order_count) AS total_orders,
+          ROUND(AVG(order_count), 2) AS avg_orders,
+          ROUND(SUM(total_revenue)::numeric, 2) AS revenue,
+          ROUND(AVG(total_revenue)::numeric, 2) AS avg_revenue_per_customer,
+          ROUND(SUM(total_revenue)::numeric / NULLIF(SUM(order_count), 0), 2) AS avg_ticket
+        FROM cohort_analysis
+        GROUP BY cohort
+        ORDER BY CASE cohort WHEN 'new' THEN 1 WHEN 'returning' THEN 2 ELSE 3 END
+      `, params);
+
+      // Distribuição por número de compras
+      const distributionQuery = await pool.query(`
+        WITH customer_orders AS (
+          SELECT
+            LOWER(email) AS email,
+            COUNT(*) AS order_count
+          FROM transactions
+          ${where}
+            AND status = 'approved'
+            AND email IS NOT NULL
+          GROUP BY LOWER(email)
+        )
+        SELECT
+          CASE
+            WHEN order_count = 1 THEN '1 compra'
+            WHEN order_count = 2 THEN '2 compras'
+            WHEN order_count = 3 THEN '3 compras'
+            WHEN order_count BETWEEN 4 AND 5 THEN '4-5 compras'
+            ELSE '6+ compras'
+          END AS bucket,
+          COUNT(*) AS customers,
+          order_count AS raw_count
+        FROM customer_orders
+        GROUP BY CASE
+          WHEN order_count = 1 THEN '1 compra'
+          WHEN order_count = 2 THEN '2 compras'
+          WHEN order_count = 3 THEN '3 compras'
+          WHEN order_count BETWEEN 4 AND 5 THEN '4-5 compras'
+          ELSE '6+ compras'
+        END, order_count
+        ORDER BY MIN(order_count)
+      `, params);
+
+      // Top clientes recorrentes
+      const topCustomers = await pool.query(`
+        SELECT
+          LOWER(t.email) AS email,
+          COUNT(*) AS orders,
+          ROUND(SUM(CASE WHEN t.value ~ '^[0-9]+([.,][0-9]+)?$' THEN replace(t.value, ',', '.')::numeric ELSE 0 END)::numeric, 2) AS total_revenue,
+          MIN(t.created_at) AS first_order,
+          MAX(t.created_at) AS last_order,
+          ARRAY_AGG(DISTINCT t.product ORDER BY t.product) FILTER (WHERE t.product IS NOT NULL) AS products
+        FROM transactions t
+        ${where}
+          AND t.status = 'approved'
+          AND t.email IS NOT NULL
+        GROUP BY LOWER(t.email)
+        HAVING COUNT(*) >= 2
+        ORDER BY COUNT(*) DESC, SUM(CASE WHEN t.value ~ '^[0-9]+([.,][0-9]+)?$' THEN replace(t.value, ',', '.')::numeric ELSE 0 END) DESC
+        LIMIT 30
+      `, params);
+
+      // Resumo geral
+      const totals = cohortQuery.rows.reduce((acc, r) => {
+        acc.customers += parseInt(r.customers) || 0;
+        acc.orders += parseInt(r.total_orders) || 0;
+        acc.revenue += parseFloat(r.revenue) || 0;
+        return acc;
+      }, { customers: 0, orders: 0, revenue: 0 });
+
+      const newRow = cohortQuery.rows.find(r => r.cohort === 'new') || {};
+      const returningRows = cohortQuery.rows.filter(r => r.cohort !== 'new');
+      const returningCustomers = returningRows.reduce((s, r) => s + parseInt(r.customers || 0), 0);
+
+      res.json({
+        success: true,
+        period: range,
+        summary: {
+          totalCustomers: totals.customers,
+          totalOrders: totals.orders,
+          totalRevenue: totals.revenue,
+          newCustomers: parseInt(newRow.customers) || 0,
+          returningCustomers,
+          retentionRate: totals.customers > 0
+            ? ((returningCustomers / totals.customers) * 100).toFixed(1)
+            : '0.0'
+        },
+        cohorts: cohortQuery.rows.map(r => ({
+          cohort: r.cohort,
+          label: r.cohort === 'new' ? 'Novos' : r.cohort === 'returning' ? 'Recorrentes' : 'Fiéis',
+          customers: parseInt(r.customers) || 0,
+          totalOrders: parseInt(r.total_orders) || 0,
+          avgOrders: parseFloat(r.avg_orders) || 0,
+          revenue: parseFloat(r.revenue) || 0,
+          avgRevenuePerCustomer: parseFloat(r.avg_revenue_per_customer) || 0,
+          avgTicket: parseFloat(r.avg_ticket) || 0
+        })),
+        distribution: distributionQuery.rows,
+        topCustomers: topCustomers.rows.map(r => ({
+          email: r.email,
+          orders: parseInt(r.orders),
+          totalRevenue: parseFloat(r.total_revenue) || 0,
+          firstOrder: r.first_order,
+          lastOrder: r.last_order,
+          products: r.products || []
+        }))
+      });
+    } catch (error) {
+      console.error('Error getting cohort analysis:', error);
       res.status(500).json({ success: false, error: error.message });
     }
   });

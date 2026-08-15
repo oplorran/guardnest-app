@@ -3912,6 +3912,40 @@
                     <div id="caBreakdown" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
                     <div id="caIntel" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
 
+                    <!-- Dashboard ao Vivo -->
+                    <div id="caLiveSection" style="background:linear-gradient(135deg,rgba(34,197,94,0.08),rgba(16,185,129,0.05)); border:1px solid rgba(34,197,94,0.25); border-radius:12px; padding:16px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <h4 style="margin:0; font-size:14px; color:#4ade80;">🟢 Dashboard ao Vivo</h4>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <select id="caLiveWindow" onchange="loadLiveSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:6px; padding:6px 10px; font-size:12px;">
+                                    <option value="5">5 min</option>
+                                    <option value="10" selected>10 min</option>
+                                    <option value="30">30 min</option>
+                                    <option value="60">1 hora</option>
+                                </select>
+                                <button onclick="loadLiveSessions()" style="background:rgba(34,197,94,0.2); border:1px solid rgba(34,197,94,0.4); color:#4ade80; border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer;">🔄</button>
+                            </div>
+                        </div>
+                        <div id="caLiveStats" style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px;"></div>
+                        <div id="caLiveSessions" style="max-height:200px; overflow-y:auto; font-size:12px;"></div>
+                    </div>
+
+                    <!-- Análise de BINs + Fraude + Cohort -->
+                    <div id="caAdvanced" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-bottom:18px;">
+                        <div id="caBinsSection" style="background:rgba(251,146,60,0.08); border:1px solid rgba(251,146,60,0.25); border-radius:12px; padding:14px;">
+                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#fb923c;">🏦 Análise de BINs</h4>
+                            <div id="caBinsContent" style="font-size:12px;"></div>
+                        </div>
+                        <div id="caFraudSection" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:12px; padding:14px;">
+                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#f87171;">🚨 Detecção de Fraude</h4>
+                            <div id="caFraudContent" style="font-size:12px;"></div>
+                        </div>
+                        <div id="caCohortSection" style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25); border-radius:12px; padding:14px;">
+                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#a78bfa;">👥 Cohort de Clientes</h4>
+                            <div id="caCohortContent" style="font-size:12px;"></div>
+                        </div>
+                    </div>
+
                     <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center; flex-wrap:wrap;">
                         <input type="text" id="caEmailFilter" placeholder="Buscar e-mail, last4, BIN, nome, telefone…" onkeydown="if(event.key==='Enter'){caOffset=0;loadCheckoutSessions();}" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; min-width:260px;">
                         <select id="caStatusFilter" onchange="caOffset=0;loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
@@ -6579,7 +6613,7 @@ Estou aqui para esclarecer tudo! 😊`
         }
 
         async function refreshCheckoutAnalytics() {
-            await Promise.all([loadCheckoutSummary(), loadCheckoutSessions(), loadCheckoutIntel()]);
+            await Promise.all([loadCheckoutSummary(), loadCheckoutSessions(), loadCheckoutIntel(), loadAdvancedAnalytics()]);
         }
 
         function caDateQS() {
@@ -6822,6 +6856,254 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) {
                 el.innerHTML = `<div style="color:#f87171; padding:20px;">Falha ao carregar: ${caEsc(e.message)}</div>`;
             }
+        }
+
+        // Dashboard ao vivo
+        async function loadLiveSessions() {
+            const statsEl = document.getElementById('caLiveStats');
+            const sessionsEl = document.getElementById('caLiveSessions');
+            if (!statsEl || !sessionsEl) return;
+            const minutes = document.getElementById('caLiveWindow')?.value || 10;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/live?minutes=${minutes}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                const s = data.summary || {};
+                statsEl.innerHTML = `
+                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
+                        <div style="font-size:20px; font-weight:700; color:#4ade80;">${s.activeSessions || 0}</div>
+                        <div style="font-size:10px; color:var(--text-muted);">Sessões ativas</div>
+                    </div>
+                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
+                        <div style="font-size:20px; font-weight:700; color:#60a5fa;">${s.withPayment || 0}</div>
+                        <div style="font-size:10px; color:var(--text-muted);">Com pagamento</div>
+                    </div>
+                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
+                        <div style="font-size:20px; font-weight:700; color:#a78bfa;">${s.mobile || 0}</div>
+                        <div style="font-size:10px; color:var(--text-muted);">Mobile</div>
+                    </div>
+                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
+                        <div style="font-size:20px; font-weight:700; color:#fbbf24;">${s.countries || 0}</div>
+                        <div style="font-size:10px; color:var(--text-muted);">Países</div>
+                    </div>
+                `;
+
+                if ((data.sessions || []).length === 0) {
+                    sessionsEl.innerHTML = '<div style="color:var(--text-muted); padding:10px;">Nenhuma sessão ativa nos últimos ' + minutes + ' minutos.</div>';
+                    return;
+                }
+
+                sessionsEl.innerHTML = (data.sessions || []).map(sess => {
+                    const ago = sess.secondsAgo < 60 ? `${sess.secondsAgo}s` : `${Math.floor(sess.secondsAgo / 60)}m`;
+                    const evts = (sess.recentEvents || []).slice(0, 3).join(', ');
+                    const statusColor = sess.paymentAttempts > 0 ? '#4ade80' : '#fbbf24';
+                    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid #1f1f29;">
+                        <div>
+                            <span style="color:#60a5fa;">${caEsc(sess.email || 'anônimo')}</span>
+                            <span style="color:var(--text-muted); margin-left:8px;">${caEsc(sess.platform || '')} · ${caEsc(sess.pageType || 'checkout')}</span>
+                            ${sess.cardBrand ? `<span style="color:#a78bfa; margin-left:8px;">${caEsc(sess.cardBrand)}</span>` : ''}
+                        </div>
+                        <div style="text-align:right;">
+                            <span style="color:${statusColor};">${sess.paymentAttempts || 0} tent.</span>
+                            <span style="color:var(--text-muted); margin-left:8px;">${ago} atrás</span>
+                        </div>
+                    </div>`;
+                }).join('');
+
+            } catch (e) {
+                statsEl.innerHTML = '';
+                sessionsEl.innerHTML = `<div style="color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        // Análise de BINs
+        async function loadBinsAnalysis() {
+            const el = document.getElementById('caBinsContent');
+            if (!el) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/bins?${caDateQS()}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                const problematic = data.problematic || [];
+                const bins = data.bins || [];
+
+                if (bins.length === 0) {
+                    el.innerHTML = '<div style="color:var(--text-muted);">Sem dados de BINs no período.</div>';
+                    return;
+                }
+
+                let html = `<div style="margin-bottom:10px; color:var(--text-muted);">${bins.length} BINs · ${problematic.length} problemáticos</div>`;
+
+                if (problematic.length > 0) {
+                    html += `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:8px; margin-bottom:10px;">
+                        <div style="font-size:11px; color:#f87171; font-weight:600; margin-bottom:6px;">⚠️ BINs com alta recusa (≥50%)</div>
+                        ${problematic.slice(0, 5).map(b => `
+                            <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid rgba(239,68,68,0.15);">
+                                <span>${caEsc(b.bin)} <span style="color:var(--text-muted);">${caEsc(b.brand || '')}</span></span>
+                                <span style="color:#f87171;">${b.refused}/${b.attempts} recusas · ${b.refusalRate}%</span>
+                            </div>
+                        `).join('')}
+                    </div>`;
+                }
+
+                html += `<div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Top BINs por volume</div>`;
+                html += bins.slice(0, 8).map(b => {
+                    const rateColor = b.approvalRate >= 70 ? '#4ade80' : b.approvalRate >= 40 ? '#fbbf24' : '#f87171';
+                    return `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #1f1f29;">
+                        <span>${caEsc(b.bin)} <span style="color:var(--text-muted);">${caEsc(b.brand || '')}</span></span>
+                        <span><span style="color:${rateColor};">${b.approvalRate}%</span> <span style="color:var(--text-muted);">(${b.approved}/${b.attempts})</span></span>
+                    </div>`;
+                }).join('');
+
+                el.innerHTML = html;
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        // Detecção de fraude
+        async function loadFraudAnalysis() {
+            const el = document.getElementById('caFraudContent');
+            if (!el) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/fraud?${caDateQS()}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                const alerts = data.alerts || [];
+                const multiCards = data.multiUseCards || [];
+                const multiEmails = data.multiCardEmails || [];
+                const fastFill = data.fastFillSessions || [];
+                const testBins = data.testBins || [];
+
+                if (alerts.length === 0) {
+                    el.innerHTML = '<div style="color:#4ade80;">✓ Nenhum alerta de fraude detectado.</div>';
+                    return;
+                }
+
+                const alertLabels = {
+                    multi_use_card: 'Cartão em múltiplos emails',
+                    multi_card_email: 'Email com múltiplos cartões',
+                    fast_fill: 'Preenchimento rápido (<30s)',
+                    test_bins: 'BINs de teste'
+                };
+                const severityColor = { high: '#f87171', medium: '#fbbf24', low: '#60a5fa' };
+
+                let html = `<div style="margin-bottom:10px;">
+                    ${alerts.map(a => `<span style="display:inline-block; background:${severityColor[a.severity]}22; color:${severityColor[a.severity]}; border:1px solid ${severityColor[a.severity]}44; border-radius:4px; padding:3px 8px; font-size:11px; margin:2px;">${alertLabels[a.type] || a.type}: ${a.count}</span>`).join('')}
+                </div>`;
+
+                if (multiCards.length > 0) {
+                    html += `<div style="font-size:11px; color:#f87171; font-weight:600; margin:8px 0 4px;">Cartões compartilhados</div>`;
+                    html += multiCards.slice(0, 4).map(c => `
+                        <div style="padding:4px 0; border-bottom:1px solid #1f1f29;">
+                            <span style="color:#f87171;">${caEsc(c.cardMask)}</span>
+                            <span style="color:var(--text-muted);"> · ${c.uniqueEmails} emails · ${c.sessions} sessões</span>
+                        </div>
+                    `).join('');
+                }
+
+                if (multiEmails.length > 0) {
+                    html += `<div style="font-size:11px; color:#fbbf24; font-weight:600; margin:8px 0 4px;">Emails com vários cartões</div>`;
+                    html += multiEmails.slice(0, 4).map(e => `
+                        <div style="padding:4px 0; border-bottom:1px solid #1f1f29;">
+                            <span style="color:#fbbf24;">${caEsc(e.email)}</span>
+                            <span style="color:var(--text-muted);"> · ${e.uniqueCards} cartões · ${e.approved}/${e.totalAttempts} aprov.</span>
+                        </div>
+                    `).join('');
+                }
+
+                if (fastFill.length > 0) {
+                    html += `<div style="font-size:11px; color:#fbbf24; font-weight:600; margin:8px 0 4px;">Preenchimento suspeito (&lt;30s)</div>`;
+                    html += fastFill.slice(0, 4).map(s => `
+                        <div style="padding:4px 0; border-bottom:1px solid #1f1f29;">
+                            <span style="color:#fbbf24;">${caEsc(s.email || 'anônimo')}</span>
+                            <span style="color:var(--text-muted);"> · ${s.durationSec}s · ${s.fieldChanges} campos · ${s.platform}</span>
+                        </div>
+                    `).join('');
+                }
+
+                el.innerHTML = html;
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        // Cohort de clientes
+        async function loadCohortAnalysis() {
+            const el = document.getElementById('caCohortContent');
+            if (!el) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/cohort?${caDateQS()}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                const s = data.summary || {};
+                const cohorts = data.cohorts || [];
+                const topCustomers = data.topCustomers || [];
+
+                if (s.totalCustomers === 0) {
+                    el.innerHTML = '<div style="color:var(--text-muted);">Sem dados de clientes no período.</div>';
+                    return;
+                }
+
+                const cohortColors = { new: '#60a5fa', returning: '#4ade80', loyal: '#a78bfa' };
+
+                let html = `
+                    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px;">
+                        <div style="background:#0f0f17; padding:8px; border-radius:6px; text-align:center;">
+                            <div style="font-size:16px; font-weight:700; color:#fff;">${s.totalCustomers}</div>
+                            <div style="font-size:10px; color:var(--text-muted);">Clientes únicos</div>
+                        </div>
+                        <div style="background:#0f0f17; padding:8px; border-radius:6px; text-align:center;">
+                            <div style="font-size:16px; font-weight:700; color:#4ade80;">${s.retentionRate}%</div>
+                            <div style="font-size:10px; color:var(--text-muted);">Recorrência</div>
+                        </div>
+                    </div>
+                `;
+
+                html += `<div style="margin-bottom:10px;">`;
+                cohorts.forEach(c => {
+                    const pct = s.totalCustomers > 0 ? ((c.customers / s.totalCustomers) * 100).toFixed(0) : 0;
+                    html += `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #1f1f29;">
+                        <span><span style="color:${cohortColors[c.cohort] || '#fff'};">●</span> ${caEsc(c.label)}</span>
+                        <span style="color:var(--text-muted);">${c.customers} (${pct}%) · R$${c.avgTicket.toFixed(0)} ticket</span>
+                    </div>`;
+                });
+                html += `</div>`;
+
+                if (topCustomers.length > 0) {
+                    html += `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">🏆 Top clientes recorrentes</div>`;
+                    html += topCustomers.slice(0, 5).map(c => `
+                        <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #1f1f29;">
+                            <span style="color:#a78bfa;">${caEsc(c.email.split('@')[0])}@...</span>
+                            <span style="color:var(--text-muted);">${c.orders} pedidos · R$${c.totalRevenue.toFixed(0)}</span>
+                        </div>
+                    `).join('');
+                }
+
+                el.innerHTML = html;
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        // Carrega todas as análises avançadas
+        async function loadAdvancedAnalytics() {
+            loadLiveSessions();
+            loadBinsAnalysis();
+            loadFraudAnalysis();
+            loadCohortAnalysis();
         }
 
         function copyCheckoutSnippet() {

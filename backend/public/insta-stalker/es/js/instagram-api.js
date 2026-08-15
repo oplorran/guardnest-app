@@ -408,19 +408,19 @@ async function proSocialFollowers(username_or_id, max_id = null) {
     const res = await fetch(url);
     if (res.status === 429) throw new Error('RATE_LIMIT_429');
     const json = await res.json();
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
     if (json.error) throw new Error(json.error);
-    const dataItems = json?.data?.items;
-    if (Array.isArray(dataItems)) {
-        return {
-            users: dataItems,
-            count: json.data?.count,
-            has_more: !!json?.data?.next_max_id,
-            next_max_id: json?.data?.next_max_id || null
-        };
-    }
-    if (json.users) return json;
-    throw new Error(json?.message || 'Resposta inválida');
+            const dataItems = json?.data?.items;
+            if (Array.isArray(dataItems)) {
+                return {
+                    users: dataItems,
+                    count: json.data?.count,
+                    has_more: !!json?.data?.next_max_id,
+                    next_max_id: json?.data?.next_max_id || null
+                };
+            }
+            if (json.users) return json;
+            throw new Error(json?.message || 'Resposta inválida');
 }
 
 // ===================================
@@ -469,7 +469,7 @@ async function captureInstaLead(username_searched, language = 'es') {
             })
         });
         console.log('📸 Lead captured:', username_searched);
-    } catch (e) {
+        } catch (e) {
         console.warn('Lead capture failed:', e);
     }
 }
@@ -1355,7 +1355,7 @@ function clearStorageData() {
         'feed_real_posts', 'instagram_posts', 'userId', 'userPk', 'user_id'
     ];
     keys.forEach(key => localStorage.removeItem(key));
-    console.log('🗑️ Data cleared from localStorage');
+        console.log('🗑️ Data cleared from localStorage');
 }
 
 // ===================================

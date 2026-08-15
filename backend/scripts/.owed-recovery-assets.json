@@ -1,0 +1,15 @@
+{
+  "fields": {
+    "credits": {
+      "id": "25",
+      "perstag": "OWED_CREDITS"
+    },
+    "claim": {
+      "id": "26",
+      "perstag": "OWED_CLAIM"
+    }
+  },
+  "listId": 100,
+  "messageId": 11363,
+  "campaignId": 282
+}
