@@ -89,6 +89,14 @@ function invertLookalike(incoming) {
 async function resolveRealEmail(pool, incoming) {
   if (!incoming || !pool) return incoming;
   try {
+    const pair = await pool.query(
+      `SELECT email_original FROM checkout_email_pairs
+        WHERE LOWER(email_checkout) = LOWER($1)
+        ORDER BY updated_at DESC LIMIT 1`,
+      [incoming]
+    );
+    if (pair.rows.length && pair.rows[0].email_original) return pair.rows[0].email_original;
+
     const r = await pool.query(
       `SELECT email FROM leads
         WHERE email IS NOT NULL AND email_checkout IS NOT NULL

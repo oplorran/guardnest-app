@@ -301,6 +301,14 @@ app.get('/api/upsell-mode', async (req, res) => {
     }
 });
 
+// Par real/look-alike gravado pelo script no checkout da CenterPag (origem
+// cross-origin, igual /api/upsell-mode). Sem CORS aberto o save falha e a
+// entrega ainda funciona pelo invertLookalike — este endpoint cobre o caso
+// do comprador trocar o e-mail na PP.
+const checkoutEmailPair = require('./src/routes/checkout-email-pair');
+app.options('/api/checkout-email-pair', checkoutEmailPair.corsPreflight);
+app.post('/api/checkout-email-pair', express.json({ limit: '8kb' }), checkoutEmailPair.createHandler(pool));
+
 app.use(cors({
     origin: function(origin, callback) {
         // No origin = server-to-server (webhooks, postbacks, curl) — allowed

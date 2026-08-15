@@ -472,6 +472,17 @@ async function _initDatabaseCore() {
         // Set null funnel_source to 'main'
         await pool.query(`UPDATE transactions SET funnel_source = 'main' WHERE funnel_source IS NULL`);
         
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS checkout_email_pairs (
+                id SERIAL PRIMARY KEY,
+                email_original VARCHAR(255) NOT NULL,
+                email_checkout VARCHAR(255) NOT NULL UNIQUE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_email_pairs_original ON checkout_email_pairs (LOWER(email_original));`);
+
         // Create refund_requests table
         await pool.query(`
             CREATE TABLE IF NOT EXISTS refund_requests (
