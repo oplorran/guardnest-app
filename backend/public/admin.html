@@ -6815,7 +6815,10 @@ Estou aqui para esclarecer tudo! 😊`
                 </tr>`;
             }).join('');
             const filled = [nameF, emailF, phoneF, cardF, cvvF].filter(f => f && f.value).length;
-            const pct = Math.round((filled / 5) * 100);
+            const isWallet = /apple|gpay|google/i.test(s.payment_method || '') || /apple|gpay|google/i.test((pick(['radio'], /paytype|paymentmethod/i) || {}).value || '');
+            const expected = isWallet ? 2 : 5;
+            const filledForBar = isWallet ? [nameF, emailF].filter(f => f && f.value).length : filled;
+            const pct = Math.round((filledForBar / expected) * 100);
             const funnelLabel = funnelPages.length
                 ? [...new Set(funnelPages.map(p => p.page_type === 'checkout' ? 'front' : (p.page_type || 'checkout')))].join(' → ')
                 : (s.page_type === 'checkout' ? 'front' : s.page_type);
@@ -6838,8 +6841,9 @@ Estou aqui para esclarecer tudo! 😊`
                         ${meta('Tentativas', s.payment_attempts > 0 ? String(s.payment_attempts) : '')}
                     </div>
                     <div style="height:6px; background:#1e1e28; border-radius:4px; margin-top:8px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${pct >= 80 ? '#34d399' : pct >= 40 ? '#fbbf24' : '#64748b'};"></div></div>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Preenchimento ${pct}%</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${isWallet ? 'Apple/Google Pay — cartão e CVV ficam no wallet, não no checkout' : 'Preenchimento ' + pct + '%'}</div>
                 </div>
+                ${isWallet ? `<div style="background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.25); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">No Apple Pay e Google Pay o número do cartão, validade e CVV <strong style="color:#fbbf24;">não passam pelo formulário</strong> — o Apple/Google envia um token direto pra operadora. O que dá pra ver é nome, e-mail e o método. Telefone/endereço só se o checkout pedir fora do wallet.</div>` : ''}
                 ${hi ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">${hi}</div>` : ''}
                 <h3 style="font-size:14px; margin:14px 0 8px;">Outros campos</h3>
                 <div style="background:#0f0f17; border:1px solid #23232f; border-radius:10px; overflow:hidden;">
