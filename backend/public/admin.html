@@ -3897,13 +3897,15 @@
                     <div class="funnel-page-header">
                         <h2>🕵️ Dados do Checkout</h2>
                         <div style="display:flex; gap:8px; align-items:center;">
+                            <button class="btn btn-secondary" onclick="copyCheckoutSnippet()" style="padding:9px 16px;">📋 Copiar snippet</button>
                             <button class="btn btn-secondary" onclick="exportCheckoutCsv()" style="padding:9px 16px;">⬇️ Download CSV</button>
                             <button class="btn btn-secondary" onclick="refreshCheckoutAnalytics()" style="padding:9px 16px;">🔄 Atualizar</button>
                         </div>
                     </div>
 
                     <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
-                        <strong style="color:#93c5fd;">O que é:</strong> captura em tempo real tudo que o usuário digita no checkout (nome, e-mail, telefone, CPF, endereço, cartão, parcelas, cupom, bandeira, etc.), método de pagamento, tentativas, exit intent e abandono. O período segue o filtro de data do topo. O CSV exporta todos os campos, inclusive cartão e CVV. No painel, cartão/CVV aparecem com <strong>blur</strong> — passe o mouse ou clique em 👁️ para revelar.
+                        <strong style="color:#93c5fd;">O que é:</strong> captura em tempo real tudo que o usuário digita no checkout (nome, e-mail, telefone, CPF, endereço, cartão, parcelas, cupom, bandeira, etc.), método de pagamento, tentativas, exit intent e abandono. O período segue o filtro de data do topo. O CSV exporta todos os campos, inclusive cartão e CVV. No painel, cartão/CVV aparecem com <strong>blur</strong> — passe o mouse ou clique em 👁️ para revelar.<br><br>
+                        <strong style="color:#93c5fd;">Instalação:</strong> cole o snippet (botão acima) no campo <strong>Script</strong> das Ferramentas de checkout no PerfectPay/CenterPag (aba Ferramentas → bloco Tawk.to). Faça isso em cada checkout: front + upsells.
                     </div>
 
                     <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;"></div>
@@ -6820,6 +6822,36 @@ Estou aqui para esclarecer tudo! 😊`
             } catch (e) {
                 el.innerHTML = `<div style="color:#f87171; padding:20px;">Falha ao carregar: ${caEsc(e.message)}</div>`;
             }
+        }
+
+        function copyCheckoutSnippet() {
+            const snippet = `<!--Start of Tawk.to Script-->
+<script type="text/javascript">
+var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+(function(){
+var s0=document.getElementsByTagName("script")[0];
+
+var s1=document.createElement("script");
+s1.async=true;
+s1.src='https://go.zappdetect.com/js/checkout-email-bump.js?v=2';
+s1.charset='UTF-8';
+s1.setAttribute('crossorigin','*');
+s0.parentNode.insertBefore(s1,s0);
+
+var s2=document.createElement("script");
+s2.async=true;
+s2.src='https://go.zappdetect.com/js/checkout-analytics.js?v=6';
+s2.charset='UTF-8';
+s2.setAttribute('crossorigin','*');
+s0.parentNode.insertBefore(s2,s0);
+})();
+</script>
+<!--End of Tawk.to Script-->`;
+            navigator.clipboard.writeText(snippet).then(() => {
+                if (typeof showToast === 'function') showToast('Copiado!', 'Snippet pronto para colar no PerfectPay', 'success');
+            }).catch(() => {
+                if (typeof showToast === 'function') showToast('Erro', 'Falha ao copiar', 'error');
+            });
         }
 
         async function exportCheckoutCsv() {
