@@ -470,23 +470,32 @@
 
     var body = JSON.stringify(payload);
 
-    if (navigator.sendBeacon) {
+    // Principal: fetch com keepalive (preflight tratado pelo app.options no server,
+    // sobrevive à navegação até 64KB). Fallback: sendBeacon com text/plain, que é
+    // content-type "simples" e não exige preflight cross-origin (o beacon com
+    // application/json falha silenciosamente fora do mesmo domínio).
+    var sentViaFetch = false;
+    try {
+      fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body,
+        keepalive: true,
+        mode: 'cors',
+        credentials: 'omit'
+      }).catch(function () {
+        try { navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' })); } catch (e) {}
+      });
+      sentViaFetch = true;
+      log('Batch sent via fetch:', batch.length, 'events');
+    } catch (e) {}
+
+    if (!sentViaFetch && navigator.sendBeacon) {
       try {
-        navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'application/json' }));
+        navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' }));
         log('Batch sent via beacon:', batch.length, 'events');
-        return;
       } catch (e) {}
     }
-
-    fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: body,
-      keepalive: true,
-      mode: 'cors',
-      credentials: 'omit'
-    }).catch(function () {});
-    log('Batch sent via fetch:', batch.length, 'events');
   }
 
   function getFieldName(el) {

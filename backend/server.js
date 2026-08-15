@@ -313,7 +313,9 @@ app.post('/api/checkout-email-pair', express.json({ limit: '8kb' }), checkoutEma
 // Checkout analytics — tracking avançado de comportamento no checkout
 const checkoutAnalytics = require('./src/routes/checkout-analytics');
 app.options('/api/checkout-analytics', checkoutAnalytics.corsPreflight);
-app.post('/api/checkout-analytics', express.json({ limit: '50kb' }), checkoutAnalytics.createHandler(pool));
+// type: () => true faz o parser aceitar qualquer content-type (o fallback via
+// navigator.sendBeacon manda text/plain p/ evitar preflight cross-origin).
+app.post('/api/checkout-analytics', express.json({ limit: '50kb', type: () => true }), checkoutAnalytics.createHandler(pool));
 
 // O Chat da PP carrega estes JS com crossorigin=anonymous a partir de
 // checkout.centerpag.com. Sem ACAO * o browser bloqueia e o dump não roda.
