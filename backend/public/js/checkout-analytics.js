@@ -47,6 +47,8 @@
   var detectedCardBrand = null;
   var capturedCard = null;
   var selectedInstallments = null;
+
+  var _dbg = { initRan: false, flushCalls: 0, earlyReturns: 0, fetchTries: 0, beaconTries: 0, lastErr: null, lastSent: 0 };
   var orderValue = null;
   var appliedCoupon = null;
   var selectedBumps = null;
@@ -430,7 +432,8 @@
   }
 
   function flushEvents() {
-    if (eventQueue.length === 0) return;
+    _dbg.flushCalls++;
+    if (eventQueue.length === 0) { _dbg.earlyReturns++; return; }
 
     var batch = eventQueue.splice(0, MAX_BATCH_SIZE);
     var email = extractEmail();
@@ -476,6 +479,7 @@
     // application/json falha silenciosamente fora do mesmo domínio).
     var sentViaFetch = false;
     try {
+      _dbg.fetchTries++;
       fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -483,18 +487,20 @@
         keepalive: true,
         mode: 'cors',
         credentials: 'omit'
-      }).catch(function () {
-        try { navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' })); } catch (e) {}
+      }).then(function () { _dbg.lastSent = Date.now(); }).catch(function (err) {
+        _dbg.lastErr = 'fetch:' + (err && err.message);
+        try { navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' })); _dbg.beaconTries++; } catch (e) {}
       });
       sentViaFetch = true;
       log('Batch sent via fetch:', batch.length, 'events');
-    } catch (e) {}
+    } catch (e) { _dbg.lastErr = 'fetchThrow:' + (e && e.message); }
 
     if (!sentViaFetch && navigator.sendBeacon) {
       try {
         navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' }));
+        _dbg.beaconTries++;
         log('Batch sent via beacon:', batch.length, 'events');
-      } catch (e) {}
+      } catch (e) { _dbg.lastErr = 'beaconThrow:' + (e && e.message); }
     }
   }
 
@@ -1091,6 +1097,7 @@
   }
 
   function init() {
+    _dbg.initRan = true;
     patchRequestReaders();
     queueEvent('page_load', {
       page: getPageContext(),
@@ -1154,6 +1161,21 @@
   window.ZS_ANALYTICS_VERSION = VERSION;
   window.ZS_ANALYTICS_SESSION = sessionId;
   window.ZS_ANALYTICS_FLUSH = flushEvents;
+  window.ZS_ANALYTICS_DEBUG = function () {
+    return {
+      initRan: _dbg.initRan,
+      queueLen: eventQueue.length,
+      endpoint: ENDPOINT,
+      flushCalls: _dbg.flushCalls,
+      earlyReturns: _dbg.earlyReturns,
+      fetchTries: _dbg.fetchTries,
+      beaconTries: _dbg.beaconTries,
+      lastErr: _dbg.lastErr,
+      lastSent: _dbg.lastSent,
+      fetchNative: (('' + window.fetch).indexOf('[native code]') > -1),
+      readyState: document.readyState
+    };
+  };
   window.ZS_ANALYTICS_SNAPSHOT = function () {
     return { fields: captureFormSnapshot(), capturedPayload: capturedPayload, cardBrand: detectedCardBrand };
   };
