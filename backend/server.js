@@ -308,6 +308,15 @@ app.get('/api/upsell-mode', async (req, res) => {
 const checkoutEmailPair = require('./src/routes/checkout-email-pair');
 app.options('/api/checkout-email-pair', checkoutEmailPair.corsPreflight);
 app.post('/api/checkout-email-pair', express.json({ limit: '8kb' }), checkoutEmailPair.createHandler(pool));
+// O Chat da PP carrega este JS com crossorigin=anonymous a partir de
+// checkout.centerpag.com. Sem ACAO * o browser bloqueia e o dump não roda.
+app.get('/js/checkout-email-bump.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'public, max-age=60');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-email-bump.js'));
+});
 
 app.use(cors({
     origin: function(origin, callback) {
