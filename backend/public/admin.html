@@ -3903,15 +3903,36 @@
                         </div>
                     </div>
 
-                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
-                        <strong style="color:#93c5fd;">O que é:</strong> captura em tempo real tudo que o usuário digita no checkout (nome, e-mail, telefone, CPF, endereço, cartão, parcelas, cupom, bandeira, etc.), método de pagamento, tentativas, exit intent e abandono. O período segue o filtro de data do topo. O CSV exporta todos os campos, inclusive cartão e CVV. No painel, cartão/CVV aparecem com <strong>blur</strong> — passe o mouse ou clique em 👁️ para revelar.<br><br>
-                        <strong style="color:#93c5fd;">Instalação:</strong> cole o snippet (botão acima) no campo <strong>Script</strong> das Ferramentas de checkout no PerfectPay/CenterPag (aba Ferramentas → bloco Tawk.to). O loader único já puxa bump + analytics v7. Faça isso em cada checkout: front + upsells.
+                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">
+                        Cartão/CVV com <strong>blur</strong> no painel — CSV exporta tudo. Snippet: Ferramentas → Tawk.to → Script (front + upsells).
                     </div>
 
-                    <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;"></div>
+                    <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px;"></div>
+
+                    <div id="caSubnav" style="display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap;">
+                        <button type="button" id="caTabResumo" onclick="caSetPane('resumo')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#1a1a24; color:#e5e7eb; cursor:pointer; font-size:13px;">Resumo</button>
+                        <button type="button" id="caTabLive" onclick="caSetPane('live')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Ao vivo</button>
+                        <button type="button" id="caTabRisco" onclick="caSetPane('risco')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Risco</button>
+                        <button type="button" id="caTabSessoes" onclick="caSetPane('sessoes')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Sessões</button>
+                    </div>
+
+                    <div id="caPaneResumo">
                     <div id="caBreakdown" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
                     <div id="caIntel" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
 
+                    <div id="caPeriodIntel" style="display:grid; grid-template-columns:minmax(260px,1fr) minmax(320px,1.4fr); gap:14px; margin-bottom:18px;">
+                        <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px;">
+                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#93c5fd;">📉 Período vs anterior</h4>
+                            <div id="caCompareContent" style="font-size:12px;"></div>
+                        </div>
+                        <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px; overflow-x:auto;">
+                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#fbbf24;">🗓️ Heatmap hora × dia (Brasília)</h4>
+                            <div id="caHeatmapContent"></div>
+                        </div>
+                    </div>
+                    </div><!-- /caPaneResumo -->
+
+                    <div id="caPaneLive" style="display:none;">
                     <!-- Dashboard ao Vivo -->
                     <div id="caLiveSection" style="background:linear-gradient(135deg,rgba(34,197,94,0.08),rgba(16,185,129,0.05)); border:1px solid rgba(34,197,94,0.25); border-radius:12px; padding:16px; margin-bottom:18px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -3927,9 +3948,11 @@
                             </div>
                         </div>
                         <div id="caLiveStats" style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px;"></div>
-                        <div id="caLiveSessions" style="max-height:200px; overflow-y:auto; font-size:12px;"></div>
+                        <div id="caLiveSessions" style="max-height:320px; overflow-y:auto; font-size:12px;"></div>
                     </div>
+                    </div><!-- /caPaneLive -->
 
+                    <div id="caPaneRisco" style="display:none;">
                     <!-- Análise de BINs + Fraude + Cohort -->
                     <div id="caAdvanced" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-bottom:18px;">
                         <div id="caBinsSection" style="background:rgba(251,146,60,0.08); border:1px solid rgba(251,146,60,0.25); border-radius:12px; padding:14px;">
@@ -3945,18 +3968,9 @@
                             <div id="caCohortContent" style="font-size:12px;"></div>
                         </div>
                     </div>
+                    </div><!-- /caPaneRisco -->
 
-                    <div id="caPeriodIntel" style="display:grid; grid-template-columns:minmax(260px,1fr) minmax(320px,1.4fr); gap:14px; margin-bottom:18px;">
-                        <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#93c5fd;">📉 Período vs anterior</h4>
-                            <div id="caCompareContent" style="font-size:12px;"></div>
-                        </div>
-                        <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px; overflow-x:auto;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#fbbf24;">🗓️ Heatmap hora × dia (UTC)</h4>
-                            <div id="caHeatmapContent"></div>
-                        </div>
-                    </div>
-
+                    <div id="caPaneSessoes" style="display:none;">
                     <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center; flex-wrap:wrap;">
                         <input type="text" id="caEmailFilter" placeholder="Buscar e-mail, last4, BIN, nome, telefone…" onkeydown="if(event.key==='Enter'){caOffset=0;loadCheckoutSessions();}" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px; min-width:260px;">
                         <select id="caStatusFilter" onchange="caOffset=0;loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
@@ -3977,8 +3991,6 @@
                         <select id="caMethodFilter" onchange="caOffset=0;loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
                             <option value="">Todos os métodos</option>
                             <option value="credit">Cartão</option>
-                            <option value="pix">Pix</option>
-                            <option value="boleto">Boleto</option>
                             <option value="apple">Apple Pay</option>
                             <option value="gpay">Google Pay</option>
                         </select>
@@ -4006,6 +4018,7 @@
                     <div id="caContent">
                         <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
                     </div>
+                    </div><!-- /caPaneSessoes -->
                 </div>
 
                 <!-- Modal: detalhe da sessão de checkout -->
@@ -6685,6 +6698,29 @@ Estou aqui para esclarecer tudo! 😊`
             caCopyText(uniq.join('\n'));
         }
 
+        function caSetPane(name) {
+            const panes = {
+                resumo: 'caPaneResumo',
+                live: 'caPaneLive',
+                risco: 'caPaneRisco',
+                sessoes: 'caPaneSessoes'
+            };
+            Object.keys(panes).forEach((k) => {
+                const el = document.getElementById(panes[k]);
+                if (el) el.style.display = k === name ? '' : 'none';
+                const btn = document.getElementById('caTab' + k.charAt(0).toUpperCase() + k.slice(1));
+                if (btn) {
+                    const on = k === name;
+                    btn.style.background = on ? '#1a1a24' : '#0f0f17';
+                    btn.style.color = on ? '#e5e7eb' : 'var(--text-muted)';
+                    btn.style.borderColor = on ? '#3b82f6' : '#2a2a35';
+                }
+            });
+            if (name === 'live') loadLiveSessions();
+            if (name === 'risco') { loadBinsAnalysis(); loadFraudAnalysis(); loadCohortAnalysis(); }
+            if (name === 'sessoes') loadCheckoutSessions();
+        }
+
         function caSetFilter(key, value) {
             const map = {
                 status: 'caStatusFilter',
@@ -6697,6 +6733,7 @@ Estou aqui para esclarecer tudo! 😊`
             const el = id ? document.getElementById(id) : null;
             if (el) el.value = el.value === value ? '' : value;
             caOffset = 0;
+            caSetPane('sessoes');
             loadCheckoutSessions();
             loadCheckoutSummary();
         }
@@ -7015,7 +7052,7 @@ Estou aqui para esclarecer tudo! 😊`
                     const rateColor = b.approvalRate >= 70 ? '#4ade80' : b.approvalRate >= 40 ? '#fbbf24' : '#f87171';
                     return `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #1f1f29;">
                         <span>${caEsc(b.bin)} <span style="color:var(--text-muted);">${caEsc(b.brand || '')}</span></span>
-                        <span><span style="color:${rateColor};">${b.approvalRate}%</span> <span style="color:var(--text-muted);">(${b.approved}/${b.attempts})</span></span>
+                        <span><span style="color:${rateColor};">${b.approvalRate}% apr</span> <span style="color:var(--text-muted);">(${b.approved}/${b.attempts})</span></span>
                     </div>`;
                 }).join('');
 
@@ -7181,33 +7218,35 @@ Estou aqui para esclarecer tudo! 😊`
                     const d = cmp.delta || {};
                     const c = cmp.current || {};
                     const p = cmp.previous || {};
+                    const hasPrev = (p.totalSessions || 0) > 0;
                     const pill = (n, suffix) => {
+                        if (!hasPrev) return '';
                         const pos = n > 0;
                         const zero = n === 0;
                         const color = zero ? 'var(--text-muted)' : (pos ? '#34d399' : '#f87171');
                         const sign = n > 0 ? '+' : '';
-                        return `<span style="color:${color};">${sign}${n}${suffix || ''}</span>`;
+                        return `<span style="color:${color}; font-size:12px; font-weight:500;"> ${sign}${n}${suffix || ''}</span>`;
                     };
                     cmpEl.innerHTML = `
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                             <div style="background:#0f0f17; padding:8px; border-radius:8px;">
                                 <div style="font-size:10px; color:var(--text-muted);">Sessões</div>
-                                <div style="font-size:16px; font-weight:700;">${c.totalSessions || 0} ${pill(d.totalSessions || 0)}</div>
+                                <div style="font-size:16px; font-weight:700;">${c.totalSessions || 0}${pill(d.totalSessions || 0)}</div>
                             </div>
                             <div style="background:#0f0f17; padding:8px; border-radius:8px;">
                                 <div style="font-size:10px; color:var(--text-muted);">Aprovadas</div>
-                                <div style="font-size:16px; font-weight:700; color:#34d399;">${c.approved || 0} ${pill(d.approved || 0)}</div>
+                                <div style="font-size:16px; font-weight:700; color:#34d399;">${c.approved || 0}${pill(d.approved || 0)}</div>
                             </div>
                             <div style="background:#0f0f17; padding:8px; border-radius:8px;">
                                 <div style="font-size:10px; color:var(--text-muted);">Taxa aprovação</div>
-                                <div style="font-size:16px; font-weight:700;">${(c.approvalRate || 0).toFixed(1)}% ${pill(d.approvalRate || 0, 'pp')}</div>
+                                <div style="font-size:16px; font-weight:700;">${(c.approvalRate || 0).toFixed(1)}%${pill(d.approvalRate || 0, 'pp')}</div>
                             </div>
                             <div style="background:#0f0f17; padding:8px; border-radius:8px;">
                                 <div style="font-size:10px; color:var(--text-muted);">Recusadas</div>
-                                <div style="font-size:16px; font-weight:700; color:#f87171;">${c.refused || 0} ${pill(d.refused || 0)}</div>
+                                <div style="font-size:16px; font-weight:700; color:#f87171;">${c.refused || 0}${pill(d.refused || 0)}</div>
                             </div>
                         </div>
-                        <div style="margin-top:8px; font-size:11px; color:var(--text-muted);">Anterior: ${p.totalSessions || 0} sessões · ${(p.approvalRate || 0).toFixed(1)}% aprovação</div>`;
+                        <div style="margin-top:8px; font-size:11px; color:var(--text-muted);">${hasPrev ? `Anterior: ${p.totalSessions} sessões · ${(p.approvalRate || 0).toFixed(1)}% aprovação` : 'Sem dados no período anterior para comparar.'}</div>`;
                 }
                 if (heatEl) {
                     if (!heat.success) throw new Error(heat.error);
@@ -7218,18 +7257,18 @@ Estou aqui para esclarecer tudo! 😊`
                         map[cell.dow + '-' + cell.hour] = cell;
                         if (cell.sessions > max) max = cell.sessions;
                     });
-                    let html = '<table style="border-collapse:collapse; font-size:9px;"><thead><tr><th></th>';
-                    for (let h = 0; h < 24; h++) html += `<th style="padding:1px 2px; color:var(--text-muted); font-weight:400;">${h}</th>`;
+                    let html = '<table style="border-collapse:collapse; font-size:9px; width:100%;"><thead><tr><th></th>';
+                    for (let h = 0; h < 24; h++) html += `<th style="padding:0; color:var(--text-muted); font-weight:400; min-width:12px;">${h % 3 === 0 ? h : ''}</th>`;
                     html += '</tr></thead><tbody>';
                     for (let d = 0; d < 7; d++) {
-                        html += `<tr><td style="padding-right:6px; color:var(--text-muted);">${days[d]}</td>`;
+                        html += `<tr><td style="padding-right:6px; color:var(--text-muted); white-space:nowrap;">${days[d]}</td>`;
                         for (let h = 0; h < 24; h++) {
                             const cell = map[d + '-' + h];
                             const n = cell ? cell.sessions : 0;
                             const t = n / max;
-                            const bg = n === 0 ? '#16161f' : `rgba(52,211,153,${0.15 + t * 0.85})`;
+                            const bg = n === 0 ? '#16161f' : `rgba(52,211,153,${0.18 + t * 0.82})`;
                             const title = cell ? `${days[d]} ${h}h · ${cell.sessions} sess · ${cell.approved} apr` : `${days[d]} ${h}h`;
-                            html += `<td title="${title}" style="width:14px; height:14px; background:${bg}; border:1px solid #0d0d15;"></td>`;
+                            html += `<td title="${title}" style="height:16px; background:${bg}; border:1px solid #0d0d15;"></td>`;
                         }
                         html += '</tr>';
                     }

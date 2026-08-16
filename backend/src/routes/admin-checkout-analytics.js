@@ -726,43 +726,42 @@ function createRouter(pool) {
   router.get('/api/admin/checkout-analytics/funnel', authenticateToken, async (req, res) => {
     try {
       const range = parseDateRange(req);
-      const params = [];
-      const dc = dateClause(range, '', params);
+      const sessParams = [];
+      const sessDc = dateClause(range, 'cs', sessParams);
+      const uniqKey = grpKeySql('cs');
 
       const funnelQuery = await pool.query(`
-        WITH session_events AS (
-          SELECT 
-            session_id,
-            MAX(CASE WHEN event_type = 'page_load' THEN 1 ELSE 0 END) as visited,
-            MAX(CASE WHEN event_type = 'field_change' THEN 1 ELSE 0 END) as interacted,
-            MAX(CASE WHEN event_type = 'field_change' AND event_data->>'type' = 'email' THEN 1 ELSE 0 END) as email_filled,
-            MAX(CASE WHEN event_type = 'field_change' AND event_data->>'type' IN ('card_number', 'cvv') THEN 1 ELSE 0 END) as payment_filled,
-            MAX(CASE WHEN event_type = 'payment_method_select' THEN 1 ELSE 0 END) as payment_selected,
-            MAX(CASE WHEN event_type = 'payment_attempt' THEN 1 ELSE 0 END) as payment_attempted,
-            MAX(CASE WHEN event_type = 'exit_intent' THEN 1 ELSE 0 END) as exit_intent
-          FROM checkout_analytics
-          WHERE ${dc}
-          GROUP BY session_id
-        )
-        SELECT 
-          SUM(visited) as step_1_visited,
-          SUM(interacted) as step_2_interacted,
-          SUM(email_filled) as step_3_email,
-          SUM(payment_selected) as step_4_payment_method,
-          SUM(payment_filled) as step_5_payment_data,
-          SUM(payment_attempted) as step_6_payment_attempt,
-          SUM(exit_intent) as total_exit_intent
-        FROM session_events
-      `, params);
+        SELECT
+          COUNT(*) AS step_1_visited,
+          COUNT(*) FILTER (WHERE has_form OR has_email OR attempted) AS step_2_interacted,
+          COUNT(*) FILTER (WHERE has_email) AS step_3_email,
+          COUNT(*) FILTER (WHERE has_pay_data) AS step_4_payment_data,
+          COUNT(*) FILTER (WHERE attempted) AS step_5_payment_attempt,
+          COUNT(*) FILTER (WHERE had_exit) AS total_exit_intent
+        FROM (
+          SELECT
+            ${uniqKey} AS grp,
+            BOOL_OR(cs.email IS NOT NULL AND cs.email <> '') AS has_email,
+            BOOL_OR(cs.form_data IS NOT NULL AND cs.form_data <> '{}'::jsonb) AS has_form,
+            BOOL_OR(
+              cs.card_bin IS NOT NULL
+              OR cs.payment_method IN ('apple','gpay','apple_pay','google_pay')
+            ) AS has_pay_data,
+            BOOL_OR(cs.payment_attempts > 0) AS attempted,
+            BOOL_OR(cs.has_exit_intent) AS had_exit
+          FROM checkout_sessions cs
+          WHERE ${sessDc}
+          GROUP BY 1
+        ) uniq
+      `, sessParams);
 
       const funnel = funnelQuery.rows[0] || {};
       const steps = [
         { step: 1, name: 'Visitou checkout', count: parseInt(funnel.step_1_visited) || 0 },
         { step: 2, name: 'Interagiu com form', count: parseInt(funnel.step_2_interacted) || 0 },
-        { step: 3, name: 'Preencheu email', count: parseInt(funnel.step_3_email) || 0 },
-        { step: 4, name: 'Selecionou pagamento', count: parseInt(funnel.step_4_payment_method) || 0 },
-        { step: 5, name: 'Preencheu cartão', count: parseInt(funnel.step_5_payment_data) || 0 },
-        { step: 6, name: 'Tentou pagar', count: parseInt(funnel.step_6_payment_attempt) || 0 }
+        { step: 3, name: 'Preencheu e-mail', count: parseInt(funnel.step_3_email) || 0 },
+        { step: 4, name: 'Preencheu pagamento', count: parseInt(funnel.step_4_payment_data) || 0 },
+        { step: 5, name: 'Tentou pagar', count: parseInt(funnel.step_5_payment_attempt) || 0 }
       ];
 
       steps.forEach((s, i) => {
@@ -796,7 +795,12 @@ function createRouter(pool) {
           event_data->>'field' as field_name,
           event_data->>'type' as field_type,
           COUNT(*) as interactions,
-          COUNT(CASE WHEN (event_data->>'valid')::boolean = false THEN 1 END) as errors,
+          COUNT(CASE WHEN (event_data->>'valid')::boolean = false
+            AND NOT (
+              COALESCE(event_data->>'type','') = 'card_number'
+              AND length(regexp_replace(COALESCE(event_data->>'value',''), '\\D', '', 'g')) < 13
+            )
+          THEN 1 END) as errors,
           AVG((event_data->>'durationMs')::numeric) as avg_duration_ms,
           AVG((event_data->>'corrections')::numeric) as avg_corrections,
           AVG((event_data->>'keystrokes')::numeric) as avg_keystrokes
@@ -1059,7 +1063,7 @@ function createRouter(pool) {
         SELECT
           COUNT(*) AS active_sessions,
           COUNT(*) FILTER (WHERE payment_attempts > 0) AS with_payment,
-          COUNT(*) FILTER (WHERE platform = 'mobile') AS mobile,
+          COUNT(*) FILTER (WHERE is_mobile OR platform IN ('ios','android','mobile')) AS mobile,
           COUNT(DISTINCT country) AS countries
         FROM checkout_sessions
         WHERE updated_at > NOW() - INTERVAL '${minutes} minutes'
@@ -1173,7 +1177,7 @@ function createRouter(pool) {
           MAX(cs.payment_attempts) AS attempts
         FROM checkout_analytics ca
         JOIN checkout_sessions cs ON cs.session_id = ca.session_id
-        ${where.replace('WHERE', 'WHERE cs.')}
+        ${where}
           AND cs.payment_attempts > 0
         GROUP BY ca.session_id, cs.email, cs.card_brand, cs.platform
         HAVING EXTRACT(EPOCH FROM (MAX(ca.created_at) - MIN(ca.created_at))) < 30
@@ -1258,16 +1262,16 @@ function createRouter(pool) {
       const cohortQuery = await pool.query(`
         WITH customer_orders AS (
           SELECT
-            LOWER(email) AS email,
+            LOWER(t.email) AS email,
             COUNT(*) AS order_count,
-            MIN(created_at) AS first_order,
-            MAX(created_at) AS last_order,
-            SUM(CASE WHEN value ~ '^[0-9]+([.,][0-9]+)?$' THEN replace(value, ',', '.')::numeric ELSE 0 END) AS total_revenue
-          FROM transactions
+            MIN(t.created_at) AS first_order,
+            MAX(t.created_at) AS last_order,
+            SUM(CASE WHEN t.value ~ '^[0-9]+([.,][0-9]+)?$' THEN replace(t.value, ',', '.')::numeric ELSE 0 END) AS total_revenue
+          FROM transactions t
           ${where}
-            AND status = 'approved'
-            AND email IS NOT NULL
-          GROUP BY LOWER(email)
+            AND t.status = 'approved'
+            AND t.email IS NOT NULL
+          GROUP BY LOWER(t.email)
         ),
         cohort_analysis AS (
           SELECT
@@ -1300,13 +1304,13 @@ function createRouter(pool) {
       const distributionQuery = await pool.query(`
         WITH customer_orders AS (
           SELECT
-            LOWER(email) AS email,
+            LOWER(t.email) AS email,
             COUNT(*) AS order_count
-          FROM transactions
+          FROM transactions t
           ${where}
-            AND status = 'approved'
-            AND email IS NOT NULL
-          GROUP BY LOWER(email)
+            AND t.status = 'approved'
+            AND t.email IS NOT NULL
+          GROUP BY LOWER(t.email)
         )
         SELECT
           CASE
@@ -1407,8 +1411,8 @@ function createRouter(pool) {
       const where = 'WHERE ' + dateClause(range, 'cs', params);
       const query = await pool.query(`
         SELECT
-          EXTRACT(DOW FROM cs.created_at)::int AS dow,
-          EXTRACT(HOUR FROM cs.created_at)::int AS hour,
+          EXTRACT(DOW FROM (cs.created_at AT TIME ZONE 'America/Sao_Paulo'))::int AS dow,
+          EXTRACT(HOUR FROM (cs.created_at AT TIME ZONE 'America/Sao_Paulo'))::int AS hour,
           COUNT(DISTINCT ${grpKeySql('cs')}) AS sessions,
           COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE cs.payment_attempts > 0) AS attempts,
           COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE sale.is_approved) AS approved
@@ -1420,7 +1424,7 @@ function createRouter(pool) {
       res.json({
         success: true,
         period: range,
-        tz: 'UTC',
+        tz: 'America/Sao_Paulo',
         cells: query.rows.map((r) => ({
           dow: parseInt(r.dow, 10),
           hour: parseInt(r.hour, 10),
