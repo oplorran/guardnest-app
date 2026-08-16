@@ -11,6 +11,42 @@
  */
 const { getCountryFromIP, getCountryLocal, checkVPNProxy } = require('../services/geolocation');
 const pool = require('../database');
+const fs = require('fs');
+const path = require('path');
+
+// White pages EN servidas localmente (backend/public/white/<slug>/). Existem no
+// repo mas NÃO tinham default no código — o pool EN vinha só de env. Com
+// CLOAKING_WHITE_URLS vazio o cloaking virava NO-OP e o crawler do Meta chegava
+// na página real. Este default garante que isso nunca aconteça.
+const WHITE_POOL_EN_LOCAL = [
+    '/white/guardnest/', '/white/phonevault/', '/white/familyguard/',
+    '/white/kidshield/', '/white/calmspace/', '/white/focusflow/',
+    '/white/ringsafe/', '/white/securepulse/', '/white/dialmate/',
+    '/white/nestbudget/', '/white/vitatrack/'
+];
+
+// Cache do HTML das white pages internas (arquivos pequenos e imutáveis).
+const whiteHtmlCache = new Map();
+
+/**
+ * Lê a white page interna e injeta <base> para que os links relativos dela
+ * (checkout.html, privacy.html...) continuem resolvendo para /white/<slug>/
+ * mesmo servindo o HTML na URL do funil (modo inline, sem 302).
+ */
+function readInternalWhiteHtml(target) {
+    if (whiteHtmlCache.has(target)) return whiteHtmlCache.get(target);
+    const rel = target.replace(/^\/+/, '');
+    const file = rel.toLowerCase().endsWith('.html')
+        ? path.join(__dirname, '..', '..', 'public', rel)
+        : path.join(__dirname, '..', '..', 'public', rel, 'index.html');
+    let html = fs.readFileSync(file, 'utf8');
+    if (/<head[^>]*>/i.test(html) && !/<base\s/i.test(html)) {
+        const baseHref = target.endsWith('/') ? target : target.replace(/[^/]+$/, '');
+        html = html.replace(/<head[^>]*>/i, (m) => `${m}<base href="${baseHref}">`);
+    }
+    whiteHtmlCache.set(target, html);
+    return html;
+}
 
 // ── Cache for geo results per IP (avoid repeated lookups) ──
 const geoResultCache = new Map();
@@ -421,6 +457,9 @@ function createCloakingMiddleware() {
     const whitePool = (process.env.CLOAKING_WHITE_URLS || '')
         .split(',').map(s => s.trim()).filter(Boolean);
     if (whitePool.length === 0 && whiteURL) whitePool.push(whiteURL);
+    // Sem env configurada, cai nas white pages EN locais em vez de desligar o
+    // cloaking silenciosamente (ver WHITE_POOL_EN_LOCAL).
+    if (whitePool.length === 0) whitePool.push(...WHITE_POOL_EN_LOCAL);
 
     // ── Locale-specific white page pools ──
     // Spanish funnel gets Spanish white pages
@@ -548,7 +587,11 @@ function createCloakingMiddleware() {
     // 'redirect' (default): 302 to whiteURL (current behaviour).
     // 'inline': fetch whiteURL and serve it at 200 on the SAME url (no redirect
     //   signature, stealthier). Falls back to 302 on any fetch error/timeout.
-    let whiteMode = (process.env.CLOAKING_WHITE_MODE || 'redirect').toLowerCase();
+    // Default 'inline': serve a white page NA MESMA URL (200). O 302 antigo para
+    // um path chamado "/white/..." é assinatura clássica de cloaking (o crawler
+    // recebe redirect, o usuário recebe 200 — discrepância fácil de detectar).
+    // Reverter com CLOAKING_WHITE_MODE=redirect.
+    let whiteMode = (process.env.CLOAKING_WHITE_MODE || 'inline').toLowerCase();
     const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
     const PASS_COOKIE = 'cloak_pass';
     const PASS_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -593,13 +636,24 @@ function createCloakingMiddleware() {
         const target = pickWhiteURL(req);
         if (!target) return res.status(404).end();
         if (whiteMode === 'inline') {
-            // Internal target: rewrite the request path so Express serves the
-            // local /white/<slug>/ HTML at 200 — no extra HTTP hop, no redirect
-            // signature for crawlers to detect. /white/* is in SKIP_PREFIXES so
-            // this won't recurse back into the cloaker.
-            if (target.startsWith('/') && typeof next === 'function') {
-                req.url = target;
-                return next();
+            // Internal target: serve o HTML da white page NA MESMA URL (200), sem
+            // 302. O <base> injetado mantém os links internos dela funcionando.
+            // Um 302 para um path chamado "/white/..." é uma assinatura clássica
+            // de cloaking — servir inline elimina esse rastro.
+            if (target.startsWith('/')) {
+                try {
+                    const html = readInternalWhiteHtml(target);
+                    res.set('Content-Type', 'text/html; charset=utf-8');
+                    res.set('Cache-Control', 'no-store');
+                    return res.status(200).send(html);
+                } catch (e) {
+                    // Fallback: rewrite interno (Express static) e, em último
+                    // caso, o 302 no fim da função.
+                    if (typeof next === 'function') {
+                        req.url = target;
+                        return next();
+                    }
+                }
             }
             // External target: fetch and inline the response body (legacy path,
             // used when CLOAKING_WHITE_URL points to a full https URL).
@@ -676,8 +730,11 @@ function createCloakingMiddleware() {
         // Skip if disabled
         if (!enabled) return next();
 
-        // Need at least one white URL to redirect to
-        if (whitePool.length === 0) return next();
+        // Precisa de pelo menos uma white page PARA O IDIOMA desta request. Antes
+        // olhava só o pool base (env): com CLOAKING_WHITE_URLS vazio o cloaking
+        // virava no-op em TODOS os idiomas — inclusive es/fr/it/de, que têm pool
+        // local — e o crawler do Meta chegava na página real.
+        if (getPoolForLocale(detectFunnelLocale(req)).length === 0) return next();
 
         // Skip non-GET requests (API calls etc)
         if (req.method !== 'GET') return next();
