@@ -7021,10 +7021,10 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         ${kpi(tot.total || 0, `Total (${noun})`, '#e5e7eb', `${r.perDay || 0}/dia`)}
-                        ${kpi(tot.approved || 0, 'Aprovadas', '#34d399', `${d.approvalRate || 0}% de aprovação`)}
-                        ${kpi(caUsd(tot.revenueUsd), 'Receita (USD)', '#34d399', `${caUsd(r.revenuePerDayUsd)}/dia`)}
-                        ${kpi('+' + (f.total7 || 0), 'Próximos 7 dias', '#60a5fa', `${f.approved7 || 0} aprov. · ${caUsd(f.revenue7Usd)}`)}
-                        ${kpi('+' + (f.total30 || 0), 'Próximos 30 dias', '#a78bfa', `${f.approved30 || 0} aprov. · ${caUsd(f.revenue30Usd)}`)}
+                        ${kpi((d.approvalRate || 0) + '%', 'Aprovação', '#34d399', `${tot.approved || 0} de ${tot.attempts || 0} tentativas`)}
+                        ${kpi(caUsd(tot.revenueUsd), 'Receita aprovada (USD)', '#34d399', `${caUsd(r.revenuePerDayUsd)}/dia`)}
+                        ${kpi('+' + (f.approved7 || 0), 'Próx. 7 dias (aprov.)', '#60a5fa', `${caUsd(f.revenue7Usd)}`)}
+                        ${kpi('+' + (f.approved30 || 0), 'Próx. 30 dias (aprov.)', '#a78bfa', `${caUsd(f.revenue30Usd)}`)}
                     </div>`;
             } catch (e) {
                 el.innerHTML = `<div style="font-size:11px; color:#f87171;">KPIs indisponíveis: ${caEsc(e.message)}</div>`;

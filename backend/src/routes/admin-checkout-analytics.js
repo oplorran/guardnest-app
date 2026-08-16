@@ -593,32 +593,45 @@ function createRouter(pool) {
       const statusFilter = STATUS_OK.includes(status) ? `AND sale_status = '${status}'` : '';
       const cte = rankedCte(where, statusSql);
 
+      // Contagem que respeita o filtro de status (o "total" que a tabela mostra)
       const totalsQuery = await pool.query(`
         ${cte}
-        SELECT
-          COUNT(*) AS total,
-          COUNT(*) FILTER (WHERE sale_status = 'approved') AS approved,
-          COUNT(*) FILTER (WHERE sale_status = 'refused') AS refused,
-          COUNT(*) FILTER (WHERE sale_status = 'attempted' OR grp_attempts > 0) AS attempts
+        SELECT COUNT(*) AS total
         FROM ranked
         WHERE rn = 1 ${statusFilter}
       `, params);
 
+      // Aprovação/recusa/tentativas SEM o filtro de status — pra taxa fazer sentido
+      // mesmo quando o usuário está vendo só "Aprovadas".
+      const baseQuery = await pool.query(`
+        ${cte}
+        SELECT
+          COUNT(*) FILTER (WHERE sale_status = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE sale_status = 'refused') AS refused,
+          COUNT(*) FILTER (WHERE sale_status = 'attempted' OR grp_attempts > 0) AS attempts
+        FROM ranked
+        WHERE rn = 1
+      `, params);
+
+      // Receita das aprovadas por moeda (mesma preferência do /summary: tx_value senão order_value)
       const revenueQuery = await pool.query(`
         ${cte}
         SELECT
           COALESCE(NULLIF(UPPER(currency), ''), 'USD') AS cur,
-          SUM(COALESCE(order_value, NULLIF(replace(COALESCE(tx_value::text, ''), ',', '.'), '')::numeric)) AS val
+          SUM(CASE
+            WHEN tx_value ~ '^[0-9]+([.,][0-9]+)?$' THEN replace(tx_value, ',', '.')::numeric
+            ELSE order_value
+          END) AS val
         FROM ranked
-        WHERE rn = 1 AND sale_status = 'approved' ${statusFilter}
+        WHERE rn = 1 AND sale_status = 'approved'
         GROUP BY 1
       `, params);
 
-      const t = totalsQuery.rows[0] || {};
-      const total = parseInt(t.total) || 0;
-      const approved = parseInt(t.approved) || 0;
-      const refused = parseInt(t.refused) || 0;
-      const attempts = parseInt(t.attempts) || 0;
+      const total = parseInt((totalsQuery.rows[0] || {}).total) || 0;
+      const b = baseQuery.rows[0] || {};
+      const approved = parseInt(b.approved) || 0;
+      const refused = parseInt(b.refused) || 0;
+      const attempts = parseInt(b.attempts) || 0;
 
       let revenueUsd = 0;
       revenueQuery.rows.forEach(r => { revenueUsd += toUsd(r.val, r.cur); });
