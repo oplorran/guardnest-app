@@ -523,6 +523,7 @@ function createRouter(pool) {
           BOOL_OR(page_type = 'upsell') OVER (PARTITION BY grp) AS has_upsell,
           BOOL_OR(page_type = 'downsell') OVER (PARTITION BY grp) AS has_downsell,
           MAX(payment_attempts) OVER (PARTITION BY grp) AS grp_attempts,
+          BOOL_OR(gateway_code IS NOT NULL OR gateway_message IS NOT NULL) OVER (PARTITION BY grp) AS grp_has_reason,
           CASE
             WHEN BOOL_OR(is_approved) OVER (PARTITION BY grp) THEN 'approved'
             WHEN BOOL_OR(tx_status IN ('cancelled','refused','chargeback')) OVER (PARTITION BY grp) THEN 'refused'
@@ -614,6 +615,7 @@ function createRouter(pool) {
         SELECT
           COUNT(*) FILTER (WHERE sale_status = 'approved') AS approved,
           COUNT(*) FILTER (WHERE sale_status = 'refused') AS refused,
+          COUNT(*) FILTER (WHERE sale_status = 'refused' AND grp_has_reason) AS refused_with_reason,
           COUNT(*) FILTER (WHERE sale_status = 'attempted' OR grp_attempts > 0) AS attempts,
           COUNT(*) FILTER (WHERE sale_status = 'approved' AND (
             COALESCE(payment_method, '') = ''
@@ -664,6 +666,8 @@ function createRouter(pool) {
       const attempts = parseInt(b.attempts) || 0;
       const approvedNoCapture = parseInt(b.approved_no_capture) || 0;
       const captureRate = approved > 0 ? ((approved - approvedNoCapture) / approved) * 100 : 0;
+      const refusedWithReason = parseInt(b.refused_with_reason) || 0;
+      const refuseReasonRate = refused > 0 ? (refusedWithReason / refused) * 100 : 0;
 
       let revenueUsd = 0;
       revenueQuery.rows.forEach(r => { revenueUsd += toUsd(r.val, r.cur); });
@@ -695,6 +699,9 @@ function createRouter(pool) {
           approvedNoCapture,
           approvedCaptured: approved - approvedNoCapture,
           captureRate: Math.round(captureRate * 10) / 10,
+          refused,
+          refusedWithReason,
+          refuseReasonRate: Math.round(refuseReasonRate * 10) / 10,
           breakdown: coverageQuery.rows.map(r => {
             const ap = parseInt(r.approved) || 0;
             const nc = parseInt(r.no_capture) || 0;
