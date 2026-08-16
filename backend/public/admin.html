@@ -7657,7 +7657,7 @@ s0.parentNode.insertBefore(s1,s0);
                 const wallet = caIsWallet(s.payment_method) || String(s.card_brand || '').toLowerCase() === 'wallet';
                 const last4 = (!wallet && s.card_last4 && s.card_brand && s.card_brand !== 'unknown')
                     ? `<div style="font-size:11px; color:var(--text-muted);">•••• ${caEsc(s.card_last4)}</div>` : '';
-                const brandCell = wallet ? 'wallet' : (caBrandIcon(s.card_brand) + last4);
+                const brandCell = (wallet ? 'wallet' : (caBrandIcon(s.card_brand) + last4)) + caRowTrust(s);
                 const inst = wallet ? 'à vista' : (s.installments ? s.installments + 'x' : '—');
                 const payLabel = wallet
                     ? (caIsWallet(s.payment_method) ? caPayLabel(s.payment_method) : 'Carteira')
@@ -7755,6 +7755,32 @@ s0.parentNode.insertBefore(s1,s0);
                 sum += n; alt = !alt;
             }
             return sum % 10 === 0;
+        }
+
+        // Extrai o número do cartão de dentro do form_data (mesmo critério do modal)
+        function caCardFromForm(fd) {
+            if (!fd || typeof fd !== 'object') return null;
+            for (const k in fd) { const f = fd[k]; if (f && f.type === 'card_number' && f.value) return String(f.value); }
+            for (const k in fd) { if (/cardnumber|card_number/i.test(k) && fd[k] && fd[k].value) return String(fd[k].value); }
+            return null;
+        }
+
+        // Mini-selos por linha da tabela de sessões (Luhn + match com venda aprovada)
+        function caRowTrust(s) {
+            const out = [];
+            const wallet = caIsWallet(s.payment_method) || String(s.card_brand || '').toLowerCase() === 'wallet';
+            if (!wallet) {
+                const pan = caCardFromForm(s.form_data);
+                if (pan) {
+                    out.push(caLuhnOk(pan)
+                        ? `<span title="Número passa no Luhn — cartão estruturalmente real" style="font-size:11px;">✅</span>`
+                        : `<span title="Não passa no Luhn — captura parcial (digitação) ou erro do usuário" style="font-size:11px;">⚠️</span>`);
+                }
+            }
+            if (s.sale_status === 'approved' && s.sale_tx_id) {
+                out.push(`<span title="Casado com transação aprovada no gateway (tx ${caEsc(s.sale_tx_id)})" style="font-size:11px;">🔗</span>`);
+            }
+            return out.length ? `<span style="margin-left:6px; white-space:nowrap;">${out.join(' ')}</span>` : '';
         }
 
         // Selos de confiança: mostram por que o dado é (ou não) confiável
