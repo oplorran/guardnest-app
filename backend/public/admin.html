@@ -3903,9 +3903,36 @@
                         </div>
                     </div>
 
-                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">
+                    <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:10px 14px; margin-bottom:16px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">
                         Cartão/CVV com <strong>blur</strong> no painel — CSV exporta tudo. Snippet: Ferramentas → Tawk.to → Script (front + upsells).
                     </div>
+
+                    <style>
+                        .ca-sec { display:flex; align-items:center; gap:12px; margin:24px 0 14px; }
+                        .ca-sec:first-of-type { margin-top:6px; }
+                        .ca-sec-t { font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#7c8291; white-space:nowrap; }
+                        .ca-sec-l { flex:1; height:1px; background:#20202a; }
+                        .ca-card { background:#111119; border:1px solid #22222e; border-radius:14px; padding:16px 18px; }
+                        .ca-card-t { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#8b909c; margin:0 0 14px; display:flex; align-items:center; gap:7px; }
+                        .ca-card-t .n { margin-left:auto; color:#5b6270; font-weight:600; letter-spacing:0; }
+                        .ca-stat { padding:7px 0; border-bottom:1px solid #17171f; }
+                        .ca-stat:last-child { border-bottom:0; padding-bottom:0; }
+                        .ca-stat-h { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
+                        .ca-stat-l { font-size:13px; color:#e5e7eb; display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+                        .ca-stat-l .sub { color:#565c6a; font-size:11px; }
+                        .ca-stat-v { font-size:12px; color:#8b909c; white-space:nowrap; font-variant-numeric:tabular-nums; }
+                        .ca-stat-v b { color:#cbd0da; font-weight:600; }
+                        .ca-bar { height:5px; background:#1b1b24; border-radius:999px; overflow:hidden; }
+                        .ca-bar > span { display:block; height:100%; border-radius:999px; }
+                        .ca-more { cursor:pointer; font-size:11px; color:#7ea8e8; margin-top:10px; display:inline-block; }
+                        .ca-more:hover { color:#a9c6f0; }
+                        .ca-kpi { background:#111119; border:1px solid #22222e; border-radius:14px; padding:15px 16px; transition:border-color .15s; }
+                        .ca-kpi.click { cursor:pointer; }
+                        .ca-kpi.click:hover { border-color:#33333f; }
+                        .ca-kpi-l { font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:#6b7180; margin-bottom:8px; }
+                        .ca-kpi-v { font-size:23px; font-weight:700; line-height:1; }
+                        .ca-kpi-s { font-size:11px; color:#565c6a; margin-top:6px; }
+                    </style>
 
                     <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px;"></div>
 
@@ -3919,17 +3946,23 @@
                     </div>
 
                     <div id="caPaneResumo">
-                    <div id="caCoverageBox" style="margin-bottom:18px;"></div>
-                    <div id="caBreakdown" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px; align-items:start;"></div>
-                    <div id="caIntel" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px; align-items:start;"></div>
+                    <div class="ca-sec"><span class="ca-sec-t">Qualidade dos dados</span><span class="ca-sec-l"></span></div>
+                    <div id="caCoverageBox" style="margin-bottom:4px;"></div>
 
-                    <div id="caPeriodIntel" style="display:grid; grid-template-columns:minmax(260px,1fr) minmax(320px,1.4fr); gap:14px; margin-bottom:18px;">
-                        <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#93c5fd;">📉 Período vs anterior</h4>
+                    <div class="ca-sec"><span class="ca-sec-t">Conversão &amp; receita</span><span class="ca-sec-l"></span></div>
+                    <div id="caBreakdown" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; align-items:start;"></div>
+
+                    <div class="ca-sec"><span class="ca-sec-t">Diagnóstico do checkout</span><span class="ca-sec-l"></span></div>
+                    <div id="caIntel" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; align-items:start;"></div>
+
+                    <div class="ca-sec"><span class="ca-sec-t">Tendência &amp; horários</span><span class="ca-sec-l"></span></div>
+                    <div id="caPeriodIntel" style="display:grid; grid-template-columns:minmax(260px,1fr) minmax(320px,1.4fr); gap:14px; margin-bottom:8px;">
+                        <div class="ca-card">
+                            <div class="ca-card-t">📉 Período vs anterior</div>
                             <div id="caCompareContent" style="font-size:12px;"></div>
                         </div>
-                        <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px; overflow-x:auto;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#fbbf24;">🗓️ Heatmap hora × dia (Brasília)</h4>
+                        <div class="ca-card" style="overflow-x:auto;">
+                            <div class="ca-card-t">🗓️ Heatmap hora × dia · Brasília</div>
                             <div id="caHeatmapContent"></div>
                         </div>
                     </div>
@@ -6762,11 +6795,46 @@ Estou aqui para esclarecer tudo! 😊`
             return caSort === col ? ' ↓' : '';
         }
 
-        function caBox(title, inner) {
-            return `<div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px 16px;">
-                <div style="font-size:12px; font-weight:600; margin-bottom:10px; color:#e5e7eb;">${title}</div>
+        function caBox(title, inner, note) {
+            const n = note ? `<span class="n">${note}</span>` : '';
+            return `<div class="ca-card">
+                <div class="ca-card-t">${title}${n}</div>
                 ${inner}
             </div>`;
+        }
+
+        function caBarColor(pct, mode) {
+            if (mode === 'neutral') return '#3b82f6';
+            const p = parseFloat(pct) || 0;
+            return p >= 60 ? '#34d399' : p >= 30 ? '#f0b429' : '#f0685f';
+        }
+
+        // Linha padrão: rótulo + valor + barra fina
+        function caStatRow(labelHtml, valHtml, pct, opts) {
+            opts = opts || {};
+            const p = Math.max(0, Math.min(100, parseFloat(pct) || 0));
+            const color = opts.color || caBarColor(p, opts.mode || 'rate');
+            const click = opts.onclick ? ` onclick="${opts.onclick}" style="cursor:pointer;"` : '';
+            return `<div class="ca-stat"${click}>
+                <div class="ca-stat-h">
+                    <span class="ca-stat-l">${labelHtml}</span>
+                    <span class="ca-stat-v">${valHtml}</span>
+                </div>
+                <div class="ca-bar"><span style="width:${p}%; background:${color};"></span></div>
+            </div>`;
+        }
+
+        function caCurrencyFlag(code) {
+            const map = {
+                USD: '🇺🇸', BRL: '🇧🇷', EUR: '🇪🇺', GBP: '🇬🇧', CHF: '🇨🇭', CAD: '🇨🇦', AUD: '🇦🇺',
+                INR: '🇮🇳', PKR: '🇵🇰', HUF: '🇭🇺', COP: '🇨🇴', MXN: '🇲🇽', ARS: '🇦🇷', CLP: '🇨🇱',
+                PEN: '🇵🇪', PLN: '🇵🇱', RON: '🇷🇴', CZK: '🇨🇿', SEK: '🇸🇪', NOK: '🇳🇴', DKK: '🇩🇰',
+                TRY: '🇹🇷', JPY: '🇯🇵', AED: '🇦🇪', SAR: '🇸🇦', ZAR: '🇿🇦', NGN: '🇳🇬', KRW: '🇰🇷',
+                PHP: '🇵🇭', MYR: '🇲🇾', JMD: '🇯🇲', UAH: '🇺🇦', SGD: '🇸🇬', THB: '🇹🇭', EGP: '🇪🇬',
+                TWD: '🇹🇼', CRC: '🇨🇷', DOP: '🇩🇴', GTQ: '🇬🇹', ILS: '🇮🇱', PYG: '🇵🇾', BOB: '🇧🇴',
+                TTD: '🇹🇹', MAD: '🇲🇦', PAB: '🇵🇦', LKR: '🇱🇰', FJD: '🇫🇯'
+            };
+            return map[String(code || '').toUpperCase()] || '💱';
         }
 
         function caToggleMore(id, el) {
@@ -6781,16 +6849,13 @@ Estou aqui para esclarecer tudo! 😊`
             const active = (rows || []).filter(r => (parseFloat(r.revenueUsd) || 0) > 0 || (parseInt(r.attempts) || 0) > 0);
             if (!active.length) return '<div style="font-size:12px; color:var(--text-muted);">Sem dados de moeda ainda.</div>';
             active.sort((a, b) => (parseFloat(b.revenueUsd) || 0) - (parseFloat(a.revenueUsd) || 0) || (parseInt(b.attempts) || 0) - (parseInt(a.attempts) || 0));
+            const max = Math.max.apply(null, active.map(r => parseFloat(r.revenueUsd) || 0)) || 1;
             const row = r => {
                 const code = r.currency || 'UNK';
-                const pct = Math.min(100, parseFloat(r.rate) || 0);
-                return `<div style="margin-bottom:8px; cursor:pointer;" onclick="caSetFilter('currency','${caEsc(code)}')">
-                    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
-                        <span>${caEsc(code)}</span>
-                        <span style="color:var(--text-muted);">${r.approved}/${r.attempts} · ${caMoney(r.revenueUsd, 'USD')}</span>
-                    </div>
-                    <div style="height:6px; background:#1e1e28; border-radius:4px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${pct >= 50 ? '#34d399' : pct >= 25 ? '#fbbf24' : '#f87171'};"></div></div>
-                </div>`;
+                const rev = parseFloat(r.revenueUsd) || 0;
+                const label = `${caCurrencyFlag(code)} ${caEsc(code)}`;
+                const val = `<b>${caMoney(rev, 'USD')}</b> <span style="color:#565c6a;">· ${r.approved}/${r.attempts}</span>`;
+                return caStatRow(label, val, (rev / max) * 100, { color: '#34d399', onclick: `caSetFilter('currency','${caEsc(code)}')` });
             };
             const TOP = 6;
             const top = active.slice(0, TOP).map(row).join('');
@@ -6799,7 +6864,7 @@ Estou aqui para esclarecer tudo! 😊`
             const id = 'caCurMore' + Math.random().toString(36).slice(2, 7);
             return top +
                 `<div id="${id}" style="display:none;">${rest.map(row).join('')}</div>` +
-                `<div data-more="+ ver todas (${rest.length})" onclick="caToggleMore('${id}', this)" style="cursor:pointer; font-size:11px; color:#93c5fd; margin-top:4px;">+ ver todas (${rest.length})</div>`;
+                `<span class="ca-more" data-more="+ ver todas (${rest.length})" onclick="caToggleMore('${id}', this)">+ ver todas (${rest.length})</span>`;
         }
 
         function caFillCurrencyFilter(rows) {
@@ -6816,13 +6881,12 @@ Estou aqui para esclarecer tudo! 😊`
             return rows.map(r => {
                 const name = r[nameKey] || r.method || r.brand || '—';
                 const pct = Math.min(100, parseFloat(r.rate) || 0);
-                return `<div style="margin-bottom:8px; cursor:pointer;" onclick="caSetFilter('${nameKey === 'brand' ? 'brand' : 'method'}','${caEsc(name)}')">
-                    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
-                        <span>${caEsc(caPayLabel(name) === '—' ? name : (nameKey === 'brand' ? name : caPayLabel(name)))}</span>
-                        <span style="color:var(--text-muted);">${r.approved}/${r.attempts} · ${r.rate}%</span>
-                    </div>
-                    <div style="height:6px; background:#1e1e28; border-radius:4px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${pct >= 50 ? '#34d399' : pct >= 25 ? '#fbbf24' : '#f87171'};"></div></div>
-                </div>`;
+                const isBrand = nameKey === 'brand';
+                const disp = isBrand
+                    ? caBrandIcon(name)
+                    : caEsc(caPayLabel(name) === '—' ? name : caPayLabel(name));
+                const val = `<b>${r.rate}%</b> <span style="color:#565c6a;">· ${r.approved}/${r.attempts}</span>`;
+                return caStatRow(disp, val, pct, { mode: 'rate', onclick: `caSetFilter('${isBrand ? 'brand' : 'method'}','${caEsc(name)}')` });
             }).join('');
         }
 
@@ -6835,31 +6899,35 @@ Estou aqui para esclarecer tudo! 😊`
                 if (!data.success) throw new Error(data.error || 'erro');
                 const s = data.summary;
                 const activeStatus = (document.getElementById('caStatusFilter') || {}).value || '';
-                const card = (label, value, color, filterKey, filterVal) => {
+                const card = (label, value, color, sub, filterKey, filterVal) => {
                     const on = filterKey && activeStatus === filterVal;
+                    const cls = 'ca-kpi' + (filterKey ? ' click' : '');
+                    const onclick = filterKey ? ` onclick="caSetFilter('${filterKey}','${filterVal}')"` : '';
+                    const st = on ? ` style="border-color:${color};"` : '';
                     return `
-                    <div onclick="${filterKey ? `caSetFilter('${filterKey}','${filterVal}')` : ''}" style="background:#12121c; border:1px solid ${on ? color : '#23232f'}; border-radius:12px; padding:14px 16px; ${filterKey ? 'cursor:pointer;' : ''}">
-                        <div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin-bottom:6px;">${label}</div>
-                        <div style="font-size:22px; font-weight:700; color:${color || '#fff'};">${value}</div>
+                    <div class="${cls}"${onclick}${st}>
+                        <div class="ca-kpi-l">${label}</div>
+                        <div class="ca-kpi-v" style="color:${color || '#e5e7eb'};">${value}</div>
+                        ${sub ? `<div class="ca-kpi-s">${sub}</div>` : ''}
                     </div>`;
                 };
                 const methods = (data.breakdown.paymentMethods || []).map(m =>
                     `<span onclick="event.stopPropagation();caSetFilter('method','${caEsc(m.method)}')" style="cursor:pointer;">${caEsc(caPayLabel(m.method))}: ${m.count}</span>`
                 ).join(' · ') || '—';
                 wrap.innerHTML =
-                    card('Sessões', s.totalSessions, '#93c5fd') +
-                    card('Tentaram pagar', `${s.sessionsWithPayment} (${s.paymentAttemptRate}%)`, '#fbbf24', 'status', 'attempted') +
-                    card('Aprovadas', `${s.approvedSessions || 0} (${s.approvalRate || '0.0'}%)`, '#34d399', 'status', 'approved') +
-                    card('Recusadas', s.refusedSessions || 0, '#f87171', 'status', 'refused') +
-                    card('Receita (USD equiv.)', caMoney(s.approvedRevenueUsd || s.approvedRevenue, 'USD'), '#34d399') +
-                    card('Ticket médio USD', caMoney(s.avgTicketUsd || s.avgTicket, 'USD'), '#93c5fd') +
-                    card('Mobile', s.mobileSessions, '#c4b5fd') +
-                    card('Métodos', `<span style="font-size:12px; font-weight:500;">${methods}</span>`, '#e5e7eb');
+                    card('Sessões', s.totalSessions, '#93c5fd', 'no período') +
+                    card('Tentaram pagar', s.sessionsWithPayment, '#f0b429', `${s.paymentAttemptRate}% das sessões`, 'status', 'attempted') +
+                    card('Aprovadas', s.approvedSessions || 0, '#34d399', `${s.approvalRate || '0.0'}% de aprovação`, 'status', 'approved') +
+                    card('Recusadas', s.refusedSessions || 0, '#f0685f', 'pagamento negado', 'status', 'refused') +
+                    card('Receita', caMoney(s.approvedRevenueUsd || s.approvedRevenue, 'USD'), '#34d399', 'USD equivalente') +
+                    card('Ticket médio', caMoney(s.avgTicketUsd || s.avgTicket, 'USD'), '#93c5fd', 'por aprovada') +
+                    card('Mobile', s.mobileSessions, '#c4b5fd', 'iOS + Android') +
+                    card('Métodos', `<span style="font-size:12px; font-weight:600;">${methods}</span>`, '#e5e7eb');
                 if (br) {
                     br.innerHTML =
-                        caBox('Aprovação × método', caRateRows((data.breakdown && data.breakdown.byMethod) || [], 'method')) +
-                        caBox('Aprovação × bandeira', caRateRows((data.breakdown && data.breakdown.byBrand) || [], 'brand')) +
-                        caBox('Receita × moeda', caCurrencyRows((data.breakdown && data.breakdown.byCurrency) || []));
+                        caBox('💳 Aprovação · método', caRateRows((data.breakdown && data.breakdown.byMethod) || [], 'method')) +
+                        caBox('🏷️ Aprovação · bandeira', caRateRows((data.breakdown && data.breakdown.byBrand) || [], 'brand')) +
+                        caBox('🌎 Receita · moeda', caCurrencyRows((data.breakdown && data.breakdown.byCurrency) || []));
                 }
                 caFillCurrencyFilter((data.breakdown && data.breakdown.byCurrency) || []);
                 loadForecastBanner();
@@ -6879,24 +6947,25 @@ Estou aqui para esclarecer tudo! 😊`
                 const item = (val, lbl, color) =>
                     `<span style="color:${color}; font-weight:700;">${val}</span> <span style="color:var(--text-muted);">${lbl}</span>`;
                 const capRate = cap.captureRate || 0;
-                const capColor = capRate >= 85 ? '#34d399' : (capRate >= 60 ? '#fbbf24' : '#f87171');
+                const capColor = capRate >= 85 ? '#34d399' : (capRate >= 60 ? '#f0b429' : '#f0685f');
                 const capChip = (cap.approvedCaptured != null)
                     ? `<span style="font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.03); border:1px solid #23232f;" title="Aprovadas com método/cartão capturado pelo nosso script">
                            📡 Cobertura do tracking: <strong style="color:${capColor};">${capRate}%</strong>
                            <span style="color:var(--text-muted);">(${cap.approvedNoCapture || 0} aprov. sem captura)</span>
                        </span>` : '';
                 const reasonRate = cap.refuseReasonRate || 0;
-                const reasonColor = reasonRate >= 70 ? '#34d399' : (reasonRate >= 40 ? '#fbbf24' : '#f87171');
+                const reasonColor = reasonRate >= 70 ? '#34d399' : (reasonRate >= 40 ? '#f0b429' : '#f0685f');
                 const reasonChip = (cap.refused != null && cap.refused > 0)
                     ? `<span style="font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.03); border:1px solid #23232f;" title="Recusas em que o script capturou o motivo (gateway_code/message). Sobe conforme a v8 pega.">
                            🚫 Recusas com motivo: <strong style="color:${reasonColor};">${reasonRate}%</strong>
                            <span style="color:var(--text-muted);">(${cap.refusedWithReason || 0}/${cap.refused})</span>
                        </span>` : '';
                 el.innerHTML = `
-                    <div style="background:linear-gradient(90deg,#12121c,#141420); border:1px solid #23232f; border-radius:12px; padding:12px 16px; display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
-                        <span style="font-size:12px; color:#a78bfa; font-weight:600;">🔮 Projeção pelo ritmo (${d.rate ? r.approvedPerDay : 0} aprov./dia · ${d.days}d)</span>
-                        <span style="font-size:13px;">Próx. 7 dias: ${item(f.approved7 || 0, 'aprovadas', '#34d399')} · ${item(caUsd(f.revenue7Usd), '', '#34d399')}</span>
-                        <span style="font-size:13px;">Próx. 30 dias: ${item(f.approved30 || 0, 'aprovadas', '#60a5fa')} · ${item(caUsd(f.revenue30Usd), '', '#60a5fa')}</span>
+                    <div style="background:linear-gradient(90deg,#12121e,#14121c); border:1px solid #262233; border-radius:14px; padding:13px 18px; display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+                        <span style="font-size:12px; color:#a78bfa; font-weight:700;">🔮 Projeção · ${d.rate ? r.approvedPerDay : 0} aprov./dia · ${d.days}d</span>
+                        <span style="font-size:13px; color:#cbd0da;">Próx. 7 dias: ${item(f.approved7 || 0, 'aprovadas', '#34d399')} · ${item(caUsd(f.revenue7Usd), '', '#34d399')}</span>
+                        <span style="font-size:13px; color:#cbd0da;">Próx. 30 dias: ${item(f.approved30 || 0, 'aprovadas', '#60a5fa')} · ${item(caUsd(f.revenue30Usd), '', '#60a5fa')}</span>
+                        <span style="flex:1;"></span>
                         ${capChip}
                         ${reasonChip}
                     </div>`;
@@ -6910,25 +6979,19 @@ Estou aqui para esclarecer tudo! 😊`
             const box = document.getElementById('caCoverageBox');
             if (!box) return;
             if (!rows.length) { box.innerHTML = ''; return; }
-            const devLabel = { ios: 'iOS', android: 'Android', desktop: 'Desktop', '?': '—' };
+            const devLabel = { ios: '📱 iOS', android: '🤖 Android', desktop: '🖥️ Desktop', '?': '—' };
             const line = rows.map(r => {
                 const rate = r.captureRate || 0;
-                const color = rate >= 85 ? '#34d399' : (rate >= 60 ? '#fbbf24' : '#f87171');
+                const color = rate >= 85 ? '#34d399' : (rate >= 60 ? '#f0b429' : '#f0685f');
                 const dev = devLabel[String(r.platform).toLowerCase()] || caEsc(r.platform);
-                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12px; padding:5px 0; border-bottom:1px solid #1f1f29;">
-                    <span>${caEsc(r.pageType)} <span style="color:#4b5563;">·</span> ${dev}</span>
-                    <span style="display:flex; align-items:center; gap:8px;">
-                        <span style="color:var(--text-muted);">${r.approved} aprov.${r.noCapture ? ` · <span style="color:#f87171;">${r.noCapture} sem captura</span>` : ''}</span>
-                        <span style="min-width:52px; text-align:right; color:${color}; font-weight:700;">${rate}%</span>
-                        <span style="width:70px; height:6px; background:#1e1e28; border-radius:4px; overflow:hidden; display:inline-block;"><span style="display:block; height:100%; width:${Math.min(100, rate)}%; background:${color};"></span></span>
-                    </span>
-                </div>`;
+                const label = `${caEsc(r.pageType)} <span class="sub">· ${dev}</span>`;
+                const val = `<b style="color:${color};">${rate}%</b> <span style="color:#565c6a;">· ${r.approved} aprov.${r.noCapture ? ` · <span style="color:#f0685f;">${r.noCapture} s/ captura</span>` : ''}</span>`;
+                return caStatRow(label, val, rate, { color });
             }).join('');
-            box.innerHTML = `<div style="background:#101019; border:1px solid #23232f; border-radius:12px; padding:14px 16px;">
-                <div style="font-size:13px; font-weight:600; color:#e5e7eb; margin-bottom:8px;">📡 Cobertura do tracking por página × device</div>
-                <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">% das aprovadas em que capturamos método/cartão. Vermelho = estamos perdendo dado ali.</div>
-                ${line}
-            </div>`;
+            box.innerHTML = caBox(
+                '📡 Cobertura do tracking · página × device',
+                `<div style="font-size:11px; color:#565c6a; margin:-6px 0 12px;">% das aprovadas em que capturamos método/cartão. Vermelho = perdendo dado ali.</div>${line}`
+            );
         }
 
         async function loadCheckoutIntel() {
@@ -6957,58 +7020,54 @@ Estou aqui para esclarecer tudo! 😊`
                 const funnelHtml = (funnel.funnel || []).map(st => {
                     const pct = Math.min(100, parseFloat(st.rate) || 0);
                     const isApproved = st.name === 'Aprovado';
-                    const bar = isApproved ? '#34d399' : '#60a5fa';
                     const drop = (st.step > 1 && parseFloat(st.dropoff) > 0)
-                        ? `<span style="color:#f87171; font-size:10px;"> ↓${st.dropoff}%</span>` : '';
-                    return `<div style="margin-bottom:8px;">
-                        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
-                            <span style="${isApproved ? 'color:#34d399; font-weight:600;' : ''}">${caEsc(st.name)}${drop}</span>
-                            <span style="color:var(--text-muted);">${st.count} · ${st.rate}%</span>
-                        </div>
-                        <div style="height:6px; background:#1e1e28; border-radius:4px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${bar};"></div></div>
-                    </div>`;
+                        ? ` <span style="color:#f0685f; font-size:10px;">↓${st.dropoff}%</span>` : '';
+                    const label = `<span style="${isApproved ? 'color:#34d399; font-weight:600;' : ''}">${caEsc(st.name)}</span>${drop}`;
+                    const val = `<b>${st.count}</b> <span style="color:#565c6a;">· ${st.rate}%</span>`;
+                    return caStatRow(label, val, pct, { color: isApproved ? '#34d399' : '#3b82f6' });
                 }).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem dados.</div>';
 
+                const maxDur = Math.max.apply(null, (fields.fields || []).map(f => f.avgDurationMs || 0)) || 1;
                 const fieldRows = (fields.fields || []).slice(0, 8).map(f => {
                     const secs = f.avgDurationMs ? (f.avgDurationMs / 1000).toFixed(1) + 's' : '—';
                     const corr = parseFloat(f.avgCorrections) || 0;
                     const errBad = parseFloat(f.errorRate) > 15;
-                    const parts = [secs];
-                    if (corr >= 1) parts.push(corr.toFixed(1) + ' correç.');
-                    if (errBad) parts.push(f.errorRate + '% err');
                     const hot = errBad || corr >= 2 || (f.avgDurationMs || 0) > 15000;
-                    return `<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid #1f1f29;">
-                        <span>${caEsc(caFieldLabel(f.field))} <span style="color:#3f3f4a;">·${f.interactions}</span></span>
-                        <span style="color:${hot ? '#f87171' : 'var(--text-muted)'};">${parts.join(' · ')}</span>
-                    </div>`;
+                    const parts = [secs];
+                    if (corr >= 1) parts.push(corr.toFixed(1) + ' corr.');
+                    if (errBad) parts.push(f.errorRate + '% err');
+                    const label = `${caEsc(caFieldLabel(f.field))} <span class="sub">·${f.interactions}</span>`;
+                    const val = `<span style="color:${hot ? '#f0685f' : '#8b909c'};">${parts.join(' · ')}</span>`;
+                    return caStatRow(label, val, ((f.avgDurationMs || 0) / maxDur) * 100, { color: hot ? '#f0685f' : '#565c6a' });
                 }).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem dados.</div>';
 
-                const reasonRows = (ab.reasons || []).map(r =>
-                    `<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid #1f1f29;">
-                        <span>${caEsc(reasonLabel[r.reason] || r.reason)}</span>
-                        <span style="color:var(--text-muted);">${r.count} · ${r.percentage}% · ${r.withEmail} e-mails</span>
-                    </div>`
-                ).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem dados.</div>';
+                const abTotal = ab.totalAbandoned || 0;
+                const reasonRows = (ab.reasons || []).map(r => {
+                    const label = caEsc(reasonLabel[r.reason] || r.reason);
+                    const val = `<b>${r.count}</b> <span style="color:#565c6a;">· ${r.percentage}% · ${r.withEmail}✉</span>`;
+                    return caStatRow(label, val, parseFloat(r.percentage) || 0, { color: '#8b7ff0' });
+                }).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem dados.</div>';
 
                 const emails = (ab.emails || []).filter(x => x.email);
                 window._caAbandonEmails = emails.map(x => x.email).join('\n');
                 const emailList = emails.slice(0, 12).map(x =>
-                    `<div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; padding:3px 0; gap:8px;">
-                        <span onclick="openCheckoutSession('${caEsc(x.session_id)}')" style="cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${caEsc(x.email)}</span>
-                        <button onclick="caCopyText('${caEsc(x.email)}', event)" style="background:none; border:1px solid #2a2a35; border-radius:6px; color:#93c5fd; cursor:pointer; padding:1px 6px; font-size:11px;">copiar</button>
+                    `<div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; padding:4px 0; gap:8px; border-bottom:1px solid #17171f;">
+                        <span onclick="openCheckoutSession('${caEsc(x.session_id)}')" style="cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#cbd0da;">${caEsc(x.email)}</span>
+                        <button onclick="caCopyText('${caEsc(x.email)}', event)" style="background:none; border:1px solid #2a2a35; border-radius:6px; color:#7ea8e8; cursor:pointer; padding:1px 7px; font-size:11px;">copiar</button>
                     </div>`
                 ).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem e-mails.</div>';
 
                 el.innerHTML =
-                    caBox('Funil', funnelHtml) +
-                    caBox('Campos (tempo · correções)', fieldRows) +
-                    caBox(`Abandono (${ab.totalAbandoned || 0})`,
+                    caBox('🪜 Funil', funnelHtml) +
+                    caBox('⏱️ Campos · tempo & correções', fieldRows) +
+                    caBox('🚪 Abandono', 
                         reasonRows +
-                        `<div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
-                            <div style="font-size:11px; color:var(--text-muted);">E-mails recentes</div>
-                            <button onclick="caCopyText(window._caAbandonEmails)" style="background:none; border:1px solid #2a2a35; border-radius:6px; color:#93c5fd; cursor:pointer; padding:2px 8px; font-size:11px;">copiar todos</button>
-                        </div>` +
-                        emailList
+                        `<div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+                            <div style="font-size:11px; color:#7c8291; text-transform:uppercase; letter-spacing:.4px;">E-mails recentes</div>
+                            <button onclick="caCopyText(window._caAbandonEmails)" style="background:none; border:1px solid #2a2a35; border-radius:6px; color:#7ea8e8; cursor:pointer; padding:3px 9px; font-size:11px;">copiar todos</button>
+                        </div>
+                        <div style="margin-top:6px;">${emailList}</div>`,
+                        String(abTotal)
                     );
             } catch (e) {
                 el.innerHTML = `<div style="color:#f87171; font-size:12px;">Falha no funil/abandono: ${caEsc(e.message)}</div>`;
