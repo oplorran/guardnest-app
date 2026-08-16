@@ -584,6 +584,88 @@ function createRouter(pool) {
     }
   });
 
+  // GET /api/admin/checkout-analytics/sessions-stats — KPIs + projeção que seguem os filtros
+  router.get('/api/admin/checkout-analytics/sessions-stats', authenticateToken, async (req, res) => {
+    try {
+      const params = [];
+      const { where, status, range } = buildSessionWhere(req, params);
+      const statusSql = saleStatusExpr('cs');
+      const statusFilter = STATUS_OK.includes(status) ? `AND sale_status = '${status}'` : '';
+      const cte = rankedCte(where, statusSql);
+
+      const totalsQuery = await pool.query(`
+        ${cte}
+        SELECT
+          COUNT(*) AS total,
+          COUNT(*) FILTER (WHERE sale_status = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE sale_status = 'refused') AS refused,
+          COUNT(*) FILTER (WHERE sale_status = 'attempted' OR grp_attempts > 0) AS attempts
+        FROM ranked
+        WHERE rn = 1 ${statusFilter}
+      `, params);
+
+      const revenueQuery = await pool.query(`
+        ${cte}
+        SELECT
+          COALESCE(NULLIF(UPPER(currency), ''), 'USD') AS cur,
+          SUM(COALESCE(order_value, NULLIF(replace(COALESCE(tx_value::text, ''), ',', '.'), '')::numeric)) AS val
+        FROM ranked
+        WHERE rn = 1 AND sale_status = 'approved' ${statusFilter}
+        GROUP BY 1
+      `, params);
+
+      const t = totalsQuery.rows[0] || {};
+      const total = parseInt(t.total) || 0;
+      const approved = parseInt(t.approved) || 0;
+      const refused = parseInt(t.refused) || 0;
+      const attempts = parseInt(t.attempts) || 0;
+
+      let revenueUsd = 0;
+      revenueQuery.rows.forEach(r => { revenueUsd += toUsd(r.val, r.cur); });
+
+      // Ritmo diário com base no período selecionado
+      let days;
+      if (range.start && range.end) {
+        const s = new Date(range.start + 'T00:00:00Z');
+        const e = new Date(range.end + 'T00:00:00Z');
+        days = Math.max(1, Math.round((e - s) / 86400000) + 1);
+      } else {
+        days = range.days || 7;
+      }
+
+      const perDay = total / days;
+      const approvedPerDay = approved / days;
+      const revenuePerDay = revenueUsd / days;
+      const approvalRate = attempts > 0 ? approved / attempts : (total > 0 ? approved / total : 0);
+
+      const project = (rate, d) => Math.round(rate * d);
+
+      res.json({
+        success: true,
+        period: range,
+        days,
+        totals: { total, approved, refused, attempts, revenueUsd: Math.round(revenueUsd * 100) / 100 },
+        approvalRate: Math.round(approvalRate * 1000) / 10,
+        rate: {
+          perDay: Math.round(perDay * 100) / 100,
+          approvedPerDay: Math.round(approvedPerDay * 100) / 100,
+          revenuePerDayUsd: Math.round(revenuePerDay * 100) / 100
+        },
+        forecast: {
+          total7: project(perDay, 7),
+          total30: project(perDay, 30),
+          approved7: project(approvedPerDay, 7),
+          approved30: project(approvedPerDay, 30),
+          revenue7Usd: Math.round(revenuePerDay * 7),
+          revenue30Usd: Math.round(revenuePerDay * 30)
+        }
+      });
+    } catch (error) {
+      console.error('Error getting sessions stats:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
   // GET /api/admin/checkout-analytics/export.csv — dump completo (admin)
   router.get('/api/admin/checkout-analytics/export.csv', authenticateToken, async (req, res) => {
     try {

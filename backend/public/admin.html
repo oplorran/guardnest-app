@@ -4015,6 +4015,8 @@
                         <button class="btn btn-secondary" onclick="caCopyPageEmails()" style="padding:9px 16px;">📋 Copiar e-mails</button>
                     </div>
 
+                    <div id="caSessionKpis" style="margin-bottom:14px;"></div>
+
                     <div id="caContent">
                         <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
                     </div>
@@ -6948,9 +6950,67 @@ Estou aqui para esclarecer tudo! 😊`
             return extra;
         }
 
+        function caFilterSummary() {
+            const methodMap = { credit: 'Cartão', apple: 'Apple Pay', gpay: 'Google Pay' };
+            const statusMap = { approved: 'Aprovadas', refused: 'Recusadas', attempted: 'Tentaram', abandoned: 'Abandonaram', pending: 'Pendentes', refunded: 'Reembolsadas' };
+            const g = id => (document.getElementById(id) || {}).value || '';
+            const bits = [];
+            if (g('caMethodFilter')) bits.push(methodMap[g('caMethodFilter')] || g('caMethodFilter'));
+            if (g('caStatusFilter')) bits.push(statusMap[g('caStatusFilter')] || g('caStatusFilter'));
+            if (g('caBrandFilter')) bits.push(g('caBrandFilter'));
+            if (g('caPlatformFilter')) bits.push(g('caPlatformFilter'));
+            if (g('caCurrencyFilter')) bits.push(g('caCurrencyFilter'));
+            if (g('caPageType')) bits.push(g('caPageType'));
+            if (g('caEmailFilter')) bits.push('"' + g('caEmailFilter') + '"');
+            return bits.length ? bits.join(' · ') : 'Todos os filtros';
+        }
+
+        function caUsd(v) {
+            const n = Number(v) || 0;
+            return 'US$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        async function loadSessionStats() {
+            const el = document.getElementById('caSessionKpis');
+            if (!el) return;
+            const url = `${API_URL}/api/admin/checkout-analytics/sessions-stats?${caDateQS()}${caSessionFilters()}`;
+            try {
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const d = await res.json();
+                if (!d.success) throw new Error(d.error || 'erro');
+                const f = d.forecast || {}, r = d.rate || {}, tot = d.totals || {};
+                const label = caFilterSummary();
+                const isApprovedFilter = ((document.getElementById('caStatusFilter') || {}).value || '') === 'approved';
+                const noun = ((document.getElementById('caMethodFilter') || {}).value === 'credit') ? 'cartões' : 'sessões';
+
+                const kpi = (val, lbl, color, sub) => `
+                    <div style="flex:1; min-width:150px; background:#12121c; border:1px solid #23232f; border-radius:12px; padding:12px 14px;">
+                        <div style="font-size:22px; font-weight:700; color:${color};">${val}</div>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${lbl}</div>
+                        ${sub ? `<div style="font-size:10.5px; color:#6b7280; margin-top:3px;">${sub}</div>` : ''}
+                    </div>`;
+
+                el.innerHTML = `
+                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+                        📊 KPIs do filtro: <strong style="color:#93c5fd;">${caEsc(label)}</strong>
+                        <span style="color:#4b5563;">· ritmo dos últimos ${d.days} dias</span>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        ${kpi(tot.total || 0, `Total (${noun})`, '#e5e7eb', `${r.perDay || 0}/dia`)}
+                        ${kpi(tot.approved || 0, 'Aprovadas', '#34d399', `${d.approvalRate || 0}% de aprovação`)}
+                        ${kpi(caUsd(tot.revenueUsd), 'Receita (USD)', '#34d399', `${caUsd(r.revenuePerDayUsd)}/dia`)}
+                        ${kpi('+' + (f.total7 || 0), 'Próximos 7 dias', '#60a5fa', `${f.approved7 || 0} aprov. · ${caUsd(f.revenue7Usd)}`)}
+                        ${kpi('+' + (f.total30 || 0), 'Próximos 30 dias', '#a78bfa', `${f.approved30 || 0} aprov. · ${caUsd(f.revenue30Usd)}`)}
+                    </div>`;
+            } catch (e) {
+                el.innerHTML = `<div style="font-size:11px; color:#f87171;">KPIs indisponíveis: ${caEsc(e.message)}</div>`;
+            }
+        }
+
         async function loadCheckoutSessions() {
             const el = document.getElementById('caContent');
             el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
+            loadSessionStats();
             const url = `${API_URL}/api/admin/checkout-analytics/sessions?limit=${caLimit}&offset=${caOffset}&${caDateQS()}${caSessionFilters()}`;
             try {
                 const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
