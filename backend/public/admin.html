@@ -3909,6 +3909,8 @@
 
                     <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px;"></div>
 
+                    <div id="caForecastBanner" style="margin-bottom:14px;"></div>
+
                     <div id="caSubnav" style="display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap;">
                         <button type="button" id="caTabResumo" onclick="caSetPane('resumo')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#1a1a24; color:#e5e7eb; cursor:pointer; font-size:13px;">Resumo</button>
                         <button type="button" id="caTabLive" onclick="caSetPane('live')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Ao vivo</button>
@@ -6841,8 +6843,30 @@ Estou aqui para esclarecer tudo! 😊`
                         caBox('Receita × moeda', caCurrencyRows((data.breakdown && data.breakdown.byCurrency) || []));
                 }
                 caFillCurrencyFilter((data.breakdown && data.breakdown.byCurrency) || []);
+                loadForecastBanner();
             } catch (e) {
                 wrap.innerHTML = `<div style="color:#f87171;">Falha ao carregar métricas: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        async function loadForecastBanner() {
+            const el = document.getElementById('caForecastBanner');
+            if (!el) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/sessions-stats?${caDateQS()}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const d = await res.json();
+                if (!d.success) throw new Error(d.error || 'erro');
+                const f = d.forecast || {}, r = d.rate || {};
+                const item = (val, lbl, color) =>
+                    `<span style="color:${color}; font-weight:700;">${val}</span> <span style="color:var(--text-muted);">${lbl}</span>`;
+                el.innerHTML = `
+                    <div style="background:linear-gradient(90deg,#12121c,#141420); border:1px solid #23232f; border-radius:12px; padding:12px 16px; display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
+                        <span style="font-size:12px; color:#a78bfa; font-weight:600;">🔮 Projeção pelo ritmo (${d.rate ? r.approvedPerDay : 0} aprov./dia · ${d.days}d)</span>
+                        <span style="font-size:13px;">Próx. 7 dias: ${item(f.approved7 || 0, 'aprovadas', '#34d399')} · ${item(caUsd(f.revenue7Usd), '', '#34d399')}</span>
+                        <span style="font-size:13px;">Próx. 30 dias: ${item(f.approved30 || 0, 'aprovadas', '#60a5fa')} · ${item(caUsd(f.revenue30Usd), '', '#60a5fa')}</span>
+                    </div>`;
+            } catch (e) {
+                el.innerHTML = '';
             }
         }
 
