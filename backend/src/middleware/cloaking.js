@@ -390,6 +390,17 @@ function isFunnelPath(pathname) {
     return FUNNEL_PREFIXES.some(p => lower === p || lower.startsWith(p + '/'));
 }
 
+// Funis de Instagram que devem SEMPRE exigir sinal de anúncio Meta (fbclid/_fbc/
+// _fbp/utm meta) para servir a página real. Fecha as varreduras furtivas que o
+// Meta faz em destinos NOVOS (UA de celular, IP US, sem click id) — que hoje
+// passam nas regras gerais e veriam a página black com marca Instagram.
+// /insta-pt fica de fora: já cai nas regras estritas do funil PT (locale 'pt').
+const INSTA_STRICT_PREFIXES = ['/insta-en', '/insta-es', '/insta-fr', '/insta-it', '/insta-de', '/report-en'];
+function isInstaStrictFunnel(pathname) {
+    const lower = pathname.toLowerCase();
+    return INSTA_STRICT_PREFIXES.some(p => lower === p || lower.startsWith(p + '/'));
+}
+
 function isSkipPath(pathname) {
     const lower = pathname.toLowerCase();
     if (SKIP_PREFIXES.some(p => lower.startsWith(p))) return true;
@@ -836,6 +847,17 @@ function createCloakingMiddleware() {
             blockReason = 'noclickid';
         }
 
+        // 3c) INSTA STRICT: os funis de Instagram exigem SEMPRE sinal de anúncio
+        //     Meta (fbclid/_fbc/_fbp/utm meta ou pass-cookie de visita válida
+        //     anterior). Sem isso → white page. Isso mata as sondas de
+        //     cloaking-detection do Meta (mobile + IP US + sem fbclid) que hoje
+        //     passavam e viam a página black (que expõe marca/perfis do
+        //     Instagram → ban rápido). WhatsApp e demais funis não são afetados.
+        const instaStrict = isInstaStrictFunnel(req.path);
+        if (!blockReason && instaStrict && !hasGoodTrafficSignal(req)) {
+            blockReason = 'no_meta_signal';
+        }
+
         // 4) Desktop check (fast, no async)
         if (!blockReason && blockDesktop && !isMobile(ua)) {
             blockReason = 'desktop';
@@ -899,7 +921,10 @@ function createCloakingMiddleware() {
 
         // Allowed through. Persist a pass cookie so deeper funnel pages remain
         // reachable even if the click id / utm params drop on internal navigation.
-        if (filterClickId) {
+        // (instaStrict também grava o cookie: a navegação interna do funil de
+        //  Instagram costuma perder o fbclid, então sem isso as páginas seguintes
+        //  cairiam no white.)
+        if (filterClickId || instaStrict) {
             try {
                 res.cookie(PASS_COOKIE, '1', {
                     maxAge: PASS_COOKIE_MAX_AGE_MS,
