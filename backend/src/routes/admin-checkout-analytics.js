@@ -459,7 +459,22 @@ function createRouter(pool) {
       )`;
     }
     if (pageType) { params.push(pageType); where += ` AND cs.page_type = $${params.length}`; }
-    if (method) { params.push(method); where += ` AND cs.payment_method = $${params.length}`; }
+    if (method) {
+      const WALLET = "('apple','apple_pay','gpay','google_pay','googlepay','google pay','apple pay')";
+      if (method === 'credit' || method === 'card') {
+        // Cartão = tudo que não é wallet/pix/boleto (cobre 'credit', 'credit_card', null e variações)
+        where += ` AND LOWER(COALESCE(cs.payment_method, 'credit')) NOT IN ${WALLET}
+                   AND LOWER(COALESCE(cs.payment_method, 'credit')) NOT IN ('pix','boleto')
+                   AND LOWER(COALESCE(cs.card_brand, '')) <> 'wallet'`;
+      } else if (method === 'apple') {
+        where += ` AND (LOWER(COALESCE(cs.payment_method, '')) IN ('apple','apple_pay','apple pay')
+                   OR (LOWER(COALESCE(cs.card_brand, '')) = 'wallet' AND LOWER(COALESCE(cs.payment_method,'')) NOT LIKE '%g%'))`;
+      } else if (method === 'gpay') {
+        where += ` AND LOWER(COALESCE(cs.payment_method, '')) IN ('gpay','google_pay','googlepay','google pay')`;
+      } else {
+        params.push(method); where += ` AND cs.payment_method = $${params.length}`;
+      }
+    }
     if (brand) { params.push(brand); where += ` AND cs.card_brand = $${params.length}`; }
     if (platform) { params.push(platform); where += ` AND cs.platform = $${params.length}`; }
     const currency = (req.query.currency || '').toString().trim().toUpperCase();
@@ -733,23 +748,24 @@ function createRouter(pool) {
       const funnelQuery = await pool.query(`
         SELECT
           COUNT(*) AS step_1_visited,
-          COUNT(*) FILTER (WHERE has_form OR has_email OR attempted) AS step_2_interacted,
-          COUNT(*) FILTER (WHERE has_email) AS step_3_email,
-          COUNT(*) FILTER (WHERE has_pay_data) AS step_4_payment_data,
-          COUNT(*) FILTER (WHERE attempted) AS step_5_payment_attempt,
+          COUNT(*) FILTER (WHERE has_email) AS step_2_email,
+          COUNT(*) FILTER (WHERE has_pay_data) AS step_3_payment_data,
+          COUNT(*) FILTER (WHERE attempted) AS step_4_payment_attempt,
+          COUNT(*) FILTER (WHERE approved) AS step_5_approved,
           COUNT(*) FILTER (WHERE had_exit) AS total_exit_intent
         FROM (
           SELECT
             ${uniqKey} AS grp,
             BOOL_OR(cs.email IS NOT NULL AND cs.email <> '') AS has_email,
-            BOOL_OR(cs.form_data IS NOT NULL AND cs.form_data <> '{}'::jsonb) AS has_form,
             BOOL_OR(
               cs.card_bin IS NOT NULL
               OR cs.payment_method IN ('apple','gpay','apple_pay','google_pay')
             ) AS has_pay_data,
             BOOL_OR(cs.payment_attempts > 0) AS attempted,
+            BOOL_OR(sale.is_approved) AS approved,
             BOOL_OR(cs.has_exit_intent) AS had_exit
           FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
           WHERE ${sessDc}
           GROUP BY 1
         ) uniq
@@ -758,10 +774,10 @@ function createRouter(pool) {
       const funnel = funnelQuery.rows[0] || {};
       const steps = [
         { step: 1, name: 'Visitou checkout', count: parseInt(funnel.step_1_visited) || 0 },
-        { step: 2, name: 'Interagiu com form', count: parseInt(funnel.step_2_interacted) || 0 },
-        { step: 3, name: 'Preencheu e-mail', count: parseInt(funnel.step_3_email) || 0 },
-        { step: 4, name: 'Preencheu pagamento', count: parseInt(funnel.step_4_payment_data) || 0 },
-        { step: 5, name: 'Tentou pagar', count: parseInt(funnel.step_5_payment_attempt) || 0 }
+        { step: 2, name: 'Preencheu e-mail', count: parseInt(funnel.step_2_email) || 0 },
+        { step: 3, name: 'Preencheu pagamento', count: parseInt(funnel.step_3_payment_data) || 0 },
+        { step: 4, name: 'Tentou pagar', count: parseInt(funnel.step_4_payment_attempt) || 0 },
+        { step: 5, name: 'Aprovado', count: parseInt(funnel.step_5_approved) || 0 }
       ];
 
       steps.forEach((s, i) => {
@@ -850,83 +866,88 @@ function createRouter(pool) {
   router.get('/api/admin/checkout-analytics/abandonment', authenticateToken, async (req, res) => {
     try {
       const range = parseDateRange(req);
-      const params = [];
-      const dc = dateClause(range, '', params);
+      const uniqKey = grpKeySql('cs');
 
+      // Mesma base/deduplicação do topo (checkout_sessions), pra os números baterem.
+      const abParams = [];
+      const abDc = dateClause(range, 'cs', abParams);
       const abandonmentQuery = await pool.query(`
-        WITH session_last_event AS (
-          SELECT 
-            session_id,
-            email,
-            page_type,
-            platform,
-            MAX(created_at) as last_activity,
-            MAX(time_on_page_ms) as time_on_page,
-            ARRAY_AGG(DISTINCT event_type) as event_types,
-            MAX(CASE WHEN event_type = 'exit_intent' THEN event_data->>'direction' END) as exit_direction,
-            MAX(CASE WHEN event_type = 'payment_attempt' THEN 1 ELSE 0 END) as had_payment_attempt
-          FROM checkout_analytics
-          WHERE ${dc}
-          GROUP BY session_id, email, page_type, platform
+        WITH uniq AS (
+          SELECT
+            ${uniqKey} AS grp,
+            BOOL_OR(cs.email IS NOT NULL AND cs.email <> '') AS has_email,
+            BOOL_OR(cs.form_data IS NOT NULL AND cs.form_data <> '{}'::jsonb) AS has_form,
+            BOOL_OR(
+              cs.card_bin IS NOT NULL
+              OR cs.payment_method IN ('apple','gpay','apple_pay','google_pay')
+            ) AS has_pay_data,
+            BOOL_OR(cs.payment_attempts > 0) AS attempted,
+            BOOL_OR(cs.has_exit_intent) AS had_exit,
+            BOOL_OR(sale.is_approved) AS approved
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          WHERE ${abDc}
+          GROUP BY 1
         ),
-        abandonment_analysis AS (
-          SELECT 
-            session_id,
-            email,
-            page_type,
-            platform,
-            time_on_page,
-            last_activity,
-            event_types,
-            exit_direction,
+        classified AS (
+          SELECT
+            grp, has_email,
             CASE
-              WHEN had_payment_attempt = 1 THEN 'payment_failed'
-              WHEN 'exit_intent' = ANY(event_types) THEN 'exit_intent'
-              WHEN time_on_page < 5000 THEN 'bounce'
-              WHEN NOT ('field_change' = ANY(event_types)) THEN 'no_interaction'
-              WHEN NOT ('payment_method_select' = ANY(event_types)) THEN 'before_payment_method'
+              WHEN attempted THEN 'payment_failed'
+              WHEN had_exit THEN 'exit_intent'
+              WHEN has_pay_data THEN 'during_form'
+              WHEN has_email THEN 'before_payment_method'
+              WHEN NOT has_form THEN 'no_interaction'
               ELSE 'during_form'
-            END as abandonment_reason
-          FROM session_last_event
-          WHERE had_payment_attempt = 0 OR had_payment_attempt IS NULL
+            END AS abandonment_reason
+          FROM uniq
+          WHERE NOT approved
         )
-        SELECT 
+        SELECT
           abandonment_reason,
           COUNT(*) as count,
-          COUNT(CASE WHEN email IS NOT NULL THEN 1 END) as with_email,
-          AVG(time_on_page) as avg_time_on_page
-        FROM abandonment_analysis
+          COUNT(*) FILTER (WHERE has_email) as with_email,
+          NULL::numeric as avg_time_on_page
+        FROM classified
         GROUP BY abandonment_reason
         ORDER BY count DESC
-      `, params);
+      `, abParams);
 
+      const emParams = [];
+      const emDc = dateClause(range, 'cs', emParams);
       const emailsQuery = await pool.query(`
-        WITH session_last_event AS (
+        WITH uniq AS (
           SELECT
-            session_id, email, MAX(created_at) as last_activity,
-            MAX(CASE WHEN event_type = 'payment_attempt' THEN 1 ELSE 0 END) as had_payment_attempt,
-            ARRAY_AGG(DISTINCT event_type) as event_types
-          FROM checkout_analytics
-          WHERE ${dc}
-          GROUP BY session_id, email
+            ${uniqKey} AS grp,
+            MAX(cs.email) AS email,
+            MAX(cs.created_at) AS last_activity,
+            (ARRAY_AGG(cs.session_id ORDER BY cs.created_at DESC))[1] AS session_id,
+            BOOL_OR(cs.payment_attempts > 0) AS attempted,
+            BOOL_OR(sale.is_approved) AS approved
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          WHERE ${emDc}
+          GROUP BY 1
         )
         SELECT session_id, email, last_activity,
-          CASE WHEN had_payment_attempt = 1 THEN 'payment_failed' ELSE 'abandoned' END AS reason
-        FROM session_last_event
-        WHERE email IS NOT NULL AND email <> ''
-        ORDER BY had_payment_attempt DESC NULLS LAST, last_activity DESC
+          CASE WHEN attempted THEN 'payment_failed' ELSE 'abandoned' END AS reason
+        FROM uniq
+        WHERE NOT approved AND email IS NOT NULL AND email <> ''
+        ORDER BY attempted DESC, last_activity DESC
         LIMIT 60
-      `, params);
+      `, emParams);
 
+      const eiParams = [];
+      const eiDc = dateClause(range, '', eiParams);
       const exitIntentQuery = await pool.query(`
         SELECT 
           event_data->>'direction' as direction,
           COUNT(*) as count
         FROM checkout_analytics
         WHERE event_type = 'exit_intent'
-          AND ${dc}
+          AND ${eiDc}
         GROUP BY event_data->>'direction'
-      `, params);
+      `, eiParams);
 
       const totalSessions = abandonmentQuery.rows.reduce((sum, r) => sum + parseInt(r.count), 0);
 

@@ -6869,21 +6869,32 @@ Estou aqui para esclarecer tudo! 😊`
                 };
                 const funnelHtml = (funnel.funnel || []).map(st => {
                     const pct = Math.min(100, parseFloat(st.rate) || 0);
+                    const isApproved = st.name === 'Aprovado';
+                    const bar = isApproved ? '#34d399' : '#60a5fa';
+                    const drop = (st.step > 1 && parseFloat(st.dropoff) > 0)
+                        ? `<span style="color:#f87171; font-size:10px;"> ↓${st.dropoff}%</span>` : '';
                     return `<div style="margin-bottom:8px;">
                         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
-                            <span>${caEsc(st.name)}</span>
+                            <span style="${isApproved ? 'color:#34d399; font-weight:600;' : ''}">${caEsc(st.name)}${drop}</span>
                             <span style="color:var(--text-muted);">${st.count} · ${st.rate}%</span>
                         </div>
-                        <div style="height:6px; background:#1e1e28; border-radius:4px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:#60a5fa;"></div></div>
+                        <div style="height:6px; background:#1e1e28; border-radius:4px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${bar};"></div></div>
                     </div>`;
                 }).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem dados.</div>';
 
-                const fieldRows = (fields.fields || []).slice(0, 8).map(f =>
-                    `<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid #1f1f29;">
-                        <span>${caEsc(caFieldLabel(f.field))}</span>
-                        <span style="color:${parseFloat(f.errorRate) > 10 ? '#f87171' : 'var(--text-muted)'};">${f.interactions} · ${f.errorRate}% err</span>
-                    </div>`
-                ).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem dados.</div>';
+                const fieldRows = (fields.fields || []).slice(0, 8).map(f => {
+                    const secs = f.avgDurationMs ? (f.avgDurationMs / 1000).toFixed(1) + 's' : '—';
+                    const corr = parseFloat(f.avgCorrections) || 0;
+                    const errBad = parseFloat(f.errorRate) > 15;
+                    const parts = [secs];
+                    if (corr >= 1) parts.push(corr.toFixed(1) + ' correç.');
+                    if (errBad) parts.push(f.errorRate + '% err');
+                    const hot = errBad || corr >= 2 || (f.avgDurationMs || 0) > 15000;
+                    return `<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid #1f1f29;">
+                        <span>${caEsc(caFieldLabel(f.field))} <span style="color:#3f3f4a;">·${f.interactions}</span></span>
+                        <span style="color:${hot ? '#f87171' : 'var(--text-muted)'};">${parts.join(' · ')}</span>
+                    </div>`;
+                }).join('') || '<div style="font-size:12px; color:var(--text-muted);">Sem dados.</div>';
 
                 const reasonRows = (ab.reasons || []).map(r =>
                     `<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid #1f1f29;">
@@ -6903,7 +6914,7 @@ Estou aqui para esclarecer tudo! 😊`
 
                 el.innerHTML =
                     caBox('Funil', funnelHtml) +
-                    caBox('Campos (erros)', fieldRows) +
+                    caBox('Campos (tempo · correções)', fieldRows) +
                     caBox(`Abandono (${ab.totalAbandoned || 0})`,
                         reasonRows +
                         `<div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
@@ -7407,11 +7418,14 @@ s0.parentNode.insertBefore(s1,s0);
                     : (s.has_exit_intent ? '<span style="color:#f87171;">exit</span>' : '<span style="color:var(--text-muted);">—</span>');
                 const cur = s.currency || (s.form_data && s.form_data.currency && (s.form_data.currency.value || s.form_data.currency.text)) || '';
                 const val = caMoney(s.order_value || s.sale_value, String(cur).split(' ')[0]);
-                const wallet = caIsWallet(s.payment_method);
+                const wallet = caIsWallet(s.payment_method) || String(s.card_brand || '').toLowerCase() === 'wallet';
                 const last4 = (!wallet && s.card_last4 && s.card_brand && s.card_brand !== 'unknown')
                     ? `<div style="font-size:11px; color:var(--text-muted);">•••• ${caEsc(s.card_last4)}</div>` : '';
                 const brandCell = wallet ? 'wallet' : (caBrandIcon(s.card_brand) + last4);
                 const inst = wallet ? 'à vista' : (s.installments ? s.installments + 'x' : '—');
+                const payLabel = wallet
+                    ? (caIsWallet(s.payment_method) ? caPayLabel(s.payment_method) : 'Carteira')
+                    : caPayLabel(s.payment_method);
                 const emailCell = s.email
                     ? `<span>${caEsc(s.email)}</span> <button onclick="caCopyText('${caEsc(s.email)}', event)" style="background:none; border:1px solid #2a2a35; border-radius:6px; color:#93c5fd; cursor:pointer; padding:0 5px; font-size:10px;">⎘</button>`
                     : '—';
@@ -7428,7 +7442,7 @@ s0.parentNode.insertBefore(s1,s0);
                         <td style="padding:10px 8px; font-size:12px;">${caStatusBadge(s.sale_status)}${three}</td>
                         <td style="padding:10px 8px; font-size:12px;">${caPagesLabel(s)}</td>
                         <td style="padding:10px 8px; font-size:12px;">${dev}</td>
-                        <td style="padding:10px 8px; font-size:12px;">${caPayLabel(s.payment_method)}</td>
+                        <td style="padding:10px 8px; font-size:12px;">${payLabel}</td>
                         <td style="padding:10px 8px; font-size:12px;">${brandCell}</td>
                         <td style="padding:10px 8px; font-size:12px;">${inst}</td>
                         <td style="padding:10px 8px; font-size:12px;">${val}</td>
