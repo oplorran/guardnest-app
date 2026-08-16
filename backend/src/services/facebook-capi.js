@@ -53,11 +53,17 @@ function sanitizeEventSourceUrl(url, language) {
     const fallback = defaults[language] || defaults.en;
     if (!url || typeof url !== 'string') return fallback;
     try {
-        const host = new URL(url).hostname.toLowerCase();
+        const parsed = new URL(url);
+        const host = parsed.hostname.toLowerCase();
         const allowed = host.endsWith('zappdetect.com')
             || host.endsWith('centerpag.com')
             || host.endsWith('perfectpay.com.br');
-        return allowed ? url : fallback;
+        if (!allowed) return fallback;
+        // Defense-in-depth: mesmo em domínio liberado, NUNCA reportar pro Meta
+        // um caminho "black" do funil (insta/report/stalker). Esses paths são os
+        // que o Meta bloqueia — devolvemos sempre a URL neutra de WhatsApp.
+        if (/(insta|report|stalker|spy|gram)/i.test(parsed.pathname)) return fallback;
+        return url;
     } catch (e) {
         return fallback;
     }

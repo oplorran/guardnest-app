@@ -1,7 +1,15 @@
 /**
- * Meta Pixel Loader - Insta Stalker
- * Carrega o Pixel ID do backend e inicializa o tracking
- * Com suporte a CAPI (Conversions API)
+ * Meta CAPI Loader - Insta Stalker (STEALTH: server-side only, sem Pixel de browser)
+ *
+ * Por que não carrega mais o Pixel de browser (fbevents.js/fbq):
+ *  - O Pixel de browser dispara a partir do público liberado pelo cloaking
+ *    (mobile, fora do BR) e entrega pro Meta o event_source_url = URL real
+ *    cloakada + a categoria do evento. Isso queimava a URL do funil.
+ *  - Agora tudo vai SÓ por CAPI (server-side), com event_source_url NEUTRO e
+ *    categorias genéricas. O backend injeta IP + user-agent + geo + PII, então
+ *    a otimização/atribuição se mantém.
+ *  - fbc/fbp (match do clique) são derivados do fbclid / gerados aqui, já que
+ *    sem o Pixel de browser os cookies _fbc/_fbp não seriam criados.
  */
 
 (function() {
@@ -10,128 +18,69 @@
     const API_BASE = '/api/insta';
     const LANGUAGE = 'en';
 
-    // Load config from backend
-    async function loadPixelConfig() {
+    // URL neutra por idioma para o event_source_url — NUNCA manda o caminho black.
+    const NEUTRAL_SRC = {
+        en: 'https://go.zappdetect.com/ingles/',
+        es: 'https://go.zappdetect.com/espanhol/',
+        pt: 'https://go.zappdetect.com/portugues/',
+        fr: 'https://go.zappdetect.com/frances/',
+        it: 'https://go.zappdetect.com/italiano/',
+        de: 'https://go.zappdetect.com/alemao/'
+    };
+    const SAFE_SOURCE_URL = NEUTRAL_SRC[LANGUAGE] || NEUTRAL_SRC.en;
+
+    function getCookie(name) {
+        const m = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return m ? m[2] : null;
+    }
+    function setCookie(name, value, days) {
         try {
-            const res = await fetch(`${API_BASE}/config`);
-            const config = await res.json();
-            return config;
-        } catch (e) {
-            console.warn('Failed to load pixel config:', e);
-            return null;
-        }
+            const d = new Date();
+            d.setTime(d.getTime() + (days || 90) * 86400000);
+            document.cookie = name + '=' + value + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
+        } catch (e) {}
+    }
+    function ls(k) { try { return localStorage.getItem(k) || null; } catch (e) { return null; } }
+
+    // Bootstrap de fbc/fbp SEM o Pixel de browser:
+    //  - _fbc a partir do fbclid da URL (formato oficial fb.1.<ts>.<fbclid>)
+    //  - _fbp gerado localmente se ainda não existir
+    // Mantém o match quality alto no CAPI (amarra a conversão ao clique no anúncio).
+    function bootstrapFbCookies() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const fbclid = params.get('fbclid');
+            if (fbclid && !getCookie('_fbc')) {
+                setCookie('_fbc', 'fb.1.' + Date.now() + '.' + fbclid, 90);
+            }
+            if (!getCookie('_fbp')) {
+                setCookie('_fbp', 'fb.1.' + Date.now() + '.' + Math.floor(Math.random() * 1e10), 90);
+            }
+        } catch (e) {}
     }
 
-    // Initialize Meta Pixel
-    function initPixel(pixelId) {
-        if (!pixelId || pixelId.includes('YOUR_PIXEL')) {
-            console.warn('⚠️ Pixel ID not configured. Set INSTA_PIXEL_ID_EN in environment.');
-            return;
-        }
-
-        !function(f,b,e,v,n,t,s) {
-            if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)
-        }(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
-
-        fbq('init', pixelId);
-        fbq('track', 'PageView');
-
-        console.log('✅ Meta Pixel initialized:', pixelId);
-    }
-
-    // Gera um event_id unico p/ deduplicar Pixel (browser) x CAPI (server).
+    // Gera um event_id único (dedup CAPI x qualquer envio server-side de mesmo nome).
     window.newEventId = function(prefix) {
         return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
     };
 
-    // Track custom events. eventId (opcional) casa o evento do Pixel com o da
-    // CAPI de mesmo nome -> Meta deduplica e nao conta em dobro.
-    window.trackInstaEvent = function(eventName, params = {}, eventId) {
-        if (typeof fbq !== 'undefined') {
-            if (eventId) fbq('track', eventName, params, { eventID: eventId });
-            else fbq('track', eventName, params);
-            console.log('📊 Event tracked:', eventName, params, eventId ? '(id: ' + eventId + ')' : '');
-        }
-    };
-
-    // Track ViewContent (when user searches a profile). eventId (opcional) casa
-    // com o mesmo evento enviado via CAPI -> Meta deduplica.
-    window.trackProfileSearch = function(username, eventId) {
-        window.trackInstaEvent('ViewContent', {
-            content_name: 'Profile Search',
-            content_category: 'Instagram Stalker',
-            content_ids: [username],
-            content_type: 'profile'
-        }, eventId);
-    };
-
-    // Track Lead (when user sees feed/direct). eventId (opcional) casa com o
-    // mesmo evento enviado via CAPI -> Meta deduplica.
-    window.trackLead = function(username, eventId) {
-        window.trackInstaEvent('Lead', {
-            content_name: 'Profile Viewed',
-            content_category: 'Instagram Stalker',
-            content_ids: [username]
-        }, eventId);
-    };
-
-    // Track InitiateCheckout (when user goes to CTA)
-    window.trackInitiateCheckout = function(username, value = 0, eventId) {
-        window.trackInstaEvent('InitiateCheckout', {
-            content_name: 'Checkout Started',
-            content_category: 'Instagram Stalker',
-            content_ids: [username],
-            value: value,
-            currency: 'USD'
-        }, eventId);
-    };
-
-    // Track Purchase (called from checkout page)
-    window.trackPurchase = function(value, currency = 'USD', transactionId = null) {
-        const params = {
-            value: value,
-            currency: currency,
-            content_category: 'Instagram Stalker'
-        };
-        if (transactionId) {
-            params.transaction_id = transactionId;
-        }
-        window.trackInstaEvent('Purchase', params);
-    };
-
-    // Send CAPI event (server-side). eventId deve ser o MESMO usado no Pixel
-    // para o Meta deduplicar os dois envios do mesmo evento.
+    // Envia evento SOMENTE via CAPI. event_source_url é SEMPRE neutro.
     window.sendCAPIEvent = async function(eventName, customData = {}, eventId) {
         try {
-            const getCookie = (name) => {
-                const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-                return match ? match[2] : null;
-            };
-
-            var ls = function (k) { try { return localStorage.getItem(k) || null; } catch (e) { return null; } };
-
             await fetch(`${API_BASE}/capi`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                // keepalive: garante que o evento (ex.: InitiateCheckout no clique
-                // de comprar) seja enviado mesmo com o redirect imediato p/ checkout.
+                // keepalive: garante o envio mesmo com redirect imediato p/ checkout.
                 keepalive: true,
                 body: JSON.stringify({
                     event_name: eventName,
                     event_id: eventId || null,
-                    event_source_url: window.location.href,
+                    event_source_url: SAFE_SOURCE_URL,
                     language: LANGUAGE,
                     user_data: {
                         fbc: getCookie('_fbc'),
                         fbp: getCookie('_fbp'),
                         external_id: ls('visitor_id'),
-                        // PII capturado no step de lead-capture (quando existir).
-                        // Sobe muito o match quality do InitiateCheckout/Purchase.
                         email: ls('userEmail'),
                         phone: ls('userWhatsApp') || ls('userPhone'),
                         name: ls('userName'),
@@ -142,35 +91,51 @@
                     custom_data: customData
                 })
             });
-            console.log('📡 CAPI event sent:', eventName, eventId ? '(id: ' + eventId + ')' : '');
-        } catch (e) {
-            console.warn('CAPI send failed:', e);
-        }
+        } catch (e) {}
     };
 
-    // Get visitor ID for CAPI
+    // API pública (mantida p/ compatibilidade com as páginas). Tudo roteia p/ CAPI
+    // e usa rótulos NEUTROS — nunca manda "Instagram Stalker" nem o username.
+    window.trackInstaEvent = function(eventName, params = {}, eventId) {
+        window.sendCAPIEvent(eventName, params || {}, eventId);
+    };
+    window.trackProfileSearch = function(username, eventId) {
+        window.sendCAPIEvent('ViewContent', { content_category: 'app', content_type: 'product' }, eventId);
+    };
+    window.trackLead = function(username, eventId) {
+        window.sendCAPIEvent('Lead', { content_category: 'app' }, eventId);
+    };
+    window.trackInitiateCheckout = function(username, value = 0, eventId) {
+        window.sendCAPIEvent('InitiateCheckout', { content_category: 'app', value: value, currency: 'USD' }, eventId);
+    };
+    window.trackPurchase = function(value, currency = 'USD', transactionId = null) {
+        const params = { value: value, currency: currency, content_category: 'app' };
+        if (transactionId) params.transaction_id = transactionId;
+        window.sendCAPIEvent('Purchase', params);
+    };
+
     function getOrCreateVisitorId() {
-        let visitorId = localStorage.getItem('visitor_id');
-        if (!visitorId) {
-            visitorId = 'insta_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-            localStorage.setItem('visitor_id', visitorId);
+        let v = ls('visitor_id');
+        if (!v) {
+            v = 'insta_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            try { localStorage.setItem('visitor_id', v); } catch (e) {}
         }
-        return visitorId;
+        return v;
     }
 
-    // Initialize on load
-    loadPixelConfig().then(config => {
+    async function loadConfig() {
+        try { const res = await fetch(`${API_BASE}/config`); return await res.json(); }
+        catch (e) { return null; }
+    }
+
+    // Init: cookies de match + visitor id + URL de checkout (config).
+    bootstrapFbCookies();
+    getOrCreateVisitorId();
+    loadConfig().then(config => {
         if (config) {
-            const pixelId = config['pixel_id_' + LANGUAGE] || config.pixel_id_en;
-            initPixel(pixelId);
-            
-            // Store checkout URL for later use
             window.INSTA_CHECKOUT_URL = config['checkout_url_' + LANGUAGE] || config.checkout_url_en;
             window.INSTA_CAPI_ENABLED = config.capi_enabled;
         }
-        
-        // Initialize visitor ID
-        getOrCreateVisitorId();
     });
 
 })();
