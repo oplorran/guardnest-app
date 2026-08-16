@@ -22,7 +22,7 @@
  * Instalar no checkout:
  * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=7"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 7
+ * Teste: window.ZS_ANALYTICS_VERSION === 8
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
@@ -31,7 +31,7 @@
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
 
-  var VERSION = 7;
+  var VERSION = 8;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -1173,7 +1173,18 @@
       u.indexOf('/tokenize') > -1 ||
       u.indexOf('/charge') > -1 ||
       u.indexOf('apple-pay') > -1 ||
-      u.indexOf('googlepay') > -1;
+      u.indexOf('googlepay') > -1 ||
+      u.indexOf('/finaliz') > -1 ||
+      u.indexOf('/comprar') > -1 ||
+      u.indexOf('/pagar') > -1 ||
+      u.indexOf('/pagamento') > -1 ||
+      u.indexOf('/checkout/') > -1 ||
+      u.indexOf('/sale') > -1 ||
+      u.indexOf('/order') > -1 ||
+      u.indexOf('/pedido') > -1 ||
+      u.indexOf('/authoriz') > -1 ||
+      u.indexOf('/autoriz') > -1 ||
+      u.indexOf('/cobranca') > -1;
   }
 
   function flattenObject(obj, prefix, out) {
@@ -1307,17 +1318,46 @@
 
   function extractGatewayError(data) {
     if (!data || typeof data !== 'object') return null;
-    var code = data.error_code || data.errorCode || data.code ||
-               data.decline_code || data.declineCode ||
-               (data.error && data.error.code) ||
-               (data.response && data.response.code) ||
-               data.status_code || data.statusCode;
-    var msg = data.message || data.error_message || data.errorMessage ||
-              (data.error && data.error.message) ||
-              data.status_message || data.statusMessage ||
-              data.reason || data.decline_reason;
-    if (!code && !msg) return null;
-    return { code: code || null, message: msg ? String(msg).substring(0, 200) : null };
+
+    // Junta o objeto raiz + containers aninhados comuns (PerfectPay/Monetizze/gateways)
+    var containers = [data];
+    ['data', 'result', 'response', 'transaction', 'venda', 'payment', 'pagamento',
+      'charge', 'cobranca', 'order', 'pedido', 'sale'].forEach(function (k) {
+      if (data[k] && typeof data[k] === 'object') containers.push(data[k]);
+    });
+
+    var code = null, msg = null, failed = false, hasErrorField = false;
+    var FAIL_RE = /declin|refus|recus|negad|fail|denied|reprovad|cancel|nao.?autoriz|not.?authoriz|unauthoriz|insufficient|error|erro/;
+
+    for (var i = 0; i < containers.length; i++) {
+      var d = containers[i];
+      if (!d || typeof d !== 'object') continue;
+
+      var c = d.error_code || d.errorCode || d.code || d.decline_code || d.declineCode ||
+              (d.error && typeof d.error === 'object' && d.error.code) ||
+              d.status_code || d.statusCode || d.codigo || d.codigoErro ||
+              d.acquirer_return_code || d.returnCode || d.nsu;
+      if (c && !code) code = c;
+      if (d.error_code || d.errorCode || d.decline_code || d.declineCode || d.error) hasErrorField = true;
+
+      var m = d.message || d.error_message || d.errorMessage ||
+              (d.error && (typeof d.error === 'string' ? d.error : d.error.message)) ||
+              d.status_message || d.statusMessage || d.reason || d.decline_reason ||
+              d.motivo || d.descricao || d.mensagem || d.detail;
+      if (m && !msg) msg = m;
+
+      var st = String(d.status || d.situacao || d.transaction_status || d.paymentStatus || d.payment_status || '').toLowerCase();
+      if (st && FAIL_RE.test(st)) failed = true;
+      if (d.success === false || d.approved === false || d.paid === false || d.authorized === false || d.aprovado === false) failed = true;
+    }
+
+    // Só considera erro se houve indício real de falha (evita logar aprovações)
+    if (!failed && !hasErrorField && !(msg && FAIL_RE.test(String(msg).toLowerCase()))) return null;
+
+    if (!msg && !code) {
+      msg = String(data.status || data.situacao || (data.data && data.data.status) || 'recusado');
+    }
+    return { code: code ? String(code).substring(0, 40) : null, message: msg ? String(msg).substring(0, 200) : null };
   }
 
   function capturePaymentPayload(url, body) {
