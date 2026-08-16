@@ -462,10 +462,16 @@ function createRouter(pool) {
     if (method) {
       const WALLET = "('apple','apple_pay','gpay','google_pay','googlepay','google pay','apple pay')";
       if (method === 'credit' || method === 'card') {
-        // Cartão = tudo que não é wallet/pix/boleto (cobre 'credit', 'credit_card', null e variações)
-        where += ` AND LOWER(COALESCE(cs.payment_method, 'credit')) NOT IN ${WALLET}
-                   AND LOWER(COALESCE(cs.payment_method, 'credit')) NOT IN ('pix','boleto')
-                   AND LOWER(COALESCE(cs.card_brand, '')) <> 'wallet'`;
+        // Cartão estrito: precisa de evidência real de cartão (método de cartão,
+        // BIN ou bandeira detectada). Aprovadas sem captura ficam só em "Todos".
+        where += ` AND LOWER(COALESCE(cs.payment_method, '')) NOT IN ${WALLET}
+                   AND LOWER(COALESCE(cs.payment_method, '')) NOT IN ('pix','boleto')
+                   AND LOWER(COALESCE(cs.card_brand, '')) <> 'wallet'
+                   AND (
+                     LOWER(COALESCE(cs.payment_method, '')) IN ('credit','credit_card','card','debit')
+                     OR cs.card_bin IS NOT NULL
+                     OR (cs.card_brand IS NOT NULL AND LOWER(cs.card_brand) NOT IN ('', 'unknown', 'wallet'))
+                   )`;
       } else if (method === 'apple') {
         where += ` AND (LOWER(COALESCE(cs.payment_method, '')) IN ('apple','apple_pay','apple pay')
                    OR (LOWER(COALESCE(cs.card_brand, '')) = 'wallet' AND LOWER(COALESCE(cs.payment_method,'')) NOT LIKE '%g%'))`;
