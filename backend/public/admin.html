@@ -6856,14 +6856,22 @@ Estou aqui para esclarecer tudo! 😊`
                 const res = await fetch(`${API_URL}/api/admin/checkout-analytics/sessions-stats?${caDateQS()}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
                 const d = await res.json();
                 if (!d.success) throw new Error(d.error || 'erro');
-                const f = d.forecast || {}, r = d.rate || {};
+                const f = d.forecast || {}, r = d.rate || {}, cap = d.capture || {};
                 const item = (val, lbl, color) =>
                     `<span style="color:${color}; font-weight:700;">${val}</span> <span style="color:var(--text-muted);">${lbl}</span>`;
+                const capRate = cap.captureRate || 0;
+                const capColor = capRate >= 85 ? '#34d399' : (capRate >= 60 ? '#fbbf24' : '#f87171');
+                const capChip = (cap.approvedCaptured != null)
+                    ? `<span style="font-size:12px; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.03); border:1px solid #23232f;" title="Aprovadas com método/cartão capturado pelo nosso script">
+                           📡 Cobertura do tracking: <strong style="color:${capColor};">${capRate}%</strong>
+                           <span style="color:var(--text-muted);">(${cap.approvedNoCapture || 0} aprov. sem captura)</span>
+                       </span>` : '';
                 el.innerHTML = `
                     <div style="background:linear-gradient(90deg,#12121c,#141420); border:1px solid #23232f; border-radius:12px; padding:12px 16px; display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
                         <span style="font-size:12px; color:#a78bfa; font-weight:600;">🔮 Projeção pelo ritmo (${d.rate ? r.approvedPerDay : 0} aprov./dia · ${d.days}d)</span>
                         <span style="font-size:13px;">Próx. 7 dias: ${item(f.approved7 || 0, 'aprovadas', '#34d399')} · ${item(caUsd(f.revenue7Usd), '', '#34d399')}</span>
                         <span style="font-size:13px;">Próx. 30 dias: ${item(f.approved30 || 0, 'aprovadas', '#60a5fa')} · ${item(caUsd(f.revenue30Usd), '', '#60a5fa')}</span>
+                        ${capChip}
                     </div>`;
             } catch (e) {
                 el.innerHTML = '';

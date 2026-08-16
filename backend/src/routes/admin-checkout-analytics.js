@@ -614,7 +614,12 @@ function createRouter(pool) {
         SELECT
           COUNT(*) FILTER (WHERE sale_status = 'approved') AS approved,
           COUNT(*) FILTER (WHERE sale_status = 'refused') AS refused,
-          COUNT(*) FILTER (WHERE sale_status = 'attempted' OR grp_attempts > 0) AS attempts
+          COUNT(*) FILTER (WHERE sale_status = 'attempted' OR grp_attempts > 0) AS attempts,
+          COUNT(*) FILTER (WHERE sale_status = 'approved' AND (
+            COALESCE(payment_method, '') = ''
+            AND card_bin IS NULL
+            AND (card_brand IS NULL OR LOWER(card_brand) IN ('', 'unknown'))
+          )) AS approved_no_capture
         FROM ranked
         WHERE rn = 1
       `, params);
@@ -638,6 +643,8 @@ function createRouter(pool) {
       const approved = parseInt(b.approved) || 0;
       const refused = parseInt(b.refused) || 0;
       const attempts = parseInt(b.attempts) || 0;
+      const approvedNoCapture = parseInt(b.approved_no_capture) || 0;
+      const captureRate = approved > 0 ? ((approved - approvedNoCapture) / approved) * 100 : 0;
 
       let revenueUsd = 0;
       revenueQuery.rows.forEach(r => { revenueUsd += toUsd(r.val, r.cur); });
@@ -665,6 +672,11 @@ function createRouter(pool) {
         days,
         totals: { total, approved, refused, attempts, revenueUsd: Math.round(revenueUsd * 100) / 100 },
         approvalRate: Math.round(approvalRate * 1000) / 10,
+        capture: {
+          approvedNoCapture,
+          approvedCaptured: approved - approvedNoCapture,
+          captureRate: Math.round(captureRate * 10) / 10
+        },
         rate: {
           perDay: Math.round(perDay * 100) / 100,
           approvedPerDay: Math.round(approvedPerDay * 100) / 100,
