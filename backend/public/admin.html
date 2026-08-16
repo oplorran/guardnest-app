@@ -3920,8 +3920,8 @@
 
                     <div id="caPaneResumo">
                     <div id="caCoverageBox" style="margin-bottom:18px;"></div>
-                    <div id="caBreakdown" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
-                    <div id="caIntel" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
+                    <div id="caBreakdown" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px; align-items:start;"></div>
+                    <div id="caIntel" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px; align-items:start;"></div>
 
                     <div id="caPeriodIntel" style="display:grid; grid-template-columns:minmax(260px,1fr) minmax(320px,1.4fr); gap:14px; margin-bottom:18px;">
                         <div style="background:#12121c; border:1px solid #23232f; border-radius:12px; padding:14px;">
@@ -6769,9 +6769,19 @@ Estou aqui para esclarecer tudo! 😊`
             </div>`;
         }
 
+        function caToggleMore(id, el) {
+            const e = document.getElementById(id);
+            if (!e) return;
+            const open = e.style.display === 'none';
+            e.style.display = open ? '' : 'none';
+            el.textContent = open ? '− ver menos' : (el.getAttribute('data-more') || '+ ver todas');
+        }
+
         function caCurrencyRows(rows) {
-            if (!rows || !rows.length) return '<div style="font-size:12px; color:var(--text-muted);">Sem dados de moeda ainda (precisa do script v7).</div>';
-            return rows.map(r => {
+            const active = (rows || []).filter(r => (parseFloat(r.revenueUsd) || 0) > 0 || (parseInt(r.attempts) || 0) > 0);
+            if (!active.length) return '<div style="font-size:12px; color:var(--text-muted);">Sem dados de moeda ainda.</div>';
+            active.sort((a, b) => (parseFloat(b.revenueUsd) || 0) - (parseFloat(a.revenueUsd) || 0) || (parseInt(b.attempts) || 0) - (parseInt(a.attempts) || 0));
+            const row = r => {
                 const code = r.currency || 'UNK';
                 const pct = Math.min(100, parseFloat(r.rate) || 0);
                 return `<div style="margin-bottom:8px; cursor:pointer;" onclick="caSetFilter('currency','${caEsc(code)}')">
@@ -6781,7 +6791,15 @@ Estou aqui para esclarecer tudo! 😊`
                     </div>
                     <div style="height:6px; background:#1e1e28; border-radius:4px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${pct >= 50 ? '#34d399' : pct >= 25 ? '#fbbf24' : '#f87171'};"></div></div>
                 </div>`;
-            }).join('');
+            };
+            const TOP = 6;
+            const top = active.slice(0, TOP).map(row).join('');
+            const rest = active.slice(TOP);
+            if (!rest.length) return top;
+            const id = 'caCurMore' + Math.random().toString(36).slice(2, 7);
+            return top +
+                `<div id="${id}" style="display:none;">${rest.map(row).join('')}</div>` +
+                `<div data-more="+ ver todas (${rest.length})" onclick="caToggleMore('${id}', this)" style="cursor:pointer; font-size:11px; color:#93c5fd; margin-top:4px;">+ ver todas (${rest.length})</div>`;
         }
 
         function caFillCurrencyFilter(rows) {
