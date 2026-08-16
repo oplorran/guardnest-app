@@ -567,6 +567,15 @@ function createCloakingMiddleware() {
                 .filter(Boolean).join(' ');
             if (blob.indexOf(adToken) !== -1) return true;
         }
+        // ── Tráfego de AFILIADO (PerfectPay) ──
+        // Afiliados anunciam pro link go.centerpag.com/...?ref=<CODIGO>, que
+        // redireciona pro nosso domínio. Esse hop pode NÃO repassar o fbclid, e
+        // sem isso o comprador real cairia no white page. Aceitamos como sinal
+        // válido: (a) referer de PerfectPay/CenterPag, ou (b) código de afiliado
+        // na query. Sondas de crawler chegam sem referer e sem esses params.
+        const refHost = (req.headers['referer'] || req.headers['referrer'] || '').toLowerCase();
+        if (refHost.includes('centerpag.com') || refHost.includes('perfectpay.com')) return true;
+        if (q.ref || q.aff || q.afiliado || q.affiliate || q.src_aff) return true;
         return false;
     }
 
