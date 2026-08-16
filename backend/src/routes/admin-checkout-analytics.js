@@ -199,30 +199,68 @@ function createRouter(pool) {
       }
       const uniqKey = grpKeySql('cs');
 
-      const sessionsQuery = await pool.query(`
-        SELECT
-          COUNT(*) as total_sessions,
-          COUNT(*) FILTER (WHERE max_attempts > 0) as sessions_with_payment_attempt,
-          COUNT(*) FILTER (WHERE had_exit) as sessions_with_exit_intent,
-          COUNT(*) FILTER (WHERE any_mobile) as mobile_sessions,
-          AVG(avg_scroll) as avg_scroll_depth,
-          AVG(avg_hidden) as avg_tab_hidden_ms,
-          AVG(max_attempts) as avg_payment_attempts
-        FROM (
+      // Um único scan pesado (saleMatchJoin + dedup por grp) materializado como CTE,
+      // do qual derivamos summary, vendas e todos os breakdowns. Antes eram 5 scans
+      // sequenciais do mesmo join — principal causa dos ~20s.
+      const mainQueryPromise = pool.query(`
+        WITH grp AS (
           SELECT
             ${uniqKey} AS grp,
+            MAX(cs.payment_method) AS method,
+            MAX(cs.card_brand) AS brand,
+            MAX(cs.currency) AS currency,
             MAX(cs.payment_attempts) AS max_attempts,
             BOOL_OR(cs.has_exit_intent) AS had_exit,
             BOOL_OR(cs.is_mobile) AS any_mobile,
             AVG(cs.max_scroll_depth) AS avg_scroll,
-            AVG(cs.tab_hidden_ms) AS avg_hidden
+            AVG(cs.tab_hidden_ms) AS avg_hidden,
+            BOOL_OR(sale.is_approved) AS approved,
+            BOOL_OR(sale.tx_status IN ('cancelled','refused','chargeback')) AS refused,
+            MAX(CASE
+              WHEN sale.is_approved AND sale.tx_value ~ '^[0-9]+([.,][0-9]+)?$'
+                THEN replace(sale.tx_value, ',', '.')::numeric
+              WHEN sale.is_approved THEN cs.order_value
+              ELSE NULL
+            END) AS approved_value
           FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
           ${where}
           GROUP BY 1
-        ) uniq
+        )
+        SELECT
+          (SELECT COUNT(*) FROM grp) AS total_sessions,
+          (SELECT COUNT(*) FROM grp WHERE max_attempts > 0) AS sessions_with_payment_attempt,
+          (SELECT COUNT(*) FROM grp WHERE had_exit) AS sessions_with_exit_intent,
+          (SELECT COUNT(*) FROM grp WHERE any_mobile) AS mobile_sessions,
+          (SELECT AVG(avg_scroll) FROM grp) AS avg_scroll_depth,
+          (SELECT AVG(avg_hidden) FROM grp) AS avg_tab_hidden_ms,
+          (SELECT AVG(max_attempts) FROM grp) AS avg_payment_attempts,
+          (SELECT COUNT(*) FROM grp WHERE approved) AS approved_sessions,
+          (SELECT COUNT(*) FROM grp WHERE refused) AS refused_sessions,
+          (SELECT COALESCE(SUM(approved_value) FILTER (WHERE approved), 0) FROM grp) AS approved_revenue,
+          (SELECT COALESCE(json_agg(row_to_json(m)), '[]') FROM (
+            SELECT COALESCE(NULLIF(method, 'unknown'), 'credit') AS method,
+                   COUNT(*) FILTER (WHERE max_attempts > 0) AS attempts,
+                   COUNT(*) FILTER (WHERE approved) AS approved
+            FROM grp WHERE method IS NOT NULL GROUP BY 1 ORDER BY attempts DESC
+          ) m) AS by_method,
+          (SELECT COALESCE(json_agg(row_to_json(b)), '[]') FROM (
+            SELECT brand,
+                   COUNT(*) FILTER (WHERE max_attempts > 0) AS attempts,
+                   COUNT(*) FILTER (WHERE approved) AS approved
+            FROM grp WHERE brand IS NOT NULL AND brand <> 'unknown' GROUP BY 1 ORDER BY attempts DESC
+          ) b) AS by_brand,
+          (SELECT COALESCE(json_agg(row_to_json(c)), '[]') FROM (
+            SELECT COALESCE(NULLIF(UPPER(currency), ''), 'UNK') AS currency,
+                   COUNT(*) AS sessions,
+                   COUNT(*) FILTER (WHERE max_attempts > 0) AS attempts,
+                   COUNT(*) FILTER (WHERE approved) AS approved,
+                   COALESCE(SUM(approved_value) FILTER (WHERE approved), 0) AS revenue
+            FROM grp GROUP BY 1 ORDER BY approved DESC, sessions DESC
+          ) c) AS by_currency
       `, params);
 
-      const methodsQuery = await pool.query(`
+      const methodsQueryPromise = pool.query(`
         SELECT
           COALESCE(NULLIF(cs.payment_method, 'unknown'), 'credit') as method,
           COUNT(*) as count
@@ -232,7 +270,7 @@ function createRouter(pool) {
         ORDER BY count DESC
       `, params);
 
-      const platformQuery = await pool.query(`
+      const platformQueryPromise = pool.query(`
         SELECT COALESCE(cs.platform, 'unknown') as platform, COUNT(*) as count
         FROM checkout_sessions cs
         ${where}
@@ -241,7 +279,7 @@ function createRouter(pool) {
       `, params);
 
       const ptParams = [];
-      const pageTypeQuery = await pool.query(`
+      const pageTypeQueryPromise = pool.query(`
         SELECT COALESCE(cs.page_type, 'checkout') as page_type, COUNT(*) as count
         FROM checkout_sessions cs
         WHERE ${dateClause(range, 'cs', ptParams)}
@@ -249,7 +287,7 @@ function createRouter(pool) {
         ORDER BY count DESC
       `, ptParams);
 
-      const dailyQuery = await pool.query(`
+      const dailyQueryPromise = pool.query(`
         SELECT
           DATE(cs.created_at) as date,
           COUNT(*) as sessions,
@@ -262,101 +300,15 @@ function createRouter(pool) {
         LIMIT 30
       `, params);
 
-      const salesQuery = await pool.query(`
-        SELECT
-          COUNT(*) FILTER (WHERE grp_approved) AS approved_sessions,
-          COUNT(*) FILTER (WHERE grp_refused) AS refused_sessions,
-          COALESCE(SUM(approved_value) FILTER (WHERE grp_approved), 0) AS approved_revenue
-        FROM (
-          SELECT
-            ${uniqKey} AS grp,
-            BOOL_OR(sale.is_approved) AS grp_approved,
-            BOOL_OR(sale.tx_status IN ('cancelled','refused','chargeback')) AS grp_refused,
-            MAX(CASE
-              WHEN sale.is_approved AND sale.tx_value ~ '^[0-9]+([.,][0-9]+)?$'
-                THEN replace(sale.tx_value, ',', '.')::numeric
-              WHEN sale.is_approved THEN cs.order_value
-              ELSE NULL
-            END) AS approved_value
-          FROM checkout_sessions cs
-          ${saleMatchJoin('cs')}
-          ${where}
-          GROUP BY 1
-        ) uniq_sales
-      `, params);
+      const [mainRes, methodsQuery, platformQuery, pageTypeQuery, dailyQuery] = await Promise.all([
+        mainQueryPromise, methodsQueryPromise, platformQueryPromise, pageTypeQueryPromise, dailyQueryPromise
+      ]);
 
-      const byMethodQuery = await pool.query(`
-        SELECT
-          COALESCE(NULLIF(method, 'unknown'), 'credit') AS method,
-          COUNT(*) FILTER (WHERE attempts > 0) AS attempts,
-          COUNT(*) FILTER (WHERE approved) AS approved
-        FROM (
-          SELECT
-            ${uniqKey} AS grp,
-            MAX(cs.payment_method) AS method,
-            MAX(cs.payment_attempts) AS attempts,
-            BOOL_OR(sale.is_approved) AS approved
-          FROM checkout_sessions cs
-          ${saleMatchJoin('cs')}
-          ${where}
-          GROUP BY 1
-        ) g
-        WHERE method IS NOT NULL
-        GROUP BY 1
-        ORDER BY attempts DESC
-      `, params);
-
-      const byBrandQuery = await pool.query(`
-        SELECT
-          brand,
-          COUNT(*) FILTER (WHERE attempts > 0) AS attempts,
-          COUNT(*) FILTER (WHERE approved) AS approved
-        FROM (
-          SELECT
-            ${uniqKey} AS grp,
-            MAX(cs.card_brand) AS brand,
-            MAX(cs.payment_attempts) AS attempts,
-            BOOL_OR(sale.is_approved) AS approved
-          FROM checkout_sessions cs
-          ${saleMatchJoin('cs')}
-          ${where}
-          GROUP BY 1
-        ) g
-        WHERE brand IS NOT NULL AND brand <> 'unknown'
-        GROUP BY 1
-        ORDER BY attempts DESC
-      `, params);
-
-      const byCurrencyQuery = await pool.query(`
-        SELECT
-          COALESCE(NULLIF(UPPER(currency), ''), 'UNK') AS currency,
-          COUNT(*) AS sessions,
-          COUNT(*) FILTER (WHERE attempts > 0) AS attempts,
-          COUNT(*) FILTER (WHERE approved) AS approved,
-          COALESCE(SUM(approved_value) FILTER (WHERE approved), 0) AS revenue
-        FROM (
-          SELECT
-            ${uniqKey} AS grp,
-            MAX(cs.currency) AS currency,
-            MAX(cs.payment_attempts) AS attempts,
-            BOOL_OR(sale.is_approved) AS approved,
-            MAX(CASE
-              WHEN sale.is_approved AND sale.tx_value ~ '^[0-9]+([.,][0-9]+)?$'
-                THEN replace(sale.tx_value, ',', '.')::numeric
-              WHEN sale.is_approved THEN cs.order_value
-              ELSE NULL
-            END) AS approved_value
-          FROM checkout_sessions cs
-          ${saleMatchJoin('cs')}
-          ${where}
-          GROUP BY 1
-        ) g
-        GROUP BY 1
-        ORDER BY approved DESC, sessions DESC
-      `, params);
-
-      const summary = sessionsQuery.rows[0] || {};
-      const sales = salesQuery.rows[0] || {};
+      const summary = mainRes.rows[0] || {};
+      const sales = summary;
+      const byMethodQuery = { rows: summary.by_method || [] };
+      const byBrandQuery = { rows: summary.by_brand || [] };
+      const byCurrencyQuery = { rows: summary.by_currency || [] };
       const approvedSessions = parseInt(sales.approved_sessions) || 0;
       const withPayment = parseInt(summary.sessions_with_payment_attempt) || 0;
       const approvedRevenue = parseFloat(sales.approved_revenue) || 0;
