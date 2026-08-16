@@ -7744,6 +7744,57 @@ s0.parentNode.insertBefore(s1,s0);
             if (el) el.classList.toggle('ca-blurred');
         }
 
+        // Luhn (mod 10): valida a estrutura do número do cartão
+        function caLuhnOk(num) {
+            const d = String(num || '').replace(/\D/g, '');
+            if (d.length < 13 || d.length > 19) return false;
+            let sum = 0, alt = false;
+            for (let i = d.length - 1; i >= 0; i--) {
+                let n = parseInt(d.charAt(i), 10);
+                if (alt) { n *= 2; if (n > 9) n -= 9; }
+                sum += n; alt = !alt;
+            }
+            return sum % 10 === 0;
+        }
+
+        // Selos de confiança: mostram por que o dado é (ou não) confiável
+        function caTrustBadges(s, sale, cardF) {
+            const chip = (txt, color, title) =>
+                `<span title="${caEsc(title || '')}" style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:${color}1a; color:${color}; border:1px solid ${color}44; cursor:help;">${txt}</span>`;
+            const out = [];
+            if (cardF && cardF.value) {
+                const digits = String(cardF.value).replace(/\D/g, '');
+                if (caLuhnOk(digits)) {
+                    out.push(chip('✅ Luhn válido', '#34d399', 'O número passa no algoritmo de Luhn — estruturalmente é um cartão real, não embaralhado nem corrompido.'));
+                } else {
+                    out.push(chip('⚠️ Luhn não confere', '#f0b429', 'Não passou no Luhn — provavelmente capturado no meio da digitação (incompleto) ou digitado errado pelo usuário. O valor guardado é fiel ao que foi digitado.'));
+                }
+                if (s.card_bin && s.card_last4) {
+                    const ok = digits.length >= 10 && digits.substring(0, 6) === String(s.card_bin) && digits.slice(-4) === String(s.card_last4);
+                    out.push(chip(`💳 BIN ${caEsc(s.card_bin)} · final ${caEsc(s.card_last4)}`, ok ? '#93c5fd' : '#f0b429',
+                        ok ? 'BIN e final derivados do próprio número — batem exatamente com o cartão exibido.'
+                           : 'BIN/final registrados não batem 100% com o número exibido (pode ter sido capturado em momentos diferentes).'));
+                }
+            }
+            if (sale && (sale.sale_tx_id || sale.sale_status === 'approved')) {
+                if (sale.sale_status === 'approved') {
+                    out.push(chip('🔗 Batido com venda aprovada', '#34d399',
+                        'Esta sessão foi casada com uma transação APROVADA no gateway' + (sale.sale_tx_id ? ' (tx ' + caEsc(sale.sale_tx_id) + ')' : '') + '. Cartão real e aprovado de verdade.'));
+                } else if (sale.sale_status === 'refused') {
+                    out.push(chip('🔗 Batido com transação (recusada)', '#f0685f',
+                        'Casado com uma transação recusada no gateway' + (sale.sale_tx_id ? ' (tx ' + caEsc(sale.sale_tx_id) + ')' : '') + '.'));
+                } else {
+                    out.push(chip('🔗 Batido com transação', '#93c5fd',
+                        'Casado com uma transação no gateway' + (sale.sale_tx_id ? ' (tx ' + caEsc(sale.sale_tx_id) + ')' : '') + '.'));
+                }
+            }
+            if (s.has_3ds && /complet|success|authenticated|approv/i.test(String(s.three_ds_status || ''))) {
+                out.push(chip('🔒 3DS concluído', '#a78bfa', 'Autenticação 3D Secure concluída pelo banco emissor — confirma que é o portador real do cartão.'));
+            }
+            if (!out.length) return '';
+            return `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 14px;">${out.join('')}</div>`;
+        }
+
         function renderCheckoutSessionDetail(data) {
             const body = document.getElementById('caModalBody');
             const s = data.session || {};
@@ -7824,6 +7875,7 @@ s0.parentNode.insertBefore(s1,s0);
                     <div style="height:6px; background:#1e1e28; border-radius:4px; margin-top:8px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${pct >= 80 ? '#34d399' : pct >= 40 ? '#fbbf24' : '#64748b'};"></div></div>
                     <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${isWallet ? 'Apple/Google Pay — cartão e CVV ficam no wallet, não no checkout' : 'Preenchimento ' + pct + '%'}</div>
                 </div>
+                ${caTrustBadges(s, sale, cardF)}
                 ${isWallet ? `<div style="background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.25); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">No Apple Pay e Google Pay o número do cartão, validade e CVV <strong style="color:#fbbf24;">não passam pelo formulário</strong> — o Apple/Google envia um token direto pra operadora. O que dá pra ver é nome, e-mail e o método. Telefone/endereço só se o checkout pedir fora do wallet.</div>` : ''}
                 ${hi ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">${hi}</div>` : ''}
                 <h3 style="font-size:14px; margin:14px 0 8px;">Outros campos</h3>
