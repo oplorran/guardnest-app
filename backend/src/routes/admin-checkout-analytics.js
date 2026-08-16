@@ -50,7 +50,22 @@ function cleanFields(fields) {
   return out;
 }
 
+// RÁPIDO: lê o match já resolvido em background (colunas sale_* em checkout_sessions).
+// Mantém o alias "sale" e os mesmos campos, então nenhuma query precisa mudar.
 function saleMatchJoin(csAlias = 'cs') {
+  return `
+    LEFT JOIN LATERAL (
+      SELECT
+        ${csAlias}.sale_is_approved AS is_approved,
+        ${csAlias}.sale_tx_status AS tx_status,
+        ${csAlias}.sale_tx_value AS tx_value,
+        ${csAlias}.sale_tx_id AS tx_id,
+        ${csAlias}.sale_tx_product AS tx_product
+    ) sale ON TRUE`;
+}
+
+// PESADO: match real contra a tabela transactions. Usado só pelo resolver em background.
+function saleMatchJoinHeavy(csAlias = 'cs') {
   return `
     LEFT JOIN LATERAL (
       SELECT
@@ -86,7 +101,13 @@ function saleStatusExpr(csAlias = 'cs') {
     END`;
 }
 
+// RÁPIDO: usa a chave de dedup já resolvida em background.
 function grpKeySql(alias = 'cs') {
+  return `COALESCE(${alias}.grp_key, ${alias}.session_id)`;
+}
+
+// PESADO: cálculo real da chave de dedup. Usado só pelo resolver em background.
+function grpKeyHeavy(alias = 'cs') {
   return `COALESCE(
     (SELECT LOWER(p.email_original) FROM checkout_email_pairs p
       WHERE LOWER(p.email_checkout) = LOWER(${alias}.email) LIMIT 1),
@@ -185,6 +206,75 @@ function pickFormValue(form, pred) {
 }
 
 function createRouter(pool) {
+
+  // ── Resolver em background ────────────────────────────────────────────────
+  // Faz o match caro (transactions) + dedup uma vez e grava o resultado nas
+  // colunas sale_*/grp_key da checkout_sessions. Os endpoints depois só leem
+  // essas colunas (join "sale" e grpKeySql viram leitura direta) → milissegundos.
+  async function resolveCheckoutSales(windowDays) {
+    const win = windowDays ? `WHERE cs2.created_at > NOW() - INTERVAL '${parseInt(windowDays)} days'` : '';
+    const sql = `
+      UPDATE checkout_sessions cs SET
+        grp_key = r.grp,
+        sale_is_approved = r.is_approved,
+        sale_tx_status = r.tx_status,
+        sale_tx_value = r.tx_value,
+        sale_tx_id = r.tx_id,
+        sale_tx_product = r.tx_product,
+        sale_resolved_at = NOW()
+      FROM (
+        SELECT
+          cs2.session_id,
+          ${grpKeyHeavy('cs2')} AS grp,
+          sale.is_approved, sale.tx_status, sale.tx_value, sale.tx_id, sale.tx_product
+        FROM checkout_sessions cs2
+        ${saleMatchJoinHeavy('cs2')}
+        ${win}
+      ) r
+      WHERE cs.session_id = r.session_id
+        AND (
+          cs.grp_key IS DISTINCT FROM r.grp
+          OR cs.sale_is_approved IS DISTINCT FROM r.is_approved
+          OR cs.sale_tx_status IS DISTINCT FROM r.tx_status
+          OR cs.sale_tx_value IS DISTINCT FROM r.tx_value
+          OR cs.sale_tx_id IS DISTINCT FROM r.tx_id
+          OR cs.sale_resolved_at IS NULL
+        )
+    `;
+    const res = await pool.query(sql);
+    return res.rowCount;
+  }
+
+  let resolving = false;
+  async function runResolve(windowDays, tag) {
+    if (resolving) return;
+    resolving = true;
+    const t0 = Date.now();
+    try {
+      const n = await resolveCheckoutSales(windowDays);
+      if (n) console.log(`[checkout-resolver] ${tag}: ${n} sessões resolvidas em ${Date.now() - t0}ms`);
+    } catch (e) {
+      console.error('[checkout-resolver] erro:', e.message);
+    } finally {
+      resolving = false;
+    }
+  }
+
+  // Backfill completo logo após o boot; depois refresca só a janela recente (onde
+  // transações ainda podem chegar) a cada poucos minutos.
+  setTimeout(() => runResolve(null, 'backfill inicial'), 8000);
+  setInterval(() => runResolve(4, 'refresh 4d'), 2 * 60 * 1000);
+
+  // Permite forçar o resolver manualmente (ex.: após ajustes)
+  router.post('/api/admin/checkout-analytics/resolve', authenticateToken, async (req, res) => {
+    try {
+      const windowDays = req.query.all === '1' ? null : (parseInt(req.query.days) || 4);
+      const n = await resolveCheckoutSales(windowDays);
+      res.json({ success: true, resolved: n, window: windowDays || 'all' });
+    } catch (e) {
+      res.status(500).json({ success: false, error: e.message });
+    }
+  });
 
   // GET /api/admin/checkout-analytics/summary — Métricas agregadas
   router.get('/api/admin/checkout-analytics/summary', authenticateToken, async (req, res) => {

@@ -557,6 +557,17 @@ async function _initDatabaseCore() {
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_updated ON checkout_sessions(updated_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_currency ON checkout_sessions(currency) WHERE currency IS NOT NULL;`);
 
+        // Precompute do match de venda + chave de dedup (resolvido em background).
+        // O dashboard lê estas colunas em vez de fazer o LATERAL join caro em transactions.
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS grp_key TEXT;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS sale_is_approved BOOLEAN;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS sale_tx_status VARCHAR(30);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS sale_tx_value TEXT;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS sale_tx_id VARCHAR(100);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS sale_tx_product TEXT;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS sale_resolved_at TIMESTAMP WITH TIME ZONE;`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_grp_key ON checkout_sessions(grp_key) WHERE grp_key IS NOT NULL;`);
+
         // Create refund_requests table
         await pool.query(`
             CREATE TABLE IF NOT EXISTS refund_requests (
