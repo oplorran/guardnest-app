@@ -8,6 +8,9 @@
  * Body: { v, sid, email, page, device, events[], meta }
  */
 
+let getCountryLocal = null;
+try { ({ getCountryLocal } = require('../services/geolocation')); } catch (e) { getCountryLocal = null; }
+
 function setCors(req, res) {
   res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
   res.set('Vary', 'Origin');
@@ -170,6 +173,18 @@ function createHandler(pool) {
       const methodSwitches = Number.isFinite(parseInt(meta.methodSwitches)) ? Math.min(Math.max(parseInt(meta.methodSwitches), 0), 50) : null;
       const retryNewCard = meta.retryNewCard === true ? true : null;
       const ttfiMs = (typeof meta.timeToFirstInput === 'number' && meta.timeToFirstInput >= 0 && meta.timeToFirstInput < 3600000) ? Math.round(meta.timeToFirstInput) : null;
+      const autofilled = meta.autofilled === true ? true : null;
+      const autofillCard = meta.autofillCard === true ? true : null;
+      const connectionType = sanitizeString(meta.connection, 10);
+      const rageClicks = Number.isFinite(parseInt(meta.rageClicks)) ? Math.min(Math.max(parseInt(meta.rageClicks), 0), 200) : null;
+      let ipCountry = null;
+      try {
+        if (getCountryLocal) {
+          const clientIp = (req.headers['x-forwarded-for'] || '').toString().split(',')[0].trim() || req.ip;
+          const c = getCountryLocal(clientIp);
+          if (c && /^[A-Z]{2}$/.test(c)) ipCountry = c;
+        }
+      } catch (e) {}
 
       const persistEvents = events.filter((evt) => {
         const t = evt && evt.t;
@@ -212,11 +227,13 @@ function createHandler(pool) {
           installments, order_value, coupon, country, phone, form_data,
           script_version, currency, gateway_code, gateway_message, has_3ds,
           three_ds_status, utm_source, utm_medium, utm_campaign, language, timezone,
-          utm_content, gclid, fbclid, card_pasted, method_switches, retry_new_card, ttfi_ms
+          utm_content, gclid, fbclid, card_pasted, method_switches, retry_new_card, ttfi_ms,
+          autofilled, autofill_card, connection_type, rage_clicks, ip_country
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
           $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
-          $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40
+          $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40,
+          $41, $42, $43, $44, $45
         )
         ON CONFLICT (session_id) DO UPDATE SET
           email = COALESCE(EXCLUDED.email, checkout_sessions.email),
@@ -253,6 +270,11 @@ function createHandler(pool) {
           method_switches = GREATEST(COALESCE(EXCLUDED.method_switches, 0), COALESCE(checkout_sessions.method_switches, 0)),
           retry_new_card = COALESCE(EXCLUDED.retry_new_card, checkout_sessions.retry_new_card),
           ttfi_ms = COALESCE(checkout_sessions.ttfi_ms, EXCLUDED.ttfi_ms),
+          autofilled = COALESCE(EXCLUDED.autofilled, checkout_sessions.autofilled),
+          autofill_card = COALESCE(EXCLUDED.autofill_card, checkout_sessions.autofill_card),
+          connection_type = COALESCE(EXCLUDED.connection_type, checkout_sessions.connection_type),
+          rage_clicks = GREATEST(COALESCE(EXCLUDED.rage_clicks, 0), COALESCE(checkout_sessions.rage_clicks, 0)),
+          ip_country = COALESCE(EXCLUDED.ip_country, checkout_sessions.ip_country),
           updated_at = NOW()
       `, [
         sid,
@@ -294,7 +316,12 @@ function createHandler(pool) {
         cardPasted,
         methodSwitches,
         retryNewCard,
-        ttfiMs
+        ttfiMs,
+        autofilled,
+        autofillCard,
+        connectionType,
+        rageClicks,
+        ipCountry
       ]);
 
       return res.json({ ok: true, received: persistEvents.length });

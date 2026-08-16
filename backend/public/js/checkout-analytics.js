@@ -22,7 +22,7 @@
  * Instalar no checkout:
  * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=7"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 9
+ * Teste: window.ZS_ANALYTICS_VERSION === 10
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
@@ -31,7 +31,7 @@
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
 
-  var VERSION = 9;
+  var VERSION = 10;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -74,6 +74,12 @@
   var methodSwitches = 0;
   var firstInteractionAt = 0;
   var retryBins = {};
+  var usedAutofill = false;
+  var autofillCard = false;
+  var rageClicks = 0;
+  var connectionType = null;
+  var recentClicks = [];
+  var lastRageAt = 0;
 
   function generateSessionId() {
     var fresh = 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -658,6 +664,10 @@
         methodSwitches: methodSwitches,
         retryNewCard: Object.keys(retryBins).length > 1,
         timeToFirstInput: firstInteractionAt ? firstInteractionAt - pageLoadTime : null,
+        autofilled: usedAutofill,
+        autofillCard: autofillCard,
+        rageClicks: rageClicks,
+        connection: connectionType,
         language: extractPageLanguage(),
         timezone: (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return null; } })(),
         heartbeat: batch.length === 1 && batch[0] && batch[0].t === 'heartbeat'
@@ -1571,10 +1581,66 @@
     } catch (e) {}
   }
 
+  // Detecção de autofill do navegador (cartão/e-mail salvos = comprador recorrente).
+  // Truque: CSS anima os inputs quando o Chrome/Safari faz autofill (:-webkit-autofill),
+  // e escutamos animationstart para saber quando aconteceu.
+  function setupAutofillDetection() {
+    try {
+      var style = document.createElement('style');
+      style.textContent =
+        '@keyframes zsAutofillStart { from {} to {} }' +
+        'input:-webkit-autofill { animation-name: zsAutofillStart; animation-duration: .01s; }';
+      document.head.appendChild(style);
+      document.addEventListener('animationstart', function (e) {
+        if (e.animationName !== 'zsAutofillStart') return;
+        usedAutofill = true;
+        try {
+          if (getFieldType(e.target) === 'card_number') autofillCard = true;
+        } catch (err) {}
+      }, true);
+    } catch (e) {}
+  }
+
+  // Rage clicks: 3+ cliques rápidos (<800ms) quase no mesmo ponto = frustração/travamento.
+  function onRageDetect(e) {
+    try {
+      var now = Date.now();
+      var x = e.clientX || 0, y = e.clientY || 0;
+      recentClicks.push({ t: now, x: x, y: y });
+      recentClicks = recentClicks.filter(function (c) { return now - c.t <= 800; });
+      if (recentClicks.length >= 3) {
+        var near = recentClicks.every(function (c) {
+          return Math.abs(c.x - x) <= 32 && Math.abs(c.y - y) <= 32;
+        });
+        if (near && now - lastRageAt > 1200) {
+          lastRageAt = now;
+          rageClicks++;
+          var el = e.target;
+          queueEvent('rage_click', {
+            tag: el && el.tagName ? el.tagName.toLowerCase() : null,
+            field: el ? getFieldName(el) : null,
+            type: el ? getFieldType(el) : null,
+            count: recentClicks.length
+          });
+          recentClicks = [];
+        }
+      }
+    } catch (err) {}
+  }
+
+  function readConnection() {
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (c && c.effectiveType) connectionType = String(c.effectiveType).slice(0, 10);
+    } catch (e) {}
+  }
+
   function init() {
     restoreQueue();
     patchRequestReaders();
     extractCurrency();
+    readConnection();
+    setupAutofillDetection();
     queueEvent('page_load', {
       page: getPageContext(),
       device: getDeviceInfo(),
@@ -1591,6 +1657,7 @@
     document.addEventListener('paste', onPaste, true);
     document.addEventListener('click', onPaymentMethodClick, true);
     document.addEventListener('click', onBuyButtonClick, true);
+    document.addEventListener('click', onRageDetect, true);
 
     document.addEventListener('submit', function (e) {
       try {

@@ -1886,8 +1886,51 @@ function createRouter(pool) {
           AND event_data->>'type' = 'card_number'
       `, pP);
 
-      const [friction, inst, tds, bump, retry, attr, health, paste] = await Promise.all([
-        frictionQ, instQ, tdsQ, bumpQ, retryQ, attrQ, healthQ, pasteQ
+      // Velocidade de preenchimento (buckets de tempo até a 1ª digitação) × aprovação
+      const pS = [];
+      const speedQ = pool.query(`
+        SELECT
+          CASE
+            WHEN cs.ttfi_ms < 2000 THEN '1|< 2s'
+            WHEN cs.ttfi_ms < 5000 THEN '2|2–5s'
+            WHEN cs.ttfi_ms < 15000 THEN '3|5–15s'
+            ELSE '4|> 15s' END AS bucket,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE (${statusSql}) = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE cs.payment_attempts > 0) AS attempts
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pS)} AND cs.ttfi_ms IS NOT NULL
+        GROUP BY 1 ORDER BY 1
+      `, pS);
+
+      // Comportamento: autofill (comprador recorrente), rage clicks e conexão
+      const pBe = [];
+      const behaviorQ = pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE cs.autofilled) AS autofill_sessions,
+          COUNT(*) FILTER (WHERE cs.autofilled IS NOT NULL) AS autofill_known,
+          COUNT(*) FILTER (WHERE cs.autofill_card AND (${statusSql}) = 'approved') AS autofill_card_appr,
+          COUNT(*) FILTER (WHERE cs.autofill_card AND cs.payment_attempts > 0) AS autofill_card_att,
+          COUNT(*) FILTER (WHERE COALESCE(cs.rage_clicks, 0) > 0) AS rage_sessions,
+          COUNT(*) FILTER (WHERE cs.rage_clicks IS NOT NULL) AS rage_known
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pBe)}
+      `, pBe);
+
+      const pC = [];
+      const connQ = pool.query(`
+        SELECT
+          cs.connection_type AS conn,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE (${statusSql}) = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE cs.payment_attempts > 0) AS attempts
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pC)} AND cs.connection_type IS NOT NULL
+        GROUP BY 1 ORDER BY sessions DESC
+      `, pC);
+
+      const [friction, inst, tds, bump, retry, attr, health, paste, speed, behavior, conn] = await Promise.all([
+        frictionQ, instQ, tdsQ, bumpQ, retryQ, attrQ, healthQ, pasteQ, speedQ, behaviorQ, connQ
       ]);
 
       const t = tds.rows[0] || {};
@@ -1938,7 +1981,27 @@ function createRouter(pool) {
           noCurrency: +(h.no_currency || 0), withCard: +(h.with_card || 0),
           noValue: +(h.no_value || 0), noCountry: +(h.no_country || 0),
           pastedCard: +((paste.rows[0] || {}).pasted_card || 0)
-        }
+        },
+        speed: speed.rows.map(x => ({
+          label: String(x.bucket).split('|')[1] || x.bucket,
+          sessions: +x.sessions, approved: +x.approved, attempts: +x.attempts,
+          approvalRate: pct(x.approved, x.attempts)
+        })),
+        behavior: (() => {
+          const be = behavior.rows[0] || {};
+          return {
+            autofillSessions: +(be.autofill_sessions || 0),
+            autofillKnown: +(be.autofill_known || 0),
+            autofillRate: pct(be.autofill_sessions, be.autofill_known),
+            autofillCardApproval: pct(be.autofill_card_appr, be.autofill_card_att),
+            rageSessions: +(be.rage_sessions || 0),
+            rageKnown: +(be.rage_known || 0),
+            connections: conn.rows.map(c => ({
+              type: c.conn, sessions: +c.sessions, approved: +c.approved,
+              attempts: +c.attempts, approvalRate: pct(c.approved, c.attempts)
+            }))
+          };
+        })()
       });
     } catch (error) {
       console.error('Error getting checkout insights:', error);
@@ -2001,6 +2064,135 @@ function createRouter(pool) {
       res.json({ success: true, total: q.rows.length, groups: list });
     } catch (error) {
       console.error('Error getting recovery:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/geo — quebra por país e device com aprovação
+  router.get('/api/admin/checkout-analytics/geo', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const statusSql = saleStatusExpr('cs');
+      const join = saleMatchJoin('cs');
+
+      const pCo = [];
+      const countryQ = pool.query(`
+        SELECT
+          COALESCE(NULLIF(cs.ip_country, ''), NULLIF(cs.country, ''), '(desconhecido)') AS country,
+          BOOL_OR(cs.ip_country IS NOT NULL) AS by_ip,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE (${statusSql}) = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE cs.payment_attempts > 0) AS attempts
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pCo)}
+        GROUP BY 1 ORDER BY approved DESC, sessions DESC LIMIT 20
+      `, pCo);
+
+      const pDe = [];
+      const deviceQ = pool.query(`
+        SELECT
+          COALESCE(NULLIF(cs.platform, ''), CASE WHEN cs.is_mobile THEN 'mobile' ELSE 'desktop' END) AS device,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE (${statusSql}) = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE cs.payment_attempts > 0) AS attempts
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pDe)}
+        GROUP BY 1 ORDER BY sessions DESC LIMIT 12
+      `, pDe);
+
+      const [country, device] = await Promise.all([countryQ, deviceQ]);
+      const pct = (n, d) => (Number(d) > 0 ? Math.round((Number(n) / Number(d)) * 1000) / 10 : null);
+
+      res.json({
+        success: true,
+        countries: country.rows.map(x => ({
+          country: x.country, byIp: !!x.by_ip, sessions: +x.sessions,
+          approved: +x.approved, attempts: +x.attempts, approvalRate: pct(x.approved, x.attempts)
+        })),
+        devices: device.rows.map(x => ({
+          device: x.device, sessions: +x.sessions, approved: +x.approved,
+          attempts: +x.attempts, approvalRate: pct(x.approved, x.attempts)
+        }))
+      });
+    } catch (error) {
+      console.error('Error getting geo:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/customer?q= — visão 360 de uma pessoa:
+  // todas as sessões/tentativas (agrupadas por dedup) por e-mail, cartão ou telefone.
+  router.get('/api/admin/checkout-analytics/customer', authenticateToken, async (req, res) => {
+    try {
+      const q = (req.query.q || '').toString().trim().toLowerCase();
+      if (!q || q.length < 3) return res.json({ success: true, sessions: [], summary: null });
+
+      const statusSql = saleStatusExpr('cs');
+      const join = saleMatchJoin('cs');
+      const grp = grpKeySql('cs');
+      const digits = q.replace(/\D/g, '');
+
+      const params = ['%' + q + '%'];
+      let match = `LOWER(cs.email) LIKE $1`;
+      if (digits.length >= 4) {
+        params.push(digits.slice(-4));
+        match += ` OR cs.card_last4 = $${params.length}`;
+      }
+      if (digits.length >= 6) {
+        params.push(digits.slice(0, 6));
+        match += ` OR cs.card_bin = $${params.length}`;
+      }
+      if (digits.length >= 8) {
+        params.push('%' + digits + '%');
+        match += ` OR regexp_replace(COALESCE(cs.phone, ''), '\\D', '', 'g') LIKE $${params.length}`;
+      }
+
+      const sql = `
+        WITH matches AS (
+          SELECT DISTINCT ${grp} AS grp
+          FROM checkout_sessions cs
+          WHERE (${match})
+          LIMIT 80
+        )
+        SELECT
+          cs.session_id, cs.email, cs.phone, cs.country, cs.ip_country, cs.created_at,
+          cs.page_type, cs.payment_method, cs.card_brand, cs.card_bin, cs.card_last4,
+          cs.installments, cs.order_value, cs.currency, cs.gateway_code, cs.gateway_message,
+          cs.platform, cs.utm_source, cs.utm_campaign,
+          sale.tx_id AS sale_tx_id, sale.tx_product AS sale_product,
+          (${statusSql}) AS sale_status
+        FROM checkout_sessions cs ${join}
+        WHERE ${grp} IN (SELECT grp FROM matches)
+        ORDER BY cs.created_at DESC
+        LIMIT 120
+      `;
+      const r = await pool.query(sql, params);
+      const rows = r.rows;
+
+      let approved = 0, approvedUsd = 0;
+      const cards = new Set();
+      const emails = new Set();
+      rows.forEach(s => {
+        if (s.sale_status === 'approved') { approved++; approvedUsd += toUsd(s.order_value, s.currency); }
+        if (s.card_bin && s.card_last4) cards.add(s.card_bin + '****' + s.card_last4);
+        if (s.email) emails.add(s.email);
+      });
+
+      res.json({
+        success: true,
+        summary: rows.length ? {
+          sessions: rows.length,
+          approved,
+          approvedUsd: Math.round(approvedUsd * 100) / 100,
+          distinctCards: cards.size,
+          emails: Array.from(emails).slice(0, 10),
+          firstSeen: rows[rows.length - 1].created_at,
+          lastSeen: rows[0].created_at
+        } : null,
+        sessions: rows
+      });
+    } catch (error) {
+      console.error('Error getting customer 360:', error);
       res.status(500).json({ success: false, error: error.message });
     }
   });

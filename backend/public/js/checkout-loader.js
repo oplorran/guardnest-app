@@ -1,10 +1,10 @@
 /**
  * Loader único — injeta email-bump + analytics no checkout (bloco Tawk.to).
- * Teste: window.ZS_LOADER_VERSION === 9
+ * Teste: window.ZS_LOADER_VERSION === 10
  */
 (function () {
   if (window.ZS_LOADER_VERSION) return;
-  window.ZS_LOADER_VERSION = 9;
+  window.ZS_LOADER_VERSION = 10;
   var BASE = 'https://go.zappdetect.com/js';
   var s0 = document.getElementsByTagName('script')[0];
   function load(src) {
@@ -17,5 +17,5 @@
     else document.head.appendChild(s);
   }
   load(BASE + '/checkout-email-bump.js?v=2');
-  load(BASE + '/checkout-analytics.js?v=9');
+  load(BASE + '/checkout-analytics.js?v=10');
 })();

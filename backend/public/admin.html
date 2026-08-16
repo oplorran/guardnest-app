@@ -4008,6 +4008,12 @@
                     </div><!-- /caPaneRisco -->
 
                     <div id="caPaneInsights" style="display:none;">
+                        <div style="display:flex; gap:8px; align-items:center; margin-bottom:14px; flex-wrap:wrap;">
+                            <input id="caCustomerQ" type="text" placeholder="🔎 Cliente 360: e-mail, cartão (BIN/final) ou telefone…" onkeydown="if(event.key==='Enter')loadCustomer360()" style="flex:1; min-width:260px; background:#0f0f17; border:1px solid #2a2a35; color:#e5e7eb; border-radius:8px; padding:9px 12px; font-size:13px;">
+                            <button onclick="loadCustomer360()" style="background:#1a1a24; border:1px solid #3b82f6; color:#93c5fd; border-radius:8px; padding:9px 16px; font-size:13px; cursor:pointer;">Buscar</button>
+                            <button id="caCustomerClear" onclick="caClearCustomer()" style="display:none; background:#1a1a24; border:1px solid #2a2a35; color:var(--text-muted); border-radius:8px; padding:9px 12px; font-size:13px; cursor:pointer;">Limpar</button>
+                        </div>
+                        <div id="caCustomerContent" style="margin-bottom:14px;"></div>
                         <div id="caInsightsContent" style="font-size:12px;"></div>
                     </div><!-- /caPaneInsights -->
 
@@ -7487,12 +7493,14 @@ Estou aqui para esclarecer tudo! 😊`
             try {
                 const headers = { 'Authorization': `Bearer ${authToken}` };
                 const qs = caDateQS();
-                const [insRes, recRes] = await Promise.all([
+                const [insRes, recRes, geoRes] = await Promise.all([
                     fetch(`${API_URL}/api/admin/checkout-analytics/insights?${qs}`, { headers }),
-                    fetch(`${API_URL}/api/admin/checkout-analytics/recovery?${qs}`, { headers })
+                    fetch(`${API_URL}/api/admin/checkout-analytics/recovery?${qs}`, { headers }),
+                    fetch(`${API_URL}/api/admin/checkout-analytics/geo?${qs}`, { headers })
                 ]);
                 const d = await insRes.json();
                 const rec = await recRes.json();
+                const geo = await geoRes.json();
                 if (!d.success) throw new Error(d.error || 'falha');
 
                 const cards = [];
@@ -7600,7 +7608,75 @@ Estou aqui para esclarecer tudo! 😊`
                     cards.push(caInsCard('🩺 Saúde do dado', '#94a3b8', body));
                 }
 
-                // 8) Recuperação por motivo
+                // 8) Velocidade de preenchimento
+                const speed = d.speed || [];
+                if (speed.length) {
+                    const maxA = Math.max(...speed.map(s => s.approvalRate || 0), 1);
+                    let rows = speed.map(s => {
+                        const rate = s.approvalRate;
+                        const color = rate == null ? '#565c6a' : (rate >= 55 ? '#34d399' : rate >= 30 ? '#fbbf24' : '#f87171');
+                        return `<div style="display:flex; align-items:center; gap:8px; padding:5px 0;">
+                            <span style="flex:0 0 60px; color:#cbd0da;">${caEsc(s.label)}</span>
+                            ${caMiniBar(rate == null ? 0 : (rate / maxA) * 100, color)}
+                            <span style="flex:0 0 100px; text-align:right; color:${color};">${rate != null ? rate + '%' : '—'} <span style="color:#565c6a;">(${s.sessions}s)</span></span>
+                        </div>`;
+                    }).join('');
+                    cards.push(caInsCard('⚡ Velocidade × aprovação', '#22d3ee', rows + '<div style="margin-top:8px; font-size:10.5px; color:#565c6a;">Tempo até a 1ª digitação (novo na v9). Preencher rápido demais costuma ser bot/curioso.</div>'));
+                }
+
+                // 9) Comportamento (autofill, rage clicks, conexão)
+                const be = d.behavior || {};
+                const conns = be.connections || [];
+                if ((be.autofillKnown || 0) > 0 || (be.rageKnown || 0) > 0 || conns.length) {
+                    let body = '';
+                    if (be.autofillKnown > 0) {
+                        body += caStatRow('🔐 Autofill do navegador', (be.autofillRate != null ? be.autofillRate + '%' : '—') + ' <span style="color:#565c6a;">(' + be.autofillSessions + ')</span>', be.autofillRate || 0, { color: '#34d399' });
+                        if (be.autofillCardApproval != null) body += `<div style="font-size:11px; color:#7c8291; margin:2px 0 6px;">Cartão via autofill aprova <b style="color:#34d399;">${be.autofillCardApproval}%</b> (comprador recorrente)</div>`;
+                    }
+                    if (be.rageKnown > 0) {
+                        body += caStatRow('😤 Sessões com rage click', '<b style="color:' + (be.rageSessions > 0 ? '#f87171' : '#7c8291') + ';">' + be.rageSessions + '</b>', be.rageKnown ? (be.rageSessions / be.rageKnown) * 100 : 0, { color: '#f87171' });
+                    }
+                    if (conns.length) {
+                        body += `<div style="font-size:10px; text-transform:uppercase; letter-spacing:.3px; color:#565c6a; margin:8px 0 2px;">Conexão</div>`;
+                        body += conns.map(c => `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #1a1a24;">
+                            <span style="color:#cbd0da;">${caEsc(c.type)}</span>
+                            <span style="color:#7c8291;">${c.sessions}s · <span style="color:${(c.approvalRate||0)>=45?'#34d399':'#fbbf24'};">${c.approvalRate != null ? c.approvalRate + '%' : '—'}</span></span>
+                        </div>`).join('');
+                    }
+                    if (body) cards.push(caInsCard('🧠 Comportamento', '#818cf8', body));
+                }
+
+                // 10) Geo: países + devices
+                if (geo && geo.success) {
+                    const countries = geo.countries || [];
+                    const devices = geo.devices || [];
+                    if (countries.length) {
+                        let rows = countries.map(c => {
+                            const rate = c.approvalRate;
+                            const color = rate == null ? '#565c6a' : (rate >= 50 ? '#34d399' : rate >= 30 ? '#fbbf24' : '#f87171');
+                            return `<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid #1a1a24;">
+                                <span style="flex:1; color:#cbd0da;">${caEsc(c.country)} ${c.byIp ? '<span title="Geolocalizado por IP" style="font-size:9px; color:#565c6a;">IP</span>' : ''}</span>
+                                <span style="flex:0 0 50px; text-align:right; color:#7c8291;">${c.sessions}s</span>
+                                <span style="flex:0 0 90px; text-align:right; color:${color};">${rate != null ? rate + '%' : '—'} <span style="color:#565c6a;">(${c.approved})</span></span>
+                            </div>`;
+                        }).join('');
+                        cards.push(caInsCard('🌎 Aprovação por país', '#38bdf8', rows));
+                    }
+                    if (devices.length) {
+                        let rows = devices.map(dv => {
+                            const rate = dv.approvalRate;
+                            const color = rate == null ? '#565c6a' : (rate >= 50 ? '#34d399' : rate >= 30 ? '#fbbf24' : '#f87171');
+                            return `<div style="display:flex; align-items:center; gap:8px; padding:5px 0;">
+                                <span style="flex:1; color:#cbd0da;">${caEsc(dv.device)}</span>
+                                ${caMiniBar(rate || 0, color)}
+                                <span style="flex:0 0 90px; text-align:right; color:${color};">${rate != null ? rate + '%' : '—'} <span style="color:#565c6a;">(${dv.sessions}s)</span></span>
+                            </div>`;
+                        }).join('');
+                        cards.push(caInsCard('📱 Aprovação por device', '#60a5fa', rows));
+                    }
+                }
+
+                // 11) Recuperação por motivo
                 caRecoveryGroups = (rec && rec.success) ? (rec.groups || []) : [];
                 if (caRecoveryGroups.length) {
                     let rows = caRecoveryGroups.map((g, i) => {
@@ -7628,6 +7704,79 @@ Estou aqui para esclarecer tudo! 😊`
                 if (typeof showToast === 'function') showToast('E-mails copiados', `${g.emails.length} contatos · ${g.reason}`, 'success');
                 else alert(`${g.emails.length} e-mails copiados`);
             }).catch(() => alert(text));
+        }
+
+        // Cliente 360 — todas as sessões/tentativas de uma pessoa
+        async function loadCustomer360() {
+            const el = document.getElementById('caCustomerContent');
+            const clr = document.getElementById('caCustomerClear');
+            const q = (document.getElementById('caCustomerQ') || {}).value || '';
+            if (!el) return;
+            if (q.trim().length < 3) { el.innerHTML = '<div style="color:var(--text-muted); font-size:12px;">Digite ao menos 3 caracteres.</div>'; return; }
+            el.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px 0;">Buscando…</div>';
+            if (clr) clr.style.display = '';
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-analytics/customer?q=${encodeURIComponent(q.trim())}`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                const d = await res.json();
+                if (!d.success) throw new Error(d.error || 'falha');
+                if (!d.sessions || !d.sessions.length) { el.innerHTML = '<div style="color:var(--text-muted); font-size:12px;">Nenhuma sessão encontrada para essa busca.</div>'; return; }
+
+                const s = d.summary || {};
+                const fmtDate = (x) => { try { return new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; } };
+                const chip = (v, l, color) => `<div style="background:#0f0f17; border:1px solid #1c1c26; padding:8px 12px; border-radius:10px; min-width:90px;"><div style="font-size:18px; font-weight:800; color:${color};">${v}</div><div style="font-size:10.5px; color:var(--text-muted); margin-top:1px;">${l}</div></div>`;
+
+                let head = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                    ${chip(s.sessions, 'Sessões', '#fff')}
+                    ${chip(s.approved, 'Aprovadas', '#34d399')}
+                    ${chip('$' + (s.approvedUsd || 0).toFixed(0), 'Receita aprov. (USD)', '#34d399')}
+                    ${chip(s.distinctCards, 'Cartões distintos', '#93c5fd')}
+                    ${chip(fmtDate(s.firstSeen).split(' ')[0], '1ª vez', '#a78bfa')}
+                    ${chip(fmtDate(s.lastSeen).split(' ')[0], 'Última', '#a78bfa')}
+                </div>`;
+                if (s.emails && s.emails.length) head += `<div style="font-size:11px; color:#7c8291; margin-bottom:8px;">E-mails: ${s.emails.map(e => caEsc(e)).join(', ')}</div>`;
+
+                let rows = d.sessions.map(x => {
+                    const brand = x.card_brand ? caEsc(x.card_brand) : '';
+                    const card = (x.card_bin && x.card_last4) ? `${caEsc(x.card_bin)}···${caEsc(x.card_last4)}` : '';
+                    const reason = x.gateway_message || x.gateway_code || '';
+                    const val = (typeof caValueCell === 'function') ? caValueCell(x.order_value, x.currency) : (x.order_value ? caEsc(String(x.order_value)) + ' ' + caEsc(x.currency || '') : '—');
+                    return `<tr style="border-bottom:1px solid #1a1a24;">
+                        <td style="padding:7px 8px; font-size:12px; color:#9aa1ad; white-space:nowrap;">${fmtDate(x.created_at)}</td>
+                        <td style="padding:7px 8px; font-size:12px;">${(typeof caStatusBadge === 'function') ? caStatusBadge(x.sale_status) : caEsc(x.sale_status || '')}</td>
+                        <td style="padding:7px 8px; font-size:12px; color:#cbd0da;">${caEsc(x.payment_method || '—')} ${brand ? '· ' + brand : ''} ${card ? '<span style="color:#565c6a;">' + card + '</span>' : ''}</td>
+                        <td style="padding:7px 8px; font-size:12px;">${val}</td>
+                        <td style="padding:7px 8px; font-size:12px; color:#7c8291; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${caEsc(reason)}">${reason ? caEsc(reason) : (x.sale_product ? caEsc(x.sale_product) : '—')}</td>
+                    </tr>`;
+                }).join('');
+
+                el.innerHTML = `<div class="ca-card" style="border-top:2px solid #a78bfa88;">
+                    <div class="ca-card-t" style="color:#a78bfa;">👤 Cliente 360 — ${caEsc(q.trim())}</div>
+                    ${head}
+                    <div style="max-height:360px; overflow:auto; border:1px solid #1c1c26; border-radius:8px;">
+                        <table style="width:100%; border-collapse:collapse;">
+                            <thead><tr style="position:sticky; top:0; background:#15151f;">
+                                <th style="padding:8px; text-align:left; font-size:10px; text-transform:uppercase; color:#565c6a;">Data</th>
+                                <th style="padding:8px; text-align:left; font-size:10px; text-transform:uppercase; color:#565c6a;">Status</th>
+                                <th style="padding:8px; text-align:left; font-size:10px; text-transform:uppercase; color:#565c6a;">Pagamento</th>
+                                <th style="padding:8px; text-align:left; font-size:10px; text-transform:uppercase; color:#565c6a;">Valor</th>
+                                <th style="padding:8px; text-align:left; font-size:10px; text-transform:uppercase; color:#565c6a;">Motivo / Produto</th>
+                            </tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>`;
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171; font-size:12px;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        function caClearCustomer() {
+            const q = document.getElementById('caCustomerQ');
+            const el = document.getElementById('caCustomerContent');
+            const clr = document.getElementById('caCustomerClear');
+            if (q) q.value = '';
+            if (el) el.innerHTML = '';
+            if (clr) clr.style.display = 'none';
         }
 
         // Carrega todas as análises avançadas
@@ -7726,7 +7875,7 @@ var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
 var s0=document.getElementsByTagName("script")[0];
 var s1=document.createElement("script");
 s1.async=true;
-s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=9';
+s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=10';
 s1.charset='UTF-8';
 s1.setAttribute('crossorigin','*');
 s0.parentNode.insertBefore(s1,s0);
@@ -8231,33 +8380,90 @@ s0.parentNode.insertBefore(s1,s0);
         }
 
 
+        // Linha do tempo VISUAL: reconstrói a jornada da sessão (entrou → digitou
+        // cartão com correções → 3DS → recusa por saldo), com bolinhas conectadas.
         function caEventTimeline(events) {
-            const keep = ['page_load','payment_attempt','payment_response','three_ds','exit_intent','page_unload','coupon_entered'];
-            const rows = (events || []).filter(e => keep.includes(e.event_type)).slice(-12);
-            if (!rows.length) return '';
-            const labels = {
-                page_load: 'Entrou',
-                payment_attempt: 'Tentou pagar',
-                payment_response: 'Resposta gateway',
-                three_ds: '3DS',
-                exit_intent: 'Exit intent',
-                page_unload: 'Saiu',
-                coupon_entered: 'Cupom'
+            const keyFields = ['card_number', 'card_cvv', 'card_expiry', 'email', 'coupon'];
+            const meta = {
+                page_load:            { icon: '🚪', color: '#60a5fa', label: 'Entrou no checkout' },
+                field_blur:           { icon: '⌨️', color: '#93c5fd', label: 'Preencheu campo' },
+                payment_method_select:{ icon: '💳', color: '#a78bfa', label: 'Escolheu método' },
+                order_bump_toggle:    { icon: '🧩', color: '#34d399', label: 'Order bump' },
+                coupon_entered:       { icon: '🎟️', color: '#fbbf24', label: 'Digitou cupom' },
+                coupon_apply_click:   { icon: '🎟️', color: '#fbbf24', label: 'Aplicou cupom' },
+                payment_attempt:      { icon: '🟡', color: '#f59e0b', label: 'Tentou pagar' },
+                three_ds:             { icon: '🔐', color: '#a78bfa', label: '3DS' },
+                payment_response:     { icon: '🏦', color: '#38bdf8', label: 'Resposta do gateway' },
+                rage_click:           { icon: '😤', color: '#f87171', label: 'Rage click (frustração)' },
+                exit_intent:          { icon: '↗️', color: '#fbbf24', label: 'Exit intent (ia sair)' },
+                page_unload:          { icon: '🏁', color: '#94a3b8', label: 'Saiu da página' }
             };
-            return `<h3 style="font-size:14px; margin:16px 0 8px;">Linha do tempo</h3>
-                <div style="background:#0f0f17; border:1px solid #23232f; border-radius:10px; padding:8px 12px;">
-                    ${rows.map(e => {
-                        const d = e.event_data || {};
-                        const extra = e.event_type === 'payment_response'
-                            ? caRefuseLabel(d.errorCode, d.errorMessage) || d.errorCode || ''
-                            : (d.status || d.trigger || '');
-                        const t = e.created_at ? new Date(e.created_at).toLocaleTimeString('pt-BR') : '';
-                        return `<div style="display:flex; justify-content:space-between; font-size:12px; padding:4px 0; border-bottom:1px solid #1f1f29;">
-                            <span>${caEsc(labels[e.event_type] || e.event_type)} ${extra ? '· ' + caEsc(extra) : ''}</span>
-                            <span style="color:var(--text-muted);">${t}</span>
-                        </div>`;
-                    }).join('')}
+            let rows = (events || [])
+                .filter(e => {
+                    if (!meta[e.event_type]) return false;
+                    if (e.event_type === 'field_blur') {
+                        const ty = (e.event_data || {}).type;
+                        return keyFields.includes(ty);
+                    }
+                    return true;
+                })
+                .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            if (!rows.length) return '';
+            rows = rows.slice(-24);
+            const t0 = new Date(rows[0].created_at).getTime();
+
+            const items = rows.map((e, i) => {
+                const m = meta[e.event_type];
+                const d = e.event_data || {};
+                const clock = e.created_at ? new Date(e.created_at).toLocaleTimeString('pt-BR') : '';
+                const rel = e.created_at ? Math.max(0, Math.round((new Date(e.created_at).getTime() - t0) / 1000)) : 0;
+                let title = m.label, sub = '', color = m.color;
+
+                if (e.event_type === 'field_blur') {
+                    title = caFieldLabel(d.type, d.field) + ' preenchido';
+                    const bits = [];
+                    if (d.durationMs != null) bits.push((d.durationMs >= 1000 ? (d.durationMs / 1000).toFixed(1) + 's' : d.durationMs + 'ms'));
+                    if (d.corrections) bits.push(d.corrections + ' correções');
+                    if (d.pasteCount) bits.push('colado');
+                    if (d.valid === false) { bits.push('inválido'); color = '#f87171'; }
+                    sub = bits.join(' · ');
+                } else if (e.event_type === 'payment_method_select') {
+                    sub = d.method || '';
+                } else if (e.event_type === 'payment_response') {
+                    const r = caRefuseLabel(d.errorCode, d.errorMessage);
+                    if (r) { sub = r; color = '#f87171'; }
+                    else if (d.approved || /approv|success|paid/i.test(String(d.status || ''))) { sub = 'aprovado'; color = '#34d399'; title = 'Pagamento aprovado'; }
+                    else sub = d.status || d.errorCode || '';
+                } else if (e.event_type === 'three_ds') {
+                    sub = d.status || '';
+                    if (/complet|success|authenticat/i.test(sub)) color = '#34d399';
+                    else if (/abandon|fail/i.test(sub)) color = '#f87171';
+                } else if (e.event_type === 'coupon_entered') {
+                    sub = d.coupon || d.value || '';
+                } else if (e.event_type === 'order_bump_toggle') {
+                    sub = d.checked ? 'adicionado' : 'removido';
+                } else if (e.event_type === 'rage_click') {
+                    sub = (d.field ? caFieldLabel(d.type, d.field) : (d.tag || '')) + (d.count ? ' · ' + d.count + ' cliques' : '');
+                } else if (e.event_type === 'exit_intent') {
+                    sub = d.trigger || '';
+                }
+
+                const last = i === rows.length - 1;
+                return `<div style="display:flex; gap:10px; align-items:flex-start;">
+                    <div style="display:flex; flex-direction:column; align-items:center; flex:0 0 auto;">
+                        <div style="width:22px; height:22px; border-radius:50%; background:${color}22; border:1px solid ${color}; display:flex; align-items:center; justify-content:center; font-size:11px;">${m.icon}</div>
+                        ${last ? '' : `<div style="width:2px; flex:1; min-height:16px; background:linear-gradient(${color}55, #23232f);"></div>`}
+                    </div>
+                    <div style="padding-bottom:${last ? 0 : 12}px; flex:1;">
+                        <div style="font-size:12.5px; color:#e5e7eb; font-weight:600;">${caEsc(title)}</div>
+                        ${sub ? `<div style="font-size:11.5px; color:${color};">${caEsc(sub)}</div>` : ''}
+                        <div style="font-size:10.5px; color:#565c6a; margin-top:1px;">${clock}${rel ? ' · +' + rel + 's' : ''}</div>
+                    </div>
                 </div>`;
+            }).join('');
+
+            return `<h3 style="font-size:14px; margin:18px 0 10px;">Linha do tempo</h3>
+                <div style="background:#0f0f17; border:1px solid #23232f; border-radius:10px; padding:14px 14px 4px;">${items}</div>`;
         }
 
         // ==================== Funil de Recarga (console) ====================
