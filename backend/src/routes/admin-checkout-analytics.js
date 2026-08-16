@@ -1763,6 +1763,248 @@ function createRouter(pool) {
     }
   });
 
+  // GET /api/admin/checkout-analytics/insights — análises que já dá pra extrair
+  // dos dados coletados: fricção por campo, parcelas × aprovação, funil 3DS,
+  // take-rate de bump/cupom, retry, atribuição por origem e saúde do dado.
+  router.get('/api/admin/checkout-analytics/insights', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const statusSql = saleStatusExpr('cs');
+      const join = saleMatchJoin('cs');
+
+      // Fricção por campo (eventos field_blur já gravados em checkout_analytics)
+      const pF = [];
+      const frictionQ = pool.query(`
+        SELECT
+          event_data->>'field' AS field,
+          event_data->>'type' AS type,
+          COUNT(*) AS blurs,
+          ROUND(AVG(NULLIF(event_data->>'durationMs','')::numeric)) AS avg_ms,
+          ROUND(AVG(NULLIF(event_data->>'corrections','')::numeric), 2) AS avg_corrections,
+          COUNT(*) FILTER (WHERE (event_data->>'valid') = 'false') AS invalids,
+          COUNT(*) FILTER (WHERE NULLIF(event_data->>'pasteCount','')::numeric > 0) AS pastes
+        FROM checkout_analytics
+        WHERE ${dateClause(range, null, pF)}
+          AND event_type = 'field_blur'
+          AND COALESCE(event_data->>'field','') <> ''
+          AND COALESCE(event_data->>'type','') NOT IN ('meta','skip')
+        GROUP BY 1, 2
+        HAVING COUNT(*) >= 4
+        ORDER BY avg_corrections DESC NULLS LAST, invalids DESC, blurs DESC
+        LIMIT 14
+      `, pF);
+
+      // Parcelas × aprovação
+      const pI = [];
+      const instQ = pool.query(`
+        SELECT
+          LEAST(GREATEST(COALESCE(cs.installments, 1), 1), 24) AS installments,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE (${statusSql}) = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE (${statusSql}) IN ('approved','refused')) AS attempts
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pI)} AND cs.payment_attempts > 0
+        GROUP BY 1 ORDER BY 1
+      `, pI);
+
+      // Funil 3DS + lift de aprovação com/sem 3DS
+      const pT = [];
+      const tdsQ = pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE cs.has_3ds) AS with_3ds,
+          COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'start%') AS started,
+          COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'complet%' OR cs.three_ds_status ILIKE 'success%' OR cs.three_ds_status ILIKE 'authenticat%') AS completed,
+          COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'abandon%') AS abandoned,
+          COUNT(*) FILTER (WHERE cs.has_3ds AND (${statusSql}) = 'approved') AS appr_3ds,
+          COUNT(*) FILTER (WHERE cs.has_3ds AND cs.payment_attempts > 0) AS att_3ds,
+          COUNT(*) FILTER (WHERE NOT cs.has_3ds AND (${statusSql}) = 'approved') AS appr_no,
+          COUNT(*) FILTER (WHERE NOT cs.has_3ds AND cs.payment_attempts > 0) AS att_no
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pT)}
+      `, pT);
+
+      // Bump / cupom take-rate
+      const pB = [];
+      const bumpQ = pool.query(`
+        SELECT
+          COUNT(DISTINCT session_id) FILTER (WHERE event_type = 'order_bump_toggle' AND (event_data->>'checked') = 'true') AS bump_added,
+          COUNT(DISTINCT session_id) FILTER (WHERE event_type IN ('coupon_entered','coupon_apply_click')) AS coupon_used,
+          COUNT(DISTINCT session_id) AS total_sessions
+        FROM checkout_analytics
+        WHERE ${dateClause(range, null, pB)}
+      `, pB);
+
+      // Retry / 2ª tentativa
+      const pR = [];
+      const retryQ = pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE cs.payment_attempts >= 2) AS retried,
+          COUNT(*) FILTER (WHERE cs.payment_attempts >= 2 AND (${statusSql}) = 'approved') AS retried_approved,
+          COUNT(*) FILTER (WHERE cs.payment_attempts = 1) AS single,
+          COUNT(*) FILTER (WHERE cs.payment_attempts = 1 AND (${statusSql}) = 'approved') AS single_approved
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pR)} AND cs.payment_attempts > 0
+      `, pR);
+
+      // Atribuição por origem (UTM)
+      const pA = [];
+      const attrQ = pool.query(`
+        SELECT
+          COALESCE(NULLIF(cs.utm_source, ''), '(direto/sem UTM)') AS source,
+          COALESCE(NULLIF(cs.utm_campaign, ''), '') AS campaign,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE (${statusSql}) = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE cs.payment_attempts > 0) AS attempts
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pA)}
+        GROUP BY 1, 2
+        ORDER BY approved DESC, sessions DESC
+        LIMIT 12
+      `, pA);
+
+      // Saúde do dado
+      const pH = [];
+      const healthQ = pool.query(`
+        SELECT
+          COUNT(*) AS total,
+          COUNT(*) FILTER (WHERE cs.email IS NULL) AS no_email,
+          COUNT(*) FILTER (WHERE cs.currency IS NULL) AS no_currency,
+          COUNT(*) FILTER (WHERE cs.card_bin IS NOT NULL) AS with_card,
+          COUNT(*) FILTER (WHERE cs.order_value IS NULL) AS no_value,
+          COUNT(*) FILTER (WHERE cs.country IS NULL) AS no_country
+        FROM checkout_sessions cs
+        WHERE ${dateClause(range, 'cs', pH)}
+      `, pH);
+
+      // Cartão colado (sinal de fraude) — via eventos field_paste em campo de cartão
+      const pP = [];
+      const pasteQ = pool.query(`
+        SELECT COUNT(DISTINCT session_id) AS pasted_card
+        FROM checkout_analytics
+        WHERE ${dateClause(range, null, pP)}
+          AND event_type = 'field_paste'
+          AND event_data->>'type' = 'card_number'
+      `, pP);
+
+      const [friction, inst, tds, bump, retry, attr, health, paste] = await Promise.all([
+        frictionQ, instQ, tdsQ, bumpQ, retryQ, attrQ, healthQ, pasteQ
+      ]);
+
+      const t = tds.rows[0] || {};
+      const b = bump.rows[0] || {};
+      const r = retry.rows[0] || {};
+      const h = health.rows[0] || {};
+      const pct = (num, den) => (Number(den) > 0 ? Math.round((Number(num) / Number(den)) * 1000) / 10 : null);
+
+      res.json({
+        success: true,
+        friction: friction.rows.map(x => ({
+          field: x.field, type: x.type, blurs: +x.blurs,
+          avgMs: x.avg_ms == null ? null : +x.avg_ms,
+          avgCorrections: x.avg_corrections == null ? null : +x.avg_corrections,
+          invalids: +x.invalids, pastes: +x.pastes,
+          invalidRate: pct(x.invalids, x.blurs)
+        })),
+        installments: inst.rows.map(x => ({
+          installments: +x.installments, sessions: +x.sessions,
+          approved: +x.approved, attempts: +x.attempts,
+          approvalRate: pct(x.approved, x.attempts)
+        })),
+        threeDs: {
+          with3ds: +(t.with_3ds || 0), started: +(t.started || 0),
+          completed: +(t.completed || 0), abandoned: +(t.abandoned || 0),
+          approvalWith: pct(t.appr_3ds, t.att_3ds),
+          approvalWithout: pct(t.appr_no, t.att_no)
+        },
+        bumpCoupon: {
+          bumpAdded: +(b.bump_added || 0), couponUsed: +(b.coupon_used || 0),
+          totalSessions: +(b.total_sessions || 0),
+          bumpRate: pct(b.bump_added, b.total_sessions),
+          couponRate: pct(b.coupon_used, b.total_sessions)
+        },
+        retry: {
+          retried: +(r.retried || 0), retriedApproved: +(r.retried_approved || 0),
+          single: +(r.single || 0), singleApproved: +(r.single_approved || 0),
+          retryApprovalRate: pct(r.retried_approved, r.retried),
+          singleApprovalRate: pct(r.single_approved, r.single)
+        },
+        attribution: attr.rows.map(x => ({
+          source: x.source, campaign: x.campaign, sessions: +x.sessions,
+          approved: +x.approved, attempts: +x.attempts,
+          approvalRate: pct(x.approved, x.attempts)
+        })),
+        health: {
+          total: +(h.total || 0), noEmail: +(h.no_email || 0),
+          noCurrency: +(h.no_currency || 0), withCard: +(h.with_card || 0),
+          noValue: +(h.no_value || 0), noCountry: +(h.no_country || 0),
+          pastedCard: +((paste.rows[0] || {}).pasted_card || 0)
+        }
+      });
+    } catch (error) {
+      console.error('Error getting checkout insights:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/recovery — recusadas/abandonadas agrupadas
+  // por motivo, com lista de contatos (e-mail limpo + dedup) pronta pra reengajar.
+  router.get('/api/admin/checkout-analytics/recovery', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const statusSql = saleStatusExpr('cs');
+      const join = saleMatchJoin('cs');
+      const grp = grpKeySql('cs');
+      const p = [];
+      const dc = dateClause(range, 'cs', p);
+      const q = await pool.query(`
+        WITH base AS (
+          SELECT DISTINCT ON (${grp})
+            ${grp} AS grp, cs.email, cs.phone, cs.country, cs.currency,
+            cs.order_value, cs.card_brand, cs.card_bin, cs.gateway_code,
+            cs.gateway_message, cs.created_at, (${statusSql}) AS st
+          FROM checkout_sessions cs ${join}
+          WHERE ${dc} AND cs.email IS NOT NULL
+          ORDER BY ${grp}, cs.created_at DESC
+        )
+        SELECT * FROM base
+        WHERE st IN ('refused','attempted','abandoned')
+        ORDER BY created_at DESC
+        LIMIT 500
+      `, p);
+
+      const reasonOf = (code, msg, st) => {
+        const t = `${code || ''} ${msg || ''}`.toLowerCase();
+        if (st === 'abandoned') return 'Abandonou';
+        if (/insufficient|saldo|funds|51/.test(t)) return 'Saldo insuficiente';
+        if (/3ds|three|authentication|challenge/.test(t)) return '3DS / autenticação';
+        if (/do.?not.?honor|05/.test(t)) return 'Do not honor';
+        if (/stolen|lost|pickup|04|07|41|43/.test(t)) return 'Cartão bloqueado';
+        if (/cvv|cvc|security|n7/.test(t)) return 'CVV inválido';
+        if (/fraud/.test(t)) return 'Suspeita de fraude';
+        if (/expir/.test(t)) return 'Cartão expirado';
+        if (st === 'attempted') return 'Tentou sem resposta';
+        return 'Recusa (motivo não capturado)';
+      };
+
+      const groups = {};
+      q.rows.forEach(row => {
+        const reason = reasonOf(row.gateway_code, row.gateway_message, row.st);
+        if (!groups[reason]) groups[reason] = { reason, count: 0, emails: [], valueUsd: 0 };
+        groups[reason].count++;
+        if (row.email && groups[reason].emails.length < 200) groups[reason].emails.push(row.email);
+        groups[reason].valueUsd += toUsd(row.order_value, row.currency);
+      });
+      const list = Object.values(groups)
+        .map(g => ({ ...g, valueUsd: Math.round(g.valueUsd * 100) / 100 }))
+        .sort((a, b) => b.count - a.count);
+
+      res.json({ success: true, total: q.rows.length, groups: list });
+    } catch (error) {
+      console.error('Error getting recovery:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
   return router;
 }
 

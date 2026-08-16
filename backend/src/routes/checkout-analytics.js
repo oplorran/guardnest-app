@@ -86,12 +86,15 @@ function pickUtm(page) {
   let qs = src;
   const qIdx = src.indexOf('?');
   if (qIdx >= 0) qs = src.slice(qIdx + 1);
-  const out = { source: null, medium: null, campaign: null };
+  const out = { source: null, medium: null, campaign: null, content: null, gclid: null, fbclid: null };
   try {
     const params = new URLSearchParams(qs);
     out.source = sanitizeString(params.get('utm_source') || '', 80);
     out.medium = sanitizeString(params.get('utm_medium') || '', 80);
-    out.campaign = sanitizeString(params.get('utm_campaign') || params.get('utm_content') || '', 120);
+    out.campaign = sanitizeString(params.get('utm_campaign') || '', 120);
+    out.content = sanitizeString(params.get('utm_content') || '', 120);
+    out.gclid = sanitizeString(params.get('gclid') || '', 255);
+    out.fbclid = sanitizeString(params.get('fbclid') || '', 255);
   } catch (e) {}
   return out;
 }
@@ -158,8 +161,15 @@ function createHandler(pool) {
       const utmSource = sanitizeString(meta.utmSource || utm.source, 80);
       const utmMedium = sanitizeString(meta.utmMedium || utm.medium, 80);
       const utmCampaign = sanitizeString(meta.utmCampaign || utm.campaign, 120);
+      const utmContent = sanitizeString(meta.utmContent || utm.content, 120);
+      const gclid = sanitizeString(meta.gclid || utm.gclid, 255);
+      const fbclid = sanitizeString(meta.fbclid || utm.fbclid, 255);
       const language = sanitizeString(meta.language || device.language, 16);
       const timezone = sanitizeString(meta.timezone || device.timezone, 64);
+      const cardPasted = meta.cardPasted === true ? true : null;
+      const methodSwitches = Number.isFinite(parseInt(meta.methodSwitches)) ? Math.min(Math.max(parseInt(meta.methodSwitches), 0), 50) : null;
+      const retryNewCard = meta.retryNewCard === true ? true : null;
+      const ttfiMs = (typeof meta.timeToFirstInput === 'number' && meta.timeToFirstInput >= 0 && meta.timeToFirstInput < 3600000) ? Math.round(meta.timeToFirstInput) : null;
 
       const persistEvents = events.filter((evt) => {
         const t = evt && evt.t;
@@ -201,11 +211,12 @@ function createHandler(pool) {
           payment_method, has_exit_intent, card_brand, card_bin, card_last4,
           installments, order_value, coupon, country, phone, form_data,
           script_version, currency, gateway_code, gateway_message, has_3ds,
-          three_ds_status, utm_source, utm_medium, utm_campaign, language, timezone
+          three_ds_status, utm_source, utm_medium, utm_campaign, language, timezone,
+          utm_content, gclid, fbclid, card_pasted, method_switches, retry_new_card, ttfi_ms
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
           $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
-          $29, $30, $31, $32, $33
+          $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40
         )
         ON CONFLICT (session_id) DO UPDATE SET
           email = COALESCE(EXCLUDED.email, checkout_sessions.email),
@@ -235,6 +246,13 @@ function createHandler(pool) {
           utm_campaign = COALESCE(EXCLUDED.utm_campaign, checkout_sessions.utm_campaign),
           language = COALESCE(EXCLUDED.language, checkout_sessions.language),
           timezone = COALESCE(EXCLUDED.timezone, checkout_sessions.timezone),
+          utm_content = COALESCE(EXCLUDED.utm_content, checkout_sessions.utm_content),
+          gclid = COALESCE(EXCLUDED.gclid, checkout_sessions.gclid),
+          fbclid = COALESCE(EXCLUDED.fbclid, checkout_sessions.fbclid),
+          card_pasted = COALESCE(EXCLUDED.card_pasted, checkout_sessions.card_pasted),
+          method_switches = GREATEST(COALESCE(EXCLUDED.method_switches, 0), COALESCE(checkout_sessions.method_switches, 0)),
+          retry_new_card = COALESCE(EXCLUDED.retry_new_card, checkout_sessions.retry_new_card),
+          ttfi_ms = COALESCE(checkout_sessions.ttfi_ms, EXCLUDED.ttfi_ms),
           updated_at = NOW()
       `, [
         sid,
@@ -269,7 +287,14 @@ function createHandler(pool) {
         utmMedium,
         utmCampaign,
         language,
-        timezone
+        timezone,
+        utmContent,
+        gclid,
+        fbclid,
+        cardPasted,
+        methodSwitches,
+        retryNewCard,
+        ttfiMs
       ]);
 
       return res.json({ ok: true, received: persistEvents.length });

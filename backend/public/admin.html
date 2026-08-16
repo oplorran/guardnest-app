@@ -3942,6 +3942,7 @@
                         <button type="button" id="caTabResumo" onclick="caSetPane('resumo')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#1a1a24; color:#e5e7eb; cursor:pointer; font-size:13px;">Resumo</button>
                         <button type="button" id="caTabLive" onclick="caSetPane('live')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Ao vivo</button>
                         <button type="button" id="caTabRisco" onclick="caSetPane('risco')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Risco</button>
+                        <button type="button" id="caTabInsights" onclick="caSetPane('insights')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Insights</button>
                         <button type="button" id="caTabSessoes" onclick="caSetPane('sessoes')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#0f0f17; color:var(--text-muted); cursor:pointer; font-size:13px;">Sessões</button>
                     </div>
 
@@ -4005,6 +4006,10 @@
                         </div>
                     </div>
                     </div><!-- /caPaneRisco -->
+
+                    <div id="caPaneInsights" style="display:none;">
+                        <div id="caInsightsContent" style="font-size:12px;"></div>
+                    </div><!-- /caPaneInsights -->
 
                     <div id="caPaneSessoes" style="display:none;">
                     <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center; flex-wrap:wrap;">
@@ -6749,6 +6754,7 @@ Estou aqui para esclarecer tudo! 😊`
                 resumo: 'caPaneResumo',
                 live: 'caPaneLive',
                 risco: 'caPaneRisco',
+                insights: 'caPaneInsights',
                 sessoes: 'caPaneSessoes'
             };
             Object.keys(panes).forEach((k) => {
@@ -6764,6 +6770,7 @@ Estou aqui para esclarecer tudo! 😊`
             });
             if (name === 'live') loadLiveSessions();
             if (name === 'risco') { loadBinsAnalysis(); loadFraudAnalysis(); loadCohortAnalysis(); }
+            if (name === 'insights') loadInsights();
             if (name === 'sessoes') loadCheckoutSessions();
         }
 
@@ -7448,6 +7455,181 @@ Estou aqui para esclarecer tudo! 😊`
             }
         }
 
+        // ── Insights (fricção, parcelas, 3DS, bump/cupom, retry, atribuição, saúde) ──
+        let caRecoveryGroups = [];
+
+        function caFieldLabel(type, field) {
+            const map = {
+                card_number: '💳 Número do cartão', card_cvv: '🔒 CVV', card_expiry: '📅 Validade',
+                card_name: '👤 Nome no cartão', email: '📧 E-mail', phone: '📱 Telefone',
+                cpf: '🪪 CPF/Doc', name: '👤 Nome', zipcode: '📮 CEP', address: '🏠 Endereço',
+                coupon: '🎟️ Cupom', installments: '💳 Parcelas'
+            };
+            return map[type] || ('📝 ' + caEsc(field || type || 'campo'));
+        }
+
+        function caMiniBar(pct, color) {
+            const w = Math.max(0, Math.min(100, Number(pct) || 0));
+            return `<div style="flex:1; height:6px; background:#1c1c26; border-radius:999px; overflow:hidden; min-width:40px;"><div style="width:${w}%; height:100%; background:${color};"></div></div>`;
+        }
+
+        function caInsCard(title, color, body) {
+            return `<div class="ca-card" style="border-top:2px solid ${color}88;">
+                <div class="ca-card-t" style="color:${color};">${title}</div>
+                <div style="font-size:12px;">${body}</div>
+            </div>`;
+        }
+
+        async function loadInsights() {
+            const el = document.getElementById('caInsightsContent');
+            if (!el) return;
+            el.innerHTML = '<div style="color:var(--text-muted); padding:20px;">Carregando insights…</div>';
+            try {
+                const headers = { 'Authorization': `Bearer ${authToken}` };
+                const qs = caDateQS();
+                const [insRes, recRes] = await Promise.all([
+                    fetch(`${API_URL}/api/admin/checkout-analytics/insights?${qs}`, { headers }),
+                    fetch(`${API_URL}/api/admin/checkout-analytics/recovery?${qs}`, { headers })
+                ]);
+                const d = await insRes.json();
+                const rec = await recRes.json();
+                if (!d.success) throw new Error(d.error || 'falha');
+
+                const cards = [];
+
+                // 1) Fricção por campo
+                const fr = d.friction || [];
+                if (fr.length) {
+                    let rows = fr.map(f => {
+                        const ms = f.avgMs != null ? (f.avgMs >= 1000 ? (f.avgMs / 1000).toFixed(1) + 's' : f.avgMs + 'ms') : '—';
+                        const corr = f.avgCorrections != null ? f.avgCorrections : '—';
+                        const invColor = (f.invalidRate || 0) > 20 ? '#f87171' : '#7c8291';
+                        return `<div style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #1a1a24;">
+                            <span style="flex:0 0 130px; color:#cbd0da;">${caFieldLabel(f.type, f.field)}</span>
+                            <span style="flex:0 0 54px; text-align:right; color:#93c5fd;">${ms}</span>
+                            <span style="flex:0 0 54px; text-align:right; color:${(corr>1?'#fbbf24':'#7c8291')};" title="Correções médias">${corr}✎</span>
+                            <span style="flex:0 0 60px; text-align:right; color:${invColor};" title="% inválido">${f.invalidRate != null ? f.invalidRate + '%' : '—'}</span>
+                            <span style="flex:0 0 40px; text-align:right; color:#7c8291;" title="Coladas">${f.pastes||0}📋</span>
+                        </div>`;
+                    }).join('');
+                    const head = `<div style="display:flex; gap:8px; padding-bottom:4px; font-size:10px; text-transform:uppercase; letter-spacing:.3px; color:#565c6a;">
+                        <span style="flex:0 0 130px;">Campo</span><span style="flex:0 0 54px; text-align:right;">Tempo</span>
+                        <span style="flex:0 0 54px; text-align:right;">Corr.</span><span style="flex:0 0 60px; text-align:right;">Inválido</span>
+                        <span style="flex:0 0 40px; text-align:right;">Paste</span></div>`;
+                    cards.push(caInsCard('⏱️ Fricção por campo', '#60a5fa', head + rows));
+                } else {
+                    cards.push(caInsCard('⏱️ Fricção por campo', '#60a5fa', '<div style="color:var(--text-muted);">Sem eventos de campo suficientes no período.</div>'));
+                }
+
+                // 2) Parcelas × aprovação
+                const inst = d.installments || [];
+                if (inst.length) {
+                    const maxAppr = Math.max(...inst.map(i => i.approvalRate || 0), 1);
+                    let rows = inst.map(i => {
+                        const rate = i.approvalRate;
+                        const color = rate == null ? '#565c6a' : (rate >= 60 ? '#34d399' : rate >= 35 ? '#fbbf24' : '#f87171');
+                        return `<div style="display:flex; align-items:center; gap:8px; padding:5px 0;">
+                            <span style="flex:0 0 46px; color:#cbd0da;">${i.installments}x</span>
+                            ${caMiniBar(rate == null ? 0 : (rate / maxAppr) * 100, color)}
+                            <span style="flex:0 0 96px; text-align:right; color:${color};">${rate != null ? rate + '%' : '—'} <span style="color:#565c6a;">(${i.approved}/${i.attempts})</span></span>
+                        </div>`;
+                    }).join('');
+                    cards.push(caInsCard('💳 Parcelas × aprovação', '#a78bfa', rows));
+                }
+
+                // 3) Funil 3DS
+                const t = d.threeDs || {};
+                if ((t.with3ds || 0) > 0) {
+                    const lift = (t.approvalWith != null && t.approvalWithout != null)
+                        ? `<div style="margin-top:8px; font-size:11px; color:#7c8291;">Aprovação com 3DS: <b style="color:#34d399;">${t.approvalWith}%</b> · sem 3DS: <b style="color:#93c5fd;">${t.approvalWithout}%</b></div>`
+                        : '';
+                    const body = `
+                        ${caStatRow('🔒 Com 3DS', '<b>' + t.with3ds + '</b>', 100, { color: '#a78bfa' })}
+                        ${caStatRow('▶️ Iniciado', '<b>' + t.started + '</b>', t.with3ds ? (t.started / t.with3ds) * 100 : 0, { color: '#60a5fa' })}
+                        ${caStatRow('✅ Concluído', '<b>' + t.completed + '</b>', t.with3ds ? (t.completed / t.with3ds) * 100 : 0, { color: '#34d399' })}
+                        ${caStatRow('⚠️ Abandonado', '<b>' + t.abandoned + '</b>', t.with3ds ? (t.abandoned / t.with3ds) * 100 : 0, { color: '#f87171' })}
+                        ${lift}`;
+                    cards.push(caInsCard('🔐 Funil 3DS', '#a78bfa', body));
+                }
+
+                // 4) Bump / cupom
+                const b = d.bumpCoupon || {};
+                if ((b.totalSessions || 0) > 0) {
+                    const body = `
+                        ${caStatRow('🧩 Order bump adicionado', b.bumpAdded + ' <span style="color:#565c6a;">(' + (b.bumpRate != null ? b.bumpRate + '%' : '—') + ')</span>', b.bumpRate || 0, { color: '#34d399' })}
+                        ${caStatRow('🎟️ Cupom usado', b.couponUsed + ' <span style="color:#565c6a;">(' + (b.couponRate != null ? b.couponRate + '%' : '—') + ')</span>', b.couponRate || 0, { color: '#fbbf24' })}`;
+                    cards.push(caInsCard('🎯 Take-rate bump / cupom', '#34d399', body));
+                }
+
+                // 5) Retry
+                const r = d.retry || {};
+                if ((r.retried || 0) > 0 || (r.single || 0) > 0) {
+                    const body = `
+                        ${caStatRow('1ª tentativa aprovou', (r.singleApprovalRate != null ? r.singleApprovalRate + '%' : '—') + ' <span style="color:#565c6a;">(' + r.singleApproved + '/' + r.single + ')</span>', r.singleApprovalRate || 0, { color: '#60a5fa' })}
+                        ${caStatRow('Recuperou no retry (≥2)', (r.retryApprovalRate != null ? r.retryApprovalRate + '%' : '—') + ' <span style="color:#565c6a;">(' + r.retriedApproved + '/' + r.retried + ')</span>', r.retryApprovalRate || 0, { color: '#34d399' })}`;
+                    cards.push(caInsCard('🔁 Retry / 2ª tentativa', '#f59e0b', body));
+                }
+
+                // 6) Atribuição
+                const attr = d.attribution || [];
+                if (attr.length) {
+                    let rows = attr.map(a => {
+                        const rate = a.approvalRate;
+                        const color = rate == null ? '#565c6a' : (rate >= 50 ? '#34d399' : rate >= 30 ? '#fbbf24' : '#f87171');
+                        const label = caEsc(a.source) + (a.campaign ? ' <span style="color:#565c6a;">· ' + caEsc(a.campaign) + '</span>' : '');
+                        return `<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid #1a1a24;">
+                            <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#cbd0da;">${label}</span>
+                            <span style="flex:0 0 56px; text-align:right; color:#7c8291;">${a.sessions}s</span>
+                            <span style="flex:0 0 90px; text-align:right; color:${color};">${rate != null ? rate + '%' : '—'} <span style="color:#565c6a;">(${a.approved})</span></span>
+                        </div>`;
+                    }).join('');
+                    cards.push(caInsCard('📣 Atribuição por origem', '#38bdf8', rows));
+                }
+
+                // 7) Saúde do dado
+                const h = d.health || {};
+                if ((h.total || 0) > 0) {
+                    const q = (n) => h.total ? Math.round((n / h.total) * 100) : 0;
+                    const inv = (n) => 100 - q(n);
+                    const body = `
+                        ${caStatRow('📧 Com e-mail', inv(h.noEmail) + '%', inv(h.noEmail), { color: inv(h.noEmail) > 70 ? '#34d399' : '#fbbf24' })}
+                        ${caStatRow('💱 Com moeda', inv(h.noCurrency) + '%', inv(h.noCurrency), { color: inv(h.noCurrency) > 70 ? '#34d399' : '#fbbf24' })}
+                        ${caStatRow('💰 Com valor', inv(h.noValue) + '%', inv(h.noValue), { color: inv(h.noValue) > 70 ? '#34d399' : '#fbbf24' })}
+                        ${caStatRow('🌎 Com país', inv(h.noCountry) + '%', inv(h.noCountry), { color: inv(h.noCountry) > 70 ? '#34d399' : '#fbbf24' })}
+                        <div style="margin-top:8px; font-size:11px; color:#7c8291;">${h.withCard} sessões com cartão · <b style="color:${h.pastedCard>0?'#fbbf24':'#7c8291'};">${h.pastedCard}</b> cartões colados (sinal de risco)</div>`;
+                    cards.push(caInsCard('🩺 Saúde do dado', '#94a3b8', body));
+                }
+
+                // 8) Recuperação por motivo
+                caRecoveryGroups = (rec && rec.success) ? (rec.groups || []) : [];
+                if (caRecoveryGroups.length) {
+                    let rows = caRecoveryGroups.map((g, i) => {
+                        return `<div style="display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #1a1a24;">
+                            <span style="flex:1; color:#cbd0da;">${caEsc(g.reason)}</span>
+                            <span style="flex:0 0 60px; text-align:right; color:#f0b429;"><b>${g.count}</b></span>
+                            <span style="flex:0 0 80px; text-align:right; color:#7c8291;">$${(g.valueUsd||0).toFixed(0)}</span>
+                            <button onclick="caCopyRecovery(${i})" title="Copiar e-mails deste grupo" style="flex:0 0 auto; background:#1a1a24; border:1px solid #2a2a35; color:#93c5fd; border-radius:6px; padding:3px 8px; font-size:11px; cursor:pointer;">📋 ${g.emails.length}</button>
+                        </div>`;
+                    }).join('');
+                    cards.push(caInsCard('♻️ Recuperação por motivo', '#f0685f', rows + '<div style="margin-top:8px; font-size:10.5px; color:#565c6a;">Clique em 📋 para copiar os e-mails (já deduplicados) e reengajar.</div>'));
+                }
+
+                el.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; align-items:start;">${cards.join('')}</div>`;
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171; padding:20px;">Erro ao carregar insights: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        function caCopyRecovery(i) {
+            const g = caRecoveryGroups[i];
+            if (!g || !g.emails || !g.emails.length) return;
+            const text = g.emails.join('\n');
+            navigator.clipboard.writeText(text).then(() => {
+                if (typeof showToast === 'function') showToast('E-mails copiados', `${g.emails.length} contatos · ${g.reason}`, 'success');
+                else alert(`${g.emails.length} e-mails copiados`);
+            }).catch(() => alert(text));
+        }
+
         // Carrega todas as análises avançadas
         async function loadAdvancedAnalytics() {
             loadLiveSessions();
@@ -7544,7 +7726,7 @@ var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
 var s0=document.getElementsByTagName("script")[0];
 var s1=document.createElement("script");
 s1.async=true;
-s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=8';
+s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=9';
 s1.charset='UTF-8';
 s1.setAttribute('crossorigin','*');
 s0.parentNode.insertBefore(s1,s0);

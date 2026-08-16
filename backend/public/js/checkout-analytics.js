@@ -22,7 +22,7 @@
  * Instalar no checkout:
  * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=7"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 8
+ * Teste: window.ZS_ANALYTICS_VERSION === 9
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
@@ -31,7 +31,7 @@
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
 
-  var VERSION = 8;
+  var VERSION = 9;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -70,6 +70,10 @@
   var threeDsStatus = null;
   var has3ds = false;
   var lastHeartbeatAt = 0;
+  var cardPasted = false;
+  var methodSwitches = 0;
+  var firstInteractionAt = 0;
+  var retryBins = {};
 
   function generateSessionId() {
     var fresh = 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -647,6 +651,13 @@
         utmSource: utm.source,
         utmMedium: utm.medium,
         utmCampaign: utm.campaign,
+        utmContent: utm.content,
+        gclid: utm.gclid,
+        fbclid: utm.fbclid,
+        cardPasted: cardPasted,
+        methodSwitches: methodSwitches,
+        retryNewCard: Object.keys(retryBins).length > 1,
+        timeToFirstInput: firstInteractionAt ? firstInteractionAt - pageLoadTime : null,
         language: extractPageLanguage(),
         timezone: (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return null; } })(),
         heartbeat: batch.length === 1 && batch[0] && batch[0].t === 'heartbeat'
@@ -842,6 +853,7 @@
     if (!field) return;
 
     var name = getFieldName(field);
+    if (!firstInteractionAt) firstInteractionAt = Date.now();
     if (!fieldTimers[name]) {
       fieldTimers[name] = { focusTime: Date.now(), keystrokes: 0, corrections: 0, pasteCount: 0 };
     }
@@ -919,6 +931,8 @@
     }
     fieldTimers[name].pasteCount++;
 
+    if (getFieldType(field) === 'card_number') cardPasted = true;
+
     queueEvent('field_paste', {
       field: name,
       type: getFieldType(field),
@@ -976,8 +990,9 @@
     else if (/apple/i.test(method)) method = 'apple';
 
     if (method !== selectedPaymentMethod) {
+      if (selectedPaymentMethod) methodSwitches++;
       selectedPaymentMethod = method;
-      queueEvent('payment_method_select', { method: method });
+      queueEvent('payment_method_select', { method: method, switches: methodSwitches });
     }
   }
 
@@ -1001,6 +1016,7 @@
 
     var snapshot = captureFormSnapshot();
     if (snapshot.card && !detectedCardBrand) detectedCardBrand = snapshot.card.brand;
+    if (snapshot.card && snapshot.card.bin) retryBins[snapshot.card.bin] = true;
 
     queueEvent('payment_attempt', {
       trigger: trigger,

@@ -554,6 +554,13 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS utm_campaign VARCHAR(120);`);
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS language VARCHAR(16);`);
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS timezone VARCHAR(64);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS utm_content VARCHAR(120);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS gclid VARCHAR(255);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS fbclid VARCHAR(255);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS card_pasted BOOLEAN;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS method_switches INTEGER;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS retry_new_card BOOLEAN;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS ttfi_ms INTEGER;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_updated ON checkout_sessions(updated_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_currency ON checkout_sessions(currency) WHERE currency IS NOT NULL;`);
 
