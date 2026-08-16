@@ -3990,17 +3990,17 @@
 
                     <div id="caPaneRisco" style="display:none;">
                     <!-- Análise de BINs + Fraude + Cohort -->
-                    <div id="caAdvanced" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-bottom:18px;">
-                        <div id="caBinsSection" style="background:rgba(251,146,60,0.08); border:1px solid rgba(251,146,60,0.25); border-radius:12px; padding:14px;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#fb923c;">🏦 Análise de BINs</h4>
+                    <div id="caAdvanced" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-bottom:18px; align-items:start;">
+                        <div id="caBinsSection" class="ca-card" style="border-top:2px solid rgba(251,146,60,0.5);">
+                            <div class="ca-card-t" style="color:#fb923c;">🏦 Análise de BINs</div>
                             <div id="caBinsContent" style="font-size:12px;"></div>
                         </div>
-                        <div id="caFraudSection" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:12px; padding:14px;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#f87171;">🚨 Detecção de Fraude</h4>
+                        <div id="caFraudSection" class="ca-card" style="border-top:2px solid rgba(239,68,68,0.5);">
+                            <div class="ca-card-t" style="color:#f87171;">🚨 Detecção de Fraude</div>
                             <div id="caFraudContent" style="font-size:12px;"></div>
                         </div>
-                        <div id="caCohortSection" style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25); border-radius:12px; padding:14px;">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:#a78bfa;">👥 Cohort de Clientes</h4>
+                        <div id="caCohortSection" class="ca-card" style="border-top:2px solid rgba(139,92,246,0.5);">
+                            <div class="ca-card-t" style="color:#a78bfa;">👥 Cohort de Clientes</div>
                             <div id="caCohortContent" style="font-size:12px;"></div>
                         </div>
                     </div>
@@ -7168,24 +7168,27 @@ Estou aqui para esclarecer tudo! 😊`
                 const isApprovedFilter = ((document.getElementById('caStatusFilter') || {}).value || '') === 'approved';
                 const noun = ((document.getElementById('caMethodFilter') || {}).value === 'credit') ? 'cartões' : 'sessões';
 
-                const kpi = (val, lbl, color, sub) => `
-                    <div style="flex:1; min-width:150px; background:#12121c; border:1px solid #23232f; border-radius:12px; padding:12px 14px;">
-                        <div style="font-size:22px; font-weight:700; color:${color};">${val}</div>
-                        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${lbl}</div>
-                        ${sub ? `<div style="font-size:10.5px; color:#6b7280; margin-top:3px;">${sub}</div>` : ''}
+                const kpi = (val, lbl, c, accent, icon, sub) => `
+                    <div class="stat-card" style="border-left:4px solid ${accent};">
+                        <div class="stat-header">
+                            <span class="stat-label">${lbl}</span>
+                            <div class="stat-icon ${c}">${icon}</div>
+                        </div>
+                        <div class="stat-value ${c}">${val}</div>
+                        ${sub ? `<div style="margin-top:8px; font-size:12px; color:var(--text-muted);">${sub}</div>` : ''}
                     </div>`;
 
                 el.innerHTML = `
-                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">
                         📊 KPIs do filtro: <strong style="color:#93c5fd;">${caEsc(label)}</strong>
                         <span style="color:#4b5563;">· ritmo dos últimos ${d.days} dias</span>
                     </div>
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                        ${kpi(tot.total || 0, `Total (${noun})`, '#e5e7eb', `${r.perDay || 0}/dia`)}
-                        ${kpi((d.approvalRate || 0) + '%', 'Aprovação', '#34d399', `${tot.approved || 0} de ${tot.attempts || 0} tentativas`)}
-                        ${kpi(caUsd(tot.revenueUsd), 'Receita aprovada (USD)', '#34d399', `${caUsd(r.revenuePerDayUsd)}/dia`)}
-                        ${kpi('+' + (f.approved7 || 0), 'Próx. 7 dias (aprov.)', '#60a5fa', `${caUsd(f.revenue7Usd)}`)}
-                        ${kpi('+' + (f.approved30 || 0), 'Próx. 30 dias (aprov.)', '#a78bfa', `${caUsd(f.revenue30Usd)}`)}
+                    <div class="stats-grid" style="margin-bottom:0;">
+                        ${kpi(tot.total || 0, `Total (${noun})`, 'blue', '#448aff', '👥', `${r.perDay || 0}/dia`)}
+                        ${kpi((d.approvalRate || 0) + '%', 'Aprovação', 'green', '#00d4aa', '✅', `${tot.approved || 0} de ${tot.attempts || 0} tentativas`)}
+                        ${kpi(caUsd(tot.revenueUsd), 'Receita aprovada', 'green', '#00d4aa', '💰', `${caUsd(r.revenuePerDayUsd)}/dia`)}
+                        ${kpi('+' + (f.approved7 || 0), 'Próx. 7 dias', 'blue', '#60a5fa', '📅', `aprov. · ${caUsd(f.revenue7Usd)}`)}
+                        ${kpi('+' + (f.approved30 || 0), 'Próx. 30 dias', 'purple', '#b388ff', '🔮', `aprov. · ${caUsd(f.revenue30Usd)}`)}
                     </div>`;
             } catch (e) {
                 el.innerHTML = `<div style="font-size:11px; color:#f87171;">KPIs indisponíveis: ${caEsc(e.message)}</div>`;
@@ -7223,44 +7226,38 @@ Estou aqui para esclarecer tudo! 😊`
                 if (!data.success) throw new Error(data.error);
 
                 const s = data.summary || {};
-                statsEl.innerHTML = `
-                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:20px; font-weight:700; color:#4ade80;">${s.activeSessions || 0}</div>
-                        <div style="font-size:10px; color:var(--text-muted);">Sessões ativas</div>
-                    </div>
-                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:20px; font-weight:700; color:#60a5fa;">${s.withPayment || 0}</div>
-                        <div style="font-size:10px; color:var(--text-muted);">Com pagamento</div>
-                    </div>
-                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:20px; font-weight:700; color:#a78bfa;">${s.mobile || 0}</div>
-                        <div style="font-size:10px; color:var(--text-muted);">Mobile</div>
-                    </div>
-                    <div style="background:#0f0f17; padding:10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:20px; font-weight:700; color:#fbbf24;">${s.countries || 0}</div>
-                        <div style="font-size:10px; color:var(--text-muted);">Países</div>
-                    </div>
-                `;
+                const liveTile = (val, lbl, c, accent, icon) => `
+                    <div class="stat-card" style="border-left:4px solid ${accent}; padding:16px 18px;">
+                        <div class="stat-header" style="margin-bottom:12px;">
+                            <span class="stat-label">${lbl}</span>
+                            <div class="stat-icon ${c}" style="width:36px; height:36px; font-size:16px;">${icon}</div>
+                        </div>
+                        <div class="stat-value ${c}" style="font-size:28px;">${val}</div>
+                    </div>`;
+                statsEl.innerHTML =
+                    liveTile(s.activeSessions || 0, 'Sessões ativas', 'green', '#00d4aa', '🟢') +
+                    liveTile(s.withPayment || 0, 'Com pagamento', 'blue', '#448aff', '💳') +
+                    liveTile(s.mobile || 0, 'Mobile', 'purple', '#b388ff', '📱') +
+                    liveTile(s.countries || 0, 'Países', 'yellow', '#ffab00', '🌍');
 
                 if ((data.sessions || []).length === 0) {
-                    sessionsEl.innerHTML = '<div style="color:var(--text-muted); padding:10px;">Nenhuma sessão ativa nos últimos ' + minutes + ' minutos.</div>';
+                    sessionsEl.innerHTML = '<div style="color:var(--text-muted); padding:14px; text-align:center;">Nenhuma sessão ativa nos últimos ' + minutes + ' minutos.</div>';
                     return;
                 }
 
                 sessionsEl.innerHTML = (data.sessions || []).map(sess => {
                     const ago = sess.secondsAgo < 60 ? `${sess.secondsAgo}s` : `${Math.floor(sess.secondsAgo / 60)}m`;
-                    const evts = (sess.recentEvents || []).slice(0, 3).join(', ');
-                    const statusColor = sess.paymentAttempts > 0 ? '#4ade80' : '#fbbf24';
-                    return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid #1f1f29;">
-                        <div>
-                            <span style="color:#60a5fa;">${caEsc(sess.email || 'anônimo')}</span>
-                            <span style="color:var(--text-muted); margin-left:8px;">${caEsc(sess.platform || '')} · ${caEsc(sess.pageType || 'checkout')}</span>
-                            ${sess.cardBrand ? `<span style="color:#a78bfa; margin-left:8px;">${caEsc(sess.cardBrand)}</span>` : ''}
-                        </div>
-                        <div style="text-align:right;">
-                            <span style="color:${statusColor};">${sess.paymentAttempts || 0} tent.</span>
-                            <span style="color:var(--text-muted); margin-left:8px;">${ago} atrás</span>
-                        </div>
+                    const statusColor = sess.paymentAttempts > 0 ? '#34d399' : '#f0b429';
+                    return `<div class="ca-stat" style="border-bottom:1px solid #17171f;">
+                        <span class="ca-stat-l" style="flex:1 1 auto; max-width:none;">
+                            <span style="color:#7ea8e8;">${caEsc(sess.email || 'anônimo')}</span>
+                            <span class="sub">· ${caEsc(sess.platform || '')} · ${caEsc(sess.pageType || 'checkout')}</span>
+                            ${sess.cardBrand ? `<span style="color:#a78bfa;">· ${caEsc(sess.cardBrand)}</span>` : ''}
+                        </span>
+                        <span class="ca-stat-v">
+                            <span style="color:${statusColor}; font-weight:600;">${sess.paymentAttempts || 0} tent.</span>
+                            <span style="color:#565c6a;"> · ${ago} atrás</span>
+                        </span>
                     </div>`;
                 }).join('');
 
@@ -7289,27 +7286,24 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
 
-                let html = `<div style="margin-bottom:10px; color:var(--text-muted);">${bins.length} BINs · ${problematic.length} problemáticos</div>`;
+                let html = `<div style="font-size:11px; color:#565c6a; margin:-6px 0 12px;">${bins.length} BINs · ${problematic.length} problemáticos</div>`;
 
                 if (problematic.length > 0) {
-                    html += `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:8px; margin-bottom:10px;">
-                        <div style="font-size:11px; color:#f87171; font-weight:600; margin-bottom:6px;">⚠️ BINs com alta recusa (≥50%)</div>
-                        ${problematic.slice(0, 5).map(b => `
-                            <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid rgba(239,68,68,0.15);">
-                                <span>${caEsc(b.bin)} <span style="color:var(--text-muted);">${caEsc(b.brand || '')}</span></span>
-                                <span style="color:#f87171;">${b.refused}/${b.attempts} recusas · ${b.refusalRate}%</span>
-                            </div>
-                        `).join('')}
-                    </div>`;
+                    html += `<div style="font-size:11px; color:#f0685f; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px;">⚠️ Alta recusa (≥50%)</div>`;
+                    html += problematic.slice(0, 5).map(b => {
+                        const label = `${caEsc(b.bin)} <span class="sub">${caEsc(b.brand || '')}</span>`;
+                        const val = `<b style="color:#f0685f;">${b.refusalRate}%</b> <span style="color:#565c6a;">· ${b.refused}/${b.attempts}</span>`;
+                        return caStatRow(label, val, parseFloat(b.refusalRate) || 0, { color: '#f0685f' });
+                    }).join('');
                 }
 
-                html += `<div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Top BINs por volume</div>`;
+                html += `<div style="font-size:11px; color:#7c8291; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin:12px 0 4px;">Top BINs por volume</div>`;
                 html += bins.slice(0, 8).map(b => {
-                    const rateColor = b.approvalRate >= 70 ? '#4ade80' : b.approvalRate >= 40 ? '#fbbf24' : '#f87171';
-                    return `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #1f1f29;">
-                        <span>${caEsc(b.bin)} <span style="color:var(--text-muted);">${caEsc(b.brand || '')}</span></span>
-                        <span><span style="color:${rateColor};">${b.approvalRate}% apr</span> <span style="color:var(--text-muted);">(${b.approved}/${b.attempts})</span></span>
-                    </div>`;
+                    const rate = parseFloat(b.approvalRate) || 0;
+                    const color = rate >= 70 ? '#34d399' : rate >= 40 ? '#f0b429' : '#f0685f';
+                    const label = `${caEsc(b.bin)} <span class="sub">${caEsc(b.brand || '')}</span>`;
+                    const val = `<b style="color:${color};">${b.approvalRate}%</b> <span style="color:#565c6a;">· ${b.approved}/${b.attempts}</span>`;
+                    return caStatRow(label, val, rate, { color });
                 }).join('');
 
                 el.innerHTML = html;
@@ -7408,37 +7402,34 @@ Estou aqui para esclarecer tudo! 😊`
                     return;
                 }
 
-                const cohortColors = { new: '#60a5fa', returning: '#4ade80', loyal: '#a78bfa' };
+                const cohortColors = { new: '#60a5fa', returning: '#34d399', loyal: '#a78bfa' };
 
                 let html = `
-                    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px;">
-                        <div style="background:#0f0f17; padding:8px; border-radius:6px; text-align:center;">
-                            <div style="font-size:16px; font-weight:700; color:#fff;">${s.totalCustomers}</div>
-                            <div style="font-size:10px; color:var(--text-muted);">Clientes únicos</div>
+                    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px;">
+                        <div style="background:#0f0f17; border:1px solid #1c1c26; padding:10px 12px; border-radius:10px;">
+                            <div style="font-size:22px; font-weight:800; color:#fff;">${s.totalCustomers}</div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Clientes únicos</div>
                         </div>
-                        <div style="background:#0f0f17; padding:8px; border-radius:6px; text-align:center;">
-                            <div style="font-size:16px; font-weight:700; color:#4ade80;">${s.retentionRate}%</div>
-                            <div style="font-size:10px; color:var(--text-muted);">Recorrência</div>
+                        <div style="background:#0f0f17; border:1px solid #1c1c26; padding:10px 12px; border-radius:10px;">
+                            <div style="font-size:22px; font-weight:800; color:#34d399;">${s.retentionRate}%</div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Recorrência</div>
                         </div>
                     </div>
                 `;
 
-                html += `<div style="margin-bottom:10px;">`;
                 cohorts.forEach(c => {
-                    const pct = s.totalCustomers > 0 ? ((c.customers / s.totalCustomers) * 100).toFixed(0) : 0;
-                    html += `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #1f1f29;">
-                        <span><span style="color:${cohortColors[c.cohort] || '#fff'};">●</span> ${caEsc(c.label)}</span>
-                        <span style="color:var(--text-muted);">${c.customers} (${pct}%) · R$${c.avgTicket.toFixed(0)} ticket</span>
-                    </div>`;
+                    const pct = s.totalCustomers > 0 ? ((c.customers / s.totalCustomers) * 100) : 0;
+                    const label = `<span style="color:${cohortColors[c.cohort] || '#fff'};">●</span> ${caEsc(c.label)}`;
+                    const val = `<b>${c.customers}</b> <span style="color:#565c6a;">· ${pct.toFixed(0)}% · R$${c.avgTicket.toFixed(0)}</span>`;
+                    html += caStatRow(label, val, pct, { color: cohortColors[c.cohort] || '#8b7ff0' });
                 });
-                html += `</div>`;
 
                 if (topCustomers.length > 0) {
-                    html += `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">🏆 Top clientes recorrentes</div>`;
+                    html += `<div style="font-size:11px; color:#7c8291; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin:14px 0 4px;">🏆 Top recorrentes</div>`;
                     html += topCustomers.slice(0, 5).map(c => `
-                        <div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid #1f1f29;">
-                            <span style="color:#a78bfa;">${caEsc(c.email.split('@')[0])}@...</span>
-                            <span style="color:var(--text-muted);">${c.orders} pedidos · R$${c.totalRevenue.toFixed(0)}</span>
+                        <div class="ca-stat">
+                            <span class="ca-stat-l" style="color:#a78bfa;">${caEsc(c.email.split('@')[0])}@…</span>
+                            <span class="ca-stat-v">${c.orders} pedidos · <b>R$${c.totalRevenue.toFixed(0)}</b></span>
                         </div>
                     `).join('');
                 }

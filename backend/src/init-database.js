@@ -268,6 +268,8 @@ async function _initDatabaseCore() {
         
         // Create indexes for transactions
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_email ON transactions(email);`);
+        // saleMatchJoin casa por LOWER(email) dentro de janela de tempo — índice composto acelera o LATERAL
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_lower_email_created ON transactions(LOWER(email), created_at);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_status ON transactions(status);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_created ON transactions(created_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_transactions_funnel_source ON transactions(funnel_source);`);
@@ -482,6 +484,8 @@ async function _initDatabaseCore() {
             );
         `);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_email_pairs_original ON checkout_email_pairs (LOWER(email_original));`);
+        // email_checkout é o lado usado no dedup (grpKeySql) e no saleMatchJoin do dashboard de checkout
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_email_pairs_checkout ON checkout_email_pairs (LOWER(email_checkout));`);
 
         // Checkout analytics — eventos detalhados de comportamento no checkout
         await pool.query(`
