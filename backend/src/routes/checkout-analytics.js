@@ -81,6 +81,21 @@ function sanitizeFormData(formData) {
   return Object.keys(out).length ? out : null;
 }
 
+function pickUtm(page) {
+  const src = String(page.query || page.fullUrl || page.url || '');
+  let qs = src;
+  const qIdx = src.indexOf('?');
+  if (qIdx >= 0) qs = src.slice(qIdx + 1);
+  const out = { source: null, medium: null, campaign: null };
+  try {
+    const params = new URLSearchParams(qs);
+    out.source = sanitizeString(params.get('utm_source') || '', 80);
+    out.medium = sanitizeString(params.get('utm_medium') || '', 80);
+    out.campaign = sanitizeString(params.get('utm_campaign') || params.get('utm_content') || '', 120);
+  } catch (e) {}
+  return out;
+}
+
 function createHandler(pool) {
   return async function handler(req, res) {
     setCors(req, res);
@@ -97,7 +112,7 @@ function createHandler(pool) {
       const device = body.device && typeof body.device === 'object' ? body.device : {};
       const meta = body.meta && typeof body.meta === 'object' ? body.meta : {};
 
-      if (!sessionId || events.length === 0) {
+      if (!sessionId || (events.length === 0 && !meta.heartbeat)) {
         return res.status(400).json({ ok: false });
       }
 
@@ -126,7 +141,32 @@ function createHandler(pool) {
       if (paymentMethod === 'unknown') paymentMethod = null;
       const paymentAttempts = Math.min(Math.max(parseInt(meta.paymentAttempts) || 0, 0), 15);
 
-      for (const evt of events) {
+      const currency = sanitizeString(meta.currency, 8);
+      const gw = (meta.lastGatewayResponse && typeof meta.lastGatewayResponse === 'object')
+        ? meta.lastGatewayResponse
+        : {};
+      const gwFromEvent = events.find((e) => e && e.t === 'payment_response' && e.d);
+      const gatewayCode = sanitizeString(gw.code || gw.errorCode || (gwFromEvent && gwFromEvent.d && (gwFromEvent.d.errorCode || gwFromEvent.d.code)), 40);
+      const gatewayMessage = sanitizeString(gw.message || gw.errorMessage || (gwFromEvent && gwFromEvent.d && (gwFromEvent.d.errorMessage || gwFromEvent.d.message)), 200);
+      const threeDsEvent = events.find((e) => e && e.t === 'three_ds' && e.d);
+      const threeDsStatus = sanitizeString(
+        meta.threeDsStatus || (threeDsEvent && threeDsEvent.d && threeDsEvent.d.status),
+        20
+      );
+      const has3ds = !!(meta.has3ds || threeDsStatus || (threeDsEvent && threeDsEvent.d));
+      const utm = pickUtm(page);
+      const utmSource = sanitizeString(meta.utmSource || utm.source, 80);
+      const utmMedium = sanitizeString(meta.utmMedium || utm.medium, 80);
+      const utmCampaign = sanitizeString(meta.utmCampaign || utm.campaign, 120);
+      const language = sanitizeString(meta.language || device.language, 16);
+      const timezone = sanitizeString(meta.timezone || device.timezone, 64);
+
+      const persistEvents = events.filter((evt) => {
+        const t = evt && evt.t;
+        return t && t !== 'heartbeat';
+      });
+
+      for (const evt of persistEvents) {
         const eventType = sanitizeString(evt.t, 50);
         const timestamp = parseInt(evt.ts) || Date.now();
         const timeOnPage = parseInt(evt.tsp) || 0;
@@ -153,9 +193,6 @@ function createHandler(pool) {
         ]);
       }
 
-      // Grava/atualiza o resumo da sessão em TODO flush, com o snapshot completo
-      // dos campos preenchidos (form_data). Campos sensíveis (cartão/CVV) vêm com
-      // flag sensitive:true e são exibidos com blur no painel admin.
       const hasExitIntent = events.some(e => e.t === 'exit_intent');
       await pool.query(`
         INSERT INTO checkout_sessions (
@@ -163,10 +200,12 @@ function createHandler(pool) {
           browser, os, max_scroll_depth, tab_hidden_ms, payment_attempts,
           payment_method, has_exit_intent, card_brand, card_bin, card_last4,
           installments, order_value, coupon, country, phone, form_data,
-          script_version
+          script_version, currency, gateway_code, gateway_message, has_3ds,
+          three_ds_status, utm_source, utm_medium, utm_campaign, language, timezone
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-          $16, $17, $18, $19, $20, $21, $22, $23
+          $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
+          $29, $30, $31, $32, $33
         )
         ON CONFLICT (session_id) DO UPDATE SET
           email = COALESCE(EXCLUDED.email, checkout_sessions.email),
@@ -186,6 +225,16 @@ function createHandler(pool) {
           country = COALESCE(EXCLUDED.country, checkout_sessions.country),
           phone = COALESCE(EXCLUDED.phone, checkout_sessions.phone),
           form_data = COALESCE(checkout_sessions.form_data, '{}'::jsonb) || COALESCE(EXCLUDED.form_data, '{}'::jsonb),
+          currency = COALESCE(EXCLUDED.currency, checkout_sessions.currency),
+          gateway_code = COALESCE(EXCLUDED.gateway_code, checkout_sessions.gateway_code),
+          gateway_message = COALESCE(EXCLUDED.gateway_message, checkout_sessions.gateway_message),
+          has_3ds = EXCLUDED.has_3ds OR checkout_sessions.has_3ds,
+          three_ds_status = COALESCE(EXCLUDED.three_ds_status, checkout_sessions.three_ds_status),
+          utm_source = COALESCE(EXCLUDED.utm_source, checkout_sessions.utm_source),
+          utm_medium = COALESCE(EXCLUDED.utm_medium, checkout_sessions.utm_medium),
+          utm_campaign = COALESCE(EXCLUDED.utm_campaign, checkout_sessions.utm_campaign),
+          language = COALESCE(EXCLUDED.language, checkout_sessions.language),
+          timezone = COALESCE(EXCLUDED.timezone, checkout_sessions.timezone),
           updated_at = NOW()
       `, [
         sid,
@@ -210,10 +259,20 @@ function createHandler(pool) {
         country,
         phone,
         formData ? JSON.stringify(formData) : null,
-        version
+        version,
+        currency ? currency.toUpperCase() : null,
+        gatewayCode,
+        gatewayMessage,
+        has3ds,
+        threeDsStatus,
+        utmSource,
+        utmMedium,
+        utmCampaign,
+        language,
+        timezone
       ]);
 
-      return res.json({ ok: true, received: events.length });
+      return res.json({ ok: true, received: persistEvents.length });
     } catch (e) {
       console.error('checkout-analytics:', e.message);
       return res.status(500).json({ ok: false });

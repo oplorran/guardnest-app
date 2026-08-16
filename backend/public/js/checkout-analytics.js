@@ -14,11 +14,15 @@
  * - Device/browser/OS detalhado
  * - Horário (dia da semana, hora)
  * - Código de recusa do gateway
+ * - Moeda do pedido
+ * - Heartbeat (sessão ao vivo)
+ * - Fluxo 3DS
+ * - UTM / fbclid
  *
  * Instalar no checkout:
- * <script src="https://go.zappdetect.com/js/checkout-analytics.js?v=6"></script>
+ * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=7"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 6
+ * Teste: window.ZS_ANALYTICS_VERSION === 7
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
@@ -27,13 +31,15 @@
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
 
-  var VERSION = 6;
+  var VERSION = 7;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
   var MAX_BATCH_SIZE = 20;
   var SNAPSHOT_INTERVAL = 2000;
+  var HEARTBEAT_INTERVAL = 15000;
   var DEBUG = !!(window.ZS_ANALYTICS && window.ZS_ANALYTICS.debug);
+  var LS_QUEUE_KEY = 'zs_ca_queue';
 
   var sessionId = generateSessionId();
   var pageLoadTime = Date.now();
@@ -60,6 +66,10 @@
   var detectedCountry = null;
   var paymentPayloadCount = 0;
   var lastGatewayResponse = null;
+  var detectedCurrency = null;
+  var threeDsStatus = null;
+  var has3ds = false;
+  var lastHeartbeatAt = 0;
 
   function generateSessionId() {
     var fresh = 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -175,16 +185,80 @@
       || /(needphone|phoneflag|maxinstallment|installmentinterest|productname|paymentmethodname)/.test(k);
   }
 
+  function parseAmount(raw) {
+    var s = String(raw || '').replace(/\s/g, '');
+    if (!s) return null;
+    var lastComma = s.lastIndexOf(',');
+    var lastDot = s.lastIndexOf('.');
+    if (lastComma > -1 && lastDot > -1) {
+      s = lastComma > lastDot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    } else if (lastComma > -1) {
+      s = (s.length - lastComma - 1) === 2 ? s.replace(',', '.') : s.replace(/,/g, '');
+    } else if (lastDot > -1) {
+      if ((s.length - lastDot - 1) === 3 && s.replace(/\./g, '').length >= 5) s = s.replace(/\./g, '');
+    }
+    var n = parseFloat(s);
+    if (n > 0 && n < 100000000) return n;
+    return null;
+  }
+
+  function detectCurrencyCode(text) {
+    var s = String(text || '');
+    if (/US\$|USD|\bUS\b/i.test(s)) return 'USD';
+    if (/R\$|BRL/i.test(s)) return 'BRL';
+    if (/€|EUR/i.test(s)) return 'EUR';
+    if (/£|GBP/i.test(s)) return 'GBP';
+    if (/\bPKR\b|Rs\.?/i.test(s)) return 'PKR';
+    if (/\bHUF\b|\bFt\b/i.test(s)) return 'HUF';
+    if (/\bCHF\b/i.test(s)) return 'CHF';
+    if (/COP\$|\bCOP\b/i.test(s)) return 'COP';
+    if (/\bMXN\b|MX\$/i.test(s)) return 'MXN';
+    if (/\bARS\b/i.test(s)) return 'ARS';
+    if (/\bCLP\b/i.test(s)) return 'CLP';
+    if (/\bPEN\b/i.test(s)) return 'PEN';
+    if (/\bCAD\b/i.test(s)) return 'CAD';
+    if (/\bAUD\b/i.test(s)) return 'AUD';
+    if (/\bINR\b/i.test(s)) return 'INR';
+    if (/\bPLN\b|zł/i.test(s)) return 'PLN';
+    if (/\bTRY\b|₺/i.test(s)) return 'TRY';
+    if (/\bJPY\b|¥/i.test(s)) return 'JPY';
+    if (/\bAED\b/i.test(s)) return 'AED';
+    if (/\bRON\b/i.test(s)) return 'RON';
+    if (/\bCZK\b/i.test(s)) return 'CZK';
+    if (/\bSEK\b/i.test(s)) return 'SEK';
+    if (/\bNOK\b/i.test(s)) return 'NOK';
+    if (/\bDKK\b/i.test(s)) return 'DKK';
+    return null;
+  }
+
   function parseMoney(text) {
     var s = String(text || '');
-    var m = s.match(/(?:R\$|US\$|USD|€|£|COP\$|MXN|\$)\s*([\d.,]+)/i) || s.match(/([\d.,]+)\s*(?:USD|BRL|EUR|COP|MXN)/i);
+    var code = detectCurrencyCode(s);
+    var m = s.match(/(?:R\$|US\$|USD|EUR|GBP|PKR|HUF|CHF|COP\$|MXN|ARS|CLP|CAD|AUD|INR|PLN|TRY|JPY|AED|RON|CZK|SEK|NOK|DKK|€|£|\$|Ft|Rs\.?)\s*([\d.,]+)/i)
+      || s.match(/([\d.,]+)\s*(?:USD|BRL|EUR|GBP|PKR|HUF|CHF|COP|MXN|ARS|CLP|CAD|AUD|INR|PLN|TRY|JPY|AED|RON|CZK|SEK|NOK|DKK)/i);
     if (!m) return null;
-    var raw = m[1];
-    var value = raw.indexOf(',') > -1 && raw.indexOf('.') > -1
-      ? parseFloat(raw.replace(/\./g, '').replace(',', '.'))
-      : parseFloat(raw.replace(',', '.'));
-    if (value > 0 && value < 100000) return value;
-    return null;
+    var value = parseAmount(m[1]);
+    if (!value) return null;
+    if (code) detectedCurrency = detectedCurrency || code;
+    return value;
+  }
+
+  function extractCurrency() {
+    if (detectedCurrency) return detectedCurrency;
+    var el = document.querySelector('[data-currency], [name="currency"], #currency, select[name*="currency"], meta[itemprop="priceCurrency"]');
+    if (el) {
+      var v = el.value || el.getAttribute('data-currency') || el.getAttribute('content') || el.textContent || '';
+      var fromEl = detectCurrencyCode(v) || (/^[A-Z]{3}$/.test(String(v).trim()) ? String(v).trim() : null);
+      if (fromEl) { detectedCurrency = fromEl; return fromEl; }
+    }
+    var bodyText = '';
+    try {
+      var priceEl = document.querySelector('.total-price, .order-total, .price-total, #total-price, .checkout-total, .valor-total, .summary-total');
+      bodyText = (priceEl && (priceEl.textContent || '')) || '';
+    } catch (e) {}
+    var fromDom = detectCurrencyCode(bodyText);
+    if (fromDom) detectedCurrency = fromDom;
+    return detectedCurrency;
   }
 
   function extractOrderValue() {
@@ -223,6 +297,31 @@
     }
     
     return orderValue;
+  }
+
+  function extractUtm() {
+    var search = '';
+    try { search = window.location.search || ''; } catch (e) {}
+    var out = { source: null, medium: null, campaign: null, content: null, gclid: null, fbclid: null };
+    if (!search) return out;
+    try {
+      var p = new URLSearchParams(search);
+      out.source = p.get('utm_source');
+      out.medium = p.get('utm_medium');
+      out.campaign = p.get('utm_campaign');
+      out.content = p.get('utm_content');
+      out.gclid = p.get('gclid');
+      out.fbclid = p.get('fbclid');
+    } catch (e) {}
+    return out;
+  }
+
+  function extractPageLanguage() {
+    try {
+      var html = document.documentElement && document.documentElement.lang;
+      if (html) return String(html).slice(0, 16);
+    } catch (e) {}
+    return (navigator.language || '').slice(0, 16) || null;
   }
 
   function extractInstallments() {
@@ -322,6 +421,20 @@
     if (/london/.test(tz)) return 'united kingdom';
     if (/madrid/.test(tz)) return 'spain';
     if (/lisbon/.test(tz)) return 'portugal';
+    if (/karachi|islamabad/.test(tz)) return 'pakistan';
+    if (/budapest/.test(tz)) return 'hungary';
+    if (/zurich|geneva/.test(tz)) return 'switzerland';
+    var phone = extractPhone() || '';
+    var digits = phone.replace(/\D/g, '');
+    if (digits.indexOf('55') === 0 && digits.length >= 12) return 'brazil';
+    if (digits.indexOf('1') === 0 && digits.length >= 11) return 'united states';
+    if (digits.indexOf('44') === 0) return 'united kingdom';
+    if (digits.indexOf('92') === 0) return 'pakistan';
+    if (digits.indexOf('36') === 0) return 'hungary';
+    if (digits.indexOf('41') === 0) return 'switzerland';
+    if (digits.indexOf('49') === 0) return 'germany';
+    if (digits.indexOf('33') === 0) return 'france';
+    if (digits.indexOf('34') === 0) return 'spain';
     return tz || null;
   }
 
@@ -426,6 +539,11 @@
       if (!card && capturedCard && capturedCard.brand) card = capturedCard;
     }
 
+    extractCurrency();
+    if (detectedCurrency) {
+      snapshot.currency = { type: 'meta', value: detectedCurrency };
+    }
+
     return { fields: snapshot, card: card || capturedCard };
   }
 
@@ -498,7 +616,9 @@
     detectedCountry = detectedCountry || extractCountry();
 
     var snapshot = captureFormSnapshot();
-    
+    extractCurrency();
+    var utm = extractUtm();
+
     return {
       v: VERSION,
       sid: sessionId,
@@ -515,26 +635,57 @@
         card: snapshot.card,
         installments: selectedInstallments,
         orderValue: orderValue,
+        currency: detectedCurrency,
         coupon: appliedCoupon,
         orderBumps: selectedBumps,
         country: detectedCountry,
         phone: extractPhone(),
         formData: snapshot.fields,
-        lastGatewayResponse: lastGatewayResponse
+        lastGatewayResponse: lastGatewayResponse,
+        has3ds: has3ds,
+        threeDsStatus: threeDsStatus,
+        utmSource: utm.source,
+        utmMedium: utm.medium,
+        utmCampaign: utm.campaign,
+        language: extractPageLanguage(),
+        timezone: (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return null; } })(),
+        heartbeat: batch.length === 1 && batch[0] && batch[0].t === 'heartbeat'
       }
     };
+  }
+
+  function persistQueue() {
+    try {
+      localStorage.setItem(LS_QUEUE_KEY, JSON.stringify(pendingQueue.slice(-20)));
+    } catch (e) {}
+  }
+
+  function restoreQueue() {
+    try {
+      var raw = localStorage.getItem(LS_QUEUE_KEY);
+      if (!raw) return;
+      var items = JSON.parse(raw);
+      if (Array.isArray(items) && items.length) {
+        pendingQueue = items.concat(pendingQueue).slice(-20);
+      }
+      localStorage.removeItem(LS_QUEUE_KEY);
+    } catch (e) {}
   }
 
   function flushEvents() {
     if (eventQueue.length === 0 && pendingQueue.length === 0) return;
 
     var batch = eventQueue.splice(0, MAX_BATCH_SIZE);
-    if (batch.length === 0) return;
+    if (batch.length === 0) {
+      sendPending();
+      return;
+    }
 
     var payload = buildPayload(batch);
     var body = JSON.stringify(payload);
 
     pendingQueue.push({ body: body, batch: batch, ts: Date.now() });
+    persistQueue();
 
     sendPending();
   }
@@ -557,16 +708,21 @@
       }).then(function (res) {
         if (res.ok) {
           pendingQueue.shift();
+          persistQueue();
           log('Batch sent OK:', item.batch.length, 'events');
           if (pendingQueue.length > 0) sendPending();
+        } else {
+          persistQueue();
         }
       }).catch(function () {
+        persistQueue();
         trySendBeacon(body);
       });
       sentViaFetch = true;
     } catch (e) {}
 
     if (!sentViaFetch) {
+      persistQueue();
       trySendBeacon(body);
     }
   }
@@ -918,6 +1074,7 @@
   }
 
   function onPageHide(e) {
+    if (threeDsStatus === 'started') mark3ds('abandoned', 'pagehide');
     queueEvent('page_unload', {
       timeOnPage: Date.now() - pageLoadTime,
       maxScroll: maxScrollDepth,
@@ -1186,6 +1343,59 @@
     } catch (e) {}
   }
 
+  function looksLike3ds(src) {
+    return /3ds|three[-_]?d|acs|challenge|securecode|cardinalcommerce|bankid|authentication|threeds|mdpay|creq|pareq/i.test(String(src || ''));
+  }
+
+  function mark3ds(status, extra) {
+    has3ds = true;
+    if (threeDsStatus === 'completed' && status === 'started') return;
+    threeDsStatus = status;
+    queueEvent('three_ds', { status: status, extra: extra || null });
+    if (status !== 'started') flushEvents();
+  }
+
+  function scan3dsFrames() {
+    try {
+      var frames = document.querySelectorAll('iframe');
+      for (var i = 0; i < frames.length; i++) {
+        var src = frames[i].src || frames[i].getAttribute('src') || frames[i].name || frames[i].id || '';
+        if (looksLike3ds(src) || looksLike3ds(frames[i].className) || looksLike3ds(frames[i].id)) {
+          if (threeDsStatus !== 'started' && threeDsStatus !== 'completed') mark3ds('started', String(src).slice(0, 180));
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function track3ds() {
+    scan3dsFrames();
+    try {
+      var obs = new MutationObserver(function () {
+        var found = scan3dsFrames();
+        if (!found && threeDsStatus === 'started' && paymentAttempts > 0) {
+          mark3ds('completed', 'iframe_gone');
+        }
+      });
+      obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    } catch (e) {}
+  }
+
+  function onHeartbeat() {
+    if (document.hidden) return;
+    var now = Date.now();
+    if (now - lastHeartbeatAt < HEARTBEAT_INTERVAL - 1000) return;
+    lastHeartbeatAt = now;
+    queueEvent('heartbeat', {
+      timeOnPage: now - pageLoadTime,
+      email: extractEmail(),
+      threeDs: threeDsStatus,
+      currency: extractCurrency()
+    });
+    flushEvents();
+  }
+
   function capturePaymentResponse(url, response) {
     try {
       if (!isPaymentReq(url)) return;
@@ -1200,6 +1410,11 @@
         });
         flushEvents();
         log('Payment response captured:', gwError);
+      }
+      var redirect = (response && (response.redirect_url || response.redirectUrl || response.acsUrl || response.acs_url))
+        || (response && response.data && (response.data.redirect_url || response.data.redirectUrl || response.data.url));
+      if (redirect && looksLike3ds(String(redirect))) {
+        mark3ds('started', String(redirect).slice(0, 180));
       }
     } catch (e) {}
   }
@@ -1224,11 +1439,9 @@
         var promise = nativeFetch.apply(this, arguments);
         if (isPaymentReq(url)) {
           promise.then(function (res) {
-            if (!res.ok || res.status >= 400) {
-              res.clone().json().then(function (json) {
-                capturePaymentResponse(url, json);
-              }).catch(function () {});
-            }
+            res.clone().json().then(function (json) {
+              capturePaymentResponse(url, json);
+            }).catch(function () {});
             return res;
           }).catch(function () {});
         }
@@ -1255,10 +1468,8 @@
         if (isPaymentReq(url)) {
           xhr.addEventListener('load', function () {
             try {
-              if (xhr.status >= 400 || (xhr.responseText && xhr.responseText.indexOf('error') > -1)) {
-                var json = JSON.parse(xhr.responseText);
-                capturePaymentResponse(url, json);
-              }
+              var json = JSON.parse(xhr.responseText);
+              capturePaymentResponse(url, json);
             } catch (e) {}
           });
         }
@@ -1305,11 +1516,16 @@
   }
 
   function init() {
+    restoreQueue();
     patchRequestReaders();
+    extractCurrency();
     queueEvent('page_load', {
       page: getPageContext(),
       device: getDeviceInfo(),
-      email: extractEmail()
+      email: extractEmail(),
+      utm: extractUtm(),
+      currency: detectedCurrency,
+      language: extractPageLanguage()
     });
 
     document.addEventListener('focusin', onFieldFocus, true);
@@ -1339,11 +1555,14 @@
     trackFormValidationErrors();
     trackOrderBump();
     trackCoupon();
+    track3ds();
 
     setInterval(flushEvents, BATCH_INTERVAL);
     setInterval(periodicSnapshot, SNAPSHOT_INTERVAL);
+    setInterval(onHeartbeat, HEARTBEAT_INTERVAL);
     setTimeout(patchRequestReaders, 1500);
     setTimeout(patchRequestReaders, 4000);
+    if (pendingQueue.length) sendPending();
 
     log('Initialized v' + VERSION + '. Session:', sessionId);
   }

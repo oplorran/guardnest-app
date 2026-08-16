@@ -335,6 +335,14 @@ app.get('/js/checkout-analytics.js', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-analytics.js'));
 });
 
+app.get('/js/checkout-loader.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-loader.js'));
+});
+
 app.use(cors({
     origin: function(origin, callback) {
         // No origin = server-to-server (webhooks, postbacks, curl) — allowed

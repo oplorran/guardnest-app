@@ -540,6 +540,18 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS browser VARCHAR(20);`);
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS os VARCHAR(20);`);
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS form_data JSONB;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS currency VARCHAR(8);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS gateway_code VARCHAR(40);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS gateway_message VARCHAR(200);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS has_3ds BOOLEAN DEFAULT FALSE;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS three_ds_status VARCHAR(20);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS utm_source VARCHAR(80);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS utm_medium VARCHAR(80);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS utm_campaign VARCHAR(120);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS language VARCHAR(16);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS timezone VARCHAR(64);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_updated ON checkout_sessions(updated_at DESC);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_currency ON checkout_sessions(currency) WHERE currency IS NOT NULL;`);
 
         // Create refund_requests table
         await pool.query(`

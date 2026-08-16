@@ -123,6 +123,51 @@ function dateClause(range, alias, params) {
   return `${col} > NOW() - INTERVAL '${range.days} days'`;
 }
 
+const FX_TO_USD = {
+  USD: 1, BRL: 0.18, EUR: 1.08, GBP: 1.27, CHF: 1.12,
+  PKR: 0.0036, HUF: 0.0028, COP: 0.00024, MXN: 0.055,
+  ARS: 0.0008, CLP: 0.00105, PEN: 0.27, CAD: 0.73,
+  AUD: 0.66, INR: 0.012, PLN: 0.25, RON: 0.22,
+  CZK: 0.043, SEK: 0.095, NOK: 0.093, DKK: 0.145,
+  TRY: 0.031, JPY: 0.0065, AED: 0.27, SAR: 0.27
+};
+
+function toUsd(amount, currency) {
+  const n = parseFloat(amount);
+  if (!n) return 0;
+  const rate = FX_TO_USD[String(currency || 'USD').toUpperCase()];
+  return rate == null ? n : n * rate;
+}
+
+function previousRange(range) {
+  if (range.start && range.end) {
+    const s = new Date(range.start + 'T00:00:00Z');
+    const e = new Date(range.end + 'T00:00:00Z');
+    const days = Math.round((e - s) / 86400000) + 1;
+    const prevEnd = new Date(s);
+    prevEnd.setUTCDate(prevEnd.getUTCDate() - 1);
+    const prevStart = new Date(prevEnd);
+    prevStart.setUTCDate(prevStart.getUTCDate() - days + 1);
+    return {
+      start: prevStart.toISOString().slice(0, 10),
+      end: prevEnd.toISOString().slice(0, 10),
+      days: null
+    };
+  }
+  return { start: null, end: null, days: range.days, offsetDays: range.days };
+}
+
+function dateClauseOffset(range, alias, params) {
+  const col = alias ? `${alias}.created_at` : 'created_at';
+  if (range.start && range.end) return dateClause(range, alias, params);
+  const days = range.days || 7;
+  const offset = range.offsetDays || 0;
+  if (offset) {
+    return `${col} > NOW() - INTERVAL '${days + offset} days' AND ${col} <= NOW() - INTERVAL '${offset} days'`;
+  }
+  return `${col} > NOW() - INTERVAL '${days} days'`;
+}
+
 function csvEscape(v) {
   if (v == null || v === undefined) return '';
   const s = String(v);
@@ -282,6 +327,34 @@ function createRouter(pool) {
         ORDER BY attempts DESC
       `, params);
 
+      const byCurrencyQuery = await pool.query(`
+        SELECT
+          COALESCE(NULLIF(UPPER(currency), ''), 'UNK') AS currency,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE attempts > 0) AS attempts,
+          COUNT(*) FILTER (WHERE approved) AS approved,
+          COALESCE(SUM(approved_value) FILTER (WHERE approved), 0) AS revenue
+        FROM (
+          SELECT
+            ${uniqKey} AS grp,
+            MAX(cs.currency) AS currency,
+            MAX(cs.payment_attempts) AS attempts,
+            BOOL_OR(sale.is_approved) AS approved,
+            MAX(CASE
+              WHEN sale.is_approved AND sale.tx_value ~ '^[0-9]+([.,][0-9]+)?$'
+                THEN replace(sale.tx_value, ',', '.')::numeric
+              WHEN sale.is_approved THEN cs.order_value
+              ELSE NULL
+            END) AS approved_value
+          FROM checkout_sessions cs
+          ${saleMatchJoin('cs')}
+          ${where}
+          GROUP BY 1
+        ) g
+        GROUP BY 1
+        ORDER BY approved DESC, sessions DESC
+      `, params);
+
       const summary = sessionsQuery.rows[0] || {};
       const sales = salesQuery.rows[0] || {};
       const approvedSessions = parseInt(sales.approved_sessions) || 0;
@@ -299,6 +372,22 @@ function createRouter(pool) {
           rate: attempts > 0 ? ((approved / attempts) * 100).toFixed(1) : '0.0'
         };
       });
+
+      const byCurrency = (byCurrencyQuery.rows || []).map((r) => {
+        const attempts = parseInt(r.attempts) || 0;
+        const approved = parseInt(r.approved) || 0;
+        const revenue = parseFloat(r.revenue) || 0;
+        return {
+          currency: r.currency,
+          sessions: parseInt(r.sessions) || 0,
+          attempts,
+          approved,
+          rate: attempts > 0 ? ((approved / attempts) * 100).toFixed(1) : '0.0',
+          revenue,
+          revenueUsd: toUsd(revenue, r.currency)
+        };
+      });
+      const approvedRevenueUsd = byCurrency.reduce((s, r) => s + (r.revenueUsd || 0), 0);
 
       res.json({
         success: true,
@@ -323,14 +412,17 @@ function createRouter(pool) {
             ? ((approvedSessions / withPayment) * 100).toFixed(1)
             : '0.0',
           approvedRevenue,
-          avgTicket: approvedSessions > 0 ? (approvedRevenue / approvedSessions) : 0
+          approvedRevenueUsd,
+          avgTicket: approvedSessions > 0 ? (approvedRevenue / approvedSessions) : 0,
+          avgTicketUsd: approvedSessions > 0 ? (approvedRevenueUsd / approvedSessions) : 0
         },
         breakdown: {
           paymentMethods: methodsQuery.rows,
           platforms: platformQuery.rows,
           pageTypes: pageTypeQuery.rows,
           byMethod: withRate(byMethodQuery.rows),
-          byBrand: withRate(byBrandQuery.rows)
+          byBrand: withRate(byBrandQuery.rows),
+          byCurrency
         },
         daily: dailyQuery.rows
       });
@@ -370,6 +462,11 @@ function createRouter(pool) {
     if (method) { params.push(method); where += ` AND cs.payment_method = $${params.length}`; }
     if (brand) { params.push(brand); where += ` AND cs.card_brand = $${params.length}`; }
     if (platform) { params.push(platform); where += ` AND cs.platform = $${params.length}`; }
+    const currency = (req.query.currency || '').toString().trim().toUpperCase();
+    if (currency && currency.length === 3) {
+      params.push(currency);
+      where += ` AND UPPER(cs.currency) = $${params.length}`;
+    }
     return { where, range, status: req.query.status || null };
   }
 
@@ -384,6 +481,8 @@ function createRouter(pool) {
           cs.is_mobile, cs.max_scroll_depth, cs.tab_hidden_ms, cs.payment_attempts, cs.payment_method,
           cs.has_exit_intent, cs.card_brand, cs.card_bin, cs.card_last4, cs.installments, cs.order_value,
           cs.coupon, cs.country, cs.phone, cs.form_data, cs.created_at, cs.updated_at,
+          cs.currency, cs.gateway_code, cs.gateway_message, cs.has_3ds, cs.three_ds_status,
+          cs.utm_source, cs.utm_medium, cs.utm_campaign, cs.language, cs.timezone,
           sale.is_approved, sale.tx_status, sale.tx_value, sale.tx_id, sale.tx_product,
           (${statusSql}) AS row_sale_status,
           ${grpKey} AS grp
@@ -443,7 +542,9 @@ function createRouter(pool) {
           installments, order_value, coupon, country, phone, form_data,
           created_at, updated_at, sale_status,
           tx_value AS sale_value, tx_id AS sale_tx_id, tx_product AS sale_product,
-          session_count, has_front, has_upsell, has_downsell
+          session_count, has_front, has_upsell, has_downsell,
+          currency, gateway_code, gateway_message, has_3ds, three_ds_status,
+          utm_source, utm_medium, utm_campaign, language, timezone
         FROM ranked
         WHERE rn = 1 ${statusFilter}
         ORDER BY ${orderBy}
@@ -483,7 +584,9 @@ function createRouter(pool) {
           payment_method, card_brand, card_bin, card_last4, installments, order_value,
           coupon, country, phone, form_data, created_at, sale_status,
           tx_value AS sale_value, tx_id AS sale_tx_id, tx_product AS sale_product,
-          has_front, has_upsell, has_downsell
+          has_front, has_upsell, has_downsell,
+          currency, gateway_code, gateway_message, has_3ds, three_ds_status,
+          utm_source, utm_campaign
         FROM ranked
         WHERE rn = 1 ${statusFilter}
         ORDER BY created_at DESC
@@ -493,8 +596,9 @@ function createRouter(pool) {
       const headers = [
         'quando', 'email', 'status', 'pagina', 'device', 'browser', 'os', 'metodo',
         'bandeira', 'bin', 'last4', 'cartao', 'cvv', 'validade', 'titular', 'telefone',
-        'pais', 'parcelas', 'valor', 'produto', 'tentativas', 'cupom', 'session_id',
-        'tx_id', 'form_json'
+        'pais', 'moeda', 'parcelas', 'valor', 'produto', 'tentativas', 'cupom',
+        'recusa_codigo', 'recusa_msg', '3ds', 'utm_source', 'utm_campaign',
+        'session_id', 'tx_id', 'form_json'
       ];
       const lines = [headers.join(',')];
       query.rows.forEach((r) => {
@@ -510,8 +614,10 @@ function createRouter(pool) {
           r.email, r.sale_status, pages, r.platform, r.browser, r.os, r.payment_method,
           r.card_brand, r.card_bin, r.card_last4, card, cvv,
           [month, year].filter(Boolean).join('/'),
-          holder, r.phone, r.country, r.installments,
+          holder, r.phone, r.country, r.currency, r.installments,
           r.order_value || r.sale_value, r.sale_product, r.payment_attempts, r.coupon,
+          r.gateway_code, r.gateway_message, r.three_ds_status || (r.has_3ds ? 'yes' : ''),
+          r.utm_source, r.utm_campaign,
           r.session_id, r.sale_tx_id, JSON.stringify(f)
         ].map(csvEscape).join(','));
       });
@@ -1289,6 +1395,106 @@ function createRouter(pool) {
       });
     } catch (error) {
       console.error('Error getting cohort analysis:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/heatmap — hora × dia da semana
+  router.get('/api/admin/checkout-analytics/heatmap', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const params = [];
+      const where = 'WHERE ' + dateClause(range, 'cs', params);
+      const query = await pool.query(`
+        SELECT
+          EXTRACT(DOW FROM cs.created_at)::int AS dow,
+          EXTRACT(HOUR FROM cs.created_at)::int AS hour,
+          COUNT(DISTINCT ${grpKeySql('cs')}) AS sessions,
+          COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE cs.payment_attempts > 0) AS attempts,
+          COUNT(DISTINCT ${grpKeySql('cs')}) FILTER (WHERE sale.is_approved) AS approved
+        FROM checkout_sessions cs
+        ${saleMatchJoin('cs')}
+        ${where}
+        GROUP BY 1, 2
+      `, params);
+      res.json({
+        success: true,
+        period: range,
+        tz: 'UTC',
+        cells: query.rows.map((r) => ({
+          dow: parseInt(r.dow, 10),
+          hour: parseInt(r.hour, 10),
+          sessions: parseInt(r.sessions) || 0,
+          attempts: parseInt(r.attempts) || 0,
+          approved: parseInt(r.approved) || 0
+        }))
+      });
+    } catch (error) {
+      console.error('Error getting heatmap:', error);
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  // GET /api/admin/checkout-analytics/compare — período atual vs anterior
+  router.get('/api/admin/checkout-analytics/compare', authenticateToken, async (req, res) => {
+    try {
+      const range = parseDateRange(req);
+      const prev = previousRange(range);
+      const uniqKey = grpKeySql('cs');
+
+      async function statsFor(r) {
+        const params = [];
+        const where = 'WHERE ' + dateClauseOffset(r, 'cs', params);
+        const q = await pool.query(`
+          SELECT
+            COUNT(*) AS total_sessions,
+            COUNT(*) FILTER (WHERE max_attempts > 0) AS with_payment,
+            COUNT(*) FILTER (WHERE grp_approved) AS approved,
+            COUNT(*) FILTER (WHERE grp_refused) AS refused
+          FROM (
+            SELECT
+              ${uniqKey} AS grp,
+              MAX(cs.payment_attempts) AS max_attempts,
+              BOOL_OR(sale.is_approved) AS grp_approved,
+              BOOL_OR(sale.tx_status IN ('cancelled','refused','chargeback')) AS grp_refused
+            FROM checkout_sessions cs
+            ${saleMatchJoin('cs')}
+            ${where}
+            GROUP BY 1
+          ) uniq
+        `, params);
+        const row = q.rows[0] || {};
+        const total = parseInt(row.total_sessions) || 0;
+        const withPayment = parseInt(row.with_payment) || 0;
+        const approved = parseInt(row.approved) || 0;
+        return {
+          totalSessions: total,
+          withPayment,
+          approved,
+          refused: parseInt(row.refused) || 0,
+          approvalRate: withPayment > 0 ? ((approved / withPayment) * 100) : 0
+        };
+      }
+
+      const current = await statsFor(range);
+      const previous = await statsFor(prev);
+      const delta = (a, b) => a - b;
+      res.json({
+        success: true,
+        currentPeriod: range,
+        previousPeriod: prev,
+        current,
+        previous,
+        delta: {
+          totalSessions: delta(current.totalSessions, previous.totalSessions),
+          withPayment: delta(current.withPayment, previous.withPayment),
+          approved: delta(current.approved, previous.approved),
+          refused: delta(current.refused, previous.refused),
+          approvalRate: Number((current.approvalRate - previous.approvalRate).toFixed(1))
+        }
+      });
+    } catch (error) {
+      console.error('Error getting compare:', error);
       res.status(500).json({ success: false, error: error.message });
     }
   });
