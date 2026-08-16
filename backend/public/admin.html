@@ -3915,28 +3915,24 @@
                         .ca-card { background:#111119; border:1px solid #22222e; border-radius:14px; padding:16px 18px; }
                         .ca-card-t { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#8b909c; margin:0 0 14px; display:flex; align-items:center; gap:7px; }
                         .ca-card-t .n { margin-left:auto; color:#5b6270; font-weight:600; letter-spacing:0; }
-                        .ca-stat { padding:7px 0; border-bottom:1px solid #17171f; }
-                        .ca-stat:last-child { border-bottom:0; padding-bottom:0; }
-                        .ca-stat-h { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
-                        .ca-stat-l { font-size:13px; color:#e5e7eb; display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+                        /* Linha densa: rótulo … barra-mini · valor (sem barra full-width esticada) */
+                        .ca-stat { display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid #17171f; }
+                        .ca-stat:last-child { border-bottom:0; }
+                        .ca-stat.click { cursor:pointer; border-radius:8px; margin:0 -8px; padding-left:8px; padding-right:8px; transition:background .12s; }
+                        .ca-stat.click:hover { background:rgba(255,255,255,.03); }
+                        .ca-stat-l { flex:1 1 auto; min-width:0; font-size:13px; color:#e5e7eb; display:flex; align-items:center; gap:7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
                         .ca-stat-l .sub { color:#565c6a; font-size:11px; }
-                        .ca-stat-v { font-size:12px; color:#8b909c; white-space:nowrap; font-variant-numeric:tabular-nums; }
-                        .ca-stat-v b { color:#cbd0da; font-weight:600; }
-                        .ca-bar { height:5px; background:#1b1b24; border-radius:999px; overflow:hidden; }
+                        .ca-bar { flex:0 0 56px; width:56px; height:5px; background:#1b1b24; border-radius:999px; overflow:hidden; }
                         .ca-bar > span { display:block; height:100%; border-radius:999px; }
+                        .ca-stat-v { flex:0 0 auto; text-align:right; font-size:12px; color:#8b909c; white-space:nowrap; font-variant-numeric:tabular-nums; }
+                        .ca-stat-v b { color:#cbd0da; font-weight:600; }
                         .ca-more { cursor:pointer; font-size:11px; color:#7ea8e8; margin-top:10px; display:inline-block; }
                         .ca-more:hover { color:#a9c6f0; }
-                        .ca-kpi { background:#111119; border:1px solid #22222e; border-radius:14px; padding:15px 16px; transition:border-color .15s; }
-                        .ca-kpi.click { cursor:pointer; }
-                        .ca-kpi.click:hover { border-color:#33333f; }
-                        .ca-kpi-l { font-size:10.5px; text-transform:uppercase; letter-spacing:.6px; color:#6b7180; margin-bottom:8px; }
-                        .ca-kpi-v { font-size:23px; font-weight:700; line-height:1; }
-                        .ca-kpi-s { font-size:11px; color:#565c6a; margin-top:6px; }
                     </style>
 
-                    <div id="caStatsCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px;"></div>
+                    <div id="caStatsCards" class="stats-grid" style="margin-bottom:16px;"></div>
 
-                    <div id="caForecastBanner" style="margin-bottom:14px;"></div>
+                    <div id="caForecastBanner" style="margin-bottom:16px;"></div>
 
                     <div id="caSubnav" style="display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap;">
                         <button type="button" id="caTabResumo" onclick="caSetPane('resumo')" style="padding:8px 14px; border-radius:8px; border:1px solid #2a2a35; background:#1a1a24; color:#e5e7eb; cursor:pointer; font-size:13px;">Resumo</button>
@@ -6809,18 +6805,17 @@ Estou aqui para esclarecer tudo! 😊`
             return p >= 60 ? '#34d399' : p >= 30 ? '#f0b429' : '#f0685f';
         }
 
-        // Linha padrão: rótulo + valor + barra fina
+        // Linha densa: rótulo … barra-mini · valor
         function caStatRow(labelHtml, valHtml, pct, opts) {
             opts = opts || {};
             const p = Math.max(0, Math.min(100, parseFloat(pct) || 0));
             const color = opts.color || caBarColor(p, opts.mode || 'rate');
-            const click = opts.onclick ? ` onclick="${opts.onclick}" style="cursor:pointer;"` : '';
-            return `<div class="ca-stat"${click}>
-                <div class="ca-stat-h">
-                    <span class="ca-stat-l">${labelHtml}</span>
-                    <span class="ca-stat-v">${valHtml}</span>
-                </div>
-                <div class="ca-bar"><span style="width:${p}%; background:${color};"></span></div>
+            const click = opts.onclick ? ` onclick="${opts.onclick}"` : '';
+            const cls = 'ca-stat' + (opts.onclick ? ' click' : '');
+            return `<div class="${cls}"${click}>
+                <span class="ca-stat-l">${labelHtml}</span>
+                <span class="ca-bar"><span style="width:${p}%; background:${color};"></span></span>
+                <span class="ca-stat-v">${valHtml}</span>
             </div>`;
         }
 
@@ -6899,30 +6894,29 @@ Estou aqui para esclarecer tudo! 😊`
                 if (!data.success) throw new Error(data.error || 'erro');
                 const s = data.summary;
                 const activeStatus = (document.getElementById('caStatusFilter') || {}).value || '';
-                const card = (label, value, color, sub, filterKey, filterVal) => {
+                // c = classe de cor (green/blue/yellow/purple/red), accent = hex da borda esquerda
+                const card = (label, value, c, accent, icon, sub, filterKey, filterVal) => {
                     const on = filterKey && activeStatus === filterVal;
-                    const cls = 'ca-kpi' + (filterKey ? ' click' : '');
                     const onclick = filterKey ? ` onclick="caSetFilter('${filterKey}','${filterVal}')"` : '';
-                    const st = on ? ` style="border-color:${color};"` : '';
+                    const extra = (filterKey ? 'cursor:pointer;' : '') + (on ? ` box-shadow:0 0 0 1.5px ${accent};` : '');
                     return `
-                    <div class="${cls}"${onclick}${st}>
-                        <div class="ca-kpi-l">${label}</div>
-                        <div class="ca-kpi-v" style="color:${color || '#e5e7eb'};">${value}</div>
-                        ${sub ? `<div class="ca-kpi-s">${sub}</div>` : ''}
+                    <div class="stat-card" style="border-left:4px solid ${accent};${extra}"${onclick}>
+                        <div class="stat-header">
+                            <span class="stat-label">${label}</span>
+                            <div class="stat-icon ${c}">${icon}</div>
+                        </div>
+                        <div class="stat-value ${c}">${value}</div>
+                        <div style="margin-top:8px; font-size:12px; color:var(--text-muted);">${sub || ''}</div>
                     </div>`;
                 };
-                const methods = (data.breakdown.paymentMethods || []).map(m =>
-                    `<span onclick="event.stopPropagation();caSetFilter('method','${caEsc(m.method)}')" style="cursor:pointer;">${caEsc(caPayLabel(m.method))}: ${m.count}</span>`
-                ).join(' · ') || '—';
                 wrap.innerHTML =
-                    card('Sessões', s.totalSessions, '#93c5fd', 'no período') +
-                    card('Tentaram pagar', s.sessionsWithPayment, '#f0b429', `${s.paymentAttemptRate}% das sessões`, 'status', 'attempted') +
-                    card('Aprovadas', s.approvedSessions || 0, '#34d399', `${s.approvalRate || '0.0'}% de aprovação`, 'status', 'approved') +
-                    card('Recusadas', s.refusedSessions || 0, '#f0685f', 'pagamento negado', 'status', 'refused') +
-                    card('Receita', caMoney(s.approvedRevenueUsd || s.approvedRevenue, 'USD'), '#34d399', 'USD equivalente') +
-                    card('Ticket médio', caMoney(s.avgTicketUsd || s.avgTicket, 'USD'), '#93c5fd', 'por aprovada') +
-                    card('Mobile', s.mobileSessions, '#c4b5fd', 'iOS + Android') +
-                    card('Métodos', `<span style="font-size:12px; font-weight:600;">${methods}</span>`, '#e5e7eb');
+                    card('Sessões', s.totalSessions, 'blue', '#448aff', '👥', 'no período') +
+                    card('Tentaram pagar', s.sessionsWithPayment, 'yellow', '#ffab00', '💳', `${s.paymentAttemptRate}% das sessões`, 'status', 'attempted') +
+                    card('Aprovadas', s.approvedSessions || 0, 'green', '#00d4aa', '✅', `${s.approvalRate || '0.0'}% de aprovação`, 'status', 'approved') +
+                    card('Recusadas', s.refusedSessions || 0, 'red', '#ff5252', '❌', 'pagamento negado', 'status', 'refused') +
+                    card('Receita', caMoney(s.approvedRevenueUsd || s.approvedRevenue, 'USD'), 'green', '#00d4aa', '💰', 'USD equivalente') +
+                    card('Ticket médio', caMoney(s.avgTicketUsd || s.avgTicket, 'USD'), 'blue', '#448aff', '🎯', 'por aprovada') +
+                    card('Mobile', s.mobileSessions, 'purple', '#b388ff', '📱', 'iOS + Android');
                 if (br) {
                     br.innerHTML =
                         caBox('💳 Aprovação · método', caRateRows((data.breakdown && data.breakdown.byMethod) || [], 'method')) +
