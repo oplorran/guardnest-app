@@ -624,6 +624,25 @@ function createRouter(pool) {
         WHERE rn = 1
       `, params);
 
+      // Cobertura do tracking por página × device (aprovadas com/sem captura)
+      const coverageQuery = await pool.query(`
+        ${cte}
+        SELECT
+          COALESCE(page_type, 'checkout') AS page_type,
+          COALESCE(NULLIF(platform, ''), '?') AS platform,
+          COUNT(*) FILTER (WHERE sale_status = 'approved') AS approved,
+          COUNT(*) FILTER (WHERE sale_status = 'approved' AND (
+            COALESCE(payment_method, '') = ''
+            AND card_bin IS NULL
+            AND (card_brand IS NULL OR LOWER(card_brand) IN ('', 'unknown'))
+          )) AS no_capture
+        FROM ranked
+        WHERE rn = 1
+        GROUP BY 1, 2
+        HAVING COUNT(*) FILTER (WHERE sale_status = 'approved') > 0
+        ORDER BY approved DESC
+      `, params);
+
       // Receita das aprovadas por moeda (mesma preferência do /summary: tx_value senão order_value)
       const revenueQuery = await pool.query(`
         ${cte}
@@ -675,7 +694,18 @@ function createRouter(pool) {
         capture: {
           approvedNoCapture,
           approvedCaptured: approved - approvedNoCapture,
-          captureRate: Math.round(captureRate * 10) / 10
+          captureRate: Math.round(captureRate * 10) / 10,
+          breakdown: coverageQuery.rows.map(r => {
+            const ap = parseInt(r.approved) || 0;
+            const nc = parseInt(r.no_capture) || 0;
+            return {
+              pageType: r.page_type,
+              platform: r.platform,
+              approved: ap,
+              noCapture: nc,
+              captureRate: ap > 0 ? Math.round(((ap - nc) / ap) * 1000) / 10 : 0
+            };
+          })
         },
         rate: {
           perDay: Math.round(perDay * 100) / 100,

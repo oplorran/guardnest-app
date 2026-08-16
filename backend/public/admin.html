@@ -3919,6 +3919,7 @@
                     </div>
 
                     <div id="caPaneResumo">
+                    <div id="caCoverageBox" style="margin-bottom:18px;"></div>
                     <div id="caBreakdown" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
                     <div id="caIntel" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:18px;"></div>
 
@@ -6873,9 +6874,35 @@ Estou aqui para esclarecer tudo! 😊`
                         <span style="font-size:13px;">Próx. 30 dias: ${item(f.approved30 || 0, 'aprovadas', '#60a5fa')} · ${item(caUsd(f.revenue30Usd), '', '#60a5fa')}</span>
                         ${capChip}
                     </div>`;
+                renderCoverageBox(cap.breakdown || []);
             } catch (e) {
                 el.innerHTML = '';
             }
+        }
+
+        function renderCoverageBox(rows) {
+            const box = document.getElementById('caCoverageBox');
+            if (!box) return;
+            if (!rows.length) { box.innerHTML = ''; return; }
+            const devLabel = { ios: 'iOS', android: 'Android', desktop: 'Desktop', '?': '—' };
+            const line = rows.map(r => {
+                const rate = r.captureRate || 0;
+                const color = rate >= 85 ? '#34d399' : (rate >= 60 ? '#fbbf24' : '#f87171');
+                const dev = devLabel[String(r.platform).toLowerCase()] || caEsc(r.platform);
+                return `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12px; padding:5px 0; border-bottom:1px solid #1f1f29;">
+                    <span>${caEsc(r.pageType)} <span style="color:#4b5563;">·</span> ${dev}</span>
+                    <span style="display:flex; align-items:center; gap:8px;">
+                        <span style="color:var(--text-muted);">${r.approved} aprov.${r.noCapture ? ` · <span style="color:#f87171;">${r.noCapture} sem captura</span>` : ''}</span>
+                        <span style="min-width:52px; text-align:right; color:${color}; font-weight:700;">${rate}%</span>
+                        <span style="width:70px; height:6px; background:#1e1e28; border-radius:4px; overflow:hidden; display:inline-block;"><span style="display:block; height:100%; width:${Math.min(100, rate)}%; background:${color};"></span></span>
+                    </span>
+                </div>`;
+            }).join('');
+            box.innerHTML = `<div style="background:#101019; border:1px solid #23232f; border-radius:12px; padding:14px 16px;">
+                <div style="font-size:13px; font-weight:600; color:#e5e7eb; margin-bottom:8px;">📡 Cobertura do tracking por página × device</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">% das aprovadas em que capturamos método/cartão. Vermelho = estamos perdendo dado ali.</div>
+                ${line}
+            </div>`;
         }
 
         async function loadCheckoutIntel() {
