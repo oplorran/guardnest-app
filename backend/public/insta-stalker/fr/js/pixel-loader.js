@@ -59,6 +59,57 @@
         } catch (e) {}
     }
 
+    // ── Ref de AFILIADO (PerfectPay / Centerpag) ──
+    // Captura o código do afiliado que chega na URL e o preserva na sessão para o
+    // checkout.js anexá-lo à URL de checkout — é assim que a PerfectPay credita a
+    // comissão. O funil de WhatsApp já fazia isso (tracking-utils.js +
+    // cta-unified.html); o de Instagram não fazia, então o afiliado que anuncia
+    // direto pro nosso domínio (sem passar pelo go.centerpag.com, onde a
+    // PerfectPay registra o clique) ficava SEM atribuição.
+    //
+    // Fonte de propagação: URL > sessionStorage. NUNCA localStorage/cookie —
+    // assim uma visita antiga de afiliado não contamina uma venda futura do
+    // produtor. A chave de sessão é a mesma lida pelo /shared/js/upsell-affiliate.js,
+    // então os upsells passam a propagar o ref automaticamente.
+    var AFF_PARAMS = ['ref', 'src', 'aff', 'afiliado', 'afil'];
+    var AFF_SESSION_KEY = 'aff_ref_session';
+
+    function affFromUrl() {
+        try {
+            var params = new URLSearchParams(window.location.search);
+            for (var i = 0; i < AFF_PARAMS.length; i++) {
+                var v = params.get(AFF_PARAMS[i]);
+                if (v) return { value: v, paramName: AFF_PARAMS[i] };
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function captureAffiliateRef() {
+        var aff = affFromUrl();
+        if (!aff) return;
+        // Só sessionStorage: zera ao fechar a aba, então uma jornada de afiliado
+        // NUNCA contamina uma venda futura do produtor. Não gravamos em
+        // localStorage de propósito — a origem (go.zappdetect.com) é compartilhada
+        // com o funil de WhatsApp, que lê `affiliateRef` do localStorage, e isso
+        // vazaria o ref entre funis.
+        try { sessionStorage.setItem(AFF_SESSION_KEY, JSON.stringify(aff)); } catch (e) {}
+    }
+
+    // Afiliado da jornada ATUAL (usado pelo checkout.js).
+    window.zsAffiliateRef = function() {
+        var aff = affFromUrl();
+        if (aff) return aff;
+        try {
+            var raw = sessionStorage.getItem(AFF_SESSION_KEY);
+            if (raw) {
+                var p = JSON.parse(raw);
+                if (p && p.value) return { value: p.value, paramName: p.paramName || 'ref' };
+            }
+        } catch (e) {}
+        return null;
+    };
+
     // Gera um event_id único (dedup CAPI x qualquer envio server-side de mesmo nome).
     window.newEventId = function(prefix) {
         return (prefix || 'ev') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
@@ -128,8 +179,9 @@
         catch (e) { return null; }
     }
 
-    // Init: cookies de match + visitor id + URL de checkout (config).
+    // Init: cookies de match + ref de afiliado + visitor id + config de checkout.
     bootstrapFbCookies();
+    captureAffiliateRef();
     getOrCreateVisitorId();
     loadConfig().then(config => {
         if (config) {

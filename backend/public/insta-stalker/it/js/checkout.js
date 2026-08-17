@@ -98,6 +98,21 @@
             url.searchParams.set('zs_fbp', fbp);
         }
 
+        // Afiliado (PerfectPay): sem isto a comissão NÃO é atribuída quando o
+        // afiliado anuncia direto pro nosso domínio, sem passar pelo
+        // go.centerpag.com (onde a PerfectPay registra o clique). Manda no
+        // parâmetro original E em `src`, que é o slot lido pela PerfectPay —
+        // mesmo comportamento do funil de WhatsApp (cta-unified.html).
+        try {
+            var aff = (typeof window.zsAffiliateRef === 'function') ? window.zsAffiliateRef() : null;
+            if (aff && aff.value) {
+                if (!url.searchParams.has(aff.paramName)) url.searchParams.set(aff.paramName, aff.value);
+                // src tem precedência: este bloco só roda em jornada de afiliado
+                // (aff existe), então o código dele deve ocupar o slot src da PerfectPay.
+                url.searchParams.set('src', aff.value);
+            }
+        } catch (e) { /* nunca bloquear o checkout por causa do ref */ }
+
         return url.toString();
     }
 
