@@ -33,11 +33,11 @@ const LANGS = [
   // instaUrlsExtra: slugs alternativas do MESMO funil de Instagram (ex.: /report-en
   // criada porque o Facebook bloqueou /insta-en). Entram no evWhere de Instagram.
   { lang: 'en', label: 'Inglês',    currency: 'USD', waUrls: ['/ingles/', '/en/', '/mtz-en/'], instaUrl: '/insta-en/', instaUrlsExtra: ['/report-en/', '/vw/'] },
-  { lang: 'es', label: 'Espanhol',  currency: 'USD', waUrls: ['/espanhol/', '/es/', '/mtz-es/'], instaUrl: '/insta-es/' },
-  { lang: 'pt', label: 'Português', currency: 'BRL', waUrls: ['/portugues/', '/pt/'], instaUrl: '/insta-pt/' },
-  { lang: 'fr', label: 'Francês',   currency: 'USD', waUrls: ['/frances/', '/fr/'], instaUrl: '/insta-fr/' },
-  { lang: 'it', label: 'Italiano',  currency: 'USD', waUrls: ['/italiano/', '/it/'], instaUrl: '/insta-it/' },
-  { lang: 'de', label: 'Alemão',    currency: 'USD', waUrls: ['/alemao/', '/de/'], instaUrl: '/insta-de/' },
+  { lang: 'es', label: 'Espanhol',  currency: 'USD', waUrls: ['/espanhol/', '/es/', '/mtz-es/'], instaUrl: '/insta-es/', instaUrlsExtra: ['/vw-es/'] },
+  { lang: 'pt', label: 'Português', currency: 'BRL', waUrls: ['/portugues/', '/pt/'], instaUrl: '/insta-pt/', instaUrlsExtra: ['/vw-pt/'] },
+  { lang: 'fr', label: 'Francês',   currency: 'USD', waUrls: ['/frances/', '/fr/'], instaUrl: '/insta-fr/', instaUrlsExtra: ['/vw-fr/'] },
+  { lang: 'it', label: 'Italiano',  currency: 'USD', waUrls: ['/italiano/', '/it/'], instaUrl: '/insta-it/', instaUrlsExtra: ['/vw-it/'] },
+  { lang: 'de', label: 'Alemão',    currency: 'USD', waUrls: ['/alemao/', '/de/'], instaUrl: '/insta-de/', instaUrlsExtra: ['/vw-de/'] },
 ];
 
 function likeAny(column, prefixes) {

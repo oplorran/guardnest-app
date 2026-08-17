@@ -380,7 +380,7 @@ async function getCountryCached(ip) {
 }
 
 // ── Funnel paths that should be cloaked ──
-const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao', '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en', '/insta-fr', '/insta-pt', '/insta-it', '/insta-de', '/report-en', '/vw', '/snap-en', '/tinder-en'];
+const FUNNEL_PREFIXES = ['/ingles', '/espanhol', '/portugues', '/frances', '/italiano', '/alemao', '/en', '/es', '/pt', '/fr', '/it', '/de', '/mtz-en', '/mtz-es', '/insta-es', '/insta-en', '/insta-fr', '/insta-pt', '/insta-it', '/insta-de', '/report-en', '/vw', '/vw-es', '/vw-fr', '/vw-pt', '/vw-it', '/vw-de', '/snap-en', '/tinder-en'];
 
 // Paths that should NEVER be cloaked (API, admin, webhooks, tracking).
 // '/white' holds our INTERNAL rotating white pages — they are the safe
@@ -431,7 +431,7 @@ function isFunnelPath(pathname) {
 // Meta faz em destinos NOVOS (UA de celular, IP US, sem click id) — que hoje
 // passam nas regras gerais e veriam a página black com marca Instagram.
 // /insta-pt fica de fora: já cai nas regras estritas do funil PT (locale 'pt').
-const INSTA_STRICT_PREFIXES = ['/insta-en', '/insta-es', '/insta-fr', '/insta-it', '/insta-de', '/report-en', '/vw'];
+const INSTA_STRICT_PREFIXES = ['/insta-en', '/insta-es', '/insta-fr', '/insta-it', '/insta-de', '/report-en', '/vw', '/vw-es', '/vw-fr', '/vw-pt', '/vw-it', '/vw-de'];
 function isInstaStrictFunnel(pathname) {
     const lower = pathname.toLowerCase();
     return INSTA_STRICT_PREFIXES.some(p => lower === p || lower.startsWith(p + '/'));

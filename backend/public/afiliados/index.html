@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Gerador de link de afiliado</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --line:#2a323d;
+    --txt:#e6edf3; --muted:#9aa7b4; --muted2:#6b7684;
+    --accent:#3b82f6; --accent2:#2563eb; --ok:#22c55e; --warn:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:640px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  input[type=text],select{
+    width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:13px 14px;font-size:16px;outline:none}
+  input[type=text]:focus,select:focus{border-color:var(--accent)}
+  input[type=text]{letter-spacing:.5px;text-transform:uppercase}
+  .btn{display:inline-block;border:0;border-radius:10px;padding:13px 18px;font-size:15px;
+    font-weight:600;cursor:pointer;background:var(--accent);color:#fff;transition:background .15s}
+  .btn:hover{background:var(--accent2)}
+  .btn.block{width:100%;margin-top:14px}
+  .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn.sec:hover{background:#232c37}
+  .hidden{display:none}
+  .result{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:16px;margin-top:16px}
+  .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;
+    background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3);margin-right:6px}
+  .badge.ok{background:rgba(34,197,94,.13);color:#86efac;border-color:rgba(34,197,94,.3)}
+  .linkbox{display:flex;gap:8px;margin-top:12px;align-items:stretch}
+  .linkbox input{flex:1;font-size:14px;text-transform:none;letter-spacing:0}
+  .copybtn{white-space:nowrap}
+  .copybtn.done{background:var(--ok)}
+  .note{font-size:12.5px;color:var(--muted2);margin-top:12px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:150px}
+  .seg{display:flex;gap:8px;margin-bottom:14px}
+  .seg button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+    border-radius:10px;padding:11px;font-size:14px;font-weight:600;cursor:pointer}
+  .seg button.active{background:rgba(59,130,246,.15);color:#93c5fd;border-color:var(--accent)}
+  .warnbox{font-size:13px;color:#fcd34d;background:rgba(245,158,11,.08);
+    border:1px solid rgba(245,158,11,.25);border-radius:10px;padding:11px 13px;margin-top:14px}
+  .foot{color:var(--muted2);font-size:12px;margin-top:26px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gerador de link de afiliado</h1>
+  <p class="sub">Cole o seu código de afiliado (o <b>PPA…</b> que aparece no seu painel da PerfectPay) e pegue o link pronto para anunciar.</p>
+
+  <div class="card">
+    <label for="code">Seu código de afiliado</label>
+    <input id="code" type="text" placeholder="Ex.: PPA25JP6" autocomplete="off" spellcheck="false">
+    <button class="btn block" id="go">Gerar meu link</button>
+
+    <div id="manual" class="hidden" style="margin-top:18px">
+      <div class="warnbox" id="manualMsg">Não reconheci esse código automaticamente. Escolha o funil e o idioma:</div>
+      <div class="seg" style="margin-top:14px">
+        <button data-funnel="instagram" class="active">Instagram</button>
+        <button data-funnel="whatsapp">WhatsApp</button>
+      </div>
+      <div class="row">
+        <div>
+          <label for="lang">Idioma</label>
+          <select id="lang">
+            <option value="en">Inglês</option>
+            <option value="es">Espanhol</option>
+            <option value="pt">Português</option>
+            <option value="fr">Francês</option>
+            <option value="it">Italiano</option>
+            <option value="de">Alemão</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn sec block" id="goManual">Gerar link</button>
+    </div>
+
+    <div id="result" class="result hidden"></div>
+  </div>
+
+  <p class="foot">Uso interno para afiliados. Cada link é exclusivo do seu código — a comissão continua sendo atribuída a você pela PerfectPay.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // Mapa de códigos do funil de Instagram → idioma + slug isolado (embutido).
+  // Só códigos, sem nomes/e-mails: nenhum dado de afiliado exposto.
+  var INSTA_MAP = {"PPA25NI0": {"lang": "fr", "slug": "raphaelade"}, "PPA25NHS": {"lang": "en", "slug": "raphaelade"}, "PPA25HUY": {"lang": "en", "slug": "caiofernan"}, "PPA25HXJ": {"lang": "en", "slug": "companhiaj"}, "PPA25JCY": {"lang": "pt", "slug": "davyrodrig"}, "PPA25JCQ": {"lang": "de", "slug": "davyrodrig"}, "PPA25J7A": {"lang": "it", "slug": "davyrodrig"}, "PPA25IJZ": {"lang": "fr", "slug": "davyrodrig"}, "PPA25IJJ": {"lang": "es", "slug": "davyrodrig"}, "PPA25IJF": {"lang": "en", "slug": "davyrodrig"}, "PPA25KG5": {"lang": "pt", "slug": "fidc"}, "PPA25KFX": {"lang": "it", "slug": "fidc"}, "PPA25IGH": {"lang": "es", "slug": "fidc"}, "PPA25IGP": {"lang": "fr", "slug": "fidc"}, "PPA25HUX": {"lang": "en", "slug": "fidc"}, "PPA25J8L": {"lang": "de", "slug": "gustavonun"}, "PPA25J7P": {"lang": "it", "slug": "gustavonun"}, "PPA25IFQ": {"lang": "fr", "slug": "gustavonun"}, "PPA25IFD": {"lang": "es", "slug": "gustavonun"}, "PPA25HUP": {"lang": "en", "slug": "gustavonun"}, "PPA25IVR": {"lang": "en", "slug": "gustavorod"}, "PPA25IG9": {"lang": "fr", "slug": "joaovitors"}, "PPA25IG1": {"lang": "es", "slug": "joaovitors"}, "PPA25HUF": {"lang": "en", "slug": "joaovitors"}, "PPA25IQB": {"lang": "en", "slug": "kamarketin"}, "PPA25IQ0": {"lang": "fr", "slug": "kamarketin"}, "PPA25J81": {"lang": "en", "slug": "lucasvinic"}, "PPA25KWT": {"lang": "pt", "slug": "mestredosm"}, "PPA25KWL": {"lang": "de", "slug": "mestredosm"}, "PPA25KWD": {"lang": "it", "slug": "mestredosm"}, "PPA25IJH": {"lang": "es", "slug": "mestredosm"}, "PPA25IF3": {"lang": "fr", "slug": "mestredosm"}, "PPA25HVH": {"lang": "en", "slug": "mestredosm"}, "PPA25JQB": {"lang": "pt", "slug": "mouraferre"}, "PPA25JQ3": {"lang": "de", "slug": "mouraferre"}, "PPA25JPV": {"lang": "it", "slug": "mouraferre"}, "PPA25JPM": {"lang": "fr", "slug": "mouraferre"}, "PPA25JPE": {"lang": "es", "slug": "mouraferre"}, "PPA25JP6": {"lang": "en", "slug": "mouraferre"}, "PPA25MRA": {"lang": "it", "slug": "pamylachai"}, "PPA25MR2": {"lang": "en", "slug": "pamylachai"}, "PPA25MQP": {"lang": "pt", "slug": "pamylachai"}, "PPA25MQ9": {"lang": "fr", "slug": "pamylachai"}, "PPA25MQH": {"lang": "de", "slug": "pamylachai"}, "PPA25MPL": {"lang": "es", "slug": "pamylachai"}, "PPA25M0P": {"lang": "en", "slug": "renzoalves"}, "PPA25IBQ": {"lang": "en", "slug": "robertasal"}, "PPA25NYA": {"lang": "pt", "slug": "saravitori"}, "PPA25NY2": {"lang": "de", "slug": "saravitori"}, "PPA25NXU": {"lang": "it", "slug": "saravitori"}, "PPA25NXE": {"lang": "es", "slug": "saravitori"}, "PPA25NXM": {"lang": "fr", "slug": "saravitori"}, "PPA25NX6": {"lang": "en", "slug": "saravitori"}, "PPA25JF5": {"lang": "de", "slug": "trinitygro"}, "PPA25J5V": {"lang": "it", "slug": "trinitygro"}, "PPA25IJY": {"lang": "fr", "slug": "trinitygro"}, "PPA25IJI": {"lang": "es", "slug": "trinitygro"}, "PPA25HVG": {"lang": "en", "slug": "trinitygro"}, "PPA25KKM": {"lang": "pt", "slug": "victorhugo"}, "PPA25KKD": {"lang": "de", "slug": "victorhugo"}, "PPA25KK4": {"lang": "it", "slug": "victorhugo"}, "PPA25KJW": {"lang": "fr", "slug": "victorhugo"}, "PPA25KJN": {"lang": "es", "slug": "victorhugo"}, "PPA25KJF": {"lang": "en", "slug": "victorhugo"}, "PPA25J9B": {"lang": "pt", "slug": "wandherbat"}, "PPA25IEV": {"lang": "es", "slug": "wandherbat"}, "PPA25HVI": {"lang": "en", "slug": "wandherbat"}, "PPA25K4L": {"lang": "en", "slug": "ramondeoli"}};
+
+  var LANG_LABEL = {en:"Inglês",es:"Espanhol",pt:"Português",fr:"Francês",it:"Italiano",de:"Alemão"};
+  var INSTA_PRODUCT = {en:"Gram Detect",es:"Gram Espía",fr:"Gram Espion",pt:"Gram Espião",it:"Gram Spia",de:"Gram Späher"};
+  // Prefixo isolado por afiliado (Instagram) por idioma.
+  var INSTA_PREFIX = {en:"/vw",es:"/vw-es",fr:"/vw-fr",pt:"/vw-pt",it:"/vw-it",de:"/vw-de"};
+  // Slug de entrada do funil de WhatsApp por idioma (sem isolamento: não é bloqueado).
+  var WA_PREFIX = {en:"/ingles",es:"/espanhol",pt:"/portugues",fr:"/frances",it:"/italiano",de:"/alemao"};
+
+  var ORIGIN = window.location.origin; // https://go.zappdetect.com
+
+  function slugFromCode(code){
+    return code.toLowerCase().replace(/[^a-z0-9]/g,"");
+  }
+  function instaLink(lang, slug, code){
+    return ORIGIN + INSTA_PREFIX[lang] + "/" + slug + "/?ref=" + encodeURIComponent(code);
+  }
+  function waLink(lang, code){
+    return ORIGIN + WA_PREFIX[lang] + "/?ref=" + encodeURIComponent(code);
+  }
+
+  var $code = document.getElementById("code");
+  var $manual = document.getElementById("manual");
+  var $manualMsg = document.getElementById("manualMsg");
+  var $result = document.getElementById("result");
+  var $lang = document.getElementById("lang");
+  var manualFunnel = "instagram";
+
+  document.querySelectorAll(".seg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll(".seg button").forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      manualFunnel = b.getAttribute("data-funnel");
+    });
+  });
+
+  function renderResult(opts){
+    // opts: {funnel, lang, product, link, validated}
+    var badges = '<span class="badge">'+ (opts.funnel==="instagram"?"Instagram":"WhatsApp") +'</span>'+
+                 '<span class="badge">'+ LANG_LABEL[opts.lang] +'</span>'+
+                 (opts.product?'<span class="badge">'+opts.product+'</span>':"")+
+                 (opts.validated?'<span class="badge ok">código verificado</span>':"");
+    $result.innerHTML =
+      badges +
+      '<div class="linkbox">'+
+        '<input id="outLink" type="text" readonly value="'+ opts.link.replace(/"/g,"&quot;") +'">'+
+        '<button class="btn copybtn" id="copyBtn">Copiar</button>'+
+      '</div>'+
+      '<div class="note">'+
+        (opts.funnel==="instagram"
+          ? 'Link isolado do seu código: se um dia ele for marcado, só o seu muda — os outros afiliados não são afetados.'
+          : 'Link do funil de WhatsApp com o seu código de afiliado.')+
+      '</div>';
+    $result.classList.remove("hidden");
+    var out = document.getElementById("outLink");
+    var copyBtn = document.getElementById("copyBtn");
+    copyBtn.addEventListener("click", function(){
+      out.select(); out.setSelectionRange(0, 99999);
+      var done = function(){ copyBtn.textContent="Copiado"; copyBtn.classList.add("done");
+        setTimeout(function(){ copyBtn.textContent="Copiar"; copyBtn.classList.remove("done"); },1800); };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(out.value).then(done, function(){ document.execCommand("copy"); done(); });
+        } else { document.execCommand("copy"); done(); }
+      } catch(e){ document.execCommand("copy"); done(); }
+    });
+  }
+
+  function generate(){
+    var code = ($code.value || "").trim().toUpperCase();
+    $result.classList.add("hidden");
+    if (!code){ $code.focus(); return; }
+    var hit = INSTA_MAP[code];
+    if (hit){
+      // Código conhecido do Instagram → detecta idioma e monta o link isolado.
+      $manual.classList.add("hidden");
+      renderResult({
+        funnel:"instagram", lang:hit.lang, product:INSTA_PRODUCT[hit.lang],
+        link:instaLink(hit.lang, hit.slug, code), validated:true
+      });
+    } else {
+      // Não reconhecido → seleção manual de funil + idioma.
+      var looksValid = /^PPA[0-9A-Z]{3,}$/.test(code);
+      $manualMsg.textContent = looksValid
+        ? "Esse código não é do funil de Instagram (ou é novo). Escolha o funil e o idioma que você promove:"
+        : "Não reconheci esse código. Confira se digitou certo, ou escolha o funil e o idioma manualmente:";
+      $manual.classList.remove("hidden");
+    }
+  }
+
+  function generateManual(){
+    var code = ($code.value || "").trim().toUpperCase();
+    if (!code){ $code.focus(); return; }
+    var lang = $lang.value;
+    if (manualFunnel === "instagram"){
+      renderResult({ funnel:"instagram", lang:lang, product:INSTA_PRODUCT[lang],
+        link:instaLink(lang, slugFromCode(code), code), validated:false });
+    } else {
+      renderResult({ funnel:"whatsapp", lang:lang, product:null,
+        link:waLink(lang, code), validated:false });
+    }
+  }
+
+  document.getElementById("go").addEventListener("click", generate);
+  document.getElementById("goManual").addEventListener("click", generateManual);
+  $code.addEventListener("keydown", function(e){ if(e.key==="Enter") generate(); });
+})();
+</script>
+</body>
+</html>

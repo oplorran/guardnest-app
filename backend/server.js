@@ -612,6 +612,15 @@ app.use('/report-en', express.static(path.join(instaStalkerPath, 'en'), staticOp
 // migra de código — os outros e a /report-en seguem intactos. Qualquer código
 // serve o mesmo funil, então adicionar afiliado NÃO exige deploy.
 app.use('/vw/:code', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
+// Mesmo esquema por AFILIADO para os demais idiomas do Instagram. /vw (sem
+// sufixo) segue = inglês (links já distribuídos não quebram); cada idioma tem
+// seu próprio prefixo isolado. Qualquer código depois da barra serve a pasta do
+// idioma, então adicionar afiliado nunca exige deploy.
+app.use('/vw-es/:code', express.static(path.join(instaStalkerPath, 'es'), staticOpts));
+app.use('/vw-fr/:code', express.static(path.join(instaStalkerPath, 'fr'), staticOpts));
+app.use('/vw-pt/:code', express.static(path.join(instaStalkerPath, 'pt'), staticOpts));
+app.use('/vw-it/:code', express.static(path.join(instaStalkerPath, 'it'), staticOpts));
+app.use('/vw-de/:code', express.static(path.join(instaStalkerPath, 'de'), staticOpts));
 // Face-api.js model proxy (in-memory cached)
 app.use('/insta-stalker/shared/models', faceModelsRoutes);
 // Shared assets (face-api models, gender detector module)
