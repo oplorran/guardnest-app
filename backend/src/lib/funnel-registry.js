@@ -32,7 +32,7 @@ const CAT_SQL = `CASE
 const LANGS = [
   // instaUrlsExtra: slugs alternativas do MESMO funil de Instagram (ex.: /report-en
   // criada porque o Facebook bloqueou /insta-en). Entram no evWhere de Instagram.
-  { lang: 'en', label: 'Inglês',    currency: 'USD', waUrls: ['/ingles/', '/en/', '/mtz-en/'], instaUrl: '/insta-en/', instaUrlsExtra: ['/report-en/'] },
+  { lang: 'en', label: 'Inglês',    currency: 'USD', waUrls: ['/ingles/', '/en/', '/mtz-en/'], instaUrl: '/insta-en/', instaUrlsExtra: ['/report-en/', '/vw/'] },
   { lang: 'es', label: 'Espanhol',  currency: 'USD', waUrls: ['/espanhol/', '/es/', '/mtz-es/'], instaUrl: '/insta-es/' },
   { lang: 'pt', label: 'Português', currency: 'BRL', waUrls: ['/portugues/', '/pt/'], instaUrl: '/insta-pt/' },
   { lang: 'fr', label: 'Francês',   currency: 'USD', waUrls: ['/frances/', '/fr/'], instaUrl: '/insta-fr/' },

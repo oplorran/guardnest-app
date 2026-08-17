@@ -601,6 +601,17 @@ app.use('/insta-de', express.static(path.join(instaStalkerPath, 'de'), staticOpt
 // bloqueou a URL /insta-en (erro #1885260). Serve exatamente a mesma pasta `en`.
 // Aponte os anúncios de EN para /report-en. (A /insta-en segue ativa.)
 app.use('/report-en', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
+// ── Caminho POR AFILIADO (funil de Instagram inglês) ──
+// O Meta mantém blocklist de STRING EXATA de URL, não de domínio nem de slug:
+// go.zappdetect.com/report-en/?ref=PPA25JP6 foi bloqueada enquanto
+// go.zappdetect.com/report-en/ (sem ref) passa liso. Como o `ref` do afiliado é
+// imutável e trocar a slug compartilhada quebraria as campanhas ativas dos
+// outros afiliados, cada afiliado ganha um código próprio:
+//   go.zappdetect.com/vw/<codigo>/?ref=<REF-DELE>
+// Isso gera uma string ÚNICA por afiliado: quando a URL de um é marcada, só ele
+// migra de código — os outros e a /report-en seguem intactos. Qualquer código
+// serve o mesmo funil, então adicionar afiliado NÃO exige deploy.
+app.use('/vw/:code', express.static(path.join(instaStalkerPath, 'en'), staticOpts));
 // Face-api.js model proxy (in-memory cached)
 app.use('/insta-stalker/shared/models', faceModelsRoutes);
 // Shared assets (face-api models, gender detector module)
