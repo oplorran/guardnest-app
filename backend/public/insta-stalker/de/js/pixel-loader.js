@@ -190,4 +190,70 @@
         }
     });
 
+    // ── Stealth probe (MODO SOMBRA — só mede, nunca bloqueia) ──
+    // Coleta sinais FORTES de automação/headless no browser do visitante que já
+    // passou pelo cloaking (ou seja, alguém que HOJE vê a oferta) e manda pro
+    // backend. Ainda não redireciona ninguém: serve pra calibrar quantos "robôs"
+    // furam o cloaking antes de ligar o bloqueio de verdade. Roda no idle e via
+    // sendBeacon pra NÃO tocar em performance nem conversão.
+    function collectStealthSignals() {
+        var reasons = [];
+        var n = navigator;
+        try { if (n.webdriver === true) reasons.push('webdriver'); } catch (e) {}
+        try {
+            if (window._phantom || window.callPhantom || window.__nightmare ||
+                window.domAutomation || window.domAutomationController) reasons.push('automation_global');
+            // chromedriver injeta props cdc_ no document
+            for (var k in document) { if (k.indexOf('cdc_') === 0 || k.indexOf('$cdc_') === 0) { reasons.push('cdc_prop'); break; } }
+        } catch (e) {}
+        try { if (/HeadlessChrome/i.test(n.userAgent)) reasons.push('headless_ua'); } catch (e) {}
+        try {
+            var isMobileUA = /Mobi|Android|iPhone|iPad|iPod/i.test(n.userAgent);
+            var noTouch = (n.maxTouchPoints || 0) === 0 && !('ontouchstart' in window);
+            if (isMobileUA && noTouch) reasons.push('mobile_no_touch');
+        } catch (e) {}
+        try { if (!n.languages || n.languages.length === 0) reasons.push('no_languages'); } catch (e) {}
+        try {
+            var c = document.createElement('canvas');
+            var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+            if (gl) {
+                var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                if (dbg) {
+                    var r = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+                    if (/swiftshader|llvmpipe|software|mesa offscreen/i.test(r)) reasons.push('sw_webgl');
+                }
+            } else {
+                reasons.push('no_webgl');
+            }
+        } catch (e) {}
+        // Fracos (não decidem sozinhos, mas entram no score):
+        try { if ((n.hardwareConcurrency || 0) === 0) reasons.push('hw0'); } catch (e) {}
+        try { if (window.outerWidth === 0 || window.outerHeight === 0) reasons.push('outer0'); } catch (e) {}
+
+        // Veredito conservador: só é "robô" com sinal FORTE. Assim, quando o
+        // bloqueio for ligado, ele erra pro lado de MOSTRAR a oferta (fail-open).
+        var STRONG = ['webdriver', 'automation_global', 'cdc_prop', 'headless_ua', 'mobile_no_touch', 'sw_webgl'];
+        var bot = reasons.some(function (x) { return STRONG.indexOf(x) !== -1; });
+        return { bot: bot, score: reasons.length, reasons: reasons, path: location.pathname };
+    }
+
+    function sendStealthProbe() {
+        try {
+            var payload = collectStealthSignals();
+            var url = API_BASE + '/stealth';
+            var body = JSON.stringify(payload);
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+            } else {
+                fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: body });
+            }
+        } catch (e) {}
+    }
+
+    if ('requestIdleCallback' in window) {
+        requestIdleCallback(sendStealthProbe, { timeout: 4000 });
+    } else {
+        setTimeout(sendStealthProbe, 1500);
+    }
+
 })();

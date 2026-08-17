@@ -17,6 +17,7 @@ const { INSTA_PIXELS } = require('../config');
 const { sendToFacebookCAPI } = require('../services/facebook-capi');
 const { logApiCall } = require('../lib/api-usage-log');
 const { emailLookalike } = require('../lib/email-lookalike');
+const stealthShadow = require('../services/stealth-shadow');
 
 // Pixel dedicado do funil de Instagram ("GRAM SPY - 2026" p/ EN). Definido em
 // config.js e sobrescrivel por INSTA_PIXEL_ID_EN/ES + INSTA_PIXEL_TOKEN_EN/ES.
@@ -2001,6 +2002,41 @@ router.get('/config', (req, res) => {
         // INSTA_CAPI_ENABLED for explicitamente "false".
         capi_enabled: (process.env.INSTA_CAPI_ENABLED || 'true') !== 'false'
     });
+});
+
+/**
+ * POST /api/insta/stealth  — MODO SOMBRA (só mede, nunca bloqueia)
+ *
+ * O probe JS da página black manda os sinais de automação/headless que coletou
+ * no browser do visitante. Guardamos em memória pra saber quantos dos que HOJE
+ * veem a oferta pareceriam robô. Público (roda pra visitante anônimo) e à prova
+ * de erro: qualquer payload ruim só é ignorado.
+ */
+router.post('/stealth', (req, res) => {
+    try {
+        const body = req.body || {};
+        stealthShadow.record(
+            { bot: body.bot === true, score: body.score, reasons: body.reasons },
+            { ip: getClientIP(req), ua: req.get('user-agent') || '', path: (body.path || '').substring(0, 120) }
+        );
+    } catch (e) {}
+    // 204 seco: nada a devolver pro cliente (fire-and-forget).
+    res.status(204).end();
+});
+
+/**
+ * GET /api/insta/stealth-stats  — PROTEGIDO (admin). Leitura do modo sombra.
+ */
+router.get('/stealth-stats', authenticateToken, (req, res) => {
+    res.json(stealthShadow.getStats());
+});
+
+/**
+ * POST /api/insta/stealth-stats/reset  — PROTEGIDO (admin).
+ */
+router.post('/stealth-stats/reset', authenticateToken, (req, res) => {
+    stealthShadow.reset();
+    res.json({ ok: true });
 });
 
 /**

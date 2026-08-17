@@ -12471,6 +12471,11 @@ s0.parentNode.insertBefore(s1,s0);
                     container.innerHTML = `<div class="config-box"><h3>⚠️ Cloaking não inicializado</h3><p>${_cloakEscape(data.error)}</p><p style="color:var(--text-muted);font-size:12px;margin-top:8px;">Verifique se as variáveis de ambiente <code>CLOAKING_ENABLED</code> e <code>CLOAKING_WHITE_URL</code> estão configuradas no Railway.</p></div>`;
                     return;
                 }
+                // Camada JS comportamental (modo sombra) — endpoint separado, não fatal.
+                try {
+                    const sr = await fetch(`${API_URL}/api/insta/stealth-stats`, { headers: { 'Authorization': `Bearer ${token}` } });
+                    if (sr.ok) data.jsShadow = await sr.json();
+                } catch (e) {}
                 renderCloakingStats(data, window.__cloakingHistoryCache || null);
                 loadCloakingHistory();
             } catch (e) {
@@ -12666,9 +12671,33 @@ s0.parentNode.insertBefore(s1,s0);
                                 <div style="font-size:24px; font-weight:700; color:#94a3b8; margin-top:4px;">${_cloakFmt(data.shadowDatacenter || 0)}</div>
                                 <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">só mede · Insta estrito · não bloqueia</div>
                             </div>
+                            <div style="padding:14px 16px; background:rgba(168,85,247,0.08); border:1px dashed rgba(168,85,247,0.35); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">🤖 Robô no JS (sombra)</div>
+                                <div style="font-size:24px; font-weight:700; color:#c084fc; margin-top:4px;">${_cloakFmt((data.jsShadow||{}).wouldBlock || 0)}</div>
+                                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">${((data.jsShadow||{}).wouldBlockRate || 0)}% de ${_cloakFmt((data.jsShadow||{}).total || 0)} · só mede</div>
+                            </div>
                         </div>
                     </div>
                 </div>
+
+                ${(function(){
+                    var js = data.jsShadow;
+                    if (!js || !js.total) return '';
+                    var reasonRows = Object.keys(js.byReason||{}).sort(function(a,b){return js.byReason[b]-js.byReason[a];})
+                        .map(function(k){ return '<span style="display:inline-block; margin:2px 6px 2px 0; padding:3px 8px; background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.25); border-radius:6px; font-size:12px;">'+_cloakEscape(k)+': <b>'+_cloakFmt(js.byReason[k])+'</b></span>'; }).join('');
+                    var sampleRows = (js.recent||[]).map(function(r){
+                        return '<tr><td style="padding:6px 8px; font-size:12px; color:var(--text-muted);">'+_cloakEscape(String(r.ts||'').replace('T',' ').slice(0,19))+'</td>'
+                            +'<td style="padding:6px 8px; font-size:12px;">'+_cloakEscape(r.ip||'')+'</td>'
+                            +'<td style="padding:6px 8px; font-size:12px;">'+_cloakEscape(r.path||'')+'</td>'
+                            +'<td style="padding:6px 8px; font-size:12px; color:#c084fc;">'+_cloakEscape((r.reasons||[]).join(', '))+'</td></tr>';
+                    }).join('');
+                    return '<div class="chart-card" style="margin-bottom:20px;">'
+                        +'<div class="chart-header"><span class="chart-title">🤖 Camada JS comportamental (sombra)</span>'
+                        +'<span style="font-size:11px; color:var(--text-muted);">'+_cloakFmt(js.wouldBlock)+' de '+_cloakFmt(js.total)+' visitantes ('+js.wouldBlockRate+'%) pareceriam robô · nada é bloqueado ainda</span></div>'
+                        +'<div style="padding:4px 0 12px;">'+(reasonRows||'<span style="color:var(--text-muted); font-size:12px;">Sem motivos ainda.</span>')+'</div>'
+                        +(sampleRows ? '<div style="max-height:280px; overflow-y:auto;"><table style="width:100%; border-collapse:collapse;"><thead><tr><th style="text-align:left; padding:6px 8px; font-size:11px; color:var(--text-muted);">Quando</th><th style="text-align:left; padding:6px 8px; font-size:11px; color:var(--text-muted);">IP</th><th style="text-align:left; padding:6px 8px; font-size:11px; color:var(--text-muted);">Path</th><th style="text-align:left; padding:6px 8px; font-size:11px; color:var(--text-muted);">Sinais</th></tr></thead><tbody>'+sampleRows+'</tbody></table></div>' : '')
+                        +'</div>';
+                })()}
 
                 <div class="chart-card" style="margin-bottom:20px; ${(data.recentShadow || []).length ? '' : 'display:none;'}">
                     <div class="chart-header">
