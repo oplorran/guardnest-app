@@ -10,6 +10,7 @@
  *  - Survives restarts; provides historic chart in admin panel
  */
 const { getCountryFromIP, getCountryLocal, checkVPNProxy } = require('../services/geolocation');
+const ipPrivacy = require('../services/ip-privacy');
 const pool = require('../database');
 const fs = require('fs');
 const path = require('path');
@@ -67,6 +68,8 @@ const stats = {
     recentBlocked: [],   // last 50
     recentAllowed: [],   // last 50
     recentBypassed: [],  // last 50
+    shadowDatacenter: 0, // would-block por datacenter no Insta estrito (só mede)
+    recentShadow: [],    // last 50 (amostras do modo sombra)
     startedAt: new Date().toISOString()
 };
 
@@ -336,6 +339,57 @@ function getClientIP(req) {
     return req.headers['x-real-ip'] || req.ip || req.connection?.remoteAddress || null;
 }
 
+// ── Faixas de IP da Meta/Facebook (AS32934, publicadas pela Meta) ──
+// Requests vindas destes IPs são crawler / link-preview / prefetch da Meta —
+// NUNCA um comprador real. O in-app browser do Instagram/Facebook navega pelo
+// IP do CELULAR do usuário (operadora), não pelos servidores da Meta; e os
+// previews/varreduras saem daqui. Logo, servir SEMPRE white é risco zero de
+// conversão. A lista é ADITIVA: no pior caso deixamos de pegar um range novo
+// (o allowlist estrito ainda cobre), mas jamais bloqueia usuário real (o espaço
+// é 100% da Meta). Pode defasar; revisar de tempos em tempos.
+const META_CIDRS_V4 = [
+    '31.13.24.0/21', '31.13.64.0/18', '45.64.40.0/22', '66.220.144.0/20',
+    '69.63.176.0/20', '69.171.224.0/19', '74.119.76.0/22', '102.132.96.0/20',
+    '103.4.96.0/22', '129.134.0.0/16', '157.240.0.0/16', '173.252.64.0/18',
+    '179.60.192.0/22', '185.60.216.0/22', '204.15.20.0/22'
+];
+
+function ipToLong(ip) {
+    const parts = ip.split('.');
+    if (parts.length !== 4) return null;
+    let n = 0;
+    for (const o of parts) {
+        const x = parseInt(o, 10);
+        if (isNaN(x) || x < 0 || x > 255) return null;
+        n = (n * 256) + x;
+    }
+    return n >>> 0;
+}
+
+function ipv4InCidr(ip, cidr) {
+    const [base, bitsStr] = cidr.split('/');
+    const bits = parseInt(bitsStr, 10);
+    const ipL = ipToLong(ip);
+    const baseL = ipToLong(base);
+    if (ipL === null || baseL === null) return false;
+    if (bits <= 0) return true;
+    if (bits >= 32) return ipL === baseL;
+    const mask = (~((2 ** (32 - bits)) - 1)) >>> 0;
+    return (ipL & mask) === (baseL & mask);
+}
+
+function isMetaIP(ip) {
+    if (!ip) return false;
+    let s = ip;
+    if (s.startsWith('::ffff:')) s = s.substring(7);
+    if (s.includes(':')) {
+        const low = s.toLowerCase();
+        // Alocações IPv6 principais da Meta (2a03:2880::/29 → 2a03:2880..2887).
+        return /^2a03:288[0-7]:/.test(low) || low.startsWith('2620:0:1c00');
+    }
+    return META_CIDRS_V4.some(c => ipv4InCidr(s, c));
+}
+
 /**
  * Get country from cache - BLOCKING
  * Ensures Brazilian IPs are ALWAYS blocked, even on first visit
@@ -597,10 +651,22 @@ function createCloakingMiddleware() {
     const PASS_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
     const CLICK_ID_KEYS = ['fbclid', 'gclid', 'ttclid', 'twclid', 'msclkid', 'wbraid', 'gbraid'];
     const PAID_UTM_SRC_RE = /(fb|face|ig|insta|meta|google|gads|adwords|tiktok|tt|kwai|bing|cpc|ppc|paid|ads)/i;
+    // Código de afiliado PerfectPay: PPA + alfanumérico (ex.: PPA25JP6). Só isto
+    // conta como sinal de afiliado — antes qualquer ?ref= (mesmo lixo/bot)
+    // liberava a black. Sonda de crawler não carrega um PPA válido.
+    const AFF_CODE_RE = /^PPA[0-9A-Z]{3,}$/i;
+    // UA do navegador in-app do Meta (clique de anúncio abre aqui). É sinal
+    // positivo forte de comprador real vindo do Insta/FB; ajuda quando o hop
+    // derruba o fbclid. O crawler do Meta usa facebookexternalhit (já é bot),
+    // nunca a UA do app.
+    const META_INAPP_UA_RE = /\b(FBAN|FBAV|FB_IAB|FBIOS|Instagram)\b/i;
 
     function hasGoodTrafficSignal(req) {
         // Already-verified visitor (cookie set on a previous funnel page)
         if (req.cookies && req.cookies[PASS_COOKIE] === '1') return true;
+        // Navegador in-app do Meta (Instagram/Facebook) → comprador real
+        const ua = req.headers['user-agent'] || '';
+        if (META_INAPP_UA_RE.test(ua)) return true;
         const q = req.query || {};
         for (const k of CLICK_ID_KEYS) { if (q[k]) return true; }
         const us = (q.utm_source || '').toString();
@@ -615,10 +681,12 @@ function createCloakingMiddleware() {
         // redireciona pro nosso domínio. Esse hop pode NÃO repassar o fbclid, e
         // sem isso o comprador real cairia no white page. Aceitamos como sinal
         // válido: (a) referer de PerfectPay/CenterPag, ou (b) código de afiliado
-        // na query. Sondas de crawler chegam sem referer e sem esses params.
+        // VÁLIDO (formato PPA) na query. Sondas de crawler chegam sem referer e
+        // sem um código PPA de verdade.
         const refHost = (req.headers['referer'] || req.headers['referrer'] || '').toLowerCase();
         if (refHost.includes('centerpag.com') || refHost.includes('perfectpay.com')) return true;
-        if (q.ref || q.aff || q.afiliado || q.affiliate || q.src_aff) return true;
+        const affVals = [q.ref, q.aff, q.afiliado, q.affiliate, q.src_aff, q.src];
+        if (affVals.some(v => typeof v === 'string' && AFF_CODE_RE.test(v.trim()))) return true;
         return false;
     }
 
@@ -785,6 +853,26 @@ function createCloakingMiddleware() {
                 ua: ua.substring(0, 60)
             });
             return next();
+        }
+
+        // ── REGRA DURA: IPs da Meta (AS32934) → SEMPRE white ──
+        // Crawler/preview/prefetch da Meta saem destes IPs; comprador real nunca.
+        // Roda antes de qualquer outra regra (só o bypass acima tem prioridade,
+        // pra não atrapalhar nossos próprios testes).
+        if (ip && isMetaIP(ip)) {
+            stats.blocked++;
+            stats.byReason.meta_ip = (stats.byReason.meta_ip || 0) + 1;
+            pendingDelta.blocked++;
+            pendingDelta.meta_ip = (pendingDelta.meta_ip || 0) + 1;
+            pushRecent(stats.recentBlocked, {
+                ts: new Date().toISOString(),
+                ip: ip.replace(/\d+$/, 'xxx'),
+                reason: 'meta_ip',
+                ua: ua.substring(0, 80),
+                path: req.path,
+                ref: (req.headers['referer'] || '').substring(0, 60)
+            });
+            return deliverWhite(req, res, next);
         }
 
         let blockReason = null;
@@ -1001,6 +1089,33 @@ function createCloakingMiddleware() {
                 });
             } catch {}
         }
+
+        // ── SHADOW: bloqueio de datacenter no Instagram estrito (só MEDE) ──
+        // Conta quantas visitas que HOJE liberamos estão em IP de datacenter/
+        // hosting SEM fbclid — exatamente a população que um bloqueio real de
+        // datacenter passaria a barrar. Assim decidimos com dados antes de ligar.
+        // Só roda com a base OFFLINE do IPinfo carregada (lookup síncrono, custo
+        // ~zero); sem ela vira no-op (não martelamos a API por request).
+        if (instaStrict && ipPrivacy.isReady && ipPrivacy.isReady()) {
+            try {
+                const q = req.query || {};
+                const hasFb = !!q.fbclid || !!(req.cookies && (req.cookies._fbc || req.cookies._fbp));
+                if (!hasFb) {
+                    const p = ipPrivacy.lookupPrivacy(ip);
+                    // relay = Apple Private Relay (iPhone real) — nunca conta.
+                    if (p && p.hosting && !p.relay) {
+                        stats.shadowDatacenter++;
+                        pushRecent(stats.recentShadow, {
+                            ts: new Date().toISOString(),
+                            ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
+                            path: req.path,
+                            service: p.service || '',
+                            ua: ua.substring(0, 60)
+                        });
+                    }
+                }
+            } catch {}
+        }
         stats.allowed++;
         pendingDelta.allowed++;
         pushRecent(stats.recentAllowed, {
@@ -1055,11 +1170,13 @@ function createCloakingMiddleware() {
         stats.blocked = 0;
         stats.allowed = 0;
         stats.bypassed = 0;
-        stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0, vpn: 0, datacenter: 0, noclickid: 0, headers: 0 };
+        stats.byReason = { country: 0, desktop: 0, bot: 0, adspy: 0, referrer: 0, ratelimit: 0, vpn: 0, datacenter: 0, noclickid: 0, headers: 0, meta_ip: 0 };
         stats.byBypass = { ip: 0, token: 0 };
         stats.recentBlocked = [];
         stats.recentAllowed = [];
         stats.recentBypassed = [];
+        stats.shadowDatacenter = 0;
+        stats.recentShadow = [];
         stats.startedAt = new Date().toISOString();
         rateLimitCache.clear();
     };
