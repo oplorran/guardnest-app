@@ -565,6 +565,65 @@ if (googleCloakingMiddleware.isEnabled()) {
 
 // ==================== STATIC FILE SERVING ====================
 
+// ── Portão de acesso da página self-service de afiliados (/afiliados) ──
+// A página embute os códigos de TODOS os afiliados no HTML; sem barreira no
+// servidor, quem descobrisse a URL veria tudo (um cadeado só no front não
+// adianta: os códigos estão no fonte). Aqui a página só é entregue com uma
+// chave válida. Fluxo: o afiliado abre uma vez /afiliados?k=<CHAVE>, o cookie
+// fica gravado 30 dias e ele não precisa digitar mais. Sem chave/cookie, cai
+// numa telinha de senha (que NÃO contém nenhum código). Troque a chave pela
+// env AFILIADOS_KEY sem precisar de deploy de código.
+const AFILIADOS_KEY = process.env.AFILIADOS_KEY || 'dfNxCJFQb59Z';
+const AFILIADOS_COOKIE = 'afl_ok';
+function afiliadosGate(req, res, next) {
+    const provided = (req.query.k || '').toString();
+    const cookieHeader = req.headers.cookie || '';
+    const hasCookie = cookieHeader.split(';')
+        .some(c => c.trim() === `${AFILIADOS_COOKIE}=${AFILIADOS_KEY}`);
+    // Chave na URL: grava cookie e manda pra URL limpa (tira o ?k= da barra/print).
+    if (provided) {
+        if (provided === AFILIADOS_KEY) {
+            res.setHeader('Set-Cookie',
+                `${AFILIADOS_COOKIE}=${AFILIADOS_KEY}; Path=/afiliados; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure`);
+            return res.redirect(302, '/afiliados/');
+        }
+        // Chave errada: cai na telinha de senha abaixo (com aviso).
+    }
+    if (hasCookie) return next(); // autorizado → express.static serve a página real
+    const wrong = provided && provided !== AFILIADOS_KEY;
+    res.status(401).type('html').send(`<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Acesso restrito</title>
+<style>
+  body{margin:0;background:#0e1116;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;min-height:100vh;align-items:center;justify-content:center}
+  .box{width:320px;max-width:90vw;background:#161b22;border:1px solid #2a323d;border-radius:14px;padding:24px}
+  h1{font-size:17px;margin:0 0 4px} p{color:#9aa7b4;font-size:13px;margin:0 0 18px}
+  input{width:100%;box-sizing:border-box;background:#1c232d;border:1px solid #2a323d;color:#e6edf3;
+    border-radius:10px;padding:12px 14px;font-size:16px;outline:none}
+  input:focus{border-color:#3b82f6}
+  button{width:100%;margin-top:12px;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600;
+    cursor:pointer;background:#3b82f6;color:#fff}
+  .err{color:#fca5a5;font-size:13px;margin-top:10px;${wrong ? '' : 'display:none'}}
+</style></head><body>
+  <div class="box">
+    <h1>Acesso restrito</h1>
+    <p>Digite a senha de acesso para gerar seu link de afiliado.</p>
+    <input id="k" type="password" placeholder="Senha" autocomplete="off" autofocus>
+    <button id="b">Entrar</button>
+    <div class="err">Senha incorreta. Tente novamente.</div>
+  </div>
+  <script>
+    function go(){var v=document.getElementById('k').value.trim();
+      if(v) location.href='/afiliados/?k='+encodeURIComponent(v);}
+    document.getElementById('b').addEventListener('click',go);
+    document.getElementById('k').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  </script>
+</body></html>`);
+}
+app.use('/afiliados', afiliadosGate);
+
 // Admin panel served from backend/public/
 app.use(express.static('public'));
 
