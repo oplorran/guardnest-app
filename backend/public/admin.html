@@ -12657,7 +12657,26 @@ s0.parentNode.insertBefore(s1,s0);
                                 <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">📋 Headers</div>
                                 <div style="font-size:24px; font-weight:700; color:#818cf8; margin-top:4px;">${_cloakFmt(reasons.headers || 0)}</div>
                             </div>
+                            <div style="padding:14px 16px; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.2); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">📘 IP da Meta (AS32934)</div>
+                                <div style="font-size:24px; font-weight:700; color:#3b82f6; margin-top:4px;">${_cloakFmt(reasons.meta_ip || 0)}</div>
+                            </div>
+                            <div style="padding:14px 16px; background:rgba(148,163,184,0.08); border:1px dashed rgba(148,163,184,0.35); border-radius:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">👁️ Datacenter (sombra)</div>
+                                <div style="font-size:24px; font-weight:700; color:#94a3b8; margin-top:4px;">${_cloakFmt(data.shadowDatacenter || 0)}</div>
+                                <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">só mede · Insta estrito · não bloqueia</div>
+                            </div>
                         </div>
+                    </div>
+                </div>
+
+                <div class="chart-card" style="margin-bottom:20px; ${(data.recentShadow || []).length ? '' : 'display:none;'}">
+                    <div class="chart-header">
+                        <span class="chart-title">👁️ Shadow: liberados em datacenter sem fbclid (Insta estrito)</span>
+                        <span style="font-size:11px; color:var(--text-muted);">amostra ${(data.recentShadow || []).length} · se ligar o bloqueio de datacenter, estes iriam p/ white</span>
+                    </div>
+                    <div style="max-height:280px; overflow-y:auto;">
+                        ${renderCloakingTable(data.recentShadow || [], 'allowed')}
                     </div>
                 </div>
 

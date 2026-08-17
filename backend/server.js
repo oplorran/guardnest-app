@@ -574,6 +574,9 @@ if (googleCloakingMiddleware.isEnabled()) {
 // numa telinha de senha (que NÃO contém nenhum código). Troque a chave pela
 // env AFILIADOS_KEY sem precisar de deploy de código.
 const AFILIADOS_KEY = process.env.AFILIADOS_KEY || 'dfNxCJFQb59Z';
+if (!process.env.AFILIADOS_KEY) {
+    console.warn('⚠️ /afiliados: usando chave HARDCODED (AFILIADOS_KEY não setada). Configure AFILIADOS_KEY no Railway — qualquer um com acesso ao código conhece a chave default.');
+}
 const AFILIADOS_COOKIE = 'afl_ok';
 function afiliadosGate(req, res, next) {
     const provided = (req.query.k || '').toString();

@@ -62,7 +62,8 @@ function sanitizeEventSourceUrl(url, language) {
         // Defense-in-depth: mesmo em domínio liberado, NUNCA reportar pro Meta
         // um caminho "black" do funil (insta/report/stalker). Esses paths são os
         // que o Meta bloqueia — devolvemos sempre a URL neutra de WhatsApp.
-        if (/(insta|report|stalker|spy|gram)/i.test(parsed.pathname)) return fallback;
+        // Testa path E query: um ?utm_content=insta-stalker também queima a URL.
+        if (/(insta|report|stalker|spy|gram)/i.test(parsed.pathname + parsed.search)) return fallback;
         return url;
     } catch (e) {
         return fallback;
@@ -332,9 +333,11 @@ async function sendToFacebookCAPI(eventName, userData, customData = {}, eventSou
     // troca por URL do funil quando o host não é nosso.
     eventPayload.event_source_url = sanitizeEventSourceUrl(eventSourceUrl, options.language);
     
-    // Add referrer URL if available (helps with attribution)
+    // Add referrer URL if available (helps with attribution). Sanitiza igual à
+    // event_source_url: um referrer com caminho black (insta/report/gram) também
+    // vazaria a URL real pro Meta.
     if (userData.referrer) {
-        eventPayload.referrer_url = userData.referrer;
+        eventPayload.referrer_url = sanitizeEventSourceUrl(userData.referrer, options.language);
     }
     
     if (Object.keys(customData).length > 0) {

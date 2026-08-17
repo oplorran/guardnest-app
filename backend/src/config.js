@@ -136,6 +136,23 @@ const VALID_PRODUCT_CODES = [
     'PPPBF590', 'PPPBF591', 'PPPBF592', 'PPPBF593', 'PPPBF594', 'PPPBF595', 'PPPBF596', 'PPPBF597'
 ];
 
+// ── Aviso de segurança: tokens de CAPI sem env (usando fallback hardcoded) ──
+// Os tokens do Meta abaixo têm default no código só pra não quebrar em dev. Em
+// produção o correto é setar as envs e ROTACIONAR os tokens (os versionados
+// devem ser considerados comprometidos). Este aviso lista o que ainda depende
+// do fallback — NÃO remove o default (removê-lo sem env derrubaria o CAPI).
+(function warnMissingTokenEnvs() {
+    const envs = [
+        'FB_PIXEL_TOKEN_EN', 'FB_PIXEL_TOKEN_ES', 'FB_PIXEL_TOKEN_PT',
+        'FB_PIXEL_TOKEN_FR', 'FB_PIXEL_TOKEN_IT', 'FB_PIXEL_TOKEN_DE',
+        'INSTA_PIXEL_TOKEN_EN'
+    ];
+    const missing = envs.filter(k => !process.env[k]);
+    if (missing.length) {
+        console.warn(`⚠️ CAPI: usando token HARDCODED (env ausente) para: ${missing.join(', ')}. Rotacione no Meta e configure a env no Railway.`);
+    }
+})();
+
 module.exports = {
     FB_PIXELS_BY_LANGUAGE,
     INSTA_PIXELS,
