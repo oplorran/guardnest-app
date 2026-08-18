@@ -8477,8 +8477,8 @@ s0.parentNode.insertBefore(s1,s0);
                         ${meta('Recusa', caDeclineLabel(s) || s.gateway_message || s.gateway_code)}
                         ${meta('3DS', s.has_3ds ? ('visto · ' + (s.three_ds_status || '') + (s.three_ds_trans_status ? ' · banco ' + s.three_ds_trans_status : '') + (s.three_ds_source ? ' · ' + s.three_ds_source : '') + (s.signals && s.signals.returnedFrom3ds ? ' · voltou' : '')) : 'sem desafio visto')}
                         ${meta('Cobrança dupla', s.duplicate_charge || (s.signals && s.signals.duplicateCharge) ? 'sim (<10s mesmo BIN)' : '')}
-                        ${meta('Valor UI≠POST', (s.price_mismatch || (s.signals && s.signals.priceMismatch)) ? (`sim · UI ${s.signals && s.signals.displayedAmount} / POST ${s.signals && s.signals.postedAmount}`) : '')}
-                        ${meta('JS / freeze', ((s.js_errors || 0) || (s.long_tasks || 0)) ? (`${s.js_errors || 0} erros · ${s.long_tasks || 0} longtasks`) : '')
+                        ${meta('Valor UI≠POST', (s.price_mismatch || (s.signals && s.signals.priceMismatch)) ? ('sim · UI ' + ((s.signals && s.signals.displayedAmount) || '?') + ' / POST ' + ((s.signals && s.signals.postedAmount) || '?')) : '')}
+                        ${meta('JS / freeze', ((s.js_errors || 0) || (s.long_tasks || 0)) ? ((s.js_errors || 0) + ' erros · ' + (s.long_tasks || 0) + ' longtasks') : '')}
                         ${meta('Origem cartão', s.card_entry)}
                         ${meta('In-app', s.in_app_browser)}
                         ${meta('Clique Comprar', s.buy_trusted === false ? 'não confiável' : (s.buy_trusted === true ? 'humano' : ''))}
