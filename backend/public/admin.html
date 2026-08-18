@@ -4058,6 +4058,11 @@
                         <select id="caCurrencyFilter" onchange="caOffset=0;loadCheckoutSessions()" style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
                             <option value="">Todas as moedas</option>
                         </select>
+                        <select id="ca3dsFilter" onchange="caOffset=0;loadCheckoutSessions()" title="Desafio 3DS visível no checkout. 3DS silencioso (frictionless) NÃO aparece." style="background:#0f0f17; color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:9px 12px; font-size:13px;">
+                            <option value="">3DS: todos</option>
+                            <option value="yes">Desafio 3DS visto</option>
+                            <option value="no">Sem desafio visto</option>
+                        </select>
                         <button class="btn btn-secondary" onclick="caOffset=0;loadCheckoutSessions()" style="padding:9px 16px;">🔍 Buscar</button>
                         <button class="btn btn-secondary" onclick="caCopyPageEmails()" style="padding:9px 16px;">📋 Copiar e-mails</button>
                     </div>
@@ -7144,6 +7149,7 @@ Estou aqui para esclarecer tudo! 😊`
             const brand = (document.getElementById('caBrandFilter') || {}).value || '';
             const platform = (document.getElementById('caPlatformFilter') || {}).value || '';
             const currency = (document.getElementById('caCurrencyFilter') || {}).value || '';
+            const has3ds = (document.getElementById('ca3dsFilter') || {}).value || '';
             let extra = '';
             if (emailFilter) extra += `&q=${encodeURIComponent(emailFilter)}`;
             if (pageType) extra += `&page_type=${encodeURIComponent(pageType)}`;
@@ -7152,6 +7158,7 @@ Estou aqui para esclarecer tudo! 😊`
             if (brand) extra += `&brand=${encodeURIComponent(brand)}`;
             if (platform) extra += `&platform=${encodeURIComponent(platform)}`;
             if (currency) extra += `&currency=${encodeURIComponent(currency)}`;
+            if (has3ds) extra += `&has_3ds=${encodeURIComponent(has3ds)}`;
             if (caSort) extra += `&sort=${encodeURIComponent(caSort)}`;
             return extra;
         }
@@ -7166,6 +7173,8 @@ Estou aqui para esclarecer tudo! 😊`
             if (g('caBrandFilter')) bits.push(g('caBrandFilter'));
             if (g('caPlatformFilter')) bits.push(g('caPlatformFilter'));
             if (g('caCurrencyFilter')) bits.push(g('caCurrencyFilter'));
+            if (g('ca3dsFilter') === 'yes') bits.push('desafio 3DS visto');
+            if (g('ca3dsFilter') === 'no') bits.push('sem desafio 3DS visto');
             if (g('caPageType')) bits.push(g('caPageType'));
             if (g('caEmailFilter')) bits.push('"' + g('caEmailFilter') + '"');
             return bits.length ? bits.join(' · ') : 'Todos os filtros';
@@ -7549,15 +7558,15 @@ Estou aqui para esclarecer tudo! 😊`
                 const t = d.threeDs || {};
                 if ((t.with3ds || 0) > 0) {
                     const lift = (t.approvalWith != null && t.approvalWithout != null)
-                        ? `<div style="margin-top:8px; font-size:11px; color:#7c8291;">Aprovação com 3DS: <b style="color:#34d399;">${t.approvalWith}%</b> · sem 3DS: <b style="color:#93c5fd;">${t.approvalWithout}%</b></div>`
+                        ? `<div style="margin-top:8px; font-size:11px; color:#7c8291;">Aprovação com desafio visto: <b style="color:#34d399;">${t.approvalWith}%</b> · sem desafio visto: <b style="color:#93c5fd;">${t.approvalWithout}%</b></div>`
                         : '';
                     const body = `
-                        ${caStatRow('🔒 Com 3DS', '<b>' + t.with3ds + '</b>', 100, { color: '#a78bfa' })}
+                        ${caStatRow('🔒 Desafio visto', '<b>' + t.with3ds + '</b>', 100, { color: '#a78bfa' })}
                         ${caStatRow('▶️ Iniciado', '<b>' + t.started + '</b>', t.with3ds ? (t.started / t.with3ds) * 100 : 0, { color: '#60a5fa' })}
                         ${caStatRow('✅ Concluído', '<b>' + t.completed + '</b>', t.with3ds ? (t.completed / t.with3ds) * 100 : 0, { color: '#34d399' })}
                         ${caStatRow('⚠️ Abandonado', '<b>' + t.abandoned + '</b>', t.with3ds ? (t.abandoned / t.with3ds) * 100 : 0, { color: '#f87171' })}
                         ${lift}`;
-                    cards.push(caInsCard('🔐 Funil 3DS', '#a78bfa', body));
+                    cards.push(caInsCard('🔐 Funil 3DS', '#a78bfa', body + `<div style="margin-top:8px; font-size:10px; color:#64748b; line-height:1.4;">Só conta desafio <b>visível</b> (iframe/redirect). 3DS silencioso do banco não entra — “sem desafio” ≠ “não teve 3DS”.</div>`));
                 }
 
                 // 4) Bump / cupom
@@ -7875,7 +7884,7 @@ var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
 var s0=document.getElementsByTagName("script")[0];
 var s1=document.createElement("script");
 s1.async=true;
-s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=10';
+s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=11';
 s1.charset='UTF-8';
 s1.setAttribute('crossorigin','*');
 s0.parentNode.insertBefore(s1,s0);
@@ -8101,7 +8110,7 @@ s0.parentNode.insertBefore(s1,s0);
                 const wallet = caIsWallet(s.payment_method) || String(s.card_brand || '').toLowerCase() === 'wallet';
                 const last4 = (!wallet && s.card_last4 && s.card_brand && s.card_brand !== 'unknown')
                     ? `<div style="font-size:11px; color:var(--text-muted);">•••• ${caEsc(s.card_last4)}</div>` : '';
-                const brandCell = (wallet ? 'wallet' : (caBrandIcon(s.card_brand) + last4)) + caRowTrust(s);
+                const brandCell = (wallet ? 'wallet' : (caBrandIcon(s.card_brand) + last4)) + caRowTrust(s) + ca3dsCell(s, wallet);
                 const inst = wallet ? 'à vista' : (s.installments ? s.installments + 'x' : '—');
                 const payLabel = wallet
                     ? (caIsWallet(s.payment_method) ? caPayLabel(s.payment_method) : 'Carteira')
@@ -8113,15 +8122,12 @@ s0.parentNode.insertBefore(s1,s0);
                 const refuse = s.sale_status === 'refused' || s.sale_status === 'attempted'
                     ? caEsc(caRefuseLabel(s.gateway_code, s.gateway_message))
                     : '';
-                const three = s.has_3ds
-                    ? `<div style="font-size:10px; color:#fbbf24;">3DS ${caEsc(s.three_ds_status || '')}</div>`
-                    : '';
                 const sel = caSelected.has(s.session_id);
                 const c = [];
                 c.push(`<td style="padding:10px 8px; width:34px; text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" ${sel ? 'checked' : ''} onclick="caToggleSel('${caEsc(s.session_id)}', this.checked, event)" style="cursor:pointer;"></td>`);
                 c.push(`<td style="padding:10px 8px; font-size:12px; white-space:nowrap;">${when}</td>`);
                 c.push(`<td style="padding:10px 8px; font-size:12px;">${emailCell}</td>`);
-                if (showStatus) c.push(`<td style="padding:10px 8px; font-size:12px;">${caStatusBadge(s.sale_status)}${three}</td>`);
+                if (showStatus) c.push(`<td style="padding:10px 8px; font-size:12px;">${caStatusBadge(s.sale_status)}</td>`);
                 c.push(`<td style="padding:10px 8px; font-size:12px;">${caDeviceCell(s)}</td>`);
                 if (showPayment) c.push(`<td style="padding:10px 8px; font-size:12px;">${payLabel}</td>`);
                 c.push(`<td style="padding:10px 8px; font-size:12px;">${brandCell}</td>`);
@@ -8241,6 +8247,16 @@ s0.parentNode.insertBefore(s1,s0);
             return out.length ? `<span style="margin-left:6px; white-space:nowrap;">${out.join(' ')}</span>` : '';
         }
 
+        function ca3dsCell(s, wallet) {
+            if (wallet) return '';
+            if (s.has_3ds) {
+                const st = String(s.three_ds_status || 'visto');
+                const label = /complet|success|authenticat/i.test(st) ? '3DS ok' : (/abandon/i.test(st) ? '3DS saiu' : '3DS visto');
+                return `<div title="Vimos um iframe/redirect de desafio 3DS no checkout (${caEsc(st)}). Isso é o desafio visível — não é confirmação oficial do banco." style="font-size:10px; color:#c4b5fd; margin-top:2px;">🔐 ${caEsc(label)}</div>`;
+            }
+            return `<div title="Não vimos iframe/redirect de desafio 3DS. NÃO prova que o banco não autenticou: 3DS silencioso (frictionless) e alguns popups passam batido." style="font-size:10px; color:#64748b; margin-top:2px;">sem desafio</div>`;
+        }
+
         // Selos de confiança: mostram por que o dado é (ou não) confiável
         function caTrustBadges(s, sale, cardF) {
             const chip = (txt, color, title) =>
@@ -8272,8 +8288,14 @@ s0.parentNode.insertBefore(s1,s0);
                         'Casado com uma transação no gateway' + (sale.sale_tx_id ? ' (tx ' + caEsc(sale.sale_tx_id) + ')' : '') + '.'));
                 }
             }
-            if (s.has_3ds && /complet|success|authenticated|approv/i.test(String(s.three_ds_status || ''))) {
-                out.push(chip('🔒 3DS concluído', '#a78bfa', 'Autenticação 3D Secure concluída pelo banco emissor — confirma que é o portador real do cartão.'));
+            if (s.has_3ds) {
+                const st = String(s.three_ds_status || 'visto');
+                const done = /complet|success|authenticat/i.test(st);
+                out.push(chip(done ? '🔒 Desafio 3DS visto (fechou)' : '🔒 Desafio 3DS visto', '#a78bfa',
+                    'O script viu iframe/redirect de autenticação 3DS no checkout. "Concluído" = o desafio sumiu depois da tentativa — não é atestado oficial do banco. 3DS silencioso (frictionless) não entra aqui.'));
+            } else if (!caIsWallet(s.payment_method) && String(s.card_brand || '').toLowerCase() !== 'wallet') {
+                out.push(chip('Sem desafio 3DS visto', '#64748b',
+                    'Não vimos iframe/redirect de 3DS. Isso NÃO prova que o banco não autenticou: muita aprovação na Europa/UK é 3DS frictionless (silencioso).'));
             }
             if (!out.length) return '';
             return `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 14px;">${out.join('')}</div>`;
@@ -8349,7 +8371,7 @@ s0.parentNode.insertBefore(s1,s0);
                         ${meta('Total', (s.order_value || sale.sale_value) ? caMoney(s.order_value || sale.sale_value, String(currency).split(' ')[0]) : '')}
                         ${meta('Moeda', s.currency)}
                         ${meta('Recusa', caRefuseLabel(s.gateway_code, s.gateway_message) || s.gateway_message || s.gateway_code)}
-                        ${meta('3DS', s.has_3ds ? (s.three_ds_status || 'sim') : '')}
+                        ${meta('3DS', s.has_3ds ? ('desafio visto · ' + (s.three_ds_status || 'sim')) : 'sem desafio visto')}
                         ${meta('UTM', [s.utm_source, s.utm_campaign].filter(Boolean).join(' / '))}
                         ${meta('Idioma', s.language)}
                         ${meta('Produto', sale.sale_product)}

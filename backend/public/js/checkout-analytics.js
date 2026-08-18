@@ -22,7 +22,7 @@
  * Instalar no checkout:
  * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=7"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 10
+ * Teste: window.ZS_ANALYTICS_VERSION === 11
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
@@ -31,7 +31,7 @@
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
 
-  var VERSION = 10;
+  var VERSION = 11;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -1410,7 +1410,31 @@
   }
 
   function looksLike3ds(src) {
-    return /3ds|three[-_]?d|acs|challenge|securecode|cardinalcommerce|bankid|authentication|threeds|mdpay|creq|pareq/i.test(String(src || ''));
+    return /3ds|three[-_]?d|acs|challenge|securecode|cardinalcommerce|bankid|threeds|mdpay|creq|pareq|netcetera|arcot|cybersource|gpayments|visa\.com\/3ds|mastercard\.com\/3ds|3dsecure|tds_method|method_url/i.test(String(src || ''));
+  }
+
+  function jsonLooksLike3ds(obj, depth) {
+    if (!obj || depth > 4) return '';
+    if (typeof obj === 'string') return looksLike3ds(obj) ? obj : '';
+    if (typeof obj !== 'object') return '';
+    var keys = ['acsUrl', 'acs_url', 'creq', 'pareq', 'threeDS', 'three_ds', 'three_d_secure',
+      'threeds', 'redirect_url', 'redirectUrl', 'challengeUrl', 'challenge_url'];
+    try {
+      for (var i = 0; i < keys.length; i++) {
+        var v = obj[keys[i]];
+        if (!v) continue;
+        if (typeof v === 'string' && (looksLike3ds(v) || /acs|creq|pareq|3ds/i.test(keys[i]))) return String(v).slice(0, 180);
+        if (typeof v === 'object') {
+          var nested = jsonLooksLike3ds(v, depth + 1);
+          if (nested) return nested;
+        }
+      }
+      if (obj.next_action || obj.nextAction) {
+        var n = jsonLooksLike3ds(obj.next_action || obj.nextAction, depth + 1);
+        if (n) return n;
+      }
+    } catch (e) {}
+    return '';
   }
 
   function mark3ds(status, extra) {
@@ -1425,8 +1449,9 @@
     try {
       var frames = document.querySelectorAll('iframe');
       for (var i = 0; i < frames.length; i++) {
-        var src = frames[i].src || frames[i].getAttribute('src') || frames[i].name || frames[i].id || '';
-        if (looksLike3ds(src) || looksLike3ds(frames[i].className) || looksLike3ds(frames[i].id)) {
+        var f = frames[i];
+        var src = f.src || f.getAttribute('src') || f.name || f.id || f.title || f.className || '';
+        if (looksLike3ds(src)) {
           if (threeDsStatus !== 'started' && threeDsStatus !== 'completed') mark3ds('started', String(src).slice(0, 180));
           return true;
         }
@@ -1444,7 +1469,17 @@
           mark3ds('completed', 'iframe_gone');
         }
       });
-      obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+      obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'name', 'id'] });
+    } catch (e) {}
+    try {
+      var nativeOpen = window.open;
+      if (nativeOpen && !nativeOpen.__zs3ds) {
+        window.open = function (url) {
+          try { if (url && looksLike3ds(String(url))) mark3ds('started', String(url).slice(0, 180)); } catch (e) {}
+          return nativeOpen.apply(this, arguments);
+        };
+        window.open.__zs3ds = true;
+      }
     } catch (e) {}
   }
 
@@ -1479,8 +1514,12 @@
       }
       var redirect = (response && (response.redirect_url || response.redirectUrl || response.acsUrl || response.acs_url))
         || (response && response.data && (response.data.redirect_url || response.data.redirectUrl || response.data.url));
-      if (redirect && looksLike3ds(String(redirect))) {
-        mark3ds('started', String(redirect).slice(0, 180));
+      var fromJson = jsonLooksLike3ds(response, 0);
+      if ((redirect && looksLike3ds(String(redirect))) || fromJson) {
+        mark3ds('started', String(fromJson || redirect).slice(0, 180));
+      }
+      if (gwError && looksLike3ds(String(gwError.code || '') + ' ' + String(gwError.message || ''))) {
+        mark3ds(threeDsStatus === 'completed' ? 'completed' : 'started', String(gwError.code || gwError.message || '').slice(0, 80));
       }
     } catch (e) {}
   }

@@ -159,7 +159,9 @@ function createHandler(pool) {
         meta.threeDsStatus || (threeDsEvent && threeDsEvent.d && threeDsEvent.d.status),
         20
       );
-      const has3ds = !!(meta.has3ds || threeDsStatus || (threeDsEvent && threeDsEvent.d));
+      const gwBlob = String(gatewayCode || '') + ' ' + String(gatewayMessage || '');
+      const gwLooks3ds = /3ds|three.?d|acs|challenge|creq|pareq/i.test(gwBlob);
+      const has3ds = !!(meta.has3ds || threeDsStatus || (threeDsEvent && threeDsEvent.d) || gwLooks3ds);
       const utm = pickUtm(page);
       const utmSource = sanitizeString(meta.utmSource || utm.source, 80);
       const utmMedium = sanitizeString(meta.utmMedium || utm.medium, 80);

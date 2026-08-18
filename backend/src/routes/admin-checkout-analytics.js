@@ -525,6 +525,12 @@ function createRouter(pool) {
     }
     if (brand) { params.push(brand); where += ` AND cs.card_brand = $${params.length}`; }
     if (platform) { params.push(platform); where += ` AND cs.platform = $${params.length}`; }
+    const has3ds = String(req.query.has_3ds || '').toLowerCase();
+    if (has3ds === 'yes' || has3ds === '1') {
+      where += ` AND cs.has_3ds IS TRUE`;
+    } else if (has3ds === 'no' || has3ds === '0') {
+      where += ` AND COALESCE(cs.has_3ds, FALSE) IS FALSE`;
+    }
     const currency = (req.query.currency || '').toString().trim().toUpperCase();
     if (currency && currency.length === 3) {
       params.push(currency);
