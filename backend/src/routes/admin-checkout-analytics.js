@@ -18,6 +18,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware');
+const { resolveCheckoutSales } = require('../lib/checkout-sale-match');
 
 function isNoiseFieldName(name) {
   const k = String(name || '').toLowerCase().replace(/^pay:/, '');
@@ -64,30 +65,6 @@ function saleMatchJoin(csAlias = 'cs') {
     ) sale ON TRUE`;
 }
 
-// PESADO: match real contra a tabela transactions. Usado só pelo resolver em background.
-function saleMatchJoinHeavy(csAlias = 'cs') {
-  return `
-    LEFT JOIN LATERAL (
-      SELECT
-        BOOL_OR(t.status = 'approved') AS is_approved,
-        (ARRAY_AGG(t.status ORDER BY CASE WHEN t.status = 'approved' THEN 0 WHEN t.status IN ('cancelled','refused','chargeback') THEN 1 ELSE 2 END, t.created_at DESC))[1] AS tx_status,
-        (ARRAY_AGG(t.value ORDER BY CASE WHEN t.status = 'approved' THEN 0 ELSE 1 END, t.created_at DESC))[1] AS tx_value,
-        (ARRAY_AGG(t.transaction_id ORDER BY CASE WHEN t.status = 'approved' THEN 0 ELSE 1 END, t.created_at DESC))[1] AS tx_id,
-        (ARRAY_AGG(t.product ORDER BY CASE WHEN t.status = 'approved' THEN 0 ELSE 1 END, t.created_at DESC))[1] AS tx_product
-      FROM transactions t
-      WHERE ${csAlias}.email IS NOT NULL
-        AND t.created_at BETWEEN ${csAlias}.created_at - INTERVAL '6 hours'
-                            AND ${csAlias}.created_at + INTERVAL '48 hours'
-        AND (
-          LOWER(t.email) = LOWER(${csAlias}.email)
-          OR EXISTS (
-            SELECT 1 FROM checkout_email_pairs p
-            WHERE (LOWER(p.email_original) = LOWER(${csAlias}.email) AND LOWER(p.email_checkout) = LOWER(t.email))
-               OR (LOWER(p.email_checkout) = LOWER(${csAlias}.email) AND LOWER(p.email_original) = LOWER(t.email))
-          )
-        )
-    ) sale ON TRUE`;
-}
 
 function saleStatusExpr(csAlias = 'cs') {
   return `
@@ -106,19 +83,6 @@ function grpKeySql(alias = 'cs') {
   return `COALESCE(${alias}.grp_key, ${alias}.session_id)`;
 }
 
-// PESADO: cálculo real da chave de dedup. Usado só pelo resolver em background.
-function grpKeyHeavy(alias = 'cs') {
-  return `COALESCE(
-    (SELECT LOWER(p.email_original) FROM checkout_email_pairs p
-      WHERE LOWER(p.email_checkout) = LOWER(${alias}.email) LIMIT 1),
-    NULLIF(LOWER(${alias}.email), ''),
-    CASE WHEN ${alias}.card_bin IS NOT NULL AND ${alias}.card_last4 IS NOT NULL
-      THEN 'card:' || ${alias}.card_bin || ${alias}.card_last4 END,
-    CASE WHEN ${alias}.phone IS NOT NULL AND length(regexp_replace(COALESCE(${alias}.phone, ''), '\\D', '', 'g')) >= 8
-      THEN 'phone:' || regexp_replace(${alias}.phone, '\\D', '', 'g') END,
-    ${alias}.session_id
-  )`;
-}
 
 function isYmd(d) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
@@ -213,66 +177,34 @@ function createRouter(pool) {
   // Faz o match caro (transactions) + dedup uma vez e grava o resultado nas
   // colunas sale_*/grp_key da checkout_sessions. Os endpoints depois só leem
   // essas colunas (join "sale" e grpKeySql viram leitura direta) → milissegundos.
-  async function resolveCheckoutSales(windowDays) {
-    const win = windowDays ? `WHERE cs2.created_at > NOW() - INTERVAL '${parseInt(windowDays)} days'` : '';
-    const sql = `
-      UPDATE checkout_sessions cs SET
-        grp_key = r.grp,
-        sale_is_approved = r.is_approved,
-        sale_tx_status = r.tx_status,
-        sale_tx_value = r.tx_value,
-        sale_tx_id = r.tx_id,
-        sale_tx_product = r.tx_product,
-        sale_resolved_at = NOW()
-      FROM (
-        SELECT
-          cs2.session_id,
-          ${grpKeyHeavy('cs2')} AS grp,
-          sale.is_approved, sale.tx_status, sale.tx_value, sale.tx_id, sale.tx_product
-        FROM checkout_sessions cs2
-        ${saleMatchJoinHeavy('cs2')}
-        ${win}
-      ) r
-      WHERE cs.session_id = r.session_id
-        AND (
-          cs.grp_key IS DISTINCT FROM r.grp
-          OR cs.sale_is_approved IS DISTINCT FROM r.is_approved
-          OR cs.sale_tx_status IS DISTINCT FROM r.tx_status
-          OR cs.sale_tx_value IS DISTINCT FROM r.tx_value
-          OR cs.sale_tx_id IS DISTINCT FROM r.tx_id
-          OR cs.sale_resolved_at IS NULL
-        )
-    `;
-    const res = await pool.query(sql);
-    return res.rowCount;
-  }
-
-  let resolving = false;
-  async function runResolve(windowDays, tag) {
-    if (resolving) return;
-    resolving = true;
+  const locks = { recent: false, backfill: false };
+  async function runResolve(lock, opts, tag) {
+    if (locks[lock]) return;
+    locks[lock] = true;
     const t0 = Date.now();
     try {
-      const n = await resolveCheckoutSales(windowDays);
+      const n = await resolveCheckoutSales(pool, opts);
       if (n) console.log(`[checkout-resolver] ${tag}: ${n} sessões resolvidas em ${Date.now() - t0}ms`);
     } catch (e) {
       console.error('[checkout-resolver] erro:', e.message);
     } finally {
-      resolving = false;
+      locks[lock] = false;
     }
   }
 
-  // Backfill completo logo após o boot; depois refresca só a janela recente (onde
-  // transações ainda podem chegar) a cada poucos minutos.
-  setTimeout(() => runResolve(null, 'backfill inicial'), 8000);
-  setInterval(() => runResolve(4, 'refresh 4d'), 2 * 60 * 1000);
+  // Nunca mais varrer a tabela inteira no boot — isso travava o match das vendas
+  // novas por horas depois de cada deploy. Recente (12h) roda sozinho.
+  setTimeout(() => runResolve('backfill', { windowDays: 14 }, 'backfill 14d'), 8000);
+  setInterval(() => runResolve('recent', { windowHours: 12 }, 'refresh 12h'), 45 * 1000);
+  setInterval(() => runResolve('backfill', { windowDays: 4 }, 'refresh 4d'), 5 * 60 * 1000);
 
-  // Permite forçar o resolver manualmente (ex.: após ajustes)
   router.post('/api/admin/checkout-analytics/resolve', authenticateToken, async (req, res) => {
     try {
-      const windowDays = req.query.all === '1' ? null : (parseInt(req.query.days) || 4);
-      const n = await resolveCheckoutSales(windowDays);
-      res.json({ success: true, resolved: n, window: windowDays || 'all' });
+      const hours = parseInt(req.query.hours, 10);
+      const days = req.query.all === '1' ? 14 : (parseInt(req.query.days, 10) || 4);
+      const opts = hours ? { windowHours: hours } : { windowDays: days };
+      const n = await resolveCheckoutSales(pool, opts);
+      res.json({ success: true, resolved: n, window: hours ? `${hours}h` : `${days}d` });
     } catch (e) {
       res.status(500).json({ success: false, error: e.message });
     }

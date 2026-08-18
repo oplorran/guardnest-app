@@ -14,6 +14,7 @@ const { resolveRealEmail, emailLookalike } = require('../lib/email-lookalike');
 const { isCreditProduct, isCreditRecharge } = require('../lib/credit-product');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
+const { kickResolveByEmail } = require('../lib/checkout-sale-match');
 
 // Produtos do funil de Instagram "Gram Detect" (PerfectPay). O Purchase desses
 // produtos deve ir para o pixel dedicado GRAM SPY - 2026, nao o compartilhado.
@@ -622,6 +623,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 null
             ]);
             console.log(`✅ Transaction saved: ${transactionId}`);
+            kickResolveByEmail(pool, finalEmail || buyerEmail);
             // Ponte de créditos: produto de crédito + aprovado -> credita no console.
             if (isCreditProduct(productName, productCode)) {
                 forwardCreditRechargeToConsole(req.body, mappedStatus); // fire-and-forget
@@ -1821,6 +1823,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 null
             ]);
             console.log(`✅ PerfectPay: Transaction saved: ${transactionId}`);
+            kickResolveByEmail(pool, buyerEmail);
         } catch (dbError) {
             console.error(`❌ PerfectPay DB ERROR: ${dbError.message}`);
             pool.query(`INSERT INTO postback_logs (content_type, body, created_at) VALUES ('PP_DB_ERROR', $1, NOW())`, 
