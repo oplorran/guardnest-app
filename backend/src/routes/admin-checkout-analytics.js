@@ -531,6 +531,22 @@ function createRouter(pool) {
     } else if (has3ds === 'no' || has3ds === '0') {
       where += ` AND COALESCE(cs.has_3ds, FALSE) IS FALSE`;
     }
+    const cardEntry = String(req.query.card_entry || '').toLowerCase();
+    if (cardEntry && ['typed','paste','autofill','scan','password_manager'].includes(cardEntry)) {
+      params.push(cardEntry);
+      where += ` AND cs.card_entry = $${params.length}`;
+    }
+    const inApp = String(req.query.in_app || '').toLowerCase();
+    if (inApp === 'yes') where += ` AND cs.in_app_browser IS NOT NULL`;
+    else if (inApp === 'no') where += ` AND cs.in_app_browser IS NULL`;
+    const buy = String(req.query.buy_trusted || '').toLowerCase();
+    if (buy === 'no') where += ` AND cs.buy_trusted IS FALSE`;
+    else if (buy === 'yes') where += ` AND cs.buy_trusted IS TRUE`;
+    const trans = String(req.query.tds || '').toUpperCase();
+    if (['Y','N','A','C','U','R'].includes(trans)) {
+      params.push(trans);
+      where += ` AND cs.three_ds_trans_status = $${params.length}`;
+    }
     const currency = (req.query.currency || '').toString().trim().toUpperCase();
     if (currency && currency.length === 3) {
       params.push(currency);
@@ -551,6 +567,8 @@ function createRouter(pool) {
           cs.has_exit_intent, cs.card_brand, cs.card_bin, cs.card_last4, cs.installments, cs.order_value,
           cs.coupon, cs.country, cs.phone, cs.form_data, cs.created_at, cs.updated_at,
           cs.currency, cs.gateway_code, cs.gateway_message, cs.has_3ds, cs.three_ds_status,
+          cs.three_ds_trans_status, cs.three_ds_source, cs.three_ds_dwell_ms, cs.buy_trusted,
+          cs.charge_latency_ms, cs.card_entry, cs.in_app_browser, cs.signals,
           cs.utm_source, cs.utm_medium, cs.utm_campaign, cs.language, cs.timezone,
           sale.is_approved, sale.tx_status, sale.tx_value, sale.tx_id, sale.tx_product,
           (${statusSql}) AS row_sale_status,
@@ -614,6 +632,8 @@ function createRouter(pool) {
           tx_value AS sale_value, tx_id AS sale_tx_id, tx_product AS sale_product,
           session_count, has_front, has_upsell, has_downsell,
           currency, gateway_code, gateway_message, has_3ds, three_ds_status,
+          three_ds_trans_status, three_ds_source, three_ds_dwell_ms, buy_trusted,
+          charge_latency_ms, card_entry, in_app_browser, signals,
           utm_source, utm_medium, utm_campaign, language, timezone
         FROM ranked
         WHERE rn = 1 ${statusFilter}
@@ -1824,7 +1844,18 @@ function createRouter(pool) {
           COUNT(*) FILTER (WHERE cs.has_3ds AND (${statusSql}) = 'approved') AS appr_3ds,
           COUNT(*) FILTER (WHERE cs.has_3ds AND cs.payment_attempts > 0) AS att_3ds,
           COUNT(*) FILTER (WHERE NOT cs.has_3ds AND (${statusSql}) = 'approved') AS appr_no,
-          COUNT(*) FILTER (WHERE NOT cs.has_3ds AND cs.payment_attempts > 0) AS att_no
+          COUNT(*) FILTER (WHERE NOT cs.has_3ds AND cs.payment_attempts > 0) AS att_no,
+          COUNT(*) FILTER (WHERE cs.three_ds_trans_status = 'Y') AS tds_y,
+          COUNT(*) FILTER (WHERE cs.three_ds_trans_status IN ('N','R')) AS tds_n,
+          COUNT(*) FILTER (WHERE cs.three_ds_source = 'method_url' OR COALESCE(cs.signals->>'threeDsMethodUrl','') = 'true') AS method_url,
+          COUNT(*) FILTER (WHERE cs.three_ds_source = 'postmessage') AS postmessage,
+          COUNT(*) FILTER (WHERE cs.buy_trusted IS FALSE) AS untrusted_buy,
+          COUNT(*) FILTER (WHERE cs.in_app_browser IS NOT NULL) AS in_app,
+          COUNT(*) FILTER (WHERE cs.card_entry = 'paste') AS entry_paste,
+          COUNT(*) FILTER (WHERE cs.card_entry = 'typed') AS entry_typed,
+          COUNT(*) FILTER (WHERE cs.card_entry = 'autofill') AS entry_autofill,
+          ROUND(AVG(cs.charge_latency_ms) FILTER (WHERE cs.charge_latency_ms IS NOT NULL)) AS avg_charge_ms,
+          ROUND(AVG(cs.three_ds_dwell_ms) FILTER (WHERE cs.three_ds_dwell_ms IS NOT NULL)) AS avg_dwell_ms
         FROM checkout_sessions cs ${join}
         WHERE ${dateClause(range, 'cs', pT)}
       `, pT);
@@ -1963,7 +1994,14 @@ function createRouter(pool) {
           with3ds: +(t.with_3ds || 0), started: +(t.started || 0),
           completed: +(t.completed || 0), abandoned: +(t.abandoned || 0),
           approvalWith: pct(t.appr_3ds, t.att_3ds),
-          approvalWithout: pct(t.appr_no, t.att_no)
+          approvalWithout: pct(t.appr_no, t.att_no),
+          transY: +(t.tds_y || 0), transN: +(t.tds_n || 0),
+          methodUrl: +(t.method_url || 0), postmessage: +(t.postmessage || 0),
+          untrustedBuy: +(t.untrusted_buy || 0), inApp: +(t.in_app || 0),
+          entryPaste: +(t.entry_paste || 0), entryTyped: +(t.entry_typed || 0),
+          entryAutofill: +(t.entry_autofill || 0),
+          avgChargeMs: t.avg_charge_ms == null ? null : +t.avg_charge_ms,
+          avgDwellMs: t.avg_dwell_ms == null ? null : +t.avg_dwell_ms
         },
         bumpCoupon: {
           bumpAdded: +(b.bump_added || 0), couponUsed: +(b.coupon_used || 0),

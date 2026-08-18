@@ -20,9 +20,9 @@
  * - UTM / fbclid
  *
  * Instalar no checkout:
- * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=7"></script>
+ * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=12"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 11
+ * Teste: window.ZS_ANALYTICS_VERSION === 12
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
@@ -31,7 +31,7 @@
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
 
-  var VERSION = 11;
+  var VERSION = 12;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -80,6 +80,28 @@
   var connectionType = null;
   var recentClicks = [];
   var lastRageAt = 0;
+  var buyTrusted = null;
+  var buyHadPointer = false;
+  var lastBuyPointerAt = 0;
+  var deadClicks = 0;
+  var chargeStartedAt = 0;
+  var chargeLatencyMs = null;
+  var chargeTtfbMs = null;
+  var cardEntry = null;
+  var cardGaps = [];
+  var lastCardInputAt = 0;
+  var lastCardBin = null;
+  var retrySameCard = false;
+  var cvvFocusAt = 0;
+  var cvvHesitationMs = 0;
+  var threeDsSource = null;
+  var threeDsTransStatus = null;
+  var threeDsChallengeAt = 0;
+  var threeDsDwellMs = null;
+  var threeDsMethodUrl = false;
+  var printDuring3ds = false;
+  var tabHiddenDuring3ds = false;
+  var inAppBrowser = null;
 
   function generateSessionId() {
     var fresh = 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -140,11 +162,17 @@
     else if (/Mac/i.test(ua)) os = 'macos';
     else if (/Linux/i.test(ua)) os = 'linux';
 
+    if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) inAppBrowser = 'facebook';
+    else if (/Instagram/i.test(ua)) inAppBrowser = 'instagram';
+    else if (/TikTok|musical_ly|Bytedance/i.test(ua)) inAppBrowser = 'tiktok';
+    else if (/\bwv\b|WebView|Version\/\d+\.\d+\s+Chrome/i.test(ua) && isMobile && !/Safari/i.test(ua)) inAppBrowser = 'webview';
+
     return {
       isMobile: isMobile,
       platform: isIOS ? 'ios' : (isAndroid ? 'android' : 'desktop'),
       browser: browser,
       os: os,
+      inApp: inAppBrowser,
       screenWidth: window.screen.width,
       screenHeight: window.screen.height,
       viewportWidth: window.innerWidth,
@@ -670,7 +698,23 @@
         connection: connectionType,
         language: extractPageLanguage(),
         timezone: (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return null; } })(),
-        heartbeat: batch.length === 1 && batch[0] && batch[0].t === 'heartbeat'
+        heartbeat: batch.length === 1 && batch[0] && batch[0].t === 'heartbeat',
+        buyTrusted: buyTrusted,
+        buyPointer: buyHadPointer,
+        deadClicks: deadClicks,
+        chargeLatencyMs: chargeLatencyMs,
+        chargeTtfbMs: chargeTtfbMs,
+        cardEntry: cardEntry,
+        cardRhythmAvgMs: cardGaps.length ? Math.round(cardGaps.reduce(function (a, b) { return a + b; }, 0) / cardGaps.length) : null,
+        retrySameCard: retrySameCard,
+        cvvHesitationMs: cvvHesitationMs,
+        threeDsSource: threeDsSource,
+        threeDsTransStatus: threeDsTransStatus,
+        threeDsDwellMs: threeDsDwellMs,
+        threeDsMethodUrl: threeDsMethodUrl,
+        printDuring3ds: printDuring3ds,
+        tabHiddenDuring3ds: tabHiddenDuring3ds,
+        inAppBrowser: inAppBrowser
       }
     };
   }
@@ -827,6 +871,7 @@
       type: getFieldType(field),
       hadValue: !!field.value
     });
+    if (getFieldType(field) === 'cvv') cvvFocusAt = Date.now();
   }
 
   function onFieldBlur(e) {
@@ -856,6 +901,14 @@
       pasteCount: timer ? timer.pasteCount : 0,
       errorCount: fieldErrors[name] || 0
     });
+    if (getFieldType(field) === 'cvv' && cvvFocusAt) {
+      var cvvMs = Date.now() - cvvFocusAt;
+      if (cvvMs > cvvHesitationMs) cvvHesitationMs = cvvMs;
+      if (cvvMs >= 8000) {
+        queueEvent('cvv_hesitation', { durationMs: cvvMs });
+      }
+      cvvFocusAt = 0;
+    }
   }
 
   function onFieldInput(e) {
@@ -871,6 +924,18 @@
 
     if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
       fieldTimers[name].corrections++;
+    }
+    var ftype = getFieldType(field);
+    if (ftype === 'card_number') {
+      var it = e.inputType || '';
+      if (it === 'insertFromPaste') cardEntry = cardEntry || 'paste';
+      else if (it === 'insertReplacementText' || it === 'insertFromYank') cardEntry = cardEntry || 'password_manager';
+      else if (it === 'insertFromIOS' || it === 'insertFromDrop') cardEntry = cardEntry || 'scan';
+      else if (it.indexOf('insert') === 0 && !cardEntry) cardEntry = 'typed';
+      var nowI = Date.now();
+      if (lastCardInputAt && nowI - lastCardInputAt < 2000) cardGaps.push(nowI - lastCardInputAt);
+      if (cardGaps.length > 40) cardGaps.shift();
+      lastCardInputAt = nowI;
     }
   }
 
@@ -941,7 +1006,10 @@
     }
     fieldTimers[name].pasteCount++;
 
-    if (getFieldType(field) === 'card_number') cardPasted = true;
+    if (getFieldType(field) === 'card_number') {
+      cardPasted = true;
+      cardEntry = cardEntry || 'paste';
+    }
 
     queueEvent('field_paste', {
       field: name,
@@ -1014,6 +1082,13 @@
       'button.finish-buy-btn, .finish-buy-btn-americano'
     );
     if (!btn) return;
+    buyTrusted = e.isTrusted !== false;
+    buyHadPointer = (Date.now() - lastBuyPointerAt) < 1500;
+    if (btn.disabled || btn.getAttribute('aria-disabled') === 'true' || btn.classList.contains('disabled')) {
+      deadClicks++;
+      queueEvent('dead_click', { trusted: buyTrusted, disabled: true });
+      return;
+    }
     onBuyIntentCapture('buy_click');
   }
 
@@ -1026,7 +1101,12 @@
 
     var snapshot = captureFormSnapshot();
     if (snapshot.card && !detectedCardBrand) detectedCardBrand = snapshot.card.brand;
-    if (snapshot.card && snapshot.card.bin) retryBins[snapshot.card.bin] = true;
+    if (snapshot.card && snapshot.card.bin) {
+      if (lastCardBin && lastCardBin !== snapshot.card.bin) retryBins[snapshot.card.bin] = true;
+      else if (lastCardBin && lastCardBin === snapshot.card.bin && paymentAttempts > 1) retrySameCard = true;
+      lastCardBin = snapshot.card.bin;
+      retryBins[snapshot.card.bin] = true;
+    }
 
     queueEvent('payment_attempt', {
       trigger: trigger,
@@ -1043,7 +1123,11 @@
       phone: extractPhone(),
       formData: snapshot.fields,
       fieldErrors: Object.assign({}, fieldErrors),
-      timeOnPage: Date.now() - pageLoadTime
+      timeOnPage: Date.now() - pageLoadTime,
+      trusted: buyTrusted,
+      pointer: buyHadPointer,
+      cardEntry: cardEntry,
+      inApp: inAppBrowser
     });
 
     flushEvents();
@@ -1085,7 +1169,8 @@
   function onVisibilityChange() {
     if (document.hidden) {
       tabHiddenAt = Date.now();
-      queueEvent('tab_hidden', { timeOnPage: Date.now() - pageLoadTime });
+      if (has3ds || threeDsStatus) tabHiddenDuring3ds = true;
+      queueEvent('tab_hidden', { timeOnPage: Date.now() - pageLoadTime, during3ds: !!(has3ds || threeDsStatus) });
     } else {
       if (tabHiddenAt) {
         var hiddenDuration = Date.now() - tabHiddenAt;
@@ -1396,6 +1481,7 @@
 
       capturedPayload = extracted.fields;
       paymentPayloadCount++;
+      chargeStartedAt = Date.now();
 
       queueEvent('payment_payload', {
         url: String(url).split('?')[0],
@@ -1437,22 +1523,91 @@
     return '';
   }
 
-  function mark3ds(status, extra) {
+  function mark3ds(status, extra, source) {
     has3ds = true;
+    if (source && !threeDsSource) threeDsSource = source;
+    else if (source === 'postmessage' || source === 'resource') threeDsSource = source;
+    if (status === 'started' && !threeDsChallengeAt) threeDsChallengeAt = Date.now();
+    if ((status === 'completed' || status === 'failed') && threeDsChallengeAt && !threeDsDwellMs) {
+      threeDsDwellMs = Date.now() - threeDsChallengeAt;
+    }
     if (threeDsStatus === 'completed' && status === 'started') return;
+    if (threeDsTransStatus === 'Y' && status === 'started') return;
     threeDsStatus = status;
-    queueEvent('three_ds', { status: status, extra: extra || null });
+    queueEvent('three_ds', {
+      status: status,
+      extra: extra || null,
+      source: threeDsSource,
+      transStatus: threeDsTransStatus,
+      dwellMs: threeDsDwellMs,
+      methodUrl: threeDsMethodUrl
+    });
     if (status !== 'started') flushEvents();
+  }
+
+  function iframeBox(f) {
+    try {
+      var r = f.getBoundingClientRect();
+      return { w: r.width, h: r.height };
+    } catch (e) { return { w: 0, h: 0 }; }
+  }
+
+  function isTrackerHost(src) {
+    return /google|facebook|doubleclick|clarity|hotjar|tiktok|pinterest|analytics|googletagmanager/i.test(String(src || ''));
   }
 
   function scan3dsFrames() {
     try {
       var frames = document.querySelectorAll('iframe');
+      var foundChallenge = false;
       for (var i = 0; i < frames.length; i++) {
         var f = frames[i];
         var src = f.src || f.getAttribute('src') || f.name || f.id || f.title || f.className || '';
+        var box = iframeBox(f);
+        var tiny = (box.w > 0 && box.w <= 10) || (box.h > 0 && box.h <= 10) || (box.w * box.h > 0 && box.w * box.h < 80);
         if (looksLike3ds(src)) {
-          if (threeDsStatus !== 'started' && threeDsStatus !== 'completed') mark3ds('started', String(src).slice(0, 180));
+          if (tiny) {
+            threeDsMethodUrl = true;
+            if (threeDsStatus !== 'completed') mark3ds(threeDsStatus || 'started', String(src).slice(0, 180), 'method_url');
+          } else {
+            foundChallenge = true;
+            if (threeDsStatus !== 'started' && threeDsStatus !== 'completed') mark3ds('started', String(src).slice(0, 180), 'challenge');
+          }
+        } else if (tiny && chargeStartedAt && (Date.now() - chargeStartedAt) < 15000 && src && !isTrackerHost(src) && /^https?:/i.test(String(f.src || ''))) {
+          threeDsMethodUrl = true;
+          has3ds = true;
+          if (!threeDsSource) threeDsSource = 'method_url';
+          if (!threeDsStatus) mark3ds('started', String(src).slice(0, 180), 'method_url');
+        }
+      }
+      return foundChallenge;
+    } catch (e) {}
+    return false;
+  }
+
+  function parse3dsMessage(data) {
+    var obj = data;
+    try { if (typeof data === 'string' && data.charAt(0) === '{') obj = JSON.parse(data); } catch (e) {}
+    if (!obj || typeof obj !== 'object') {
+      var s = String(data || '');
+      var m = s.match(/\btransStatus['":=\s]+([YNAURC])/i);
+      return m ? m[1].toUpperCase() : '';
+    }
+    var st = obj.transStatus || obj.trans_status || obj.threeDSTransStatus ||
+      (obj.message && (obj.message.transStatus || obj.message.trans_status));
+    if (st) return String(st).charAt(0).toUpperCase();
+    return '';
+  }
+
+  function scan3dsResources() {
+    try {
+      var entries = performance.getEntriesByType('resource') || [];
+      for (var i = entries.length - 1; i >= 0 && i > entries.length - 40; i--) {
+        var n = (entries[i] && entries[i].name) || '';
+        if (looksLike3ds(n)) {
+          has3ds = true;
+          if (!threeDsSource) threeDsSource = 'resource';
+          if (!threeDsStatus) mark3ds('started', n.slice(0, 180), 'resource');
           return true;
         }
       }
@@ -1462,11 +1617,12 @@
 
   function track3ds() {
     scan3dsFrames();
+    scan3dsResources();
     try {
       var obs = new MutationObserver(function () {
         var found = scan3dsFrames();
-        if (!found && threeDsStatus === 'started' && paymentAttempts > 0) {
-          mark3ds('completed', 'iframe_gone');
+        if (!found && threeDsStatus === 'started' && paymentAttempts > 0 && threeDsSource === 'challenge') {
+          mark3ds('completed', 'iframe_gone', 'challenge');
         }
       });
       obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'name', 'id'] });
@@ -1475,12 +1631,39 @@
       var nativeOpen = window.open;
       if (nativeOpen && !nativeOpen.__zs3ds) {
         window.open = function (url) {
-          try { if (url && looksLike3ds(String(url))) mark3ds('started', String(url).slice(0, 180)); } catch (e) {}
+          try { if (url && looksLike3ds(String(url))) mark3ds('started', String(url).slice(0, 180), 'challenge'); } catch (e) {}
           return nativeOpen.apply(this, arguments);
         };
         window.open.__zs3ds = true;
       }
     } catch (e) {}
+    try {
+      window.addEventListener('message', function (ev) {
+        try {
+          var st = parse3dsMessage(ev.data);
+          if (!st && ev.origin && looksLike3ds(ev.origin)) st = 'C';
+          if (!st) return;
+          threeDsTransStatus = st;
+          var mapped = st === 'Y' ? 'completed' : (st === 'N' || st === 'R' ? 'failed' : (st === 'C' ? 'started' : 'started'));
+          mark3ds(mapped, 'postMessage:' + st, 'postmessage');
+        } catch (e) {}
+      });
+    } catch (e) {}
+    try {
+      if (window.PerformanceObserver) {
+        var po = new PerformanceObserver(function () { scan3dsResources(); });
+        po.observe({ type: 'resource', buffered: true });
+      }
+    } catch (e) {}
+    try {
+      window.addEventListener('beforeprint', function () {
+        if (has3ds || threeDsStatus) {
+          printDuring3ds = true;
+          queueEvent('print_during_3ds', { status: threeDsStatus });
+        }
+      });
+    } catch (e) {}
+    setInterval(scan3dsResources, 4000);
   }
 
   function onHeartbeat() {
@@ -1500,6 +1683,20 @@
   function capturePaymentResponse(url, response) {
     try {
       if (!isPaymentReq(url)) return;
+      if (chargeStartedAt) {
+        chargeLatencyMs = Date.now() - chargeStartedAt;
+        try {
+          var all = performance.getEntriesByType('resource') || [];
+          for (var i = all.length - 1; i >= 0; i--) {
+            if (all[i].name && String(url).indexOf(all[i].name.split('?')[0]) !== -1 || (all[i].name && String(all[i].name).indexOf(String(url).split('?')[0]) !== -1)) {
+              if (typeof all[i].responseStart === 'number' && all[i].requestStart) {
+                chargeTtfbMs = Math.round(all[i].responseStart - all[i].requestStart);
+              }
+              break;
+            }
+          }
+        } catch (e2) {}
+      }
       var gwError = extractGatewayError(response);
       if (gwError) {
         lastGatewayResponse = gwError;
@@ -1507,7 +1704,9 @@
           url: String(url).split('?')[0],
           errorCode: gwError.code,
           errorMessage: gwError.message,
-          attemptNumber: paymentPayloadCount
+          attemptNumber: paymentPayloadCount,
+          latencyMs: chargeLatencyMs,
+          ttfbMs: chargeTtfbMs
         });
         flushEvents();
         log('Payment response captured:', gwError);
@@ -1516,10 +1715,10 @@
         || (response && response.data && (response.data.redirect_url || response.data.redirectUrl || response.data.url));
       var fromJson = jsonLooksLike3ds(response, 0);
       if ((redirect && looksLike3ds(String(redirect))) || fromJson) {
-        mark3ds('started', String(fromJson || redirect).slice(0, 180));
+        mark3ds('started', String(fromJson || redirect).slice(0, 180), 'gateway');
       }
       if (gwError && looksLike3ds(String(gwError.code || '') + ' ' + String(gwError.message || ''))) {
-        mark3ds(threeDsStatus === 'completed' ? 'completed' : 'started', String(gwError.code || gwError.message || '').slice(0, 80));
+        mark3ds(threeDsStatus === 'completed' ? 'completed' : 'started', String(gwError.code || gwError.message || '').slice(0, 80), 'gateway');
       }
     } catch (e) {}
   }
@@ -1634,7 +1833,10 @@
         if (e.animationName !== 'zsAutofillStart') return;
         usedAutofill = true;
         try {
-          if (getFieldType(e.target) === 'card_number') autofillCard = true;
+          if (getFieldType(e.target) === 'card_number') {
+            autofillCard = true;
+            cardEntry = cardEntry || 'autofill';
+          }
         } catch (err) {}
       }, true);
     } catch (e) {}
@@ -1696,6 +1898,13 @@
     document.addEventListener('paste', onPaste, true);
     document.addEventListener('click', onPaymentMethodClick, true);
     document.addEventListener('click', onBuyButtonClick, true);
+    document.addEventListener('pointerdown', function (e) {
+      try {
+        if (e.target && e.target.closest && e.target.closest('#finish-buy-btn, #finish-buy-btn-desktop, button[id*="finish-buy"], button.finish-buy-btn, .finish-buy-btn-americano')) {
+          lastBuyPointerAt = Date.now();
+        }
+      } catch (err) {}
+    }, true);
     document.addEventListener('click', onRageDetect, true);
 
     document.addEventListener('submit', function (e) {

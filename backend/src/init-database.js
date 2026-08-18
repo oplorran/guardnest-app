@@ -566,6 +566,14 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS connection_type VARCHAR(10);`);
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS rage_clicks INTEGER;`);
         await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS ip_country VARCHAR(2);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS three_ds_trans_status VARCHAR(8);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS three_ds_source VARCHAR(32);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS three_ds_dwell_ms INTEGER;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS buy_trusted BOOLEAN;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS charge_latency_ms INTEGER;`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS card_entry VARCHAR(24);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS in_app_browser VARCHAR(24);`);
+        await pool.query(`ALTER TABLE checkout_sessions ADD COLUMN IF NOT EXISTS signals JSONB;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_updated ON checkout_sessions(updated_at DESC);`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_checkout_sessions_currency ON checkout_sessions(currency) WHERE currency IS NOT NULL;`);
 

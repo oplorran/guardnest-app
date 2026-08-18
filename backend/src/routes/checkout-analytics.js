@@ -24,9 +24,28 @@ function corsPreflight(req, res) {
   res.status(204).end();
 }
 
-function isValidEmail(email) {
-  if (!email || typeof email !== 'string') return false;
-  return /^[^\s@]+@[^\s@]+\.[a-z]{2,24}$/i.test(email.trim());
+function tzRegion(tz) {
+  const z = String(tz || '');
+  const i = z.indexOf('/');
+  return i > 0 ? z.slice(0, i) : null;
+}
+
+function countryTzMismatch(country, tz) {
+  if (!country || !tz) return null;
+  const region = tzRegion(tz);
+  if (!region) return null;
+  const AMERICA = { BR:1, US:1, CA:1, MX:1, AR:1, CL:1, CO:1, PE:1, UY:1, PY:1, BO:1, EC:1, VE:1, CR:1, PA:1, GT:1, DO:1, CU:1, JM:1, HT:1, HN:1, NI:1, SV:1, PR:1 };
+  const EUROPE = { GB:1, DE:1, FR:1, IT:1, ES:1, PT:1, NL:1, BE:1, AT:1, CH:1, IE:1, PL:1, SE:1, NO:1, DK:1, FI:1, CZ:1, RO:1, HU:1, GR:1, BG:1, HR:1, SK:1, SI:1, LT:1, LV:1, EE:1, LU:1 };
+  const ASIA = { JP:1, CN:1, KR:1, IN:1, ID:1, TH:1, VN:1, PH:1, MY:1, SG:1, AE:1, SA:1, IL:1, TR:1, PK:1, BD:1, TW:1, HK:1 };
+  const AFRICA = { ZA:1, NG:1, EG:1, KE:1, MA:1, GH:1, TN:1, DZ:1, AO:1 };
+  const AUS = { AU:1, NZ:1 };
+  const cc = String(country).toUpperCase();
+  if (AMERICA[cc]) return region !== 'America';
+  if (EUROPE[cc]) return region !== 'Europe';
+  if (ASIA[cc]) return region !== 'Asia';
+  if (AFRICA[cc]) return region !== 'Africa';
+  if (AUS[cc]) return region !== 'Australia' && region !== 'Pacific';
+  return null;
 }
 
 async function foldIntoExistingSession(pool, email, pageType) {
@@ -161,7 +180,7 @@ function createHandler(pool) {
       );
       const gwBlob = String(gatewayCode || '') + ' ' + String(gatewayMessage || '');
       const gwLooks3ds = /3ds|three.?d|acs|challenge|creq|pareq/i.test(gwBlob);
-      const has3ds = !!(meta.has3ds || threeDsStatus || (threeDsEvent && threeDsEvent.d) || gwLooks3ds);
+      const has3ds = !!(meta.has3ds || threeDsStatus || (threeDsEvent && threeDsEvent.d) || gwLooks3ds || meta.threeDsMethodUrl || threeDsTransStatus);
       const utm = pickUtm(page);
       const utmSource = sanitizeString(meta.utmSource || utm.source, 80);
       const utmMedium = sanitizeString(meta.utmMedium || utm.medium, 80);
@@ -179,6 +198,13 @@ function createHandler(pool) {
       const autofillCard = meta.autofillCard === true ? true : null;
       const connectionType = sanitizeString(meta.connection, 10);
       const rageClicks = Number.isFinite(parseInt(meta.rageClicks)) ? Math.min(Math.max(parseInt(meta.rageClicks), 0), 200) : null;
+      const threeDsTransStatus = sanitizeString(meta.threeDsTransStatus, 8);
+      const threeDsSource = sanitizeString(meta.threeDsSource, 32);
+      const threeDsDwellMs = Number.isFinite(parseInt(meta.threeDsDwellMs)) ? Math.min(Math.max(parseInt(meta.threeDsDwellMs), 0), 600000) : null;
+      const buyTrusted = meta.buyTrusted === true ? true : (meta.buyTrusted === false ? false : null);
+      const chargeLatencyMs = Number.isFinite(parseInt(meta.chargeLatencyMs)) ? Math.min(Math.max(parseInt(meta.chargeLatencyMs), 0), 120000) : null;
+      const cardEntry = sanitizeString(meta.cardEntry, 24);
+      const inAppBrowser = sanitizeString(meta.inAppBrowser || (device && device.inApp), 24);
       let ipCountry = null;
       try {
         if (getCountryLocal) {
@@ -187,6 +213,20 @@ function createHandler(pool) {
           if (c && /^[A-Z]{2}$/.test(c)) ipCountry = c;
         }
       } catch (e) {}
+
+      const ipTzMismatch = countryTzMismatch(ipCountry, timezone);
+      const signals = {
+        buyPointer: meta.buyPointer === true,
+        deadClicks: Number.isFinite(parseInt(meta.deadClicks)) ? parseInt(meta.deadClicks) : 0,
+        chargeTtfbMs: Number.isFinite(parseInt(meta.chargeTtfbMs)) ? parseInt(meta.chargeTtfbMs) : null,
+        cardRhythmAvgMs: Number.isFinite(parseInt(meta.cardRhythmAvgMs)) ? parseInt(meta.cardRhythmAvgMs) : null,
+        retrySameCard: meta.retrySameCard === true,
+        cvvHesitationMs: Number.isFinite(parseInt(meta.cvvHesitationMs)) ? parseInt(meta.cvvHesitationMs) : null,
+        threeDsMethodUrl: meta.threeDsMethodUrl === true,
+        printDuring3ds: meta.printDuring3ds === true,
+        tabHiddenDuring3ds: meta.tabHiddenDuring3ds === true,
+        ipTzMismatch: ipTzMismatch === true
+      };
 
       const persistEvents = events.filter((evt) => {
         const t = evt && evt.t;
@@ -230,12 +270,14 @@ function createHandler(pool) {
           script_version, currency, gateway_code, gateway_message, has_3ds,
           three_ds_status, utm_source, utm_medium, utm_campaign, language, timezone,
           utm_content, gclid, fbclid, card_pasted, method_switches, retry_new_card, ttfi_ms,
-          autofilled, autofill_card, connection_type, rage_clicks, ip_country
+          autofilled, autofill_card, connection_type, rage_clicks, ip_country,
+          three_ds_trans_status, three_ds_source, three_ds_dwell_ms, buy_trusted,
+          charge_latency_ms, card_entry, in_app_browser, signals
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
           $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
           $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40,
-          $41, $42, $43, $44, $45
+          $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53
         )
         ON CONFLICT (session_id) DO UPDATE SET
           email = COALESCE(EXCLUDED.email, checkout_sessions.email),
@@ -277,6 +319,14 @@ function createHandler(pool) {
           connection_type = COALESCE(EXCLUDED.connection_type, checkout_sessions.connection_type),
           rage_clicks = GREATEST(COALESCE(EXCLUDED.rage_clicks, 0), COALESCE(checkout_sessions.rage_clicks, 0)),
           ip_country = COALESCE(EXCLUDED.ip_country, checkout_sessions.ip_country),
+          three_ds_trans_status = COALESCE(EXCLUDED.three_ds_trans_status, checkout_sessions.three_ds_trans_status),
+          three_ds_source = COALESCE(EXCLUDED.three_ds_source, checkout_sessions.three_ds_source),
+          three_ds_dwell_ms = COALESCE(EXCLUDED.three_ds_dwell_ms, checkout_sessions.three_ds_dwell_ms),
+          buy_trusted = COALESCE(EXCLUDED.buy_trusted, checkout_sessions.buy_trusted),
+          charge_latency_ms = COALESCE(EXCLUDED.charge_latency_ms, checkout_sessions.charge_latency_ms),
+          card_entry = COALESCE(EXCLUDED.card_entry, checkout_sessions.card_entry),
+          in_app_browser = COALESCE(EXCLUDED.in_app_browser, checkout_sessions.in_app_browser),
+          signals = COALESCE(checkout_sessions.signals, '{}'::jsonb) || COALESCE(EXCLUDED.signals, '{}'::jsonb),
           updated_at = NOW()
       `, [
         sid,
@@ -323,7 +373,15 @@ function createHandler(pool) {
         autofillCard,
         connectionType,
         rageClicks,
-        ipCountry
+        ipCountry,
+        threeDsTransStatus || null,
+        threeDsSource || null,
+        threeDsDwellMs,
+        buyTrusted,
+        chargeLatencyMs,
+        cardEntry || null,
+        inAppBrowser || null,
+        JSON.stringify(signals)
       ]);
 
       return res.json({ ok: true, received: persistEvents.length });
