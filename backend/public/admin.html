@@ -3964,8 +3964,39 @@
                         .ca-tab { padding:5px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-muted); cursor:pointer; font-size:12px; }
                         .ca-tab.on { background:var(--accent-glow); color:var(--text-primary); border-color:var(--accent); }
                         .ca-forecast { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:8px 14px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; box-shadow:var(--shadow-sm); }
-                        .ca-modal-panel { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; max-width:820px; width:100%; max-height:88vh; overflow-y:auto; padding:22px; position:relative; color:var(--text-primary); }
-                        .ca-sel-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; background:var(--info-glow); border:1px solid var(--border); border-radius:10px; padding:8px 12px; }
+                        .ca-modal-panel { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; max-width:960px; width:100%; max-height:90vh; overflow-y:auto; padding:16px 18px 14px; position:relative; color:var(--text-primary); box-shadow:var(--shadow-lg); }
+                        .ca-sel-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; background:var(--info-glow); border:1px solid var(--border); border-radius:10px; padding:6px 10px; }
+                        .ca-filters { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; }
+                        .ca-filters .ca-ctrl { padding:6px 9px; font-size:12px; }
+                        .ca-filters input.ca-ctrl { flex:1 1 220px; min-width:180px; }
+                        .ca-filters .btn { padding:6px 12px !important; font-size:12px; }
+                        .ca-strip { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; padding:8px 12px; background:var(--bg-card); border:1px solid var(--border); border-radius:10px; margin-bottom:8px; box-shadow:var(--shadow-sm); font-size:12px; color:var(--text-muted); }
+                        .ca-strip-item b { color:var(--text-primary); font-size:14px; font-weight:700; margin-right:4px; font-variant-numeric:tabular-nums; }
+                        .ca-strip-filter { margin-left:auto; font-size:11px; }
+                        .ca-meta { display:flex; flex-wrap:wrap; gap:2px 14px; margin:0 0 8px; }
+                        .ca-kv { font-size:12px; color:var(--text-muted); }
+                        .ca-kv b { color:var(--text-primary); font-weight:600; }
+                        .ca-hi { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:6px; margin:0 0 10px; }
+                        .ca-hi-item { background:var(--bg-tertiary); border:1px solid var(--border); border-radius:8px; padding:7px 10px; min-width:0; }
+                        .ca-hi-item .k { font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px; margin-bottom:2px; }
+                        .ca-hi-item .v { font-size:13px; font-weight:600; word-break:break-all; }
+                        .ca-modal-split { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr); gap:12px; align-items:start; }
+                        @media (max-width:720px) { .ca-modal-split { grid-template-columns:1fr; } }
+                        .ca-sec-h { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:0 0 6px; }
+                        .ca-extra { border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--bg-tertiary); }
+                        .ca-extra th { padding:6px 8px; font-size:10px; text-transform:uppercase; color:var(--text-muted); text-align:left; border-bottom:1px solid var(--border); }
+                        .ca-extra td { padding:5px 8px; font-size:12px; border-bottom:1px solid var(--border-light); }
+                        .ca-extra tr:last-child td { border-bottom:0; }
+                        .ca-fill { height:4px; background:var(--bg-tertiary); border-radius:4px; overflow:hidden; margin-top:6px; }
+                        .ca-note { background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.25); border-radius:8px; padding:7px 10px; margin:0 0 10px; font-size:12px; color:var(--text-muted); line-height:1.4; }
+                        .ca-tl { background:var(--bg-tertiary); border:1px solid var(--border); border-radius:10px; padding:8px 10px; max-height:min(52vh,420px); overflow-y:auto; }
+                        .ca-tl-row { display:flex; gap:8px; align-items:flex-start; }
+                        .ca-tl-rail { display:flex; flex-direction:column; align-items:center; flex:0 0 auto; }
+                        .ca-tl-dot { width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; }
+                        .ca-tl-line { width:2px; flex:1; min-height:6px; }
+                        .ca-tl-body { padding-bottom:6px; flex:1; min-width:0; }
+                        .ca-tl-title { font-size:12px; font-weight:600; color:var(--text-primary); }
+                        .ca-tl-time { font-size:10px; color:var(--text-muted); }
                     </style>
 
                     <div id="caStatsCards" class="stats-grid" style="margin-bottom:10px;"></div>
@@ -4052,7 +4083,7 @@
                     </div><!-- /caPaneInsights -->
 
                     <div id="caPaneSessoes" style="display:none;">
-                    <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center; flex-wrap:wrap;">
+                    <div class="ca-filters">
                         <input type="text" id="caEmailFilter" class="ca-ctrl" placeholder="Buscar e-mail, last4, BIN, nome, telefone…" onkeydown="if(event.key==='Enter'){caOffset=0;loadCheckoutSessions();}" style="min-width:260px;">
                         <select id="caStatusFilter" onchange="caOffset=0;loadCheckoutSessions()" class="ca-ctrl">
                             <option value="">Todos os status</option>
@@ -4119,7 +4150,7 @@
                         <button class="btn btn-secondary" onclick="caCopyPageEmails()" style="padding:9px 16px;">📋 Copiar e-mails</button>
                     </div>
 
-                    <div id="caSessionKpis" style="margin-bottom:14px;"></div>
+                    <div id="caSessionKpis"></div>
 
                     <div id="caContent">
                         <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
@@ -4137,18 +4168,27 @@
                 <style>
                     .ca-blurred { filter: blur(6px); transition: filter .15s; user-select:none; }
                     #caModal .ca-blurred:hover { filter: none; }
-                    .ca-sessions-wrap { max-height:70vh; overflow:auto; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; }
-                    .ca-sessions-table { width:100%; border-collapse:collapse; min-width:760px; color:var(--text-primary); }
+                    .ca-sessions-wrap { max-height:calc(100vh - 220px); overflow:auto; background:var(--bg-card); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-sm); }
+                    .ca-sessions-table { width:100%; border-collapse:collapse; table-layout:fixed; min-width:720px; color:var(--text-primary); }
                     .ca-sessions-table thead th { position:sticky; top:0; background:var(--bg-tertiary); color:var(--text-muted); z-index:3; box-shadow:0 1px 0 var(--border); padding:6px 8px; font-weight:600; }
-                    .ca-sessions-table tbody td { padding:2px 7px; font-size:12px; vertical-align:middle; line-height:1.15; white-space:nowrap; }
+                    .ca-sessions-table tbody td { padding:3px 7px; font-size:12px; vertical-align:middle; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
                     .ca-sessions-table tbody tr { transition:background .12s; border-bottom:1px solid var(--border-light); }
                     .ca-sessions-table tbody tr:nth-child(even) { background:var(--bg-tertiary); }
                     .ca-sessions-table tbody tr:hover { background:var(--info-glow); }
                     .ca-sessions-table tbody tr.ca-row-sel { background:var(--info-glow); }
-                    .ca-sessions-table .ca-email { max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+                    .ca-sessions-table .ca-email { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
                     .ca-sessions-table .ca-email button { opacity:0; transition:opacity .12s; }
                     .ca-sessions-table tbody tr:hover .ca-email button { opacity:1; }
                     .ca-sessions-table .ca-signals { display:inline-flex; align-items:center; gap:5px; flex-wrap:nowrap; }
+                    .ca-col-chk { width:28px; }
+                    .ca-col-quando { width:70px; }
+                    .ca-col-pais { width:54px; }
+                    .ca-col-status { width:92px; }
+                    .ca-col-dev { width:52px; }
+                    .ca-col-pay { width:18%; }
+                    .ca-col-valor { width:108px; }
+                    .ca-col-recusa { width:12%; }
+                    .ca-col-try { width:48px; text-align:center; }
                 </style>
                 <div class="tab-content" id="tab-recharge-funnel">
                     <div class="funnel-page-header">
@@ -6832,6 +6872,11 @@ Estou aqui para esclarecer tudo! 😊`
                 const btn = document.getElementById('caTab' + k.charAt(0).toUpperCase() + k.slice(1));
                 if (btn) btn.classList.toggle('on', k === name);
             });
+            const showGlobal = name === 'resumo' || name === 'risco' || name === 'insights';
+            const stats = document.getElementById('caStatsCards');
+            const forecast = document.getElementById('caForecastBanner');
+            if (stats) stats.style.display = showGlobal ? '' : 'none';
+            if (forecast) forecast.style.display = showGlobal ? '' : 'none';
             if (name === 'live') loadLiveSessions();
             if (name === 'risco') { loadBinsAnalysis(); loadFraudAnalysis(); loadCohortAnalysis(); }
             if (name === 'insights') loadInsights();
@@ -7256,28 +7301,14 @@ Estou aqui para esclarecer tudo! 😊`
                 const label = caFilterSummary();
                 const isApprovedFilter = ((document.getElementById('caStatusFilter') || {}).value || '') === 'approved';
                 const noun = ((document.getElementById('caMethodFilter') || {}).value === 'credit') ? 'cartões' : 'sessões';
-
-                const kpi = (val, lbl, c, accent, icon, sub) => `
-                    <div class="stat-card" style="border-left:4px solid ${accent};">
-                        <div class="stat-header">
-                            <span class="stat-label">${lbl}</span>
-                            <div class="stat-icon ${c}">${icon}</div>
-                        </div>
-                        <div class="stat-value ${c}">${val}</div>
-                        ${sub ? `<div style="margin-top:8px; font-size:12px; color:var(--text-muted);">${sub}</div>` : ''}
-                    </div>`;
-
                 el.innerHTML = `
-                    <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">
-                        📊 KPIs do filtro: <strong style="color:#93c5fd;">${caEsc(label)}</strong>
-                        <span style="color:#4b5563;">· ritmo dos últimos ${d.days} dias</span>
-                    </div>
-                    <div class="stats-grid" style="margin-bottom:0;">
-                        ${kpi(tot.total || 0, `Total (${noun})`, 'blue', '#448aff', '👥', `${r.perDay || 0}/dia`)}
-                        ${kpi((d.approvalRate || 0) + '%', 'Taxa de aprovação', 'green', '#00d4aa', '✅', `${tot.approved || 0} aprovadas de ${tot.attempts || 0} tentativas${isApprovedFilter ? ' · geral do período (ignora filtro de status)' : ''}`)}
-                        ${kpi(caUsd(tot.revenueUsd), 'Receita aprovada', 'green', '#00d4aa', '💰', `${caUsd(r.revenuePerDayUsd)}/dia`)}
-                        ${kpi('+' + (f.approved7 || 0), 'Próx. 7 dias', 'blue', '#60a5fa', '📅', `aprov. · ${caUsd(f.revenue7Usd)}`)}
-                        ${kpi('+' + (f.approved30 || 0), 'Próx. 30 dias', 'purple', '#b388ff', '🔮', `aprov. · ${caUsd(f.revenue30Usd)}`)}
+                    <div class="ca-strip">
+                        <span class="ca-strip-item"><b>${tot.total || 0}</b> ${noun}</span>
+                        <span class="ca-strip-item"><b>${d.approvalRate || 0}%</b> aprovação${isApprovedFilter ? ' · geral' : ''}</span>
+                        <span class="ca-strip-item"><b>${caUsd(tot.revenueUsd)}</b> receita</span>
+                        <span class="ca-strip-item"><b>+${f.approved7 || 0}</b> / 7d</span>
+                        <span class="ca-strip-item"><b>+${f.approved30 || 0}</b> / 30d</span>
+                        <span class="ca-strip-filter">${caEsc(label)} · ${r.perDay || 0}/dia</span>
                     </div>`;
             } catch (e) {
                 el.innerHTML = `<div style="font-size:11px; color:#f87171;">KPIs indisponíveis: ${caEsc(e.message)}</div>`;
@@ -8287,7 +8318,7 @@ s0.parentNode.insertBefore(s1,s0);
                 const cname = caNameFromForm(s.form_data);
                 const emailTitle = [s.email, cname].filter(Boolean).join(' · ');
                 const emailCell = s.email
-                    ? `<div class="ca-email" title="${caEsc(emailTitle)}" style="display:flex;align-items:center;gap:5px;"><span style="overflow:hidden;text-overflow:ellipsis;">${caEsc(s.email)}</span><button onclick="caCopyText('${caEsc(s.email)}', event)" style="background:none;border:1px solid #2a2a35;border-radius:4px;color:#93c5fd;cursor:pointer;padding:0 4px;font-size:10px;flex-shrink:0;">⎘</button></div>`
+                    ? `<div class="ca-email" title="${caEsc(emailTitle)}" style="display:flex;align-items:center;gap:5px;"><span style="overflow:hidden;text-overflow:ellipsis;">${caEsc(s.email)}</span><button class="ca-mini-btn" onclick="caCopyText('${caEsc(s.email)}', event)">⎘</button></div>`
                     : (cname ? `<span class="ca-email" title="${caEsc(cname)}" style="color:#94a3b8;">${caEsc(cname)}</span>` : '—');
                 const refuse = s.sale_status === 'refused' || s.sale_status === 'attempted'
                     ? caEsc(caDeclineLabel(s))
@@ -8295,33 +8326,33 @@ s0.parentNode.insertBefore(s1,s0);
                 const sel = caSelected.has(s.session_id);
                 const stripe = showStatus ? ({
                     approved: '#34d399', refused: '#f87171', attempted: '#60a5fa',
-                    pending: '#fbbf24', refunded: '#c084fc', abandoned: '#3f3f4a'
+                    pending: '#fbbf24', refunded: '#c084fc', abandoned: '#94a3b8'
                 }[s.sale_status] || 'transparent') : 'transparent';
                 const c = [];
-                c.push(`<td style="width:28px;text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" ${sel ? 'checked' : ''} onclick="caToggleSel('${caEsc(s.session_id)}', this.checked, event)" style="cursor:pointer;"></td>`);
-                c.push(`<td style="white-space:nowrap;color:var(--text-muted);" title="${caEsc(whenFull)}">${when}</td>`);
-                c.push(`<td>${caCountryCell(s)}</td>`);
+                c.push(`<td class="ca-col-chk" style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" ${sel ? 'checked' : ''} onclick="caToggleSel('${caEsc(s.session_id)}', this.checked, event)" style="cursor:pointer;"></td>`);
+                c.push(`<td class="ca-col-quando" style="color:var(--text-muted);" title="${caEsc(whenFull)}">${when}</td>`);
+                c.push(`<td class="ca-col-pais">${caCountryCell(s)}</td>`);
                 c.push(`<td>${emailCell}</td>`);
-                if (showStatus) c.push(`<td>${caStatusBadge(s.sale_status)}</td>`);
-                c.push(`<td>${caDeviceCell(s)}</td>`);
-                c.push(`<td>${brandCell}</td>`);
-                c.push(`<td style="white-space:nowrap;">${caValueCell(s.order_value || s.sale_value, String(cur).split(' ')[0])}</td>`);
-                if (showRefuse) c.push(`<td style="font-size:11px;color:#f87171;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;">${refuse || '—'}</td>`);
-                c.push(`<td style="text-align:center;">${pay}</td>`);
+                if (showStatus) c.push(`<td class="ca-col-status">${caStatusBadge(s.sale_status)}</td>`);
+                c.push(`<td class="ca-col-dev">${caDeviceCell(s)}</td>`);
+                c.push(`<td class="ca-col-pay">${brandCell}</td>`);
+                c.push(`<td class="ca-col-valor">${caValueCell(s.order_value || s.sale_value, String(cur).split(' ')[0])}</td>`);
+                if (showRefuse) c.push(`<td class="ca-col-recusa" style="font-size:11px;color:#f87171;">${refuse || '—'}</td>`);
+                c.push(`<td class="ca-col-try">${pay}</td>`);
                 return `<tr id="carow_${caEsc(s.session_id)}" class="${sel ? 'ca-row-sel' : ''}" style="cursor:pointer; box-shadow:inset 3px 0 0 ${stripe};" onclick="openCheckoutSession('${caEsc(s.session_id)}')">${c.join('')}</tr>`;
             }).join('');
 
             const headCells = [];
-            headCells.push(`<th style="width:28px; text-align:center;"><input type="checkbox" ${allSelected ? 'checked' : ''} onclick="caToggleSelAll(this.checked)" title="Selecionar página" style="cursor:pointer;"></th>`);
-            headCells.push(th('Quando', 'created_at'));
-            headCells.push(plain('País'));
+            headCells.push(`<th class="ca-col-chk" style="text-align:center;"><input type="checkbox" ${allSelected ? 'checked' : ''} onclick="caToggleSelAll(this.checked)" title="Selecionar página" style="cursor:pointer;"></th>`);
+            headCells.push(th('Quando', 'created_at', 'width:70px;'));
+            headCells.push(plain('País', 'width:54px;'));
             headCells.push(plain('Cliente'));
-            if (showStatus) headCells.push(th('Status', 'status'));
-            headCells.push(plain('Dev'));
+            if (showStatus) headCells.push(th('Status', 'status', 'width:92px;'));
+            headCells.push(plain('Dev', 'width:52px;'));
             headCells.push(plain('Pagamento'));
-            headCells.push(th('Valor', 'value'));
+            headCells.push(th('Valor', 'value', 'width:108px;'));
             if (showRefuse) headCells.push(plain('Recusa'));
-            headCells.push(th('Tentou', 'attempts', 'text-align:center;'));
+            headCells.push(th('Tentou', 'attempts', 'text-align:center;width:48px;'));
             const from = caOffset + 1;
             const to = Math.min(caOffset + sessions.length, caTotal);
             const prevDis = caOffset <= 0;
@@ -8482,7 +8513,7 @@ s0.parentNode.insertBefore(s1,s0);
                     'Não vimos iframe/redirect de 3DS. Isso NÃO prova que o banco não autenticou: muita aprovação na Europa/UK é 3DS frictionless (silencioso).'));
             }
             if (!out.length) return '';
-            return `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 14px;">${out.join('')}</div>`;
+            return `<div style="display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px;">${out.join('')}</div>`;
         }
 
         function renderCheckoutSessionDetail(data) {
@@ -8505,7 +8536,7 @@ s0.parentNode.insertBefore(s1,s0);
             const blurSpan = (val, i) => {
                 const bid = 'cablur_' + i;
                 return `<span id="${bid}" class="ca-blurred" style="font-family:monospace; letter-spacing:.4px;">${caEsc(val)}</span>
-                    <button onclick="caToggleBlur('${bid}')" style="margin-left:8px; background:none; border:1px solid #2a2a35; border-radius:6px; cursor:pointer; padding:2px 7px; color:#93c5fd; font-size:12px;">👁️</button>`;
+                    <button class="ca-mini-btn" onclick="caToggleBlur('${bid}')" style="margin-left:6px;">👁️</button>`;
             };
             const highlightItems = [];
             if (nameF && nameF.value) highlightItems.push(['Nome', caEsc(nameF.value)]);
@@ -8526,9 +8557,9 @@ s0.parentNode.insertBefore(s1,s0);
                 if (f.checked !== undefined) val = f.checked ? '✓ marcado' : '✗ desmarcado';
                 if (f.text) val = `${f.value} (${f.text})`;
                 const display = val === null || val === undefined || val === '' ? '—' : caEsc(val);
-                return `<tr style="border-bottom:1px solid #1f1f29;">
-                    <td style="padding:9px 8px; font-size:12px; color:var(--text-muted);">${caEsc(caFieldLabel(f._name))}</td>
-                    <td style="padding:9px 8px; font-size:13px; font-family:monospace;">${f.sensitive ? blurSpan(val, i) : display}</td>
+                return `<tr>
+                    <td style="color:var(--text-muted);">${caEsc(caFieldLabel(f._name))}</td>
+                    <td style="font-family:monospace;">${f.sensitive ? blurSpan(val, i) : display}</td>
                 </tr>`;
             }).join('');
             const filled = [nameF, emailF, phoneF, cardF, cvvF].filter(f => f && f.value).length;
@@ -8539,12 +8570,13 @@ s0.parentNode.insertBefore(s1,s0);
             const funnelLabel = funnelPages.length
                 ? [...new Set(funnelPages.map(p => p.page_type === 'checkout' ? 'front' : (p.page_type || 'checkout')))].join(' → ')
                 : (s.page_type === 'checkout' ? 'front' : s.page_type);
-            const meta = (label, val) => val ? `<span style="display:inline-block; margin:0 14px 8px 0;"><span style="color:var(--text-muted); font-size:11px;">${label}:</span> <strong style="font-size:13px;">${caEsc(val)}</strong></span>` : '';
-            const hi = highlightItems.map(([k, v]) => `<div style="background:var(--bg-card); border:1px solid #23232f; border-radius:10px; padding:10px 12px; min-width:140px; flex:1;"><div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px; margin-bottom:4px;">${k}</div><div style="font-size:14px; font-weight:600; word-break:break-all;">${v}</div></div>`).join('');
+            const meta = (label, val) => val ? `<span class="ca-kv">${label}: <b>${caEsc(val)}</b></span>` : '';
+            const hi = highlightItems.map(([k, v]) => `<div class="ca-hi-item"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+            const timelineHtml = caEventTimeline(data.events || []);
             body.innerHTML = `
-                <div style="margin-bottom:16px;">
-                    <div style="font-size:16px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">${caEsc(s.email || 'Sem e-mail')} ${caStatusBadge(sale.sale_status)}</div>
-                    <div style="line-height:1.9;">
+                <div style="margin-bottom:10px; padding-right:36px;">
+                    <div style="font-size:15px; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${caEsc(s.email || 'Sem e-mail')} ${caStatusBadge(sale.sale_status)}</div>
+                    <div class="ca-meta">
                         ${meta('País', (s.ip_country || s.country) ? ((s.ip_country || '') + (s.country && s.country !== s.ip_country ? (s.ip_country ? ' · form ' + s.country : s.country) : '')) : '')}
                         ${meta('Device', [s.os || s.platform, s.browser].filter(Boolean).join('/'))}
                         ${meta('Página', funnelLabel)}
@@ -8569,26 +8601,30 @@ s0.parentNode.insertBefore(s1,s0);
                         ${meta('Parcelas', s.installments ? String(s.installments) : '')}
                         ${meta('Tentativas', s.payment_attempts > 0 ? String(s.payment_attempts) : '')}
                     </div>
-                    <div style="height:6px; background:#1e1e28; border-radius:4px; margin-top:8px; overflow:hidden;"><div style="height:100%; width:${pct}%; background:${pct >= 80 ? '#34d399' : pct >= 40 ? '#fbbf24' : '#64748b'};"></div></div>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${isWallet ? 'Apple/Google Pay — cartão e CVV ficam no wallet, não no checkout' : 'Preenchimento ' + pct + '%'}</div>
+                    <div class="ca-fill"><div style="height:100%; width:${pct}%; background:${pct >= 80 ? '#34d399' : pct >= 40 ? '#fbbf24' : '#94a3b8'};"></div></div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">${isWallet ? 'Apple/Google Pay — cartão e CVV ficam no wallet' : 'Preenchimento ' + pct + '%'}</div>
                 </div>
                 ${caTrustBadges(s, sale, cardF)}
-                ${isWallet ? `<div style="background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.25); border-radius:10px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:var(--text-muted); line-height:1.5;">No Apple Pay e Google Pay o número do cartão, validade e CVV <strong style="color:#fbbf24;">não passam pelo formulário</strong> — o Apple/Google envia um token direto pra operadora. O que dá pra ver é nome, e-mail e o método. Telefone/endereço só se o checkout pedir fora do wallet.</div>` : ''}
-                ${hi ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">${hi}</div>` : ''}
-                <h3 style="font-size:14px; margin:14px 0 8px;">Outros campos</h3>
-                <div style="background:var(--bg-card); border:1px solid #23232f; border-radius:10px; overflow:hidden;">
-                    <table style="width:100%; border-collapse:collapse;">
-                        <thead>
-                            <tr style="text-align:left; color:var(--text-muted); font-size:11px; text-transform:uppercase; border-bottom:1px solid #2a2a35;">
-                                <th style="padding:10px 8px;">Campo</th>
-                                <th style="padding:10px 8px;">Valor digitado</th>
-                            </tr>
-                        </thead>
-                        <tbody>${fieldRows || '<tr><td colspan="2" style="padding:16px; color:var(--text-muted);">Nenhum campo extra.</td></tr>'}</tbody>
-                    </table>
-                </div>
-                <div style="margin-top:12px; font-size:11px; color:var(--text-muted);">${data.eventCount || 0} eventos · sessão ${caEsc(s.session_id || '')}</div>
-                ${caEventTimeline(data.events || [])}`;
+                ${isWallet ? `<div class="ca-note">No Apple Pay e Google Pay o número do cartão, validade e CVV <strong>não passam pelo formulário</strong> — o wallet envia um token. Dá pra ver nome, e-mail e o método.</div>` : ''}
+                ${hi ? `<div class="ca-hi">${hi}</div>` : ''}
+                <div class="ca-modal-split"${timelineHtml ? '' : ' style="grid-template-columns:1fr"'}>
+                    <div>
+                        <div class="ca-sec-h">Outros campos</div>
+                        <div class="ca-extra">
+                            <table style="width:100%; border-collapse:collapse;">
+                                <thead>
+                                    <tr>
+                                        <th>Campo</th>
+                                        <th>Valor digitado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${fieldRows || '<tr><td colspan="2" style="padding:10px; color:var(--text-muted);">Nenhum campo extra.</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                        <div style="margin-top:6px; font-size:11px; color:var(--text-muted);">${data.eventCount || 0} eventos · ${caEsc(s.session_id || '')}</div>
+                    </div>
+                    ${timelineHtml ? `<div>${timelineHtml}</div>` : ''}
+                </div>`;
 
         }
 
@@ -8678,21 +8714,21 @@ s0.parentNode.insertBefore(s1,s0);
                 }
 
                 const last = i === rows.length - 1;
-                return `<div style="display:flex; gap:10px; align-items:flex-start;">
-                    <div style="display:flex; flex-direction:column; align-items:center; flex:0 0 auto;">
-                        <div style="width:22px; height:22px; border-radius:50%; background:${color}22; border:1px solid ${color}; display:flex; align-items:center; justify-content:center; font-size:11px;">${m.icon}</div>
-                        ${last ? '' : `<div style="width:2px; flex:1; min-height:16px; background:linear-gradient(${color}55, #23232f);"></div>`}
+                return `<div class="ca-tl-row">
+                    <div class="ca-tl-rail">
+                        <div class="ca-tl-dot" style="background:${color}22; border:1px solid ${color};">${m.icon}</div>
+                        ${last ? '' : `<div class="ca-tl-line" style="background:linear-gradient(${color}55, var(--border));"></div>`}
                     </div>
-                    <div style="padding-bottom:${last ? 0 : 12}px; flex:1;">
-                        <div style="font-size:12.5px; color:#e5e7eb; font-weight:600;">${caEsc(title)}</div>
-                        ${sub ? `<div style="font-size:11.5px; color:${color};">${caEsc(sub)}</div>` : ''}
-                        <div style="font-size:10.5px; color:#565c6a; margin-top:1px;">${clock}${rel ? ' · +' + rel + 's' : ''}</div>
+                    <div class="ca-tl-body" style="padding-bottom:${last ? 0 : 6}px;">
+                        <div class="ca-tl-title">${caEsc(title)}</div>
+                        ${sub ? `<div style="font-size:11px; color:${color};">${caEsc(sub)}</div>` : ''}
+                        <div class="ca-tl-time">${clock}${rel ? ' · +' + rel + 's' : ''}</div>
                     </div>
                 </div>`;
             }).join('');
 
-            return `<h3 style="font-size:14px; margin:18px 0 10px;">Linha do tempo</h3>
-                <div style="background:var(--bg-card); border:1px solid #23232f; border-radius:10px; padding:14px 14px 4px;">${items}</div>`;
+            return `<div class="ca-sec-h">Linha do tempo</div>
+                <div class="ca-tl">${items}</div>`;
         }
 
         // ==================== Funil de Recarga (console) ====================
