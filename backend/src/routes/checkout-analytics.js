@@ -192,6 +192,8 @@ function createHandler(pool) {
         meta.threeDsStatus || (threeDsEvent && threeDsEvent.d && threeDsEvent.d.status),
         20
       );
+      const threeDsTransStatus = sanitizeString(meta.threeDsTransStatus, 8);
+      const threeDsSource = sanitizeString(meta.threeDsSource, 32);
       const gwBlob = String(gatewayCode || '') + ' ' + String(gatewayMessage || '');
       const gwLooks3ds = /3ds|three.?d|acs|challenge|creq|pareq/i.test(gwBlob);
       const has3ds = !!(meta.has3ds || threeDsStatus || (threeDsEvent && threeDsEvent.d) || gwLooks3ds || meta.threeDsMethodUrl || threeDsTransStatus);
@@ -212,8 +214,6 @@ function createHandler(pool) {
       const autofillCard = meta.autofillCard === true ? true : null;
       const connectionType = sanitizeString(meta.connection, 10);
       const rageClicks = Number.isFinite(parseInt(meta.rageClicks)) ? Math.min(Math.max(parseInt(meta.rageClicks), 0), 200) : null;
-      const threeDsTransStatus = sanitizeString(meta.threeDsTransStatus, 8);
-      const threeDsSource = sanitizeString(meta.threeDsSource, 32);
       const threeDsDwellMs = Number.isFinite(parseInt(meta.threeDsDwellMs)) ? Math.min(Math.max(parseInt(meta.threeDsDwellMs), 0), 600000) : null;
       const buyTrusted = meta.buyTrusted === true ? true : (meta.buyTrusted === false ? false : null);
       const chargeLatencyMs = Number.isFinite(parseInt(meta.chargeLatencyMs)) ? Math.min(Math.max(parseInt(meta.chargeLatencyMs), 0), 120000) : null;
