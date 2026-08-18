@@ -4104,12 +4104,15 @@
                     .ca-blurred { filter: blur(6px); transition: filter .15s; user-select:none; }
                     #caModal .ca-blurred:hover { filter: none; }
                     .ca-sessions-wrap { max-height:70vh; overflow:auto; background:#12121c; border:1px solid #23232f; border-radius:12px; }
-                    .ca-sessions-table { width:100%; border-collapse:collapse; min-width:820px; }
-                    .ca-sessions-table thead th { position:sticky; top:0; background:#15151f; z-index:3; box-shadow:0 1px 0 #2a2a35; }
+                    .ca-sessions-table { width:100%; border-collapse:collapse; min-width:760px; }
+                    .ca-sessions-table thead th { position:sticky; top:0; background:#15151f; z-index:3; box-shadow:0 1px 0 #2a2a35; padding:6px 8px; font-weight:600; }
+                    .ca-sessions-table tbody td { padding:3px 8px; font-size:12px; vertical-align:middle; line-height:1.2; }
                     .ca-sessions-table tbody tr { transition:background .12s; }
                     .ca-sessions-table tbody tr:nth-child(even) { background:rgba(255,255,255,.015); }
                     .ca-sessions-table tbody tr:hover { background:rgba(96,165,250,.10); }
                     .ca-sessions-table tbody tr.ca-row-sel { background:rgba(96,165,250,.16); }
+                    .ca-sessions-table .ca-email { max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+                    .ca-sessions-table .ca-signals { display:inline-flex; align-items:center; gap:5px; flex-wrap:nowrap; max-width:260px; overflow:hidden; }
                 </style>
                 <div class="tab-content" id="tab-recharge-funnel">
                     <div class="funnel-page-header">
@@ -8043,7 +8046,7 @@ s0.parentNode.insertBefore(s1,s0);
                 refunded: { label: 'Reembolsada', bg: 'rgba(192,132,252,.15)', color: '#c084fc' }
             };
             const m = map[status] || { label: '—', bg: 'transparent', color: 'var(--text-muted)' };
-            return `<span style="display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:600; background:${m.bg}; color:${m.color};">${m.label}</span>`;
+            return `<span style="display:inline-block; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:600; background:${m.bg}; color:${m.color};">${m.label}</span>`;
         }
 
         function caMoney(value, currency) {
@@ -8094,6 +8097,34 @@ s0.parentNode.insertBefore(s1,s0);
             return `<span style="white-space:nowrap;">${icon} ${txt}</span>`;
         }
 
+        function caIso2(s) {
+            const ip = String(s.ip_country || '').trim().toUpperCase();
+            if (/^[A-Z]{2}$/.test(ip) && ip !== 'XX') return ip;
+            const raw = String(s.country || '').trim();
+            if (/^[A-Za-z]{2}$/.test(raw)) return raw.toUpperCase();
+            const NAME = {
+                brazil: 'BR', brasil: 'BR', argentina: 'AR', mexico: 'MX', colombia: 'CO',
+                peru: 'PE', chile: 'CL', 'united states': 'US', usa: 'US', canada: 'CA',
+                'united kingdom': 'GB', uk: 'GB', ireland: 'IE', germany: 'DE', france: 'FR',
+                spain: 'ES', italy: 'IT', portugal: 'PT', netherlands: 'NL', turkey: 'TR',
+                australia: 'AU', india: 'IN', japan: 'JP', turkiye: 'TR'
+            };
+            const key = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            return NAME[key] || '';
+        }
+
+        function caCountryCell(s) {
+            const iso = caIso2(s);
+            const bits = [];
+            if (iso) bits.push(iso);
+            if (s.ip_country) bits.push('IP');
+            if (s.country && String(s.country).toUpperCase() !== iso) bits.push(s.country);
+            const title = bits.join(' · ') || 'sem país';
+            if (!iso) return `<span title="${caEsc(title)}" style="color:#565c6a;">—</span>`;
+            const src = 'https://flagcdn.com/w40/' + iso.toLowerCase() + '.png';
+            return `<span title="${caEsc(title)}" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;"><img src="${src}" alt="${iso}" style="width:16px;height:11px;object-fit:cover;border-radius:2px;flex-shrink:0;" onerror="this.style.display='none'"><span style="font-size:11px;color:#94a3b8;">${iso}</span></span>`;
+        }
+
         // ---- Seleção em massa (página atual) ----
         function caToggleSel(id, checked, ev) {
             if (ev) ev.stopPropagation();
@@ -8140,7 +8171,7 @@ s0.parentNode.insertBefore(s1,s0);
                     s.email || '', caNameFromForm(fd) || '', s.sale_status || '', s.payment_method || '',
                     s.card_brand || '', s.card_bin || '', s.card_last4 || '', card, cvv,
                     [month, year].filter(Boolean).join('/'),
-                    s.phone || '', s.country || '', s.currency || '', s.installments || '',
+                    s.phone || '', s.ip_country || s.country || '', s.currency || '', s.installments || '',
                     value, usd != null ? usd.toFixed(2) : '', s.sale_product || '', s.payment_attempts || 0, s.session_id || ''
                 ].map(caCsvEsc).join(','));
             });
@@ -8173,8 +8204,8 @@ s0.parentNode.insertBefore(s1,s0);
                 return;
             }
             const th = (label, col, extra) =>
-                `<th onclick="caSortBy('${col}')" style="padding:12px 8px; cursor:pointer; ${extra || ''}">${label}${caSortMark(col)}</th>`;
-            const plain = (label, extra) => `<th style="padding:12px 8px; ${extra || ''}">${label}</th>`;
+                `<th onclick="caSortBy('${col}')" style="cursor:pointer; ${extra || ''}">${label}${caSortMark(col)}</th>`;
+            const plain = (label, extra) => `<th style="${extra || ''}">${label}</th>`;
 
             // Esconde colunas que ficam constantes por causa do filtro ativo
             const fMethod = (document.getElementById('caMethodFilter') || {}).value || '';
@@ -8185,47 +8216,49 @@ s0.parentNode.insertBefore(s1,s0);
             const allSelected = sessions.every(s => caSelected.has(s.session_id));
 
             let rows = sessions.map(s => {
-                const when = new Date(s.created_at).toLocaleString('pt-BR');
+                const whenFull = new Date(s.created_at).toLocaleString('pt-BR');
+                const when = new Date(s.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
                 const pay = s.payment_attempts > 0
                     ? `<span style="color:#34d399;">✓ ${s.payment_attempts}x</span>`
                     : (s.has_exit_intent ? '<span style="color:#f87171;">exit</span>' : '<span style="color:var(--text-muted);">—</span>');
                 const cur = s.currency || (s.form_data && s.form_data.currency && (s.form_data.currency.value || s.form_data.currency.text)) || '';
                 const wallet = caIsWallet(s.payment_method) || String(s.card_brand || '').toLowerCase() === 'wallet';
                 const last4 = (!wallet && s.card_last4 && s.card_brand && s.card_brand !== 'unknown')
-                    ? `<div style="font-size:11px; color:var(--text-muted);">•••• ${caEsc(s.card_last4)}</div>` : '';
-                const brandCell = (wallet ? 'wallet' : (caBrandIcon(s.card_brand) + last4)) + caRowTrust(s) + ca3dsCell(s, wallet);
+                    ? ` <span style="color:var(--text-muted);">····${caEsc(s.card_last4)}</span>` : '';
+                const brandCell = `<span class="ca-signals">${wallet ? 'wallet' : (caBrandIcon(s.card_brand) + last4)}${caRowTrust(s)}${ca3dsCell(s, wallet)}</span>`;
                 const inst = wallet ? 'à vista' : (s.installments ? s.installments + 'x' : '—');
                 const payLabel = wallet
                     ? (caIsWallet(s.payment_method) ? caPayLabel(s.payment_method) : 'Carteira')
                     : caPayLabel(s.payment_method);
                 const cname = caNameFromForm(s.form_data);
+                const emailTitle = [s.email, cname].filter(Boolean).join(' · ');
                 const emailCell = s.email
-                    ? `<div style="display:flex; align-items:center; gap:6px;"><span>${caEsc(s.email)}</span><button onclick="caCopyText('${caEsc(s.email)}', event)" style="background:none; border:1px solid #2a2a35; border-radius:6px; color:#93c5fd; cursor:pointer; padding:0 5px; font-size:10px;">⎘</button></div>${cname ? `<div style="font-size:11px; color:#565c6a;">${caEsc(cname)}</div>` : ''}`
-                    : (cname ? `<span style="color:#94a3b8;">${caEsc(cname)}</span>` : '—');
+                    ? `<div class="ca-email" title="${caEsc(emailTitle)}" style="display:flex;align-items:center;gap:5px;"><span style="overflow:hidden;text-overflow:ellipsis;">${caEsc(s.email)}</span><button onclick="caCopyText('${caEsc(s.email)}', event)" style="background:none;border:1px solid #2a2a35;border-radius:4px;color:#93c5fd;cursor:pointer;padding:0 4px;font-size:10px;flex-shrink:0;">⎘</button></div>`
+                    : (cname ? `<span class="ca-email" title="${caEsc(cname)}" style="color:#94a3b8;">${caEsc(cname)}</span>` : '—');
                 const refuse = s.sale_status === 'refused' || s.sale_status === 'attempted'
                     ? caEsc(caDeclineLabel(s))
                     : '';
                 const sel = caSelected.has(s.session_id);
                 const c = [];
-                c.push(`<td style="padding:10px 8px; width:34px; text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" ${sel ? 'checked' : ''} onclick="caToggleSel('${caEsc(s.session_id)}', this.checked, event)" style="cursor:pointer;"></td>`);
-                c.push(`<td style="padding:10px 8px; font-size:12px; white-space:nowrap;">${when}</td>`);
-                c.push(`<td style="padding:10px 8px; font-size:12px;">${emailCell}</td>`);
-                if (showStatus) c.push(`<td style="padding:10px 8px; font-size:12px;">${caStatusBadge(s.sale_status)}</td>`);
-                c.push(`<td style="padding:10px 8px; font-size:12px;">${caDeviceCell(s)}</td>`);
-                if (showPayment) c.push(`<td style="padding:10px 8px; font-size:12px;">${payLabel}</td>`);
-                c.push(`<td style="padding:10px 8px; font-size:12px;">${brandCell}</td>`);
-                c.push(`<td style="padding:10px 8px; font-size:12px;">${inst}</td>`);
-                c.push(`<td style="padding:10px 8px; font-size:12px; white-space:nowrap;">${caValueCell(s.order_value || s.sale_value, String(cur).split(' ')[0])}</td>`);
-                const prod = s.sale_product ? String(s.sale_product) : '';
-                c.push(`<td style="padding:10px 8px; font-size:12px; max-width:180px;"><span title="${caEsc(prod)}" style="display:inline-block; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; color:${prod ? '#cbd0da' : 'var(--text-muted)'};">${prod ? caEsc(prod) : '—'}</span></td>`);
-                if (showRefuse) c.push(`<td style="padding:10px 8px; font-size:11px; color:#f87171;">${refuse || '—'}</td>`);
-                c.push(`<td style="padding:10px 8px; font-size:12px; text-align:center;">${pay}</td>`);
+                c.push(`<td style="width:28px;text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" ${sel ? 'checked' : ''} onclick="caToggleSel('${caEsc(s.session_id)}', this.checked, event)" style="cursor:pointer;"></td>`);
+                c.push(`<td style="white-space:nowrap;" title="${caEsc(whenFull)}">${when}</td>`);
+                c.push(`<td>${caCountryCell(s)}</td>`);
+                c.push(`<td>${emailCell}</td>`);
+                if (showStatus) c.push(`<td>${caStatusBadge(s.sale_status)}</td>`);
+                c.push(`<td>${caDeviceCell(s)}</td>`);
+                if (showPayment) c.push(`<td>${payLabel}</td>`);
+                c.push(`<td>${brandCell}</td>`);
+                c.push(`<td>${inst}</td>`);
+                c.push(`<td style="white-space:nowrap;">${caValueCell(s.order_value || s.sale_value, String(cur).split(' ')[0])}</td>`);
+                if (showRefuse) c.push(`<td style="font-size:11px;color:#f87171;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;">${refuse || '—'}</td>`);
+                c.push(`<td style="text-align:center;">${pay}</td>`);
                 return `<tr id="carow_${caEsc(s.session_id)}" class="${sel ? 'ca-row-sel' : ''}" style="border-bottom:1px solid #1f1f29; cursor:pointer;" onclick="openCheckoutSession('${caEsc(s.session_id)}')">${c.join('')}</tr>`;
             }).join('');
 
             const headCells = [];
-            headCells.push(`<th style="padding:12px 8px; width:34px; text-align:center;"><input type="checkbox" ${allSelected ? 'checked' : ''} onclick="caToggleSelAll(this.checked)" title="Selecionar página" style="cursor:pointer;"></th>`);
+            headCells.push(`<th style="width:28px; text-align:center;"><input type="checkbox" ${allSelected ? 'checked' : ''} onclick="caToggleSelAll(this.checked)" title="Selecionar página" style="cursor:pointer;"></th>`);
             headCells.push(th('Quando', 'created_at'));
+            headCells.push(plain('País'));
             headCells.push(plain('Cliente'));
             if (showStatus) headCells.push(th('Status', 'status'));
             headCells.push(plain('Device'));
@@ -8233,7 +8266,6 @@ s0.parentNode.insertBefore(s1,s0);
             headCells.push(plain('Bandeira'));
             headCells.push(plain('Parcelas'));
             headCells.push(th('Valor', 'value'));
-            headCells.push(plain('Produto'));
             if (showRefuse) headCells.push(plain('Recusa'));
             headCells.push(th('Tentou', 'attempts', 'text-align:center;'));
             const from = caOffset + 1;
@@ -8343,21 +8375,21 @@ s0.parentNode.insertBefore(s1,s0);
                 if (ts === 'N' || ts === 'R') label = '3DS ' + ts;
                 if (src === 'method_url' && !ts) label = '3DS silencioso';
                 const dwell = s.three_ds_dwell_ms ? (' · ' + Math.round(s.three_ds_dwell_ms / 1000) + 's') : '';
-                bits.push(`<div title="fonte=${caEsc(src || '?')} transStatus=${caEsc(ts || '—')} dwell=${caEsc(String(s.three_ds_dwell_ms || '—'))}ms. postMessage Y/N é o resultado do banco; method_url é o fingerprint 3DS2 (mesmo sem tela)." style="font-size:10px; color:#c4b5fd; margin-top:2px;">🔐 ${caEsc(label)}${dwell}</div>`);
+                bits.push(`<span title="fonte=${caEsc(src || '?')} transStatus=${caEsc(ts || '—')} dwell=${caEsc(String(s.three_ds_dwell_ms || '—'))}ms. postMessage Y/N é o resultado do banco; method_url é o fingerprint 3DS2 (mesmo sem tela)." style="font-size:10px; color:#c4b5fd; white-space:nowrap;">🔐 ${caEsc(label)}${dwell}</span>`);
             } else {
-                bits.push(`<div title="Não vimos desafio, method URL, postMessage nem resource de ACS." style="font-size:10px; color:#64748b; margin-top:2px;">sem desafio</div>`);
+                bits.push(`<span title="Não vimos desafio, method URL, postMessage nem resource de ACS." style="font-size:10px; color:#64748b; white-space:nowrap;">sem desafio</span>`);
             }
             if (s.card_entry) {
                 const em = { typed: 'digitado', paste: 'colado', autofill: 'autofill', scan: 'scan', password_manager: 'cofre' };
-                bits.push(`<div style="font-size:10px; color:#93c5fd;">${caEsc(em[s.card_entry] || s.card_entry)}</div>`);
+                bits.push(`<span style="font-size:10px; color:#93c5fd; white-space:nowrap;">${caEsc(em[s.card_entry] || s.card_entry)}</span>`);
             }
-            if (s.in_app_browser) bits.push(`<div style="font-size:10px; color:#fbbf24;">in-app ${caEsc(s.in_app_browser)}</div>`);
-            if (s.buy_trusted === false) bits.push(`<div style="font-size:10px; color:#f87171;">clique não confiável</div>`);
-            if (s.charge_latency_ms != null && s.charge_latency_ms >= 8000) bits.push(`<div style="font-size:10px; color:#f59e0b;">charge ${Math.round(s.charge_latency_ms/1000)}s</div>`);
-            if (s.duplicate_charge || sig.duplicateCharge) bits.push(`<div style="font-size:10px; color:#fb7185;">cobrança dupla</div>`);
-            if (s.price_mismatch || sig.priceMismatch) bits.push(`<div style="font-size:10px; color:#fb923c;">valor ≠ POST</div>`);
-            if ((s.long_tasks || sig.longTasks || 0) >= 3 || (s.js_errors || sig.jsErrors || 0) >= 2) bits.push(`<div style="font-size:10px; color:#fbbf24;">página travou</div>`);
-            if (sig.ipTzMismatch) bits.push(`<div style="font-size:10px; color:#f59e0b;">IP≠timezone</div>`);
+            if (s.in_app_browser) bits.push(`<span style="font-size:10px; color:#fbbf24; white-space:nowrap;">in-app ${caEsc(s.in_app_browser)}</span>`);
+            if (s.buy_trusted === false) bits.push(`<span style="font-size:10px; color:#f87171; white-space:nowrap;">clique ≠</span>`);
+            if (s.charge_latency_ms != null && s.charge_latency_ms >= 8000) bits.push(`<span style="font-size:10px; color:#f59e0b; white-space:nowrap;">charge ${Math.round(s.charge_latency_ms/1000)}s</span>`);
+            if (s.duplicate_charge || sig.duplicateCharge) bits.push(`<span style="font-size:10px; color:#fb7185; white-space:nowrap;">dupla</span>`);
+            if (s.price_mismatch || sig.priceMismatch) bits.push(`<span style="font-size:10px; color:#fb923c; white-space:nowrap;">valor ≠</span>`);
+            if ((s.long_tasks || sig.longTasks || 0) >= 3 || (s.js_errors || sig.jsErrors || 0) >= 2) bits.push(`<span style="font-size:10px; color:#fbbf24; white-space:nowrap;">freeze</span>`);
+            if (sig.ipTzMismatch) bits.push(`<span style="font-size:10px; color:#f59e0b; white-space:nowrap;">IP≠tz</span>`);
             return bits.join('');
         }
 
@@ -8465,7 +8497,7 @@ s0.parentNode.insertBefore(s1,s0);
                 <div style="margin-bottom:16px;">
                     <div style="font-size:16px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">${caEsc(s.email || 'Sem e-mail')} ${caStatusBadge(sale.sale_status)}</div>
                     <div style="line-height:1.9;">
-                        ${meta('Região', s.country)}
+                        ${meta('País', (s.ip_country || s.country) ? ((s.ip_country || '') + (s.country && s.country !== s.ip_country ? (s.ip_country ? ' · form ' + s.country : s.country) : '')) : '')}
                         ${meta('Device', [s.os || s.platform, s.browser].filter(Boolean).join('/'))}
                         ${meta('Página', funnelLabel)}
                         ${meta('Método', caPayLabel(s.payment_method) === '—' ? '' : caPayLabel(s.payment_method))}
