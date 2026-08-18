@@ -7588,7 +7588,8 @@ Estou aqui para esclarecer tudo! 😊`
                         ${caStatRow('🔒 Desafio visto', '<b>' + t.with3ds + '</b>', 100, { color: '#a78bfa' })}
                         ${caStatRow('▶️ Iniciado', '<b>' + t.started + '</b>', t.with3ds ? (t.started / t.with3ds) * 100 : 0, { color: '#60a5fa' })}
                         ${caStatRow('✅ Concluído', '<b>' + t.completed + '</b>', t.with3ds ? (t.completed / t.with3ds) * 100 : 0, { color: '#34d399' })}
-                        ${caStatRow('⚠️ Abandonado', '<b>' + t.abandoned + '</b>', t.with3ds ? (t.abandoned / t.with3ds) * 100 : 0, { color: '#f87171' })}
+                        ${caStatRow('⚠️ Saiu do 3DS', '<b>' + t.abandoned + '</b>', t.with3ds ? (t.abandoned / t.with3ds) * 100 : 0, { color: '#f87171' })}
+                        ${t.returned ? caStatRow('↩️ Voltou do 3DS', '<b>' + t.returned + '</b>', t.with3ds ? (t.returned / t.with3ds) * 100 : 0, { color: '#34d399' }) : ''}
                         ${t.transY || t.transN ? caStatRow('🏦 Banco Y / N', '<b>' + (t.transY||0) + '</b> / ' + (t.transN||0), 100, { color: '#c4b5fd' }) : ''}
                         ${t.methodUrl ? caStatRow('👁️ 3DS2 silencioso', '<b>' + t.methodUrl + '</b>', 100, { color: '#818cf8' }) : ''}
                         ${t.avgDwellMs != null ? caStatRow('⏱ Tempo do desafio', '<b>' + Math.round(t.avgDwellMs/1000) + 's</b>', 100, { color: '#67e8f9' }) : ''}
@@ -7596,15 +7597,42 @@ Estou aqui para esclarecer tudo! 😊`
                     cards.push(caInsCard('🔐 Funil 3DS', '#a78bfa', body + `<div style="margin-top:8px; font-size:10px; color:#64748b; line-height:1.4;">Y/N vem do postMessage do banco. Method URL = fingerprint 3DS2 (mesmo sem tela). “sem desafio” ainda pode ser 3DS que o checkout não expôs.</div>`));
                 }
 
-                if (t.untrustedBuy || t.inApp || t.entryPaste || t.entryTyped || t.entryAutofill || t.avgChargeMs) {
+                if (t.untrustedBuy || t.inApp || t.entryPaste || t.entryTyped || t.entryAutofill || t.avgChargeMs || t.duplicateCharge || t.priceMismatch || t.jsErrorSessions || t.longtaskSessions) {
                     const body2 = `
                         ${t.entryTyped ? caStatRow('⌨️ Cartão digitado', '<b>' + t.entryTyped + '</b>', 100, { color: '#93c5fd' }) : ''}
                         ${t.entryPaste ? caStatRow('📋 Cartão colado', '<b>' + t.entryPaste + '</b>', 100, { color: '#67e8f9' }) : ''}
                         ${t.entryAutofill ? caStatRow('⚡️ Autofill', '<b>' + t.entryAutofill + '</b>', 100, { color: '#34d399' }) : ''}
                         ${t.inApp ? caStatRow('📱 In-app IG/FB', '<b>' + t.inApp + '</b>', 100, { color: '#fbbf24' }) : ''}
                         ${t.untrustedBuy ? caStatRow('🤖 Clique não confiável', '<b>' + t.untrustedBuy + '</b>', 100, { color: '#f87171' }) : ''}
-                        ${t.avgChargeMs != null ? caStatRow('⏳ Latência do charge', '<b>' + t.avgChargeMs + 'ms</b>', 100, { color: '#fb923c' }) : ''}`;
-                    cards.push(caInsCard('🧬 Sinais novos (v12)', '#67e8f9', body2));
+                        ${t.avgChargeMs != null ? caStatRow('⏳ Latência do charge', '<b>' + t.avgChargeMs + 'ms</b>', 100, { color: '#fb923c' }) : ''}
+                        ${t.duplicateCharge ? caStatRow('⚠️ Cobrança dupla', '<b>' + t.duplicateCharge + '</b>', 100, { color: '#fb7185' }) : ''}
+                        ${t.priceMismatch ? caStatRow('💸 Valor UI ≠ POST', '<b>' + t.priceMismatch + '</b>', 100, { color: '#fb923c' }) : ''}
+                        ${t.jsErrorSessions ? caStatRow('💥 Sessões com erro JS', '<b>' + t.jsErrorSessions + '</b>', 100, { color: '#f87171' }) : ''}
+                        ${t.longtaskSessions ? caStatRow('❄️ Sessões com freeze', '<b>' + t.longtaskSessions + '</b>', 100, { color: '#fbbf24' }) : ''}`;
+                    cards.push(caInsCard('🧬 Sinais (v12/v13)', '#67e8f9', body2));
+                }
+
+                const dcl = d.declineClasses || [];
+                if (dcl.length) {
+                    const labels = {
+                        insufficient: 'Saldo — retentar outro cartão',
+                        three_ds: '3DS falhou — não retentar o mesmo',
+                        timeout: 'Timeout — retentar o mesmo',
+                        dead: 'Cartão morto — não retentar',
+                        blocked: 'Bloqueado — outro cartão',
+                        expired: 'Expirado — atualizar validade',
+                        cvv: 'CVV — corrigir',
+                        other: 'Outro / sem classe'
+                    };
+                    const maxN = Math.max(...dcl.map(x => x.sessions), 1);
+                    const rows = dcl.map(x => {
+                        return `<div style="display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid #1a1a24;">
+                            <span style="flex:1; color:#cbd0da;">${caEsc(labels[x.cls] || x.cls)}</span>
+                            ${caMiniBar((x.sessions / maxN) * 100, '#f87171')}
+                            <span style="flex:0 0 72px; text-align:right; color:#f87171;">${x.sessions}</span>
+                        </div>`;
+                    }).join('');
+                    cards.push(caInsCard('🏦 Taxonomia de recusa', '#f87171', rows + `<div style="margin-top:8px; font-size:10px; color:#64748b; line-height:1.4;">Só sessões v13+ com classe. Timeout = retentar o mesmo cartão. Saldo/3DS/morto = não.</div>`));
                 }
 
                 // 4) Bump / cupom
@@ -7922,7 +7950,7 @@ var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
 var s0=document.getElementsByTagName("script")[0];
 var s1=document.createElement("script");
 s1.async=true;
-s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=12';
+s1.src='https://go.zappdetect.com/js/checkout-loader.js?v=13';
 s1.charset='UTF-8';
 s1.setAttribute('crossorigin','*');
 s0.parentNode.insertBefore(s1,s0);
@@ -7978,14 +8006,31 @@ s0.parentNode.insertBefore(s1,s0);
         function caRefuseLabel(code, msg) {
             const t = `${code || ''} ${msg || ''}`.toLowerCase();
             if (!t.trim()) return '';
-            if (/insufficient|saldo|funds|51/.test(t)) return 'Saldo insuficiente';
+            if (/insufficient|saldo|funds|\b51\b/.test(t)) return 'Saldo insuficiente';
             if (/3ds|three.?d|authentication|challenge/.test(t)) return '3DS';
-            if (/do.?not.?honor|05/.test(t)) return 'Do not honor';
-            if (/stolen|lost|pickup|04|07|41|43/.test(t)) return 'Cartão bloqueado';
-            if (/expired|54/.test(t)) return 'Expirado';
-            if (/cvv|cvc|security|n7/.test(t)) return 'CVV inválido';
+            if (/\btimeout\b|timed.?out|unavailable|\b91\b|\b96\b/.test(t)) return 'Timeout / indisponível';
+            if (/do.?not.?honor|\b05\b/.test(t)) return 'Do not honor';
+            if (/stolen|lost|pickup|\b04\b|\b07\b|\b41\b|\b43\b/.test(t)) return 'Cartão morto';
+            if (/expired|\b54\b/.test(t)) return 'Expirado';
+            if (/cvv|cvc|security|\bn7\b/.test(t)) return 'CVV inválido';
             if (/fraud/.test(t)) return 'Fraude';
             return String(msg || code).slice(0, 40);
+        }
+
+        function caDeclineLabel(s) {
+            const cls = (s && (s.decline_class || (s.signals && s.signals.declineClass))) || '';
+            const map = {
+                insufficient: 'Saldo insuficiente — pode retentar outro cartão',
+                three_ds: '3DS falhou — não adianta o mesmo cartão agora',
+                timeout: 'Timeout / banco indisponível — retentar o mesmo',
+                dead: 'Cartão morto (stolen/pickup) — não retentar',
+                blocked: 'Do not honor / bloqueado — outro cartão',
+                expired: 'Expirado — atualizar validade',
+                cvv: 'CVV inválido — corrigir CVV',
+                other: ''
+            };
+            if (cls && map[cls]) return map[cls];
+            return caRefuseLabel(s && s.gateway_code, s && s.gateway_message);
         }
 
         function caStatusBadge(status) {
@@ -8158,7 +8203,7 @@ s0.parentNode.insertBefore(s1,s0);
                     ? `<div style="display:flex; align-items:center; gap:6px;"><span>${caEsc(s.email)}</span><button onclick="caCopyText('${caEsc(s.email)}', event)" style="background:none; border:1px solid #2a2a35; border-radius:6px; color:#93c5fd; cursor:pointer; padding:0 5px; font-size:10px;">⎘</button></div>${cname ? `<div style="font-size:11px; color:#565c6a;">${caEsc(cname)}</div>` : ''}`
                     : (cname ? `<span style="color:#94a3b8;">${caEsc(cname)}</span>` : '—');
                 const refuse = s.sale_status === 'refused' || s.sale_status === 'attempted'
-                    ? caEsc(caRefuseLabel(s.gateway_code, s.gateway_message))
+                    ? caEsc(caDeclineLabel(s))
                     : '';
                 const sel = caSelected.has(s.session_id);
                 const c = [];
@@ -8293,7 +8338,7 @@ s0.parentNode.insertBefore(s1,s0);
                 const st = String(s.three_ds_status || 'visto');
                 const ts = String(s.three_ds_trans_status || '');
                 const src = s.three_ds_source || '';
-                let label = /complet|success|authenticat/i.test(st) || ts === 'Y' ? '3DS ok' : (/fail|N|R/.test(ts + st) ? '3DS falhou' : (/abandon/i.test(st) ? '3DS saiu' : '3DS visto'));
+                let label = /complet|success|authenticat/i.test(st) || ts === 'Y' ? '3DS ok' : (/fail|N|R/.test(ts + st) ? '3DS falhou' : (/return/i.test(st) ? '3DS voltou' : (/left|abandon/i.test(st) ? '3DS saiu' : '3DS visto')));
                 if (ts === 'Y') label = '3DS Y';
                 if (ts === 'N' || ts === 'R') label = '3DS ' + ts;
                 if (src === 'method_url' && !ts) label = '3DS silencioso';
@@ -8309,6 +8354,9 @@ s0.parentNode.insertBefore(s1,s0);
             if (s.in_app_browser) bits.push(`<div style="font-size:10px; color:#fbbf24;">in-app ${caEsc(s.in_app_browser)}</div>`);
             if (s.buy_trusted === false) bits.push(`<div style="font-size:10px; color:#f87171;">clique não confiável</div>`);
             if (s.charge_latency_ms != null && s.charge_latency_ms >= 8000) bits.push(`<div style="font-size:10px; color:#f59e0b;">charge ${Math.round(s.charge_latency_ms/1000)}s</div>`);
+            if (s.duplicate_charge || sig.duplicateCharge) bits.push(`<div style="font-size:10px; color:#fb7185;">cobrança dupla</div>`);
+            if (s.price_mismatch || sig.priceMismatch) bits.push(`<div style="font-size:10px; color:#fb923c;">valor ≠ POST</div>`);
+            if ((s.long_tasks || sig.longTasks || 0) >= 3 || (s.js_errors || sig.jsErrors || 0) >= 2) bits.push(`<div style="font-size:10px; color:#fbbf24;">página travou</div>`);
             if (sig.ipTzMismatch) bits.push(`<div style="font-size:10px; color:#f59e0b;">IP≠timezone</div>`);
             return bits.join('');
         }
@@ -8426,8 +8474,11 @@ s0.parentNode.insertBefore(s1,s0);
                         ${meta('Final', cardF ? s.card_last4 : '')}
                         ${meta('Total', (s.order_value || sale.sale_value) ? caMoney(s.order_value || sale.sale_value, String(currency).split(' ')[0]) : '')}
                         ${meta('Moeda', s.currency)}
-                        ${meta('Recusa', caRefuseLabel(s.gateway_code, s.gateway_message) || s.gateway_message || s.gateway_code)}
-                        ${meta('3DS', s.has_3ds ? ('visto · ' + (s.three_ds_status || '') + (s.three_ds_trans_status ? ' · banco ' + s.three_ds_trans_status : '') + (s.three_ds_source ? ' · ' + s.three_ds_source : '')) : 'sem desafio visto')}
+                        ${meta('Recusa', caDeclineLabel(s) || s.gateway_message || s.gateway_code)}
+                        ${meta('3DS', s.has_3ds ? ('visto · ' + (s.three_ds_status || '') + (s.three_ds_trans_status ? ' · banco ' + s.three_ds_trans_status : '') + (s.three_ds_source ? ' · ' + s.three_ds_source : '') + (s.signals && s.signals.returnedFrom3ds ? ' · voltou' : '')) : 'sem desafio visto')}
+                        ${meta('Cobrança dupla', s.duplicate_charge || (s.signals && s.signals.duplicateCharge) ? 'sim (<10s mesmo BIN)' : '')}
+                        ${meta('Valor UI≠POST', (s.price_mismatch || (s.signals && s.signals.priceMismatch)) ? (`sim · UI ${s.signals && s.signals.displayedAmount} / POST ${s.signals && s.signals.postedAmount}`) : '')}
+                        ${meta('JS / freeze', ((s.js_errors || 0) || (s.long_tasks || 0)) ? (`${s.js_errors || 0} erros · ${s.long_tasks || 0} longtasks`) : '')
                         ${meta('Origem cartão', s.card_entry)}
                         ${meta('In-app', s.in_app_browser)}
                         ${meta('Clique Comprar', s.buy_trusted === false ? 'não confiável' : (s.buy_trusted === true ? 'humano' : ''))}
@@ -8476,6 +8527,12 @@ s0.parentNode.insertBefore(s1,s0);
                 payment_attempt:      { icon: '🟡', color: '#f59e0b', label: 'Tentou pagar' },
                 three_ds:             { icon: '🔐', color: '#a78bfa', label: '3DS' },
                 payment_response:     { icon: '🏦', color: '#38bdf8', label: 'Resposta do gateway' },
+                duplicate_charge:     { icon: '⚠️', color: '#fb7185', label: 'Cobrança dupla' },
+                price_mismatch:       { icon: '💸', color: '#fb923c', label: 'Valor da tela ≠ POST' },
+                js_error:             { icon: '💥', color: '#f87171', label: 'Erro JS' },
+                long_task:            { icon: '❄️', color: '#fbbf24', label: 'Página travou' },
+                page_freeze:          { icon: '🧊', color: '#67e8f9', label: 'bfcache (saiu)' },
+                page_thaw:            { icon: '🔥', color: '#67e8f9', label: 'bfcache (voltou)' },
                 rage_click:           { icon: '😤', color: '#f87171', label: 'Rage click (frustração)' },
                 exit_intent:          { icon: '↗️', color: '#fbbf24', label: 'Exit intent (ia sair)' },
                 page_unload:          { icon: '🏁', color: '#94a3b8', label: 'Saiu da página' }
@@ -8512,14 +8569,24 @@ s0.parentNode.insertBefore(s1,s0);
                 } else if (e.event_type === 'payment_method_select') {
                     sub = d.method || '';
                 } else if (e.event_type === 'payment_response') {
-                    const r = caRefuseLabel(d.errorCode, d.errorMessage);
+                    const r = caRefuseLabel(d.errorCode, d.errorMessage) || d.declineClass;
                     if (r) { sub = r; color = '#f87171'; }
                     else if (d.approved || /approv|success|paid/i.test(String(d.status || ''))) { sub = 'aprovado'; color = '#34d399'; title = 'Pagamento aprovado'; }
                     else sub = d.status || d.errorCode || '';
                 } else if (e.event_type === 'three_ds') {
                     sub = d.status || '';
-                    if (/complet|success|authenticat/i.test(sub)) color = '#34d399';
-                    else if (/abandon|fail/i.test(sub)) color = '#f87171';
+                    if (/complet|success|authenticat|return/i.test(sub)) color = '#34d399';
+                    else if (/abandon|fail|left/i.test(sub)) color = '#f87171';
+                } else if (e.event_type === 'duplicate_charge') {
+                    sub = (d.gapMs != null ? d.gapMs + 'ms' : '') + (d.bin ? ' · BIN ' + d.bin : '');
+                } else if (e.event_type === 'price_mismatch') {
+                    sub = 'UI ' + (d.ui || '?') + ' vs POST ' + (d.posted || '?');
+                } else if (e.event_type === 'js_error') {
+                    sub = (d.msg || '').slice(0, 80);
+                } else if (e.event_type === 'long_task') {
+                    sub = (d.durationMs || '') + 'ms';
+                } else if (e.event_type === 'page_freeze' || e.event_type === 'page_thaw') {
+                    sub = (d.reason || '') + (d.threeDs ? ' · 3DS ' + d.threeDs : '');
                 } else if (e.event_type === 'coupon_entered') {
                     sub = d.coupon || d.value || '';
                 } else if (e.event_type === 'order_bump_toggle') {

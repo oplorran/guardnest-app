@@ -569,6 +569,7 @@ function createRouter(pool) {
           cs.currency, cs.gateway_code, cs.gateway_message, cs.has_3ds, cs.three_ds_status,
           cs.three_ds_trans_status, cs.three_ds_source, cs.three_ds_dwell_ms, cs.buy_trusted,
           cs.charge_latency_ms, cs.card_entry, cs.in_app_browser, cs.signals,
+          cs.decline_class, cs.duplicate_charge, cs.js_errors, cs.long_tasks, cs.price_mismatch,
           cs.utm_source, cs.utm_medium, cs.utm_campaign, cs.language, cs.timezone,
           sale.is_approved, sale.tx_status, sale.tx_value, sale.tx_id, sale.tx_product,
           (${statusSql}) AS row_sale_status,
@@ -634,6 +635,7 @@ function createRouter(pool) {
           currency, gateway_code, gateway_message, has_3ds, three_ds_status,
           three_ds_trans_status, three_ds_source, three_ds_dwell_ms, buy_trusted,
           charge_latency_ms, card_entry, in_app_browser, signals,
+          decline_class, duplicate_charge, js_errors, long_tasks, price_mismatch,
           utm_source, utm_medium, utm_campaign, language, timezone
         FROM ranked
         WHERE rn = 1 ${statusFilter}
@@ -1840,7 +1842,9 @@ function createRouter(pool) {
           COUNT(*) FILTER (WHERE cs.has_3ds) AS with_3ds,
           COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'start%') AS started,
           COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'complet%' OR cs.three_ds_status ILIKE 'success%' OR cs.three_ds_status ILIKE 'authenticat%') AS completed,
-          COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'abandon%') AS abandoned,
+          COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'abandon%' OR cs.three_ds_status = 'left') AS abandoned,
+          COUNT(*) FILTER (WHERE cs.three_ds_status ILIKE 'return%') AS returned,
+          COUNT(*) FILTER (WHERE cs.three_ds_status = 'left') AS left_3ds,
           COUNT(*) FILTER (WHERE cs.has_3ds AND (${statusSql}) = 'approved') AS appr_3ds,
           COUNT(*) FILTER (WHERE cs.has_3ds AND cs.payment_attempts > 0) AS att_3ds,
           COUNT(*) FILTER (WHERE NOT cs.has_3ds AND (${statusSql}) = 'approved') AS appr_no,
@@ -1855,7 +1859,11 @@ function createRouter(pool) {
           COUNT(*) FILTER (WHERE cs.card_entry = 'typed') AS entry_typed,
           COUNT(*) FILTER (WHERE cs.card_entry = 'autofill') AS entry_autofill,
           ROUND(AVG(cs.charge_latency_ms) FILTER (WHERE cs.charge_latency_ms IS NOT NULL)) AS avg_charge_ms,
-          ROUND(AVG(cs.three_ds_dwell_ms) FILTER (WHERE cs.three_ds_dwell_ms IS NOT NULL)) AS avg_dwell_ms
+          ROUND(AVG(cs.three_ds_dwell_ms) FILTER (WHERE cs.three_ds_dwell_ms IS NOT NULL)) AS avg_dwell_ms,
+          COUNT(*) FILTER (WHERE cs.duplicate_charge) AS duplicate_charge,
+          COUNT(*) FILTER (WHERE cs.price_mismatch) AS price_mismatch,
+          COUNT(*) FILTER (WHERE COALESCE(cs.js_errors, 0) > 0) AS js_error_sessions,
+          COUNT(*) FILTER (WHERE COALESCE(cs.long_tasks, 0) > 0) AS longtask_sessions
         FROM checkout_sessions cs ${join}
         WHERE ${dateClause(range, 'cs', pT)}
       `, pT);
@@ -1966,8 +1974,22 @@ function createRouter(pool) {
         GROUP BY 1 ORDER BY sessions DESC
       `, pC);
 
-      const [friction, inst, tds, bump, retry, attr, health, paste, speed, behavior, conn] = await Promise.all([
-        frictionQ, instQ, tdsQ, bumpQ, retryQ, attrQ, healthQ, pasteQ, speedQ, behaviorQ, connQ
+      const pDc = [];
+      const declineQ = pool.query(`
+        SELECT
+          COALESCE(NULLIF(cs.decline_class, ''), 'other') AS cls,
+          COUNT(*) AS sessions,
+          COUNT(*) FILTER (WHERE (${statusSql}) = 'approved') AS approved
+        FROM checkout_sessions cs ${join}
+        WHERE ${dateClause(range, 'cs', pDc)}
+          AND cs.decline_class IS NOT NULL
+        GROUP BY 1
+        ORDER BY sessions DESC
+        LIMIT 10
+      `, pDc);
+
+      const [friction, inst, tds, bump, retry, attr, health, paste, speed, behavior, conn, decline] = await Promise.all([
+        frictionQ, instQ, tdsQ, bumpQ, retryQ, attrQ, healthQ, pasteQ, speedQ, behaviorQ, connQ, declineQ
       ]);
 
       const t = tds.rows[0] || {};
@@ -1993,6 +2015,7 @@ function createRouter(pool) {
         threeDs: {
           with3ds: +(t.with_3ds || 0), started: +(t.started || 0),
           completed: +(t.completed || 0), abandoned: +(t.abandoned || 0),
+          returned: +(t.returned || 0), left: +(t.left_3ds || 0),
           approvalWith: pct(t.appr_3ds, t.att_3ds),
           approvalWithout: pct(t.appr_no, t.att_no),
           transY: +(t.tds_y || 0), transN: +(t.tds_n || 0),
@@ -2001,8 +2024,15 @@ function createRouter(pool) {
           entryPaste: +(t.entry_paste || 0), entryTyped: +(t.entry_typed || 0),
           entryAutofill: +(t.entry_autofill || 0),
           avgChargeMs: t.avg_charge_ms == null ? null : +t.avg_charge_ms,
-          avgDwellMs: t.avg_dwell_ms == null ? null : +t.avg_dwell_ms
+          avgDwellMs: t.avg_dwell_ms == null ? null : +t.avg_dwell_ms,
+          duplicateCharge: +(t.duplicate_charge || 0),
+          priceMismatch: +(t.price_mismatch || 0),
+          jsErrorSessions: +(t.js_error_sessions || 0),
+          longtaskSessions: +(t.longtask_sessions || 0)
         },
+        declineClasses: decline.rows.map(x => ({
+          cls: x.cls, sessions: +x.sessions, approved: +x.approved
+        })),
         bumpCoupon: {
           bumpAdded: +(b.bump_added || 0), couponUsed: +(b.coupon_used || 0),
           totalSessions: +(b.total_sessions || 0),

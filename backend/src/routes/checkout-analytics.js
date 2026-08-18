@@ -30,6 +30,19 @@ function tzRegion(tz) {
   return i > 0 ? z.slice(0, i) : null;
 }
 
+function classifyDecline(code, msg) {
+  const t = `${code || ''} ${msg || ''}`.toLowerCase();
+  if (!t.trim()) return null;
+  if (/3ds|three.?d|authentication|challenge|not.?authenticated|falha.?auten|transstatus/.test(t)) return 'three_ds';
+  if (/\btimeout\b|timed.?out|unavailable|try.?again|temporar|\b91\b|\b96\b|network|indispon/.test(t)) return 'timeout';
+  if (/insufficient|saldo|fundos|\bnsf\b|\b51\b|\b61\b/.test(t)) return 'insufficient';
+  if (/stolen|lost|pickup|pick.?up|\b04\b|\b07\b|\b41\b|\b43\b/.test(t)) return 'dead';
+  if (/expir|\b54\b|vencid/.test(t)) return 'expired';
+  if (/\bcvv\b|\bcvc\b|cvv2|security.?code|\b55\b|\bn7\b/.test(t)) return 'cvv';
+  if (/fraud|\b62\b|\b63\b|restricted|do.?not.?honor|\b05\b|nao.?autoriz|not.?author/.test(t)) return 'blocked';
+  return 'other';
+}
+
 function countryTzMismatch(country, tz) {
   if (!country || !tz) return null;
   const region = tzRegion(tz);
@@ -173,7 +186,8 @@ function createHandler(pool) {
       const gwFromEvent = events.find((e) => e && e.t === 'payment_response' && e.d);
       const gatewayCode = sanitizeString(gw.code || gw.errorCode || (gwFromEvent && gwFromEvent.d && (gwFromEvent.d.errorCode || gwFromEvent.d.code)), 40);
       const gatewayMessage = sanitizeString(gw.message || gw.errorMessage || (gwFromEvent && gwFromEvent.d && (gwFromEvent.d.errorMessage || gwFromEvent.d.message)), 200);
-      const threeDsEvent = events.find((e) => e && e.t === 'three_ds' && e.d);
+      const threeDsEvents = events.filter((e) => e && e.t === 'three_ds' && e.d);
+      const threeDsEvent = threeDsEvents.length ? threeDsEvents[threeDsEvents.length - 1] : null;
       const threeDsStatus = sanitizeString(
         meta.threeDsStatus || (threeDsEvent && threeDsEvent.d && threeDsEvent.d.status),
         20
@@ -205,6 +219,16 @@ function createHandler(pool) {
       const chargeLatencyMs = Number.isFinite(parseInt(meta.chargeLatencyMs)) ? Math.min(Math.max(parseInt(meta.chargeLatencyMs), 0), 120000) : null;
       const cardEntry = sanitizeString(meta.cardEntry, 24);
       const inAppBrowser = sanitizeString(meta.inAppBrowser || (device && device.inApp), 24);
+      const declineClass = sanitizeString(
+        meta.declineClass
+          || (gwFromEvent && gwFromEvent.d && gwFromEvent.d.declineClass)
+          || classifyDecline(gatewayCode, gatewayMessage),
+        24
+      );
+      const duplicateCharge = meta.duplicateCharge === true || events.some((e) => e && e.t === 'duplicate_charge');
+      const jsErrors = Number.isFinite(parseInt(meta.jsErrors)) ? Math.min(Math.max(parseInt(meta.jsErrors), 0), 999) : 0;
+      const longTasks = Number.isFinite(parseInt(meta.longTasks)) ? Math.min(Math.max(parseInt(meta.longTasks), 0), 999) : 0;
+      const priceMismatch = meta.priceMismatch === true || events.some((e) => e && e.t === 'price_mismatch');
       let ipCountry = null;
       try {
         if (getCountryLocal) {
@@ -227,6 +251,16 @@ function createHandler(pool) {
         tabHiddenDuring3ds: meta.tabHiddenDuring3ds === true,
         ipTzMismatch: ipTzMismatch === true
       };
+      if (meta.returnedFrom3ds === true || threeDsStatus === 'returned') signals.returnedFrom3ds = true;
+      const postedAmt = Number.isFinite(parseFloat(meta.postedAmount)) ? parseFloat(meta.postedAmount) : null;
+      const displayedAmt = Number.isFinite(parseFloat(meta.displayedAmount)) ? parseFloat(meta.displayedAmount) : null;
+      if (postedAmt != null) signals.postedAmount = postedAmt;
+      if (displayedAmt != null) signals.displayedAmount = displayedAmt;
+      if (jsErrors > 0) signals.jsErrors = jsErrors;
+      if (longTasks > 0) signals.longTasks = longTasks;
+      if (duplicateCharge) signals.duplicateCharge = true;
+      if (priceMismatch) signals.priceMismatch = true;
+      if (declineClass) signals.declineClass = declineClass;
 
       const persistEvents = events.filter((evt) => {
         const t = evt && evt.t;
@@ -272,12 +306,14 @@ function createHandler(pool) {
           utm_content, gclid, fbclid, card_pasted, method_switches, retry_new_card, ttfi_ms,
           autofilled, autofill_card, connection_type, rage_clicks, ip_country,
           three_ds_trans_status, three_ds_source, three_ds_dwell_ms, buy_trusted,
-          charge_latency_ms, card_entry, in_app_browser, signals
+          charge_latency_ms, card_entry, in_app_browser, signals,
+          decline_class, duplicate_charge, js_errors, long_tasks, price_mismatch
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
           $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28,
           $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40,
-          $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53
+          $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53,
+          $54, $55, $56, $57, $58
         )
         ON CONFLICT (session_id) DO UPDATE SET
           email = COALESCE(EXCLUDED.email, checkout_sessions.email),
@@ -301,7 +337,13 @@ function createHandler(pool) {
           gateway_code = COALESCE(EXCLUDED.gateway_code, checkout_sessions.gateway_code),
           gateway_message = COALESCE(EXCLUDED.gateway_message, checkout_sessions.gateway_message),
           has_3ds = EXCLUDED.has_3ds OR checkout_sessions.has_3ds,
-          three_ds_status = COALESCE(EXCLUDED.three_ds_status, checkout_sessions.three_ds_status),
+          three_ds_status = CASE
+            WHEN checkout_sessions.three_ds_status IN ('completed', 'failed') THEN checkout_sessions.three_ds_status
+            WHEN EXCLUDED.three_ds_status IN ('completed', 'failed', 'returned') THEN EXCLUDED.three_ds_status
+            WHEN checkout_sessions.three_ds_status = 'returned'
+              AND EXCLUDED.three_ds_status IN ('left', 'abandoned', 'started') THEN checkout_sessions.three_ds_status
+            ELSE COALESCE(EXCLUDED.three_ds_status, checkout_sessions.three_ds_status)
+          END,
           utm_source = COALESCE(EXCLUDED.utm_source, checkout_sessions.utm_source),
           utm_medium = COALESCE(EXCLUDED.utm_medium, checkout_sessions.utm_medium),
           utm_campaign = COALESCE(EXCLUDED.utm_campaign, checkout_sessions.utm_campaign),
@@ -327,6 +369,11 @@ function createHandler(pool) {
           card_entry = COALESCE(EXCLUDED.card_entry, checkout_sessions.card_entry),
           in_app_browser = COALESCE(EXCLUDED.in_app_browser, checkout_sessions.in_app_browser),
           signals = COALESCE(checkout_sessions.signals, '{}'::jsonb) || COALESCE(EXCLUDED.signals, '{}'::jsonb),
+          decline_class = COALESCE(EXCLUDED.decline_class, checkout_sessions.decline_class),
+          duplicate_charge = COALESCE(EXCLUDED.duplicate_charge, FALSE) OR COALESCE(checkout_sessions.duplicate_charge, FALSE),
+          js_errors = GREATEST(COALESCE(EXCLUDED.js_errors, 0), COALESCE(checkout_sessions.js_errors, 0)),
+          long_tasks = GREATEST(COALESCE(EXCLUDED.long_tasks, 0), COALESCE(checkout_sessions.long_tasks, 0)),
+          price_mismatch = COALESCE(EXCLUDED.price_mismatch, FALSE) OR COALESCE(checkout_sessions.price_mismatch, FALSE),
           updated_at = NOW()
       `, [
         sid,
@@ -381,7 +428,12 @@ function createHandler(pool) {
         chargeLatencyMs,
         cardEntry || null,
         inAppBrowser || null,
-        JSON.stringify(signals)
+        JSON.stringify(signals),
+        declineClass || null,
+        duplicateCharge || null,
+        jsErrors || null,
+        longTasks || null,
+        priceMismatch || null
       ]);
 
       return res.json({ ok: true, received: persistEvents.length });

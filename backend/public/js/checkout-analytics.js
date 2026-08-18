@@ -20,9 +20,9 @@
  * - UTM / fbclid
  *
  * Instalar no checkout:
- * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=12"></script>
+ * <script src="https://go.zappdetect.com/js/checkout-loader.js?v=13"></script>
  *
- * Teste: window.ZS_ANALYTICS_VERSION === 12
+ * Teste: window.ZS_ANALYTICS_VERSION === 13
  * Debug: window.ZS_ANALYTICS_SNAPSHOT() mostra os campos capturados agora
  */
 (function () {
@@ -31,7 +31,7 @@
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
 
-  var VERSION = 12;
+  var VERSION = 13;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/checkout-analytics';
   var BATCH_INTERVAL = 5000;
@@ -102,6 +102,18 @@
   var printDuring3ds = false;
   var tabHiddenDuring3ds = false;
   var inAppBrowser = null;
+  var lastChargeAt = 0;
+  var lastChargeBin = null;
+  var duplicateCharge = false;
+  var jsErrors = 0;
+  var longTasks = 0;
+  var lastLongTaskAt = 0;
+  var lastJsErrorAt = 0;
+  var priceMismatch = false;
+  var postedAmount = null;
+  var displayedAmount = null;
+  var declineClass = null;
+  var returnedFrom3ds = false;
 
   function generateSessionId() {
     var fresh = 'zs_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -714,7 +726,15 @@
         threeDsMethodUrl: threeDsMethodUrl,
         printDuring3ds: printDuring3ds,
         tabHiddenDuring3ds: tabHiddenDuring3ds,
-        inAppBrowser: inAppBrowser
+        inAppBrowser: inAppBrowser,
+        declineClass: declineClass,
+        duplicateCharge: duplicateCharge,
+        jsErrors: jsErrors,
+        longTasks: longTasks,
+        priceMismatch: priceMismatch,
+        postedAmount: postedAmount,
+        displayedAmount: displayedAmount,
+        returnedFrom3ds: returnedFrom3ds
       }
     };
   }
@@ -1185,16 +1205,39 @@
   }
 
   function onPageHide(e) {
-    if (threeDsStatus === 'started') mark3ds('abandoned', 'pagehide');
+    var persisted = !!(e && e.persisted);
+    if (persisted) {
+      queueEvent('page_freeze', {
+        reason: 'bfcache',
+        timeOnPage: Date.now() - pageLoadTime,
+        threeDs: threeDsStatus
+      });
+      flushAllPending();
+      return;
+    }
+    if (threeDsStatus === 'started' || threeDsStatus === 'returned') {
+      mark3ds('left', 'pagehide');
+    }
     queueEvent('page_unload', {
       timeOnPage: Date.now() - pageLoadTime,
       maxScroll: maxScrollDepth,
       paymentAttempts: paymentAttempts,
       email: extractEmail(),
       tabHiddenMs: tabHiddenTotal,
-      persisted: e.persisted
+      persisted: false
     });
     flushAllPending();
+  }
+
+  function onPageShow(e) {
+    var persisted = !!(e && e.persisted);
+    if (persisted) {
+      queueEvent('page_thaw', { reason: 'bfcache', threeDs: threeDsStatus });
+    }
+    if (threeDsStatus === 'left' || threeDsStatus === 'abandoned' || (persisted && threeDsStatus === 'started')) {
+      returnedFrom3ds = true;
+      mark3ds('returned', persisted ? 'pageshow_bfcache' : 'pageshow');
+    }
   }
 
   function onBeforeUnload() {
@@ -1471,6 +1514,42 @@
     return { code: code ? String(code).substring(0, 40) : null, message: msg ? String(msg).substring(0, 200) : null };
   }
 
+  function classifyDecline(code, msg) {
+    var t = (String(code || '') + ' ' + String(msg || '')).toLowerCase();
+    if (!t.replace(/\s/g, '')) return null;
+    if (/3ds|three.?d|authentication|challenge|not.?authenticated|falha.?auten|transstatus/i.test(t)) return 'three_ds';
+    if (/\btimeout\b|timed.?out|unavailable|try.?again|temporar|\b91\b|\b96\b|network|indispon/i.test(t)) return 'timeout';
+    if (/insufficient|saldo|fundos|\bnsf\b|\b51\b|\b61\b/i.test(t)) return 'insufficient';
+    if (/stolen|lost|pickup|pick.?up|\b04\b|\b07\b|\b41\b|\b43\b/i.test(t)) return 'dead';
+    if (/expir|\b54\b|vencid/i.test(t)) return 'expired';
+    if (/\bcvv\b|\bcvc\b|cvv2|security.?code|\b55\b|\bn7\b/i.test(t)) return 'cvv';
+    if (/fraud|\b62\b|\b63\b|restricted|do.?not.?honor|\b05\b|nao.?autoriz|not.?author/i.test(t)) return 'blocked';
+    return 'other';
+  }
+
+  function extractPostedAmount(map) {
+    if (!map) return null;
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i].toLowerCase();
+      if (/max|interest|installment|parcela|fee|tax|discount|coupon/.test(k)) continue;
+      if (!/^(amount|value|total|valor|price|order_value|orderamount|transaction_amount)$/i.test(k)
+        && !/(^|[-_])(amount|total|valor)($|[-_])/i.test(k)) continue;
+      var n = parseAmount(map[keys[i]]);
+      if (n) return n;
+    }
+    return null;
+  }
+
+  function amountsLookLikeCents(posted, displayed) {
+    return posted > 50 && displayed && Math.abs((posted / 100) - displayed) < 0.51;
+  }
+
+  function amountsLookLikeInstallment(posted, displayed, inst) {
+    if (!inst || inst < 2 || !posted || !displayed) return false;
+    return Math.abs((posted * inst) - displayed) < 1 || Math.abs(posted - (displayed / inst)) < 1;
+  }
+
   function capturePaymentPayload(url, body) {
     try {
       if (!isPaymentReq(url)) return;
@@ -1480,15 +1559,47 @@
       if (!extracted || Object.keys(extracted.fields).length === 0) return;
 
       capturedPayload = extracted.fields;
+      var bin = capturedCard && capturedCard.bin;
+      if (bin && lastChargeBin === bin && lastChargeAt && (Date.now() - lastChargeAt) < 10000) {
+        duplicateCharge = true;
+        queueEvent('duplicate_charge', {
+          bin: bin,
+          gapMs: Date.now() - lastChargeAt,
+          attempt: paymentPayloadCount + 1
+        });
+      }
+      lastChargeAt = Date.now();
+      if (bin) lastChargeBin = bin;
       paymentPayloadCount++;
       chargeStartedAt = Date.now();
+
+      displayedAmount = extractOrderValue() || displayedAmount;
+      var rawPosted = extractPostedAmount(map);
+      if (rawPosted) {
+        postedAmount = amountsLookLikeCents(rawPosted, displayedAmount) ? (rawPosted / 100) : rawPosted;
+        if (displayedAmount && postedAmount
+          && !amountsLookLikeInstallment(postedAmount, displayedAmount, selectedInstallments)) {
+          var diff = Math.abs(displayedAmount - postedAmount);
+          var rel = diff / Math.max(displayedAmount, postedAmount);
+          if (diff >= 0.05 && rel >= 0.05) {
+            priceMismatch = true;
+            queueEvent('price_mismatch', {
+              ui: displayedAmount,
+              posted: postedAmount,
+              diff: Math.round(diff * 100) / 100
+            });
+          }
+        }
+      }
 
       queueEvent('payment_payload', {
         url: String(url).split('?')[0],
         foundCard: extracted.foundCard,
         fieldNames: extracted.keys,
         fields: extracted.fields,
-        attemptNumber: paymentPayloadCount
+        attemptNumber: paymentPayloadCount,
+        postedAmount: postedAmount,
+        displayedAmount: displayedAmount
       });
       flushEvents();
       log('Payment payload captured:', extracted);
@@ -1528,11 +1639,14 @@
     if (source && !threeDsSource) threeDsSource = source;
     else if (source === 'postmessage' || source === 'resource') threeDsSource = source;
     if (status === 'started' && !threeDsChallengeAt) threeDsChallengeAt = Date.now();
-    if ((status === 'completed' || status === 'failed') && threeDsChallengeAt && !threeDsDwellMs) {
+    if ((status === 'completed' || status === 'failed' || status === 'returned') && threeDsChallengeAt && !threeDsDwellMs) {
       threeDsDwellMs = Date.now() - threeDsChallengeAt;
     }
-    if (threeDsStatus === 'completed' && status === 'started') return;
+    if (threeDsStatus === 'completed' && status !== 'completed') return;
+    if (threeDsStatus === 'failed' && (status === 'started' || status === 'left' || status === 'abandoned')) return;
+    if (threeDsStatus === 'returned' && (status === 'left' || status === 'abandoned' || status === 'started')) return;
     if (threeDsTransStatus === 'Y' && status === 'started') return;
+    if (status === 'returned') returnedFrom3ds = true;
     threeDsStatus = status;
     queueEvent('three_ds', {
       status: status,
@@ -1556,9 +1670,37 @@
     return /google|facebook|doubleclick|clarity|hotjar|tiktok|pinterest|analytics|googletagmanager/i.test(String(src || ''));
   }
 
+  function observeOpenShadow(root) {
+    if (!root || root.__zs3dsObs) return;
+    root.__zs3dsObs = true;
+    try {
+      var o = new MutationObserver(function () { scan3dsFrames(); });
+      o.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'name', 'id'] });
+    } catch (e) {}
+  }
+
+  function collectIframes(root, out, depth) {
+    out = out || [];
+    depth = depth || 0;
+    if (!root || depth > 6) return out;
+    var nodes;
+    try { nodes = root.querySelectorAll('iframe, *'); } catch (e) { return out; }
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.tagName === 'IFRAME') out.push(n);
+      if (n.shadowRoot) {
+        observeOpenShadow(n.shadowRoot);
+        collectIframes(n.shadowRoot, out, depth + 1);
+      }
+    }
+    return out;
+  }
+
   function scan3dsFrames() {
     try {
-      var frames = document.querySelectorAll('iframe');
+      var frames = (chargeStartedAt || has3ds || threeDsStatus)
+        ? collectIframes(document)
+        : Array.prototype.slice.call(document.querySelectorAll('iframe'));
       var foundChallenge = false;
       for (var i = 0; i < frames.length; i++) {
         var f = frames[i];
@@ -1621,7 +1763,7 @@
     try {
       var obs = new MutationObserver(function () {
         var found = scan3dsFrames();
-        if (!found && threeDsStatus === 'started' && paymentAttempts > 0 && threeDsSource === 'challenge') {
+        if (!found && (threeDsStatus === 'started' || threeDsStatus === 'returned') && paymentAttempts > 0 && threeDsSource === 'challenge') {
           mark3ds('completed', 'iframe_gone', 'challenge');
         }
       });
@@ -1663,7 +1805,49 @@
         }
       });
     } catch (e) {}
-    setInterval(scan3dsResources, 4000);
+    setInterval(function () { scan3dsResources(); scan3dsFrames(); }, 4000);
+  }
+
+  function trackJsHealth() {
+    window.addEventListener('error', function (e) {
+      jsErrors++;
+      if (jsErrors <= 8 && Date.now() - lastJsErrorAt > 400) {
+        lastJsErrorAt = Date.now();
+        queueEvent('js_error', {
+          msg: String((e && e.message) || '').slice(0, 120),
+          src: String((e && e.filename) || '').slice(0, 80),
+          line: (e && e.lineno) || 0
+        });
+      }
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      jsErrors++;
+      if (jsErrors <= 8 && Date.now() - lastJsErrorAt > 400) {
+        lastJsErrorAt = Date.now();
+        var r = e && e.reason;
+        queueEvent('js_error', {
+          msg: String((r && r.message) || r || 'unhandledrejection').slice(0, 120),
+          kind: 'rejection'
+        });
+      }
+    });
+    try {
+      if (window.PerformanceObserver) {
+        var lt = new PerformanceObserver(function (list) {
+          try {
+            list.getEntries().forEach(function (ent) {
+              if (!ent || ent.duration < 200) return;
+              longTasks++;
+              if (longTasks <= 12 && Date.now() - lastLongTaskAt > 800) {
+                lastLongTaskAt = Date.now();
+                queueEvent('long_task', { durationMs: Math.round(ent.duration) });
+              }
+            });
+          } catch (err) {}
+        });
+        lt.observe({ type: 'longtask', buffered: true });
+      }
+    } catch (e) {}
   }
 
   function onHeartbeat() {
@@ -1700,10 +1884,12 @@
       var gwError = extractGatewayError(response);
       if (gwError) {
         lastGatewayResponse = gwError;
+        declineClass = classifyDecline(gwError.code, gwError.message) || declineClass;
         queueEvent('payment_response', {
           url: String(url).split('?')[0],
           errorCode: gwError.code,
           errorMessage: gwError.message,
+          declineClass: declineClass,
           attemptNumber: paymentPayloadCount,
           latencyMs: chargeLatencyMs,
           ttfbMs: chargeTtfbMs
@@ -1921,12 +2107,14 @@
     document.addEventListener('mouseout', onExitIntent);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
     window.addEventListener('beforeunload', onBeforeUnload);
 
     trackFormValidationErrors();
     trackOrderBump();
     trackCoupon();
     track3ds();
+    trackJsHealth();
 
     setInterval(flushEvents, BATCH_INTERVAL);
     setInterval(periodicSnapshot, SNAPSHOT_INTERVAL);
@@ -1958,6 +2146,23 @@
   window.ZS_ANALYTICS_SESSION = sessionId;
   window.ZS_ANALYTICS_FLUSH = flushEvents;
   window.ZS_ANALYTICS_SNAPSHOT = function () {
-    return { fields: captureFormSnapshot(), capturedPayload: capturedPayload, cardBrand: detectedCardBrand, lastGatewayResponse: lastGatewayResponse };
+    return {
+      v: VERSION,
+      fields: captureFormSnapshot(),
+      capturedPayload: capturedPayload,
+      cardBrand: detectedCardBrand,
+      lastGatewayResponse: lastGatewayResponse,
+      threeDsStatus: threeDsStatus,
+      threeDsSource: threeDsSource,
+      threeDsTransStatus: threeDsTransStatus,
+      declineClass: declineClass,
+      duplicateCharge: duplicateCharge,
+      jsErrors: jsErrors,
+      longTasks: longTasks,
+      priceMismatch: priceMismatch,
+      postedAmount: postedAmount,
+      displayedAmount: displayedAmount,
+      returnedFrom3ds: returnedFrom3ds
+    };
   };
 })();
