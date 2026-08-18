@@ -139,7 +139,9 @@ function dateClause(range, alias, params) {
     const a = params.length;
     params.push(range.end);
     const b = params.length;
-    return `${col} >= $${a}::date AND ${col} < ($${b}::date + INTERVAL '1 day')`;
+    // Datas do filtro global são calendário BRT (igual ao resto do admin).
+    // Comparar ::date em UTC cortava o dia às 21:00 BRT — a lista "parava" à meia-noite UTC.
+    return `${col} >= $${a}::timestamp AT TIME ZONE 'America/Sao_Paulo' AND ${col} < ($${b}::date + INTERVAL '1 day')::timestamp AT TIME ZONE 'America/Sao_Paulo'`;
   }
   return `${col} > NOW() - INTERVAL '${range.days} days'`;
 }
