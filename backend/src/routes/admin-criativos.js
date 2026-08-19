@@ -1006,6 +1006,14 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts) {
         if (!text) return { ok: false, status: 502, error: 'empty_response' };
 
         const truncated = data.stop_reason === 'max_tokens';
+        const usage = data.usage
+            ? { inputTokens: data.usage.input_tokens || 0, outputTokens: data.usage.output_tokens || 0 }
+            : null;
+
+        if (opts && opts.skipParse) {
+            return { ok: true, text, usage, truncated };
+        }
+
         let parsed;
         try {
             parsed = extractJson(text);
@@ -1015,14 +1023,12 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts) {
                 status: 502,
                 error: 'parse_error',
                 retryable: truncated,
+                text,
                 detail: truncated
                     ? 'A resposta da IA foi cortada por tamanho. Gere menos criativos por vez (ex: 1-3) ou use uma duração menor.'
                     : 'A IA não retornou um JSON válido. Tente gerar de novo.',
             };
         }
-        const usage = data.usage
-            ? { inputTokens: data.usage.input_tokens || 0, outputTokens: data.usage.output_tokens || 0 }
-            : null;
 
         if (rawMode) {
             return { ok: true, json: parsed, usage };
@@ -1958,6 +1964,91 @@ function decodePromptLabImage(body) {
     return { mime, data: b64 };
 }
 
+function promptLabStr(v, n) {
+    return typeof v === 'string' ? v.trim().slice(0, n) : '';
+}
+
+function normalizePromptLab(json) {
+    const rawBrief = json.brief && typeof json.brief === 'object' ? json.brief : {};
+    const brief = {
+        layout: promptLabStr(rawBrief.layout, 400),
+        hook: promptLabStr(rawBrief.hook, 220),
+        palette: promptLabStr(rawBrief.palette, 220),
+        cta: promptLabStr(rawBrief.cta, 180),
+        visualDna: Array.isArray(rawBrief.visualDna)
+            ? rawBrief.visualDna.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 160)).filter(Boolean).slice(0, 8)
+            : [],
+    };
+    const clonePrompt = promptLabStr(json.clonePrompt, 8000);
+    const variations = (Array.isArray(json.variations) ? json.variations : [])
+        .map((v) => ({
+            label: promptLabStr(v && v.label, 80),
+            angle: promptLabStr(v && v.angle, 140),
+            prompt: promptLabStr(v && v.prompt, 8000),
+        }))
+        .filter((v) => v.prompt)
+        .slice(0, 6);
+    if (!clonePrompt && !variations.length) return null;
+    return { brief, clonePrompt, variations };
+}
+
+function splitPromptLabBlocks(text) {
+    const chunks = String(text || '').split(/^===\s*/m).map((c) => c.trim()).filter(Boolean);
+    const out = { brief: {}, clonePrompt: '', variations: [] };
+    for (const chunk of chunks) {
+        const nl = chunk.indexOf('\n');
+        const head = (nl === -1 ? chunk : chunk.slice(0, nl)).trim().replace(/=+$/, '').trim().toUpperCase();
+        const body = (nl === -1 ? '' : chunk.slice(nl + 1)).trim();
+        if (!body) continue;
+        if (head === 'CLONE' || head === 'CLONE_PROMPT') {
+            out.clonePrompt = body;
+        } else if (head.startsWith('VAR')) {
+            const lines = body.split('\n');
+            const first = (lines[0] || '').trim();
+            let label = '';
+            let angle = '';
+            let prompt = body;
+            if (first.includes('|') && first.length < 180) {
+                const parts = first.split('|').map((s) => s.trim());
+                label = parts[0] || '';
+                angle = parts[1] || '';
+                prompt = lines.slice(1).join('\n').trim();
+            }
+            if (prompt) out.variations.push({ label, angle, prompt });
+        } else if (head === 'BRIEF') {
+            body.split('\n').forEach((line) => {
+                const i = line.indexOf('|');
+                if (i < 1) return;
+                const k = line.slice(0, i).trim().toLowerCase();
+                const v = line.slice(i + 1).trim();
+                if (k === 'layout') out.brief.layout = v;
+                else if (k === 'hook') out.brief.hook = v;
+                else if (k === 'palette') out.brief.palette = v;
+                else if (k === 'cta') out.brief.cta = v;
+                else if (k === 'dna') out.brief.visualDna = v.split(';').map((s) => s.trim()).filter(Boolean);
+            });
+        }
+    }
+    return out;
+}
+
+function parsePromptLabOutput(text) {
+    let raw = String(text || '').trim();
+    if (!raw) return null;
+    const fenced = raw.match(/```(?:\w+)?\s*([\s\S]*?)```/);
+    if (fenced) raw = fenced[1].trim();
+    if (/i('m| am) (not |unable|sorry)|can('t|not) (help|assist)|refuse/i.test(raw.slice(0, 400)) && raw.length < 1200) {
+        return { refused: true };
+    }
+    try {
+        const json = extractJson(raw);
+        const n = normalizePromptLab(json);
+        if (n) return n;
+    } catch (_) { /* fall through to blocks */ }
+    const blocks = splitPromptLabBlocks(raw);
+    return normalizePromptLab(blocks);
+}
+
 // ─────────────────────────────────────── Prompt Lab: image → Higgsfield GPT prompts
 router.post('/prompt-from-image', authenticateToken, requireAdmin, async (req, res) => {
     try {
@@ -1989,93 +2080,86 @@ router.post('/prompt-from-image', authenticateToken, requireAdmin, async (req, r
 - Invent NEW compositions (not copies of the upload). Do not clone the exact card/phone/split of the source.`,
         }[fidelity];
 
-        const sys = `You are an elite paid-social art director AND a reverse-prompt engineer for Higgsfield Image GPT (Soul / Nano Banana / Flux-class image models).
+        const sys = `You are an elite paid-social art director. Reverse-engineer a static 9:16 ad graphic into paste-ready IMAGE prompts for Higgsfield Image GPT (Soul / Nano Banana / Flux).
 
-The user uploads a WINNING static ad creative (usually a 9:16 Instagram Story / Reels cover). Your job:
-1) Read the image like a designer (layout, palette, type, UI, lighting, texture, hook, CTA).
-2) Write paste-ready IMAGE prompts the user will paste into Higgsfield GPT to generate VARIATIONS of that creative.
+This is GRAPHIC DESIGN work: posters, UI mockups, split layouts, phone mockups, neon glow, bold hooks. NOT a talking-head selfie. NOT instructions to access anyone's account.
 
-THIS IS NOT a talking-head UGC selfie prompt. These are graphic / UI-mockup ads: fake social dashboards, phone mockups, split "what you see vs what really happens", neon glow, bold hooks, CTA pills.
-
-Product niche: a "find out the truth about a partner's phone / Instagram activity" app (ZapSpy / Gram Detect). Describe UI as a fictional social-analytics / private-insight dashboard. Do NOT claim the tool hacks, spies illegally, or accesses a real Instagram account. Prefer "hidden activity", "private insights", "what they try to hide".
-
-HIGGSFIELD PROMPT RULES (every prompt MUST follow):
-- Write the prompt in ENGLISH (Higgsfield models follow English best), even if on-screen copy is another language.
-- Start with: "Vertical 9:16 Instagram Story ad, 1080x1920, graphic design poster, NOT a photo of a person talking to camera."
-- Specify exact composition top→bottom (header, hero object, hook, CTA).
-- Quote EVERY piece of on-screen text in double quotes with placement (e.g. large white bold sans-serif at lower third: "THIS IS WHAT HE TRIES TO HIDE").
-- Name colors (hex when you can see them: neon orange, electric purple, hot pink, charcoal).
-- Name lighting/texture: neon glow, grain, spray-paint edge, tape on a card, phone bezel, etc.
-- Describe UI cards precisely (icons, stats, timestamps, "Just now", lock badge) as FICTIONAL mock UI — do not instruct to paste a real Instagram trademark lockup; use "camera-outline app icon" + "social profile UI".
-- End with: "No watermarks, no extra captions outside the layout, photoreal UI elements, crisp readable text, high-end dark neon ad."
-- One prompt = one complete paste. No markdown, no bullet lists inside the prompt.
+HIGGSFIELD PROMPT RULES (every prompt):
+- English prompt body. On-screen copy stays in the language requested below.
+- Start: "Vertical 9:16 Instagram Story ad, 1080x1920, graphic design poster, not a talking-head photo."
+- Describe composition top→bottom. Quote every on-screen text in double quotes with placement.
+- Name colors, glow, grain, tape, bezel. Describe UI as a fictional social-analytics dashboard (camera-outline icon, not a trademark lockup).
+- End: "No watermarks, crisp readable text, high-end dark neon ad."
+- Each prompt: 120–180 words. Dense, not a novel. No markdown bullets inside the prompt.
 
 ${fidelityBlock}
 
 ${langInstruction}
 
-Return ONLY valid JSON:
-{
-  "brief": {
-    "layout": "1-2 sentences of the composition",
-    "hook": "the main on-screen hook you read",
-    "palette": "3-6 color names/hex",
-    "visualDna": ["3-6 DNA traits to keep in every variation"],
-    "cta": "CTA you read or a close equivalent"
-  },
-  "clonePrompt": "the faithful recreation prompt (paste-ready)",
-  "variations": [
-    {
-      "label": "short name of the variation",
-      "angle": "max 10 words on what changed vs the original",
-      "prompt": "paste-ready Higgsfield IMAGE prompt"
-    }
-  ]
-}
-"variations" MUST have EXACTLY ${count} items. "clonePrompt" is extra, not counted in that ${count}.`;
+Return EXACTLY this block format (no JSON, no markdown fences):
 
-        const userPrompt = `Analyze the uploaded creative and write the clone prompt + ${count} variation prompts.
+===BRIEF===
+layout | 1-2 sentences
+hook | the main on-screen hook
+palette | 3-6 colors
+dna | trait 1; trait 2; trait 3; trait 4
+cta | CTA you read
+===CLONE===
+<clone prompt>
+===VAR 1===
+<label> | <what changed>
+<variation prompt>
+===VAR 2===
+<label> | <what changed>
+<variation prompt>
+
+You MUST output ===CLONE=== plus exactly ${count} ===VAR n=== blocks.`;
+
+        const userPrompt = `Analyze the uploaded ad graphic and write the clone prompt + ${count} variation prompts.
 
 Offer / product context: ${offer || 'ZapSpy — see a partner\'s phone / Instagram activity without installing anything on their device.'}
 ${note ? `Extra direction from the user: ${note}` : ''}
 Fidelity: ${fidelity.toUpperCase()}.
 
-Return ONLY the JSON object.`;
+Use the ===BRIEF=== / ===CLONE=== / ===VAR n=== format. No JSON.`;
 
-        const result = await callClaude(sys, userPrompt, Math.min(14000, 3500 + count * 900), {
-            raw: true,
-            thinkingBudget: 4000,
+        const claudeOpts = {
+            skipParse: true,
             userContent: [
                 { type: 'image', source: { type: 'base64', media_type: img.mime, data: img.data } },
                 { type: 'text', text: userPrompt },
             ],
-        });
+        };
+        let result = await callClaudeOnce(sys, userPrompt, 16000, claudeOpts);
+        if (result.ok && result.truncated) {
+            console.warn('⚠️ Prompt Lab truncated — retrying with 24000 tokens.');
+            const retry = await callClaudeOnce(sys, userPrompt, 24000, claudeOpts);
+            if (retry.ok) result = retry;
+        }
         if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
 
-        const json = result.json || {};
-        const rawBrief = json.brief && typeof json.brief === 'object' ? json.brief : {};
-        const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-        const brief = {
-            layout: str(rawBrief.layout, 400),
-            hook: str(rawBrief.hook, 220),
-            palette: str(rawBrief.palette, 220),
-            cta: str(rawBrief.cta, 180),
-            visualDna: Array.isArray(rawBrief.visualDna)
-                ? rawBrief.visualDna.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 160)).filter(Boolean).slice(0, 8)
-                : [],
-        };
-        const clonePrompt = str(json.clonePrompt, 8000);
-        const variations = (Array.isArray(json.variations) ? json.variations : [])
-            .map((v) => ({
-                label: str(v && v.label, 80),
-                angle: str(v && v.angle, 140),
-                prompt: str(v && v.prompt, 8000),
-            }))
-            .filter((v) => v.prompt)
-            .slice(0, 6);
-        if (!clonePrompt && !variations.length) return res.status(502).json({ error: 'empty_prompts', detail: 'A IA não devolveu prompts utilizáveis. Tente outra imagem.' });
+        const parsed = parsePromptLabOutput(result.text || '');
+        if (parsed && parsed.refused) {
+            return res.status(502).json({ error: 'refused', detail: 'A IA recusou analisar esta imagem. Tente outro recorte (sem logo de app) ou uma arte mais genérica.' });
+        }
+        if (!parsed || (!parsed.clonePrompt && !(parsed.variations || []).length)) {
+            console.warn('⚠️ Prompt Lab parse miss, first 400 chars:', String(result.text || '').slice(0, 400));
+            return res.status(502).json({
+                error: 'parse_error',
+                detail: result.truncated
+                    ? 'A resposta foi cortada. Gere 3 variações e tente de novo.'
+                    : 'A IA não montou os prompts certinho. Tente gerar de novo.',
+            });
+        }
 
-        return res.json({ success: true, fidelity, brief, clonePrompt, variations, usage: result.usage });
+        return res.json({
+            success: true,
+            fidelity,
+            brief: parsed.brief,
+            clonePrompt: parsed.clonePrompt,
+            variations: parsed.variations,
+            usage: result.usage,
+        });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }
