@@ -190,6 +190,95 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/admin/dispatch/audiences — base real (Postgres), não as listas vazias do AC.
+let _audiencesCache = { at: 0, data: null };
+const AUDIENCES_TTL_MS = 120 * 1000;
+const INSTA_TX = `(product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')`;
+const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%')`;
+
+router.get('/api/admin/dispatch/audiences', authenticateToken, async (req, res) => {
+    try {
+        const force = req.query.force === '1';
+        if (!force && _audiencesCache.data && (Date.now() - _audiencesCache.at) < AUDIENCES_TTL_MS) {
+            return res.json({ success: true, cached: true, ..._audiencesCache.data });
+        }
+        const pool = require('../database');
+        await pool.query(`SET statement_timeout = 60000`).catch(() => {});
+
+        const [zapLeads, instaLeads, buyers, cross, zapNonBuyers, instaNonBuyers] = await Promise.all([
+            pool.queryRetry(`
+                SELECT COALESCE(NULLIF(funnel_language,''),'?') AS lang,
+                    COUNT(*)::int AS rows,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '')::int AS emails,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '' AND created_at > NOW() - INTERVAL '30 days')::int AS emails_30d,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '' AND created_at > NOW() - INTERVAL '7 days')::int AS emails_7d
+                FROM leads GROUP BY 1 ORDER BY emails DESC`),
+            pool.queryRetry(`
+                SELECT COALESCE(NULLIF(language,''),'?') AS lang,
+                    COUNT(*)::int AS visits,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '')::int AS emails,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '' AND created_at > NOW() - INTERVAL '30 days')::int AS emails_30d,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '' AND created_at > NOW() - INTERVAL '7 days')::int AS emails_7d
+                FROM insta_stalker_leads GROUP BY 1 ORDER BY visits DESC`),
+            pool.queryRetry(`
+                SELECT COALESCE(NULLIF(funnel_language,''),'?') AS lang,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '' AND ${INSTA_TX} AND NOT ${CREDITS_TX})::int AS insta_buyers,
+                    COUNT(DISTINCT LOWER(email)) FILTER (WHERE email IS NOT NULL AND email <> '' AND NOT ${INSTA_TX} AND NOT ${CREDITS_TX})::int AS zap_buyers
+                FROM transactions WHERE status = 'approved' GROUP BY 1 ORDER BY zap_buyers DESC`),
+            pool.queryRetry(`
+                WITH zap AS (
+                    SELECT DISTINCT LOWER(email) AS email FROM transactions
+                    WHERE status='approved' AND email IS NOT NULL AND email <> '' AND NOT ${INSTA_TX} AND NOT ${CREDITS_TX}
+                ), insta AS (
+                    SELECT DISTINCT LOWER(email) AS email FROM transactions
+                    WHERE status='approved' AND email IS NOT NULL AND email <> '' AND ${INSTA_TX} AND NOT ${CREDITS_TX}
+                )
+                SELECT (SELECT COUNT(*) FROM zap)::int AS zap_buyers,
+                       (SELECT COUNT(*) FROM insta)::int AS insta_buyers,
+                       (SELECT COUNT(*) FROM zap z JOIN insta i ON z.email = i.email)::int AS bought_both,
+                       (SELECT COUNT(*) FROM zap z WHERE NOT EXISTS (SELECT 1 FROM insta i WHERE i.email = z.email))::int AS zap_only,
+                       (SELECT COUNT(*) FROM insta i WHERE NOT EXISTS (SELECT 1 FROM zap z WHERE z.email = i.email))::int AS insta_only`),
+            pool.queryRetry(`
+                WITH lead_emails AS (
+                    SELECT COALESCE(NULLIF(funnel_language,''),'?') AS lang, LOWER(email) AS email
+                    FROM leads WHERE email IS NOT NULL AND email <> '' GROUP BY 1, 2
+                ), buyers AS (
+                    SELECT DISTINCT LOWER(email) AS email FROM transactions
+                    WHERE status='approved' AND email IS NOT NULL AND email <> ''
+                )
+                SELECT le.lang, COUNT(*) FILTER (WHERE b.email IS NULL)::int AS emails
+                FROM lead_emails le LEFT JOIN buyers b ON b.email = le.email
+                GROUP BY 1 ORDER BY emails DESC`),
+            pool.queryRetry(`
+                WITH insta_emails AS (
+                    SELECT COALESCE(NULLIF(language,''),'?') AS lang, LOWER(email) AS email
+                    FROM insta_stalker_leads WHERE email IS NOT NULL AND email <> '' GROUP BY 1, 2
+                ), insta_buyers AS (
+                    SELECT DISTINCT LOWER(email) AS email FROM transactions
+                    WHERE status='approved' AND email IS NOT NULL AND email <> '' AND ${INSTA_TX}
+                )
+                SELECT ie.lang, COUNT(*) FILTER (WHERE b.email IS NULL)::int AS emails
+                FROM insta_emails ie LEFT JOIN insta_buyers b ON b.email = ie.email
+                GROUP BY 1 ORDER BY emails DESC`),
+        ]);
+
+        const data = {
+            generatedAt: new Date().toISOString(),
+            zapLeads: zapLeads.rows,
+            instaLeads: instaLeads.rows,
+            buyers: buyers.rows,
+            cross: cross.rows[0] || {},
+            zapNonBuyers: zapNonBuyers.rows,
+            instaNonBuyers: instaNonBuyers.rows,
+        };
+        _audiencesCache = { at: Date.now(), data };
+        return res.json({ success: true, cached: false, ...data });
+    } catch (error) {
+        console.error('audiences error:', error.message);
+        return res.status(500).json({ error: error.message });
+    }
+});
+
 // ==================== BATCH DISPATCH ====================
 
 // POST /api/admin/dispatch/start - Start a batch dispatch

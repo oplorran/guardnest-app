@@ -1450,6 +1450,54 @@
                             <div style="margin-top:10px;color:var(--text-muted);font-size:12px;" id="blastOverviewTotals"></div>
                         </div>
 
+                        <div class="chart-card" style="margin-bottom:20px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <h3 style="margin:0;">Base na nossa lista (Postgres)</h3>
+                                    <span style="color:var(--text-muted);font-size:12px;" id="audiencesUpdated">e-mails únicos, não as listas zeradas do ActiveCampaign</span>
+                                </div>
+                                <button class="ac-refresh-btn" onclick="loadDispatchAudiences(true)" title="Atualizar">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                </button>
+                            </div>
+                            <div id="audiencesCross" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;"></div>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+                                <div style="overflow-x:auto;">
+                                    <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text-muted);">ZAPSPY (WhatsApp)</div>
+                                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                        <thead>
+                                            <tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border,#333);">
+                                                <th style="padding:6px 8px;">Idioma</th>
+                                                <th style="padding:6px 8px;text-align:right;">Leads</th>
+                                                <th style="padding:6px 8px;text-align:right;">7d</th>
+                                                <th style="padding:6px 8px;text-align:right;">Compradores</th>
+                                                <th style="padding:6px 8px;text-align:right;">Não compraram</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="audiencesZapBody"><tr><td colspan="5" style="padding:12px;color:var(--text-muted);">Carregando…</td></tr></tbody>
+                                    </table>
+                                </div>
+                                <div style="overflow-x:auto;">
+                                    <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--text-muted);">INSTAGRAM (Gram Detect)</div>
+                                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                        <thead>
+                                            <tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border,#333);">
+                                                <th style="padding:6px 8px;">Idioma</th>
+                                                <th style="padding:6px 8px;text-align:right;">Leads c/ e-mail</th>
+                                                <th style="padding:6px 8px;text-align:right;">7d</th>
+                                                <th style="padding:6px 8px;text-align:right;">Compradores</th>
+                                                <th style="padding:6px 8px;text-align:right;">Não compraram</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="audiencesInstaBody"><tr><td colspan="5" style="padding:12px;color:var(--text-muted);">Carregando…</td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div style="margin-top:10px;color:var(--text-muted);font-size:12px;">
+                                Cross-sell = quem comprou um produto e ainda não comprou o outro. Recuperação = lead com e-mail sem compra aprovada.
+                            </div>
+                        </div>
+
                         <!-- KPI Cards -->
                         <div class="ac-kpi-grid">
                             <div class="ac-kpi-card">
@@ -9564,6 +9612,7 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'emailautomations') {
                 loadACDashboard();
                 loadBlastOverview(true);
+                loadDispatchAudiences(false);
                 if (window.__blastOverviewInterval) clearInterval(window.__blastOverviewInterval);
                 window.__blastOverviewInterval = setInterval(loadBlastOverview, 30000);
             }
@@ -26960,6 +27009,64 @@ Posso ajudar em algo mais? 😊`
                 + ` <span style="opacity:.7;">(atribuição por UTM em transactions; receita mistura BRL/USD)</span>`;
         } catch (e) {
             console.error('loadBlastOverview error', e);
+        }
+    }
+
+    async function loadDispatchAudiences(force) {
+        const zapBody = document.getElementById('audiencesZapBody');
+        const instaBody = document.getElementById('audiencesInstaBody');
+        const crossEl = document.getElementById('audiencesCross');
+        if (!zapBody) return;
+        const LANG = { en: 'Inglês', es: 'Espanhol', pt: 'Português', 'pt-BR': 'Português (BR)', fr: 'Francês', de: 'Alemão', it: 'Italiano', 'en-aff': 'Inglês (afiliado)' };
+        const fmt = (n) => (n || 0).toLocaleString('pt-BR');
+        const name = (l) => LANG[l] || l || '—';
+        const byLang = (rows, key) => {
+            const m = {};
+            (rows || []).forEach((r) => { m[r.lang] = r[key]; });
+            return m;
+        };
+        try {
+            const qs = force ? '?force=1' : '';
+            const r = await fetch(`${_acGetApiUrl()}/api/admin/dispatch/audiences${qs}`, {
+                headers: { 'Authorization': `Bearer ${_acGetToken()}` }
+            });
+            const d = await r.json();
+            if (!r.ok || !d.success) throw new Error(d.error || 'falha');
+            const zapBuy = byLang(d.buyers, 'zap_buyers');
+            const instaBuy = byLang(d.buyers, 'insta_buyers');
+            const zapNb = byLang(d.zapNonBuyers, 'emails');
+            const instaNb = byLang(d.instaNonBuyers, 'emails');
+            zapBody.innerHTML = (d.zapLeads || []).map((x) => `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
+                <td style="padding:6px 8px;">${name(x.lang)}</td>
+                <td style="padding:6px 8px;text-align:right;font-weight:700;">${fmt(x.emails)}</td>
+                <td style="padding:6px 8px;text-align:right;">${fmt(x.emails_7d)}</td>
+                <td style="padding:6px 8px;text-align:right;">${fmt(zapBuy[x.lang])}</td>
+                <td style="padding:6px 8px;text-align:right;color:${(zapNb[x.lang]||0) > 1000 ? '#f59e0b' : 'inherit'};">${fmt(zapNb[x.lang])}</td>
+            </tr>`).join('') || '<tr><td colspan="5">Sem leads</td></tr>';
+            instaBody.innerHTML = (d.instaLeads || []).filter((x) => (x.emails || 0) > 0 || (x.visits || 0) > 10).map((x) => `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
+                <td style="padding:6px 8px;">${name(x.lang)}</td>
+                <td style="padding:6px 8px;text-align:right;font-weight:700;">${fmt(x.emails)}</td>
+                <td style="padding:6px 8px;text-align:right;">${fmt(x.emails_7d)}</td>
+                <td style="padding:6px 8px;text-align:right;">${fmt(instaBuy[x.lang])}</td>
+                <td style="padding:6px 8px;text-align:right;color:${(instaNb[x.lang]||0) > 500 ? '#f59e0b' : 'inherit'};">${fmt(instaNb[x.lang])}</td>
+            </tr>`).join('') || '<tr><td colspan="5">Sem leads</td></tr>';
+            const cx = d.cross || {};
+            if (crossEl) {
+                const card = (label, val, hint) => `<div style="flex:1;min-width:160px;border:1px solid var(--border,#333);border-radius:10px;padding:10px 12px;">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">${label}</div>
+                    <div style="font-size:22px;font-weight:700;margin:4px 0 2px;">${fmt(val)}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${hint}</div>
+                </div>`;
+                crossEl.innerHTML =
+                    card('Zap → Insta', cx.zap_only, 'comprou ZapSpy, ainda sem Gram Detect')
+                    + card('Insta → Zap', cx.insta_only, 'comprou Gram Detect, ainda sem ZapSpy')
+                    + card('Comprou os dois', cx.bought_both, 'já cruzou — não disparar cross-sell');
+            }
+            const upd = document.getElementById('audiencesUpdated');
+            if (upd) upd.textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR') + (d.cached ? ' (cache)' : '') + ' · e-mails únicos no Postgres';
+        } catch (e) {
+            console.error('loadDispatchAudiences', e);
+            if (zapBody) zapBody.innerHTML = `<tr><td colspan="5" style="padding:12px;color:#f87171;">${e.message}</td></tr>`;
         }
     }
 
