@@ -6,6 +6,7 @@
  *
  * Endpoints (all JWT + admin):
  *   POST   /generate          -> generate a batch of creatives (persisted)
+ *   POST   /prompt-from-image -> Claude vision: image → Higgsfield GPT prompts
  *   POST   /variations/:id    -> generate variations of a winning creative
  *   POST   /translate/:id     -> translate a creative into the other locales
  *   GET    /history           -> list saved creatives (filters + counts)
@@ -952,11 +953,12 @@ async function callClaudeOnce(systemPrompt, userPrompt, maxTokens, opts) {
     // effort is soft guidance for adaptive thinking depth (low|medium|high|xhigh|max on Opus 4.8).
     const effort = wantThinking >= 3000 ? 'high' : 'medium';
 
+    const userContent = (opts && opts.userContent) ? opts.userContent : userPrompt;
     const baseBody = {
         model: MODEL,
         max_tokens: max,
         system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
+        messages: [{ role: 'user', content: userContent }],
     };
     const thinkingBody = wantThinking
         ? { ...baseBody, thinking: { type: 'adaptive' }, output_config: { effort } }
@@ -1928,6 +1930,152 @@ Diagnose it, then generate exactly ${count} variations following the ${fidelity.
         }
 
         return res.json({ success: true, mode: fromScratch ? 'scratch' : 'reengineer', diagnosis, copies, usage: result.usage });
+    } catch (err) {
+        return res.status(500).json({ error: err.message || 'error' });
+    }
+});
+
+const PROMPT_LAB_MIMES = { 'image/jpeg': 1, 'image/png': 1, 'image/webp': 1, 'image/gif': 1 };
+const PROMPT_LAB_MAX_BYTES = 5 * 1024 * 1024; // Claude vision hard cap per image
+
+function decodePromptLabImage(body) {
+    let mime = String((body && body.mime) || '').toLowerCase().split(';')[0].trim();
+    let b64 = typeof (body && body.image) === 'string' ? body.image.trim() : '';
+    const dataUrl = b64.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+    if (dataUrl) {
+        if (!mime) mime = dataUrl[1].toLowerCase();
+        b64 = dataUrl[2];
+    }
+    b64 = b64.replace(/\s/g, '');
+    if (!PROMPT_LAB_MIMES[mime] || !b64 || b64.length < 80) {
+        return { error: 'Envie uma imagem JPEG, PNG ou WebP.' };
+    }
+    const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+    const bytes = Math.floor(b64.length * 3 / 4) - pad;
+    if (bytes < 800 || bytes > PROMPT_LAB_MAX_BYTES) {
+        return { error: bytes > PROMPT_LAB_MAX_BYTES ? 'Imagem grande demais (máx. 5 MB). Comprima e tente de novo.' : 'Imagem inválida ou vazia.' };
+    }
+    return { mime, data: b64 };
+}
+
+// ─────────────────────────────────────── Prompt Lab: image → Higgsfield GPT prompts
+router.post('/prompt-from-image', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const body = req.body || {};
+        const img = decodePromptLabImage(body);
+        if (img.error) return res.status(400).json({ error: 'bad_image', detail: img.error });
+
+        const count = Math.max(2, Math.min(6, parseInt(body.count, 10) || 4));
+        const fidelityRaw = String(body.fidelity || 'balanced').toLowerCase();
+        const fidelity = ['clone', 'balanced', 'rewrite'].includes(fidelityRaw) ? fidelityRaw : 'balanced';
+        const localeRaw = typeof body.locale === 'string' ? body.locale.trim() : 'keep';
+        const offer = typeof body.offer === 'string' ? body.offer.trim().slice(0, 800) : '';
+        const note = typeof body.note === 'string' ? body.note.trim().slice(0, 400) : '';
+
+        const langInstruction = (!localeRaw || localeRaw === 'keep')
+            ? 'Keep on-screen text in the SAME language as the uploaded creative. If mixed, default to English.'
+            : `Rewrite ALL on-screen text (hooks, CTAs, UI labels, proof cards) in ${localeName(localeRaw)}. Keep brand/handle-looking strings fictional.`;
+
+        const fidelityBlock = {
+            clone: `FIDELITY: CLONE — reverse-engineer the uploaded ad as closely as possible.
+- "clonePrompt" must be able to recreate the SAME layout, palette, type hierarchy, UI mock, glow, grain and composition.
+- Variations may ONLY swap the hook line, the proof-card contents and small CTA wording. Do NOT change layout, color system, or visual metaphor.`,
+            balanced: `FIDELITY: BALANCED — keep the visual DNA, explore distinct compositions.
+- Preserve: color system, glow/grain, typography energy, "leaked evidence / secret dashboard" language, 9:16 story format, CTA placement.
+- Each variation MUST change at least two of: layout (card vs phone mock vs split vs stacked cards), the proof being shown, the hook, the visual metaphor.
+- Still look like they belong to the SAME ad account / same designer.`,
+            rewrite: `FIDELITY: REWRITE — same niche and conversion job, more original frames.
+- Keep the dark neon "secret proof" aesthetic family so it still converts in this niche.
+- Invent NEW compositions (not copies of the upload). Do not clone the exact card/phone/split of the source.`,
+        }[fidelity];
+
+        const sys = `You are an elite paid-social art director AND a reverse-prompt engineer for Higgsfield Image GPT (Soul / Nano Banana / Flux-class image models).
+
+The user uploads a WINNING static ad creative (usually a 9:16 Instagram Story / Reels cover). Your job:
+1) Read the image like a designer (layout, palette, type, UI, lighting, texture, hook, CTA).
+2) Write paste-ready IMAGE prompts the user will paste into Higgsfield GPT to generate VARIATIONS of that creative.
+
+THIS IS NOT a talking-head UGC selfie prompt. These are graphic / UI-mockup ads: fake social dashboards, phone mockups, split "what you see vs what really happens", neon glow, bold hooks, CTA pills.
+
+Product niche: a "find out the truth about a partner's phone / Instagram activity" app (ZapSpy / Gram Detect). Describe UI as a fictional social-analytics / private-insight dashboard. Do NOT claim the tool hacks, spies illegally, or accesses a real Instagram account. Prefer "hidden activity", "private insights", "what they try to hide".
+
+HIGGSFIELD PROMPT RULES (every prompt MUST follow):
+- Write the prompt in ENGLISH (Higgsfield models follow English best), even if on-screen copy is another language.
+- Start with: "Vertical 9:16 Instagram Story ad, 1080x1920, graphic design poster, NOT a photo of a person talking to camera."
+- Specify exact composition top→bottom (header, hero object, hook, CTA).
+- Quote EVERY piece of on-screen text in double quotes with placement (e.g. large white bold sans-serif at lower third: "THIS IS WHAT HE TRIES TO HIDE").
+- Name colors (hex when you can see them: neon orange, electric purple, hot pink, charcoal).
+- Name lighting/texture: neon glow, grain, spray-paint edge, tape on a card, phone bezel, etc.
+- Describe UI cards precisely (icons, stats, timestamps, "Just now", lock badge) as FICTIONAL mock UI — do not instruct to paste a real Instagram trademark lockup; use "camera-outline app icon" + "social profile UI".
+- End with: "No watermarks, no extra captions outside the layout, photoreal UI elements, crisp readable text, high-end dark neon ad."
+- One prompt = one complete paste. No markdown, no bullet lists inside the prompt.
+
+${fidelityBlock}
+
+${langInstruction}
+
+Return ONLY valid JSON:
+{
+  "brief": {
+    "layout": "1-2 sentences of the composition",
+    "hook": "the main on-screen hook you read",
+    "palette": "3-6 color names/hex",
+    "visualDna": ["3-6 DNA traits to keep in every variation"],
+    "cta": "CTA you read or a close equivalent"
+  },
+  "clonePrompt": "the faithful recreation prompt (paste-ready)",
+  "variations": [
+    {
+      "label": "short name of the variation",
+      "angle": "max 10 words on what changed vs the original",
+      "prompt": "paste-ready Higgsfield IMAGE prompt"
+    }
+  ]
+}
+"variations" MUST have EXACTLY ${count} items. "clonePrompt" is extra, not counted in that ${count}.`;
+
+        const userPrompt = `Analyze the uploaded creative and write the clone prompt + ${count} variation prompts.
+
+Offer / product context: ${offer || 'ZapSpy — see a partner\'s phone / Instagram activity without installing anything on their device.'}
+${note ? `Extra direction from the user: ${note}` : ''}
+Fidelity: ${fidelity.toUpperCase()}.
+
+Return ONLY the JSON object.`;
+
+        const result = await callClaude(sys, userPrompt, Math.min(14000, 3500 + count * 900), {
+            raw: true,
+            thinkingBudget: 4000,
+            userContent: [
+                { type: 'image', source: { type: 'base64', media_type: img.mime, data: img.data } },
+                { type: 'text', text: userPrompt },
+            ],
+        });
+        if (!result.ok) return res.status(result.status || 500).json({ error: result.error, detail: result.detail });
+
+        const json = result.json || {};
+        const rawBrief = json.brief && typeof json.brief === 'object' ? json.brief : {};
+        const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+        const brief = {
+            layout: str(rawBrief.layout, 400),
+            hook: str(rawBrief.hook, 220),
+            palette: str(rawBrief.palette, 220),
+            cta: str(rawBrief.cta, 180),
+            visualDna: Array.isArray(rawBrief.visualDna)
+                ? rawBrief.visualDna.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 160)).filter(Boolean).slice(0, 8)
+                : [],
+        };
+        const clonePrompt = str(json.clonePrompt, 8000);
+        const variations = (Array.isArray(json.variations) ? json.variations : [])
+            .map((v) => ({
+                label: str(v && v.label, 80),
+                angle: str(v && v.angle, 140),
+                prompt: str(v && v.prompt, 8000),
+            }))
+            .filter((v) => v.prompt)
+            .slice(0, 6);
+        if (!clonePrompt && !variations.length) return res.status(502).json({ error: 'empty_prompts', detail: 'A IA não devolveu prompts utilizáveis. Tente outra imagem.' });
+
+        return res.json({ success: true, fidelity, brief, clonePrompt, variations, usage: result.usage });
     } catch (err) {
         return res.status(500).json({ error: err.message || 'error' });
     }

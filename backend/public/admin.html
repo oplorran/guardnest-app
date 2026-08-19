@@ -4757,6 +4757,61 @@
                             </div>
                         </details>
 
+                        <details class="criativo-promptlab" open>
+                            <summary>🖼️ Prompt Lab — variações visuais a partir de um criativo (Higgsfield GPT)</summary>
+                            <div class="criativo-copylab-body">
+                                <p class="criativo-copylab-desc">
+                                    Sobe um criativo estático (Story 9:16, card, split, mock de app). A Claude lê a imagem e devolve prompts prontos pra colar no <b>GPT de imagem do Higgsfield</b> — um clone fiel + variações com o mesmo DNA visual (paleta, glow, UI, hook).
+                                </p>
+                                <input id="promptLabFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onchange="onPromptLabFile(this.files && this.files[0])">
+                                <div id="promptLabDrop" class="criativo-promptlab-drop" onclick="document.getElementById('promptLabFile').click()">
+                                    <img id="promptLabPreview" alt="" style="display:none">
+                                    <div id="promptLabDropHint">
+                                        <div class="criativo-promptlab-drop-ico">↑</div>
+                                        <div><b>Arraste o criativo aqui</b> ou clique para escolher</div>
+                                        <div class="criativo-promptlab-drop-sub">JPEG, PNG ou WebP · vertical 9:16 funciona melhor</div>
+                                    </div>
+                                </div>
+                                <div class="criativo-grid" style="margin-top:12px;">
+                                    <div>
+                                        <label class="criativo-label">Fidelidade</label>
+                                        <select id="promptLabFidelity" class="criativo-select">
+                                            <option value="clone">📌 Clone — quase igual, só troca hook/prova</option>
+                                            <option value="balanced" selected>⚖️ Equilibrado — mesmo DNA, composições novas</option>
+                                            <option value="rewrite">🔄 Reescrever — mesma pegada, frames originais</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="criativo-label">Texto na arte</label>
+                                        <select id="promptLabLocale" class="criativo-select">
+                                            <option value="keep" selected>✨ Manter o idioma da imagem</option>
+                                            <option value="en">🇺🇸 Inglês</option>
+                                            <option value="es">🇪🇸 Espanhol</option>
+                                            <option value="pt">🇧🇷 Português</option>
+                                            <option value="fr">🇫🇷 Francês</option>
+                                            <option value="de">🇩🇪 Alemão</option>
+                                            <option value="it">🇮🇹 Italiano</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="criativo-label">Variações</label>
+                                        <select id="promptLabCount" class="criativo-select">
+                                            <option value="3">3 variações</option>
+                                            <option value="4" selected>4 variações</option>
+                                            <option value="5">5 variações</option>
+                                            <option value="6">6 variações</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <label class="criativo-label" style="margin-top:12px;">Direção extra (opcional)</label>
+                                <input id="promptLabNote" type="text" class="criativo-input" placeholder="ex: manter o split VS, mas trocar a prova por DMs escondidas">
+                                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+                                    <button class="criativo-generate-btn" style="flex:1; min-width:220px; margin-top:0;" onclick="genPromptLab(this)">✨ Gerar prompts Higgsfield</button>
+                                </div>
+                                <div id="promptLabResults" class="criativo-copylab-results"></div>
+                            </div>
+                        </details>
+
                         <div class="criativo-field-group">
                             <label class="criativo-label">🎯 Fluxo de vídeo</label>
                             <select id="criativoWorkflow" class="criativo-select">
@@ -9535,7 +9590,7 @@ s0.parentNode.insertBefore(s1,s0);
                 document.getElementById('instaUrlES').textContent = `${window.location.origin}/insta-es/`;
                 document.getElementById('instaUrlEN').textContent = `${window.location.origin}/insta-en/`;
             }
-            else if (tabName === 'criativos') { loadCriativosHistory(); const _ff = document.getElementById('criativoFormat'); if (_ff) onCriativoFormatChange(_ff.value); }
+            else if (tabName === 'criativos') { loadCriativosHistory(); const _ff = document.getElementById('criativoFormat'); if (_ff) onCriativoFormatChange(_ff.value); if (typeof _promptLabBindDrop === 'function') _promptLabBindDrop(); }
             else if (tabName === 'funnel-intel') initFunnelIntel();
             else if (tabName === 'email-dump') initEmailDump();
             else if (tabName === 'checkout-analytics') initCheckoutAnalytics();
@@ -10491,6 +10546,138 @@ s0.parentNode.insertBefore(s1,s0);
                 if (btn) { btn.textContent = old || '🧪 Gerar variações de copy'; btn.disabled = false; }
             }
         }
+
+        // Prompt Lab: reverse-engineer a static ad image into Higgsfield GPT prompts.
+        let _promptLabPacked = null;
+        let _promptLabData = { clonePrompt: '', variations: [] };
+        function _promptLabBindDrop() {
+            const drop = document.getElementById('promptLabDrop');
+            if (!drop || drop._bound) return;
+            drop._bound = true;
+            ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => {
+                e.preventDefault(); e.stopPropagation(); drop.classList.add('drag');
+            }));
+            ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => {
+                e.preventDefault(); e.stopPropagation(); drop.classList.remove('drag');
+            }));
+            drop.addEventListener('drop', (e) => {
+                const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (f) onPromptLabFile(f);
+            });
+        }
+        function onPromptLabFile(file) {
+            if (!file) return;
+            if (!/^image\/(jpeg|png|webp|gif)$/i.test(file.type)) {
+                showToast('Prompt Lab', 'Use JPEG, PNG ou WebP.', 'error');
+                return;
+            }
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                const max = 1568;
+                let w = img.width, h = img.height;
+                if (Math.max(w, h) > max) {
+                    const s = max / Math.max(w, h);
+                    w = Math.round(w * s); h = Math.round(h * s);
+                }
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                c.getContext('2d').drawImage(img, 0, 0, w, h);
+                URL.revokeObjectURL(url);
+                const dataUrl = c.toDataURL('image/jpeg', 0.85);
+                _promptLabPacked = { mime: 'image/jpeg', image: dataUrl.split(',')[1] };
+                const prev = document.getElementById('promptLabPreview');
+                const hint = document.getElementById('promptLabDropHint');
+                if (prev) { prev.src = dataUrl; prev.style.display = 'block'; }
+                if (hint) hint.style.display = 'none';
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); showToast('Prompt Lab', 'Não deu pra ler essa imagem.', 'error'); };
+            img.src = url;
+        }
+        function _promptLabCopy(kind, idx, btn) {
+            const txt = kind === 'clone'
+                ? (_promptLabData.clonePrompt || '')
+                : ((_promptLabData.variations[idx] || {}).prompt || '');
+            if (!txt) return;
+            navigator.clipboard.writeText(txt).then(() => {
+                const old = btn ? btn.textContent : '';
+                if (btn) btn.textContent = '✓ Copiado';
+                setTimeout(() => { if (btn) btn.textContent = old; }, 1500);
+            }).catch(() => showToast('Erro', 'Falha ao copiar', 'error'));
+        }
+        async function genPromptLab(btn) {
+            _promptLabBindDrop();
+            if (!_promptLabPacked) { showToast('Prompt Lab', 'Carrega um criativo primeiro.', 'info'); return; }
+            const offerEl = document.getElementById('criativoOffer');
+            const offer = offerEl ? (offerEl.value || '').trim() : '';
+            const fidelity = (document.getElementById('promptLabFidelity') || {}).value || 'balanced';
+            const locale = (document.getElementById('promptLabLocale') || {}).value || 'keep';
+            const count = parseInt((document.getElementById('promptLabCount') || {}).value, 10) || 4;
+            const note = ((document.getElementById('promptLabNote') || {}).value || '').trim();
+            const results = document.getElementById('promptLabResults');
+            const old = btn ? btn.textContent : '';
+            if (btn) { btn.textContent = '⏳ Lendo o criativo…'; btn.disabled = true; }
+            if (results) results.innerHTML = `<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">A Claude está desmontando layout, paleta e hook — depois monta os prompts do Higgsfield (pode levar ~30–50s)…</div>`;
+            try {
+                const r = await fetch(`${API_URL}/api/admin/criativos/prompt-from-image`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image: _promptLabPacked.image, mime: _promptLabPacked.mime,
+                        fidelity, locale, count, offer, note
+                    })
+                });
+                const d = await r.json();
+                if (!r.ok || !d.success) {
+                    if (results) results.innerHTML = '';
+                    showToast('Prompt Lab', _criativoErr(d) || 'Falha ao gerar', 'error');
+                    return;
+                }
+                _promptLabData = { clonePrompt: d.clonePrompt || '', variations: Array.isArray(d.variations) ? d.variations : [] };
+                const b = d.brief || {};
+                const dna = Array.isArray(b.visualDna) ? b.visualDna : [];
+                const briefHtml = `<div class="criativo-copylab-diag">
+                    <div class="criativo-copylab-diag-title">DNA do criativo</div>
+                    ${b.hook ? `<div class="criativo-copylab-verdict">🎯 <b>Hook:</b> ${_criativoEscape(b.hook)}</div>` : ''}
+                    <div class="criativo-copylab-diag-grid">
+                        <div><h5>Layout</h5><ul><li>${_criativoEscape(b.layout || '—')}</li></ul></div>
+                        <div><h5>Paleta</h5><ul><li>${_criativoEscape(b.palette || '—')}</li></ul></div>
+                        <div><h5>Manter em toda variação</h5><ul>${dna.map((x) => `<li>${_criativoEscape(x)}</li>`).join('') || '<li>—</li>'}</ul></div>
+                    </div>
+                    ${b.cta ? `<div class="criativo-copylab-changes">CTA lido: ${_criativoEscape(b.cta)}</div>` : ''}
+                </div>`;
+                const cloneCard = d.clonePrompt ? `<div class="criativo-copylab-card">
+                    <div class="criativo-copylab-card-head">
+                        <span class="criativo-copylab-num">Clone fiel</span>
+                        <span class="criativo-copylab-fw">Higgsfield GPT</span>
+                    </div>
+                    <div class="criativo-copylab-angle">Recria o criativo original o mais perto possível</div>
+                    <div class="criativo-promptlab-prompt">${_criativoEscape(d.clonePrompt)}</div>
+                    <div class="criativo-copylab-actions">
+                        <button class="criativo-copy-btn" onclick="_promptLabCopy('clone', 0, this)">📋 Copiar prompt</button>
+                    </div>
+                </div>` : '';
+                const varCards = _promptLabData.variations.map((v, i) => `<div class="criativo-copylab-card">
+                    <div class="criativo-copylab-card-head">
+                        <span class="criativo-copylab-num">Variação ${i + 1}</span>
+                        <span class="criativo-copylab-angle">${_criativoEscape(v.label || '')}</span>
+                    </div>
+                    ${v.angle ? `<div class="criativo-copylab-changes">🔧 ${_criativoEscape(v.angle)}</div>` : ''}
+                    <div class="criativo-promptlab-prompt">${_criativoEscape(v.prompt)}</div>
+                    <div class="criativo-copylab-actions">
+                        <button class="criativo-copy-btn" onclick="_promptLabCopy('var', ${i}, this)">📋 Copiar prompt</button>
+                    </div>
+                </div>`).join('');
+                if (results) results.innerHTML = briefHtml + cloneCard + varCards;
+                showToast('Prompt Lab', `${_promptLabData.variations.length} variações prontas pra colar no Higgsfield`, 'success');
+            } catch (e) {
+                if (results) results.innerHTML = '';
+                showToast('Erro', 'Falha de rede', 'error');
+            } finally {
+                if (btn) { btn.textContent = old || '✨ Gerar prompts Higgsfield'; btn.disabled = false; }
+            }
+        }
+        _promptLabBindDrop();
 
         // Save a Copy Lab variation to history.
         async function genCopySave(idx, btn) {
