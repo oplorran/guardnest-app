@@ -2064,8 +2064,13 @@ router.post('/prompt-from-image', authenticateToken, requireAdmin, async (req, r
         const note = typeof body.note === 'string' ? body.note.trim().slice(0, 400) : '';
 
         const langInstruction = (!localeRaw || localeRaw === 'keep')
-            ? 'Keep on-screen text in the SAME language as the uploaded creative. If mixed, default to English.'
-            : `Rewrite ALL on-screen text (hooks, CTAs, UI labels, proof cards) in ${localeName(localeRaw)}. Keep brand/handle-looking strings fictional.`;
+            ? `ON-SCREEN LANGUAGE (critical): the uploaded ad's copy is the source of truth.
+- Detect the language of the HOOKS, CTA and UI labels IN THE IMAGE (not the language of this chat, not the offer brief).
+- EVERY prompt (clone AND all variations) must quote on-screen text in THAT SAME language.
+- If the source ad is English, ALL variation hooks/CTAs/alert cards MUST stay English. Do NOT translate to Portuguese/Spanish/etc.
+- The product brief below may be in another language — ignore that for on-screen copy. It is context only.
+- Handles, fake usernames and UI chrome stay fictional.`
+            : `ON-SCREEN LANGUAGE: rewrite ALL quoted on-screen text (hooks, CTAs, UI labels, proof cards) in ${localeName(localeRaw)} — in the clone AND every variation. The English prompt body stays English. Handles/usernames stay fictional.`;
 
         const fidelityBlock = {
             clone: `FIDELITY: CLONE — reverse-engineer the uploaded ad as closely as possible.
@@ -2085,7 +2090,7 @@ router.post('/prompt-from-image', authenticateToken, requireAdmin, async (req, r
 This is GRAPHIC DESIGN work: posters, UI mockups, split layouts, phone mockups, neon glow, bold hooks. NOT a talking-head selfie. NOT instructions to access anyone's account.
 
 HIGGSFIELD PROMPT RULES (every prompt):
-- English prompt body. On-screen copy stays in the language requested below.
+- English prompt body (instructions to the image model). Quoted on-screen copy follows ON-SCREEN LANGUAGE below — same language in clone AND every variation.
 - Start: "Vertical 9:16 Instagram Story ad, 1080x1920, graphic design poster, not a talking-head photo."
 - Describe composition top→bottom. Quote every on-screen text in double quotes with placement.
 - Name colors, glow, grain, tape, bezel. Describe UI as a fictional social-analytics dashboard (camera-outline icon, not a trademark lockup).
@@ -2117,9 +2122,10 @@ You MUST output ===CLONE=== plus exactly ${count} ===VAR n=== blocks.`;
 
         const userPrompt = `Analyze the uploaded ad graphic and write the clone prompt + ${count} variation prompts.
 
-Offer / product context: ${offer || 'ZapSpy — see a partner\'s phone / Instagram activity without installing anything on their device.'}
+Offer / product context (do NOT copy this language onto the ad unless ON-SCREEN LANGUAGE says so): ${offer || 'ZapSpy — see a partner\'s phone / Instagram activity without installing anything on their device.'}
 ${note ? `Extra direction from the user: ${note}` : ''}
 Fidelity: ${fidelity.toUpperCase()}.
+On-screen language mode: ${(!localeRaw || localeRaw === 'keep') ? 'KEEP SOURCE IMAGE LANGUAGE on clone + every variation' : localeName(localeRaw)}.
 
 Use the ===BRIEF=== / ===CLONE=== / ===VAR n=== format. No JSON.`;
 
