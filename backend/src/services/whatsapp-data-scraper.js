@@ -13,6 +13,26 @@ const { getRapidApiKeyScraper } = require('../lib/rapid-keys');
 const SCRAPER_HOST = 'whatsapp-data-scraper.p.rapidapi.com';
 const SCRAPER_TIMEOUT_MS = 8000;
 
+// Quando a assinatura da API é cancelada no RapidAPI, TODA chamada volta 403
+// "You are not subscribed to this API" — insistir só queima latência e log. Ao
+// detectar, pausa o provedor e reprova de hora em hora (volta sozinho se a
+// assinatura for reativada). WA_SCRAPER_OFF=1 desliga de vez.
+const NO_SUB_RETRY_MS = 60 * 60 * 1000;
+let _noSubUntil = 0;
+
+function _isScraperDisabled() {
+    if (process.env.WA_SCRAPER_OFF === '1') return true;
+    return Date.now() < _noSubUntil;
+}
+
+function _flagNoSubscription(snippet) {
+    const first = _noSubUntil === 0;
+    _noSubUntil = Date.now() + NO_SUB_RETRY_MS;
+    if (first) {
+        console.log(`🔕 Scraper pausado ${NO_SUB_RETRY_MS / 60000}min — assinatura inativa no RapidAPI: ${String(snippet).slice(0, 120)}`);
+    }
+}
+
 function _brAlternateFormat(phone) {
     if (phone.startsWith('55') && phone.length === 13) {
         return phone.slice(0, 4) + phone.slice(5); // remove 9th digit
@@ -64,7 +84,13 @@ function _sCbCanRequest() {
 }
 
 function getScraperCBState() {
-    return { ..._scraperCB, openRemainingMs: Math.max(0, _scraperCB.openUntil - Date.now()) };
+    return {
+        ..._scraperCB,
+        openRemainingMs: Math.max(0, _scraperCB.openUntil - Date.now()),
+        subscriptionInactive: Date.now() < _noSubUntil,
+        subscriptionRetryInMs: Math.max(0, _noSubUntil - Date.now()),
+        killSwitch: process.env.WA_SCRAPER_OFF === '1'
+    };
 }
 
 function resetScraperCircuitBreaker() {
@@ -86,6 +112,9 @@ function _isScraperRetryable(result) {
 async function _scraperRequest(endpoint, body, externalSignal) {
     const key = getRapidApiKeyScraper();
     if (!key) return { ok: false, data: null, error: 'no_key', durationMs: 0 };
+    if (_isScraperDisabled()) {
+        return { ok: false, data: null, error: 'no_subscription', status: null, durationMs: 0 };
+    }
 
     if (externalSignal?.aborted) {
         return { ok: false, data: null, error: 'aborted_early', status: null, durationMs: 0 };
@@ -113,6 +142,10 @@ async function _scraperRequest(endpoint, body, externalSignal) {
         const durationMs = Date.now() - t0;
         if (!r.ok) {
             const snippet = await r.text().catch(() => '');
+            if ((r.status === 403 || r.status === 401) && /not subscribed/i.test(snippet)) {
+                _flagNoSubscription(snippet);
+                return { ok: false, data: null, error: 'no_subscription', status: r.status, durationMs };
+            }
             console.log(`📷 Scraper HTTP ${r.status} (${JSON.stringify(body)}) ${String(snippet).slice(0, 200)}`);
             return { ok: false, data: null, error: `http_${r.status}`, status: r.status, durationMs };
         }
@@ -144,6 +177,10 @@ async function fetchProfileFromScraper(phoneDigits, opts) {
 
     if (!getRapidApiKeyScraper()) {
         return { ...empty, error: 'no_key' };
+    }
+
+    if (_isScraperDisabled()) {
+        return { ...empty, error: 'no_subscription' };
     }
 
     let phone = phoneDigits.replace(/\D/g, '');

@@ -33,11 +33,12 @@ const REQUEST_TIMEOUT_MS = (() => {
 // passa de 3s mesmo em horário de pico — 5s é suficiente. Era 8s.
 const PICTURE_TIMEOUT_MS = 5000;
 // Timeout do POST /bulk_check (fonte DB de nome+foto+osint).
-// MEDIDO (Jul/2026): responde em ~0,3–0,8s por vir do banco (sem scraping ao
-// vivo). 6s é folga de sobra; passou disso, cai pro /number ao vivo.
+// MEDIDO (Ago/2026): o provedor ficou mais lento — ~8,8–9,1s de forma
+// consistente (era ~0,3–0,8s em Jul/2026). Com 6s TODA chamada abortava e caía
+// pro /number ao vivo. 13s dá folga; passou disso, cai pro /number.
 const DB_FULL_TIMEOUT_MS = (() => {
-    const n = parseInt(process.env.WHATSAPP_RAPID_DB_TIMEOUT_MS || '6000', 10);
-    return Number.isFinite(n) && n >= 1000 && n <= 20000 ? n : 6000;
+    const n = parseInt(process.env.WHATSAPP_RAPID_DB_TIMEOUT_MS || '13000', 10);
+    return Number.isFinite(n) && n >= 1000 && n <= 20000 ? n : 13000;
 })();
 // DB-first: usa o endpoint de banco (bulk-check/full) como fonte primária de
 // nome/osint/URL-de-foto — é ~20x mais rápido que o /number ao vivo (que leva
@@ -652,9 +653,14 @@ let _bulkPathMode = 'new'; // 'new' | 'legacy'
 
 function parseBulkCheckBody(body) {
     if (!body || typeof body !== 'object') return null;
-    const nested = Array.isArray(body.results)
-        ? body.results[0]
-        : (body.data && Array.isArray(body.data.results) ? body.data.results[0] : null);
+    // Ago/2026: o provedor passou a devolver o array na RAIZ
+    // (`[{ success, number, hasWhatsapp, error, db }]`), sem o envelope
+    // `{ success, results: [...] }`. Aceita os três formatos.
+    const nested = Array.isArray(body)
+        ? body[0]
+        : (Array.isArray(body.results)
+            ? body.results[0]
+            : (body.data && Array.isArray(body.data.results) ? body.data.results[0] : null));
     if (!nested) return { exists: false, data: null, error: 'no_result_row' };
 
     // Formato legado: { exists, isValid, data: WhatsAppEntry }
@@ -672,7 +678,8 @@ function parseBulkCheckBody(body) {
     // WhatsAppEntry no topo (POST /bulk_check atual)
     const exists = nested.exists === true
         || nested.isWAContact === true
-        || nested.isUser === true;
+        || nested.isUser === true
+        || nested.hasWhatsapp === true;
     return {
         exists,
         isValid: exists,
