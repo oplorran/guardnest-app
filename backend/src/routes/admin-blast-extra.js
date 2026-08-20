@@ -57,7 +57,7 @@ function permanentFail(msg) {
     return /not to receive|unsubscrib|does not exist|no longer|invalid email|hard bounce|bounce/i.test(msg || '');
 }
 
-function htmlShell(greeting, paragraphs, cta, href, signoff) {
+function htmlShell(greeting, paragraphs, cta, href, signoff, pixel = '') {
     const ps = paragraphs.map(s => `<p>${s}</p>`).join('\n');
     return `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
 <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;">
@@ -73,7 +73,20 @@ function htmlShell(greeting, paragraphs, cta, href, signoff) {
 <tr><td style="padding:20px 40px 30px;color:#999;font-size:11px;text-align:center;">
 <p>ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR</p>
 <p><a href="%UNSUBSCRIBELINK%" style="color:#999;">Unsubscribe</a></p>
-</td></tr></table></td></tr></table></body></html>`;
+</td></tr></table></td></tr></table>${pixel}</body></html>`;
+}
+
+// Rastreio próprio: o do AC não chega no nosso banco, e sem isto não há como
+// saber se o disparo funcionou nem realimentar os segmentos por engajamento.
+const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://zapspy-funnel-production.up.railway.app';
+
+function trackedHref(url, category, language) {
+    const qs = new URLSearchParams({ e: '%EMAIL%', c: category, l: language, n: '1', url });
+    return `${TRACKING_BASE}/t/click?${qs.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+}
+
+function openPixel(category, language) {
+    return `<img src="${TRACKING_BASE}/t/open?e=%EMAIL%&c=${category}&l=${language}&n=1" width="1" height="1" style="display:none;border:0;height:1px;width:1px;" alt="" />`;
 }
 
 function buildUrl(base, source, campaign, content) {
@@ -313,6 +326,114 @@ async function audienceClickers(language, limit) {
     return r.rows;
 }
 
+// ---------- OPENERS: abriu e não clicou ----------
+// Segmento mais quente que existe: leu o assunto, abriu e travou antes do
+// clique. Só passou a ser visível quando o rastreio entrou. A oferta desce um
+// degrau na escada de preço (EN 37 -> 27, ES 27 -> 18) e o link pula direto pra
+// tela de desbloqueio, porque a hipótese é que a página longa é o atrito.
+const OPEN = {
+    category: 'blast_openers_v1',
+    table: 'blast_assets_openers',
+    assets: { en: {}, es: {} },
+    status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'You opened it — here is the 1-tap version',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You opened our last email but never got to the report. That is usually the page, not you — it is long.`,
+                `So here is the shortcut: the link below skips straight to the unlock screen, with the lower price already applied to your account.`,
+                `The scan we ran on that number is still saved. Nothing to fill in again.`,
+            ],
+            cta: 'Open The Report',
+            signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Lo abriste — aquí está la versión de un toque',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Abriste nuestro último correo pero no llegaste al reporte. Casi siempre es la página, no tú — es larga.`,
+                `Este enlace va directo a la pantalla de desbloqueo, con el precio más bajo ya aplicado a tu cuenta.`,
+                `El escaneo de ese número sigue guardado. No hay que llenar nada de nuevo.`,
+            ],
+            cta: 'Abrir El Reporte',
+            signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+function openersHtml(lang) {
+    const c = OPEN.copy[lang] || OPEN.copy.en;
+    // unlock só existe em inglês; em espanhol o degrau equivalente é lastchance.
+    const page = lang === 'es'
+        ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
+        : 'https://go.zappdetect.com/ingles/remarketing/unlock/';
+    const href = buildUrl(page, 'email_blast_openers', 'openers', 'openers_1');
+    return htmlShell(
+        c.greeting, c.paragraphs, c.cta,
+        trackedHref(href, OPEN.category, lang), c.signoff,
+        openPixel(OPEN.category, lang)
+    );
+}
+
+const OPENERS_WINDOW_DAYS = (() => {
+    const n = parseInt(process.env.BLAST_OPENERS_WINDOW_DAYS || '14', 10);
+    return Number.isFinite(n) && n >= 1 && n <= 90 ? n : 14;
+})();
+// Evita dois e-mails na mesma hora. Não dá pra esticar: como o blast roda
+// contínuo e 92% das aberturas acontecem até 2h após o envio, medido na base,
+// uma janela de 2h corta a audiência pra 28% e 6h zera.
+const OPENERS_QUIET_HOURS = (() => {
+    const n = parseInt(process.env.BLAST_OPENERS_QUIET_HOURS || '1', 10);
+    return Number.isFinite(n) && n >= 0 && n <= 72 ? n : 1;
+})();
+
+async function audienceOpeners(language, limit) {
+    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const langs = language === 'es' ? ['es', 'espanhol', 'spanish', 'mtz-es'] : ['en', 'ingles', 'english', 'mtz-en'];
+    const ph = langs.map((_, i) => `$${i + 3}`).join(', ');
+    const r = await pool.queryRetry(`
+        WITH abriu AS (
+            SELECT LOWER(t.email) AS email, MAX(e.created_at) AS last_open
+            FROM email_tracking_events e
+            JOIN email_tracking t ON t.track_id = e.track_id
+            WHERE e.event_type = 'open'
+              AND e.created_at > NOW() - INTERVAL '${OPENERS_WINDOW_DAYS} days'
+              AND t.language IN (${ph})
+            GROUP BY 1
+        ), clicou AS (
+            SELECT DISTINCT LOWER(t.email) AS email
+            FROM email_tracking_events e
+            JOIN email_tracking t ON t.track_id = e.track_id
+            WHERE e.event_type = 'click'
+              AND e.created_at > NOW() - INTERVAL '90 days'
+        ), buyers AS (
+            SELECT DISTINCT LOWER(email) AS email FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> ''
+        ), already AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE category=$1 AND language=$2 AND email_num=1 AND status IN ${TERMINAL}
+            GROUP BY 1
+        ), recente AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE status='sent' AND sent_at > NOW() - INTERVAL '${OPENERS_QUIET_HOURS} hours'
+            GROUP BY 1
+        )
+        SELECT a.email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone
+        FROM abriu a
+        LEFT JOIN clicou c ON c.email = a.email
+        LEFT JOIN buyers b ON b.email = a.email
+        LEFT JOIN already al ON al.email = a.email
+        LEFT JOIN recente rc ON rc.email = a.email
+        LEFT JOIN leads l ON LOWER(l.email) = a.email
+        WHERE c.email IS NULL AND b.email IS NULL AND al.email IS NULL AND rc.email IS NULL
+        GROUP BY a.email, a.last_open
+        ORDER BY a.last_open DESC
+        ${limitClause}
+    `, [OPEN.category, language, ...langs]);
+    return r.rows;
+}
+
 async function runSimple(spec, language, audience, batchId, dryRun, concurrency, htmlFn) {
     const status = spec.status[language];
     let i = 0;
@@ -440,6 +561,7 @@ function mount(spec, prefix, audienceFn, htmlFn, listNameFn) {
 
 mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 mount(CLICK, '/api/admin/dispatch/blast-clickers', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
+mount(OPEN, '/api/admin/dispatch/blast-openers', audienceOpeners, openersHtml, (l) => `ZapSpy - Openers ${l.toUpperCase()}`);
 
 async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
     if (process.env[envKey] === '0') return;
@@ -476,7 +598,11 @@ async function autoDriveCrossZap() {
 async function autoDriveClickers() {
     await autoDriveSpec(CLICK, 'BLAST_CLICKERS_AUTO', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
 }
+async function autoDriveOpeners() {
+    await autoDriveSpec(OPEN, 'BLAST_OPENERS_AUTO', audienceOpeners, openersHtml, (l) => `ZapSpy - Openers ${l.toUpperCase()}`);
+}
 
 module.exports = router;
 module.exports.autoDriveCrossZap = autoDriveCrossZap;
 module.exports.autoDriveClickers = autoDriveClickers;
+module.exports.autoDriveOpeners = autoDriveOpeners;

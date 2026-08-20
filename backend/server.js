@@ -1080,6 +1080,13 @@ app.listen(PORT, async () => {
         setTimeout(driveClick, 240 * 1000);
         console.log(`📨 Clickers follow-up ${process.env.BLAST_CLICKERS_AUTO === '0' ? 'disabled' : 'ENABLED (every 5min)'}`);
     }
+    if (typeof adminBlastExtraRoutes.autoDriveOpeners === 'function') {
+        const driveOpen = () => adminBlastExtraRoutes.autoDriveOpeners()
+            .catch((e) => console.error('⚠️ Cron blast-openers error:', e.message));
+        setInterval(driveOpen, 5 * 60 * 1000);
+        setTimeout(driveOpen, 270 * 1000);
+        console.log(`📨 Openers follow-up ${process.env.BLAST_OPENERS_AUTO === '0' ? 'disabled' : 'ENABLED (every 5min)'}`);
+    }
 
     // Convite ao App/Console p/ COMPRADORES (créditos). Lotes espaçados.
     // No-op a menos de BLAST_APP_AUTO=1. Roda a cada 5 min + 165s pós-boot.
