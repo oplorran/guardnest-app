@@ -283,6 +283,8 @@ async function audienceClickers(language, limit) {
             WHERE e.event_type = 'click'
               AND e.created_at > NOW() - INTERVAL '21 days'
               AND (t.category LIKE 'blast%' OR t.category LIKE '%abandon%' OR t.category LIKE '%cancelled%')
+              -- sem isto, clicador em inglês cai na fila do espanhol
+              AND t.language IN (${ph})
             GROUP BY 1
         ), visits AS (
             SELECT email, MAX(name) AS name, MAX(phone) AS phone, MAX(last_hit) AS last_hit

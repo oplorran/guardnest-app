@@ -280,6 +280,15 @@ async function ensureDispatchTable() {
     CREATE INDEX IF NOT EXISTS idx_dispatch_cleanup ON email_dispatch_log(cleaned_up, dispatched_at);
     CREATE INDEX IF NOT EXISTS idx_dispatch_batch ON email_dispatch_log(batch_id);
   `);
+
+  // Toda seleção de audiência e a atribuição de vendas cruzam por LOWER(email),
+  // que o índice UNIQUE (email, ...) não atende — sem este funcional o Postgres
+  // varre a tabela inteira, e ela cresce ~110k linhas/dia.
+  await pool.queryRetry(`
+    CREATE INDEX IF NOT EXISTS idx_dispatch_email_lower ON email_dispatch_log(LOWER(email));
+    CREATE INDEX IF NOT EXISTS idx_dispatch_cat_lang_num_status
+      ON email_dispatch_log(category, language, email_num, status);
+  `);
 }
 
 // ==================== LEAD COUNT QUERIES ====================

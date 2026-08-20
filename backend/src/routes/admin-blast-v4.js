@@ -26,6 +26,19 @@ const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const COUPON_PAGE_EN = 'https://go.zappdetect.com/ingles/remarketing/unlock/';
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 
+// Vazão. Cada e-mail custa ~4 chamadas no AC (resolve contato, inscreve, envia,
+// solta), então subir concorrência sem freio derruba em 5xx. O teto vai até 10,
+// mas o default segue 4 — quem sobe é a env, e o freio adaptativo do runBlast
+// recua sozinho se o AC reclamar.
+function clampConcurrency(v) {
+    const n = parseInt(v, 10);
+    return Math.min(Math.max(Number.isFinite(n) && n > 0 ? n : 4, 1), 10);
+}
+const BASE_DELAY_MS = (() => {
+    const n = parseInt(process.env.BLAST_V4_DELAY_MS || '400', 10);
+    return Number.isFinite(n) && n >= 100 && n <= 3000 ? n : 400;
+})();
+
 const BLAST_ASSETS = {
     en: {},
     es: {},
@@ -119,6 +132,24 @@ function buildRecoveryUrl(language, emailNum = 1) {
     return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 
+// Rastreio próprio (o do AC não chega no nosso banco). O %EMAIL% é resolvido
+// pelo AC no envio, então /t/click sabe QUEM clicou — é isso que alimenta a
+// audiência de clickers e a atribuição.
+const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://zapspy-funnel-production.up.railway.app';
+
+function trackedHref(url, language, emailNum) {
+    if (process.env.BLAST_V4_TRACKING === '0') return url;
+    const qs = new URLSearchParams({
+        e: '%EMAIL%', c: BLAST_CATEGORY, l: language, n: String(emailNum), url,
+    });
+    return `${TRACKING_BASE}/t/click?${qs.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+}
+
+function openPixel(language, emailNum) {
+    if (process.env.BLAST_V4_TRACKING === '0') return '';
+    return `<img src="${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}" width="1" height="1" style="display:none;border:0;height:1px;width:1px;" alt="" />`;
+}
+
 const SUBJECTS = {
     en: {
         1: 'We ran a new scan on that number',
@@ -144,7 +175,7 @@ const LIST_NAMES = {
 };
 
 function buildEmailHtml(language, emailNum = 1) {
-    const ctaHref = buildRecoveryUrl(language, emailNum);
+    const ctaHref = trackedHref(buildRecoveryUrl(language, emailNum), language, emailNum);
     const copy = {
         en: {
             1: {
@@ -315,6 +346,7 @@ ${paragraphsHtml}
 </table>
 </td></tr>
 </table>
+${openPixel(language, emailNum)}
 </body>
 </html>`;
 }
@@ -585,7 +617,7 @@ router.post('/api/admin/dispatch/blast4/start', authenticateToken, async (req, r
         const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
         const emailNum = Math.min(Math.max(parseInt(req.body?.emailNum || '1', 10), 1), 6);
         const { dryRun = false, limit = null } = req.body || {};
-        const concurrency = Math.min(Math.max(parseInt(req.body?.concurrency, 10) || 4, 1), 4);
+        const concurrency = clampConcurrency(req.body?.concurrency);
         if (blastStatus[language].running) {
             return res.status(409).json({ error: `Blast v4 for ${language} already running`, status: blastStatus[language] });
         }
@@ -628,9 +660,27 @@ router.post('/api/admin/dispatch/blast4/stop', authenticateToken, (req, res) => 
 });
 
 async function runBlast(language, audience, emailNum, batchId, dryRun, concurrency = 4) {
-    console.log(`[blast-v4] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun} concurrency=${concurrency}`);
+    console.log(`[blast-v4] start lang=${language} emailNum=${emailNum} audience=${audience.length} dryRun=${dryRun} concurrency=${concurrency} delay=${BASE_DELAY_MS}ms`);
     const status = blastStatus[language];
     let i = 0;
+
+    // Freio adaptativo: acelerar é seguro só enquanto o AC não reclama. Cada
+    // falha de infra (5xx/limite) dobra a pausa; sequência boa devolve o ritmo.
+    let delayMs = BASE_DELAY_MS;
+    let okStreak = 0;
+    const slowDown = () => {
+        delayMs = Math.min(delayMs * 2, 4000);
+        okStreak = 0;
+        status.delay_ms = delayMs;
+    };
+    const speedUp = () => {
+        if (++okStreak >= 25 && delayMs > BASE_DELAY_MS) {
+            delayMs = Math.max(BASE_DELAY_MS, Math.round(delayMs / 2));
+            okStreak = 0;
+            status.delay_ms = delayMs;
+        }
+    };
+    status.delay_ms = delayMs;
 
     const asset = BLAST_ASSETS[language]?.[emailNum] || {};
     const campaignId = asset.campaignId || asset.campaign_id;
@@ -684,7 +734,8 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                         status.failed++;
                         status.softFailed = (status.softFailed || 0) + 1;
                         if (status.errors.length < 50) status.errors.push(`${lead.email}: AC sync 5xx (left in audience)`);
-                        await new Promise(r => setTimeout(r, 400));
+                        slowDown();
+                        await new Promise(r => setTimeout(r, delayMs));
                         continue;
                     }
 
@@ -698,7 +749,8 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                             status.failed++;
                             status.softFailed = (status.softFailed || 0) + 1;
                             if (status.errors.length < 50) status.errors.push(`${lead.email}: AC subscribe 5xx (left in audience)`);
-                            await new Promise(r => setTimeout(r, 400));
+                            slowDown();
+                            await new Promise(r => setTimeout(r, delayMs));
                             continue;
                         }
                     }
@@ -741,6 +793,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                 `, [lead.email, language, batchId, emailNum]).catch(() => {});
 
                 status.success++;
+                speedUp();
             } catch (err) {
                 status.failed++;
                 if (status.errors.length < 50) status.errors.push(`${lead.email}: ${err.message}`);
@@ -754,12 +807,13 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                     try { if (typeof lead.email === 'string') await acService.unsubscribeOnlyByEmail(lead.email); } catch (_) {}
                 } else {
                     status.softFailed = (status.softFailed || 0) + 1;
+                    slowDown();
                 }
             } finally {
                 status.processed++;
                 status.lastUpdate = new Date().toISOString();
             }
-            await new Promise(r => setTimeout(r, 400));
+            await new Promise(r => setTimeout(r, delayMs));
         }
     }
 
@@ -780,6 +834,34 @@ async function lastBlastSentAt(language, emailNum) {
     return r.rows[0]?.m ? new Date(r.rows[0].m) : null;
 }
 
+// As campanhas já existem no AC com o HTML antigo (sem rastreio), e
+// createAssetsForEmail não mexe em quem já existe. Empurra o HTML atual uma vez
+// por boot para o pixel e o link rastreado valerem também nas ondas já criadas.
+let _htmlRefreshed = false;
+async function refreshMessageHtml(language, emailNum) {
+    const asset = BLAST_ASSETS[language]?.[emailNum];
+    if (!asset?.messageId) return;
+    try {
+        const payload = {
+            id: asset.messageId,
+            format: 'html',
+            subject: SUBJECTS[language][emailNum],
+            html: buildEmailHtml(language, emailNum),
+            fromemail: 'noreply@xaimonitor.com',
+            fromname: 'ZapSpy.ai',
+        };
+        if (asset.listId) payload[`p[${asset.listId}]`] = String(asset.listId);
+        const r = await acApiV1Post('message_edit', payload);
+        if (r?.result_code === 0) {
+            console.error(`[blast-v4] message_edit ${language}#${emailNum} recusado: ${r.result_message}`);
+        } else {
+            console.log(`[blast-v4] HTML de ${language}#${emailNum} atualizado (rastreio de abertura/clique)`);
+        }
+    } catch (e) {
+        console.error(`[blast-v4] refresh HTML ${language}#${emailNum} falhou: ${e.message}`);
+    }
+}
+
 let _autoDriveRunning = false;
 async function autoDriveBlastsV4() {
     if (process.env.BLAST_V4_AUTO === '0') return;
@@ -790,7 +872,7 @@ async function autoDriveBlastsV4() {
         const residual = parseInt(process.env.BLAST_V4_RESIDUAL || '150', 10);
         const gapMs = parseInt(process.env.BLAST_V4_TRICKLE_GAP_HOURS || '4', 10) * 3600 * 1000;
         const batchLimit = Math.max(parseInt(process.env.BLAST_V4_BATCH || '8000', 10), 100);
-        const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_V4_CONCURRENCY || '4', 10), 1), 4);
+        const concurrency = clampConcurrency(process.env.BLAST_V4_CONCURRENCY);
 
         for (const lang of LANGS) {
             try {
@@ -806,6 +888,7 @@ async function autoDriveBlastsV4() {
                         await loadAssetsFromDb();
                     }
                     if (!BLAST_ASSETS[lang]?.[n]?.campaignId) { cnt[n] = 0; continue; }
+                    if (!_htmlRefreshed) await refreshMessageHtml(lang, n);
                     const probe = await getBlastAudience(lang, n, residual + 1);
                     cnt[n] = probe.length;
                     if (cnt[n] > residual) { target = n; break; }
@@ -840,6 +923,7 @@ async function autoDriveBlastsV4() {
                 console.error(`[blast-v4-auto] ${lang}:`, e.message);
             }
         }
+        _htmlRefreshed = true;
     } catch (e) {
         console.error('[blast-v4-auto] driver error:', e.message);
     } finally {

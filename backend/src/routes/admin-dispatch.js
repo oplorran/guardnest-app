@@ -526,6 +526,44 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
                 revenue.total += revenue[lang];
             }
         });
+
+        // Atribuição por CONTATO: a UTM do e-mail quase sempre morre no caminho
+        // (o funil não sobrescreve utm_source pago, de propósito), então a conta
+        // por UTM enxerga só uma fração. Aqui cruzamos o comprador com quem
+        // recebeu e-mail nos dias anteriores à compra — mede influência, não
+        // último clique, e por isso vem em campo separado.
+        const influenceDays = Math.min(Math.max(parseInt(req.query.influenceDays, 10) || 7, 1), 30);
+        const influenced = { en: 0, es: 0, total: 0 };
+        const influencedRevenue = { en: 0, es: 0, total: 0 };
+        try {
+            const infResult = await pool.queryRetry(`
+                SELECT
+                    t.funnel_language as language,
+                    COUNT(*) as count,
+                    SUM(CAST(NULLIF(t.value, '') AS DECIMAL(10,2))) as revenue
+                FROM transactions t
+                WHERE t.status = 'approved' ${salesFilter}
+                AND EXISTS (
+                    SELECT 1 FROM email_dispatch_log d
+                    WHERE LOWER(d.email) = LOWER(t.email)
+                      AND d.status = 'sent'
+                      AND d.sent_at < t.created_at
+                      AND d.sent_at > t.created_at - ($1 || ' days')::interval
+                )
+                GROUP BY t.funnel_language
+            `, [String(influenceDays)]);
+            infResult.rows.forEach(r => {
+                const lang = r.language || 'en';
+                if (influenced[lang] !== undefined) {
+                    influenced[lang] = parseInt(r.count) || 0;
+                    influencedRevenue[lang] = parseFloat(r.revenue) || 0;
+                    influenced.total += influenced[lang];
+                    influencedRevenue.total += influencedRevenue[lang];
+                }
+            });
+        } catch (e) {
+            console.error('[dispatch-metrics] atribuição por contato falhou:', e.message);
+        }
         
         res.json({
             success: true,
@@ -541,7 +579,10 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
                 uniqueClicks: parseInt(tracking.unique_clicks) || 0
             },
             sales: sales,
-            revenue: revenue
+            revenue: revenue,
+            influencedSales: influenced,
+            influencedRevenue: influencedRevenue,
+            influenceWindowDays: influenceDays
         });
     } catch (error) {
         console.error('Error getting metrics:', error);
