@@ -869,6 +869,18 @@ async function autoDriveBlastsV4() {
     _autoDriveRunning = true;
     try {
         await loadAssetsFromDb();
+
+        // Fora do laço de idiomas: lá dentro o driver pula quem já está
+        // disparando, e como o disparo é quase contínuo o refresh nunca rodava.
+        if (!_htmlRefreshed) {
+            for (const lang of LANGS) {
+                for (let n = 1; n <= (MAX_EMAIL[lang] || 3); n++) {
+                    if (BLAST_ASSETS[lang]?.[n]?.messageId) await refreshMessageHtml(lang, n);
+                }
+            }
+            _htmlRefreshed = true;
+        }
+
         const residual = parseInt(process.env.BLAST_V4_RESIDUAL || '150', 10);
         const gapMs = parseInt(process.env.BLAST_V4_TRICKLE_GAP_HOURS || '4', 10) * 3600 * 1000;
         const batchLimit = Math.max(parseInt(process.env.BLAST_V4_BATCH || '8000', 10), 100);
@@ -888,7 +900,6 @@ async function autoDriveBlastsV4() {
                         await loadAssetsFromDb();
                     }
                     if (!BLAST_ASSETS[lang]?.[n]?.campaignId) { cnt[n] = 0; continue; }
-                    if (!_htmlRefreshed) await refreshMessageHtml(lang, n);
                     const probe = await getBlastAudience(lang, n, residual + 1);
                     cnt[n] = probe.length;
                     if (cnt[n] > residual) { target = n; break; }
@@ -923,7 +934,6 @@ async function autoDriveBlastsV4() {
                 console.error(`[blast-v4-auto] ${lang}:`, e.message);
             }
         }
-        _htmlRefreshed = true;
     } catch (e) {
         console.error('[blast-v4-auto] driver error:', e.message);
     } finally {
