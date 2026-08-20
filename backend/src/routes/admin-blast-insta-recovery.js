@@ -449,36 +449,48 @@ const DRIP_GAP_HOURS = {
 async function getBlastAudience(language, emailNum, limit = null) {
     const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
     const dripGap = DRIP_GAP_HOURS[emailNum] || 0;
-    const prevClause = emailNum > 1 ? `
-        AND EXISTS (
-            SELECT 1 FROM email_dispatch_log p
-            WHERE LOWER(p.email) = aud.email AND p.category = $2
-              AND p.language = $3 AND p.email_num = ${emailNum - 1} AND p.status = 'sent'
-              AND p.sent_at <= NOW() - INTERVAL '${dripGap} hours'
+    const prevJoin = emailNum > 1 ? `
+        JOIN prev p ON p.email = ie.email` : '';
+    const prevCte = emailNum > 1 ? `,
+        prev AS (
+            SELECT LOWER(email) AS email
+            FROM email_dispatch_log
+            WHERE category = $2 AND language = $3 AND email_num = ${emailNum - 1} AND status = 'sent'
+              AND sent_at <= NOW() - INTERVAL '${dripGap} hours'
+            GROUP BY 1
         )` : '';
 
     const sql = `
-        WITH aud AS (
-            SELECT DISTINCT ON (LOWER(email))
-                   LOWER(email) AS email, name, phone, username_searched
+        WITH ie AS (
+            SELECT LOWER(email) AS email,
+                   MAX(name) AS name,
+                   MAX(phone) AS phone,
+                   MAX(username_searched) AS username_searched
             FROM insta_stalker_leads
             WHERE email IS NOT NULL AND email <> '' AND language = $1
-            ORDER BY LOWER(email), created_at DESC
-        )
-        SELECT email, name, phone, username_searched
-        FROM aud
-        WHERE NOT EXISTS (
-            SELECT 1 FROM insta_stalker_leads i WHERE LOWER(i.email) = aud.email AND i.converted = true
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM transactions t WHERE LOWER(t.email) = aud.email AND t.status = 'approved'
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM email_dispatch_log d
-            WHERE LOWER(d.email) = aud.email AND d.category = $2
-              AND d.language = $3 AND d.email_num = $4 AND d.status IN ${TERMINAL_STATUSES}
-        )
-        ${prevClause}
+            GROUP BY 1
+        ), converted AS (
+            SELECT DISTINCT LOWER(email) AS email
+            FROM insta_stalker_leads
+            WHERE converted = true AND email IS NOT NULL AND email <> ''
+        ), buyers AS (
+            SELECT DISTINCT LOWER(email) AS email
+            FROM transactions
+            WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+        ), already AS (
+            SELECT LOWER(email) AS email
+            FROM email_dispatch_log
+            WHERE category = $2 AND language = $3 AND email_num = $4
+              AND status IN ${TERMINAL_STATUSES}
+            GROUP BY 1
+        )${prevCte}
+        SELECT ie.email, ie.name, ie.phone, ie.username_searched
+        FROM ie
+        LEFT JOIN converted c ON c.email = ie.email
+        LEFT JOIN buyers b ON b.email = ie.email
+        LEFT JOIN already a ON a.email = ie.email
+        ${prevJoin}
+        WHERE c.email IS NULL AND b.email IS NULL AND a.email IS NULL
         ${limitClause}
     `;
     const r = await pool.queryRetry(sql, [language, BLAST_CATEGORY, language, emailNum]);
