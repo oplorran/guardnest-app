@@ -415,28 +415,9 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
             WHERE status = 'scheduled' ${dateFilterSched}
             GROUP BY category, language
         `);
-        
-        // Total leads not yet processed
-        const remainingResult = await pool.queryRetry(`
-            SELECT l.funnel_language as language, COUNT(DISTINCT l.email) as count
-            FROM leads l
-            WHERE l.status = 'new'
-              AND l.funnel_language IN ('en', 'es')
-              AND NOT EXISTS (
-                SELECT 1 FROM email_dispatch_log d 
-                WHERE LOWER(d.email) = LOWER(l.email) 
-                  AND d.category = 'funnel_abandon'
-              )
-            GROUP BY l.funnel_language
-        `);
-        
-        // Total leads
-        const totalResult = await pool.queryRetry(`
-            SELECT funnel_language as language, COUNT(*) as count
-            FROM leads
-            WHERE status = 'new' AND funnel_language IN ('en', 'es')
-            GROUP BY funnel_language
-        `);
+
+        const remaining = { en: 0, es: 0 };
+        const total = { en: 0, es: 0 };
         
         // Email tracking stats for period (using Brazil timezone)
         let trackingFilter = '';
@@ -491,16 +472,6 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
             }
         });
         
-        const remaining = { en: 0, es: 0 };
-        remainingResult.rows.forEach(r => {
-            remaining[r.language] = parseInt(r.count);
-        });
-        
-        const total = { en: 0, es: 0 };
-        totalResult.rows.forEach(r => {
-            total[r.language] = parseInt(r.count);
-        });
-        
         const tracking = trackingResult.rows[0] || {};
         
         // Sales/conversions in period (using Brazil timezone)
@@ -536,19 +507,10 @@ router.get('/api/admin/dispatch/metrics', authenticateToken, async (req, res) =>
             FROM transactions t
             WHERE t.status = 'approved' ${salesFilter}
             AND (
-                -- Via UTM parameters
-                t.raw_data->'venda'->>'utm_source' LIKE '%email_blast%'
-                OR t.raw_data->'venda'->>'utm_source' LIKE '%ac_blast%'
-                OR t.raw_data->'venda'->>'src' = 'ac_blast'
-                OR t.raw_data->'venda'->>'utm_medium' = 'email'
-                OR t.raw_data->'venda'->>'utm_campaign' LIKE '%blast%'
-                -- Or email was in dispatch log
-                OR EXISTS (
-                    SELECT 1 FROM email_dispatch_log d 
-                    WHERE LOWER(d.email) = LOWER(t.email) 
-                    AND d.status = 'sent'
-                    AND d.sent_at < t.created_at
-                )
+                COALESCE(t.raw_data->'venda'->>'utm_source','') LIKE '%email%'
+                OR COALESCE(t.raw_data->'venda'->>'utm_medium','') = 'email'
+                OR COALESCE(t.raw_data->'venda'->>'utm_campaign','') LIKE '%blast%'
+                OR COALESCE(t.raw_data->'metadata'->>'utm_source','') LIKE '%email%'
             )
             GROUP BY t.funnel_language
         `);

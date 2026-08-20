@@ -43,12 +43,18 @@
     // Send event to server
     async function sendEvent(eventName, extra = {}) {
         try {
+            const params = new URLSearchParams(window.location.search);
             const payload = {
                 event: eventName,
                 funnel: detectLanguage(),
                 visitor_id: getVisitorId(),
                 page_url: window.location.href,
                 referrer: document.referrer,
+                utm_source: params.get('utm_source'),
+                utm_medium: params.get('utm_medium'),
+                utm_campaign: params.get('utm_campaign'),
+                utm_content: params.get('utm_content'),
+                utm_term: params.get('utm_term'),
                 metadata: {
                     funnelLanguage: detectLanguage(),
                     funnelSource: detectSource(),

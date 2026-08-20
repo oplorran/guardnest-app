@@ -710,8 +710,27 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                         type: 'mime',
                         action: 'send',
                     });
-                    if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    await acService.releaseAfterSend(contactId, listId);
+                    if (sendRes.result_code !== 1) {
+                        const sesMailer = require('../services/ses-mailer');
+                        if (sesMailer.isConfigured()) {
+                            const html = buildEmailHtml(language, emailNum);
+                            const ses = await sesMailer.sendSesEmail({
+                                to: lead.email,
+                                subject: (SUBJECTS[language] || SUBJECTS.en)[emailNum],
+                                html,
+                                name: lead.name,
+                            });
+                            if (ses.sent) {
+                                await acService.releaseAfterSend(contactId, listId);
+                            } else {
+                                throw new Error(sendRes.result_message || 'campaign_send failed');
+                            }
+                        } else {
+                            throw new Error(sendRes.result_message || 'campaign_send failed');
+                        }
+                    } else {
+                        await acService.releaseAfterSend(contactId, listId);
+                    }
                 }
 
                 await pool.queryRetry(`

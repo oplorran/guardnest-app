@@ -921,7 +921,7 @@ app.listen(PORT, async () => {
         }
     }, 5 * 60 * 1000);
 
-    console.log('📧 Email dispatch cron jobs started (scheduled: 30min, cleanup: 30min, auto-dispatch: 12h)');
+    console.log('📧 Email dispatch cron jobs started (scheduled: 30min, cleanup: 30min, auto-dispatch: 30min)');
 
     // ==================== ACTIVECAMPAIGN RESILIENCE CRONS ====================
 

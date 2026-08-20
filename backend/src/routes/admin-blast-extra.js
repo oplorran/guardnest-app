@@ -246,26 +246,66 @@ async function audienceClickers(language, limit) {
     const langs = language === 'es' ? ['es', 'espanhol', 'spanish', 'mtz-es'] : ['en', 'ingles', 'english', 'mtz-en'];
     const ph = langs.map((_, i) => `$${i + 3}`).join(', ');
     const r = await pool.queryRetry(`
-        WITH hits AS (
-            SELECT visitor_id, ip_address, created_at
-            FROM funnel_events
-            WHERE created_at > NOW() - INTERVAL '21 days'
+        WITH from_events AS (
+            SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(fe.created_at) AS last_hit
+            FROM funnel_events fe
+            JOIN leads l ON l.visitor_id = fe.visitor_id AND fe.visitor_id IS NOT NULL
+            WHERE l.email IS NOT NULL AND l.email <> ''
+              AND l.funnel_language IN (${ph})
+              AND fe.created_at > NOW() - INTERVAL '21 days'
               AND (
-                utm_source ILIKE 'email_blast%'
-                OR utm_campaign ILIKE 'blast_recovery%'
-                OR utm_campaign IN ('insta_launch','insta_recovery','blast_recovery_v4','cross_zap')
+                fe.utm_source ILIKE 'email%'
+                OR fe.utm_medium = 'email'
+                OR COALESCE(fe.utm_campaign,'') ILIKE '%blast%'
+                OR fe.page_url ILIKE '%utm_source=email%'
+                OR fe.page_url ILIKE '%src=ac_blast%'
+                OR fe.page_url ILIKE '%/remarketing/%'
+                OR fe.page_url ILIKE '%/unlock/%'
               )
-        ), visits AS (
-            SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(h.created_at) AS last_hit
-            FROM hits h
-            JOIN leads l ON l.visitor_id = h.visitor_id AND h.visitor_id IS NOT NULL
-            WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${ph})
             GROUP BY 1
-            UNION
-            SELECT LOWER(l.email), MAX(l.name), MAX(l.whatsapp), MAX(h.created_at)
-            FROM hits h
-            JOIN leads l ON l.ip_address = h.ip_address AND h.ip_address IS NOT NULL
-            WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${ph})
+        ), from_lead_utm AS (
+            SELECT LOWER(email) AS email, MAX(name) AS name, MAX(whatsapp) AS phone, MAX(created_at) AS last_hit
+            FROM leads
+            WHERE email IS NOT NULL AND email <> ''
+              AND funnel_language IN (${ph})
+              AND created_at > NOW() - INTERVAL '21 days'
+              AND (
+                utm_source ILIKE 'email%'
+                OR utm_medium = 'email'
+                OR COALESCE(utm_campaign,'') ILIKE '%blast%'
+              )
+            GROUP BY 1
+        ), from_tracking AS (
+            SELECT LOWER(t.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(e.created_at) AS last_hit
+            FROM email_tracking_events e
+            JOIN email_tracking t ON t.track_id = e.track_id
+            LEFT JOIN leads l ON LOWER(l.email) = LOWER(t.email)
+            WHERE e.event_type = 'click'
+              AND e.created_at > NOW() - INTERVAL '21 days'
+              AND (t.category LIKE 'blast%' OR t.category LIKE '%abandon%' OR t.category LIKE '%cancelled%')
+            GROUP BY 1
+        ), from_return AS (
+            SELECT LOWER(d.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(fe.created_at) AS last_hit
+            FROM email_dispatch_log d
+            JOIN leads l ON LOWER(l.email) = LOWER(d.email)
+            JOIN funnel_events fe ON fe.visitor_id = l.visitor_id
+              AND fe.visitor_id IS NOT NULL
+              AND fe.created_at > d.sent_at
+              AND fe.created_at < d.sent_at + INTERVAL '14 days'
+            WHERE d.status = 'sent'
+              AND d.sent_at > NOW() - INTERVAL '21 days'
+              AND d.sent_at < NOW() - INTERVAL '2 hours'
+              AND d.category LIKE 'blast%'
+              AND l.funnel_language IN (${ph})
+            GROUP BY 1
+        ), visits AS (
+            SELECT email, MAX(name) AS name, MAX(phone) AS phone, MAX(last_hit) AS last_hit
+            FROM (
+                SELECT * FROM from_events
+                UNION ALL SELECT * FROM from_lead_utm
+                UNION ALL SELECT * FROM from_tracking
+                UNION ALL SELECT * FROM from_return
+            ) u
             GROUP BY 1
         ), buyers AS (
             SELECT DISTINCT LOWER(email) AS email FROM transactions

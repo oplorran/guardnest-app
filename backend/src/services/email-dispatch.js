@@ -14,6 +14,11 @@ const pool = require('../database');
 const acService = require('./activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 const trackingService = require('./email-tracking');
+const sesMailer = require('./ses-mailer');
+
+// Quem já está em sent/scheduled não reentra. error/failed SIM — senão o
+// bug da lista errada queimava o lead pra sempre.
+const BLOCKING_DISPATCH = "('sent','scheduled','invalid','skipped','cancelled')";
 
 // ==================== CAMPAIGN MAPPING ====================
 // Maps category_language_emailNumber to campaign and message IDs
@@ -87,13 +92,80 @@ async function acApiV1Get(action, params = {}) {
   const url = `${AC_API_URL}/admin/api.php?${queryParams.toString()}`;
 
   const response = await fetch(url, { method: 'GET' });
-  const data = await response.json();
-  return data;
+  const text = await response.text();
+  try { return JSON.parse(text); }
+  catch { return { result_code: 0, result_message: text.slice(0, 240) }; }
+}
+
+const campaignListCache = {};
+
+async function getCampaignListIds(campaignId) {
+  if (campaignListCache[campaignId]) return campaignListCache[campaignId];
+  const ids = new Set();
+  try {
+    const view = await acApiV1Get('campaign_view', { id: String(campaignId) });
+    if (view && typeof view === 'object') {
+      if (view.listslist) {
+        String(view.listslist).split(/[,\s]+/).filter(Boolean).forEach((x) => ids.add(String(x)));
+      }
+      for (const [k] of Object.entries(view)) {
+        const m = String(k).match(/^p\[(\d+)\]$/);
+        if (m) ids.add(m[1]);
+      }
+    }
+  } catch (e) {
+    console.error(`📧 campaign_view ${campaignId}:`, e.message);
+  }
+  try {
+    const v3 = await acService.apiRequest('GET', `campaignLists?filters[campaignid]=${campaignId}&limit=50`);
+    const rows = v3?.campaignLists || v3?.campaignlists || [];
+    for (const row of rows) {
+      if (row.list) ids.add(String(row.list));
+    }
+  } catch (_) { /* optional */ }
+  const arr = [...ids];
+  campaignListCache[campaignId] = arr;
+  console.log(`📧 Campaign ${campaignId} lists: ${arr.join(',') || '(none)'}`);
+  return arr;
+}
+
+async function subscribeContactForCampaign(contactId, category, language, emailNum) {
+  const key = `${category}_${language}_${emailNum}`;
+  const campaign = CAMPAIGN_MAP[key];
+  if (!campaign) throw new Error(`No campaign found for key: ${key}`);
+
+  let listIds = await getCampaignListIds(campaign.campaignId);
+  if (!listIds.length) {
+    const eventType = category === 'checkout_abandon' ? 'checkout_abandoned'
+      : category === 'sale_cancelled' ? 'sale_cancelled' : 'lead_captured';
+    const listMapping = acService.LIST_MAP[eventType];
+    if (listMapping && listMapping[language]) {
+      const lid = await acService.getOrCreateList(listMapping[language]);
+      if (lid) listIds = [String(lid)];
+    }
+  }
+  let ok = false;
+  for (const lid of listIds) {
+    if (await acService.subscribeToList(contactId, lid)) ok = true;
+  }
+  if (!ok) {
+    throw new Error(`subscribeToList failed campaign=${campaign.campaignId} lists=${listIds.join(',') || 'empty'}`);
+  }
+  await new Promise((r) => setTimeout(r, 400));
+  return listIds;
+}
+
+async function fetchMessageHtml(messageId) {
+  if (!messageId) return null;
+  try {
+    const msg = await acApiV1Get('message_view', { id: String(messageId) });
+    return msg?.html || msg?.message || null;
+  } catch (_) { return null; }
 }
 
 // ==================== SEND EMAIL VIA CAMPAIGN_SEND ====================
 
-async function sendCampaignEmail(email, category, language, emailNum) {
+async function sendCampaignEmail(email, category, language, emailNum, opts = {}) {
   const key = `${category}_${language}_${emailNum}`;
   const campaign = CAMPAIGN_MAP[key];
   
@@ -101,8 +173,6 @@ async function sendCampaignEmail(email, category, language, emailNum) {
     throw new Error(`No campaign found for key: ${key}`);
   }
 
-  // Use messageid=0 to send the campaign's default message
-  // Using GET method as per AC API v1 documentation
   const result = await acApiV1Get('campaign_send', {
     email: email,
     campaignid: campaign.campaignId,
@@ -111,11 +181,25 @@ async function sendCampaignEmail(email, category, language, emailNum) {
     action: 'send',
   });
 
-  if (result.result_code !== 1) {
-    throw new Error(`campaign_send failed: ${result.result_message || JSON.stringify(result)}`);
-  }
+  if (result.result_code === 1) return result;
 
-  return result;
+  const errMsg = result.result_message || JSON.stringify(result);
+  if (sesMailer.isConfigured()) {
+    const html = await fetchMessageHtml(campaign.messageId);
+    if (html) {
+      const ses = await sesMailer.sendSesEmail({
+        to: email,
+        subject: opts.subject || `ZapSpy.ai`,
+        html,
+        name: opts.name,
+      });
+      if (ses.sent) {
+        console.log(`📧 SES fallback sent ${email} (${key})`);
+        return { result_code: 1, result_message: 'sent_via_ses', via: 'ses' };
+      }
+    }
+  }
+  throw new Error(`campaign_send failed: ${errMsg}`);
 }
 
 // ==================== DATABASE TABLE ====================
@@ -194,7 +278,7 @@ async function getLeadCounts() {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = 'en' AND d.email_num = 1
+        WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = 'en' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
     `);
 
@@ -212,7 +296,7 @@ async function getLeadCounts() {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = 'es' AND d.email_num = 1
+        WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = 'es' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
     `);
 
@@ -229,7 +313,7 @@ async function getLeadCounts() {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = 'en' AND d.email_num = 1
+        WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = 'en' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
     `);
 
@@ -246,7 +330,7 @@ async function getLeadCounts() {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = 'es' AND d.email_num = 1
+        WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = 'es' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
     `);
 
@@ -265,7 +349,7 @@ async function getLeadCounts() {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = 'en' AND d.email_num = 1
+        WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = 'en' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
     `);
 
@@ -284,7 +368,7 @@ async function getLeadCounts() {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = 'es' AND d.email_num = 1
+        WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = 'es' AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
     `);
 
@@ -297,21 +381,21 @@ async function getLeadCounts() {
         WHERE fe.event = 'checkout_clicked' AND l.email IS NOT NULL AND l.email != ''
         AND l.funnel_language = $1
         AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
-        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = $1 AND d.email_num = 1)
+        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'checkout_abandon' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
       `, [lang]);
       const cancelledLang = await pool.queryRetry(`
         SELECT COUNT(DISTINCT t.email) as count FROM transactions t
         WHERE t.status IN ('refunded', 'cancelled', 'chargeback') AND t.email IS NOT NULL AND t.email != ''
         AND t.funnel_language = $1
         AND NOT EXISTS (SELECT 1 FROM transactions t2 WHERE t2.email = t.email AND t2.status = 'approved')
-        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = $1 AND d.email_num = 1)
+        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
       `, [lang]);
       const funnelLang = await pool.queryRetry(`
         SELECT COUNT(DISTINCT l.email) as count FROM leads l
         WHERE l.email IS NOT NULL AND l.email != '' AND l.funnel_language = $1
         AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved')
         AND NOT EXISTS (SELECT 1 FROM funnel_events fe WHERE fe.ip_address = l.ip_address AND fe.event = 'checkout_clicked')
-        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = $1 AND d.email_num = 1)
+        AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = l.email AND d.category = 'funnel_abandon' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
       `, [lang]);
       ptFrCounts[lang] = {
         checkout: parseInt(checkoutLang.rows[0]?.count || 0),
@@ -437,7 +521,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1
+        WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
       ORDER BY l.email, l.created_at DESC
       LIMIT $3
@@ -455,7 +539,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = t.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1
+        WHERE d.email = t.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
       ORDER BY t.email, t.created_at DESC
       LIMIT $3
@@ -475,7 +559,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       )
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
-        WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1
+        WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
       ORDER BY l.email, l.created_at DESC
       LIMIT $3
@@ -572,21 +656,12 @@ async function runDispatch(category, language, batchSize, batchId) {
             throw new Error('Failed to sync contact to AC');
           }
 
-          // Subscribe to list → send email → unsubscribe → delete contact
-          // Contact is deleted from AC after sending to free up plan slots
-          const eventType = category === 'checkout_abandon' ? 'checkout_abandoned' : 
-                           category === 'sale_cancelled' ? 'sale_cancelled' : 'lead_captured';
-          const listMapping = acService.LIST_MAP[eventType];
-          let listId = null;
-          if (listMapping && listMapping[language]) {
-            listId = await acService.getOrCreateList(listMapping[language]);
-            if (listId) {
-              await acService.subscribeToList(contactId, listId);
-            }
-          }
+          // Inscreve na LISTA DA CAMPANHA (não numa lista genérica de leads —
+          // senão o AC recusa: "contato não está inscrito nas listas desta campanha").
+          await subscribeContactForCampaign(contactId, category, language, 1);
 
           // 2. Send Email 1 immediately via campaign_send
-          await sendCampaignEmail(lead.email, category, language, 1);
+          await sendCampaignEmail(lead.email, category, language, 1, { name: lead.name });
 
           // 2.5. Full cleanup: unsubscribe from ALL lists + delete contact
           await acService.fullCleanupByEmail(lead.email);
@@ -740,16 +815,8 @@ async function processScheduledEmails() {
           console.error(`AC: Error re-syncing ${row.email} for scheduled email:`, syncErr.message);
         }
 
-        const eventType = row.category === 'checkout_abandon' ? 'checkout_abandoned' :
-                         row.category === 'sale_cancelled' ? 'sale_cancelled' : 'lead_captured';
-        const listMapping = acService.LIST_MAP[eventType];
-        let listId = null;
-
-        if (contactId && listMapping && listMapping[row.language]) {
-          listId = await acService.getOrCreateList(listMapping[row.language]);
-          if (listId) {
-            await acService.subscribeToList(contactId, listId);
-          }
+        if (contactId) {
+          await subscribeContactForCampaign(contactId, row.category, row.language, row.email_num);
         }
 
         // Send the email via campaign_send
@@ -1023,17 +1090,11 @@ async function sendTestEmails(testEmail, category, language, emailNumbers = [1, 
     }
 
     try {
-      // First ensure the contact exists in AC
       const contactId = await acService.syncContact(testEmail, 'Test User', '');
-
-      // Send the email using GET method with messageid=0 (default message)
-      const result = await acApiV1Get('campaign_send', {
-        email: testEmail,
-        campaignid: campaign.campaignId,
-        messageid: 0,
-        type: 'mime',
-        action: 'send',
-      });
+      if (contactId) {
+        await subscribeContactForCampaign(contactId, category, language, emailNum);
+      }
+      const result = await sendCampaignEmail(testEmail, category, language, emailNum, { name: 'Test' });
 
       if (result.result_code === 1) {
         results.push({ 

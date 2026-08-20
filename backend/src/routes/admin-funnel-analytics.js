@@ -99,6 +99,25 @@ router.post('/event', async (req, res) => {
         const userAgent = req.headers['user-agent'] || '';
         const vid = visitor_id || `anon_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
+        let parsedUtm = {};
+        if (page_url) {
+            try {
+                const u = new URL(page_url);
+                parsedUtm = {
+                    utm_source: u.searchParams.get('utm_source'),
+                    utm_medium: u.searchParams.get('utm_medium'),
+                    utm_campaign: u.searchParams.get('utm_campaign'),
+                    utm_content: u.searchParams.get('utm_content'),
+                    utm_term: u.searchParams.get('utm_term'),
+                };
+            } catch (_) { /* ignore */ }
+        }
+        const utmSource = utm_source || parsedUtm.utm_source || null;
+        const utmMedium = utm_medium || parsedUtm.utm_medium || null;
+        const utmCampaign = utm_campaign || parsedUtm.utm_campaign || null;
+        const utmContent = utm_content || parsedUtm.utm_content || null;
+        const utmTerm = utm_term || parsedUtm.utm_term || null;
+
         // Events that should not update currentStep (auxiliary tracking events)
         const auxiliaryEvents = ['time_on_page', 'scroll_depth', 'heartbeat', 'exit_intent', 'page_view'];
         
@@ -137,11 +156,11 @@ router.post('/event', async (req, res) => {
             referrer || null,
             clientIP,
             userAgent,
-            utm_source || null,
-            utm_medium || null,
-            utm_campaign || null,
-            utm_content || null,
-            utm_term || null,
+            utmSource,
+            utmMedium,
+            utmCampaign,
+            utmContent,
+            utmTerm,
             metadata ? JSON.stringify(metadata) : null
         ]);
 
