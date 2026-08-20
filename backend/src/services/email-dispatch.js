@@ -26,6 +26,22 @@ function isPermanentRefusal(msg) {
   return /not to receive|unsubscrib|does not exist|no longer|invalid email|bad email|hard bounce|bounce/i.test(String(msg || ''));
 }
 
+// Endereço que o AC nunca vai aceitar (ponto duplo, ponto no fim, sem TLD...).
+// Sem isto o lead falha no sync, grava 'error' (não bloqueante) e volta no lote
+// seguinte pra sempre — foi o loop infinito de 20/08.
+function isSendableEmail(email) {
+  const s = String(email || '').trim();
+  if (s.length < 6 || s.length > 254) return false;
+  if (/[\s,"':;()\[\]\\]/.test(s)) return false;
+  if (s.includes('..')) return false;
+  if (/[.@-]$/.test(s)) return false;
+  if ((s.match(/@/g) || []).length !== 1) return false;
+  const [local, domain] = s.split('@');
+  if (!local || !domain) return false;
+  if (local.startsWith('.') || domain.startsWith('.') || domain.startsWith('-')) return false;
+  return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i.test(domain);
+}
+
 // ==================== CAMPAIGN MAPPING ====================
 // Maps category_language_emailNumber to campaign and message IDs
 const CAMPAIGN_MAP = {
@@ -651,8 +667,21 @@ async function runDispatch(category, language, batchSize, batchId) {
 
       console.log(`📧 Batch #${batchNumber}: Processing ${leads.length} leads...`);
 
+      let batchSuccess = 0;
+
       for (let i = 0; i < leads.length; i++) {
         const lead = leads[i];
+
+        if (!isSendableEmail(lead.email)) {
+          await pool.queryRetry(`
+            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+            VALUES ($1, $2, $3, 1, 'invalid', $4, NOW())
+            ON CONFLICT (email, category, language, email_num) DO UPDATE SET status = 'invalid'
+          `, [lead.email, category, language, batchId]).catch(() => {});
+          globalProcessed++;
+          dispatchStatus.processed = globalProcessed;
+          continue;
+        }
 
         try {
           // 1. Add contact to ActiveCampaign + subscribe to list
@@ -701,6 +730,7 @@ async function runDispatch(category, language, batchSize, batchId) {
           }
 
           globalSuccess++;
+          batchSuccess++;
           dispatchStatus.success = globalSuccess;
         } catch (error) {
           console.error(`Error dispatching to ${lead.email}:`, error.message);
@@ -737,6 +767,13 @@ async function runDispatch(category, language, batchSize, batchId) {
       }
 
       console.log(`📧 Batch #${batchNumber} complete: ${leads.length} processed. Total so far: ${globalProcessed} (${globalSuccess} ok, ${globalFailed} failed)`);
+
+      // Lote inteiro falhou: os mesmos leads voltam no próximo fetch (status
+      // 'error' não bloqueia) e o dispatch giraria pra sempre. Para aqui.
+      if (batchSuccess === 0) {
+        console.error(`📧 Abortando ${category}/${language}: lote #${batchNumber} não teve nenhum envio OK (${leads.length} leads). Evitando loop.`);
+        break;
+      }
 
       // Update total estimate for next batch
       dispatchStatus.total = globalProcessed + batchSize; // Will be corrected when next batch loads
