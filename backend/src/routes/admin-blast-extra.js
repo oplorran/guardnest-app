@@ -1,0 +1,447 @@
+/**
+ * Dois disparos extras:
+ *  1) Cross-sell: comprou Gram Detect, NÃO comprou ZapSpy → funil Zap
+ *  2) Clickers: veio de e-mail (utm blast) nos últimos 21d e não comprou
+ *
+ * Ciclo AC lista → envia → tira. Auto: BLAST_CROSS_ZAP_AUTO / BLAST_CLICKERS_AUTO
+ * (ligados por padrão; =0 desliga).
+ */
+
+const express = require('express');
+const router = express.Router();
+const { authenticateToken } = require('../middleware');
+const pool = require('../database');
+const acService = require('../services/activecampaign');
+const { AC_API_URL, AC_API_KEY } = require('../config');
+
+const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
+const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
+const INSTA_TX = `(product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')`;
+const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%')`;
+const TERMINAL = "('sent','invalid','skipped','error')";
+const LANGS = ['en', 'es'];
+
+const ZAP_URL = {
+    en: 'https://go.zappdetect.com/ingles/remarketing/offer/',
+    es: 'https://go.zappdetect.com/espanhol/remarketing/offer/',
+};
+
+function emptyStatus() {
+    return {
+        running: false, language: null, emailNum: 1, total: 0, processed: 0, success: 0, failed: 0,
+        invalid: 0, skipped: 0, softFailed: 0,
+        startedAt: null, finishedAt: null, lastUpdate: null, errors: [], batchId: null,
+    };
+}
+
+async function parseAc(r) {
+    const text = await r.text();
+    if (!text) return { result_code: 0, result_message: 'empty' };
+    try { return JSON.parse(text); } catch { return { result_code: 0, result_message: text.slice(0, 200) }; }
+}
+async function acGet(action, params = {}) {
+    const qs = new URLSearchParams({ api_key: AC_API_KEY, api_action: action, api_output: 'json', ...params });
+    return parseAc(await fetch(`${AC_API_URL}/admin/api.php?${qs}`));
+}
+async function acPost(action, formData) {
+    const url = `${AC_API_URL}/admin/api.php?api_action=${action}&api_output=json`;
+    const body = new URLSearchParams({ api_key: AC_API_KEY, ...formData });
+    return parseAc(await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() }));
+}
+function validEmail(email) {
+    if (!email || typeof email !== 'string') return false;
+    const e = email.trim();
+    return e.length >= 6 && e.length <= 254 && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) && !e.includes('..');
+}
+function permanentFail(msg) {
+    return /not to receive|unsubscrib|does not exist|no longer|invalid email|hard bounce|bounce/i.test(msg || '');
+}
+
+function htmlShell(greeting, paragraphs, cta, href, signoff) {
+    const ps = paragraphs.map(s => `<p>${s}</p>`).join('\n');
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;">
+<table width="100%" style="background:#f4f4f4;"><tr><td align="center" style="padding:20px 10px;">
+<table width="600" style="background:#fff;border-radius:4px;">
+<tr><td style="padding:40px;color:#333;font-size:15px;line-height:1.6;">
+<p>${greeting}</p>${ps}
+<table cellpadding="0" cellspacing="0" style="margin:25px auto;"><tr><td style="background:#1a56db;border-radius:4px;">
+<a href="${href}" style="display:inline-block;padding:14px 30px;color:#fff;text-decoration:none;font-weight:bold;">${cta}</a>
+</td></tr></table>
+<p>${signoff}</p>
+</td></tr>
+<tr><td style="padding:20px 40px 30px;color:#999;font-size:11px;text-align:center;">
+<p>ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR</p>
+<p><a href="%UNSUBSCRIBELINK%" style="color:#999;">Unsubscribe</a></p>
+</td></tr></table></td></tr></table></body></html>`;
+}
+
+function buildUrl(base, source, campaign, content) {
+    const p = new URLSearchParams({
+        email: '%EMAIL%', utm_source: source, utm_medium: 'email',
+        utm_campaign: campaign, utm_content: content, src: source,
+    });
+    if (AD_TOKEN) p.set('utm_term', AD_TOKEN);
+    return `${base}?${p.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+}
+
+// ---------- CROSS ZAP ----------
+const CROSS = {
+    category: 'blast_cross_zap_v1',
+    table: 'blast_assets_cross_zap',
+    assets: { en: {}, es: {} },
+    status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'You unlocked Instagram — the phone checker is waiting',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You already used Gram Detect. There's a second tool in your account you haven't opened: ZapSpy, the phone-number scan.`,
+                `Same idea, different network — activity patterns on a number, saved to your account, covered by the same guarantee.`,
+                `Takes under a minute. Tap below to run it.`,
+            ],
+            cta: 'Check A Number',
+            signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Ya desbloqueaste Instagram — falta el checker de números',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Ya usaste Gram Detect. Hay una segunda herramienta en tu cuenta que no abriste: ZapSpy, el escaneo de números.`,
+                `Misma idea, otra red — patrones de actividad de un número, guardado en tu cuenta, misma garantía.`,
+                `Menos de un minuto. Toca abajo para correrlo.`,
+            ],
+            cta: 'Revisar Un Número',
+            signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+function crossHtml(lang) {
+    const c = CROSS.copy[lang] || CROSS.copy.en;
+    return htmlShell(c.greeting, c.paragraphs, c.cta, buildUrl(ZAP_URL[lang] || ZAP_URL.en, 'email_blast_cross_zap', 'cross_zap', 'cross_zap_1'), c.signoff);
+}
+
+async function ensureTable(name) {
+    await pool.queryRetry(`
+        CREATE TABLE IF NOT EXISTS ${name} (
+            language VARCHAR(8) PRIMARY KEY,
+            list_id INTEGER, message_id INTEGER, campaign_id INTEGER,
+            created_at TIMESTAMP DEFAULT NOW(), updated_at TIMESTAMP DEFAULT NOW()
+        );`);
+}
+
+async function loadAssets(spec) {
+    await ensureTable(spec.table);
+    const r = await pool.queryRetry(`SELECT language, list_id, message_id, campaign_id FROM ${spec.table}`);
+    for (const l of LANGS) spec.assets[l] = {};
+    for (const row of r.rows) spec.assets[row.language] = { listId: row.list_id, messageId: row.message_id, campaignId: row.campaign_id };
+}
+
+async function createAsset(spec, language, html, subject, listName) {
+    await loadAssets(spec);
+    if (spec.assets[language]?.campaignId) return spec.assets[language];
+    const created = await acService.apiRequest('POST', 'lists', {
+        list: {
+            name: listName, stringid: listName.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+            sender_url: 'https://xaimonitor.com',
+            sender_reminder: 'You signed up for ZapSpy monitoring.',
+        },
+    });
+    const listId = created?.list?.id ? parseInt(created.list.id, 10) : null;
+    if (!listId) throw new Error(`list create failed ${language}`);
+    const msg = { format: 'html', subject, fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com', html, textcopy: '', charset: 'utf-8', encoding: 'quoted-printable', priority: '0' };
+    msg[`p[${listId}]`] = String(listId);
+    const mr = await acPost('message_add', msg);
+    if (!mr?.id) throw new Error(`message_add failed: ${mr?.result_message}`);
+    const messageId = parseInt(mr.id, 10);
+    const sdate = new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const cp = { type: 'single', name: `${listName} #1`, sdate, status: '0', public: '1', tracklinks: 'all', trackreads: '1', htmlunsub: '1', textunsub: '1' };
+    cp[`p[${listId}]`] = String(listId);
+    cp[`m[${messageId}]`] = '100';
+    const cr = await acPost('campaign_create', cp);
+    if (!cr?.id) throw new Error(`campaign_create failed: ${cr?.result_message}`);
+    const campaignId = parseInt(cr.id, 10);
+    await pool.queryRetry(`
+        INSERT INTO ${spec.table} (language, list_id, message_id, campaign_id, updated_at)
+        VALUES ($1,$2,$3,$4,NOW())
+        ON CONFLICT (language) DO UPDATE SET list_id=$2, message_id=$3, campaign_id=$4, updated_at=NOW()
+    `, [language, listId, messageId, campaignId]);
+    spec.assets[language] = { listId, messageId, campaignId };
+    return spec.assets[language];
+}
+
+async function audienceCross(language, limit) {
+    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const r = await pool.queryRetry(`
+        WITH insta AS (
+            SELECT LOWER(email) AS email, MAX(name) AS name, MAX(phone) AS phone, MAX(funnel_language) AS lang
+            FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> '' AND ${INSTA_TX} AND NOT ${CREDITS_TX}
+            GROUP BY 1
+        ), zap AS (
+            SELECT DISTINCT LOWER(email) AS email FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> '' AND NOT ${INSTA_TX} AND NOT ${CREDITS_TX}
+        ), already AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE category=$1 AND language=$2 AND email_num=1 AND status IN ${TERMINAL}
+            GROUP BY 1
+        )
+        SELECT i.email, i.name, i.phone
+        FROM insta i
+        LEFT JOIN zap z ON z.email = i.email
+        LEFT JOIN already a ON a.email = i.email
+        WHERE z.email IS NULL AND a.email IS NULL
+          AND (
+            ($2 = 'en' AND COALESCE(i.lang,'en') NOT IN ('es','espanhol','spanish','mtz-es'))
+            OR ($2 = 'es' AND COALESCE(i.lang,'') IN ('es','espanhol','spanish','mtz-es'))
+          )
+        ${limitClause}
+    `, [CROSS.category, language]);
+    return r.rows;
+}
+
+// ---------- CLICKERS ----------
+const CLICK = {
+    category: 'blast_clickers_v1',
+    table: 'blast_assets_clickers',
+    assets: { en: {}, es: {} },
+    status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'You opened the report — it is still unlocked for you',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You came back from our email and started looking at the report, but you never finished.`,
+                `Everything we found is still saved. One tap and it opens — same price we already applied to your account.`,
+                `If you were about to close the tab, this is the shortcut.`,
+            ],
+            cta: 'Finish Opening The Report',
+            signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Abriste el reporte — sigue desbloqueado para ti',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Volviste desde nuestro correo y empezaste a mirar el reporte, pero no terminaste.`,
+                `Todo lo que encontramos sigue guardado. Un toque y se abre — el mismo precio ya aplicado a tu cuenta.`,
+                `Si ibas a cerrar la pestaña, este es el atajo.`,
+            ],
+            cta: 'Terminar De Abrir El Reporte',
+            signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+function clickHtml(lang) {
+    const c = CLICK.copy[lang] || CLICK.copy.en;
+    const page = lang === 'es'
+        ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
+        : 'https://go.zappdetect.com/ingles/remarketing/lastchance/';
+    return htmlShell(c.greeting, c.paragraphs, c.cta, buildUrl(page, 'email_blast_clickers', 'clickers', 'clickers_1'), c.signoff);
+}
+
+async function audienceClickers(language, limit) {
+    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const langs = language === 'es' ? ['es', 'espanhol', 'spanish', 'mtz-es'] : ['en', 'ingles', 'english', 'mtz-en'];
+    const ph = langs.map((_, i) => `$${i + 3}`).join(', ');
+    const r = await pool.queryRetry(`
+        WITH visits AS (
+            SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(fe.created_at) AS last_hit
+            FROM funnel_events fe
+            JOIN leads l ON (
+                (fe.visitor_id IS NOT NULL AND l.visitor_id = fe.visitor_id)
+                OR (fe.ip_address IS NOT NULL AND l.ip_address = fe.ip_address)
+            )
+            WHERE l.email IS NOT NULL AND l.email <> ''
+              AND l.funnel_language IN (${ph})
+              AND fe.created_at > NOW() - INTERVAL '21 days'
+              AND (
+                fe.utm_source ILIKE 'email_blast%'
+                OR fe.utm_campaign ILIKE 'blast_recovery%'
+                OR fe.utm_campaign IN ('insta_launch','insta_recovery','blast_recovery_v4','cross_zap')
+              )
+            GROUP BY 1
+        ), buyers AS (
+            SELECT DISTINCT LOWER(email) AS email FROM transactions
+            WHERE status='approved' AND email IS NOT NULL AND email <> ''
+        ), already AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE category=$1 AND language=$2 AND email_num=1 AND status IN ${TERMINAL}
+            GROUP BY 1
+        )
+        SELECT v.email, v.name, v.phone
+        FROM visits v
+        LEFT JOIN buyers b ON b.email = v.email
+        LEFT JOIN already a ON a.email = v.email
+        WHERE b.email IS NULL AND a.email IS NULL
+        ORDER BY v.last_hit DESC
+        ${limitClause}
+    `, [CLICK.category, language, ...langs]);
+    return r.rows;
+}
+
+async function runSimple(spec, language, audience, batchId, dryRun, concurrency, htmlFn) {
+    const status = spec.status[language];
+    let i = 0;
+    const asset = spec.assets[language] || {};
+    const campaignId = asset.campaignId;
+    const listId = asset.listId;
+    if (!campaignId && !dryRun) {
+        status.running = false;
+        status.errors.push('no campaign');
+        return;
+    }
+    async function worker() {
+        while (status.running && i < audience.length) {
+            const lead = audience[i++];
+            try {
+                if (dryRun) { await new Promise(r => setTimeout(r, 30)); }
+                else {
+                    if (!validEmail(lead.email)) {
+                        status.failed++;
+                        await pool.queryRetry(`
+                            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+                            VALUES ($1,$2,$3,1,'invalid',$4,NOW())
+                            ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='invalid', batch_id=$4
+                        `, [lead.email, spec.category, language, batchId]).catch(() => {});
+                        continue;
+                    }
+                    const contactId = await acService.syncContact(lead.email, lead.name, lead.phone);
+                    if (!contactId) { status.failed++; status.softFailed++; await new Promise(r => setTimeout(r, 400)); continue; }
+                    if (listId) {
+                        let ok = false;
+                        for (let a = 1; a <= 3 && !ok; a++) {
+                            ok = await acService.subscribeToList(contactId, listId);
+                            if (!ok) await new Promise(r => setTimeout(r, 800 * a));
+                        }
+                        if (!ok) { status.failed++; status.softFailed++; continue; }
+                    }
+                    const sendRes = await acGet('campaign_send', { email: lead.email, campaignid: campaignId, messageid: 0, type: 'mime', action: 'send' });
+                    if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'send failed');
+                    await acService.releaseAfterSend(contactId, listId);
+                }
+                await pool.queryRetry(`
+                    INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)
+                    VALUES ($1,$2,$3,1,'sent',$4,NOW(),NOW())
+                    ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='sent', batch_id=$4, sent_at=NOW()
+                `, [lead.email, spec.category, language, batchId]).catch(() => {});
+                status.success++;
+            } catch (err) {
+                status.failed++;
+                if (status.errors.length < 40) status.errors.push(`${lead.email}: ${err.message}`);
+                if (permanentFail(err.message)) {
+                    await pool.queryRetry(`
+                        INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
+                        VALUES ($1,$2,$3,1,'skipped',$4,NOW())
+                        ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='skipped', batch_id=$4
+                    `, [lead.email, spec.category, language, batchId]).catch(() => {});
+                } else status.softFailed++;
+            } finally {
+                status.processed++;
+                status.lastUpdate = new Date().toISOString();
+            }
+            await new Promise(r => setTimeout(r, 400));
+        }
+    }
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    status.running = false;
+    status.finishedAt = new Date().toISOString();
+    console.log(`[${spec.category}] done ${language} sent=${status.success} failed=${status.failed}`);
+}
+
+function mount(spec, prefix, audienceFn, htmlFn, listNameFn) {
+    router.post(`${prefix}/create-assets`, authenticateToken, async (req, res) => {
+        try {
+            const results = [];
+            for (const lang of LANGS) {
+                const c = spec.copy[lang];
+                results.push({ language: lang, ...(await createAsset(spec, lang, htmlFn(lang), c.subject, listNameFn(lang))) });
+            }
+            res.json({ success: true, results });
+        } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+    });
+    router.get(`${prefix}/preview-public/:language`, (req, res) => {
+        if (req.query.key !== PREVIEW_KEY) return res.status(403).send('Forbidden');
+        const lang = LANGS.includes(req.params.language) ? req.params.language : 'en';
+        res.set('Content-Type', 'text/html; charset=utf-8');
+        res.send(htmlFn(lang));
+    });
+    router.get(`${prefix}/audience-count`, authenticateToken, async (req, res) => {
+        try {
+            const language = LANGS.includes(req.query.language) ? req.query.language : 'en';
+            const rows = await audienceFn(language, null);
+            res.json({ success: true, language, audience: rows.length });
+        } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+    });
+    router.get(`${prefix}/status`, authenticateToken, (_req, res) => {
+        res.json({ success: true, status: spec.status });
+    });
+    router.post(`${prefix}/start`, authenticateToken, async (req, res) => {
+        try {
+            const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
+            if (spec.status[language].running) return res.status(409).json({ error: 'running' });
+            await loadAssets(spec);
+            if (!spec.assets[language]?.campaignId) {
+                const c = spec.copy[language];
+                await createAsset(spec, language, htmlFn(language), c.subject, listNameFn(language));
+            }
+            const limit = req.body?.limit || null;
+            const audience = await audienceFn(language, limit);
+            if (!audience.length) return res.json({ success: true, audience: 0 });
+            const batchId = `${spec.category}_${Date.now()}_${language}`;
+            spec.status[language] = { ...emptyStatus(), running: true, language, total: audience.length, startedAt: new Date().toISOString(), lastUpdate: new Date().toISOString(), batchId };
+            res.json({ success: true, started: true, audience: audience.length, batchId });
+            runSimple(spec, language, audience, batchId, !!req.body?.dryRun, 2, htmlFn).catch(e => {
+                spec.status[language].running = false;
+                spec.status[language].errors.push(e.message);
+            });
+        } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+    });
+    router.post(`${prefix}/stop`, authenticateToken, (req, res) => {
+        const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
+        spec.status[language].running = false;
+        spec.status[language].errors.push('manual_stop');
+        res.json({ success: true });
+    });
+}
+
+mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
+mount(CLICK, '/api/admin/dispatch/blast-clickers', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
+
+async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
+    if (process.env[envKey] === '0') return;
+    const batch = Math.max(parseInt(process.env.BLAST_EXTRA_BATCH || '1500', 10), 50);
+    for (const lang of LANGS) {
+        if (spec.status[lang].running) continue;
+        try {
+            await loadAssets(spec);
+            if (!spec.assets[lang]?.campaignId) {
+                const c = spec.copy[lang];
+                await createAsset(spec, lang, htmlFn(lang), c.subject, listNameFn(lang));
+            }
+            const audience = await audienceFn(lang, batch);
+            if (!audience.length) continue;
+            const batchId = `auto_${spec.category}_${Date.now()}_${lang}`;
+            spec.status[lang] = { ...emptyStatus(), running: true, language: lang, total: audience.length, startedAt: new Date().toISOString(), lastUpdate: new Date().toISOString(), batchId };
+            console.log(`[${spec.category}-auto] ${lang} audience=${audience.length}`);
+            runSimple(spec, lang, audience, batchId, false, 2).catch(e => {
+                spec.status[lang].running = false;
+                spec.status[lang].errors.push(e.message);
+            });
+        } catch (e) {
+            console.error(`[${spec.category}-auto] ${lang}:`, e.message);
+        }
+    }
+}
+
+async function autoDriveCrossZap() {
+    await autoDriveSpec(CROSS, 'BLAST_CROSS_ZAP_AUTO', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
+}
+async function autoDriveClickers() {
+    await autoDriveSpec(CLICK, 'BLAST_CLICKERS_AUTO', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
+}
+
+module.exports = router;
+module.exports.autoDriveCrossZap = autoDriveCrossZap;
+module.exports.autoDriveClickers = autoDriveClickers;

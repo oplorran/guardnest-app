@@ -43,6 +43,7 @@ const adminBlastV3Routes = require('./src/routes/admin-blast-v3');
 const adminBlastV4Routes = require('./src/routes/admin-blast-v4');
 const adminBlastInstaRoutes = require('./src/routes/admin-blast-insta');
 const adminBlastInstaRecoveryRoutes = require('./src/routes/admin-blast-insta-recovery');
+const adminBlastExtraRoutes = require('./src/routes/admin-blast-extra');
 const adminBlastAppRoutes = require('./src/routes/admin-blast-app');
 const adminNudgeCreditsRoutes = require('./src/routes/admin-nudge-credits');
 const adminFunnelIntelRoutes = require('./src/routes/admin-funnel-intel');
@@ -790,6 +791,7 @@ app.use('/', adminBlastV3Routes);
 app.use('/', adminBlastV4Routes);
 app.use('/', adminBlastInstaRoutes);
 app.use('/', adminBlastInstaRecoveryRoutes);
+app.use('/', adminBlastExtraRoutes);
 app.use('/', adminBlastAppRoutes);
 app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
@@ -895,16 +897,18 @@ app.listen(PORT, async () => {
         }
     }, 30 * 60 * 1000); // Every 30 minutes
 
-    // Cron: Auto-dispatch new leads once a day (every 12 hours)
-    setInterval(async () => {
-        try {
-            console.log('📧 Cron: Starting auto-dispatch for all categories...');
-            const result = await dispatchService.autoDispatchAll();
-            console.log('📧 Cron: Auto-dispatch result:', JSON.stringify(result));
-        } catch (e) {
-            console.error('⚠️ Cron auto-dispatch error:', e.message);
-        }
-    }, 12 * 60 * 60 * 1000); // Every 12 hours
+    // Cron: Auto-dispatch HOT abandon (Postgres, janela 48–72h) a cada 30 min.
+    if (process.env.ABANDON_AUTO !== '0') {
+        setInterval(async () => {
+            try {
+                console.log('📧 Cron: Starting auto-dispatch for all categories...');
+                const result = await dispatchService.autoDispatchAll();
+                console.log('📧 Cron: Auto-dispatch result:', JSON.stringify(result));
+            } catch (e) {
+                console.error('⚠️ Cron auto-dispatch error:', e.message);
+            }
+        }, 30 * 60 * 1000);
+    }
 
     // Run initial auto-dispatch 5 minutes after startup
     setTimeout(async () => {
@@ -1059,7 +1063,22 @@ app.listen(PORT, async () => {
             .catch((e) => console.error('⚠️ Cron blast-insta-launch error:', e.message));
         setInterval(driveLaunch, 5 * 60 * 1000);
         setTimeout(driveLaunch, 150 * 1000);
-        console.log(`📨 Insta-launch auto-driver ${process.env.BLAST_INSTA_LAUNCH_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_INSTA_LAUNCH_AUTO=1)'}`);
+        console.log(`📨 Insta-launch auto-driver ${process.env.BLAST_INSTA_LAUNCH_AUTO === '1' ? 'ENABLED (every 5min, EN+ES, drip #1-3)' : 'idle (set BLAST_INSTA_LAUNCH_AUTO=1)'}`);
+    }
+
+    if (typeof adminBlastExtraRoutes.autoDriveCrossZap === 'function') {
+        const driveCross = () => adminBlastExtraRoutes.autoDriveCrossZap()
+            .catch((e) => console.error('⚠️ Cron blast-cross-zap error:', e.message));
+        setInterval(driveCross, 5 * 60 * 1000);
+        setTimeout(driveCross, 210 * 1000);
+        console.log(`📨 Cross-sell Insta→Zap ${process.env.BLAST_CROSS_ZAP_AUTO === '0' ? 'disabled' : 'ENABLED (every 5min)'}`);
+    }
+    if (typeof adminBlastExtraRoutes.autoDriveClickers === 'function') {
+        const driveClick = () => adminBlastExtraRoutes.autoDriveClickers()
+            .catch((e) => console.error('⚠️ Cron blast-clickers error:', e.message));
+        setInterval(driveClick, 5 * 60 * 1000);
+        setTimeout(driveClick, 240 * 1000);
+        console.log(`📨 Clickers follow-up ${process.env.BLAST_CLICKERS_AUTO === '0' ? 'disabled' : 'ENABLED (every 5min)'}`);
     }
 
     // Convite ao App/Console p/ COMPRADORES (créditos). Lotes espaçados.

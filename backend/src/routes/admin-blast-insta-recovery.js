@@ -39,7 +39,7 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_insta_recovery_v1';
 const MAX_EMAIL = 3;
-const LANGS = ['en']; // estrutura pronta p/ mais idiomas; EN é onde há volume
+const LANGS = ['en', 'pt', 'es'];
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 
 const FUNNEL_URL = {
@@ -61,6 +61,12 @@ const CHECKOUT_50OFF = {
     en: {
         basic: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_BASIC || 'https://go.centerpag.com/PPU38CQEHBO?upsell=true').trim(),
         complete: (process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN_COMPLETE || process.env.INSTA_RECOVERY_CHECKOUT_50OFF_EN || 'https://go.centerpag.com/PPU38CQEHBP?upsell=true').trim(),
+    },
+    es: {
+        complete: (process.env.INSTA_CHECKOUT_URL_ES_COMPLETE || 'https://go.centerpag.com/PPU38CQEEPO?upsell=true').trim(),
+    },
+    pt: {
+        complete: (process.env.INSTA_CHECKOUT_URL_PT_COMPLETE || 'https://go.perfectpay.com.br/PPU38CQF1EA?upsell=true').trim(),
     },
 };
 
@@ -122,9 +128,7 @@ function buildCtaUrl(language, emailNum) {
     return `${base}${sep}${qs}`;
 }
 
-// Copy EN — promessa de Instagram (genérica forte; sem @ por lead pois o
-// campaign_send do AC usa HTML fixo. Personalização por @ = upgrade v2 c/ campo
-// customizado no AC).
+// Copy por idioma. %FIRSTNAME% = @username buscado, ou "that profile" / equivalente.
 const COPY = {
     en: {
         1: {
@@ -132,7 +136,7 @@ const COPY = {
             preheader: 'The report on the profile you checked is ready — but locked.',
             heading: 'Your analysis is still open',
             paragraphs: [
-                `You started checking an Instagram profile with us but never unlocked the full report — so everything we found is still sitting there, waiting for you.`,
+                `You started checking <strong>%FIRSTNAME%</strong> with us but never unlocked the full report — so everything we found is still sitting there, waiting for you.`,
                 `The photos that stood out, the accounts they interact with the most, the stories and the private activity our system flagged: it's all one click away.`,
                 `It takes less than a minute, and the profile owner is <strong>never notified</strong>. 100% discreet.`,
             ],
@@ -143,7 +147,7 @@ const COPY = {
             preheader: 'Something changed since your last analysis.',
             heading: 'There\u2019s new movement on that profile',
             paragraphs: [
-                `Since your last visit, the Instagram profile you analyzed kept moving — new interactions, new stories and fresh signals our system picked up.`,
+                `Since your last visit, <strong>%FIRSTNAME%</strong> kept moving — new interactions, new stories and fresh signals our system picked up.`,
                 `Thousands of people unlocked their full report this week. Yours is still reserved, but we can't keep an analysis open forever.`,
                 `Pick up right where you left off and see exactly what's been happening behind that profile.`,
             ],
@@ -154,21 +158,99 @@ const COPY = {
             preheader: 'Your discount expires soon — then it\u2019s back to full price.',
             heading: 'Final reminder — 50% OFF',
             paragraphs: [
-                `This is the last reminder about the analysis you started. To help you finish, we're keeping it open with an <strong>exclusive 50% discount</strong>.`,
+                `This is the last reminder about the analysis you started on <strong>%FIRSTNAME%</strong>. To help you finish, we're keeping it open with an <strong>exclusive 50% discount</strong>.`,
                 `Unlock the complete report — photos, top interactions, stories and the private activity we detected — for half the price.`,
                 `This offer expires shortly. After that, the price goes back to normal and your analysis may be cleared from our system.`,
             ],
             cta: 'Unlock with 50% OFF',
         },
     },
+    pt: {
+        1: {
+            subject: 'Sua análise do Instagram ainda está esperando',
+            preheader: 'O relatório do perfil que você buscou está pronto — mas bloqueado.',
+            heading: 'Sua análise ainda está aberta',
+            paragraphs: [
+                `Você começou a verificar <strong>%FIRSTNAME%</strong> no Instagram e não desbloqueou o relatório completo — tudo o que encontramos continua lá.`,
+                `As fotos que se destacaram, as contas com quem mais interagem, os stories e a atividade que o sistema marcou: está a um clique.`,
+                `Leva menos de um minuto, e o dono do perfil <strong>nunca é notificado</strong>. 100% discreto.`,
+            ],
+            cta: 'Abrir Meu Relatório',
+        },
+        2: {
+            subject: 'O perfil que você buscou teve atividade nova',
+            preheader: 'Algo mudou desde a sua última análise.',
+            heading: 'Tem movimento novo nesse perfil',
+            paragraphs: [
+                `Desde a sua visita, <strong>%FIRSTNAME%</strong> continuou ativo — novas interações, stories e sinais que o sistema pegou.`,
+                `Milhares de pessoas desbloquearam o relatório completo esta semana. O seu ainda está reservado.`,
+                `Retome de onde parou e veja o que está acontecendo nesse perfil.`,
+            ],
+            cta: 'Ver O Que Mudou',
+        },
+        3: {
+            subject: 'Última chance: desconto no relatório completo',
+            preheader: 'Seu desconto expira em breve.',
+            heading: 'Lembrete final',
+            paragraphs: [
+                `Último aviso sobre a análise de <strong>%FIRSTNAME%</strong>. Para você terminar, mantemos um desconto exclusivo.`,
+                `Desbloqueie o relatório completo — fotos, interações, stories e a atividade que detectamos.`,
+                `Depois disso o preço volta ao normal e a análise pode ser apagada.`,
+            ],
+            cta: 'Desbloquear Com Desconto',
+        },
+    },
+    es: {
+        1: {
+            subject: 'Tu análisis de Instagram sigue esperando',
+            preheader: 'El informe del perfil que buscaste está listo — pero bloqueado.',
+            heading: 'Tu análisis sigue abierto',
+            paragraphs: [
+                `Empezaste a revisar <strong>%FIRSTNAME%</strong> en Instagram y no desbloqueaste el informe completo — todo lo que encontramos sigue ahí.`,
+                `Las fotos que destacaron, las cuentas con las que más interactúan, las stories y la actividad que el sistema marcó: está a un clic.`,
+                `Toma menos de un minuto, y el dueño del perfil <strong>nunca se entera</strong>. 100% discreto.`,
+            ],
+            cta: 'Abrir Mi Informe',
+        },
+        2: {
+            subject: 'El perfil que buscaste tuvo actividad nueva',
+            preheader: 'Algo cambió desde tu último análisis.',
+            heading: 'Hay movimiento nuevo en ese perfil',
+            paragraphs: [
+                `Desde tu visita, <strong>%FIRSTNAME%</strong> siguió activo — nuevas interacciones, stories y señales que el sistema detectó.`,
+                `Miles de personas desbloquearon el informe completo esta semana. El tuyo sigue reservado.`,
+                `Retoma donde lo dejaste y mira qué está pasando en ese perfil.`,
+            ],
+            cta: 'Ver Qué Cambió',
+        },
+        3: {
+            subject: 'Última chance: descuento en el informe completo',
+            preheader: 'Tu descuento caduca pronto.',
+            heading: 'Recordatorio final',
+            paragraphs: [
+                `Último aviso sobre el análisis de <strong>%FIRSTNAME%</strong>. Para que termines, dejamos un descuento exclusivo.`,
+                `Desbloquea el informe completo — fotos, interacciones, stories y la actividad que detectamos.`,
+                `Después el precio vuelve a la normalidad y el análisis puede borrarse.`,
+            ],
+            cta: 'Desbloquear Con Descuento',
+        },
+    },
 };
+
+function igDisplayName(lead, language = 'en') {
+    const raw = (lead?.username_searched || '').toString().trim();
+    if (raw) return raw.startsWith('@') ? raw : `@${raw}`;
+    if (language === 'pt') return 'esse perfil';
+    if (language === 'es') return 'ese perfil';
+    return 'that profile';
+}
 
 function buildEmailHtml(language = 'en', emailNum = 1) {
     const c = (COPY[language] || COPY.en)[emailNum] || COPY.en[1];
     const ctaHref = buildCtaUrl(language, emailNum);
     const supportEmail = 'suportwhatsdetect@gmail.com';
     const address = 'ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR';
-    const greeting = 'Hi there,';
+    const greeting = language === 'pt' ? 'Oi %FIRSTNAME%,' : language === 'es' ? 'Hola %FIRSTNAME%,' : 'Hi %FIRSTNAME%,';
     const signoff = `Talk soon,<br>The ZapSpy.ai Team`;
     const paragraphsHtml = c.paragraphs.map(s => `<p>${s}</p>`).join('\n');
 
@@ -387,7 +469,7 @@ router.post('/api/admin/dispatch/blast-insta-recovery/test', authenticateToken, 
         const asset = BLAST_ASSETS[language]?.[emailNum];
         if (!asset?.campaignId) return res.status(400).json({ error: `Sem campanha p/ ${language}#${emailNum}. Rode create-assets primeiro.` });
 
-        const contactId = await acService.syncContact(email);
+        const contactId = await acService.syncContact(email, '@username', '');
         if (!contactId) throw new Error('syncContact failed (limite de contatos do AC ou 5xx)');
 
         if (asset.listId) {
@@ -589,8 +671,9 @@ async function runBlast(language, emailNum, audience, batchId, dryRun, concurren
     }
 
     async function syncWithRetry(lead, tries = 4) {
+        const display = igDisplayName(lead, language);
         for (let attempt = 1; attempt <= tries; attempt++) {
-            const id = await acService.syncContact(lead.email, lead.name, lead.phone);
+            const id = await acService.syncContact(lead.email, display, lead.phone);
             if (id) return id;
             if (attempt < tries) await new Promise(r => setTimeout(r, 1200 * attempt));
         }
@@ -598,10 +681,8 @@ async function runBlast(language, emailNum, audience, batchId, dryRun, concurren
     }
 
     async function resolveContactId(lead) {
-        try {
-            const c = await acService.findContactByEmail(lead.email);
-            if (c && c.id) return c.id;
-        } catch (_) { /* fall through */ }
+        // Sempre faz sync (upsert) com o @ no firstName — senão o %FIRSTNAME%
+        // fica o nome antigo do contato e o e-mail sai genérico.
         return await syncWithRetry(lead);
     }
 
@@ -736,6 +817,7 @@ async function lastSentAt(language, emailNum) {
 // Duas passadas (igual v3): 1ª = menor onda com backlog SUBSTANCIAL (> residual);
 // 2ª = drena trickle da menor onda cujo último envio já passou do gap (evita
 // martelar lotes minúsculos a cada tick). Uma onda por tick por idioma.
+let _htmlRefreshed = false;
 async function autoDriveInstaRecovery() {
     if (process.env.BLAST_INSTA_RECOVERY_AUTO !== '1') return;
     try {
@@ -746,6 +828,7 @@ async function autoDriveInstaRecovery() {
         const concurrency = Math.min(Math.max(parseInt(process.env.INSTA_RECOVERY_CONCURRENCY || '2', 10), 1), 4);
 
         for (const lang of LANGS) {
+            if (!blastStatus[lang]) blastStatus[lang] = emptyStatus();
             if (blastStatus[lang].running) continue;
 
             // Auto-provisiona assets faltantes (roda 1x; persiste no DB).
@@ -753,6 +836,20 @@ async function autoDriveInstaRecovery() {
                 if (!BLAST_ASSETS[lang]?.[n]?.campaignId) {
                     try { await createAssetsForEmail(lang, n); }
                     catch (e) { console.error(`[insta-recovery-auto] asset provision ${lang}#${n} failed: ${e.message}`); }
+                } else if (!_htmlRefreshed) {
+                    try {
+                        const a = BLAST_ASSETS[lang][n];
+                        const html = buildEmailHtml(lang, n);
+                        const subject = (COPY[lang] || COPY.en)[n].subject;
+                        const payload = {
+                            id: a.messageId, format: 'html', subject, html,
+                            fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai',
+                        };
+                        if (a.listId) payload[`p[${a.listId}]`] = String(a.listId);
+                        await acApiV1Post('message_edit', payload);
+                    } catch (e) {
+                        console.error(`[insta-recovery-auto] html refresh ${lang}#${n}: ${e.message}`);
+                    }
                 }
             }
             await loadAssetsFromDb();
@@ -790,6 +887,7 @@ async function autoDriveInstaRecovery() {
             console.log(`[insta-recovery-auto] sending ${lang}#${target} audience=${audience.length}`);
             await runBlast(lang, target, audience, batchId, false, concurrency);
         }
+        _htmlRefreshed = true;
     } catch (e) {
         console.error('[insta-recovery-auto] error:', e.message);
     }

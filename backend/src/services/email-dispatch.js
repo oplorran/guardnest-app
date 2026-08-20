@@ -186,6 +186,7 @@ async function getLeadCounts() {
       FROM leads l
       INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
       WHERE fe.event = 'checkout_clicked'
+      AND fe.created_at > NOW() - INTERVAL '72 hours'
       AND l.email IS NOT NULL AND l.email != ''
       AND l.funnel_language = 'en'
       AND NOT EXISTS (
@@ -203,6 +204,7 @@ async function getLeadCounts() {
       FROM leads l
       INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
       WHERE fe.event = 'checkout_clicked'
+      AND fe.created_at > NOW() - INTERVAL '72 hours'
       AND l.email IS NOT NULL AND l.email != ''
       AND l.funnel_language = 'es'
       AND NOT EXISTS (
@@ -219,6 +221,7 @@ async function getLeadCounts() {
       SELECT COUNT(DISTINCT t.email) as count
       FROM transactions t
       WHERE t.status IN ('refunded', 'cancelled', 'chargeback')
+      AND t.created_at > NOW() - INTERVAL '14 days'
       AND t.email IS NOT NULL AND t.email != ''
       AND t.funnel_language = 'en'
       AND NOT EXISTS (
@@ -235,6 +238,7 @@ async function getLeadCounts() {
       SELECT COUNT(DISTINCT t.email) as count
       FROM transactions t
       WHERE t.status IN ('refunded', 'cancelled', 'chargeback')
+      AND t.created_at > NOW() - INTERVAL '14 days'
       AND t.email IS NOT NULL AND t.email != ''
       AND t.funnel_language = 'es'
       AND NOT EXISTS (
@@ -252,6 +256,7 @@ async function getLeadCounts() {
       FROM leads l
       WHERE l.email IS NOT NULL AND l.email != ''
       AND l.funnel_language = 'en'
+      AND l.created_at > NOW() - INTERVAL '48 hours'
       AND NOT EXISTS (
         SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
       )
@@ -270,6 +275,7 @@ async function getLeadCounts() {
       FROM leads l
       WHERE l.email IS NOT NULL AND l.email != ''
       AND l.funnel_language = 'es'
+      AND l.created_at > NOW() - INTERVAL '48 hours'
       AND NOT EXISTS (
         SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
       )
@@ -423,6 +429,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       FROM leads l
       INNER JOIN funnel_events fe ON l.ip_address = fe.ip_address
       WHERE fe.event = 'checkout_clicked'
+      AND fe.created_at > NOW() - INTERVAL '72 hours'
       AND l.email IS NOT NULL AND l.email != ''
       AND l.funnel_language = $1
       AND NOT EXISTS (
@@ -440,6 +447,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       SELECT DISTINCT ON (t.email) t.email, t.name, t.phone
       FROM transactions t
       WHERE t.status IN ('refunded', 'cancelled', 'chargeback')
+      AND t.created_at > NOW() - INTERVAL '14 days'
       AND t.email IS NOT NULL AND t.email != ''
       AND t.funnel_language = $1
       AND NOT EXISTS (
@@ -458,6 +466,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       FROM leads l
       WHERE l.email IS NOT NULL AND l.email != ''
       AND l.funnel_language = $1
+      AND l.created_at > NOW() - INTERVAL '48 hours'
       AND NOT EXISTS (
         SELECT 1 FROM transactions t WHERE t.email = l.email AND t.status = 'approved'
       )

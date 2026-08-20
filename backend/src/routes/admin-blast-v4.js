@@ -21,7 +21,7 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_recovery_v4';
 const LANGS = ['en', 'es'];
-const MAX_EMAIL = { en: 3, es: 3 };
+const MAX_EMAIL = { en: 6, es: 6 };
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const COUPON_PAGE_EN = 'https://go.zappdetect.com/ingles/remarketing/unlock/';
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
@@ -90,7 +90,7 @@ function isPermanentSendFailure(message) {
 }
 
 function buildRecoveryUrl(language, emailNum = 1) {
-    if (emailNum === 3 && language === 'en') {
+    if ((emailNum === 3 || emailNum === 4 || emailNum === 5 || emailNum === 6) && language === 'en') {
         const cp = new URLSearchParams({
             email: '%EMAIL%',
             utm_source: `email_blast_v4_${language}`,
@@ -124,11 +124,17 @@ const SUBJECTS = {
         1: 'We ran a new scan on that number',
         2: '3 new patterns showed up since last time',
         3: 'Your updated report is $23 (was $47)',
+        4: 'Still sitting on that number?',
+        5: 'What most people see in the full report',
+        6: 'We held the $23 price one more time',
     },
     es: {
         1: 'Volvimos a escanear ese número',
         2: 'Aparecieron 3 patrones nuevos',
         3: 'Tu reporte actualizado está a $9 (era $47)',
+        4: '¿Sigues con ese número en la cabeza?',
+        5: 'Lo que la mayoría ve en el reporte completo',
+        6: 'Dejamos el precio de $9 una vez más',
     },
 };
 
@@ -171,6 +177,36 @@ function buildEmailHtml(language, emailNum = 1) {
                 cta: `Unlock For $23`,
                 signoff: `— The ZapSpy.ai Team`,
             },
+            4: {
+                greeting: `Hi %FIRSTNAME%,`,
+                paragraphs: [
+                    `You searched a number on ZapSpy and still haven't opened the full report.`,
+                    `Most people who come back tell us the same thing: they wish they had opened it sooner. The scan is still saved to your account.`,
+                    `One tap. Same guarantee.`,
+                ],
+                cta: `Open The Report`,
+                signoff: `— The ZapSpy.ai Team`,
+            },
+            5: {
+                greeting: `%FIRSTNAME%,`,
+                paragraphs: [
+                    `The full report shows activity patterns, linked signals and a timeline for the number you searched — the parts we can't put in an email.`,
+                    `That's why the people who unlock it usually do it in one sitting.`,
+                    `Your copy is still reserved at the lower price.`,
+                ],
+                cta: `See The Full Report`,
+                signoff: `Take care,<br>The ZapSpy.ai Team`,
+            },
+            6: {
+                greeting: `Hi %FIRSTNAME%,`,
+                paragraphs: [
+                    `Last ping: we held <strong>23 dollars instead of 47</strong> on your account one more time.`,
+                    `If you still want to see what the scan found on that number, this is the window. After this we archive unclaimed reports.`,
+                    `Covered by the satisfaction guarantee either way.`,
+                ],
+                cta: `Unlock For $23`,
+                signoff: `— The ZapSpy.ai Team`,
+            },
         },
         es: {
             1: {
@@ -199,6 +235,36 @@ function buildEmailHtml(language, emailNum = 1) {
                     `Último aviso sobre el escaneo actualizado del número que buscaste.`,
                     `Dejamos el precio más bajo ya aplicado a tu cuenta: <strong>9 dólares en vez de 47</strong>. No tienes que ingresar nada.`,
                     `Después de esto, el re-escaneo se archiva con el resto de reportes sin reclamar. Si aún quieres verlo, esta es la ventana.`,
+                ],
+                cta: `Desbloquear Por $9`,
+                signoff: `— El equipo de ZapSpy.ai`,
+            },
+            4: {
+                greeting: `Hola %FIRSTNAME%,`,
+                paragraphs: [
+                    `Buscaste un número en ZapSpy y todavía no abriste el reporte completo.`,
+                    `La mayoría de quienes vuelven nos dicen lo mismo: ojalá lo hubieran abierto antes. El escaneo sigue guardado en tu cuenta.`,
+                    `Un toque. Misma garantía.`,
+                ],
+                cta: `Abrir El Reporte`,
+                signoff: `— El equipo de ZapSpy.ai`,
+            },
+            5: {
+                greeting: `%FIRSTNAME%,`,
+                paragraphs: [
+                    `El reporte completo muestra patrones de actividad, señales vinculadas y una línea de tiempo del número que buscaste — lo que no podemos poner en un correo.`,
+                    `Por eso quienes lo desbloquean suelen hacerlo de una vez.`,
+                    `Tu copia sigue reservada al precio más bajo.`,
+                ],
+                cta: `Ver El Reporte Completo`,
+                signoff: `Cuídate,<br>El equipo de ZapSpy.ai`,
+            },
+            6: {
+                greeting: `Hola %FIRSTNAME%,`,
+                paragraphs: [
+                    `Último aviso: dejamos <strong>9 dólares en vez de 47</strong> en tu cuenta una vez más.`,
+                    `Si aún quieres ver lo que encontró el escaneo, esta es la ventana. Después archivamos los reportes sin reclamar.`,
+                    `Cubierto por la garantía de satisfacción.`,
                 ],
                 cta: `Desbloquear Por $9`,
                 signoff: `— El equipo de ZapSpy.ai`,
@@ -359,6 +425,9 @@ async function createAssetsForEmail(language, emailNum) {
 const DRIP_GAP_HOURS = {
     2: parseInt(process.env.BLAST_V4_DRIP_GAP_2 || '8', 10),
     3: parseInt(process.env.BLAST_V4_DRIP_GAP_3 || '16', 10),
+    4: parseInt(process.env.BLAST_V4_DRIP_GAP_4 || '24', 10),
+    5: parseInt(process.env.BLAST_V4_DRIP_GAP_5 || '36', 10),
+    6: parseInt(process.env.BLAST_V4_DRIP_GAP_6 || '48', 10),
 };
 
 async function getBlastAudience(language, emailNum, limit = null) {
@@ -459,7 +528,7 @@ router.get('/api/admin/dispatch/blast4/assets', authenticateToken, async (_req, 
 
 router.get('/api/admin/dispatch/blast4/preview/:language', authenticateToken, (req, res) => {
     const lang = LANGS.includes(req.params.language) ? req.params.language : 'en';
-    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 3);
+    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 6);
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.send(buildEmailHtml(lang, emailNum));
 });
@@ -467,7 +536,7 @@ router.get('/api/admin/dispatch/blast4/preview/:language', authenticateToken, (r
 router.get('/api/admin/dispatch/blast4/preview-public/:language', (req, res) => {
     if (req.query.key !== PREVIEW_KEY) return res.status(403).send('Forbidden');
     const lang = LANGS.includes(req.params.language) ? req.params.language : 'en';
-    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 3);
+    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 6);
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.send(buildEmailHtml(lang, emailNum));
 });
@@ -477,7 +546,7 @@ router.post('/api/admin/dispatch/blast4/test', authenticateToken, async (req, re
         const { email, language = 'en', emailNum = 1 } = req.body || {};
         if (!email) return res.status(400).json({ error: 'email required' });
         const lang = LANGS.includes(language) ? language : 'en';
-        const n = Math.min(Math.max(parseInt(emailNum, 10) || 1, 1), 3);
+        const n = Math.min(Math.max(parseInt(emailNum, 10) || 1, 1), 6);
         await loadAssetsFromDb();
         if (!BLAST_ASSETS[lang]?.[n]?.campaignId) await createAssetsForEmail(lang, n);
         const asset = BLAST_ASSETS[lang][n];
@@ -499,7 +568,7 @@ router.post('/api/admin/dispatch/blast4/test', authenticateToken, async (req, re
 router.get('/api/admin/dispatch/blast4/audience-count', authenticateToken, async (req, res) => {
     try {
         const language = LANGS.includes(req.query.language) ? req.query.language : 'en';
-        const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 3);
+        const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 6);
         const rows = await getBlastAudience(language, emailNum, null);
         res.json({ success: true, language, emailNum, audience: rows.length });
     } catch (e) {
@@ -523,7 +592,7 @@ router.get('/api/admin/dispatch/blast4/status', authenticateToken, (_req, res) =
 router.post('/api/admin/dispatch/blast4/start', authenticateToken, async (req, res) => {
     try {
         const language = LANGS.includes(req.body?.language) ? req.body.language : 'en';
-        const emailNum = Math.min(Math.max(parseInt(req.body?.emailNum || '1', 10), 1), 3);
+        const emailNum = Math.min(Math.max(parseInt(req.body?.emailNum || '1', 10), 1), 6);
         const { dryRun = false, limit = null } = req.body || {};
         const concurrency = Math.min(Math.max(parseInt(req.body?.concurrency, 10) || 4, 1), 4);
         if (blastStatus[language].running) {
