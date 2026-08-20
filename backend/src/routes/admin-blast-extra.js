@@ -284,27 +284,12 @@ async function audienceClickers(language, limit) {
               AND e.created_at > NOW() - INTERVAL '21 days'
               AND (t.category LIKE 'blast%' OR t.category LIKE '%abandon%' OR t.category LIKE '%cancelled%')
             GROUP BY 1
-        ), from_return AS (
-            SELECT LOWER(d.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(fe.created_at) AS last_hit
-            FROM email_dispatch_log d
-            JOIN leads l ON LOWER(l.email) = LOWER(d.email)
-            JOIN funnel_events fe ON fe.visitor_id = l.visitor_id
-              AND fe.visitor_id IS NOT NULL
-              AND fe.created_at > d.sent_at
-              AND fe.created_at < d.sent_at + INTERVAL '14 days'
-            WHERE d.status = 'sent'
-              AND d.sent_at > NOW() - INTERVAL '21 days'
-              AND d.sent_at < NOW() - INTERVAL '2 hours'
-              AND d.category LIKE 'blast%'
-              AND l.funnel_language IN (${ph})
-            GROUP BY 1
         ), visits AS (
             SELECT email, MAX(name) AS name, MAX(phone) AS phone, MAX(last_hit) AS last_hit
             FROM (
                 SELECT * FROM from_events
                 UNION ALL SELECT * FROM from_lead_utm
                 UNION ALL SELECT * FROM from_tracking
-                UNION ALL SELECT * FROM from_return
             ) u
             GROUP BY 1
         ), buyers AS (
