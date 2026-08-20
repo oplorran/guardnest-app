@@ -20,6 +20,12 @@ const sesMailer = require('./ses-mailer');
 // bug da lista errada queimava o lead pra sempre.
 const BLOCKING_DISPATCH = "('sent','scheduled','invalid','skipped','cancelled')";
 
+// Descadastro/bounce não muda com retry: marca como 'invalid' (bloqueante) pra
+// não reentrar a cada tick.
+function isPermanentRefusal(msg) {
+  return /not to receive|unsubscrib|does not exist|no longer|invalid email|bad email|hard bounce|bounce/i.test(String(msg || ''));
+}
+
 // ==================== CAMPAIGN MAPPING ====================
 // Maps category_language_emailNumber to campaign and message IDs
 const CAMPAIGN_MAP = {
@@ -706,11 +712,12 @@ async function runDispatch(category, language, batchSize, batchId) {
 
           // Log as error
           try {
+            const logStatus = isPermanentRefusal(error.message) ? 'invalid' : 'error';
             await pool.queryRetry(`
               INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
-              VALUES ($1, $2, $3, 1, 'error', $4, NOW())
-              ON CONFLICT (email, category, language, email_num) DO UPDATE SET status = 'error'
-            `, [lead.email, category, language, batchId]);
+              VALUES ($1, $2, $3, 1, $5, $4, NOW())
+              ON CONFLICT (email, category, language, email_num) DO UPDATE SET status = $5
+            `, [lead.email, category, language, batchId, logStatus]);
           } catch (e) { /* ignore logging errors */ }
         }
 

@@ -328,11 +328,17 @@ function isValidEmail(e) {
     return /^[^@]+@[^@]+\.[a-z]{2,}$/i.test(s);
 }
 
+// Recusas definitivas do ESP (descadastro, spam, bounce): tentar de novo nunca
+// funciona e cada retry consome uma vaga do batch.
+function isPermanentRefusal(msg) {
+    return /requested not to receive|unsubscrib|opted?[ -]out|marked as spam|bounce/i.test(String(msg || ''));
+}
+
 // Envia até `batch` e-mails (carrinho primeiro, depois saldo baixo). Idempotente
 // via os marcadores no banco. Retorna um resumo.
 async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
     if (!acService.isConfigured()) return { skipped: 'ac_not_configured' };
-    const out = { cart: 0, low: 0, failed: 0, dryRun, errors: [] };
+    const out = { cart: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
     let budget = Math.max(1, batch);
 
     const carts = await fetchCarts(budget);
@@ -342,7 +348,15 @@ async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
         try {
             if (!dryRun) { await sendNudge(row.email, row.credits, 'abandoned_cart', narrow(row.locale), row.name || ''); await markCart(row.email); }
             out.cart++; budget--;
-        } catch (e) { out.failed++; if (out.errors.length < 20) out.errors.push(`cart ${row.email}: ${e.message}`); }
+        } catch (e) {
+            if (isPermanentRefusal(e.message)) {
+                out.optedOut++;
+                await markCart(row.email).catch(() => {});
+            } else {
+                out.failed++;
+                if (out.errors.length < 20) out.errors.push(`cart ${row.email}: ${e.message}`);
+            }
+        }
         await new Promise((r) => setTimeout(r, 450));
     }
 
@@ -354,7 +368,15 @@ async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
             try {
                 if (!dryRun) { await sendNudge(row.email, row.credits, 'low_balance', narrow(row.locale), row.name || ''); await markLow(row.id); }
                 out.low++; budget--;
-            } catch (e) { out.failed++; if (out.errors.length < 20) out.errors.push(`low ${row.email}: ${e.message}`); }
+            } catch (e) {
+                if (isPermanentRefusal(e.message)) {
+                    out.optedOut++;
+                    await markLow(row.id).catch(() => {});
+                } else {
+                    out.failed++;
+                    if (out.errors.length < 20) out.errors.push(`low ${row.email}: ${e.message}`);
+                }
+            }
             await new Promise((r) => setTimeout(r, 450));
         }
     }
@@ -371,8 +393,8 @@ async function autoDriveNudge() {
     lastBatchAt = Date.now();
     try {
         const res = await runNudgeBatch({ batch, dryRun: false });
-        if ((res.cart || 0) + (res.low || 0) > 0 || res.failed) {
-            console.log(`[nudge-credits] batch cart=${res.cart} low=${res.low} failed=${res.failed}`);
+        if ((res.cart || 0) + (res.low || 0) > 0 || res.failed || res.optedOut) {
+            console.log(`[nudge-credits] batch cart=${res.cart} low=${res.low} optedOut=${res.optedOut || 0} failed=${res.failed}`);
         }
     } catch (e) {
         console.error('[nudge-credits] batch error:', e.message);
