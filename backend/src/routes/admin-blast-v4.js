@@ -431,7 +431,7 @@ const DRIP_GAP_HOURS = {
 };
 
 async function getBlastAudience(language, emailNum, limit = null) {
-    const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+    const cap = Math.max(parseInt(limit || '20000', 10), 1);
     const variants = getLanguageVariants(language);
     const placeholders = variants.map((_, i) => `$${i + 1}`).join(', ');
     const catIdx = variants.length + 1;
@@ -440,7 +440,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
     const params = [...variants, BLAST_CATEGORY, language, emailNum];
 
     const dripGap = DRIP_GAP_HOURS[emailNum] || 0;
-    const prevJoin = emailNum > 1 ? `JOIN prev p ON p.email = nb.email` : '';
+    const prevJoin = emailNum > 1 ? `JOIN prev p ON p.email = l.email` : '';
     const prevCte = emailNum > 1 ? `,
         prev AS (
             SELECT LOWER(email) AS email
@@ -450,25 +450,11 @@ async function getBlastAudience(language, emailNum, limit = null) {
             GROUP BY 1
         )` : '';
 
+    // Anti-join + LIMIT — sem UNION da tabela de transações e sem agrupar
+    // 100k+ leads 6 vezes por tick (isso estourava statement_timeout=20s e
+    // atrasava postback de venda).
     const sql = `
-        WITH non_buyers AS (
-            SELECT LOWER(l.email) AS email,
-                   MAX(l.name) AS name, MAX(l.whatsapp) AS phone,
-                   MAX(l.created_at) AS last_seen
-            FROM leads l
-            WHERE l.email IS NOT NULL AND l.email <> ''
-              AND l.funnel_language IN (${placeholders})
-            GROUP BY LOWER(l.email)
-            UNION ALL
-            SELECT LOWER(t.email) AS email,
-                   MAX(t.name) AS name, MAX(t.phone) AS phone,
-                   MAX(t.created_at) AS last_seen
-            FROM transactions t
-            WHERE t.email IS NOT NULL AND t.email <> ''
-              AND t.funnel_language IN (${placeholders})
-              AND t.status IN ('refunded','cancelled','chargeback','pending_payment','abandoned_checkout')
-            GROUP BY LOWER(t.email)
-        ), buyers AS (
+        WITH buyers AS (
             SELECT DISTINCT LOWER(email) AS email
             FROM transactions
             WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
@@ -479,15 +465,20 @@ async function getBlastAudience(language, emailNum, limit = null) {
               AND status IN ${TERMINAL_STATUSES}
             GROUP BY 1
         )${prevCte}
-        SELECT nb.email, MAX(nb.name) AS name, MAX(nb.phone) AS phone
-        FROM non_buyers nb
-        LEFT JOIN buyers b ON b.email = nb.email
-        LEFT JOIN already a ON a.email = nb.email
+        SELECT l.email, MAX(l.name) AS name, MAX(l.phone) AS phone
+        FROM (
+            SELECT LOWER(le.email) AS email, le.name, le.whatsapp AS phone, le.created_at
+            FROM leads le
+            WHERE le.email IS NOT NULL AND le.email <> ''
+              AND le.funnel_language IN (${placeholders})
+        ) l
+        LEFT JOIN buyers b ON b.email = l.email
+        LEFT JOIN already a ON a.email = l.email
         ${prevJoin}
         WHERE b.email IS NULL AND a.email IS NULL
-        GROUP BY nb.email
-        ORDER BY MAX(nb.last_seen) DESC NULLS LAST
-        ${limitClause}
+        GROUP BY l.email
+        ORDER BY MAX(l.created_at) DESC NULLS LAST
+        LIMIT ${cap}
     `;
     const r = await pool.queryRetry(sql, params);
     return r.rows;
@@ -783,54 +774,52 @@ async function autoDriveBlastsV4() {
         const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_V4_CONCURRENCY || '4', 10), 1), 4);
 
         for (const lang of LANGS) {
-            if (blastStatus[lang].running) continue;
-            const maxN = MAX_EMAIL[lang] || 3;
+            try {
+                if (blastStatus[lang].running) continue;
+                const maxN = MAX_EMAIL[lang] || 3;
 
-            for (let n = 1; n <= maxN; n++) {
-                if (!BLAST_ASSETS[lang]?.[n]?.campaignId) {
-                    try { await createAssetsForEmail(lang, n); }
-                    catch (e) { console.error(`[blast-v4-auto] asset ${lang}#${n} failed: ${e.message}`); }
-                }
-            }
-            await loadAssetsFromDb();
-            if (!BLAST_ASSETS[lang]?.[1]?.campaignId) continue;
-
-            const cnt = {};
-            for (let n = 1; n <= maxN; n++) {
-                if (!BLAST_ASSETS[lang]?.[n]?.campaignId) { cnt[n] = 0; continue; }
-                const probe = await getBlastAudience(lang, n, residual + 1);
-                cnt[n] = probe.length;
-            }
-            console.log(`[blast-v4-auto] ${lang} probe: ${Object.keys(cnt).map((n) => `#${n}=${cnt[n]}`).join(' ')}`);
-
-            let target = null;
-            for (let n = 1; n <= maxN; n++) {
-                if (cnt[n] > residual) { target = n; break; }
-            }
-            if (!target) {
+                const cnt = {};
+                let target = null;
                 for (let n = 1; n <= maxN; n++) {
-                    if (cnt[n] === 0) continue;
-                    const last = await lastBlastSentAt(lang, n);
-                    if (!last || (Date.now() - last.getTime()) >= gapMs) { target = n; break; }
+                    if (!BLAST_ASSETS[lang]?.[n]?.campaignId) {
+                        try { await createAssetsForEmail(lang, n); }
+                        catch (e) { console.error(`[blast-v4-auto] asset ${lang}#${n} failed: ${e.message}`); }
+                        await loadAssetsFromDb();
+                    }
+                    if (!BLAST_ASSETS[lang]?.[n]?.campaignId) { cnt[n] = 0; continue; }
+                    const probe = await getBlastAudience(lang, n, residual + 1);
+                    cnt[n] = probe.length;
+                    if (cnt[n] > residual) { target = n; break; }
                 }
+                console.log(`[blast-v4-auto] ${lang} probe: ${Object.keys(cnt).map((n) => `#${n}=${cnt[n]}`).join(' ')}`);
+
+                if (!target) {
+                    for (let n = 1; n <= maxN; n++) {
+                        if (cnt[n] === 0) continue;
+                        const last = await lastBlastSentAt(lang, n);
+                        if (!last || (Date.now() - last.getTime()) >= gapMs) { target = n; break; }
+                    }
+                }
+                if (!target) continue;
+
+                const audience = await getBlastAudience(lang, target, batchLimit);
+                if (!audience.length) continue;
+
+                const batchId = `auto_blast_v4_email${target}_${Date.now()}_${lang}`;
+                blastStatus[lang] = {
+                    ...emptyStatus(), running: true, language: lang, emailNum: target,
+                    total: audience.length, startedAt: new Date().toISOString(),
+                    lastUpdate: new Date().toISOString(), batchId,
+                };
+                console.log(`[blast-v4-auto] started lang=${lang} email#${target} audience=${audience.length}`);
+                runBlast(lang, audience, target, batchId, false, concurrency).catch((err) => {
+                    blastStatus[lang].running = false;
+                    blastStatus[lang].finishedAt = new Date().toISOString();
+                    console.error('[blast-v4-auto] runBlast error:', err.message);
+                });
+            } catch (e) {
+                console.error(`[blast-v4-auto] ${lang}:`, e.message);
             }
-            if (!target) continue;
-
-            const audience = await getBlastAudience(lang, target, batchLimit);
-            if (!audience.length) continue;
-
-            const batchId = `auto_blast_v4_email${target}_${Date.now()}_${lang}`;
-            blastStatus[lang] = {
-                ...emptyStatus(), running: true, language: lang, emailNum: target,
-                total: audience.length, startedAt: new Date().toISOString(),
-                lastUpdate: new Date().toISOString(), batchId,
-            };
-            console.log(`[blast-v4-auto] started lang=${lang} email#${target} audience=${audience.length}`);
-            runBlast(lang, audience, target, batchId, false, concurrency).catch((err) => {
-                blastStatus[lang].running = false;
-                blastStatus[lang].finishedAt = new Date().toISOString();
-                console.error('[blast-v4-auto] runBlast error:', err.message);
-            });
         }
     } catch (e) {
         console.error('[blast-v4-auto] driver error:', e.message);

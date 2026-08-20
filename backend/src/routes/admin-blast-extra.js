@@ -246,21 +246,26 @@ async function audienceClickers(language, limit) {
     const langs = language === 'es' ? ['es', 'espanhol', 'spanish', 'mtz-es'] : ['en', 'ingles', 'english', 'mtz-en'];
     const ph = langs.map((_, i) => `$${i + 3}`).join(', ');
     const r = await pool.queryRetry(`
-        WITH visits AS (
-            SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(fe.created_at) AS last_hit
-            FROM funnel_events fe
-            JOIN leads l ON (
-                (fe.visitor_id IS NOT NULL AND l.visitor_id = fe.visitor_id)
-                OR (fe.ip_address IS NOT NULL AND l.ip_address = fe.ip_address)
-            )
-            WHERE l.email IS NOT NULL AND l.email <> ''
-              AND l.funnel_language IN (${ph})
-              AND fe.created_at > NOW() - INTERVAL '21 days'
+        WITH hits AS (
+            SELECT visitor_id, ip_address, created_at
+            FROM funnel_events
+            WHERE created_at > NOW() - INTERVAL '21 days'
               AND (
-                fe.utm_source ILIKE 'email_blast%'
-                OR fe.utm_campaign ILIKE 'blast_recovery%'
-                OR fe.utm_campaign IN ('insta_launch','insta_recovery','blast_recovery_v4','cross_zap')
+                utm_source ILIKE 'email_blast%'
+                OR utm_campaign ILIKE 'blast_recovery%'
+                OR utm_campaign IN ('insta_launch','insta_recovery','blast_recovery_v4','cross_zap')
               )
+        ), visits AS (
+            SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(h.created_at) AS last_hit
+            FROM hits h
+            JOIN leads l ON l.visitor_id = h.visitor_id AND h.visitor_id IS NOT NULL
+            WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${ph})
+            GROUP BY 1
+            UNION
+            SELECT LOWER(l.email), MAX(l.name), MAX(l.whatsapp), MAX(h.created_at)
+            FROM hits h
+            JOIN leads l ON l.ip_address = h.ip_address AND h.ip_address IS NOT NULL
+            WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${ph})
             GROUP BY 1
         ), buyers AS (
             SELECT DISTINCT LOWER(email) AS email FROM transactions
@@ -421,7 +426,10 @@ async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
                 await createAsset(spec, lang, htmlFn(lang), c.subject, listNameFn(lang));
             }
             const audience = await audienceFn(lang, batch);
-            if (!audience.length) continue;
+            if (!audience.length) {
+                console.log(`[${spec.category}-auto] ${lang} audience=0`);
+                continue;
+            }
             const batchId = `auto_${spec.category}_${Date.now()}_${lang}`;
             spec.status[lang] = { ...emptyStatus(), running: true, language: lang, total: audience.length, startedAt: new Date().toISOString(), lastUpdate: new Date().toISOString(), batchId };
             console.log(`[${spec.category}-auto] ${lang} audience=${audience.length}`);
