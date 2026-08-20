@@ -40,6 +40,7 @@ const adminACRoutes = require('./src/routes/admin-activecampaign');
 const adminDispatchRoutes = require('./src/routes/admin-dispatch');
 const adminBlastRoutes = require('./src/routes/admin-blast');
 const adminBlastV3Routes = require('./src/routes/admin-blast-v3');
+const adminBlastV4Routes = require('./src/routes/admin-blast-v4');
 const adminBlastInstaRoutes = require('./src/routes/admin-blast-insta');
 const adminBlastInstaRecoveryRoutes = require('./src/routes/admin-blast-insta-recovery');
 const adminBlastAppRoutes = require('./src/routes/admin-blast-app');
@@ -786,6 +787,7 @@ app.use('/', adminACRoutes);
 app.use('/', adminDispatchRoutes);
 app.use('/', adminBlastRoutes);
 app.use('/', adminBlastV3Routes);
+app.use('/', adminBlastV4Routes);
 app.use('/', adminBlastInstaRoutes);
 app.use('/', adminBlastInstaRecoveryRoutes);
 app.use('/', adminBlastAppRoutes);
@@ -1026,6 +1028,16 @@ app.listen(PORT, async () => {
         setInterval(driveEmail6, 60 * 60 * 1000);
         setTimeout(driveEmail6, 4 * 60 * 1000);
         console.log(`📨 Email#6 daily driver ${process.env.BLAST_EMAIL6_DAILY === '0' ? 'disabled (BLAST_EMAIL6_DAILY=0)' : 'ENABLED (1 batch/day, cap 10k)'}`);
+    }
+
+    // Cron: Wave 4 — copy nova na base inteira (quem já recebeu v3 também).
+    // Inscreve → envia → tira da lista. Kill-switch BLAST_V4_AUTO=0.
+    if (typeof adminBlastV4Routes.autoDriveBlastsV4 === 'function') {
+        const driveV4 = () => adminBlastV4Routes.autoDriveBlastsV4()
+            .catch((e) => console.error('⚠️ Cron blast-v4-auto error:', e.message));
+        setInterval(driveV4, 5 * 60 * 1000);
+        setTimeout(driveV4, 180 * 1000);
+        console.log(`📨 Blast-v4 auto-driver ${process.env.BLAST_V4_AUTO === '0' ? 'disabled (BLAST_V4_AUTO=0)' : 'ENABLED (every 5min, new copy, full list)'}`);
     }
 
     // Cron: Auto-drive da sequência de RECUPERAÇÃO do funil Instagram (Gram Spy).

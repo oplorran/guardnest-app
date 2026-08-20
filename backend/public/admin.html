@@ -4649,6 +4649,47 @@
                         <div id="irStatusBox" style="margin-top:12px; font-size:13px; color:var(--text-secondary);"></div>
                     </div>
 
+                    <!-- ============ WAVE 4 WhatsApp (copy nova, base toda) ============ -->
+                    <div class="section-header" style="margin-top: 24px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <h3>Onda 4 WhatsApp — copy nova na base toda (EN + ES)</h3>
+                        <button class="btn-secondary" onclick="v4Status()">Atualizar status</button>
+                    </div>
+                    <div class="config-box">
+                        <p style="margin-bottom:12px; color:var(--text-secondary); font-size:13px;">
+                            Quem já recebeu v1/v2/v3 <strong>volta a receber</strong> — e-mail diferente (rescan / 3 padrões / preço).
+                            Ciclo AC: coloca na lista → envia → tira da lista e apaga o contato. Auto-drive ligado no deploy (desliga com <code>BLAST_V4_AUTO=0</code>).
+                        </p>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;">
+                            <label style="font-size:13px; color:var(--text-secondary);">Idioma:</label>
+                            <select id="v4Lang" onchange="v4Count()" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                                <option value="en">EN</option>
+                                <option value="es">ES</option>
+                            </select>
+                            <label style="font-size:13px; color:var(--text-secondary);">E-mail #:</label>
+                            <select id="v4EmailNum" onchange="v4Count()" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                                <option value="1">#1 — Novo scan</option>
+                                <option value="2">#2 — 3 padrões novos</option>
+                                <option value="3">#3 — Preço baixo</option>
+                            </select>
+                            <button class="btn-secondary" onclick="v4Count()">Contar audiência</button>
+                            <span id="v4Audience" style="font-weight:700;">—</span>
+                            <a class="btn-secondary" href="#" onclick="v4Preview(event)">Preview</a>
+                            <button class="btn-secondary" onclick="v4CreateAssets()">Criar assets no AC</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;">
+                            <input id="v4TestEmail" type="email" placeholder="seu-email@teste.com" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit; min-width:220px;">
+                            <button class="btn-secondary" onclick="v4Test()">Enviar teste</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <label style="font-size:13px; color:var(--text-secondary);">Limite:</label>
+                            <input id="v4Limit" type="number" value="8000" min="1" max="100000" style="width:100px; padding:8px 12px; border-radius:8px; border:1px solid var(--border,#333); background:var(--input-bg,#1a1a1a); color:inherit;">
+                            <button class="btn-primary" onclick="v4Start(false)">Disparar lote</button>
+                            <button class="btn-secondary" onclick="v4Start(true)">Dry-run</button>
+                            <button class="btn-secondary" onclick="v4Stop()">Parar</button>
+                        </div>
+                        <div id="v4StatusBox" style="margin-top:12px; font-size:13px; color:var(--text-secondary);"></div>
+                    </div>
+
                     <div class="section-header" style="margin-top: 24px;">
                         <h3>🔗 URLs do Funil</h3>
                     </div>
@@ -12688,6 +12729,83 @@ s0.parentNode.insertBefore(s1,s0);
                     return `<div class="im-card"><div class="im-lbl">${labels[n]}</div><div class="im-val">${_imNum(w.sent)}</div><div class="im-sub">restam ${_imNum(w.audience_remaining)} · inval ${_imNum(w.invalid)} · skip ${_imNum(w.skipped)}</div></div>`;
                 }).join('');
             } catch (e) {}
+        }
+
+        const V4_BASE = '/api/admin/dispatch/blast4';
+        function _v4Lang() { return document.getElementById('v4Lang')?.value || 'en'; }
+        function _v4Num() { return parseInt(document.getElementById('v4EmailNum')?.value, 10) || 1; }
+        async function v4Count() {
+            const el = document.getElementById('v4Audience'); if (!el) return;
+            el.textContent = '...';
+            try {
+                const r = await fetch(`${API_URL}${V4_BASE}/audience-count?language=${_v4Lang()}&emailNum=${_v4Num()}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                el.textContent = (d.audience ?? 0).toLocaleString('pt-BR') + ' elegíveis';
+            } catch (e) { el.textContent = 'erro'; }
+        }
+        function v4Preview(e) {
+            if (e) e.preventDefault();
+            window.open(`${API_URL}${V4_BASE}/preview-public/${_v4Lang()}?key=preview-v3-2026&emailNum=${_v4Num()}`, '_blank');
+        }
+        async function v4CreateAssets() {
+            if (!confirm('Criar lista + 3 campanhas EN e ES no ActiveCampaign?')) return;
+            try {
+                const r = await fetch(`${API_URL}${V4_BASE}/create-assets`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: '{}'
+                });
+                const d = await r.json();
+                if (d.success) showToast('OK', 'Assets v4 criados', 'success');
+                else showToast('Erro', d.error || 'falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha ao criar assets v4', 'error'); }
+        }
+        async function v4Test() {
+            const email = (document.getElementById('v4TestEmail').value || '').trim();
+            if (!email) { showToast('Erro', 'Informe um e-mail', 'error'); return; }
+            try {
+                const r = await fetch(`${API_URL}${V4_BASE}/test`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, language: _v4Lang(), emailNum: _v4Num() })
+                });
+                const d = await r.json();
+                if (d.success) showToast('OK', 'Teste v4 enviado para ' + email, 'success');
+                else showToast('Erro', d.error || 'falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha no teste v4', 'error'); }
+        }
+        async function v4Start(dryRun) {
+            const limit = parseInt(document.getElementById('v4Limit').value, 10) || 8000;
+            try {
+                const r = await fetch(`${API_URL}${V4_BASE}/start`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ language: _v4Lang(), emailNum: _v4Num(), limit, dryRun, concurrency: 4 })
+                });
+                const d = await r.json();
+                if (d.success) {
+                    showToast(dryRun ? 'Dry-run' : 'Disparo', (d.audience || 0) + ' leads', 'success');
+                    v4Status();
+                    if (!window.__v4Poll) window.__v4Poll = setInterval(v4Status, 4000);
+                } else showToast('Erro', d.error || 'falha', 'error');
+            } catch (e) { showToast('Erro', 'Falha ao disparar v4', 'error'); }
+        }
+        async function v4Stop() {
+            try {
+                await fetch(`${API_URL}${V4_BASE}/stop`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ language: _v4Lang() })
+                });
+                v4Status();
+            } catch (e) {}
+        }
+        async function v4Status() {
+            const box = document.getElementById('v4StatusBox'); if (!box) return;
+            try {
+                const r = await fetch(`${API_URL}${V4_BASE}/status`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const d = await r.json();
+                const lang = _v4Lang();
+                const s = d.status?.[lang] || {};
+                box.innerHTML = `<b>${s.running ? 'Rodando #' + (s.emailNum || '') + ' ' + lang : 'Parado (' + lang + ')'}</b> · enviados: ${s.success || 0} · falhas: ${s.failed || 0} · processados: ${s.processed || 0}/${s.total || 0} · ${s.rate_per_min || 0}/min` +
+                    (s.errors && s.errors.length ? `<br><span style="color:var(--danger,#e0245e); font-size:12px;">últimos erros: ${_instaEsc(s.errors.slice(-3).join(' | '))}</span>` : '');
+                if (!s.running && window.__v4Poll) { clearInterval(window.__v4Poll); window.__v4Poll = null; }
+            } catch (e) { box.textContent = 'erro ao buscar status v4'; }
         }
 
         // ==================== CLOAKING MONITOR ====================

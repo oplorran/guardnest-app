@@ -618,6 +618,7 @@ function isPermanentSendFailure(message) {
 
 // Filtra: nao-compradores que ainda nao receberam blast_recovery_v3 com aquele email_num.
 // Ignora se a pessoa recebeu v1 ou v2 (justamente o ponto da Wave 3).
+// Hash joins + ORDER BY recencia: leads novos entram na frente dos 90k frios.
 async function getBlastAudience(language, emailNum, limit = null) {
     const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
     const variants = getLanguageVariants(language);
@@ -627,35 +628,42 @@ async function getBlastAudience(language, emailNum, limit = null) {
 
     const sql = `
         WITH non_buyers AS (
-            SELECT DISTINCT LOWER(l.email) AS email,
+            SELECT LOWER(l.email) AS email,
                    MAX(l.name) AS name, MAX(l.whatsapp) AS phone,
-                   MAX(l.funnel_source) AS funnel_source
+                   MAX(l.created_at) AS last_seen
             FROM leads l
             WHERE l.email IS NOT NULL AND l.email <> ''
               AND l.funnel_language IN (${placeholders})
             GROUP BY LOWER(l.email)
-            UNION
-            SELECT DISTINCT LOWER(t.email) AS email,
-                   MAX(t.name) AS name, MAX(t.phone) AS phone, NULL
+            UNION ALL
+            SELECT LOWER(t.email) AS email,
+                   MAX(t.name) AS name, MAX(t.phone) AS phone,
+                   MAX(t.created_at) AS last_seen
             FROM transactions t
             WHERE t.email IS NOT NULL AND t.email <> ''
               AND t.funnel_language IN (${placeholders})
               AND t.status IN ('refunded','cancelled','chargeback','pending_payment','abandoned_checkout')
             GROUP BY LOWER(t.email)
+        ), buyers AS (
+            SELECT DISTINCT LOWER(email) AS email
+            FROM transactions
+            WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+        ), already AS (
+            SELECT LOWER(email) AS email
+            FROM email_dispatch_log
+            WHERE category = '${BLAST_CATEGORY}'
+              AND language = '${language}'
+              AND email_num = ${emailNumIdx}
+              AND status IN ${TERMINAL_STATUSES}
+            GROUP BY 1
         )
-        SELECT nb.email, nb.name, nb.phone
+        SELECT nb.email, MAX(nb.name) AS name, MAX(nb.phone) AS phone
         FROM non_buyers nb
-        WHERE NOT EXISTS (
-            SELECT 1 FROM transactions t WHERE LOWER(t.email) = nb.email AND t.status = 'approved'
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM email_dispatch_log d
-            WHERE LOWER(d.email) = nb.email
-              AND d.category = '${BLAST_CATEGORY}'
-              AND d.language = '${language}'
-              AND d.email_num = ${emailNumIdx}
-              AND d.status IN ${TERMINAL_STATUSES}
-        )
+        LEFT JOIN buyers b ON b.email = nb.email
+        LEFT JOIN already a ON a.email = nb.email
+        WHERE b.email IS NULL AND a.email IS NULL
+        GROUP BY nb.email
+        ORDER BY MAX(nb.last_seen) DESC NULLS LAST
         ${limitClause}
     `;
     const r = await pool.queryRetry(sql, params);
@@ -954,10 +962,8 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                     }
 
                     // Re-subscribe (status=1) to the campaign's list BEFORE sending.
-                    // Recovery sends unsubscribe contacts afterwards (to save AC
-                    // slots), so most of the audience is currently status=2 and
-                    // campaign_send refuses them ("cancelado em todas as listas").
-                    // Re-activating the list membership makes them mailable again.
+                    // After send we await releaseAfterSend (unsubscribe + delete) so
+                    // the contact does not sit on the list and blow the AC cap.
                     if (listId) {
                         let subOk = false;
                         for (let a = 1; a <= 4 && !subOk; a++) {
@@ -983,7 +989,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                     });
 
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    acService.unsubscribeOnlyByEmail(lead.email).catch(() => {});
+                    await acService.releaseAfterSend(contactId, listId);
                 }
 
                 await pool.queryRetry(`

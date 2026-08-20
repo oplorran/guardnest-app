@@ -58,6 +58,7 @@ const BLAST_LABELS = {
     blast_insta_v1: 'Lançamento Gram Detect (base ZapSpy EN)',
     blast_insta_recovery_v1: 'Recuperação Instagram (Gram Spy)',
     blast_recovery_v3: 'Recuperação WhatsApp',
+    blast_recovery_v4: 'Recuperação WhatsApp v4 (copy nova, base toda)',
     blast_recovery_v1: 'Recuperação WhatsApp (v1 antiga)',
     funnel_abandon: 'Abandono de Funil',
     checkout_abandon: 'Abandono de Checkout',
@@ -128,6 +129,7 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
                         CASE
                             WHEN c.utm_campaign = 'insta_recovery'    OR c.src ILIKE 'email_blast_insta_recovery%' THEN 'blast_insta_recovery_v1'
                             WHEN c.utm_campaign = 'insta_launch'      OR (c.src ILIKE 'email_blast_insta%' AND c.src NOT ILIKE 'email_blast_insta_recovery%') THEN 'blast_insta_v1'
+                            WHEN c.utm_campaign = 'blast_recovery_v4' OR c.src ILIKE 'email_blast_v4%' OR c.src ILIKE 'ac_blast_v4%' THEN 'blast_recovery_v4'
                             WHEN c.utm_campaign = 'blast_recovery_v3' OR c.src ILIKE 'email_blast_en%' OR c.src ILIKE 'email_blast_es%' THEN 'blast_recovery_v3'
                             WHEN c.src = 'activecampaign' AND c.utm_campaign ILIKE '%checkout_abandon%' THEN 'checkout_abandon'
                             WHEN c.src = 'activecampaign' AND c.utm_campaign ILIKE '%sale_cancelled%'   THEN 'sale_cancelled'

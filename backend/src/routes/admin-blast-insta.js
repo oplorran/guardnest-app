@@ -691,7 +691,7 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
                         action: 'send',
                     });
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    acService.unsubscribeOnlyByEmail(lead.email).catch(() => {});
+                    await acService.releaseAfterSend(contactId, listId);
                 }
 
                 await pool.queryRetry(`

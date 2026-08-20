@@ -465,7 +465,8 @@ async function getBlastAudience(language, emailNum, limit = null) {
             SELECT LOWER(email) AS email,
                    MAX(name) AS name,
                    MAX(phone) AS phone,
-                   MAX(username_searched) AS username_searched
+                   MAX(username_searched) AS username_searched,
+                   MAX(created_at) AS last_seen
             FROM insta_stalker_leads
             WHERE email IS NOT NULL AND email <> '' AND language = $1
             GROUP BY 1
@@ -491,6 +492,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
         LEFT JOIN already a ON a.email = ie.email
         ${prevJoin}
         WHERE c.email IS NULL AND b.email IS NULL AND a.email IS NULL
+        ORDER BY ie.last_seen DESC NULLS LAST
         ${limitClause}
     `;
     const r = await pool.queryRetry(sql, [language, BLAST_CATEGORY, language, emailNum]);
@@ -651,7 +653,7 @@ async function runBlast(language, emailNum, audience, batchId, dryRun, concurren
 
                     const sendRes = await acApiV1Get('campaign_send', { email: lead.email, campaignid: campaignId, messageid: 0, type: 'mime', action: 'send' });
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    acService.unsubscribeOnlyByEmail(lead.email).catch(() => {});
+                    await acService.releaseAfterSend(contactId, listId);
                 }
 
                 await logStatus(lead.email, 'sent');
@@ -740,7 +742,7 @@ async function autoDriveInstaRecovery() {
         await loadAssetsFromDb();
         const residual = parseInt(process.env.INSTA_RECOVERY_RESIDUAL || '40', 10);
         const gapMs = parseInt(process.env.INSTA_RECOVERY_TRICKLE_GAP_HOURS || '6', 10) * 3600 * 1000;
-        const batchLimit = Math.max(parseInt(process.env.INSTA_RECOVERY_BATCH || '500', 10), 50);
+        const batchLimit = Math.max(parseInt(process.env.INSTA_RECOVERY_BATCH || '2000', 10), 50);
         const concurrency = Math.min(Math.max(parseInt(process.env.INSTA_RECOVERY_CONCURRENCY || '2', 10), 1), 4);
 
         for (const lang of LANGS) {

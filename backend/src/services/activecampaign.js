@@ -399,6 +399,40 @@ async function findContactByEmail(email) {
 }
 
 /**
+ * Unsubscribe a contact from a single list (status=2). We already know
+ * listId + contactId from the send, so this is one POST — no lookup.
+ */
+async function unsubscribeFromList(contactId, listId) {
+    if (!contactId || !listId) return false;
+    const data = await apiRequest('POST', 'contactLists', {
+        contactList: { list: String(listId), contact: String(contactId), status: 2 }
+    });
+    return !!data;
+}
+
+/**
+ * After a blast send: take the contact OFF the list (awaited) then DELETE
+ * them from the account (best-effort). Pattern: subscribe → send → remove.
+ * Unsubscribe frees "active contacts"; delete frees "total contacts".
+ * Never throws — a cleanup miss must not fail the send log.
+ */
+async function releaseAfterSend(contactId, listId) {
+    if (!contactId) return false;
+    try {
+        if (listId) await unsubscribeFromList(contactId, listId);
+        else await unsubscribeFromAllLists(contactId);
+    } catch (e) {
+        console.error(`AC: unsubscribe after send failed for ${contactId}:`, e.message);
+    }
+    try {
+        await deleteContact(contactId);
+    } catch (e) {
+        console.error(`AC: delete after send failed for ${contactId}:`, e.message);
+    }
+    return true;
+}
+
+/**
  * Unsubscribe a contact from ALL lists they're currently on.
  * This is the reliable way to ensure contacts leave lists after the funnel.
  */
@@ -1030,6 +1064,8 @@ module.exports = {
     addTagToContact,
     removeTagFromContact,
     subscribeToList,
+    unsubscribeFromList,
+    releaseAfterSend,
     deleteContact,
     findContactByEmail,
     unsubscribeFromAllLists,
