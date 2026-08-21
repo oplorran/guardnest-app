@@ -1416,6 +1416,40 @@
                             </div>
                         </div>
 
+                        <!-- Pulso dos Disparos: série diária (envios, engajamento, vendas, influência) -->
+                        <div class="chart-card" style="margin-bottom:20px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <h3 style="margin:0;">🚀 Pulso dos Disparos (por dia)</h3>
+                                    <span style="color:var(--text-muted);font-size:12px;" id="blastPulseUpdated">carregando…</span>
+                                </div>
+                                <button class="ac-refresh-btn" onclick="loadBlastPulse(true)" title="Atualizar agora">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                </button>
+                            </div>
+                            <div id="blastPulseCards" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                    <thead>
+                                        <tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border,#333);">
+                                            <th style="padding:8px;">Dia</th>
+                                            <th style="padding:8px;text-align:right;">Enviados</th>
+                                            <th style="padding:8px;text-align:right;">Aberturas</th>
+                                            <th style="padding:8px;text-align:right;">Cliques</th>
+                                            <th style="padding:8px;text-align:right;">Vendas</th>
+                                            <th style="padding:8px;text-align:right;">Receita</th>
+                                            <th style="padding:8px;text-align:right;">Vendas c/ e-mail</th>
+                                            <th style="padding:8px;text-align:right;">Receita c/ e-mail</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="blastPulseBody">
+                                        <tr><td colspan="8" style="padding:14px;text-align:center;color:var(--text-muted);">Carregando…</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div style="margin-top:10px;color:var(--text-muted);font-size:12px;">Aberturas/cliques = pessoas únicas (rastreio próprio). "c/ e-mail" = comprou até 7 dias depois de receber um disparo. Dia no fuso de Brasília.</div>
+                        </div>
+
                         <!-- Disparos em Tempo Real (email_dispatch_log) -->
                         <div class="chart-card" style="margin-bottom:20px;">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
@@ -9653,10 +9687,11 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'abtests') loadABTests();
             else if (tabName === 'emailautomations') {
                 loadACDashboard();
+                loadBlastPulse(true);
                 loadBlastOverview(true);
                 loadDispatchAudiences(false);
                 if (window.__blastOverviewInterval) clearInterval(window.__blastOverviewInterval);
-                window.__blastOverviewInterval = setInterval(loadBlastOverview, 30000);
+                window.__blastOverviewInterval = setInterval(() => { loadBlastPulse(); loadBlastOverview(); }, 30000);
             }
             else if (tabName === 'cloaking') {
                 loadCloakingStats();
@@ -27049,6 +27084,62 @@ Posso ajudar em algo mais? 😊`
         document.querySelectorAll('.blast-lang-' + category).forEach((row) => {
             row.style.display = open ? 'table-row' : 'none';
         });
+    }
+
+    // Pulso dos Disparos: série diária (envios, aberturas/cliques únicos, vendas e
+    // vendas influenciadas por e-mail). Complementa o painel por campanha abaixo.
+    async function loadBlastPulse(force) {
+        const body = document.getElementById('blastPulseBody');
+        if (!body) return;
+        if (!force) {
+            const tab = document.getElementById('tab-emailautomations');
+            if (!tab || !tab.classList.contains('active')) return;
+        }
+        const fmt = (n) => (n || 0).toLocaleString('pt-BR');
+        const money = (n) => '$' + (Math.round(n || 0)).toLocaleString('pt-BR');
+        const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) + '%' : '—');
+        try {
+            const res = await fetch(`${API_URL}/api/admin/dispatch/pulse${force ? '?force=1' : ''}`, {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            if (res.status === 401 || res.status === 403) return;
+            const d = await res.json();
+            if (!d || !d.series) return;
+            const s = d.series;
+            const t = d.today || {};
+            const prev = d.yesterday || {};
+            const cards = document.getElementById('blastPulseCards');
+            if (cards) {
+                const card = (label, val, hint, color) => `<div style="flex:1;min-width:150px;border:1px solid var(--border,#333);border-radius:10px;padding:10px 12px;">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">${label}</div>
+                    <div style="font-size:22px;font-weight:700;margin:4px 0 2px;${color ? 'color:' + color + ';' : ''}">${val}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${hint}</div>
+                </div>`;
+                cards.innerHTML =
+                    card('Enviados hoje', fmt(t.sent), `ontem ${fmt(prev.sent)}`)
+                    + card('Aberturas hoje', fmt(t.opens), `cliques ${fmt(t.clicks)}`, '#3b82f6')
+                    + card('Vendas hoje', fmt(t.sales), `receita ${money(t.revenue)}`, '#10b981')
+                    + card('Vendas c/ e-mail', fmt(t.infSales), `${pct(t.infSales, t.sales)} das vendas · ${money(t.infRevenue)}`, '#16a34a');
+            }
+            body.innerHTML = s.map((r) => {
+                const infColor = r.infSales > 0 ? '#16a34a' : 'var(--text-muted)';
+                return `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
+                    <td style="padding:8px;font-weight:600;">${r.day}</td>
+                    <td style="padding:8px;text-align:right;font-weight:700;">${fmt(r.sent)}</td>
+                    <td style="padding:8px;text-align:right;color:#3b82f6;">${fmt(r.opens)}</td>
+                    <td style="padding:8px;text-align:right;color:#3b82f6;">${fmt(r.clicks)}</td>
+                    <td style="padding:8px;text-align:right;font-weight:700;color:#10b981;">${fmt(r.sales)}</td>
+                    <td style="padding:8px;text-align:right;color:#16a34a;">${money(r.revenue)}</td>
+                    <td style="padding:8px;text-align:right;font-weight:700;color:${infColor};">${r.infSales ? fmt(r.infSales) : '—'}${r.sales ? ` <span style="font-weight:400;font-size:11px;color:var(--text-muted);">(${pct(r.infSales, r.sales)})</span>` : ''}</td>
+                    <td style="padding:8px;text-align:right;color:${infColor};">${r.infRevenue ? money(r.infRevenue) : '—'}</td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="8" style="padding:14px;text-align:center;color:var(--text-muted);">Sem dados no período.</td></tr>';
+            const upd = document.getElementById('blastPulseUpdated');
+            if (upd) upd.textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR') + (d.cached ? ' (cache)' : '') + ` · últimos ${d.days} dias`;
+        } catch (e) {
+            console.error('loadBlastPulse error', e);
+            if (body) body.innerHTML = `<tr><td colspan="8" style="padding:12px;color:#f87171;">${e.message}</td></tr>`;
+        }
     }
 
     // Painel "Disparos em Tempo Real": consolida todas as campanhas de disparo (email_dispatch_log).

@@ -196,6 +196,90 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/admin/dispatch/pulse — série diária consolidada (envios, engajamento,
+// vendas e vendas influenciadas por e-mail). É o "como estão os disparos" do dia a
+// dia: o blast-overview mostra totais por campanha; este mostra a evolução por dia.
+// Dia = fuso America/Sao_Paulo (mesmo que o operador enxerga).
+let _pulseCache = { at: 0, data: null };
+const PULSE_TTL_MS = 60 * 1000;
+const PULSE_TZ = 'America/Sao_Paulo';
+router.get('/api/admin/dispatch/pulse', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 2), 30);
+        const cacheKey = `d${days}`;
+        if (_pulseCache.data && _pulseCache.key === cacheKey && (Date.now() - _pulseCache.at) < PULSE_TTL_MS) {
+            return res.json({ success: true, cached: true, ..._pulseCache.data });
+        }
+        const pool = require('../database');
+        await pool.query(`SET statement_timeout = 20000`).catch(() => {});
+        // window+1 para o LEFT JOIN pegar o dia mais antigo completo.
+        const win = `${days} days`;
+        const dayExpr = (col) => `to_char((${col} AT TIME ZONE '${PULSE_TZ}')::date, 'YYYY-MM-DD')`;
+
+        const [sentR, trackR, salesR, infR] = await Promise.all([
+            pool.queryRetry(`
+                SELECT ${dayExpr('sent_at')} AS day, COUNT(*)::int AS sent
+                FROM email_dispatch_log
+                WHERE status='sent' AND sent_at > NOW() - INTERVAL '${win}'
+                GROUP BY 1`),
+            pool.queryRetry(`
+                SELECT ${dayExpr('created_at')} AS day, event_type,
+                    COUNT(DISTINCT track_id)::int AS uniq
+                FROM email_tracking_events
+                WHERE created_at > NOW() - INTERVAL '${win}'
+                  AND event_type IN ('open','click')
+                GROUP BY 1,2`),
+            pool.queryRetry(`
+                SELECT ${dayExpr('created_at')} AS day,
+                    COUNT(*)::int AS sales,
+                    COALESCE(SUM(CASE WHEN value ~ '^[0-9]+(\\.[0-9]+)?$' THEN value::numeric ELSE 0 END),0)::float AS revenue
+                FROM transactions
+                WHERE status='approved' AND created_at > NOW() - INTERVAL '${win}'
+                GROUP BY 1`),
+            pool.queryRetry(`
+                SELECT ${dayExpr('t.created_at')} AS day,
+                    COUNT(*)::int AS sales,
+                    COALESCE(SUM(CASE WHEN t.value ~ '^[0-9]+(\\.[0-9]+)?$' THEN t.value::numeric ELSE 0 END),0)::float AS revenue
+                FROM transactions t
+                WHERE t.status='approved' AND t.created_at > NOW() - INTERVAL '${win}'
+                  AND EXISTS (
+                    SELECT 1 FROM email_dispatch_log d
+                    WHERE LOWER(d.email)=LOWER(t.email) AND d.status='sent'
+                      AND d.sent_at < t.created_at
+                      AND d.sent_at > t.created_at - INTERVAL '7 days')
+                GROUP BY 1`),
+        ]);
+
+        const map = new Map();
+        const row = (day) => {
+            if (!map.has(day)) map.set(day, { day, sent: 0, opens: 0, clicks: 0, sales: 0, revenue: 0, infSales: 0, infRevenue: 0 });
+            return map.get(day);
+        };
+        sentR.rows.forEach(r => { row(r.day).sent = r.sent; });
+        trackR.rows.forEach(r => { const x = row(r.day); if (r.event_type === 'open') x.opens = r.uniq; else x.clicks = r.uniq; });
+        salesR.rows.forEach(r => { const x = row(r.day); x.sales = r.sales; x.revenue = r.revenue; });
+        infR.rows.forEach(r => { const x = row(r.day); x.infSales = r.sales; x.infRevenue = r.revenue; });
+
+        const series = Array.from(map.values()).sort((a, b) => b.day.localeCompare(a.day)).slice(0, days);
+        // KPIs do topo = dia mais recente (hoje, parcial) + dia anterior p/ comparação.
+        const today = series[0] || null;
+        const yesterday = series[1] || null;
+        const data = {
+            generatedAt: new Date().toISOString(),
+            tz: PULSE_TZ,
+            days,
+            series,
+            today,
+            yesterday,
+        };
+        _pulseCache = { at: Date.now(), key: cacheKey, data };
+        res.json({ success: true, cached: false, ...data });
+    } catch (error) {
+        console.error('dispatch/pulse error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // GET /api/admin/dispatch/audiences — base real (Postgres), não as listas vazias do AC.
 let _audiencesCache = { at: 0, data: null };
 const AUDIENCES_TTL_MS = 120 * 1000;
