@@ -32,6 +32,34 @@ const BLAST_CATEGORY = 'blast_recovery_v3';
 // still need a real APPROVED purchase to see a price-less upsell). Empty = no-op.
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 
+// Teto de frequência GLOBAL (mesma env da onda 4/insta). O v3 é o maior volume
+// que ainda não respeitava o teto — sem isto ele fura a proteção e empilha e-mail
+// em quem já recebeu demais no dia, queimando a reputação da base inteira.
+const FREQ_CAP = (() => {
+    const n = parseInt(process.env.BLAST_FREQ_CAP ?? '4', 10);
+    return Number.isFinite(n) && n >= 0 ? n : 4;
+})();
+const FREQ_WINDOW_HOURS = (() => {
+    const n = parseInt(process.env.BLAST_FREQ_WINDOW_HOURS || '24', 10);
+    return Number.isFinite(n) && n >= 1 && n <= 168 ? n : 24;
+})();
+
+// Rastreio próprio. DESLIGADO por padrão de propósito: a onda 3.2 foi afinada pra
+// cair na aba Principal SEM pixel nem mascaramento de link (ver bloco WAVE 3.2
+// abaixo). Ligar (BLAST_V3_TRACKING=1) dá medição de abertura/clique no nosso
+// banco e alimenta os segmentos openers/clickers — mas pode mexer na entrega.
+// Teste por 1 dia observando venda/entrega antes de deixar ligado.
+function v3TrackingOn() { return process.env.BLAST_V3_TRACKING === '1'; }
+function trackedHref(url, language, emailNum) {
+    if (!v3TrackingOn()) return url;
+    const qs = new URLSearchParams({ e: '%EMAIL%', c: BLAST_CATEGORY, l: language, n: String(emailNum), url });
+    return `${TRACKING_BASE}/t/click?${qs.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+}
+function openPixel(language, emailNum) {
+    if (!v3TrackingOn()) return '';
+    return `<img src="${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}" width="1" height="1" style="display:none;border:0;height:1px;width:1px;" alt="" />`;
+}
+
 const BLAST_ASSETS = {
     en: { listId: null, messageId: null, campaignId: null },
     es: { listId: null, messageId: null, campaignId: null },
@@ -132,7 +160,7 @@ function buildRecoveryUrl(language, emailNum = 1, funnelSource = 'main') {
 //   - Saudacao com %FIRSTNAME% (merge tag nativa AC)
 
 function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
-    const ctaHref = buildRecoveryUrl(language, emailNum, funnelSource);
+    const ctaHref = trackedHref(buildRecoveryUrl(language, emailNum, funnelSource), language, emailNum);
 
     const prices = {
         en: { 1: { now: '$37', orig: '$47', off: '20% off' },
@@ -310,7 +338,7 @@ ${paragraphsHtml}
 </table>
 </td></tr>
 </table>
-</body>
+${openPixel(language, emailNum)}</body>
 </html>`;
 }
 
@@ -656,12 +684,19 @@ async function getBlastAudience(language, emailNum, limit = null) {
               AND email_num = ${emailNumIdx}
               AND status IN ${TERMINAL_STATUSES}
             GROUP BY 1
-        )
+        )${FREQ_CAP > 0 ? `, freqcap AS (
+            SELECT LOWER(email) AS email
+            FROM email_dispatch_log
+            WHERE status = 'sent' AND sent_at > NOW() - INTERVAL '${FREQ_WINDOW_HOURS} hours'
+            GROUP BY 1
+            HAVING COUNT(*) >= ${FREQ_CAP}
+        )` : ''}
         SELECT nb.email, MAX(nb.name) AS name, MAX(nb.phone) AS phone
         FROM non_buyers nb
         LEFT JOIN buyers b ON b.email = nb.email
         LEFT JOIN already a ON a.email = nb.email
-        WHERE b.email IS NULL AND a.email IS NULL
+        ${FREQ_CAP > 0 ? 'LEFT JOIN freqcap fc ON fc.email = nb.email' : ''}
+        WHERE b.email IS NULL AND a.email IS NULL ${FREQ_CAP > 0 ? 'AND fc.email IS NULL' : ''}
         GROUP BY nb.email
         ORDER BY MAX(nb.last_seen) DESC NULLS LAST
         ${limitClause}
@@ -1077,11 +1112,45 @@ async function lastBlastSentAt(language, emailNum) {
 }
 
 let _autoDriveRunning = false;
+let _htmlRefreshed = false;
+// Reescreve o HTML das campanhas v3 já existentes (uma por language×email_num em
+// blast_assets_v3_full) pra injetar pixel/link rastreado. Só roda quando o
+// rastreio do v3 está ligado; caso contrário o HTML segue "limpo" (afinado p/
+// inbox). Uma vez por boot.
+async function refreshV3MessagesHtml() {
+    let rows;
+    try {
+        const r = await pool.queryRetry(`SELECT language, email_num, list_id, message_id FROM blast_assets_v3_full WHERE message_id IS NOT NULL`);
+        rows = r.rows;
+    } catch (e) { console.error('[blast-v3] refresh: load blast_assets_v3_full falhou:', e.message); return; }
+    for (const row of rows) {
+        const language = row.language, emailNum = row.email_num;
+        const subject = SUBJECTS[language]?.[emailNum];
+        if (!subject) continue;
+        try {
+            const payload = {
+                id: row.message_id, format: 'html', subject,
+                fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+                priority: '0', charset: 'utf-8', encoding: 'quoted-printable', textcopy: '',
+                html: buildEmailHtml(language, emailNum, language === 'en' ? 'mtz' : 'main'),
+            };
+            if (row.list_id) payload[`p[${row.list_id}]`] = String(row.list_id);
+            const rr = await acApiV1Post('message_edit', payload);
+            if (rr?.result_code === 0) console.error(`[blast-v3] message_edit ${language}#${emailNum} recusado: ${rr.result_message}`);
+            else console.log(`[blast-v3] HTML de ${language}#${emailNum} atualizado (rastreio)`);
+        } catch (e) { console.error(`[blast-v3] refresh ${language}#${emailNum} falhou: ${e.message}`); }
+    }
+}
+
 async function autoDriveBlasts() {
     if (process.env.BLAST_AUTO !== '1') return;
     if (_autoDriveRunning) return; // guard against overlapping ticks
     _autoDriveRunning = true;
     try {
+        if (!_htmlRefreshed && v3TrackingOn()) {
+            await refreshV3MessagesHtml();
+            _htmlRefreshed = true;
+        }
         const gapMs = parseInt(process.env.BLAST_GAP_HOURS || '8', 10) * 3600 * 1000;
         const residual = parseInt(process.env.BLAST_AUTO_RESIDUAL || '150', 10);
         const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_AUTO_CONCURRENCY || '4', 10), 1), 4);

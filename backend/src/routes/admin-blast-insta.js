@@ -110,6 +110,20 @@ function buildFunnelUrl(language, emailNum = 1) {
     return `${base}?${params.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
 }
 
+// Rastreio próprio (o do AC não chega no nosso banco). Sem isto o lançamento
+// Gram Detect — o 2º maior volume — fica cego: não dá pra saber se funciona nem
+// alimentar os segmentos de openers/clickers com quem abriu/clicou aqui.
+const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://zapspy-funnel-production.up.railway.app';
+function trackedHref(url, language, emailNum) {
+    if (process.env.BLAST_INSTA_TRACKING === '0') return url;
+    const qs = new URLSearchParams({ e: '%EMAIL%', c: BLAST_CATEGORY, l: language, n: String(emailNum), url });
+    return `${TRACKING_BASE}/t/click?${qs.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+}
+function openPixel(language, emailNum) {
+    if (process.env.BLAST_INSTA_TRACKING === '0') return '';
+    return `<img src="${TRACKING_BASE}/t/open?e=%EMAIL%&c=${BLAST_CATEGORY}&l=${language}&n=${emailNum}" width="1" height="1" style="display:none;border:0;height:1px;width:1px;" alt="" />`;
+}
+
 const COPY = {
     en: {
         1: {
@@ -181,7 +195,7 @@ const COPY = {
 
 function buildEmailHtml(language = 'en', emailNum = 1) {
     const c = (COPY[language] || COPY.en)[emailNum] || COPY.en[1];
-    const ctaHref = buildFunnelUrl(language, emailNum);
+    const ctaHref = trackedHref(buildFunnelUrl(language, emailNum), language, emailNum);
     const supportEmail = 'suportwhatsdetect@gmail.com';
     const address = 'ZapSpy.ai, Av. Rivadavia 10219, C1408 Buenos Aires, AR';
     const unsub = language === 'es' ? 'Cancelar suscripción' : 'Unsubscribe';
@@ -220,7 +234,7 @@ ${paragraphsHtml}
 </table>
 </td></tr>
 </table>
-</body>
+${openPixel(language, emailNum)}</body>
 </html>`;
 }
 
@@ -645,10 +659,50 @@ async function lastLaunchSentAt(language, emailNum) {
     return r.rows[0]?.last ? new Date(r.rows[0].last) : null;
 }
 
+let _htmlRefreshed = false;
+async function refreshMessageHtml(language, emailNum) {
+    const asset = BLAST_ASSETS[language]?.[emailNum];
+    if (!asset?.messageId) return;
+    try {
+        const c = (COPY[language] || COPY.en)[emailNum] || COPY.en[1];
+        const payload = {
+            id: asset.messageId,
+            format: 'html',
+            subject: c.subject,
+            html: buildEmailHtml(language, emailNum),
+            fromemail: 'noreply@xaimonitor.com',
+            fromname: 'ZapSpy.ai',
+        };
+        if (asset.listId) payload[`p[${asset.listId}]`] = String(asset.listId);
+        const r = await acApiV1Post('message_edit', payload);
+        if (r?.result_code === 0) {
+            console.error(`[blast-insta] message_edit ${language}#${emailNum} recusado: ${r.result_message}`);
+        } else {
+            console.log(`[blast-insta] HTML de ${language}#${emailNum} atualizado (rastreio de abertura/clique)`);
+        }
+    } catch (e) {
+        console.error(`[blast-insta] refresh HTML ${language}#${emailNum} falhou: ${e.message}`);
+    }
+}
+
 async function autoDriveLaunch() {
     if (process.env.BLAST_INSTA_LAUNCH_AUTO !== '1') return;
     try {
         await loadAssetsFromDb();
+
+        // Uma vez por boot: reescreve o HTML das campanhas já existentes no AC pra
+        // injetar pixel/link rastreado (as mensagens foram criadas antes do rastreio
+        // existir, então estavam cegas). Fora do laço de idiomas porque o driver
+        // pula quem já está disparando e o refresh nunca rodaria.
+        if (!_htmlRefreshed && process.env.BLAST_INSTA_TRACKING !== '0') {
+            for (const lang of LANGS) {
+                for (let n = 1; n <= MAX_EMAIL; n++) {
+                    if (BLAST_ASSETS[lang]?.[n]?.messageId) await refreshMessageHtml(lang, n);
+                }
+            }
+            _htmlRefreshed = true;
+        }
+
         const residual = parseInt(process.env.BLAST_INSTA_LAUNCH_RESIDUAL || '40', 10);
         const gapMin = Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_GAP_MIN || '60', 10), 1);
         const batchLimit = Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_BATCH || '1000', 10), 50);

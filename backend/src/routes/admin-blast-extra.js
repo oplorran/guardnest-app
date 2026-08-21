@@ -755,8 +755,34 @@ mount(OPEN3, '/api/admin/dispatch/blast-openers-3', audOpen3, followupHtml(OPEN3
 mount(CLICK2, '/api/admin/dispatch/blast-clickers-2', audClick2, followupHtml(CLICK2, clickPage), (l) => `ZapSpy - Clickers 2 ${l.toUpperCase()}`);
 mount(CLICK3, '/api/admin/dispatch/blast-clickers-3', audClick3, followupHtml(CLICK3, clickPage), (l) => `ZapSpy - Clickers 3 ${l.toUpperCase()}`);
 
+// Reescreve o HTML da campanha AC já existente do spec pra injetar pixel/link
+// rastreado. createAsset sai cedo quando a campanha já existe, então mensagens
+// criadas antes do rastreio (clickers/cross) ficavam cegas. Uma vez por boot.
+async function refreshSpecHtml(spec, htmlFn) {
+    await loadAssets(spec);
+    for (const lang of LANGS) {
+        const asset = spec.assets[lang];
+        if (!asset?.messageId) continue;
+        try {
+            const payload = {
+                id: asset.messageId, format: 'html', subject: spec.copy[lang].subject,
+                fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+                charset: 'utf-8', encoding: 'quoted-printable', textcopy: '', html: htmlFn(lang),
+            };
+            if (asset.listId) payload[`p[${asset.listId}]`] = String(asset.listId);
+            const r = await acPost('message_edit', payload);
+            if (r?.result_code === 0) console.error(`[${spec.category}] message_edit ${lang} recusado: ${r.result_message}`);
+            else console.log(`[${spec.category}] HTML ${lang} atualizado (rastreio)`);
+        } catch (e) { console.error(`[${spec.category}] refresh ${lang} falhou: ${e.message}`); }
+    }
+}
+
 async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
     if (process.env[envKey] === '0') return;
+    if (!spec._htmlRefreshed) {
+        await refreshSpecHtml(spec, htmlFn).catch((e) => console.error(`[${spec.category}] refresh boot:`, e.message));
+        spec._htmlRefreshed = true;
+    }
     const batch = Math.max(parseInt(process.env.BLAST_EXTRA_BATCH || '1500', 10), 50);
     for (const lang of LANGS) {
         if (spec.status[lang].running) continue;
