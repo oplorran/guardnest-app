@@ -267,13 +267,27 @@ async function runFollowup(touch, language, batchLimit) {
 
 // ==================== cron ====================
 let _running = false;
+
+// Intervalo mínimo entre lotes (protege a entrega da base de compradores).
+// Baseado no banco (sobrevive a redeploy). Default 120min => ~300/2h.
+async function lastFollowupSentAt() {
+    const r = await pool.queryRetry(
+        `SELECT MAX(sent_at) AS last FROM email_dispatch_log
+         WHERE category IN ('blast_app_console_2','blast_app_console_3') AND status='sent'`,
+    );
+    return r.rows[0]?.last ? new Date(r.rows[0].last) : null;
+}
+
 async function autoDriveAppFollowup() {
     if (process.env.BLAST_APP_FOLLOWUP_AUTO !== '1') return;
     if (_running) return;
     _running = true;
     try {
         await loadAssets();
+        const gapMin = Math.max(parseInt(process.env.BLAST_APP_FUP_GAP_MIN || '120', 10), 1);
         const batch = Math.max(parseInt(process.env.BLAST_APP_FUP_BATCH || '300', 10), 20);
+        const last = await lastFollowupSentAt();
+        if (last && (Date.now() - last.getTime()) < gapMin * 60 * 1000) return; // throttle global
         // Toque 2 antes do 3, es antes de en. Um lote por tick.
         for (const touch of [2, 3]) {
             for (const lang of ['es', 'en']) {
