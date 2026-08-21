@@ -39,6 +39,31 @@ const BASE_DELAY_MS = (() => {
     return Number.isFinite(n) && n >= 100 && n <= 3000 ? n : 400;
 })();
 
+// Entregabilidade. O domínio queima de dois jeitos: (1) um punhado de contatos
+// recebe e-mail demais — reclamação de spam derruba a caixa de entrada de TODA a
+// base — e (2) insistimos em quem nunca abre. Dois freios no seletor de audiência:
+//  - teto de frequência: pula quem já recebeu FREQ_CAP e-mails (qualquer campanha)
+//    na janela FREQ_WINDOW_HOURS.
+//  - supressão de morto: pula quem recebeu SUPPRESS_MIN+ e-mails rastreados da v4
+//    em SUPPRESS_DAYS dias sem abrir nenhum.
+// Zerar FREQ_CAP ou SUPPRESS_MIN desliga o freio correspondente.
+const FREQ_CAP = (() => {
+    const n = parseInt(process.env.BLAST_FREQ_CAP ?? '4', 10);
+    return Number.isFinite(n) && n >= 0 ? n : 4;
+})();
+const FREQ_WINDOW_HOURS = (() => {
+    const n = parseInt(process.env.BLAST_FREQ_WINDOW_HOURS || '24', 10);
+    return Number.isFinite(n) && n >= 1 && n <= 168 ? n : 24;
+})();
+const SUPPRESS_MIN = (() => {
+    const n = parseInt(process.env.BLAST_V4_SUPPRESS_MIN ?? '6', 10);
+    return Number.isFinite(n) && n >= 0 ? n : 6;
+})();
+const SUPPRESS_DAYS = (() => {
+    const n = parseInt(process.env.BLAST_V4_SUPPRESS_DAYS || '14', 10);
+    return Number.isFinite(n) && n >= 1 && n <= 90 ? n : 14;
+})();
+
 const BLAST_ASSETS = {
     en: {},
     es: {},
@@ -482,6 +507,37 @@ async function getBlastAudience(language, emailNum, limit = null) {
             GROUP BY 1
         )` : '';
 
+    // Freios de entregabilidade (configuráveis, ver topo do arquivo).
+    const freqCte = FREQ_CAP > 0 ? `,
+        freqcap AS (
+            SELECT LOWER(email) AS email
+            FROM email_dispatch_log
+            WHERE status = 'sent' AND sent_at > NOW() - INTERVAL '${FREQ_WINDOW_HOURS} hours'
+            GROUP BY 1
+            HAVING COUNT(*) >= ${FREQ_CAP}
+        )` : '';
+    const freqJoin = FREQ_CAP > 0 ? `LEFT JOIN freqcap fc ON fc.email = l.email` : '';
+    const freqWhere = FREQ_CAP > 0 ? `AND fc.email IS NULL` : '';
+
+    const suppCte = SUPPRESS_MIN > 0 ? `,
+        v4opens AS (
+            SELECT DISTINCT LOWER(t.email) AS email
+            FROM email_tracking_events e
+            JOIN email_tracking t ON t.track_id = e.track_id
+            WHERE e.event_type = 'open' AND e.created_at > NOW() - INTERVAL '${SUPPRESS_DAYS} days'
+        ), v4hits AS (
+            SELECT LOWER(email) AS email, COUNT(*) AS n
+            FROM email_dispatch_log
+            WHERE category = $${catIdx} AND status = 'sent' AND sent_at > NOW() - INTERVAL '${SUPPRESS_DAYS} days'
+            GROUP BY 1
+        ), deadweight AS (
+            SELECT v.email FROM v4hits v
+            LEFT JOIN v4opens o ON o.email = v.email
+            WHERE v.n >= ${SUPPRESS_MIN} AND o.email IS NULL
+        )` : '';
+    const suppJoin = SUPPRESS_MIN > 0 ? `LEFT JOIN deadweight dw ON dw.email = l.email` : '';
+    const suppWhere = SUPPRESS_MIN > 0 ? `AND dw.email IS NULL` : '';
+
     // Anti-join + LIMIT — sem UNION da tabela de transações e sem agrupar
     // 100k+ leads 6 vezes por tick (isso estourava statement_timeout=20s e
     // atrasava postback de venda).
@@ -496,7 +552,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
             WHERE category = $${catIdx} AND language = $${langIdx} AND email_num = $${numIdx}
               AND status IN ${TERMINAL_STATUSES}
             GROUP BY 1
-        )${prevCte}
+        )${prevCte}${freqCte}${suppCte}
         SELECT l.email, MAX(l.name) AS name, MAX(l.phone) AS phone
         FROM (
             SELECT LOWER(le.email) AS email, le.name, le.whatsapp AS phone, le.created_at
@@ -507,7 +563,9 @@ async function getBlastAudience(language, emailNum, limit = null) {
         LEFT JOIN buyers b ON b.email = l.email
         LEFT JOIN already a ON a.email = l.email
         ${prevJoin}
-        WHERE b.email IS NULL AND a.email IS NULL
+        ${freqJoin}
+        ${suppJoin}
+        WHERE b.email IS NULL AND a.email IS NULL ${freqWhere} ${suppWhere}
         GROUP BY l.email
         ORDER BY MAX(l.created_at) DESC NULLS LAST
         LIMIT ${cap}

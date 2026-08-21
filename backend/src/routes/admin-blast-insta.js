@@ -24,6 +24,19 @@ const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 const INSTA_TX = `(product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')`;
 const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%')`;
+
+// Teto de frequência global (mesmas envs da v4): pula quem já recebeu FREQ_CAP
+// e-mails de qualquer campanha na janela FREQ_WINDOW_HOURS. Sem isto, este
+// lançamento (110k+/3d) empilha em cima de quem a v4 e o abandono já cansaram,
+// e a reclamação de spam derruba a caixa de entrada de toda a base.
+const FREQ_CAP = (() => {
+    const n = parseInt(process.env.BLAST_FREQ_CAP ?? '4', 10);
+    return Number.isFinite(n) && n >= 0 ? n : 4;
+})();
+const FREQ_WINDOW_HOURS = (() => {
+    const n = parseInt(process.env.BLAST_FREQ_WINDOW_HOURS || '24', 10);
+    return Number.isFinite(n) && n >= 1 && n <= 168 ? n : 24;
+})();
 const FUNNEL_URL = {
     en: 'https://go.zappdetect.com/insta-en/',
     es: 'https://go.zappdetect.com/insta-es/',
@@ -322,6 +335,16 @@ async function getBlastAudience(language, emailNum = 1, limit = null) {
             GROUP BY 1
         )` : '';
 
+    const freqCte = FREQ_CAP > 0 ? `,
+        freqcap AS (
+            SELECT LOWER(email) AS email FROM email_dispatch_log
+            WHERE status = 'sent' AND sent_at > NOW() - INTERVAL '${FREQ_WINDOW_HOURS} hours'
+            GROUP BY 1
+            HAVING COUNT(*) >= ${FREQ_CAP}
+        )` : '';
+    const freqJoin = FREQ_CAP > 0 ? `LEFT JOIN freqcap fc ON fc.email = aud.email` : '';
+    const freqWhere = FREQ_CAP > 0 ? `AND fc.email IS NULL` : '';
+
     const sql = `
         WITH aud AS (
             SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(l.created_at) AS last_seen
@@ -344,14 +367,15 @@ async function getBlastAudience(language, emailNum = 1, limit = null) {
             WHERE category = $${catIdx} AND language = $${langIdx} AND email_num = $${numIdx}
               AND status IN ${TERMINAL_STATUSES}
             GROUP BY 1
-        )${prevCte}
+        )${prevCte}${freqCte}
         SELECT aud.email, MAX(aud.name) AS name, MAX(aud.phone) AS phone
         FROM aud
         LEFT JOIN insta_buyers ib ON ib.email = aud.email
         LEFT JOIN zap_buyers zb ON zb.email = aud.email
         LEFT JOIN already a ON a.email = aud.email
         ${prevJoin}
-        WHERE ib.email IS NULL AND a.email IS NULL
+        ${freqJoin}
+        WHERE ib.email IS NULL AND a.email IS NULL ${freqWhere}
         GROUP BY aud.email
         ORDER BY MAX(CASE WHEN zb.email IS NOT NULL THEN 0 ELSE 1 END), MAX(aud.last_seen) DESC NULLS LAST
         ${limitClause}
