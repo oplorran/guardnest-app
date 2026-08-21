@@ -434,6 +434,194 @@ async function audienceOpeners(language, limit) {
     return r.rows;
 }
 
+// ==================== FOLLOW-UP (toques 2 e 3) ====================
+// Fundo de funil: quem já abriu (openers) ou clicou (clickers) e NÃO comprou é o
+// dinheiro mais fácil da base — intenção comprovada e caixa de entrada boa (mailar
+// engajado até melhora a reputação). Cada toque é uma campanha própria
+// (blast_openers_2/3, blast_clickers_2/3) que reaproveita o padrão de um-toque já
+// testado, com gate: recebeu o toque anterior há >= GAP horas, ainda não comprou,
+// e — no caso openers — ainda não clicou.
+const FOLLOWUP_GAP_HOURS = (() => {
+    const n = parseInt(process.env.BLAST_FOLLOWUP_GAP_HOURS || '48', 10);
+    return Number.isFinite(n) && n >= 12 && n <= 336 ? n : 48;
+})();
+const FOLLOWUP_QUIET_HOURS = (() => {
+    const n = parseInt(process.env.BLAST_FOLLOWUP_QUIET_HOURS || '20', 10);
+    return Number.isFinite(n) && n >= 0 && n <= 72 ? n : 20;
+})();
+
+const openPage = (lang) => lang === 'es'
+    ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
+    : 'https://go.zappdetect.com/ingles/remarketing/unlock/';
+const clickPage = (lang) => lang === 'es'
+    ? 'https://go.zappdetect.com/espanhol/remarketing/lastchance/'
+    : 'https://go.zappdetect.com/ingles/remarketing/lastchance/';
+
+const OPEN2 = {
+    category: 'blast_openers_2', table: 'blast_assets_openers_2',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'That lower price on your number is still open',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `A couple of days ago we opened your report at the reduced price. It is still on your account — but we do not hold these prices open for long.`,
+                `Nothing new to do: the scan is saved and the link below drops you straight on the unlock screen.`,
+                `If the number still matters to you, now is the moment.`,
+            ],
+            cta: 'Open My Report', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'El precio más bajo de tu número sigue abierto',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Hace un par de días abrimos tu reporte al precio reducido. Sigue en tu cuenta — pero no dejamos estos precios abiertos por mucho tiempo.`,
+                `No hay nada nuevo que hacer: el escaneo está guardado y el enlace te lleva directo a la pantalla de desbloqueo.`,
+                `Si ese número todavía te importa, este es el momento.`,
+            ],
+            cta: 'Abrir Mi Reporte', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+const OPEN3 = {
+    category: 'blast_openers_3', table: 'blast_assets_openers_3',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'Last email about that number',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `This is the last time we email you about this report. After today the reduced price comes off your account and the saved scan is cleared.`,
+                `You opened our emails, so you were curious — this is the one-tap way to see what we found before it is gone.`,
+                `No page to read, no form to fill. Just the report.`,
+            ],
+            cta: 'See It Before It Closes', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Último correo sobre ese número',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Este es el último correo que te enviamos sobre este reporte. Después de hoy el precio reducido se retira de tu cuenta y el escaneo guardado se borra.`,
+                `Abriste nuestros correos, así que tenías curiosidad — esta es la forma de un toque para ver lo que encontramos antes de que desaparezca.`,
+                `Sin página que leer ni formulario que llenar. Solo el reporte.`,
+            ],
+            cta: 'Verlo Antes De Que Cierre', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+const CLICK2 = {
+    category: 'blast_clickers_2', table: 'blast_assets_clickers_2',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'You were one tap away from the report',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You clicked through to your report but did not finish unlocking it. Whatever stopped you — price, a distraction, a slow page — it is all still exactly where you left it.`,
+                `The price we applied to your account has not changed, and one tap picks up right where you were.`,
+                `Takes less than a minute to finish.`,
+            ],
+            cta: 'Finish Unlocking', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Estabas a un toque del reporte',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Hiciste clic hacia tu reporte pero no terminaste de desbloquearlo. Lo que te detuvo — precio, una distracción, una página lenta — sigue justo donde lo dejaste.`,
+                `El precio que aplicamos a tu cuenta no cambió, y un toque retoma justo donde estabas.`,
+                `Toma menos de un minuto terminar.`,
+            ],
+            cta: 'Terminar De Desbloquear', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+const CLICK3 = {
+    category: 'blast_clickers_3', table: 'blast_assets_clickers_3',
+    assets: { en: {}, es: {} }, status: { en: emptyStatus(), es: emptyStatus() },
+    copy: {
+        en: {
+            subject: 'Closing your report soon',
+            greeting: 'Hi %FIRSTNAME%,',
+            paragraphs: [
+                `You already clicked to open this report once, so we held it for you. We cannot hold it open much longer — after this the discount is removed.`,
+                `This is the direct link back in, at the price still on your account.`,
+                `If you want it, grab it now.`,
+            ],
+            cta: 'Reopen My Report', signoff: '— The ZapSpy.ai Team',
+        },
+        es: {
+            subject: 'Cerramos tu reporte pronto',
+            greeting: 'Hola %FIRSTNAME%,',
+            paragraphs: [
+                `Ya hiciste clic para abrir este reporte una vez, así que lo guardamos para ti. No podemos mantenerlo abierto mucho más — después de esto el descuento se retira.`,
+                `Este es el enlace directo de vuelta, al precio que sigue en tu cuenta.`,
+                `Si lo quieres, tómalo ahora.`,
+            ],
+            cta: 'Reabrir Mi Reporte', signoff: '— El equipo de ZapSpy.ai',
+        },
+    },
+};
+
+function followupHtml(spec, pageFor) {
+    return function (lang) {
+        const c = spec.copy[lang] || spec.copy.en;
+        const href = buildUrl(pageFor(lang), `email_${spec.category}`, spec.category, `${spec.category}_1`);
+        return htmlShell(c.greeting, c.paragraphs, c.cta, trackedHref(href, spec.category, lang), c.signoff, openPixel(spec.category, lang));
+    };
+}
+
+// Gate do follow-up: recebeu o toque anterior (sent) há >= GAP horas, não comprou,
+// não recebeu ESTE toque ainda, não recebeu nada nas últimas QUIET horas, e — se
+// requireNoClick — não clicou nada rastreado (mantém o funil openers = "não clicou").
+function followupAudience(thisCategory, prevCategory, requireNoClick) {
+    return async function (language, limit) {
+        const limitClause = limit ? `LIMIT ${parseInt(limit, 10)}` : '';
+        const noClickCte = requireNoClick ? `, clicou AS (
+            SELECT DISTINCT LOWER(t.email) AS email FROM email_tracking_events e
+            JOIN email_tracking t ON t.track_id = e.track_id
+            WHERE e.event_type='click' AND e.created_at > NOW() - INTERVAL '90 days'
+        )` : '';
+        const noClickJoin = requireNoClick ? `LEFT JOIN clicou cl ON cl.email = p.email` : '';
+        const noClickWhere = requireNoClick ? `AND cl.email IS NULL` : '';
+        const r = await pool.queryRetry(`
+            WITH prev AS (
+                SELECT LOWER(email) AS email, MAX(sent_at) AS sent_at FROM email_dispatch_log
+                WHERE category=$3 AND language=$2 AND email_num=1 AND status='sent'
+                  AND sent_at <= NOW() - INTERVAL '${FOLLOWUP_GAP_HOURS} hours'
+                GROUP BY 1
+            ), buyers AS (
+                SELECT DISTINCT LOWER(email) AS email FROM transactions
+                WHERE status='approved' AND email IS NOT NULL AND email <> ''
+            ), already AS (
+                SELECT LOWER(email) AS email FROM email_dispatch_log
+                WHERE category=$1 AND language=$2 AND email_num=1 AND status IN ${TERMINAL}
+                GROUP BY 1
+            ), recente AS (
+                SELECT LOWER(email) AS email FROM email_dispatch_log
+                WHERE status='sent' AND sent_at > NOW() - INTERVAL '${FOLLOWUP_QUIET_HOURS} hours'
+                GROUP BY 1
+            )${noClickCte}
+            SELECT p.email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone
+            FROM prev p
+            LEFT JOIN buyers b ON b.email = p.email
+            LEFT JOIN already a ON a.email = p.email
+            LEFT JOIN recente rc ON rc.email = p.email
+            ${noClickJoin}
+            LEFT JOIN leads l ON LOWER(l.email) = p.email
+            WHERE b.email IS NULL AND a.email IS NULL AND rc.email IS NULL ${noClickWhere}
+            GROUP BY p.email, p.sent_at
+            ORDER BY p.sent_at DESC
+            ${limitClause}
+        `, [thisCategory, language, prevCategory]);
+        return r.rows;
+    };
+}
+
+const audOpen2 = followupAudience('blast_openers_2', 'blast_openers_v1', true);
+const audOpen3 = followupAudience('blast_openers_3', 'blast_openers_2', true);
+const audClick2 = followupAudience('blast_clickers_2', 'blast_clickers_v1', false);
+const audClick3 = followupAudience('blast_clickers_3', 'blast_clickers_2', false);
+
 async function runSimple(spec, language, audience, batchId, dryRun, concurrency, htmlFn) {
     const status = spec.status[language];
     let i = 0;
@@ -562,6 +750,10 @@ function mount(spec, prefix, audienceFn, htmlFn, listNameFn) {
 mount(CROSS, '/api/admin/dispatch/blast-cross-zap', audienceCross, crossHtml, (l) => `ZapSpy - Cross Zap ${l.toUpperCase()}`);
 mount(CLICK, '/api/admin/dispatch/blast-clickers', audienceClickers, clickHtml, (l) => `ZapSpy - Clickers ${l.toUpperCase()}`);
 mount(OPEN, '/api/admin/dispatch/blast-openers', audienceOpeners, openersHtml, (l) => `ZapSpy - Openers ${l.toUpperCase()}`);
+mount(OPEN2, '/api/admin/dispatch/blast-openers-2', audOpen2, followupHtml(OPEN2, openPage), (l) => `ZapSpy - Openers 2 ${l.toUpperCase()}`);
+mount(OPEN3, '/api/admin/dispatch/blast-openers-3', audOpen3, followupHtml(OPEN3, openPage), (l) => `ZapSpy - Openers 3 ${l.toUpperCase()}`);
+mount(CLICK2, '/api/admin/dispatch/blast-clickers-2', audClick2, followupHtml(CLICK2, clickPage), (l) => `ZapSpy - Clickers 2 ${l.toUpperCase()}`);
+mount(CLICK3, '/api/admin/dispatch/blast-clickers-3', audClick3, followupHtml(CLICK3, clickPage), (l) => `ZapSpy - Clickers 3 ${l.toUpperCase()}`);
 
 async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
     if (process.env[envKey] === '0') return;
@@ -602,7 +794,18 @@ async function autoDriveOpeners() {
     await autoDriveSpec(OPEN, 'BLAST_OPENERS_AUTO', audienceOpeners, openersHtml, (l) => `ZapSpy - Openers ${l.toUpperCase()}`);
 }
 
+// Toques 2 e 3 de openers e clickers. Um só interruptor (BLAST_FOLLOWUPS_AUTO).
+// Rodam em sequência: 2 antes de 3 pra o gate do 3 enxergar o 2 recém-enviado.
+async function autoDriveFollowups() {
+    if (process.env.BLAST_FOLLOWUPS_AUTO === '0') return;
+    await autoDriveSpec(OPEN2, 'BLAST_FOLLOWUPS_AUTO', audOpen2, followupHtml(OPEN2, openPage), (l) => `ZapSpy - Openers 2 ${l.toUpperCase()}`);
+    await autoDriveSpec(CLICK2, 'BLAST_FOLLOWUPS_AUTO', audClick2, followupHtml(CLICK2, clickPage), (l) => `ZapSpy - Clickers 2 ${l.toUpperCase()}`);
+    await autoDriveSpec(OPEN3, 'BLAST_FOLLOWUPS_AUTO', audOpen3, followupHtml(OPEN3, openPage), (l) => `ZapSpy - Openers 3 ${l.toUpperCase()}`);
+    await autoDriveSpec(CLICK3, 'BLAST_FOLLOWUPS_AUTO', audClick3, followupHtml(CLICK3, clickPage), (l) => `ZapSpy - Clickers 3 ${l.toUpperCase()}`);
+}
+
 module.exports = router;
 module.exports.autoDriveCrossZap = autoDriveCrossZap;
 module.exports.autoDriveClickers = autoDriveClickers;
 module.exports.autoDriveOpeners = autoDriveOpeners;
+module.exports.autoDriveFollowups = autoDriveFollowups;
