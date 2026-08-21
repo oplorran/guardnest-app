@@ -37,13 +37,29 @@ const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
-const TYPES = ['abandoned_cart', 'low_balance'];
+const TYPES = ['abandoned_cart', 'abandoned_cart_2', 'low_balance', 'idle_credits'];
 const LOCALES = ['pt', 'es', 'en', 'fr', 'it'];
 const FIELD_PERSTAG = 'NUDGE_AMOUNT';
 const LIST_NAME = 'ZapSpy - Credit Nudges';
 const APP_URL = (process.env.NUDGE_APP_URL || 'https://stalker.xaimonitor.com').replace(/\/+$/, '');
 const RECHARGE_URL = `${APP_URL}/dashboard?recharge=1`;
+const DASHBOARD_URL = `${APP_URL}/dashboard`;
 const RUN_COST = Math.max(1, parseInt(process.env.CREDITS_RUN_COST || '80', 10));
+
+// ---------- Recuperação de recarga (dinheiro na mesa) ----------
+// Janela do carrinho abandonado: alargada de 7 -> 30 dias por padrão porque
+// ~650 recargas pendentes ficavam velhas demais e nunca eram e-mailadas.
+const CART_WINDOW_DAYS = Math.min(Math.max(parseInt(process.env.NUDGE_CART_WINDOW_DAYS || '30', 10), 1), 120);
+// 2º toque do carrinho: reenvia (copy com urgência) quem recebeu o 1º há >= GAP
+// dias, continua pendente e não aprovou. Marcado em nudge_followups (kind='cart_2').
+const CART2_GAP_DAYS = Math.min(Math.max(parseInt(process.env.NUDGE_CART2_GAP_DAYS || '3', 10), 1), 60);
+// ---------- Nudge de consumo (destrava o gatilho de recarga) ----------
+// A recarga acontece quando o saldo zera; a massa trava em 200-999 e nunca
+// queima o bônus. Este nudge empurra quem TEM crédito (>= RUN_COST) mas não
+// usa há dias a rodar uma análise -> consome -> mais perto do gatilho.
+const IDLE_MAX = Math.max(RUN_COST + 1, parseInt(process.env.NUDGE_IDLE_MAX || '1000', 10));
+const IDLE_INACTIVE_DAYS = Math.min(Math.max(parseInt(process.env.NUDGE_IDLE_INACTIVE_DAYS || '10', 10), 1), 90);
+const IDLE_COOLDOWN_DAYS = Math.min(Math.max(parseInt(process.env.NUDGE_IDLE_COOLDOWN_DAYS || '21', 10), 3), 120);
 
 let lastBatchAt = 0;
 let fieldIdCache = null;
@@ -118,6 +134,52 @@ const COPY = {
             'Ricarica ora e riprendi da dove eri. La ricarica include un bonus extra applicato subito.',
         ] },
     },
+    // 2º toque do carrinho abandonado — mais direto/urgência. Mesmo %NUDGE_AMOUNT%.
+    abandoned_cart_2: {
+        pt: { subject: 'Últimas horas: seus %NUDGE_AMOUNT% créditos ainda estão reservados', cta: 'Recuperar meus créditos', paras: [
+            'Passamos pra lembrar: a recarga de <strong>%NUDGE_AMOUNT% créditos</strong> que você começou <strong>ainda não foi concluída</strong> e o saldo continua fora da sua conta.',
+            'Seguramos a reserva pra você, mas não por muito tempo. Conclua agora e os <strong>%NUDGE_AMOUNT% créditos</strong> entram na hora.',
+        ] },
+        es: { subject: 'Últimas horas: tus %NUDGE_AMOUNT% créditos siguen reservados', cta: 'Recuperar mis créditos', paras: [
+            'Solo un recordatorio: la recarga de <strong>%NUDGE_AMOUNT% créditos</strong> que empezaste <strong>aún no se completó</strong> y el saldo sigue fuera de tu cuenta.',
+            'Te guardamos la reserva, pero no por mucho. Complétala ahora y los <strong>%NUDGE_AMOUNT% créditos</strong> entran al instante.',
+        ] },
+        en: { subject: 'Last chance: your %NUDGE_AMOUNT% credits are still reserved', cta: 'Recover my credits', paras: [
+            'Quick reminder: the recharge of <strong>%NUDGE_AMOUNT% credits</strong> you started <strong>still isn\'t complete</strong>, so the balance hasn\'t hit your account.',
+            'We held the reservation for you — but not for long. Finish now and the <strong>%NUDGE_AMOUNT% credits</strong> land instantly.',
+        ] },
+        fr: { subject: 'Dernière chance : tes %NUDGE_AMOUNT% crédits sont encore réservés', cta: 'Récupérer mes crédits', paras: [
+            'Petit rappel : la recharge de <strong>%NUDGE_AMOUNT% crédits</strong> que tu as commencée <strong>n\'est pas encore terminée</strong>, le solde n\'est pas arrivé.',
+            'On a gardé ta réservation — mais pas longtemps. Termine maintenant et les <strong>%NUDGE_AMOUNT% crédits</strong> arrivent aussitôt.',
+        ] },
+        it: { subject: 'Ultima occasione: i tuoi %NUDGE_AMOUNT% crediti sono ancora riservati', cta: 'Recuperare i crediti', paras: [
+            'Un promemoria veloce: la ricarica di <strong>%NUDGE_AMOUNT% crediti</strong> che hai iniziato <strong>non è ancora completata</strong> e il saldo non è arrivato.',
+            'Abbiamo tenuto la prenotazione per te — ma non a lungo. Completa ora e i <strong>%NUDGE_AMOUNT% crediti</strong> entrano subito.',
+        ] },
+    },
+    // Nudge de consumo: tem crédito parado, não usa. Empurra a USAR (não recarregar).
+    idle_credits: {
+        pt: { subject: 'Você tem %NUDGE_AMOUNT% créditos parados — use agora', cta: 'Fazer uma análise', paras: [
+            'Você ainda tem <strong>%NUDGE_AMOUNT% créditos</strong> na conta e eles estão parados. Que tal descobrir com quem aquela pessoa mais fala no WhatsApp e no Instagram?',
+            'Em menos de 1 minuto você roda uma análise completa — fotos, stories, atividade e muito mais. <strong>100% discreto</strong>, a pessoa nunca é avisada.',
+        ] },
+        es: { subject: 'Tienes %NUDGE_AMOUNT% créditos sin usar — úsalos ahora', cta: 'Hacer un análisis', paras: [
+            'Todavía tienes <strong>%NUDGE_AMOUNT% créditos</strong> en tu cuenta y están sin usar. ¿Quieres descubrir con quién habla más esa persona en WhatsApp e Instagram?',
+            'En menos de 1 minuto haces un análisis completo — fotos, historias, actividad y mucho más. <strong>100% discreto</strong>, la persona nunca es notificada.',
+        ] },
+        en: { subject: 'You have %NUDGE_AMOUNT% credits sitting idle — use them now', cta: 'Run an analysis', paras: [
+            'You still have <strong>%NUDGE_AMOUNT% credits</strong> in your account, sitting unused. Want to see who that person talks to most on WhatsApp and Instagram?',
+            'In under a minute you can run a full analysis — photos, stories, activity and much more. <strong>100% discreet</strong>, the person is never notified.',
+        ] },
+        fr: { subject: 'Tu as %NUDGE_AMOUNT% crédits inutilisés — utilise-les', cta: 'Lancer une analyse', paras: [
+            'Il te reste <strong>%NUDGE_AMOUNT% crédits</strong> dans ton compte, inutilisés. Envie de voir avec qui cette personne parle le plus sur WhatsApp et Instagram ?',
+            'En moins d\'une minute, lance une analyse complète — photos, stories, activité et bien plus. <strong>100% discret</strong>, la personne n\'est jamais prévenue.',
+        ] },
+        it: { subject: 'Hai %NUDGE_AMOUNT% crediti inutilizzati — usali ora', cta: 'Avviare un\'analisi', paras: [
+            'Hai ancora <strong>%NUDGE_AMOUNT% crediti</strong> nel tuo account, inutilizzati. Vuoi scoprire con chi parla di più quella persona su WhatsApp e Instagram?',
+            'In meno di un minuto avvii un\'analisi completa — foto, storie, attività e molto altro. <strong>100% discreto</strong>, la persona non viene mai avvisata.',
+        ] },
+    },
 };
 
 const GREETING = { pt: 'Olá,', es: 'Hola,', en: 'Hi,', fr: 'Bonjour,', it: 'Ciao,' };
@@ -131,9 +193,15 @@ const HELP = {
 };
 const UNSUB = { pt: 'Cancelar inscrição', es: 'Cancelar suscripción', en: 'Unsubscribe', fr: 'Se désabonner', it: 'Annulla iscrizione' };
 
+function ctaUrlFor(type) {
+    // Consumo: leva a USAR crédito (dashboard). Demais: recarregar.
+    return type === 'idle_credits' ? DASHBOARD_URL : RECHARGE_URL;
+}
+
 function buildHtml(type, locale) {
     const c = COPY[type][locale];
     const paras = c.paras.map((p) => `<p>${p}</p>`).join('\n');
+    const ctaUrl = ctaUrlFor(type);
     return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;">
@@ -144,7 +212,7 @@ function buildHtml(type, locale) {
 ${paras}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:25px auto;"><tr>
 <td align="center" style="background:linear-gradient(90deg,#fa7e1e,#d62976,#4f5bd5);border-radius:6px;">
-<a href="${RECHARGE_URL}" target="_blank" style="display:inline-block;padding:15px 34px;color:#fff;text-decoration:none;font-size:15px;font-weight:bold;">${c.cta}</a>
+<a href="${ctaUrl}" target="_blank" style="display:inline-block;padding:15px 34px;color:#fff;text-decoration:none;font-size:15px;font-weight:bold;">${c.cta}</a>
 </td></tr></table>
 <p style="color:#777;font-size:13px;">${HELP[locale]}</p>
 <p>${SIGNOFF[locale]}</p>
@@ -273,6 +341,27 @@ async function sendNudge(email, amount, type, locale, name = '') {
 
 // ==================== audiences (banco compartilhado) ====================
 
+// Marcadores locais dos toques que NÃO cabem nas colunas do console
+// (2º toque do carrinho, nudge de consumo). Evita ALTER em zapspy_*.
+async function ensureFollowupTable() {
+    await pool.queryRetry(`
+        CREATE TABLE IF NOT EXISTS nudge_followups (
+            email VARCHAR(254) NOT NULL,
+            kind VARCHAR(24) NOT NULL,
+            sent_at TIMESTAMP DEFAULT NOW(),
+            PRIMARY KEY (email, kind)
+        );
+    `);
+}
+async function markFollowup(email, kind) {
+    await ensureFollowupTable();
+    await pool.queryRetry(
+        `INSERT INTO nudge_followups (email, kind, sent_at) VALUES (lower($1), $2, NOW())
+         ON CONFLICT (email, kind) DO UPDATE SET sent_at = NOW()`,
+        [email, kind],
+    );
+}
+
 async function fetchCarts(limit) {
     const r = await pool.queryRetry(
         `SELECT DISTINCT ON (lower(r.email)) r.email, r.credits, u.name, u.locale
@@ -280,14 +369,62 @@ async function fetchCarts(limit) {
            LEFT JOIN zapspy_users u ON u.id::text = r.user_id
           WHERE r.status = 'pending'
             AND r.created_at < now() - interval '1 hour'
-            AND r.created_at > now() - interval '7 days'
+            AND r.created_at > now() - ($2 || ' days')::interval
             AND r.recovery_emailed_at IS NULL
             AND NOT EXISTS (
               SELECT 1 FROM zapspy_recharges a
                WHERE lower(a.email) = lower(r.email) AND a.status='approved' AND a.created_at >= r.created_at)
           ORDER BY lower(r.email), r.created_at DESC
           LIMIT $1`,
-        [limit],
+        [limit, String(CART_WINDOW_DAYS)],
+    );
+    return r.rows;
+}
+
+// 2º toque: recebeu o 1º há >= CART2_GAP_DAYS, segue pendente, não aprovou depois,
+// e ainda não recebeu o 2º toque (nudge_followups kind='cart_2').
+async function fetchCarts2(limit) {
+    await ensureFollowupTable();
+    const r = await pool.queryRetry(
+        `SELECT DISTINCT ON (lower(r.email)) r.email, r.credits, u.name, u.locale
+           FROM zapspy_recharges r
+           LEFT JOIN zapspy_users u ON u.id::text = r.user_id
+          WHERE r.status = 'pending'
+            AND r.recovery_emailed_at IS NOT NULL
+            AND r.recovery_emailed_at < now() - ($2 || ' days')::interval
+            AND r.created_at > now() - ($3 || ' days')::interval
+            AND NOT EXISTS (
+              SELECT 1 FROM zapspy_recharges a
+               WHERE lower(a.email) = lower(r.email) AND a.status='approved' AND a.created_at >= r.created_at)
+            AND NOT EXISTS (
+              SELECT 1 FROM nudge_followups f WHERE f.email = lower(r.email) AND f.kind='cart_2')
+          ORDER BY lower(r.email), r.created_at DESC
+          LIMIT $1`,
+        [limit, String(CART2_GAP_DAYS), String(CART_WINDOW_DAYS + 30)],
+    );
+    return r.rows;
+}
+
+// Consumo: tem crédito parado (RUN_COST..IDLE_MAX), conta ativa nos últimos 30d,
+// mas sem rodar análise há IDLE_INACTIVE_DAYS, e fora do cooldown do nudge.
+async function fetchIdle(limit) {
+    await ensureFollowupTable();
+    const r = await pool.queryRetry(
+        `SELECT u.id, u.email, u.locale, u.credits, u.name
+           FROM zapspy_users u
+          WHERE u.email IS NOT NULL
+            AND u.credits >= $1 AND u.credits <= $2
+            AND u.last_seen_at > now() - interval '30 days'
+            AND NOT EXISTS (
+              SELECT 1 FROM zapspy_analyses a
+               WHERE lower(a.email) = lower(u.email) AND a.created_at > now() - ($4 || ' days')::interval)
+            AND NOT EXISTS (
+              SELECT 1 FROM nudge_followups f
+               WHERE f.email = lower(u.email) AND f.kind='idle'
+                 AND f.sent_at > now() - ($5 || ' days')::interval)
+          ORDER BY u.last_seen_at DESC
+          LIMIT $3`,
+        [RUN_COST, IDLE_MAX, limit, String(IDLE_INACTIVE_DAYS), String(IDLE_COOLDOWN_DAYS)],
     );
     return r.rows;
 }
@@ -334,11 +471,11 @@ function isPermanentRefusal(msg) {
     return /requested not to receive|unsubscrib|opted?[ -]out|marked as spam|bounce/i.test(String(msg || ''));
 }
 
-// Envia até `batch` e-mails (carrinho primeiro, depois saldo baixo). Idempotente
-// via os marcadores no banco. Retorna um resumo.
+// Envia até `batch` e-mails (carrinho, 2º toque, consumo, saldo baixo). Idempotente
+// via marcadores (recovery_emailed_at / nudge_followups / low_balance_emailed_at).
 async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
     if (!acService.isConfigured()) return { skipped: 'ac_not_configured' };
-    const out = { cart: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
+    const out = { cart: 0, cart2: 0, idle: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
     let budget = Math.max(1, batch);
 
     const carts = await fetchCarts(budget);
@@ -358,6 +495,40 @@ async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
             }
         }
         await new Promise((r) => setTimeout(r, 450));
+    }
+
+    // 2º toque do carrinho (só quando ligado, p/ não pressionar demais a base)
+    if (budget > 0 && process.env.NUDGE_CART2 !== '0') {
+        const carts2 = await fetchCarts2(budget);
+        for (const row of carts2) {
+            if (budget <= 0) break;
+            if (!isValidEmail(row.email)) { await markFollowup(row.email, 'cart_2').catch(() => {}); continue; }
+            try {
+                if (!dryRun) { await sendNudge(row.email, row.credits, 'abandoned_cart_2', narrow(row.locale), row.name || ''); await markFollowup(row.email, 'cart_2'); }
+                out.cart2++; budget--;
+            } catch (e) {
+                if (isPermanentRefusal(e.message)) { out.optedOut++; await markFollowup(row.email, 'cart_2').catch(() => {}); }
+                else { out.failed++; if (out.errors.length < 20) out.errors.push(`cart2 ${row.email}: ${e.message}`); }
+            }
+            await new Promise((r) => setTimeout(r, 450));
+        }
+    }
+
+    // Nudge de consumo p/ saldo parado (só quando ligado)
+    if (budget > 0 && process.env.NUDGE_IDLE === '1') {
+        const idle = await fetchIdle(budget);
+        for (const row of idle) {
+            if (budget <= 0) break;
+            if (!isValidEmail(row.email)) { await markFollowup(row.email, 'idle').catch(() => {}); continue; }
+            try {
+                if (!dryRun) { await sendNudge(row.email, row.credits, 'idle_credits', narrow(row.locale), row.name || ''); await markFollowup(row.email, 'idle'); }
+                out.idle++; budget--;
+            } catch (e) {
+                if (isPermanentRefusal(e.message)) { out.optedOut++; await markFollowup(row.email, 'idle').catch(() => {}); }
+                else { out.failed++; if (out.errors.length < 20) out.errors.push(`idle ${row.email}: ${e.message}`); }
+            }
+            await new Promise((r) => setTimeout(r, 450));
+        }
     }
 
     if (budget > 0) {
@@ -451,8 +622,19 @@ router.post('/api/admin/nudge-credits/test', authenticateToken, async (req, res)
 router.get('/api/admin/nudge-credits/audience', authenticateToken, async (_req, res) => {
     try {
         const carts = await fetchCarts(100000);
+        const carts2 = await fetchCarts2(100000);
+        const idle = await fetchIdle(100000);
         const low = await fetchLow(100000);
-        res.json({ success: true, carts: carts.length, low: low.length, run_cost: RUN_COST });
+        res.json({
+            success: true,
+            carts: carts.length,
+            carts2: carts2.length,
+            idle: idle.length,
+            low: low.length,
+            run_cost: RUN_COST,
+            config: { cart_window_days: CART_WINDOW_DAYS, cart2_gap_days: CART2_GAP_DAYS, idle_max: IDLE_MAX, idle_inactive_days: IDLE_INACTIVE_DAYS, idle_cooldown_days: IDLE_COOLDOWN_DAYS },
+            flags: { cart2_on: process.env.NUDGE_CART2 !== '0', idle_on: process.env.NUDGE_IDLE === '1' },
+        });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
@@ -595,4 +777,6 @@ module.exports.sendNudge = sendNudge;
 module.exports.ensureAssets = ensureAssets;
 module.exports.ensureField = ensureField;
 module.exports.fetchCarts = fetchCarts;
+module.exports.fetchCarts2 = fetchCarts2;
+module.exports.fetchIdle = fetchIdle;
 module.exports.fetchLow = fetchLow;

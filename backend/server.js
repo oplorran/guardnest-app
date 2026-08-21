@@ -45,6 +45,7 @@ const adminBlastInstaRoutes = require('./src/routes/admin-blast-insta');
 const adminBlastInstaRecoveryRoutes = require('./src/routes/admin-blast-insta-recovery');
 const adminBlastExtraRoutes = require('./src/routes/admin-blast-extra');
 const adminBlastAppRoutes = require('./src/routes/admin-blast-app');
+const adminBlastAppFollowupRoutes = require('./src/routes/admin-blast-app-followup');
 const adminNudgeCreditsRoutes = require('./src/routes/admin-nudge-credits');
 const adminFunnelIntelRoutes = require('./src/routes/admin-funnel-intel');
 const adminEmailDumpRoutes = require('./src/routes/admin-email-dump');
@@ -793,6 +794,7 @@ app.use('/', adminBlastInstaRoutes);
 app.use('/', adminBlastInstaRecoveryRoutes);
 app.use('/', adminBlastExtraRoutes);
 app.use('/', adminBlastAppRoutes);
+app.use('/', adminBlastAppFollowupRoutes);
 app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
 app.use('/', adminEmailDumpRoutes);
@@ -1103,6 +1105,16 @@ app.listen(PORT, async () => {
         setInterval(driveApp, 5 * 60 * 1000);
         setTimeout(driveApp, 165 * 1000);
         console.log(`📨 App-console auto-driver ${process.env.BLAST_APP_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_APP_AUTO=1)'}`);
+    }
+
+    // Onboarding 2º/3º toque p/ compradores que receberam o convite e NÃO
+    // registraram. No-op a menos de BLAST_APP_FOLLOWUP_AUTO=1. A cada 5 min + 225s.
+    if (typeof adminBlastAppFollowupRoutes.autoDriveAppFollowup === 'function') {
+        const driveAppFup = () => adminBlastAppFollowupRoutes.autoDriveAppFollowup()
+            .catch((e) => console.error('⚠️ Cron blast-app-fup error:', e.message));
+        setInterval(driveAppFup, 5 * 60 * 1000);
+        setTimeout(driveAppFup, 225 * 1000);
+        console.log(`📨 App-console follow-up ${process.env.BLAST_APP_FOLLOWUP_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set BLAST_APP_FOLLOWUP_AUTO=1)'}`);
     }
 
     // Nudges de CRÉDITO (carrinho abandonado + saldo baixo) via AC, sobre o
