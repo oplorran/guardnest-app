@@ -78,6 +78,7 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
             SELECT category, COALESCE(NULLIF(language, ''), 'n/d') AS language,
                 COUNT(*) FILTER (WHERE status='sent')::int      AS sent,
                 COUNT(*) FILTER (WHERE status='error')::int     AS error,
+                COUNT(*) FILTER (WHERE status='error' AND dispatched_at > NOW() - INTERVAL '24 hours')::int AS error24h,
                 COUNT(*) FILTER (WHERE status='invalid')::int   AS invalid,
                 COUNT(*) FILTER (WHERE status='skipped')::int   AS skipped,
                 COUNT(*) FILTER (WHERE status='cancelled')::int AS cancelled,
@@ -95,17 +96,20 @@ router.get('/api/admin/blast-overview', authenticateToken, async (req, res) => {
                     category: x.category,
                     label: BLAST_LABELS[x.category] || x.category,
                     sent: 0, error: 0, invalid: 0, skipped: 0, cancelled: 0,
+                    error24h: 0,
                     last2h: 0, last24h: 0, lastSent: null, byLang: [],
                 });
             }
             const c = byCat.get(x.category);
             c.sent += x.sent; c.error += x.error; c.invalid += x.invalid;
             c.skipped += x.skipped; c.cancelled += x.cancelled;
+            c.error24h += x.error24h;
             c.last2h += x.last2h; c.last24h += x.last24h;
             if (x.last_sent && (!c.lastSent || new Date(x.last_sent) > new Date(c.lastSent))) c.lastSent = x.last_sent;
             c.byLang.push({
                 language: x.language,
                 sent: x.sent, error: x.error, invalid: x.invalid, skipped: x.skipped, cancelled: x.cancelled,
+                error24h: x.error24h,
                 last2h: x.last2h, last24h: x.last24h, lastSent: x.last_sent,
                 active: x.last24h > 0,
             });
