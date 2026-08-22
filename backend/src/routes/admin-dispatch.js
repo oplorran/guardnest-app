@@ -402,6 +402,58 @@ router.get('/api/admin/dispatch/delivery-emails', authenticateToken, async (req,
     }
 });
 
+// GET /api/admin/dispatch/resend-health — números REAIS do transacional (Resend)
+// vindos dos webhooks (tabela resend_events): entregue/aberto/clicado/bounce/
+// reclamação. Substitui o "adivinhar" pelo painel do Resend.
+let _resendCache = { at: 0, key: '', data: null };
+const RESEND_TTL_MS = 60 * 1000;
+router.get('/api/admin/dispatch/resend-health', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 30);
+        const key = `d${days}`;
+        if (_resendCache.data && _resendCache.key === key && (Date.now() - _resendCache.at) < RESEND_TTL_MS) {
+            return res.json({ success: true, cached: true, ..._resendCache.data });
+        }
+        const pool = require('../database');
+        const exists = await pool.query(`SELECT to_regclass('public.resend_events') AS t`);
+        if (!exists.rows[0]?.t) {
+            const empty = { generatedAt: new Date().toISOString(), days, byType: {}, byType24h: {}, total: 0, recentBounces: [], note: 'webhook do Resend ainda não configurado (tabela resend_events vazia)' };
+            _resendCache = { at: Date.now(), key, data: empty };
+            return res.json({ success: true, cached: false, ...empty });
+        }
+        await pool.query(`SET statement_timeout = 15000`).catch(() => {});
+        const [wR, dR, bR] = await Promise.all([
+            pool.queryRetry(`SELECT event_type, COUNT(*)::int AS n FROM resend_events
+                WHERE created_at > NOW()-INTERVAL '${days} days' GROUP BY 1`),
+            pool.queryRetry(`SELECT event_type, COUNT(*)::int AS n FROM resend_events
+                WHERE created_at > NOW()-INTERVAL '24 hours' GROUP BY 1`),
+            pool.queryRetry(`SELECT email_to, event_type, to_char(created_at AT TIME ZONE 'America/Sao_Paulo','DD/MM HH24:MI') AS quando
+                FROM resend_events WHERE event_type IN ('email.bounced','email.complained')
+                ORDER BY created_at DESC LIMIT 15`),
+        ]);
+        const toMap = (rows) => rows.reduce((a, r) => { a[String(r.event_type).replace('email.', '')] = r.n; return a; }, {});
+        const byType = toMap(wR.rows);
+        const sent = byType.sent || byType.delivered || 0;
+        const delivered = byType.delivered || 0;
+        const opened = byType.opened || 0;
+        const data = {
+            generatedAt: new Date().toISOString(), days,
+            byType, byType24h: toMap(dR.rows),
+            rates: {
+                deliveredPct: sent ? Math.round((delivered / sent) * 1000) / 10 : null,
+                openedPct: delivered ? Math.round((opened / delivered) * 1000) / 10 : null,
+            },
+            total: wR.rows.reduce((a, r) => a + r.n, 0),
+            recentBounces: bR.rows,
+        };
+        _resendCache = { at: Date.now(), key, data };
+        res.json({ success: true, cached: false, ...data });
+    } catch (error) {
+        console.error('dispatch/resend-health error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // GET /api/admin/dispatch/audiences — base real (Postgres), não as listas vazias do AC.
 let _audiencesCache = { at: 0, data: null };
 const AUDIENCES_TTL_MS = 120 * 1000;

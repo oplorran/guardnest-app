@@ -313,6 +313,11 @@ const checkoutEmailPair = require('./src/routes/checkout-email-pair');
 app.options('/api/checkout-email-pair', checkoutEmailPair.corsPreflight);
 app.post('/api/checkout-email-pair', express.json({ limit: '8kb' }), checkoutEmailPair.createHandler(pool));
 
+// Webhook do Resend: montado com express.raw ANTES do express.json() global,
+// porque a verificação de assinatura (Svix) precisa do corpo cru.
+const resendWebhook = require('./src/routes/webhooks-resend');
+app.post('/api/webhooks/resend', express.raw({ type: '*/*', limit: '256kb' }), resendWebhook.handler);
+
 // Checkout analytics — tracking avançado de comportamento no checkout
 const checkoutAnalytics = require('./src/routes/checkout-analytics');
 app.options('/api/checkout-analytics', checkoutAnalytics.corsPreflight);
