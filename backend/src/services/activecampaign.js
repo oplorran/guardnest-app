@@ -14,6 +14,7 @@
 
 const { AC_API_URL, AC_API_KEY } = require('../config');
 const pool = require('../database');
+const { AC_AUTOMATION_DELIVERY } = require('./delivery-content');
 
 // Plan active-contact limit (for usage alerts). Override per env.
 // O plano atual da conta comporta 200.000 contatos ATIVOS (ver painel do AC).
@@ -568,34 +569,39 @@ async function processEvent(eventType, language, contactInfo, options = {}) {
             return { success: false, reason: 'Failed to sync contact', queuedForRetry: !options._fromRetry };
         }
 
-        // 2. Get the tag for this event + language
-        const tagMapping = TAG_MAP[eventType];
-        if (!tagMapping || !tagMapping[lang]) {
-            return { success: false, reason: `Unknown event type: ${eventType}` };
-        }
+        const funnelType = options.funnelType === 'gram' ? 'gram' : 'spy';
+        const fullLang = String(language || 'en').toLowerCase();
+        const skipDeliveryAutomation = eventType === 'sale_approved'
+            && AC_AUTOMATION_DELIVERY.has(`${funnelType}:${fullLang}`);
 
-        const tagName = tagMapping[lang];
-        const tagId = await getOrCreateTag(tagName);
-        if (!tagId) {
-            return { success: false, reason: `Failed to get/create tag: ${tagName}` };
+        // 2-3. Tag. Em spy EN/ES/FR o backend manda o acesso; tag+lista são o
+        // gatilho das automações 33/44/35 e duplicariam o e-mail.
+        if (!skipDeliveryAutomation) {
+            const tagMapping = TAG_MAP[eventType];
+            if (!tagMapping || !tagMapping[lang]) {
+                return { success: false, reason: `Unknown event type: ${eventType}` };
+            }
+            const tagName = tagMapping[lang];
+            const tagId = await getOrCreateTag(tagName);
+            if (!tagId) {
+                return { success: false, reason: `Failed to get/create tag: ${tagName}` };
+            }
+            await addTagToContact(contactId, tagId);
+        } else {
+            console.log(`📧 AC: skip tag/lista de automação (${funnelType}/${fullLang}) — entrega pelo backend`);
         }
-
-        // 3. Add tag to contact (this triggers the automation in AC)
-        await addTagToContact(contactId, tagId);
 
         // 4. Subscribe to corresponding list (if exists)
         if (eventType === 'sale_approved') {
-            // Entrega: roteia por FUNIL (spy=WhatsApp / gram=Instagram) + IDIOMA
-            // real (en/es/fr/it/de/pt). É a lista que dispara a automação de
-            // entrega no AC. Usa o e-mail REAL (resolvido no postback).
-            const funnelType = options.funnelType === 'gram' ? 'gram' : 'spy';
-            const listName = buyerListName(funnelType, language);
-            const listId = await getListIdCI(listName);
-            if (listId) {
-                await subscribeToList(contactId, listId);
-                console.log(`📧 AC: comprador inscrito em "${listName}" (id ${listId}) para ${email}`);
-            } else {
-                console.error(`⚠️ AC: lista de comprador não resolvida: "${listName}" (${email})`);
+            if (!skipDeliveryAutomation) {
+                const listName = buyerListName(funnelType, language);
+                const listId = await getListIdCI(listName);
+                if (listId) {
+                    await subscribeToList(contactId, listId);
+                    console.log(`📧 AC: comprador inscrito em "${listName}" (id ${listId}) para ${email}`);
+                } else {
+                    console.error(`⚠️ AC: lista de comprador não resolvida: "${listName}" (${email})`);
+                }
             }
         } else {
             const listMapping = LIST_MAP[eventType];

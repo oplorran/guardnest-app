@@ -23,11 +23,7 @@ const acService = require('./activecampaign');
 const resendMailer = require('./resend-mailer');
 const content = require('./delivery-content');
 const { AC_API_URL, AC_API_KEY } = require('../config');
-
-const BACKEND_DELIVERY = new Set([
-  'spy:de', 'spy:pt', 'spy:it',
-  'gram:en', 'gram:es', 'gram:fr', 'gram:it', 'gram:de', 'gram:pt'
-]);
+const { BACKEND_DELIVERY } = content;
 
 function deliveryVia() {
   const v = String(process.env.DELIVERY_VIA || 'ac').toLowerCase();

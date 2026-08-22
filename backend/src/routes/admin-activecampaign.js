@@ -97,6 +97,9 @@ router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (re
         if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
 
         const TARGETS = [
+            { funnel: 'spy', lang: 'en', product: 'X Ai Monitor' },
+            { funnel: 'spy', lang: 'es', product: 'X Ai Monitor' },
+            { funnel: 'spy', lang: 'fr', product: 'X Ai Monitor' },
             { funnel: 'spy', lang: 'de', listId: 102, product: 'X Ai Monitor' },
             { funnel: 'spy', lang: 'pt', listId: 103, product: 'X Ai Monitor' },
             { funnel: 'spy', lang: 'it', listId: 18, product: 'X Ai Monitor' },
@@ -123,6 +126,9 @@ router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (re
 
         const results = [];
         for (const t of TARGETS) {
+            if (!t.listId) {
+                t.listId = await acService.getOrCreateList(`Entrega backend ${t.funnel} ${t.lang}`);
+            }
             const s = renderDeliveryStrings(DELIVERY_STR[t.lang], t.product);
             const subject = s.subject;
             const name = `Entrega ${t.funnel === 'gram' ? 'Gram' : 'Spy'} ${t.lang.toUpperCase()} — ${t.product}`;
@@ -166,9 +172,11 @@ router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (re
 
 // Maps the delivery drafts (created via create-delivery-drafts) to their message IDs.
 const DELIVERY_CAMPAIGN_TARGETS = [
+    { funnel: 'spy', lang: 'en', product: 'X Ai Monitor' },
+    { funnel: 'spy', lang: 'es', product: 'X Ai Monitor' },
+    { funnel: 'spy', lang: 'fr', product: 'X Ai Monitor' },
     { funnel: 'spy', lang: 'de', listId: 102, messageId: 11390 },
     { funnel: 'spy', lang: 'pt', listId: 103, messageId: 11391 },
-    // spy/it: draft criado depois; messageId é resolvido por assunto no endpoint.
     { funnel: 'spy', lang: 'it', listId: 18, product: 'X Ai Monitor' },
     { funnel: 'gram', lang: 'en', listId: 96, messageId: 11392 },
     { funnel: 'gram', lang: 'es', listId: 104, messageId: 11393 },
@@ -217,6 +225,9 @@ router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async 
             if (!messageId) {
                 results.push({ ...t, error: 'message not found (run create-delivery-drafts first)' });
                 continue;
+            }
+            if (!t.listId) {
+                t.listId = await acService.getOrCreateList(`Entrega backend ${t.funnel} ${t.lang}`);
             }
             const payload = {
                 type: 'single',

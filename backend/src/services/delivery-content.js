@@ -7,6 +7,17 @@
  */
 
 const CONSOLE_REGISTER = (process.env.CONSOLE_REGISTER_URL || 'https://stalker.xaimonitor.com/register').trim();
+
+// Combos em que o backend manda o e-mail de acesso (campaign_send). spy EN/ES/FR
+// estavam na automação do AC (33/44/35); passaram pra cá pra o conteúdo (sem
+// rastreio, link pré-preenchido) valer pros ~73% das vendas. A inscrição na
+// lista "comprou spy …" dessas três NÃO é feita no processEvent — era o gatilho
+// da automação, e duplicaria o e-mail.
+const BACKEND_DELIVERY = new Set([
+    'spy:en', 'spy:es', 'spy:fr', 'spy:de', 'spy:pt', 'spy:it',
+    'gram:en', 'gram:es', 'gram:fr', 'gram:it', 'gram:de', 'gram:pt',
+]);
+const AC_AUTOMATION_DELIVERY = new Set(['spy:en', 'spy:es', 'spy:fr']);
 const SUPPORT_EMAIL = 'suportwhatsdetect@gmail.com';
 const WA_URL = 'https://wa.me/5527998330675';
 
@@ -108,7 +119,7 @@ function renderForSend({ funnel, lang, email, name }) {
 }
 
 module.exports = {
-    CONSOLE_REGISTER, DELIVERY_FOLDER, DELIVERY_STR,
+    CONSOLE_REGISTER, BACKEND_DELIVERY, AC_AUTOMATION_DELIVERY, DELIVERY_FOLDER, DELIVERY_STR,
     renderDeliveryStrings, deliveryCtx, buildDeliveryHtml, buildDeliveryText,
     personalize, renderForSend, accessUrlForAc, accessUrlForBuyer,
 };
