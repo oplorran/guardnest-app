@@ -699,6 +699,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
         LEFT JOIN already a ON a.email = nb.email
         ${FREQ_CAP > 0 ? 'LEFT JOIN freqcap fc ON fc.email = nb.email' : ''}
         WHERE b.email IS NULL AND a.email IS NULL ${FREQ_CAP > 0 ? 'AND fc.email IS NULL' : ''}
+          AND ${blastGuard.hygieneClause('nb.email')}
         GROUP BY nb.email
         ORDER BY MAX(nb.last_seen) DESC NULLS LAST
         ${limitClause}

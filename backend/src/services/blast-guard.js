@@ -76,4 +76,16 @@ function freqCapClause(emailCol) {
     )`;
 }
 
-module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause };
+// Cláusula SQL de higiene: descarta e-mails já marcados como NÃO-enviáveis pela
+// validação (ZeroBounce) no cache `email_validation`. Protege o domínio novo de
+// bounce. `emailCol` é a coluna de e-mail já em minúsculas. Só age quando há
+// registro ruim em cache; e-mails ainda não validados passam normalmente.
+function hygieneClause(emailCol) {
+    return `NOT EXISTS (
+        SELECT 1 FROM email_validation ev
+        WHERE ev.email = ${emailCol}
+          AND ev.sendable = false
+    )`;
+}
+
+module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause };

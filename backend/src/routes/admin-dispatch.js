@@ -454,6 +454,39 @@ router.get('/api/admin/dispatch/resend-health', authenticateToken, async (req, r
     }
 });
 
+// GET /api/admin/dispatch/hygiene — status da validação de lista (ZeroBounce).
+router.get('/api/admin/dispatch/hygiene', authenticateToken, async (req, res) => {
+    try {
+        const pool = require('../database');
+        const exists = await pool.query(`SELECT to_regclass('public.email_validation') AS t`);
+        if (!exists.rows[0]?.t) {
+            return res.json({ success: true, configured: false, total: 0, byStatus: {}, note: 'validação de lista ainda não configurada (defina ZEROBOUNCE_API_KEY)' });
+        }
+        await pool.query(`SET statement_timeout = 12000`).catch(() => {});
+        const [tR, sR, tdR] = await Promise.all([
+            pool.queryRetry(`SELECT COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE sendable=false)::int AS bad,
+                COUNT(*) FILTER (WHERE sendable=true)::int AS good FROM email_validation`),
+            pool.queryRetry(`SELECT COALESCE(status,'?') AS status, COUNT(*)::int AS n FROM email_validation GROUP BY 1 ORDER BY 2 DESC`),
+            pool.queryRetry(`SELECT COUNT(*)::int AS n FROM email_validation WHERE checked_at::date = (now() AT TIME ZONE 'UTC')::date`),
+        ]);
+        const byStatus = sR.rows.reduce((a, r) => { a[r.status] = r.n; return a; }, {});
+        res.json({
+            success: true,
+            configured: !!(process.env.ZEROBOUNCE_API_KEY || '').trim(),
+            total: tR.rows[0]?.total || 0,
+            good: tR.rows[0]?.good || 0,
+            bad: tR.rows[0]?.bad || 0,
+            validatedToday: tdR.rows[0]?.n || 0,
+            byStatus,
+            generatedAt: new Date().toISOString(),
+        });
+    } catch (error) {
+        console.error('dispatch/hygiene error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // GET /api/admin/dispatch/audiences — base real (Postgres), não as listas vazias do AC.
 let _audiencesCache = { at: 0, data: null };
 const AUDIENCES_TTL_MS = 120 * 1000;

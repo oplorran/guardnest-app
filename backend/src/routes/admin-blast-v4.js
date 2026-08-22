@@ -568,6 +568,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
         ${freqJoin}
         ${suppJoin}
         WHERE b.email IS NULL AND a.email IS NULL ${freqWhere} ${suppWhere}
+          AND ${blastGuard.hygieneClause('l.email')}
         GROUP BY l.email
         ORDER BY MAX(l.created_at) DESC NULLS LAST
         LIMIT ${cap}

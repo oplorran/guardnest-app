@@ -576,6 +576,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
         LEFT JOIN already a ON a.email = ie.email
         ${prevJoin}
         WHERE c.email IS NULL AND b.email IS NULL AND a.email IS NULL
+          AND ${blastGuard.hygieneClause('ie.email')}
         ORDER BY ie.last_seen DESC NULLS LAST
         ${limitClause}
     `;

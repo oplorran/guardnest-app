@@ -1132,6 +1132,18 @@ app.listen(PORT, async () => {
         setTimeout(driveNudge, 195 * 1000);
         console.log(`📨 Credit-nudge auto-driver ${process.env.NUDGE_CREDITS_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set NUDGE_CREDITS_AUTO=1)'}`);
     }
+
+    // Higiene de lista (ZeroBounce): valida e-mails da base antes do disparo pra
+    // evitar bounce — crítico pro domínio novo em aquecimento. A tabela de cache
+    // é garantida no boot pra cláusula de higiene dos blasts nunca quebrar.
+    try {
+        const zerobounce = require('./src/services/zerobounce');
+        const listHygiene = require('./src/services/list-hygiene');
+        await zerobounce.ensureTable();
+        listHygiene.startAutoDrive();
+    } catch (e) {
+        console.error('⚠️ List hygiene init error:', e.message);
+    }
 });
 
 // Graceful shutdown

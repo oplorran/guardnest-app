@@ -208,6 +208,7 @@ async function audienceCross(language, limit) {
         LEFT JOIN already a ON a.email = i.email
         WHERE z.email IS NULL AND a.email IS NULL
           AND ${blastGuard.freqCapClause('i.email')}
+          AND ${blastGuard.hygieneClause('i.email')}
           AND (
             ($2 = 'en' AND COALESCE(i.lang,'en') NOT IN ('es','espanhol','spanish','mtz-es'))
             OR ($2 = 'es' AND COALESCE(i.lang,'') IN ('es','espanhol','spanish','mtz-es'))
@@ -324,6 +325,7 @@ async function audienceClickers(language, limit) {
         LEFT JOIN already a ON a.email = v.email
         WHERE b.email IS NULL AND a.email IS NULL
           AND ${blastGuard.freqCapClause('v.email')}
+          AND ${blastGuard.hygieneClause('v.email')}
         ORDER BY v.last_hit DESC
         ${limitClause}
     `, [CLICK.category, language, ...langs]);
@@ -432,6 +434,7 @@ async function audienceOpeners(language, limit) {
         LEFT JOIN leads l ON LOWER(l.email) = a.email
         WHERE c.email IS NULL AND b.email IS NULL AND al.email IS NULL AND rc.email IS NULL
           AND ${blastGuard.freqCapClause('a.email')}
+          AND ${blastGuard.hygieneClause('a.email')}
         GROUP BY a.email, a.last_open
         ORDER BY a.last_open DESC
         ${limitClause}
@@ -615,6 +618,7 @@ function followupAudience(thisCategory, prevCategory, requireNoClick) {
             LEFT JOIN leads l ON LOWER(l.email) = p.email
             WHERE b.email IS NULL AND a.email IS NULL AND rc.email IS NULL ${noClickWhere}
               AND ${blastGuard.freqCapClause('p.email')}
+              AND ${blastGuard.hygieneClause('p.email')}
             GROUP BY p.email, p.sent_at
             ORDER BY p.sent_at DESC
             ${limitClause}
