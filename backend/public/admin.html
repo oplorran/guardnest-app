@@ -1450,6 +1450,38 @@
                             <div style="margin-top:10px;color:var(--text-muted);font-size:12px;">Aberturas/cliques = pessoas únicas (rastreio próprio). "c/ e-mail" = comprou até 7 dias depois de receber um disparo. Dia no fuso de Brasília.</div>
                         </div>
 
+                        <!-- Comprador → Console: quantos compram e quantos criam conta -->
+                        <div class="chart-card" style="margin-bottom:20px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <h3 style="margin:0;">🔑 Comprador → Console (por dia)</h3>
+                                    <span style="color:var(--text-muted);font-size:12px;" id="consoleConvUpdated">carregando…</span>
+                                </div>
+                                <button class="ac-refresh-btn" onclick="loadConsoleConversion(true)" title="Atualizar agora">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                </button>
+                            </div>
+                            <div id="consoleConvCards" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+                            <div style="overflow-x:auto;">
+                                <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                    <thead>
+                                        <tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border,#333);">
+                                            <th style="padding:8px;">Dia</th>
+                                            <th style="padding:8px;text-align:right;">Compradores</th>
+                                            <th style="padding:8px;text-align:right;">Criaram conta</th>
+                                            <th style="padding:8px;text-align:right;">% conta</th>
+                                            <th style="padding:8px;text-align:right;">Em 1h</th>
+                                            <th style="padding:8px;text-align:right;">Em 24h</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="consoleConvBody">
+                                        <tr><td colspan="6" style="padding:14px;text-align:center;color:var(--text-muted);">Carregando…</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div style="margin-top:10px;color:var(--text-muted);font-size:12px;">Comprador único de front (ZapSpy.ai/Gram Detect) casado com conta em <code>zapspy_users</code> por e-mail. Não depende de rastreio de e-mail. Dia no fuso de Brasília; hoje é parcial.</div>
+                        </div>
+
                         <!-- Disparos em Tempo Real (email_dispatch_log) -->
                         <div class="chart-card" style="margin-bottom:20px;">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
@@ -9688,10 +9720,11 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'emailautomations') {
                 loadACDashboard();
                 loadBlastPulse(true);
+                loadConsoleConversion(true);
                 loadBlastOverview(true);
                 loadDispatchAudiences(false);
                 if (window.__blastOverviewInterval) clearInterval(window.__blastOverviewInterval);
-                window.__blastOverviewInterval = setInterval(() => { loadBlastPulse(); loadBlastOverview(); }, 30000);
+                window.__blastOverviewInterval = setInterval(() => { loadBlastPulse(); loadConsoleConversion(); loadBlastOverview(); }, 30000);
             }
             else if (tabName === 'cloaking') {
                 loadCloakingStats();
@@ -27139,6 +27172,59 @@ Posso ajudar em algo mais? 😊`
         } catch (e) {
             console.error('loadBlastPulse error', e);
             if (body) body.innerHTML = `<tr><td colspan="8" style="padding:12px;color:#f87171;">${e.message}</td></tr>`;
+        }
+    }
+
+    // Comprador → Console: quantos compram e quantos criam conta (casado por e-mail).
+    // É a medição real de acesso ao painel — não depende de abertura/clique de e-mail.
+    async function loadConsoleConversion(force) {
+        const body = document.getElementById('consoleConvBody');
+        if (!body) return;
+        if (!force) {
+            const tab = document.getElementById('tab-emailautomations');
+            if (!tab || !tab.classList.contains('active')) return;
+        }
+        const fmt = (n) => (n || 0).toLocaleString('pt-BR');
+        const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) + '%' : '—');
+        try {
+            const res = await fetch(`${API_URL}/api/admin/dispatch/console-conversion${force ? '?force=1' : ''}`, {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            if (res.status === 401 || res.status === 403) return;
+            const d = await res.json();
+            if (!d || !d.series) return;
+            const s = d.series;
+            const tot = d.totals || {};
+            const t = d.today || {};
+            const cards = document.getElementById('consoleConvCards');
+            if (cards) {
+                const card = (label, val, hint, color) => `<div style="flex:1;min-width:150px;border:1px solid var(--border,#333);border-radius:10px;padding:10px 12px;">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">${label}</div>
+                    <div style="font-size:22px;font-weight:700;margin:4px 0 2px;${color ? 'color:' + color + ';' : ''}">${val}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${hint}</div>
+                </div>`;
+                cards.innerHTML =
+                    card('Compradores hoje', fmt(t.buyers), `criaram conta ${fmt(t.accounts)} (${pct(t.accounts, t.buyers)})`, '#10b981')
+                    + card('Conta em 1h (hoje)', fmt(t.accounts1h), `${pct(t.accounts1h, t.buyers)} dos compradores`, '#3b82f6')
+                    + card(`Compradores (${d.days}d)`, fmt(tot.buyers), `criaram conta ${fmt(tot.accounts)}`)
+                    + card(`Conversão (${d.days}d)`, pct(tot.accounts, tot.buyers), `em 1h ${pct(tot.accounts1h, tot.buyers)} · 24h ${pct(tot.accounts24h, tot.buyers)}`, '#16a34a');
+            }
+            body.innerHTML = s.map((r) => {
+                const c = r.buyers > 0 && (r.accounts / r.buyers) >= 0.4 ? '#16a34a' : (r.buyers > 0 && (r.accounts / r.buyers) < 0.25 ? '#f87171' : 'var(--text-muted)');
+                return `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
+                    <td style="padding:8px;font-weight:600;">${r.day}</td>
+                    <td style="padding:8px;text-align:right;font-weight:700;">${fmt(r.buyers)}</td>
+                    <td style="padding:8px;text-align:right;font-weight:700;color:#10b981;">${fmt(r.accounts)}</td>
+                    <td style="padding:8px;text-align:right;font-weight:700;color:${c};">${pct(r.accounts, r.buyers)}</td>
+                    <td style="padding:8px;text-align:right;color:#3b82f6;">${fmt(r.accounts1h)}</td>
+                    <td style="padding:8px;text-align:right;color:var(--text-muted);">${fmt(r.accounts24h)}</td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="6" style="padding:14px;text-align:center;color:var(--text-muted);">Sem dados no período.</td></tr>';
+            const upd = document.getElementById('consoleConvUpdated');
+            if (upd) upd.textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR') + (d.cached ? ' (cache)' : '') + ` · últimos ${d.days} dias`;
+        } catch (e) {
+            console.error('loadConsoleConversion error', e);
+            if (body) body.innerHTML = `<tr><td colspan="6" style="padding:12px;color:#f87171;">${e.message}</td></tr>`;
         }
     }
 

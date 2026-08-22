@@ -289,6 +289,58 @@ router.get('/api/admin/dispatch/pulse', authenticateToken, async (req, res) => {
     }
 });
 
+// GET /api/admin/dispatch/console-conversion — comprador → conta no console.
+// Independe de rastreio de e-mail: compra vem de `transactions` (postback) e
+// acesso vem de `zapspy_users` (banco do console), casados por e-mail. É a
+// medição real de "quantos compram e quantos acessam o painel".
+let _convCache = { at: 0, key: '', data: null };
+const CONV_TTL_MS = 120 * 1000;
+router.get('/api/admin/dispatch/console-conversion', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 2), 60);
+        const key = `d${days}`;
+        if (_convCache.data && _convCache.key === key && (Date.now() - _convCache.at) < CONV_TTL_MS) {
+            return res.json({ success: true, cached: true, ..._convCache.data });
+        }
+        const pool = require('../database');
+        await pool.query(`SET statement_timeout = 25000`).catch(() => {});
+        const tz = 'America/Sao_Paulo';
+        const win = `${days} days`;
+
+        // Compradores de FRONT por dia (1 e-mail = 1 comprador único) e, entre
+        // eles, quantos têm conta criada após a compra — total, em 1h e em 24h.
+        const r = await pool.queryRetry(`
+            WITH b AS (
+                SELECT LOWER(t.email) AS email, MIN(t.created_at) AS compra
+                FROM transactions t
+                WHERE t.status='approved' AND t.email IS NOT NULL AND t.email <> ''
+                  AND t.created_at > NOW() - INTERVAL '${win}'
+                  AND NOT ${CREDITS_TX}
+                GROUP BY LOWER(t.email))
+            SELECT to_char((b.compra AT TIME ZONE '${tz}')::date, 'YYYY-MM-DD') AS day,
+                   COUNT(*)::int AS buyers,
+                   COUNT(u.id)::int AS accounts,
+                   COUNT(*) FILTER (WHERE u.created_at IS NOT NULL AND u.created_at - b.compra < INTERVAL '1 hour')::int AS accounts1h,
+                   COUNT(*) FILTER (WHERE u.created_at IS NOT NULL AND u.created_at - b.compra < INTERVAL '24 hours')::int AS accounts24h
+            FROM b
+            LEFT JOIN zapspy_users u ON LOWER(u.email) = b.email AND u.created_at >= b.compra
+            GROUP BY 1
+            ORDER BY 1 DESC`);
+
+        const series = r.rows.slice(0, days);
+        const totals = series.reduce((a, x) => {
+            a.buyers += x.buyers; a.accounts += x.accounts; a.accounts1h += x.accounts1h; a.accounts24h += x.accounts24h;
+            return a;
+        }, { buyers: 0, accounts: 0, accounts1h: 0, accounts24h: 0 });
+        const data = { generatedAt: new Date().toISOString(), tz, days, series, totals, today: series[0] || null, yesterday: series[1] || null };
+        _convCache = { at: Date.now(), key, data };
+        res.json({ success: true, cached: false, ...data });
+    } catch (error) {
+        console.error('dispatch/console-conversion error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // GET /api/admin/dispatch/audiences — base real (Postgres), não as listas vazias do AC.
 let _audiencesCache = { at: 0, data: null };
 const AUDIENCES_TTL_MS = 120 * 1000;
