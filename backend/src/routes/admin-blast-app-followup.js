@@ -22,6 +22,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
+const blastGuard = require('../services/blast-guard');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const LANGS = ['en', 'es'];
@@ -281,6 +282,20 @@ async function lastFollowupSentAt() {
 async function autoDriveAppFollowup() {
     if (process.env.BLAST_APP_FOLLOWUP_AUTO !== '1') return;
     if (_running) return;
+    // Espera o domínio descansar. Cada comprador tem UM 2º/3º toque e o envio é
+    // marcado como feito, então mandar durante pico de disparo frio queima o
+    // tiro: em 22/08 saíram 1.494 destes com o domínio em 2% de abertura. Só
+    // roda quando o volume frio das últimas 24h está abaixo do teto diário.
+    try {
+        const frios = await blastGuard.sentLast24h();
+        if (frios >= blastGuard.dailyMax()) {
+            console.log(`[blast-app-fup] esperando o canal limpar: ${frios}/${blastGuard.dailyMax()} e-mails frios em 24h`);
+            return;
+        }
+    } catch (e) {
+        console.error('[blast-app-fup] leitura do volume falhou:', e.message);
+        return; // na dúvida, não queima o toque
+    }
     _running = true;
     try {
         await loadAssets();
