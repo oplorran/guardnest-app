@@ -107,6 +107,25 @@ function renderDeliveryStrings(raw, product) {
     return out;
 }
 
+// Contexto do e-mail de entrega. Compartilhado entre a criação dos rascunhos e o
+// refresh, pra os dois nunca divergirem.
+//
+// O link de acesso leva %EMAIL%/%FIRSTNAME%, que o AC troca pelos dados do
+// contato no envio. O console aceita esses parâmetros e já chega com o formulário
+// preenchido — verificado em produção. Isso importa porque o cadastro é o único
+// passo entre pagar e usar o produto, e ele não tem senha: é só nome e e-mail.
+function deliveryCtx(t, s) {
+    const folder = DELIVERY_FOLDER[t.lang];
+    return {
+        lang: t.lang, product: t.product, s,
+        accessUrl: 'https://stalker.xaimonitor.com/register?email=%EMAIL%&name=%FIRSTNAME%',
+        refundBtnUrl: `https://go.zappdetect.com/${folder}/refund`,
+        refundTextUrl: `https://perfect.zappdetect.com/${folder}/refund/`,
+        waUrl: 'https://wa.me/5527998330675',
+        supportEmail: 'suportwhatsdetect@gmail.com'
+    };
+}
+
 function buildDeliveryHtml(ctx) {
     const s = ctx.s;
     return `<!DOCTYPE html><html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -181,15 +200,7 @@ router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (re
                 results.push({ funnel: t.funnel, lang: t.lang, subject, skipped: true, reason: 'subject already exists' });
                 continue;
             }
-            const folder = DELIVERY_FOLDER[t.lang];
-            const ctx = {
-                lang: t.lang, product: t.product, s,
-                accessUrl: 'https://stalker.xaimonitor.com/register',
-                refundBtnUrl: `https://go.zappdetect.com/${folder}/refund`,
-                refundTextUrl: `https://perfect.zappdetect.com/${folder}/refund/`,
-                waUrl: 'https://wa.me/5527998330675',
-                supportEmail: 'suportwhatsdetect@gmail.com'
-            };
+            const ctx = deliveryCtx(t, s);
             const params = {
                 format: 'mime',
                 subject,
@@ -248,10 +259,14 @@ router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async 
         await delivery.ensureTables();
 
         const sdate = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        // force=1 recria as campanhas de entrega mesmo que já existam. Serve pra
+        // aplicar mudança de configuração (ex.: desligar o rastreio de links) —
+        // a v1 do AC não deixa editar campanha, só criar.
+        const force = req.body?.force === 1 || req.body?.force === '1' || req.body?.force === true;
         const results = [];
         for (const t of DELIVERY_CAMPAIGN_TARGETS) {
             const ex = await pool.query(`SELECT campaign_id FROM ac_delivery_assets WHERE funnel = $1 AND lang = $2`, [t.funnel, t.lang]);
-            if (ex.rows[0] && ex.rows[0].campaign_id) {
+            if (!force && ex.rows[0] && ex.rows[0].campaign_id) {
                 results.push({ ...t, campaignId: ex.rows[0].campaign_id, skipped: true });
                 continue;
             }
@@ -277,8 +292,13 @@ router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async 
                 type: 'single',
                 name: `Entrega ${t.funnel === 'gram' ? 'Gram' : 'Spy'} ${t.lang.toUpperCase()}`,
                 sdate,
-                status: '0', public: '1', tracklinks: 'all', tracklinksanalytics: '0',
-                trackreads: '1', trackreadsanalytics: '0', htmlunsub: '1', textunsub: '1'
+                // Sem rastreio: este é o e-mail que ENTREGA o produto pago. Link
+                // rastreado faz o AC reescrever a URL de acesso pro domínio de
+                // rastreio compartilhado dele, que é sinal forte de spam em
+                // transacional — e é justamente a entrega que não pode falhar.
+                // Medir abertura aqui não vale o risco de a pessoa não receber.
+                status: '0', public: '1', tracklinks: 'none', tracklinksanalytics: '0',
+                trackreads: '0', trackreadsanalytics: '0', htmlunsub: '1', textunsub: '1'
             };
             payload[`p[${t.listId}]`] = String(t.listId);
             payload[`m[${messageId}]`] = '100';
@@ -297,6 +317,55 @@ router.post('/api/admin/ac/create-delivery-campaigns', authenticateToken, async 
             results.push({ ...t, campaignId, messageId, created: true });
         }
         res.json({ ok: true, results });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// POST /api/admin/ac/refresh-delivery-messages — reescreve o HTML/texto das
+// mensagens de entrega já criadas. A v1 do AC não deixa editar campanha, mas
+// deixa editar mensagem (message_edit), e a campanha aponta pra mensagem — então
+// isso aplica mudanças de conteúdo sem recriar nada nem perder o mapeamento.
+router.post('/api/admin/ac/refresh-delivery-messages', authenticateToken, async (req, res) => {
+    try {
+        if (!isACConfigured()) return res.status(400).json({ error: 'AC not configured' });
+        const pool = require('../database');
+        const results = [];
+        for (const t of DELIVERY_CAMPAIGN_TARGETS) {
+            const a = await pool.query(
+                `SELECT message_id, list_id FROM ac_delivery_assets WHERE funnel = $1 AND lang = $2`,
+                [t.funnel, t.lang]
+            );
+            const messageId = a.rows[0]?.message_id || t.messageId;
+            const listId = a.rows[0]?.list_id || t.listId;
+            if (!messageId) { results.push({ ...t, error: 'sem message_id' }); continue; }
+
+            const product = t.product || (t.funnel === 'gram' ? 'Gram Detect' : 'X Ai Monitor');
+            const s = renderDeliveryStrings(DELIVERY_STR[t.lang], product);
+            const ctx = deliveryCtx({ ...t, product }, s);
+            const payload = {
+                id: messageId,
+                format: 'mime',
+                subject: s.subject,
+                fromname: product,
+                fromemail: 'noreply@xaimonitor.com',
+                reply2: ctx.supportEmail, // resposta real: e-mail de entrega precisa ter dono
+                charset: 'utf-8',
+                encoding: '8bit',
+                htmlconstructor: 'editor',
+                textconstructor: 'editor',
+                html: buildDeliveryHtml(ctx),
+                text: buildDeliveryText(ctx)
+            };
+            if (listId) payload[`p[${listId}]`] = String(listId);
+            const r = await acApiV1('message_edit', payload, 'POST');
+            results.push({
+                funnel: t.funnel, lang: t.lang, messageId,
+                ok: r?.result_code === 1,
+                detail: r?.result_code === 1 ? undefined : (r?.result_message || JSON.stringify(r).slice(0, 160))
+            });
+        }
+        res.json({ ok: true, atualizadas: results.filter(r => r.ok).length, results });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
