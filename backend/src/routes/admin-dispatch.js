@@ -341,6 +341,67 @@ router.get('/api/admin/dispatch/console-conversion', authenticateToken, async (r
     }
 });
 
+// GET /api/admin/dispatch/delivery-emails — e-mails de ACESSO pós-compra que o
+// backend mandou (tabela ac_delivery_sent). É o "sistema" que substituiu a
+// automação do AC pra ZapSpy EN/ES/FR: o postback aprovado chama
+// sendDeliveryEmail() e grava aqui. Mostra por dia e por funil/idioma.
+let _delivCache = { at: 0, key: '', data: null };
+const DELIV_TTL_MS = 90 * 1000;
+router.get('/api/admin/dispatch/delivery-emails', authenticateToken, async (req, res) => {
+    try {
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 14, 2), 60);
+        const key = `d${days}`;
+        if (_delivCache.data && _delivCache.key === key && (Date.now() - _delivCache.at) < DELIV_TTL_MS) {
+            return res.json({ success: true, cached: true, ..._delivCache.data });
+        }
+        const pool = require('../database');
+        await pool.query(`SET statement_timeout = 15000`).catch(() => {});
+        const tz = 'America/Sao_Paulo';
+        const win = `${days} days`;
+        const dayExpr = `to_char((sent_at AT TIME ZONE '${tz}')::date, 'YYYY-MM-DD')`;
+
+        // A tabela pode não existir num deploy novo: trata como vazio.
+        const exists = await pool.query(`SELECT to_regclass('public.ac_delivery_sent') AS t`);
+        if (!exists.rows[0]?.t) {
+            const empty = { generatedAt: new Date().toISOString(), tz, days, series: [], byCombo: [], total: 0, lastSentAt: null, note: 'tabela ac_delivery_sent ainda não criada (nenhum envio pelo backend)' };
+            _delivCache = { at: Date.now(), key, data: empty };
+            return res.json({ success: true, cached: false, ...empty });
+        }
+
+        const [dayR, comboR, metaR] = await Promise.all([
+            pool.queryRetry(`
+                SELECT ${dayExpr} AS day, COUNT(*)::int AS sent
+                FROM ac_delivery_sent
+                WHERE sent_at > NOW() - INTERVAL '${win}'
+                GROUP BY 1 ORDER BY 1 DESC`),
+            pool.queryRetry(`
+                SELECT funnel, lang, COUNT(*)::int AS sent, MAX(sent_at) AS last_sent
+                FROM ac_delivery_sent
+                WHERE sent_at > NOW() - INTERVAL '${win}'
+                GROUP BY funnel, lang ORDER BY sent DESC`),
+            pool.queryRetry(`
+                SELECT COUNT(*)::int AS total, MAX(sent_at) AS last_sent
+                FROM ac_delivery_sent
+                WHERE sent_at > NOW() - INTERVAL '${win}'`),
+        ]);
+
+        const series = dayR.rows.slice(0, days);
+        const byCombo = comboR.rows.map(r => ({ combo: `${r.funnel}:${r.lang}`, funnel: r.funnel, lang: r.lang, sent: r.sent, lastSent: r.last_sent }));
+        const data = {
+            generatedAt: new Date().toISOString(), tz, days,
+            series, byCombo,
+            total: metaR.rows[0]?.total || 0,
+            lastSentAt: metaR.rows[0]?.last_sent || null,
+            today: series[0] || null,
+        };
+        _delivCache = { at: Date.now(), key, data };
+        res.json({ success: true, cached: false, ...data });
+    } catch (error) {
+        console.error('dispatch/delivery-emails error:', error.message);
+        res.status(500).json({ error: error.message });
+    }
+});
+
 // GET /api/admin/dispatch/audiences — base real (Postgres), não as listas vazias do AC.
 let _audiencesCache = { at: 0, data: null };
 const AUDIENCES_TTL_MS = 120 * 1000;

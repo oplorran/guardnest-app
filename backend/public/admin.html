@@ -1450,6 +1450,41 @@
                             <div style="margin-top:10px;color:var(--text-muted);font-size:12px;">Aberturas/cliques = pessoas únicas (rastreio próprio). "c/ e-mail" = comprou até 7 dias depois de receber um disparo. Dia no fuso de Brasília.</div>
                         </div>
 
+                        <!-- E-mails de acesso pós-compra enviados pelo backend (ac_delivery_sent) -->
+                        <div class="chart-card" style="margin-bottom:20px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <h3 style="margin:0;">📦 E-mails de Acesso Pós-Compra (backend)</h3>
+                                    <span style="color:var(--text-muted);font-size:12px;" id="deliveryEmailsUpdated">carregando…</span>
+                                </div>
+                                <button class="ac-refresh-btn" onclick="loadDeliveryEmails(true)" title="Atualizar agora">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                </button>
+                            </div>
+                            <div id="deliveryEmailsCards" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;"></div>
+                            <div style="display:flex;gap:20px;flex-wrap:wrap;">
+                                <div style="flex:1;min-width:260px;overflow-x:auto;">
+                                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">Por dia</div>
+                                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                        <thead><tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border,#333);">
+                                            <th style="padding:6px;">Dia</th><th style="padding:6px;text-align:right;">Enviados</th>
+                                        </tr></thead>
+                                        <tbody id="deliveryEmailsDayBody"><tr><td colspan="2" style="padding:12px;text-align:center;color:var(--text-muted);">Carregando…</td></tr></tbody>
+                                    </table>
+                                </div>
+                                <div style="flex:1;min-width:260px;overflow-x:auto;">
+                                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">Por funil / idioma</div>
+                                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                                        <thead><tr style="text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border,#333);">
+                                            <th style="padding:6px;">Funil:Idioma</th><th style="padding:6px;text-align:right;">Enviados</th><th style="padding:6px;">Último</th>
+                                        </tr></thead>
+                                        <tbody id="deliveryEmailsComboBody"><tr><td colspan="3" style="padding:12px;text-align:center;color:var(--text-muted);">Carregando…</td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div style="margin-top:10px;color:var(--text-muted);font-size:12px;">E-mail de acesso que o <b>backend</b> dispara no postback aprovado (ZapSpy EN/ES/FR + Gram Detect + demais). Provedor: ActiveCampaign por padrão (ou Resend se ligado). Registrado em <code>ac_delivery_sent</code>. Dia no fuso de Brasília.</div>
+                        </div>
+
                         <!-- Comprador → Console: quantos compram e quantos criam conta -->
                         <div class="chart-card" style="margin-bottom:20px;">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
@@ -9720,11 +9755,12 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'emailautomations') {
                 loadACDashboard();
                 loadBlastPulse(true);
+                loadDeliveryEmails(true);
                 loadConsoleConversion(true);
                 loadBlastOverview(true);
                 loadDispatchAudiences(false);
                 if (window.__blastOverviewInterval) clearInterval(window.__blastOverviewInterval);
-                window.__blastOverviewInterval = setInterval(() => { loadBlastPulse(); loadConsoleConversion(); loadBlastOverview(); }, 30000);
+                window.__blastOverviewInterval = setInterval(() => { loadBlastPulse(); loadDeliveryEmails(); loadConsoleConversion(); loadBlastOverview(); }, 30000);
             }
             else if (tabName === 'cloaking') {
                 loadCloakingStats();
@@ -27172,6 +27208,59 @@ Posso ajudar em algo mais? 😊`
         } catch (e) {
             console.error('loadBlastPulse error', e);
             if (body) body.innerHTML = `<tr><td colspan="8" style="padding:12px;color:#f87171;">${e.message}</td></tr>`;
+        }
+    }
+
+    // E-mails de acesso pós-compra enviados pelo backend (ac_delivery_sent).
+    // É o "sistema" que substituiu a automação do AC pra ZapSpy EN/ES/FR.
+    async function loadDeliveryEmails(force) {
+        const dayBody = document.getElementById('deliveryEmailsDayBody');
+        const comboBody = document.getElementById('deliveryEmailsComboBody');
+        if (!dayBody || !comboBody) return;
+        if (!force) {
+            const tab = document.getElementById('tab-emailautomations');
+            if (!tab || !tab.classList.contains('active')) return;
+        }
+        const fmt = (n) => (n || 0).toLocaleString('pt-BR');
+        const timeAgo = (iso) => {
+            if (!iso) return '—';
+            const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+            if (m < 1) return 'agora'; if (m < 60) return `há ${m} min`;
+            const h = Math.floor(m / 60); if (h < 24) return `há ${h}h`;
+            return `há ${Math.floor(h / 24)}d`;
+        };
+        try {
+            const res = await fetch(`${API_URL}/api/admin/dispatch/delivery-emails${force ? '?force=1' : ''}`, {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            if (res.status === 401 || res.status === 403) return;
+            const d = await res.json();
+            if (!d || !d.series) return;
+            const cards = document.getElementById('deliveryEmailsCards');
+            if (cards) {
+                const card = (label, val, hint, color) => `<div style="flex:1;min-width:150px;border:1px solid var(--border,#333);border-radius:10px;padding:10px 12px;">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;">${label}</div>
+                    <div style="font-size:22px;font-weight:700;margin:4px 0 2px;${color ? 'color:' + color + ';' : ''}">${val}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${hint}</div>
+                </div>`;
+                cards.innerHTML =
+                    card('Enviados hoje', fmt(d.today ? d.today.sent : 0), `último ${timeAgo(d.lastSentAt)}`, '#22c55e')
+                    + card(`Total (${d.days}d)`, fmt(d.total), `${d.byCombo ? d.byCombo.length : 0} combos funil/idioma`);
+            }
+            dayBody.innerHTML = d.series.map((r) => `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
+                <td style="padding:6px;font-weight:600;">${r.day}</td>
+                <td style="padding:6px;text-align:right;font-weight:700;color:#22c55e;">${fmt(r.sent)}</td>
+            </tr>`).join('') || '<tr><td colspan="2" style="padding:12px;text-align:center;color:var(--text-muted);">Sem envios no período.</td></tr>';
+            comboBody.innerHTML = (d.byCombo || []).map((r) => `<tr style="border-bottom:1px solid var(--border,#2a2a2a);">
+                <td style="padding:6px;font-weight:600;">${r.combo}</td>
+                <td style="padding:6px;text-align:right;font-weight:700;">${fmt(r.sent)}</td>
+                <td style="padding:6px;color:var(--text-muted);">${timeAgo(r.lastSent)}</td>
+            </tr>`).join('') || '<tr><td colspan="3" style="padding:12px;text-align:center;color:var(--text-muted);">Sem envios no período.</td></tr>';
+            const upd = document.getElementById('deliveryEmailsUpdated');
+            if (upd) upd.textContent = (d.note ? d.note : 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR') + (d.cached ? ' (cache)' : '')) + ` · últimos ${d.days} dias`;
+        } catch (e) {
+            console.error('loadDeliveryEmails error', e);
+            if (dayBody) dayBody.innerHTML = `<tr><td colspan="2" style="padding:12px;color:#f87171;">${e.message}</td></tr>`;
         }
     }
 
