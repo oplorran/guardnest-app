@@ -15,6 +15,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
+const blastGuard = require('../services/blast-guard');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_insta_v1';
@@ -705,7 +706,9 @@ async function autoDriveLaunch() {
 
         const residual = parseInt(process.env.BLAST_INSTA_LAUNCH_RESIDUAL || '40', 10);
         const gapMin = Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_GAP_MIN || '60', 10), 1);
-        const batchLimit = Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_BATCH || '1000', 10), 50);
+        const batchLimit = await blastGuard.budgetFor(
+            Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_BATCH || '1000', 10), 50), 'insta-launch');
+        if (batchLimit <= 0) return;
         const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_INSTA_LAUNCH_CONCURRENCY || '2', 10), 1), 4);
 
         for (const lang of LANGS) {

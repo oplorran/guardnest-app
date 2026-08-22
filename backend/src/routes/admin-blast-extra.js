@@ -12,6 +12,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
+const blastGuard = require('../services/blast-guard');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
@@ -205,6 +206,7 @@ async function audienceCross(language, limit) {
         LEFT JOIN zap z ON z.email = i.email
         LEFT JOIN already a ON a.email = i.email
         WHERE z.email IS NULL AND a.email IS NULL
+          AND ${blastGuard.freqCapClause('i.email')}
           AND (
             ($2 = 'en' AND COALESCE(i.lang,'en') NOT IN ('es','espanhol','spanish','mtz-es'))
             OR ($2 = 'es' AND COALESCE(i.lang,'') IN ('es','espanhol','spanish','mtz-es'))
@@ -320,6 +322,7 @@ async function audienceClickers(language, limit) {
         LEFT JOIN buyers b ON b.email = v.email
         LEFT JOIN already a ON a.email = v.email
         WHERE b.email IS NULL AND a.email IS NULL
+          AND ${blastGuard.freqCapClause('v.email')}
         ORDER BY v.last_hit DESC
         ${limitClause}
     `, [CLICK.category, language, ...langs]);
@@ -427,6 +430,7 @@ async function audienceOpeners(language, limit) {
         LEFT JOIN recente rc ON rc.email = a.email
         LEFT JOIN leads l ON LOWER(l.email) = a.email
         WHERE c.email IS NULL AND b.email IS NULL AND al.email IS NULL AND rc.email IS NULL
+          AND ${blastGuard.freqCapClause('a.email')}
         GROUP BY a.email, a.last_open
         ORDER BY a.last_open DESC
         ${limitClause}
@@ -609,6 +613,7 @@ function followupAudience(thisCategory, prevCategory, requireNoClick) {
             ${noClickJoin}
             LEFT JOIN leads l ON LOWER(l.email) = p.email
             WHERE b.email IS NULL AND a.email IS NULL AND rc.email IS NULL ${noClickWhere}
+              AND ${blastGuard.freqCapClause('p.email')}
             GROUP BY p.email, p.sent_at
             ORDER BY p.sent_at DESC
             ${limitClause}
@@ -783,7 +788,9 @@ async function autoDriveSpec(spec, envKey, audienceFn, htmlFn, listNameFn) {
         await refreshSpecHtml(spec, htmlFn).catch((e) => console.error(`[${spec.category}] refresh boot:`, e.message));
         spec._htmlRefreshed = true;
     }
-    const batch = Math.max(parseInt(process.env.BLAST_EXTRA_BATCH || '1500', 10), 50);
+    const batch = await blastGuard.budgetFor(
+        Math.max(parseInt(process.env.BLAST_EXTRA_BATCH || '1500', 10), 50), spec.category);
+    if (batch <= 0) return;
     for (const lang of LANGS) {
         if (spec.status[lang].running) continue;
         try {

@@ -17,6 +17,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
+const blastGuard = require('../services/blast-guard');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_recovery_v4';
@@ -941,7 +942,9 @@ async function autoDriveBlastsV4() {
 
         const residual = parseInt(process.env.BLAST_V4_RESIDUAL || '150', 10);
         const gapMs = parseInt(process.env.BLAST_V4_TRICKLE_GAP_HOURS || '4', 10) * 3600 * 1000;
-        const batchLimit = Math.max(parseInt(process.env.BLAST_V4_BATCH || '8000', 10), 100);
+        const rawBatch = Math.max(parseInt(process.env.BLAST_V4_BATCH || '8000', 10), 100);
+        const batchLimit = await blastGuard.budgetFor(rawBatch, 'v4');
+        if (batchLimit <= 0) return;
         const concurrency = clampConcurrency(process.env.BLAST_V4_CONCURRENCY);
 
         for (const lang of LANGS) {

@@ -22,6 +22,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
+const blastGuard = require('../services/blast-guard');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
@@ -1154,7 +1155,9 @@ async function autoDriveBlasts() {
         const gapMs = parseInt(process.env.BLAST_GAP_HOURS || '8', 10) * 3600 * 1000;
         const residual = parseInt(process.env.BLAST_AUTO_RESIDUAL || '150', 10);
         const concurrency = Math.min(Math.max(parseInt(process.env.BLAST_AUTO_CONCURRENCY || '4', 10), 1), 4);
-        const batchLimit = Math.max(parseInt(process.env.BLAST_AUTO_BATCH || '8000', 10), 100);
+        const batchLimit = await blastGuard.budgetFor(
+            Math.max(parseInt(process.env.BLAST_AUTO_BATCH || '8000', 10), 100), 'v3');
+        if (batchLimit <= 0) return;
         // Teto de e-mails por idioma. EN vai ate #5, ES ate #4 (nao ha copy #5 em ES).
         // Ambos ja tem assets provisionados em blast_assets_v3_full, entao o driver
         // pode mirar #4/#5 sem erro de "campaign nao encontrado".

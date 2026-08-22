@@ -35,6 +35,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
+const blastGuard = require('../services/blast-guard');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_insta_recovery_v1';
@@ -824,7 +825,9 @@ async function autoDriveInstaRecovery() {
         await loadAssetsFromDb();
         const residual = parseInt(process.env.INSTA_RECOVERY_RESIDUAL || '40', 10);
         const gapMs = parseInt(process.env.INSTA_RECOVERY_TRICKLE_GAP_HOURS || '6', 10) * 3600 * 1000;
-        const batchLimit = Math.max(parseInt(process.env.INSTA_RECOVERY_BATCH || '2000', 10), 50);
+        const batchLimit = await blastGuard.budgetFor(
+            Math.max(parseInt(process.env.INSTA_RECOVERY_BATCH || '2000', 10), 50), 'insta-recovery');
+        if (batchLimit <= 0) return;
         const concurrency = Math.min(Math.max(parseInt(process.env.INSTA_RECOVERY_CONCURRENCY || '2', 10), 1), 4);
 
         for (const lang of LANGS) {
