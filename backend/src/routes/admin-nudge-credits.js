@@ -471,85 +471,54 @@ function isPermanentRefusal(msg) {
     return /requested not to receive|unsubscrib|opted?[ -]out|marked as spam|bounce/i.test(String(msg || ''));
 }
 
-// Envia até `batch` e-mails (carrinho, 2º toque, consumo, saldo baixo). Idempotente
-// via marcadores (recovery_emailed_at / nudge_followups / low_balance_emailed_at).
-async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
-    if (!acService.isConfigured()) return { skipped: 'ac_not_configured' };
-    const out = { cart: 0, cart2: 0, idle: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
-    let budget = Math.max(1, batch);
+// Segmentos do drip. `share` = fatia do budget do lote, pra um segmento cheio
+// (ex.: 1º toque de carrinho após alargar a janela) não engolir o lote inteiro e
+// deixar consumo/2º toque na fome. Sobra de quem não tem fila é redistribuída.
+const SEGMENTS = [
+    { key: 'cart', share: 0.35, type: 'abandoned_cart', fetch: fetchCarts, mark: (row) => markCart(row.email), on: () => true },
+    { key: 'cart2', share: 0.25, type: 'abandoned_cart_2', fetch: fetchCarts2, mark: (row) => markFollowup(row.email, 'cart_2'), on: () => process.env.NUDGE_CART2 !== '0' },
+    { key: 'idle', share: 0.30, type: 'idle_credits', fetch: fetchIdle, mark: (row) => markFollowup(row.email, 'idle'), on: () => process.env.NUDGE_IDLE === '1' },
+    { key: 'low', share: 0.10, type: 'low_balance', fetch: fetchLow, mark: (row) => markLow(row.id), on: () => true },
+];
 
-    const carts = await fetchCarts(budget);
-    for (const row of carts) {
-        if (budget <= 0) break;
-        if (!isValidEmail(row.email)) { await markCart(row.email).catch(() => {}); continue; }
+async function processSegment(seg, cap, out, dryRun) {
+    if (cap <= 0 || !seg.on()) return 0;
+    const rows = await seg.fetch(cap);
+    let used = 0;
+    for (const row of rows) {
+        if (used >= cap) break;
+        if (!isValidEmail(row.email)) { await seg.mark(row).catch(() => {}); continue; }
         try {
-            if (!dryRun) { await sendNudge(row.email, row.credits, 'abandoned_cart', narrow(row.locale), row.name || ''); await markCart(row.email); }
-            out.cart++; budget--;
+            if (!dryRun) { await sendNudge(row.email, row.credits, seg.type, narrow(row.locale), row.name || ''); await seg.mark(row); }
+            out[seg.key]++; used++;
         } catch (e) {
-            if (isPermanentRefusal(e.message)) {
-                out.optedOut++;
-                await markCart(row.email).catch(() => {});
-            } else {
-                out.failed++;
-                if (out.errors.length < 20) out.errors.push(`cart ${row.email}: ${e.message}`);
-            }
+            if (isPermanentRefusal(e.message)) { out.optedOut++; await seg.mark(row).catch(() => {}); }
+            else { out.failed++; if (out.errors.length < 20) out.errors.push(`${seg.key} ${row.email}: ${e.message}`); }
         }
         await new Promise((r) => setTimeout(r, 450));
     }
+    return used;
+}
 
-    // 2º toque do carrinho (só quando ligado, p/ não pressionar demais a base)
-    if (budget > 0 && process.env.NUDGE_CART2 !== '0') {
-        const carts2 = await fetchCarts2(budget);
-        for (const row of carts2) {
-            if (budget <= 0) break;
-            if (!isValidEmail(row.email)) { await markFollowup(row.email, 'cart_2').catch(() => {}); continue; }
-            try {
-                if (!dryRun) { await sendNudge(row.email, row.credits, 'abandoned_cart_2', narrow(row.locale), row.name || ''); await markFollowup(row.email, 'cart_2'); }
-                out.cart2++; budget--;
-            } catch (e) {
-                if (isPermanentRefusal(e.message)) { out.optedOut++; await markFollowup(row.email, 'cart_2').catch(() => {}); }
-                else { out.failed++; if (out.errors.length < 20) out.errors.push(`cart2 ${row.email}: ${e.message}`); }
-            }
-            await new Promise((r) => setTimeout(r, 450));
-        }
+// Envia até `batch` e-mails distribuídos entre os segmentos por cota, e usa a
+// sobra em ordem de prioridade. Idempotente via marcadores
+// (recovery_emailed_at / nudge_followups / low_balance_emailed_at).
+async function runNudgeBatch({ batch = 25, dryRun = false } = {}) {
+    if (!acService.isConfigured()) return { skipped: 'ac_not_configured' };
+    const out = { cart: 0, cart2: 0, idle: 0, low: 0, failed: 0, optedOut: 0, dryRun, errors: [] };
+    const total = Math.max(1, batch);
+
+    // 1ª passada: cada segmento até sua cota.
+    let used = 0;
+    for (const seg of SEGMENTS) {
+        const cap = Math.max(1, Math.floor(total * seg.share));
+        used += await processSegment(seg, Math.min(cap, total - used), out, dryRun);
+        if (used >= total) break;
     }
-
-    // Nudge de consumo p/ saldo parado (só quando ligado)
-    if (budget > 0 && process.env.NUDGE_IDLE === '1') {
-        const idle = await fetchIdle(budget);
-        for (const row of idle) {
-            if (budget <= 0) break;
-            if (!isValidEmail(row.email)) { await markFollowup(row.email, 'idle').catch(() => {}); continue; }
-            try {
-                if (!dryRun) { await sendNudge(row.email, row.credits, 'idle_credits', narrow(row.locale), row.name || ''); await markFollowup(row.email, 'idle'); }
-                out.idle++; budget--;
-            } catch (e) {
-                if (isPermanentRefusal(e.message)) { out.optedOut++; await markFollowup(row.email, 'idle').catch(() => {}); }
-                else { out.failed++; if (out.errors.length < 20) out.errors.push(`idle ${row.email}: ${e.message}`); }
-            }
-            await new Promise((r) => setTimeout(r, 450));
-        }
-    }
-
-    if (budget > 0) {
-        const low = await fetchLow(budget);
-        for (const row of low) {
-            if (budget <= 0) break;
-            if (!isValidEmail(row.email)) { await markLow(row.id).catch(() => {}); continue; }
-            try {
-                if (!dryRun) { await sendNudge(row.email, row.credits, 'low_balance', narrow(row.locale), row.name || ''); await markLow(row.id); }
-                out.low++; budget--;
-            } catch (e) {
-                if (isPermanentRefusal(e.message)) {
-                    out.optedOut++;
-                    await markLow(row.id).catch(() => {});
-                } else {
-                    out.failed++;
-                    if (out.errors.length < 20) out.errors.push(`low ${row.email}: ${e.message}`);
-                }
-            }
-            await new Promise((r) => setTimeout(r, 450));
-        }
+    // 2ª passada: sobra (segmentos sem fila liberam budget) na ordem de prioridade.
+    for (const seg of SEGMENTS) {
+        if (used >= total) break;
+        used += await processSegment(seg, total - used, out, dryRun);
     }
     return out;
 }
