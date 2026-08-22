@@ -23,6 +23,7 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
+const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
@@ -445,9 +446,9 @@ async function createBlastAssetsForLanguage(language) {
         format: 'html',
         htmlconstructor: 'editor',
         subject,
-        fromemail: 'noreply@xaimonitor.com',
+        fromemail: BLAST_FROM_EMAIL,
         fromname: 'ZapSpy.ai',
-        reply2: 'noreply@xaimonitor.com',
+        reply2: BLAST_FROM_EMAIL,
         priority: '3',
         charset: 'utf-8',
         encoding: 'quoted-printable',
@@ -817,7 +818,7 @@ router.post('/api/admin/dispatch/blast3/create-assets-full', authenticateToken, 
         const subject = SUBJECTS[language][emailNum];
         const msgPayload = {
             format: 'html', subject,
-            fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+            fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai', reply2: BLAST_FROM_EMAIL,
             priority: '0', charset: 'utf-8', encoding: 'quoted-printable', html, textcopy: '',
         };
         msgPayload[`p[${listId}]`] = String(listId);
@@ -1131,7 +1132,7 @@ async function refreshV3MessagesHtml() {
         try {
             const payload = {
                 id: row.message_id, format: 'html', subject,
-                fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+                fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai', reply2: BLAST_FROM_EMAIL,
                 priority: '0', charset: 'utf-8', encoding: 'quoted-printable', textcopy: '',
                 html: buildEmailHtml(language, emailNum, language === 'en' ? 'mtz' : 'main'),
             };

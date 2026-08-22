@@ -13,6 +13,7 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
+const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
@@ -164,7 +165,7 @@ async function createAsset(spec, language, html, subject, listName) {
     });
     const listId = created?.list?.id ? parseInt(created.list.id, 10) : null;
     if (!listId) throw new Error(`list create failed ${language}`);
-    const msg = { format: 'html', subject, fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com', html, textcopy: '', charset: 'utf-8', encoding: 'quoted-printable', priority: '0' };
+    const msg = { format: 'html', subject, fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai', reply2: BLAST_FROM_EMAIL, html, textcopy: '', charset: 'utf-8', encoding: 'quoted-printable', priority: '0' };
     msg[`p[${listId}]`] = String(listId);
     const mr = await acPost('message_add', msg);
     if (!mr?.id) throw new Error(`message_add failed: ${mr?.result_message}`);
@@ -771,7 +772,7 @@ async function refreshSpecHtml(spec, htmlFn) {
         try {
             const payload = {
                 id: asset.messageId, format: 'html', subject: spec.copy[lang].subject,
-                fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+                fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai', reply2: BLAST_FROM_EMAIL,
                 charset: 'utf-8', encoding: 'quoted-printable', textcopy: '', html: htmlFn(lang),
             };
             if (asset.listId) payload[`p[${asset.listId}]`] = String(asset.listId);

@@ -16,6 +16,7 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
+const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_insta_v1';
@@ -298,7 +299,7 @@ async function createAssetsForEmail(language, emailNum) {
     const subject = (COPY[language] || COPY.en)[emailNum].subject;
     const msgPayload = {
         format: 'html', subject,
-        fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+        fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai', reply2: BLAST_FROM_EMAIL,
         priority: '0', charset: 'utf-8', encoding: 'quoted-printable', html, textcopy: '',
     };
     msgPayload[`p[${listId}]`] = String(listId);
@@ -671,7 +672,7 @@ async function refreshMessageHtml(language, emailNum) {
             format: 'html',
             subject: c.subject,
             html: buildEmailHtml(language, emailNum),
-            fromemail: 'noreply@xaimonitor.com',
+            fromemail: BLAST_FROM_EMAIL,
             fromname: 'ZapSpy.ai',
         };
         if (asset.listId) payload[`p[${asset.listId}]`] = String(asset.listId);

@@ -36,6 +36,7 @@ const { authenticateToken } = require('../middleware');
 const pool = require('../database');
 const acService = require('../services/activecampaign');
 const blastGuard = require('../services/blast-guard');
+const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
 const BLAST_CATEGORY = 'blast_insta_recovery_v1';
@@ -373,7 +374,7 @@ async function createAssetsForEmail(language, emailNum) {
 
     const messagePayload = {
         format: 'html', htmlconstructor: 'editor', subject,
-        fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai', reply2: 'noreply@xaimonitor.com',
+        fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai', reply2: BLAST_FROM_EMAIL,
         priority: '3', charset: 'utf-8', encoding: 'quoted-printable', html, textcopy: '',
     };
     messagePayload[`p[${out.listId}]`] = String(out.listId);
@@ -846,7 +847,7 @@ async function autoDriveInstaRecovery() {
                         const subject = (COPY[lang] || COPY.en)[n].subject;
                         const payload = {
                             id: a.messageId, format: 'html', subject, html,
-                            fromemail: 'noreply@xaimonitor.com', fromname: 'ZapSpy.ai',
+                            fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai',
                         };
                         if (a.listId) payload[`p[${a.listId}]`] = String(a.listId);
                         await acApiV1Post('message_edit', payload);
