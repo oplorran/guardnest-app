@@ -533,8 +533,8 @@ async function autoDriveNudge() {
     lastBatchAt = Date.now();
     try {
         const res = await runNudgeBatch({ batch, dryRun: false });
-        if ((res.cart || 0) + (res.low || 0) > 0 || res.failed || res.optedOut) {
-            console.log(`[nudge-credits] batch cart=${res.cart} low=${res.low} optedOut=${res.optedOut || 0} failed=${res.failed}`);
+        if ((res.cart || 0) + (res.cart2 || 0) + (res.idle || 0) + (res.low || 0) > 0 || res.failed || res.optedOut) {
+            console.log(`[nudge-credits] batch cart=${res.cart} cart2=${res.cart2} idle=${res.idle} low=${res.low} optedOut=${res.optedOut || 0} failed=${res.failed}`);
         }
     } catch (e) {
         console.error('[nudge-credits] batch error:', e.message);
