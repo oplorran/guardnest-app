@@ -39,8 +39,12 @@
     }
 
     function hrefFor(email) {
-        var u = CONSOLE + (email ? ('?email=' + encodeURIComponent(email)) : '');
-        return u;
+        // src=thankyou marca a origem no cadastro (acqSource, first-touch em
+        // zapspy_users). Assim medimos quantos acessos vêm do botão da página de
+        // obrigado — caminho que NÃO depende do e-mail chegar — vs. do e-mail.
+        var params = 'src=thankyou';
+        if (email) params += '&email=' + encodeURIComponent(email);
+        return CONSOLE + '?' + params;
     }
 
     function inject() {
