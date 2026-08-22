@@ -11,6 +11,9 @@
  *   2. ActiveCampaign campaign_send — default. Só os combos em BACKEND_DELIVERY
  *      (gram todos + spy DE/PT/IT). spy EN/ES/FR continuam na automação 33/44/35.
  *
+ * DELIVERY_VIA=postmark → Postmark primeiro (transacional dedicado, reputação
+ *                        própria); se falhar, cai no AC. Recomendado pra proteger
+ *                        o e-mail de acesso longe do domínio dos disparos frios.
  * DELIVERY_VIA=resend  → Resend primeiro; se falhar, cai no AC (quando houver
  *                        campanha). spy EN/ES/FR passam a sair daqui, então
  *                        pause as automações 33/44/35 pra não duplicar.
@@ -21,13 +24,14 @@
 const pool = require('../database');
 const acService = require('./activecampaign');
 const resendMailer = require('./resend-mailer');
+const postmarkMailer = require('./postmark-mailer');
 const content = require('./delivery-content');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 const { BACKEND_DELIVERY } = content;
 
 function deliveryVia() {
   const v = String(process.env.DELIVERY_VIA || 'ac').toLowerCase();
-  return v === 'resend' || v === 'both' ? v : 'ac';
+  return ['resend', 'postmark', 'both'].includes(v) ? v : 'ac';
 }
 
 function acConfigured() {
@@ -87,6 +91,17 @@ async function sendViaResend({ email, funnel, lang, name }) {
   });
 }
 
+async function sendViaPostmark({ email, funnel, lang, name }) {
+  if (!postmarkMailer.isConfigured()) return { sent: false, reason: 'postmark_not_configured' };
+  const msg = content.renderForSend({ funnel, lang, email, name });
+  return postmarkMailer.sendPostmarkEmail({
+    to: email,
+    subject: msg.subject,
+    html: msg.html,
+    text: msg.text,
+  });
+}
+
 async function sendViaAc({ email, funnel, lang, name, phone }) {
   if (!acConfigured()) return { sent: false, reason: 'ac_not_configured' };
   if (!BACKEND_DELIVERY.has(`${funnel}:${lang}`)) return { sent: false, reason: 'handled_by_automation' };
@@ -137,8 +152,20 @@ async function sendDeliveryEmail({ email, funnelType, language, productType, nam
     );
     if (dup.rows.length) return { sent: false, reason: 'already_sent' };
 
+    const wantPostmark = via === 'postmark';
     const wantResend = via === 'resend' || via === 'both';
-    const wantAc = via === 'ac' || via === 'both' || via === 'resend';
+    const wantAc = via === 'ac' || via === 'both' || via === 'resend' || via === 'postmark';
+
+    // Postmark (transacional dedicado): tenta primeiro; se falhar, cai no AC.
+    if (wantPostmark) {
+      const r = await sendViaPostmark({ email, funnel, lang, name });
+      if (r.sent) {
+        await markSent(email, funnel, lang, null);
+        return { sent: true, via: 'postmark', funnel, lang, id: r.id };
+      }
+      console.error(`delivery postmark falhou (${email}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);
+      // segue pro AC se existir campanha
+    }
 
     if (wantResend) {
       const r = await sendViaResend({ email, funnel, lang, name });
