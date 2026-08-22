@@ -48,12 +48,12 @@ function accessUrlForBuyer(email) {
 }
 
 function deliveryCtx(t, s) {
-    const folder = DELIVERY_FOLDER[t.lang] || 'ingles';
+    // Sem links de reembolso: apontavam pra zappdetect.com (cross-domain do
+    // remetente xaimonitor.com), o que derruba a confiança no Gmail. O reembolso
+    // segue disponível dentro do console e pelo suporte (WhatsApp/e-mail abaixo).
     return {
         lang: t.lang, product: t.product, s,
         accessUrl: accessUrlForAc(),
-        refundBtnUrl: `https://go.zappdetect.com/${folder}/refund`,
-        refundTextUrl: `https://perfect.zappdetect.com/${folder}/refund/`,
         waUrl: WA_URL,
         supportEmail: SUPPORT_EMAIL,
     };
@@ -73,11 +73,6 @@ function buildDeliveryHtml(ctx) {
 <p style="font-size:15px;font-weight:bold;margin:0 0 10px;color:#111827;">${s.steps_title}</p>
 <ol style="font-size:15px;line-height:1.7;color:#374151;margin:0 0 24px;padding-left:20px;"><li>${s.step1}</li><li>${s.step2}</li><li>${s.step3}</li></ol>
 <div style="text-align:center;margin:0 0 28px;"><a href="${ctx.accessUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:8px;">${s.btn_access}</a></div>
-<hr style="border:none;border-top:1px solid #e5e7eb;margin:8px 0 24px;">
-<h2 style="font-size:18px;margin:0 0 10px;color:#111827;">${s.sat_title}</h2>
-<p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 12px;">${s.sat_body}</p>
-<p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 14px;">${s.refund_line}</p>
-<div style="text-align:center;margin:0 0 24px;"><a href="${ctx.refundBtnUrl}" style="display:inline-block;background:#6b7280;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 26px;border-radius:8px;">${s.btn_refund}</a></div>
 <hr style="border:none;border-top:1px solid #e5e7eb;margin:8px 0 20px;">
 <p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 6px;">${s.help_line} <a href="${ctx.waUrl}" style="color:#2563eb;">WhatsApp</a></p>
 <p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 20px;">${s.or_email} <a href="mailto:${ctx.supportEmail}" style="color:#2563eb;">${ctx.supportEmail}</a></p>
@@ -91,7 +86,7 @@ function buildDeliveryHtml(ctx) {
 
 function buildDeliveryText(ctx) {
     const s = ctx.s;
-    return `${s.greeting}\n\n${s.thanks}\n\n${s.avail}\n\n${s.steps_title}\n1. ${s.step1}\n2. ${s.step2}\n3. ${s.step3}\n\n${s.btn_access}: ${ctx.accessUrl}\n\n${s.sat_title}\n${s.sat_body}\n${s.refund_line}\n${s.btn_refund}: ${ctx.refundBtnUrl}\n\n${s.help_line} ${ctx.waUrl}\n${s.or_email} ${ctx.supportEmail}\n\n${s.footer_rights}\n${s.unsub}: %UNSUBSCRIBELINK%\n%SENDER-INFO-SINGLELINE%`;
+    return `${s.greeting}\n\n${s.thanks}\n\n${s.avail}\n\n${s.steps_title}\n1. ${s.step1}\n2. ${s.step2}\n3. ${s.step3}\n\n${s.btn_access}: ${ctx.accessUrl}\n\n${s.help_line} ${ctx.waUrl}\n${s.or_email} ${ctx.supportEmail}\n\n${s.footer_rights}\n${s.unsub}: %UNSUBSCRIBELINK%\n%SENDER-INFO-SINGLELINE%`;
 }
 
 function personalize(html, email, name) {
