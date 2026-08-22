@@ -1,35 +1,40 @@
 'use strict';
 
 /**
- * Backend-driven buyer delivery.
+ * E-mail de acesso pós-compra.
  *
- * PORQUÊ: a API do ActiveCampaign NÃO permite montar/editar automações
- * (o motor atual não expõe blocos). Então, para os funis/idiomas que não têm
- * automação de entrega no AC, quem manda o e-mail de acesso é o NOSSO backend,
- * a partir do postback de compra aprovada — usando o e-mail REAL do comprador.
+ * Dois caminhos:
+ *   1. Resend (DELIVERY_VIA=resend|both) — provedor transacional, reputação
+ *      própria. Cobre TODOS os funis, inclusive spy EN/ES/FR que hoje saem
+ *      pela automação do AC. Só dispara se RESEND_API_KEY e RESEND_FROM
+ *      estiverem no Railway.
+ *   2. ActiveCampaign campaign_send — default. Só os combos em BACKEND_DELIVERY
+ *      (gram todos + spy DE/PT/IT). spy EN/ES/FR continuam na automação 33/44/35.
  *
- * COMO: replica o padrão já comprovado do blast v3 — a mensagem vira uma
- * "campanha" (rascunho, status=0, nunca dispara pra lista) e enviamos por
- * contato via campaign_send (API v1). Antes do envio inscrevemos o contato na
- * lista do comprador (segmentação + sender/unsub corretos).
- *
- * COMBOS: spy EN/ES/FR/IT já entregam por automação do AC (excluídos aqui).
- * Este serviço cobre spy DE/PT e Instagram (gram) EN/ES/FR/IT/DE/PT.
+ * DELIVERY_VIA=resend  → Resend primeiro; se falhar, cai no AC (quando houver
+ *                        campanha). spy EN/ES/FR passam a sair daqui, então
+ *                        pause as automações 33/44/35 pra não duplicar.
+ * DELIVERY_VIA=both    → os dois (só use em teste).
+ * DELIVERY_VIA=ac      → só AC (default, comportamento atual).
  */
 
 const pool = require('../database');
 const acService = require('./activecampaign');
+const resendMailer = require('./resend-mailer');
+const content = require('./delivery-content');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
-// (funnel:lang) entregues pelo backend — os demais têm automação ATIVA no AC.
-// spy EN/ES/FR entregam por automação ([33]/[44]/[35]). spy IT foi movido pro
-// backend porque a automação [34] não fica ativa (o AC reverte pra inativa).
 const BACKEND_DELIVERY = new Set([
   'spy:de', 'spy:pt', 'spy:it',
   'gram:en', 'gram:es', 'gram:fr', 'gram:it', 'gram:de', 'gram:pt'
 ]);
 
-function isConfigured() {
+function deliveryVia() {
+  const v = String(process.env.DELIVERY_VIA || 'ac').toLowerCase();
+  return v === 'resend' || v === 'both' ? v : 'ac';
+}
+
+function acConfigured() {
   return !!(AC_API_URL && AC_API_KEY);
 }
 
@@ -66,67 +71,100 @@ async function ensureTables() {
   _tablesReady = true;
 }
 
-/**
- * Envia o e-mail de acesso ao comprador (idempotente por email+funil+idioma).
- * Nunca lança — retorna { sent, reason }.
- */
+async function markSent(email, funnel, lang, campaignId) {
+  await pool.query(
+    `INSERT INTO ac_delivery_sent (email, funnel, lang, campaign_id, sent_at)
+     VALUES ($1, $2, $3, $4, NOW())
+     ON CONFLICT (email, funnel, lang) DO UPDATE SET campaign_id = $4, sent_at = NOW()`,
+    [email, funnel, lang, campaignId]
+  );
+}
+
+async function sendViaResend({ email, funnel, lang, name }) {
+  if (!resendMailer.isConfigured()) return { sent: false, reason: 'resend_not_configured' };
+  const msg = content.renderForSend({ funnel, lang, email, name });
+  return resendMailer.sendResendEmail({
+    to: email,
+    subject: msg.subject,
+    html: msg.html,
+    text: msg.text,
+  });
+}
+
+async function sendViaAc({ email, funnel, lang, name, phone }) {
+  if (!acConfigured()) return { sent: false, reason: 'ac_not_configured' };
+  if (!BACKEND_DELIVERY.has(`${funnel}:${lang}`)) return { sent: false, reason: 'handled_by_automation' };
+
+  const asset = await pool.query(
+    `SELECT list_id, campaign_id FROM ac_delivery_assets WHERE funnel = $1 AND lang = $2`,
+    [funnel, lang]
+  );
+  const campaignId = asset.rows[0]?.campaign_id;
+  const listId = asset.rows[0]?.list_id;
+  if (!campaignId) return { sent: false, reason: 'no_campaign_asset' };
+
+  try {
+    const contactId = await acService.syncContact(email, name || '', phone || '');
+    if (contactId && listId) await acService.subscribeToList(contactId, listId);
+  } catch (e) {
+    console.error('delivery: syncContact/subscribe falhou (segue p/ envio):', e.message);
+  }
+
+  const res = await acV1Get('campaign_send', {
+    email,
+    campaignid: campaignId,
+    messageid: 0,
+    type: 'mime',
+    action: 'send'
+  });
+
+  if (res.result_code !== 1) {
+    return { sent: false, reason: 'campaign_send_failed', detail: res.result_message || JSON.stringify(res).slice(0, 200) };
+  }
+  return { sent: true, via: 'ac', campaignId, funnel, lang };
+}
+
 async function sendDeliveryEmail({ email, funnelType, language, productType, name = '', phone = '' }) {
   try {
-    if (!isConfigured()) return { sent: false, reason: 'ac_not_configured' };
     if (!email) return { sent: false, reason: 'no_email' };
     if (productType && productType !== 'front') return { sent: false, reason: 'not_front' };
 
     const funnel = funnelType === 'gram' ? 'gram' : 'spy';
     const lang = String(language || 'en').toLowerCase();
-    const key = `${funnel}:${lang}`;
-    if (!BACKEND_DELIVERY.has(key)) return { sent: false, reason: 'handled_by_automation' };
+    const via = deliveryVia();
 
     await ensureTables();
 
-    // Dedupe: já entregou pra esse comprador nesse funil/idioma?
     const dup = await pool.query(
       `SELECT 1 FROM ac_delivery_sent WHERE LOWER(email) = LOWER($1) AND funnel = $2 AND lang = $3 LIMIT 1`,
       [email, funnel, lang]
     );
     if (dup.rows.length) return { sent: false, reason: 'already_sent' };
 
-    // Campanha de entrega correspondente
-    const asset = await pool.query(
-      `SELECT list_id, campaign_id FROM ac_delivery_assets WHERE funnel = $1 AND lang = $2`,
-      [funnel, lang]
-    );
-    const campaignId = asset.rows[0]?.campaign_id;
-    const listId = asset.rows[0]?.list_id;
-    if (!campaignId) return { sent: false, reason: 'no_campaign_asset' };
+    const wantResend = via === 'resend' || via === 'both';
+    const wantAc = via === 'ac' || via === 'both' || via === 'resend';
 
-    // Inscreve o contato na lista do comprador antes de enviar (igual blast/dispatch)
-    try {
-      const contactId = await acService.syncContact(email, name || '', phone || '');
-      if (contactId && listId) await acService.subscribeToList(contactId, listId);
-    } catch (e) {
-      console.error('delivery: syncContact/subscribe falhou (segue p/ envio):', e.message);
+    if (wantResend) {
+      const r = await sendViaResend({ email, funnel, lang, name });
+      if (r.sent) {
+        await markSent(email, funnel, lang, null);
+        if (via !== 'both') return { sent: true, via: 'resend', funnel, lang, id: r.id };
+      } else if (via === 'resend') {
+        console.error(`delivery resend falhou (${email}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);
+        // cai no AC se existir campanha (gram / spy DE/PT/IT)
+      }
     }
 
-    const res = await acV1Get('campaign_send', {
-      email,
-      campaignid: campaignId,
-      messageid: 0,
-      type: 'mime',
-      action: 'send'
-    });
-
-    if (res.result_code !== 1) {
-      return { sent: false, reason: 'campaign_send_failed', detail: res.result_message || JSON.stringify(res).slice(0, 200) };
+    if (wantAc) {
+      const r = await sendViaAc({ email, funnel, lang, name, phone });
+      if (r.sent) {
+        await markSent(email, funnel, lang, r.campaignId);
+        return { sent: true, via: r.via || 'ac', campaignId: r.campaignId, funnel, lang };
+      }
+      return r;
     }
 
-    await pool.query(
-      `INSERT INTO ac_delivery_sent (email, funnel, lang, campaign_id, sent_at)
-       VALUES ($1, $2, $3, $4, NOW())
-       ON CONFLICT (email, funnel, lang) DO UPDATE SET campaign_id = $4, sent_at = NOW()`,
-      [email, funnel, lang, campaignId]
-    );
-
-    return { sent: true, campaignId, funnel, lang };
+    return { sent: false, reason: 'no_provider' };
   } catch (error) {
     console.error('sendDeliveryEmail error (non-blocking):', error.message);
     return { sent: false, reason: 'exception', detail: error.message };

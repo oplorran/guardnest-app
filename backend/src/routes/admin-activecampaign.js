@@ -89,77 +89,7 @@ router.get('/api/admin/ac/automation-blocks/:id', authenticateToken, async (req,
 // same support channels. Buttons/links are final; user only needs to attach the
 // draft to a "subscribes to buyer list" automation and activate it.
 
-const DELIVERY_FOLDER = { en: 'ingles', es: 'espanhol', fr: 'frances', it: 'italiano', de: 'alemao', pt: 'portugues' };
-
-// {P} = product name (X Ai Monitor / Gram Detect)
-const DELIVERY_STR = {
-    en: { greeting: 'Dear %FIRSTNAME%,', thanks: 'Thank you for your purchase of {P}!', avail: 'We are happy to inform you that your access to our application is now available.', steps_title: 'To access the app, please follow the steps below:', step1: 'Use your purchase email to log in', step2: 'Open the link below directly from your mobile device:', step3: 'Follow the on-screen instructions to complete activation', btn_access: 'ACCESS THE APP', sat_title: 'Your Satisfaction Matters to Us', sat_body: "We understand that sometimes a product might not be the right fit. If you've changed your mind, you're covered by our 30-day money-back guarantee.", refund_line: 'You can request a full refund at any time within 30 days of your purchase date:', btn_refund: 'REQUEST A FULL REFUND', help_line: 'Need help? Chat with us on WhatsApp for instant support:', or_email: 'Or email us at', footer_rights: '© {P}. All rights reserved.', unsub: 'Unsubscribe', subject: 'Thank you for your purchase of {P}!' },
-    es: { greeting: 'Hola %FIRSTNAME%,', thanks: '¡Gracias por tu compra de {P}!', avail: 'Nos complace informarte que tu acceso a nuestra aplicación ya está disponible.', steps_title: 'Para acceder a la app, sigue los pasos a continuación:', step1: 'Inicia sesión con el correo de tu compra', step2: 'Abre el enlace de abajo directamente desde tu móvil:', step3: 'Sigue las instrucciones en pantalla para completar la activación', btn_access: 'ACCEDER A LA APP', sat_title: 'Tu satisfacción nos importa', sat_body: 'Entendemos que a veces un producto puede no ser lo que esperabas. Si cambiaste de opinión, estás cubierto por nuestra garantía de devolución de 30 días.', refund_line: 'Puedes solicitar un reembolso completo en cualquier momento dentro de los 30 días posteriores a tu compra:', btn_refund: 'SOLICITAR REEMBOLSO', help_line: '¿Necesitas ayuda? Chatea con nosotros por WhatsApp:', or_email: 'O escríbenos a', footer_rights: '© {P}. Todos los derechos reservados.', unsub: 'Cancelar suscripción', subject: '¡Bienvenido a {P}! Tu acceso está listo' },
-    fr: { greeting: 'Bonjour %FIRSTNAME%,', thanks: 'Merci pour votre achat de {P} !', avail: 'Nous avons le plaisir de vous informer que votre accès à notre application est désormais disponible.', steps_title: "Pour accéder à l'application, suivez les étapes ci-dessous :", step1: "Connectez-vous avec l'e-mail de votre achat", step2: 'Ouvrez le lien ci-dessous directement depuis votre mobile :', step3: "Suivez les instructions à l'écran pour terminer l'activation", btn_access: "ACCÉDER À L'APP", sat_title: 'Votre satisfaction compte pour nous', sat_body: "Nous comprenons qu'un produit ne convient pas toujours. Si vous avez changé d'avis, vous êtes couvert par notre garantie de remboursement de 30 jours.", refund_line: 'Vous pouvez demander un remboursement complet à tout moment dans les 30 jours suivant votre achat :', btn_refund: 'DEMANDER UN REMBOURSEMENT', help_line: "Besoin d'aide ? Discutez avec nous sur WhatsApp :", or_email: 'Ou écrivez-nous à', footer_rights: '© {P}. Tous droits réservés.', unsub: 'Se désabonner', subject: 'Merci pour votre achat de {P} ! Votre accès est prêt' },
-    it: { greeting: 'Ciao %FIRSTNAME%,', thanks: 'Grazie per il tuo acquisto di {P}!', avail: 'Siamo lieti di informarti che il tuo accesso alla nostra applicazione è ora disponibile.', steps_title: "Per accedere all'app, segui i passaggi qui sotto:", step1: "Accedi con l'e-mail del tuo acquisto", step2: 'Apri il link qui sotto direttamente dal tuo cellulare:', step3: "Segui le istruzioni sullo schermo per completare l'attivazione", btn_access: "ACCEDI ALL'APP", sat_title: 'La tua soddisfazione conta per noi', sat_body: 'Comprendiamo che a volte un prodotto potrebbe non essere adatto. Se hai cambiato idea, sei coperto dalla nostra garanzia di rimborso di 30 giorni.', refund_line: 'Puoi richiedere un rimborso completo in qualsiasi momento entro 30 giorni dall\'acquisto:', btn_refund: 'RICHIEDI UN RIMBORSO', help_line: 'Hai bisogno di aiuto? Scrivici su WhatsApp:', or_email: 'Oppure scrivici a', footer_rights: '© {P}. Tutti i diritti riservati.', unsub: 'Annulla iscrizione', subject: 'Grazie per il tuo acquisto di {P}! Il tuo accesso è pronto' },
-    de: { greeting: 'Hallo %FIRSTNAME%,', thanks: 'Danke für deinen Kauf von {P}!', avail: 'Wir freuen uns, dir mitzuteilen, dass dein Zugang zu unserer Anwendung jetzt verfügbar ist.', steps_title: 'So greifst du auf die App zu – folge den Schritten unten:', step1: 'Melde dich mit der E-Mail deines Kaufs an', step2: 'Öffne den folgenden Link direkt auf deinem Handy:', step3: 'Folge den Anweisungen auf dem Bildschirm, um die Aktivierung abzuschließen', btn_access: 'APP ÖFFNEN', sat_title: 'Deine Zufriedenheit ist uns wichtig', sat_body: 'Wir verstehen, dass ein Produkt nicht immer passt. Wenn du es dir anders überlegt hast, bist du durch unsere 30-tägige Geld-zurück-Garantie abgesichert.', refund_line: 'Du kannst innerhalb von 30 Tagen nach dem Kauf jederzeit eine volle Rückerstattung anfordern:', btn_refund: 'RÜCKERSTATTUNG ANFORDERN', help_line: 'Brauchst du Hilfe? Schreib uns auf WhatsApp:', or_email: 'Oder schreib uns an', footer_rights: '© {P}. Alle Rechte vorbehalten.', unsub: 'Abmelden', subject: 'Danke für deinen Kauf von {P}! Dein Zugang ist bereit' },
-    pt: { greeting: 'Olá %FIRSTNAME%,', thanks: 'Obrigado pela sua compra do {P}!', avail: 'Temos o prazer de informar que o seu acesso ao nosso aplicativo já está disponível.', steps_title: 'Para acessar o app, siga os passos abaixo:', step1: 'Faça login com o e-mail da sua compra', step2: 'Abra o link abaixo diretamente do seu celular:', step3: 'Siga as instruções na tela para concluir a ativação', btn_access: 'ACESSAR O APP', sat_title: 'A sua satisfação é importante para nós', sat_body: 'Entendemos que às vezes um produto pode não ser o ideal. Se você mudou de ideia, está protegido pela nossa garantia de reembolso de 30 dias.', refund_line: 'Você pode solicitar o reembolso total a qualquer momento dentro de 30 dias após a compra:', btn_refund: 'SOLICITAR REEMBOLSO', help_line: 'Precisa de ajuda? Fale com a gente no WhatsApp:', or_email: 'Ou escreva para', footer_rights: '© {P}. Todos os direitos reservados.', unsub: 'Cancelar inscrição', subject: 'Obrigado pela sua compra do {P}! Seu acesso está pronto' }
-};
-
-function renderDeliveryStrings(raw, product) {
-    const out = {};
-    for (const [k, v] of Object.entries(raw)) out[k] = String(v).split('{P}').join(product);
-    return out;
-}
-
-// Contexto do e-mail de entrega. Compartilhado entre a criação dos rascunhos e o
-// refresh, pra os dois nunca divergirem.
-//
-// O link de acesso leva %EMAIL%/%FIRSTNAME%, que o AC troca pelos dados do
-// contato no envio. O console aceita esses parâmetros e já chega com o formulário
-// preenchido — verificado em produção. Isso importa porque o cadastro é o único
-// passo entre pagar e usar o produto, e ele não tem senha: é só nome e e-mail.
-function deliveryCtx(t, s) {
-    const folder = DELIVERY_FOLDER[t.lang];
-    return {
-        lang: t.lang, product: t.product, s,
-        accessUrl: 'https://stalker.xaimonitor.com/register?email=%EMAIL%&name=%FIRSTNAME%',
-        refundBtnUrl: `https://go.zappdetect.com/${folder}/refund`,
-        refundTextUrl: `https://perfect.zappdetect.com/${folder}/refund/`,
-        waUrl: 'https://wa.me/5527998330675',
-        supportEmail: 'suportwhatsdetect@gmail.com'
-    };
-}
-
-function buildDeliveryHtml(ctx) {
-    const s = ctx.s;
-    return `<!DOCTYPE html><html lang="${ctx.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 0;"><tr><td align="center">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
-<tr><td style="background:#111827;padding:24px;text-align:center;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:.5px;">${ctx.product}</td></tr>
-<tr><td style="padding:32px 28px 8px;">
-<p style="font-size:16px;margin:0 0 16px;">${s.greeting}</p>
-<h1 style="font-size:22px;line-height:1.3;margin:0 0 12px;color:#111827;">${s.thanks}</h1>
-<p style="font-size:15px;line-height:1.6;margin:0 0 20px;color:#374151;">${s.avail}</p>
-<p style="font-size:15px;font-weight:bold;margin:0 0 10px;color:#111827;">${s.steps_title}</p>
-<ol style="font-size:15px;line-height:1.7;color:#374151;margin:0 0 24px;padding-left:20px;"><li>${s.step1}</li><li>${s.step2}</li><li>${s.step3}</li></ol>
-<div style="text-align:center;margin:0 0 28px;"><a href="${ctx.accessUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;padding:14px 32px;border-radius:8px;">${s.btn_access}</a></div>
-<hr style="border:none;border-top:1px solid #e5e7eb;margin:8px 0 24px;">
-<h2 style="font-size:18px;margin:0 0 10px;color:#111827;">${s.sat_title}</h2>
-<p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 12px;">${s.sat_body}</p>
-<p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 14px;">${s.refund_line}</p>
-<div style="text-align:center;margin:0 0 24px;"><a href="${ctx.refundBtnUrl}" style="display:inline-block;background:#6b7280;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 26px;border-radius:8px;">${s.btn_refund}</a></div>
-<hr style="border:none;border-top:1px solid #e5e7eb;margin:8px 0 20px;">
-<p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 6px;">${s.help_line} <a href="${ctx.waUrl}" style="color:#2563eb;">WhatsApp</a></p>
-<p style="font-size:14px;line-height:1.6;color:#374151;margin:0 0 20px;">${s.or_email} <a href="mailto:${ctx.supportEmail}" style="color:#2563eb;">${ctx.supportEmail}</a></p>
-</td></tr>
-<tr><td style="background:#f9fafb;padding:18px 28px;text-align:center;font-size:12px;color:#9ca3af;">
-<p style="margin:0 0 6px;">${s.footer_rights}</p>
-<p style="margin:0;"><a href="%UNSUBSCRIBELINK%" style="color:#9ca3af;">${s.unsub}</a></p>
-<p style="margin:8px 0 0;">%SENDER-INFO-SINGLELINE%</p>
-</td></tr></table></td></tr></table></body></html>`;
-}
-
-function buildDeliveryText(ctx) {
-    const s = ctx.s;
-    return `${s.greeting}\n\n${s.thanks}\n\n${s.avail}\n\n${s.steps_title}\n1. ${s.step1}\n2. ${s.step2}\n3. ${s.step3}\n\n${s.btn_access}: ${ctx.accessUrl}\n\n${s.sat_title}\n${s.sat_body}\n${s.refund_line}\n${s.btn_refund}: ${ctx.refundBtnUrl}\n\n${s.help_line} ${ctx.waUrl}\n${s.or_email} ${ctx.supportEmail}\n\n${s.footer_rights}\n${s.unsub}: %UNSUBSCRIBELINK%\n%SENDER-INFO-SINGLELINE%`;
-}
+const { DELIVERY_STR, renderDeliveryStrings, deliveryCtx, buildDeliveryHtml, buildDeliveryText } = require('../services/delivery-content');
 
 // POST /api/admin/ac/create-delivery-drafts - create translated delivery drafts
 router.post('/api/admin/ac/create-delivery-drafts', authenticateToken, async (req, res) => {
