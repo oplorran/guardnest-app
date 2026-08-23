@@ -1133,13 +1133,14 @@ app.listen(PORT, async () => {
         console.log(`📨 Credit-nudge auto-driver ${process.env.NUDGE_CREDITS_AUTO === '1' ? 'ENABLED (every 5min)' : 'idle (set NUDGE_CREDITS_AUTO=1)'}`);
     }
 
-    // Higiene de lista (ZeroBounce): valida e-mails da base antes do disparo pra
-    // evitar bounce — crítico pro domínio novo em aquecimento. A tabela de cache
-    // é garantida no boot pra cláusula de higiene dos blasts nunca quebrar.
+    // Higiene de lista (multi-provedor: ZeroBounce / MillionVerifier / Bouncer):
+    // valida e-mails da base antes do disparo pra evitar bounce — crítico pro
+    // domínio novo em aquecimento. A tabela de cache é garantida no boot pra a
+    // cláusula de higiene dos blasts nunca quebrar.
     try {
-        const zerobounce = require('./src/services/zerobounce');
+        const emailVerifier = require('./src/services/email-verifier');
         const listHygiene = require('./src/services/list-hygiene');
-        await zerobounce.ensureTable();
+        await emailVerifier.ensureTable();
         listHygiene.startAutoDrive();
     } catch (e) {
         console.error('⚠️ List hygiene init error:', e.message);

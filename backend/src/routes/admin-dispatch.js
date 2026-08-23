@@ -458,9 +458,12 @@ router.get('/api/admin/dispatch/resend-health', authenticateToken, async (req, r
 router.get('/api/admin/dispatch/hygiene', authenticateToken, async (req, res) => {
     try {
         const pool = require('../database');
+        const verifier = require('../services/email-verifier');
+        const providers = await verifier.providerStatus();
+        const activeNames = providers.filter((p) => p.configured).map((p) => p.name);
         const exists = await pool.query(`SELECT to_regclass('public.email_validation') AS t`);
         if (!exists.rows[0]?.t) {
-            return res.json({ success: true, configured: false, total: 0, byStatus: {}, note: 'validação de lista ainda não configurada (defina ZEROBOUNCE_API_KEY)' });
+            return res.json({ success: true, configured: verifier.isConfigured(), providers, total: 0, byStatus: {}, note: activeNames.length ? 'validação configurada, ainda sem dados' : 'nenhum provedor configurado (defina ZEROBOUNCE_API_KEY, MILLIONVERIFIER_API_KEY ou BOUNCER_API_KEY)' });
         }
         await pool.query(`SET statement_timeout = 12000`).catch(() => {});
         const [tR, sR, tdR] = await Promise.all([
@@ -473,7 +476,9 @@ router.get('/api/admin/dispatch/hygiene', authenticateToken, async (req, res) =>
         const byStatus = sR.rows.reduce((a, r) => { a[r.status] = r.n; return a; }, {});
         res.json({
             success: true,
-            configured: !!(process.env.ZEROBOUNCE_API_KEY || '').trim(),
+            configured: verifier.isConfigured(),
+            providers,
+            activeProviders: activeNames,
             total: tR.rows[0]?.total || 0,
             good: tR.rows[0]?.good || 0,
             bad: tR.rows[0]?.bad || 0,

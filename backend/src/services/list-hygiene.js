@@ -20,7 +20,7 @@
  */
 
 const pool = require('../database');
-const zb = require('./zerobounce');
+const verifier = require('./email-verifier');
 
 function batchSize() {
     const n = parseInt(process.env.ZEROBOUNCE_BATCH || '500', 10);
@@ -74,15 +74,15 @@ async function pickUnvalidated(limit) {
 }
 
 async function runHygieneBatch() {
-    if (!zb.isConfigured()) return { skipped: 'no_api_key' };
-    await zb.ensureTable();
+    if (!verifier.isConfigured()) return { skipped: 'no_api_key' };
+    await verifier.ensureTable();
     const done = await validatedToday();
-    const left = zb.dailyMax() - done;
+    const left = verifier.dailyMax() - done;
     if (left <= 0) return { skipped: 'daily_cap', done };
     const take = Math.min(batchSize(), left);
     const emails = await pickUnvalidated(take);
     if (emails.length === 0) return { checked: 0, note: 'nada novo pra validar' };
-    const res = await zb.validateBatch(emails);
+    const res = await verifier.validateBatch(emails);
     return res;
 }
 
@@ -93,7 +93,8 @@ async function autoDriveHygiene() {
     try {
         const res = await runHygieneBatch();
         if (res && res.checked) {
-            console.log(`[hygiene] validados ${res.checked} (ok=${res.sendable}, ruins=${res.notSendable})`);
+            const by = res.byProvider ? ` [${Object.entries(res.byProvider).map(([k, v]) => `${k}:${v}`).join(', ')}]` : '';
+            console.log(`[hygiene] validados ${res.checked} (ok=${res.sendable}, ruins=${res.notSendable})${by}`);
         } else if (res && res.skipped && res.skipped !== 'no_api_key') {
             console.log(`[hygiene] pausado: ${res.skipped}`);
         }
@@ -105,12 +106,13 @@ async function autoDriveHygiene() {
 }
 
 function startAutoDrive() {
-    if (!zb.isConfigured()) {
-        console.log('[hygiene] ZeroBounce não configurado — validação de lista inativa');
+    if (!verifier.isConfigured()) {
+        console.log('[hygiene] nenhum provedor de validação configurado — higiene de lista inativa');
         return;
     }
+    const providers = verifier.activeProviders().map((p) => p.name).join(', ');
     const ms = gapMin() * 60 * 1000;
-    console.log(`[hygiene] validação de lista ativa: lote ${batchSize()} a cada ${gapMin()}min (teto ${zb.dailyMax()}/dia)`);
+    console.log(`[hygiene] validação de lista ativa (${providers}): lote ${batchSize()} a cada ${gapMin()}min (teto ${verifier.dailyMax()}/dia)`);
     setInterval(autoDriveHygiene, ms);
     setTimeout(autoDriveHygiene, 15000);
 }
