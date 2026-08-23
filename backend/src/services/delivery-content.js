@@ -38,12 +38,14 @@ function renderDeliveryStrings(raw, product) {
     return out;
 }
 
-function accessUrlForAc() {
-    return `${CONSOLE_REGISTER}?email=%EMAIL%`;
+function accessUrlForAc(lang) {
+    const base = `${CONSOLE_REGISTER}?email=%EMAIL%`;
+    return lang ? `${base}&lang=${encodeURIComponent(lang)}` : base;
 }
 
-function accessUrlForBuyer(email) {
+function accessUrlForBuyer(email, lang) {
     const p = new URLSearchParams({ email: String(email || '').trim() });
+    if (lang) p.set('lang', String(lang));
     return `${CONSOLE_REGISTER}?${p.toString()}`;
 }
 
@@ -53,7 +55,7 @@ function deliveryCtx(t, s) {
     // segue disponível dentro do console e pelo suporte (WhatsApp/e-mail abaixo).
     return {
         lang: t.lang, product: t.product, s,
-        accessUrl: accessUrlForAc(),
+        accessUrl: accessUrlForAc(t.lang),
         waUrl: WA_URL,
         supportEmail: SUPPORT_EMAIL,
     };
@@ -105,7 +107,7 @@ function renderForSend({ funnel, lang, email, name }) {
     const locale = DELIVERY_STR[lang] ? lang : 'en';
     const s = renderDeliveryStrings(DELIVERY_STR[locale], product);
     const ctx = deliveryCtx({ funnel, lang: locale, product }, s);
-    ctx.accessUrl = accessUrlForBuyer(email);
+    ctx.accessUrl = accessUrlForBuyer(email, locale);
     return {
         subject: personalize(s.subject, email, name),
         html: personalize(buildDeliveryHtml(ctx), email, name),

@@ -38,20 +38,24 @@
         return 'en';
     }
 
-    function hrefFor(email) {
+    function hrefFor(email, lg) {
         // src=thankyou marca a origem no cadastro (acqSource, first-touch em
         // zapspy_users). Assim medimos quantos acessos vêm do botão da página de
         // obrigado — caminho que NÃO depende do e-mail chegar — vs. do e-mail.
+        // lang= pré-seleciona o idioma do console (sem atrito: o comprador não
+        // precisa tocar no seletor de idioma).
         var params = 'src=thankyou';
+        if (lg) params += '&lang=' + lg;
         if (email) params += '&email=' + encodeURIComponent(email);
         return CONSOLE + '?' + params;
     }
 
     function inject() {
         if (document.getElementById('consoleAccessCard')) return;
-        var t = COPY[lang()];
+        var lg = lang();
+        var t = COPY[lg];
         var email = pickEmail();
-        var href = hrefFor(email);
+        var href = hrefFor(email, lg);
 
         var style = document.createElement('style');
         style.textContent =
