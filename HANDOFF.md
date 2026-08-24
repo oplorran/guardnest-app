@@ -190,7 +190,7 @@ Vários drivers rodam a cada ~5min quando ligados por env (default de vários é
 
 ## 8. Pendências / próximos passos em aberto
 
-- **ZeroBounce:** créditos pagos ainda não liberados (aguardando suporte). MillionVerifier é o principal por ora.
+- **ZeroBounce:** ❌ **descontinuado** (08-23) — pedir **reembolso** (créditos nunca liberados). Já estava sem uso: 0 registros no `email_validation`. **MillionVerifier assumiu 100%** (validou ~27k, **94,3% sendable**). Ação de ops: **remover `ZEROBOUNCE_API_KEY` do Railway (backend)** para o orquestrador parar de listar/pollar o ZeroBounce a cada tick — **não precisa mexer no código** (nomes de env já são genéricos `EMAIL_VERIFY_*`).
 - **Monitorar** conversão comprador→cadastro após: domínio novo (Resend) + redução de volume. ✅ *Resolvido:* card no `/admin` (ver §7, sessão 08-23) acompanha isso ao vivo.
 - **Comportamento pós-cadastro:** analisar se quem cria conta compra crédito/usa a ferramenta/recompra. 🔄 *Em andamento:* recarga diagnosticada em 08-23; funil dentro do console já existe (`getConversionFunnel`).
 - **Medir efeito das melhorias de oferta (08-23):** acompanhar no card `/admin` e no funil 30d se **abrir→pagar** (hoje 54%) e a **recarga das coortes recentes** sobem. Maior efeito esperado no público **EN** (90% dos latentes).
