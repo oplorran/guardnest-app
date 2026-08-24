@@ -38,14 +38,20 @@ function renderDeliveryStrings(raw, product) {
     return out;
 }
 
+// `src=access_email` marca a origem do clique: o console usa isso pra (a)
+// atribuir o cadastro (acq_source) e (b) registrar a CHEGADA na página de
+// cadastro (first-party), medindo "clicou mas não cadastrou" sem depender do
+// rastreio de clique do Resend (que reescreveria o link e arranharia a
+// reputação do e-mail transacional).
 function accessUrlForAc(lang) {
-    const base = `${CONSOLE_REGISTER}?email=%EMAIL%`;
+    const base = `${CONSOLE_REGISTER}?email=%EMAIL%&src=access_email`;
     return lang ? `${base}&lang=${encodeURIComponent(lang)}` : base;
 }
 
 function accessUrlForBuyer(email, lang) {
     const p = new URLSearchParams({ email: String(email || '').trim() });
     if (lang) p.set('lang', String(lang));
+    p.set('src', 'access_email');
     return `${CONSOLE_REGISTER}?${p.toString()}`;
 }
 
