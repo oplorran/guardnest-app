@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=2">
+  <link rel="stylesheet" href="../ledger.css?v=3">
   <script src="/en/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -24,20 +24,8 @@
 </head>
 <body class="theme-cu2" data-next="../cu3/">
   <div class="desk">
-    <aside class="rail">
-      <div class="brand">XAI MONITOR<span>Console wallet</span></div>
-      <div class="session"><i></i>Session live</div>
-      <ol class="dots">
-          <li class="is-done">Credits</li>
-          <li class="is-now">Dossier</li>
-          <li class="">Queue</li>
-          <li class="">Stealth</li>
-          <li class="">Alerts</li>
-          <li class="">2nd case</li>
-          <li class="">LIA</li>
-      </ol>
-    </aside>
     <article class="doc doc-folder" data-tab="Case file · open">
+      <div class="mark"><span><b>XAI MONITOR</b> · Console wallet</span><span class="countdown"><i></i>Closes in <b id="cdown">04:59</b></span></div>
       <div class="doc-head"><span>File · CU-02</span><span id="when"></span></div>
       <p class="kicker">Dossier · partial</p>
       <h1>Half a case is worse than none. Unlock the rest.</h1>
@@ -64,7 +52,11 @@
         <span>No form</span>
         <span>Credits never expire</span>
       </div>
-      <div class="actions">
+      <div class="actions is-locked" id="acts">
+        <div class="cta-gate">
+          <div class="gate-cap" id="gateCap">Securing your one-tap slot…</div>
+          <div class="gate-track"><div class="gate-fill" id="gateFill"></div></div>
+        </div>
         <a href="https://go.centerpag.com/PPU38CQEC2M?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Yes — unlock the full dossier">Yes — unlock the full dossier</a>
         <a href="https://go.centerpag.com/PPU38CQEC2M?upsell=true" class="decline-link">I'll stay on a partial report</a>
       </div>
@@ -76,7 +68,7 @@
     var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=1"></script>
+  <script src="../ledger-mode.js?v=2"></script>
   <script src="../upsell-tracking.js?v=3.0"></script>
 </body>
 </html>

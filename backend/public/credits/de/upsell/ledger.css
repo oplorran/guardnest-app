@@ -40,11 +40,16 @@ body::before {
   position: relative;
   z-index: 1;
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 620px);
-  gap: 36px;
-  align-items: start;
-  padding: 36px 40px 64px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 44px 20px 64px;
+}
+
+.desk > .doc,
+.desk > .slip {
+  width: 100%;
+  max-width: 600px;
 }
 
 .rail {
@@ -349,16 +354,7 @@ h1 {
 }
 
 @media (max-width: 860px) {
-  .desk {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 18px 14px 40px;
-  }
-  .rail { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
-  .dots { flex-direction: row; margin-top: 0; margin-left: auto; }
-  .dots li { font-size: 0; gap: 0; }
-  .dots li::before { width: 7px; height: 7px; }
-  .session { margin-top: 0; }
+  .desk { padding: 20px 14px 40px; }
   .slip { transform: none; padding: 28px 20px 22px; }
   h1 { max-width: none; }
 }
@@ -389,6 +385,67 @@ h1 {
 
 .doc h1 { margin-top: 10px; }
 .doc .lead { margin-bottom: 26px; }
+
+/* Standalone brand mark (rail removed so each page is its own object). */
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.mark b { color: var(--ink); font-weight: 600; }
+
+/* Countdown seal — urgency without revealing chain length. */
+.countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+}
+.countdown i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  animation: live 1.4s ease-in-out infinite;
+}
+.countdown b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* CTA breath gate — brief pause so rapid-fire charges are not declined. */
+.actions { position: relative; }
+.actions.is-locked .btn-mega { pointer-events: none; opacity: .45; }
+.actions.is-locked .decline-link { pointer-events: none; opacity: .35; }
+.cta-gate {
+  display: none;
+  margin-bottom: 12px;
+}
+.actions.is-locked .cta-gate { display: block; }
+.gate-cap {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 8px;
+}
+.gate-track {
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--line));
+  overflow: hidden;
+}
+.gate-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 4px;
+  transition: width linear;
+}
 
 .doc-head {
   display: flex;

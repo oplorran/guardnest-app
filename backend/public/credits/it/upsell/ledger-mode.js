@@ -17,6 +17,42 @@
       if (buyHref) links[i].href = buyHref;
     }
   }
+  // --- CTA breath gate: brief pause so rapid-fire charges across the chain
+  // are not declined by the processor. Does not change where links point. ---
+  (function gate() {
+    var acts = document.getElementById("acts");
+    if (!acts) return;
+    var fill = document.getElementById("gateFill");
+    var MS = 2500;
+    if (fill) {
+      fill.style.transitionDuration = MS + "ms";
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          fill.style.width = "100%";
+        });
+      });
+    }
+    setTimeout(function () {
+      acts.classList.remove("is-locked");
+    }, MS);
+  })();
+
+  // --- Countdown seal: urgency without revealing chain length. ---
+  (function countdown() {
+    var el = document.getElementById("cdown");
+    if (!el) return;
+    var left = 5 * 60 - 1;
+    (function tick() {
+      var m = Math.floor(left / 60);
+      var s = left % 60;
+      el.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+      if (left > 0) {
+        left--;
+        setTimeout(tick, 1000);
+      }
+    })();
+  })();
+
   if (localStorage.getItem("_qb") === "1") {
     __pb();
   } else {

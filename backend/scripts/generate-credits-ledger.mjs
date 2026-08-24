@@ -39,6 +39,7 @@ const COPY = {
     ticketPaidStatus: "Applied",
     priceTag: "Add-on",
     priceFine: "One tap · same card",
+    gateCap: "Securing your one-tap slot…",
     trust: ["Same card · one tap", "No form", "Credits never expire"],
     legal: "© {y} XAI Monitor. Wallet add-on · one-click checkout.",
     offers: [
@@ -145,6 +146,7 @@ const COPY = {
     ticketPaidStatus: "Aplicada",
     priceTag: "Add-on",
     priceFine: "Um toque · mesmo cartão",
+    gateCap: "Preparando seu checkout de um toque…",
     trust: ["Mesmo cartão · um toque", "Sem formulário", "Créditos não expiram"],
     legal: "© {y} XAI Monitor. Add-on da carteira · checkout em um clique.",
     offers: [
@@ -261,6 +263,7 @@ function esc(s) {
 // Layout chrome labels per doc. EN is the money chain; PT localized; the rest
 // fall back to EN.
 const LDEF = {
+  closesIn: "Closes in",
   folderTab: "Case file · open",
   layerHead: "Report layers",
   layers: [
@@ -292,6 +295,7 @@ const LDEF = {
 const LABELS = {
   en: LDEF,
   pt: {
+    closesIn: "Fecha em",
     folderTab: "Dossiê · aberto",
     layerHead: "Camadas do relatório",
     layers: [
@@ -338,7 +342,11 @@ function offerBlock(o, locale, buy) {
       <div class="trust">
         ${trust}
       </div>
-      <div class="actions">
+      <div class="actions is-locked" id="acts">
+        <div class="cta-gate">
+          <div class="gate-cap" id="gateCap">${esc(locale.gateCap)}</div>
+          <div class="gate-track"><div class="gate-fill" id="gateFill"></div></div>
+        </div>
         <a href="${buy}" class="btn btn-primary btn-mega" role="button" aria-label="${esc(o.yes)}">${esc(o.yes)}</a>
         <a href="${buy}" class="decline-link">${esc(o.no)}</a>
       </div>`;
@@ -346,8 +354,9 @@ function offerBlock(o, locale, buy) {
 
 // Per-document center. Each returns the full <article>.
 function docArticle(lang, n, o, locale, L) {
+  const mark = `      <div class="mark"><span><b>${esc(locale.brand)}</b> · ${esc(locale.brandSub)}</span><span class="countdown"><i></i>${esc(L.closesIn)} <b id="cdown">04:59</b></span></div>`;
   const head = (label) =>
-    `      <div class="doc-head"><span>${label}</span><span id="when"></span></div>`;
+    mark + `\n      <div class="doc-head"><span>${label}</span><span id="when"></span></div>`;
   const intro = `      <p class="kicker">${esc(o.kicker)}</p>
       <h1>${esc(o.h1)}</h1>
       <p class="lead">${esc(o.lead)}</p>`;
@@ -431,6 +440,7 @@ ${legal}
       )
       .join("\n");
     return `    <article class="doc doc-alert">
+${mark}
       <div class="alert-top"><span class="blip"></span>${esc(L.liveHead)}</div>
 ${intro}
       <ul class="feed">
@@ -481,14 +491,6 @@ function pageHtml(lang, n, locale) {
   const o = locale.offers[n - 1];
   const next = n < 7 ? `../cu${n + 1}/` : "../thankyou/";
   const L = LABELS[lang] || LABELS.en;
-  const steps = STEPS[lang] || STEPS.en;
-  const dots = steps
-    .map((label, i) => {
-      const idx = i + 1;
-      const cls = idx < n ? "is-done" : idx === n ? "is-now" : "";
-      return `          <li class="${cls}">${esc(label)}</li>`;
-    })
-    .join("\n");
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -503,7 +505,7 @@ function pageHtml(lang, n, locale) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=2">
+  <link rel="stylesheet" href="../ledger.css?v=3">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -516,13 +518,6 @@ function pageHtml(lang, n, locale) {
 </head>
 <body class="theme-cu${n}" data-next="${next}">
   <div class="desk">
-    <aside class="rail">
-      <div class="brand">${esc(locale.brand)}<span>${esc(locale.brandSub)}</span></div>
-      <div class="session"><i></i>${esc(locale.session)}</div>
-      <ol class="dots">
-${dots}
-      </ol>
-    </aside>
 ${docArticle(lang, n, o, locale, L)}
   </div>
   <script>
@@ -530,7 +525,7 @@ ${docArticle(lang, n, o, locale, L)}
     var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=1"></script>
+  <script src="../ledger-mode.js?v=2"></script>
   <script src="../upsell-tracking.js?v=3.0"></script>
 </body>
 </html>
@@ -551,7 +546,7 @@ function thankyouHtml(lang, locale) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=2">
+  <link rel="stylesheet" href="../ledger.css?v=3">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -564,14 +559,9 @@ function thankyouHtml(lang, locale) {
 </head>
 <body class="theme-ty">
   <div class="desk">
-    <aside class="rail">
-      <div class="brand">${esc(locale.brand)}<span>${esc(locale.brandSub)}</span></div>
-    </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · closed<br><span id="when"></span></p>
-        <div class="stamp">${esc(t.stamp).replace(/\n/g, "<br>")}</div>
-      </div>
+    <article class="doc doc-receipt">
+      <div class="mark"><span><b>${esc(locale.brand)}</b> · ${esc(locale.brandSub)}</span></div>
+      <div class="doc-head"><span>Slip · closed</span><span id="when"></span></div>
       <p class="kicker">${esc(t.kicker)}</p>
       <h1>${esc(t.h1)}</h1>
       <p class="lead">${esc(t.lead)}</p>

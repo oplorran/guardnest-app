@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=2">
+  <link rel="stylesheet" href="../ledger.css?v=3">
   <script src="/pt/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -24,20 +24,8 @@
 </head>
 <body class="theme-cu2" data-next="../cu3/">
   <div class="desk">
-    <aside class="rail">
-      <div class="brand">XAI MONITOR<span>Carteira do console</span></div>
-      <div class="session"><i></i>Sessão ao vivo</div>
-      <ol class="dots">
-          <li class="is-done">Créditos</li>
-          <li class="is-now">Dossiê</li>
-          <li class="">Fila</li>
-          <li class="">Furtivo</li>
-          <li class="">Alertas</li>
-          <li class="">2º caso</li>
-          <li class="">LIA</li>
-      </ol>
-    </aside>
     <article class="doc doc-folder" data-tab="Dossiê · aberto">
+      <div class="mark"><span><b>XAI MONITOR</b> · Carteira do console</span><span class="countdown"><i></i>Fecha em <b id="cdown">04:59</b></span></div>
       <div class="doc-head"><span>File · CU-02</span><span id="when"></span></div>
       <p class="kicker">Dossiê · parcial</p>
       <h1>Meio caso é pior que nenhum. Desbloqueie o resto.</h1>
@@ -64,7 +52,11 @@
         <span>Sem formulário</span>
         <span>Créditos não expiram</span>
       </div>
-      <div class="actions">
+      <div class="actions is-locked" id="acts">
+        <div class="cta-gate">
+          <div class="gate-cap" id="gateCap">Preparando seu checkout de um toque…</div>
+          <div class="gate-track"><div class="gate-fill" id="gateFill"></div></div>
+        </div>
         <a href="https://go.centerpag.com/PPU38CQEC2M?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Sim — desbloquear o dossiê completo">Sim — desbloquear o dossiê completo</a>
         <a href="https://go.centerpag.com/PPU38CQEC2M?upsell=true" class="decline-link">Vou ficar no relatório parcial</a>
       </div>
@@ -76,7 +68,7 @@
     var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=1"></script>
+  <script src="../ledger-mode.js?v=2"></script>
   <script src="../upsell-tracking.js?v=3.0"></script>
 </body>
 </html>
