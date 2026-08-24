@@ -16,6 +16,7 @@ html, body { max-width: 100vw; overflow-x: hidden; }
 html { -webkit-text-size-adjust: 100%; }
 
 body {
+  position: relative;
   min-height: 100vh;
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
   color: var(--ink);
@@ -26,13 +27,15 @@ body {
     var(--desk);
 }
 
+/* Paper grain. Absolute (not fixed) so it paints once and never repaints on
+   scroll; baseFrequency lowered and octaves trimmed to cut raster cost. */
 body::before {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: .09;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: .08;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   z-index: 0;
 }
 
@@ -418,6 +421,9 @@ h1 {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   font-size: 14px;
+  min-width: 3.6em;
+  display: inline-block;
+  text-align: center;
   padding: 2px 7px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 5px;
@@ -765,10 +771,47 @@ h1 {
   color: var(--muted);
 }
 
+/* Reassurance strip — risk reversal right under the CTA gate. */
+.assure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 4px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.assure span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.assure span::before {
+  content: "";
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+
 @media (max-width: 860px) {
   .doc { padding: 26px 18px 22px; }
   .cases { grid-template-columns: 1fr; }
   .classified-stamp { top: 20px; right: 14px; font-size: 12px; }
   .queue-num { font-size: 48px; }
   .doc-ticket .perf { margin: 22px -18px; }
+  /* Grain raster is a full-page paint; skip it on weaker mobile GPUs. */
+  body::before { display: none; }
+}
+
+/* Respect users who ask for less motion / save battery. */
+@media (prefers-reduced-motion: reduce) {
+  .session i,
+  .countdown i,
+  .alert-top .blip,
+  .typing i,
+  .btn-mega,
+  .gate-fill { animation: none !important; transition: none !important; }
 }

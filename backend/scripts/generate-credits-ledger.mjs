@@ -385,6 +385,9 @@ function offerBlock(o, locale, buy, price) {
   const social = o.social
     ? `      <div class="social"><span class="faces"><i></i><i></i><i></i></span>${socialText}</div>`
     : "";
+  const assure = (locale.trust || []).length
+    ? `      <div class="assure">${locale.trust.map((t) => `<span>${esc(t)}</span>`).join("")}</div>`
+    : "";
   return `${valueList}
       <div class="offer-row">
         <div>
@@ -399,6 +402,7 @@ function offerBlock(o, locale, buy, price) {
       </div>
 ${loss}
 ${social}
+${assure}
       <div class="actions is-locked" id="acts">
         <div class="cta-gate">
           <div class="gate-cap" id="gateCap">${esc(locale.gateCap)}</div>
@@ -411,7 +415,7 @@ ${social}
 
 // Per-document center. Each returns the full <article>.
 function docArticle(lang, n, o, locale, L) {
-  const mark = `      <div class="mark"><span><b>${esc(locale.brand)}</b> · ${esc(locale.brandSub)}</span><span class="countdown"><i></i>${esc(L.closesIn)} <b id="cdown">04:59</b></span></div>`;
+  const mark = `      <div class="mark"><span><b>${esc(locale.brand)}</b> · ${esc(locale.brandSub)}</span><span class="countdown"><i></i>${esc(L.closesIn)} <b id="cdown"></b></span></div>`;
   const head = (label) =>
     mark + `\n      <div class="doc-head"><span>${label}</span><span id="when"></span></div>`;
   const intro = `      <p class="kicker">${esc(o.kicker)}</p>
@@ -563,8 +567,9 @@ function pageHtml(lang, n, locale) {
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▣</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=4">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
+  <link rel="stylesheet" href="../ledger.css?v=5">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -604,8 +609,9 @@ function thankyouHtml(lang, locale) {
   <meta name="description" content="${esc(t.lead)}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=4">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
+  <link rel="stylesheet" href="../ledger.css?v=5">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
