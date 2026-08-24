@@ -15,14 +15,35 @@ const CREDIT_RECHARGE_CODES = new Set([
     'PPU38CQEQI3', 'PPU38CQEQI4', 'PPU38CQEREP', 'PPU38CQEREQ', 'PPU38CQERER',
     'PPU38CQEQI9', 'PPU38CQEQIA', 'PPU38CQEQI7', 'PPU38CQEQI8', 'PPU38CQEREH',
     'PPU38CQEQIC', 'PPU38CQEQIE', 'PPU38CQEQID', 'PPU38CQEQIF', 'PPU38CQERED',
+    // PT/BR recarga (pagamento único, 08/2026)
+    'PPU38CQF020', 'PPU38CQF021', 'PPU38CQF023', 'PPU38CQF024', 'PPU38CQF025',
+    // Códigos de PRODUTO (PPL…) da família internacional "Gram Detect Credits"
+    'PPLQQQ46H', 'PPLQQQ46J', 'PPLQQQ46I', 'PPLQQQ46K', 'PPLQQQ4GE',
 ]);
+
+/**
+ * Cadeia 1-click pós-recarga (cu1–cu7). Mesma regra da recarga: NÃO dispara
+ * Pixel / CAPI / Google — crédito/add-on do console não é aquisição de campanha.
+ * Códigos de checkout (PPU…) da família "Console Boost".
+ */
+const CREDIT_UPSELL_CODES = new Set([
+    'PPU38CQFJNK', 'PPU38CQFJNM', 'PPU38CQFJNP', 'PPU38CQFJNR',
+    'PPU38CQFJNT', 'PPU38CQFJO0', 'PPU38CQFJO2',
+]);
+
+function isCreditUpsell(productName, productCode) {
+    const code = String(productCode || '').toUpperCase();
+    const name = (productName || '').toLowerCase();
+    return CREDIT_UPSELL_CODES.has(code) || name.includes('console boost');
+}
 
 function isCreditProduct(productName, productCode) {
     const name = (productName || '').toLowerCase();
     const code = String(productCode || '').toUpperCase();
     return /cr[eé]dit/.test(name)
         || CONSOLE_CREDIT_PRODUCT_CODES.includes(code)
-        || CREDIT_RECHARGE_CODES.has(code);
+        || CREDIT_RECHARGE_CODES.has(code)
+        || isCreditUpsell(productName, productCode);
 }
 
 function isCreditRecharge({ productName, productCode, planCode, productExternalRef } = {}) {
@@ -30,6 +51,7 @@ function isCreditRecharge({ productName, productCode, planCode, productExternalR
     const code = String(productCode || '').toUpperCase();
     const plan = String(planCode || '').toUpperCase();
     const isRechargeCode = CREDIT_RECHARGE_CODES.has(code) || CREDIT_RECHARGE_CODES.has(plan)
+        || CREDIT_UPSELL_CODES.has(code) || CREDIT_UPSELL_CODES.has(plan)
         || CONSOLE_CREDIT_PRODUCT_CODES.includes(code)
         || CONSOLE_CREDIT_PRODUCT_CODES.includes(plan);
     const isRechargeName = /cr[eé]dito/i.test(productName || '');
@@ -40,6 +62,8 @@ function isCreditRecharge({ productName, productCode, planCode, productExternalR
 module.exports = {
     CONSOLE_CREDIT_PRODUCT_CODES,
     CREDIT_RECHARGE_CODES,
+    CREDIT_UPSELL_CODES,
+    isCreditUpsell,
     isCreditProduct,
     isCreditRecharge,
 };

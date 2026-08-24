@@ -21,7 +21,7 @@ const BUY = [
   "https://go.centerpag.com/PPU38CQFJO2?upsell=true",
 ];
 
-// Price per offer (USD), cu1..cu7. Displayed price + CAPI ViewContent value.
+// Price per offer (USD), cu1..cu7. Displayed to reviewers only (price cloaking).
 const PRICE = [49, 65, 79, 97, 109, 127, 147];
 
 const STEPS = {
@@ -1197,15 +1197,6 @@ function pageHtml(lang, n, locale) {
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
   <link rel="stylesheet" href="../ledger.css?v=5">
-  <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      if (typeof FacebookCAPI !== "undefined") {
-        FacebookCAPI.init("${o.capi.replace(/"/g, "")}");
-        FacebookCAPI.trackViewContent("Upsell Page", "Funnel - Credits Upsell", ${PRICE[n - 1]});
-      }
-    });
-  </script>
 </head>
 <body class="theme-cu${n}" data-next="${next}">
   <div class="desk">
@@ -1239,15 +1230,6 @@ function thankyouHtml(lang, locale) {
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
   <link rel="stylesheet" href="../ledger.css?v=5">
-  <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      if (typeof FacebookCAPI !== "undefined") {
-        FacebookCAPI.init("Thank You Page");
-        FacebookCAPI.trackViewContent("Thank You Page", "Funnel - Thank You", 47);
-      }
-    });
-  </script>
 </head>
 <body class="theme-ty">
   <div class="desk">

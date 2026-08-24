@@ -11,7 +11,7 @@ const dispatchService = require('../services/email-dispatch');
 const deliveryService = require('../services/delivery');
 const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 const { resolveRealEmail, emailLookalike } = require('../lib/email-lookalike');
-const { isCreditProduct, isCreditRecharge } = require('../lib/credit-product');
+const { isCreditProduct, isCreditRecharge, isCreditUpsell } = require('../lib/credit-product');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
 const { kickResolveByEmail } = require('../lib/checkout-sale-match');
@@ -1538,13 +1538,29 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // Antes o PT tinha excecao p/ disparar Purchase da recarga; removida a pedido —
         // a compra do credito nao deve aparecer como venda/otimizacao na campanha.
         if (creditRecharge) {
-            console.log(`🚫 Credit-recharge sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
-            // ENTREGA DO CRÉDITO: o PerfectPay entrega as recargas AQUI
-            // (/api/postback/perfectpay). A ponte pro console vivia só no handler
-            // /api/postback/monetizze, então o crédito pago nunca caía no saldo.
-            // Encaminha aqui também (idempotente no console; self-filtra por status).
-            forwardCreditRechargeToConsole(req.body, mappedStatus); // fire-and-forget
-            return res.json({ status: 'ok', recharge: true, tracking: 'skipped', reason: 'credit_recharge_not_a_funnel_sale' });
+            const creditUpsell = isCreditUpsell(productName, productCode)
+                || isCreditUpsell(planName, planCode);
+            console.log(`🚫 Credit-${creditUpsell ? 'upsell' : 'recharge'} sale detected (product="${productName}", code=${productCode || '?'}, ref=${productExternalRef || 'none'}) — skipping Pixel/CAPI/Google + lead/sale attribution.`);
+            pool.query(
+                `INSERT INTO postback_logs (content_type, body, created_at) VALUES ($1, $2, NOW())`,
+                [creditUpsell ? 'credit_upsell' : 'credit_recharge', JSON.stringify({
+                    transactionCode, mappedStatus, saleAmount,
+                    productCode, productName, planCode, planName,
+                })],
+            ).catch(() => {});
+            // Recarga (p1–p5): ponte pro console creditar o saldo.
+            // Upsell cu1–cu7: NÃO encaminha — não é pacote de recarga (o console
+            // ignoraria, mas não misturamos os dois fluxos).
+            if (!creditUpsell) {
+                forwardCreditRechargeToConsole(req.body, mappedStatus);
+            }
+            return res.json({
+                status: 'ok',
+                recharge: !creditUpsell,
+                upsell: !!creditUpsell,
+                tracking: 'skipped',
+                reason: creditUpsell ? 'credit_upsell_not_a_funnel_sale' : 'credit_recharge_not_a_funnel_sale',
+            });
         }
         
         // ==================== DETERMINE FUNNEL LANGUAGE & SOURCE ====================
