@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/fr/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,32 @@
           <li class="">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-02<br><span id="when"></span></p>
-        <div class="stamp">Full<br>dossier</div>
-      </div>
+    <article class="doc doc-folder" data-tab="Case file · open">
+      <div class="doc-head"><span>File · CU-02</span><span id="when"></span></div>
       <p class="kicker">Dossier · partial</p>
       <h1>Half a case is worse than none. Unlock the rest.</h1>
       <p class="lead">The credits you just bought can open identity, leaks, timeline and AI layers in one pass — instead of dripping them one by one.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Credit recharge</strong></td>
-          <td>Applied</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">Full dossier unlock</span>
-            <span class="item-meta">Every layer · one charge · same wallet</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">One tap · same card</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <ul class="layers">
+        <li class="open"><span class="tick">✓</span> <span class="name">Username &amp; identity</span> <span class="lk">open</span></li>
+        <li class="locked"><span class="">▤</span> <span class="name">Leaked data &amp; breaches</span> <span class="lk">locked</span></li>
+        <li class="locked"><span class="">▤</span> <span class="name">Activity timeline</span> <span class="lk">locked</span></li>
+        <li class="locked"><span class="">▤</span> <span class="name">AI behavior layer</span> <span class="lk">locked</span></li>
+      </ul>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">Full dossier unlock</span>
+          <span class="item-meta">Every layer · one charge · same wallet</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">One tap · same card</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Same card · one tap</span>
-          <span>No form</span>
-          <span>Credits never expire</span>
+        <span>Same card · one tap</span>
+        <span>No form</span>
+        <span>Credits never expire</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC2M?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Yes — unlock the full dossier">Yes — unlock the full dossier</a>
@@ -78,7 +73,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>

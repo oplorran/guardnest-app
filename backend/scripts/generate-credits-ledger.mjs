@@ -258,10 +258,229 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
+// Layout chrome labels per doc. EN is the money chain; PT localized; the rest
+// fall back to EN.
+const LDEF = {
+  folderTab: "Case file · open",
+  layerHead: "Report layers",
+  layers: [
+    { name: "Username &amp; identity", st: "open", open: true },
+    { name: "Leaked data &amp; breaches", st: "locked", open: false },
+    { name: "Activity timeline", st: "locked", open: false },
+    { name: "AI behavior layer", st: "locked", open: false },
+  ],
+  queueNow: "Now serving",
+  queueYou: "Your ticket",
+  queueAhead: "ahead of you",
+  classified: "Classified",
+  barcodeCap: "Extra run · unlogged · same target",
+  liveHead: "Live monitor · offline",
+  feed: [
+    { t: "now", txt: "Monitoring is <strong>off</strong> — nothing is being watched." },
+    { t: "—", muted: true },
+    { t: "—", muted: true },
+  ],
+  caseA: "Case A",
+  caseAstatus: "Running",
+  caseOpen: "Open slot",
+  caseAdd: "Start case B",
+  chatYou: "So what did you find?",
+  chatLia: "I can see the pattern forming, but I'm out of message credits to finish —",
+  chatLock: "LIA paused · out of credits",
+};
+
+const LABELS = {
+  en: LDEF,
+  pt: {
+    folderTab: "Dossiê · aberto",
+    layerHead: "Camadas do relatório",
+    layers: [
+      { name: "Usuário &amp; identidade", st: "aberto", open: true },
+      { name: "Vazamentos &amp; brechas", st: "travado", open: false },
+      { name: "Linha do tempo", st: "travado", open: false },
+      { name: "Camada de IA", st: "travado", open: false },
+    ],
+    queueNow: "Atendendo",
+    queueYou: "Sua senha",
+    queueAhead: "na sua frente",
+    classified: "Confidencial",
+    barcodeCap: "Passagem extra · sem registro · mesmo alvo",
+    liveHead: "Monitor ao vivo · offline",
+    feed: [
+      { t: "agora", txt: "O monitoramento está <strong>desligado</strong> — nada sendo observado." },
+      { t: "—", muted: true },
+      { t: "—", muted: true },
+    ],
+    caseA: "Caso A",
+    caseAstatus: "Em andamento",
+    caseOpen: "Vaga aberta",
+    caseAdd: "Abrir caso B",
+    chatYou: "E aí, o que você achou?",
+    chatLia: "Dá pra ver o padrão se formando, mas acabaram meus créditos de mensagem pra terminar —",
+    chatLock: "LIA pausada · sem créditos",
+  },
+};
+
+// Shared offer + price + CTA block used by every document variant.
+function offerBlock(o, locale, buy) {
+  const trust = locale.trust.map((t) => `<span>${esc(t)}</span>`).join("\n        ");
+  return `      <div class="offer-row">
+        <div>
+          <span class="item-name">${esc(o.item)}</span>
+          <span class="item-meta">${esc(o.meta)}</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">${esc(locale.priceTag)}</span>
+          <span class="amt">$47</span>
+          <span class="fine">${esc(locale.priceFine)}</span>
+        </div>
+      </div>
+      <div class="trust">
+        ${trust}
+      </div>
+      <div class="actions">
+        <a href="${buy}" class="btn btn-primary btn-mega" role="button" aria-label="${esc(o.yes)}">${esc(o.yes)}</a>
+        <a href="${buy}" class="decline-link">${esc(o.no)}</a>
+      </div>`;
+}
+
+// Per-document center. Each returns the full <article>.
+function docArticle(lang, n, o, locale, L) {
+  const head = (label) =>
+    `      <div class="doc-head"><span>${label}</span><span id="when"></span></div>`;
+  const intro = `      <p class="kicker">${esc(o.kicker)}</p>
+      <h1>${esc(o.h1)}</h1>
+      <p class="lead">${esc(o.lead)}</p>`;
+  const legal = `      <p class="legal">${locale.legal.replace("{y}", '<span id="year"></span>')}</p>`;
+  const offer = offerBlock(o, locale, BUY[n - 1]);
+
+  if (n === 1) {
+    // Receipt slip.
+    return `    <article class="doc doc-receipt">
+${head(`Slip · CU-01`)}
+${intro}
+      <table class="ledger">
+        <tr class="paid"><td><strong>${esc(locale.ticketPaid)}</strong></td><td>${esc(locale.ticketPaidStatus)}</td></tr>
+      </table>
+${offer}
+${legal}
+    </article>`;
+  }
+
+  if (n === 2) {
+    // Dossier folder with locked layers.
+    const layers = L.layers
+      .map(
+        (l) =>
+          `        <li class="${l.open ? "open" : "locked"}"><span class="${l.open ? "tick" : ""}">${l.open ? "✓" : "▤"}</span> <span class="name">${l.name}</span> <span class="lk">${esc(l.st)}</span></li>`,
+      )
+      .join("\n");
+    return `    <article class="doc doc-folder" data-tab="${esc(L.folderTab)}">
+${head(`File · CU-02`)}
+${intro}
+      <ul class="layers">
+${layers}
+      </ul>
+${offer}
+${legal}
+    </article>`;
+  }
+
+  if (n === 3) {
+    // Queue ticket.
+    return `    <article class="doc doc-ticket">
+${head(`Ticket · CU-03`)}
+${intro}
+      <div class="perf"></div>
+      <div class="queue-box">
+        <div>
+          <div class="queue-now">${esc(L.queueNow)}</div>
+          <div class="queue-num">#0189</div>
+        </div>
+        <div style="text-align:right">
+          <div class="queue-now">${esc(L.queueYou)}</div>
+          <div class="queue-num" style="color:var(--ink)">#0247</div>
+          <div class="queue-tag">58 ${esc(L.queueAhead)}</div>
+        </div>
+      </div>
+      <div class="perf"></div>
+${offer}
+${legal}
+    </article>`;
+  }
+
+  if (n === 4) {
+    // Classified file.
+    return `    <article class="doc doc-classified">
+      <div class="classified-stamp">${esc(L.classified)}</div>
+${head(`Doc · CU-04`)}
+${intro}
+      <div class="barcode"></div>
+      <p class="queue-tag" style="letter-spacing:.1em">${esc(L.barcodeCap)}</p>
+${offer}
+${legal}
+    </article>`;
+  }
+
+  if (n === 5) {
+    // Live alert feed.
+    const feed = L.feed
+      .map(
+        (f) =>
+          `        <li class="${f.muted ? "muted" : ""}"><time>${esc(f.t)}</time><span>${f.muted ? '<span class="bar"></span>' : f.txt}</span></li>`,
+      )
+      .join("\n");
+    return `    <article class="doc doc-alert">
+      <div class="alert-top"><span class="blip"></span>${esc(L.liveHead)}</div>
+${intro}
+      <ul class="feed">
+${feed}
+      </ul>
+${offer}
+${legal}
+    </article>`;
+  }
+
+  if (n === 6) {
+    // Two case cards.
+    return `    <article class="doc doc-case">
+${head(`Cases · CU-06`)}
+${intro}
+      <div class="cases">
+        <div class="case filled">
+          <span class="tag">${esc(L.caseA)}</span>
+          <div class="who">Target #1</div>
+          <div class="st">${esc(L.caseAstatus)}</div>
+        </div>
+        <div class="case empty">
+          <span class="plus">+</span>
+          <span class="lbl">${esc(L.caseOpen)}</span>
+        </div>
+      </div>
+${offer}
+${legal}
+    </article>`;
+  }
+
+  // n === 7: LIA chat cut off.
+  return `    <article class="doc doc-chat">
+${head(`Chat · CU-07`)}
+${intro}
+      <div class="chat">
+        <div class="bubble you">${esc(L.chatYou)}</div>
+        <div class="bubble lia"><span class="who">LIA</span>${esc(L.chatLia)}</div>
+        <div class="typing"><i></i><i></i><i></i></div>
+      </div>
+      <div class="chat-lock">${esc(L.chatLock)}</div>
+${offer}
+${legal}
+    </article>`;
+}
+
 function pageHtml(lang, n, locale) {
   const o = locale.offers[n - 1];
   const next = n < 7 ? `../cu${n + 1}/` : "../thankyou/";
-  const buy = BUY[n - 1];
+  const L = LABELS[lang] || LABELS.en;
   const steps = STEPS[lang] || STEPS.en;
   const dots = steps
     .map((label, i) => {
@@ -270,8 +489,6 @@ function pageHtml(lang, n, locale) {
       return `          <li class="${cls}">${esc(label)}</li>`;
     })
     .join("\n");
-  const trust = locale.trust.map((t) => `<span>${esc(t)}</span>`).join("\n          ");
-  const stamp = esc(o.stamp).replace(/\n/g, "<br>");
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -286,7 +503,7 @@ function pageHtml(lang, n, locale) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -306,46 +523,11 @@ function pageHtml(lang, n, locale) {
 ${dots}
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-0${n}<br><span id="when"></span></p>
-        <div class="stamp">${stamp}</div>
-      </div>
-      <p class="kicker">${esc(o.kicker)}</p>
-      <h1>${esc(o.h1)}</h1>
-      <p class="lead">${esc(o.lead)}</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>${esc(locale.ticketPaid)}</strong></td>
-          <td>${esc(locale.ticketPaidStatus)}</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">${esc(o.item)}</span>
-            <span class="item-meta">${esc(o.meta)}</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">${esc(locale.priceTag)}</span>
-              <span class="amt">$47</span>
-              <span class="fine">${esc(locale.priceFine)}</span>
-            </div>
-          </td>
-        </tr>
-      </table>
-      <div class="trust">
-          ${trust}
-      </div>
-      <div class="actions">
-        <a href="${buy}" class="btn btn-primary btn-mega" role="button" aria-label="${esc(o.yes)}">${esc(o.yes)}</a>
-        <a href="${buy}" class="decline-link">${esc(o.no)}</a>
-      </div>
-      <p class="legal">${locale.legal.replace("{y}", '<span id="year"></span>')}</p>
-    </article>
+${docArticle(lang, n, o, locale, L)}
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>
@@ -369,7 +551,7 @@ function thankyouHtml(lang, locale) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {

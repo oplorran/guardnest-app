@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/es/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,39 @@
           <li class="">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-03<br><span id="when"></span></p>
-        <div class="stamp">Jump<br>queue</div>
-      </div>
+    <article class="doc doc-ticket">
+      <div class="doc-head"><span>Ticket · CU-03</span><span id="when"></span></div>
       <p class="kicker">Queue · holding</p>
       <h1>Your report is in line. Jump it. Finish now.</h1>
       <p class="lead">Accelerate credits move you to the front. The analysis drops the moment it's ready — no refresh, no waiting around.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Credit recharge</strong></td>
-          <td>Applied</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">Instant queue jump</span>
-            <span class="item-meta">Front of line · same card · one tap</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">One tap · same card</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <div class="perf"></div>
+      <div class="queue-box">
+        <div>
+          <div class="queue-now">Now serving</div>
+          <div class="queue-num">#0189</div>
+        </div>
+        <div style="text-align:right">
+          <div class="queue-now">Your ticket</div>
+          <div class="queue-num" style="color:var(--ink)">#0247</div>
+          <div class="queue-tag">58 ahead of you</div>
+        </div>
+      </div>
+      <div class="perf"></div>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">Instant queue jump</span>
+          <span class="item-meta">Front of line · same card · one tap</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">One tap · same card</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Same card · one tap</span>
-          <span>No form</span>
-          <span>Credits never expire</span>
+        <span>Same card · one tap</span>
+        <span>No form</span>
+        <span>Credits never expire</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC2O?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Yes — finish my report now">Yes — finish my report now</a>
@@ -78,7 +80,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>

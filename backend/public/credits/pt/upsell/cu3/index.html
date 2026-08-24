@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/pt/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,39 @@
           <li class="">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-03<br><span id="when"></span></p>
-        <div class="stamp">Pular<br>fila</div>
-      </div>
+    <article class="doc doc-ticket">
+      <div class="doc-head"><span>Ticket · CU-03</span><span id="when"></span></div>
       <p class="kicker">Fila · aguardando</p>
       <h1>Seu relatório está na fila. Pule. Termine agora.</h1>
       <p class="lead">Créditos de aceleração te colocam na frente. A análise cai no momento em que fica pronta.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Recarga de créditos</strong></td>
-          <td>Aplicada</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">Pulo de fila</span>
-            <span class="item-meta">Frente da fila · um toque</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">Um toque · mesmo cartão</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <div class="perf"></div>
+      <div class="queue-box">
+        <div>
+          <div class="queue-now">Atendendo</div>
+          <div class="queue-num">#0189</div>
+        </div>
+        <div style="text-align:right">
+          <div class="queue-now">Sua senha</div>
+          <div class="queue-num" style="color:var(--ink)">#0247</div>
+          <div class="queue-tag">58 na sua frente</div>
+        </div>
+      </div>
+      <div class="perf"></div>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">Pulo de fila</span>
+          <span class="item-meta">Frente da fila · um toque</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">Um toque · mesmo cartão</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Mesmo cartão · um toque</span>
-          <span>Sem formulário</span>
-          <span>Créditos não expiram</span>
+        <span>Mesmo cartão · um toque</span>
+        <span>Sem formulário</span>
+        <span>Créditos não expiram</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC2O?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Sim — terminar meu relatório agora">Sim — terminar meu relatório agora</a>
@@ -78,7 +80,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>

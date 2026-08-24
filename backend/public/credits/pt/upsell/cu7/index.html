@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/pt/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,32 @@
           <li class="is-now">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-07<br><span id="when"></span></p>
-        <div class="stamp">LIA<br>aberta</div>
-      </div>
+    <article class="doc doc-chat">
+      <div class="doc-head"><span>Chat · CU-07</span><span id="when"></span></div>
       <p class="kicker">LIA · limitada</p>
       <h1>Pergunte tudo à LIA. Não pare no meio.</h1>
       <p class="lead">Um pacote de mensagens LIA e reviews do diário para a IA continuar aberta depois que os créditos acabarem.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Recarga de créditos</strong></td>
-          <td>Aplicada</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">Pacote de mensagens LIA</span>
-            <span class="item-meta">Continue perguntando · diário incluso</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">Um toque · mesmo cartão</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <div class="chat">
+        <div class="bubble you">E aí, o que você achou?</div>
+        <div class="bubble lia"><span class="who">LIA</span>Dá pra ver o padrão se formando, mas acabaram meus créditos de mensagem pra terminar —</div>
+        <div class="typing"><i></i><i></i><i></i></div>
+      </div>
+      <div class="chat-lock">LIA pausada · sem créditos</div>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">Pacote de mensagens LIA</span>
+          <span class="item-meta">Continue perguntando · diário incluso</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">Um toque · mesmo cartão</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Mesmo cartão · um toque</span>
-          <span>Sem formulário</span>
-          <span>Créditos não expiram</span>
+        <span>Mesmo cartão · um toque</span>
+        <span>Sem formulário</span>
+        <span>Créditos não expiram</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC31?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Sim — manter a LIA falando">Sim — manter a LIA falando</a>
@@ -78,7 +73,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/it/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,29 @@
           <li class="">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-04<br><span id="when"></span></p>
-        <div class="stamp">Stealth<br>run</div>
-      </div>
+    <article class="doc doc-classified">
+      <div class="classified-stamp">Classified</div>
+      <div class="doc-head"><span>Doc · CU-04</span><span id="when"></span></div>
       <p class="kicker">Stealth · available</p>
       <h1>Run a second pass they will never notice.</h1>
       <p class="lead">Same target. Extra credits. Zero extra noise. A discreet sweep while the first report is still warm.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Credit recharge</strong></td>
-          <td>Applied</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">Stealth extra run</span>
-            <span class="item-meta">Silent pass · same target · no extra noise</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">One tap · same card</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <div class="barcode"></div>
+      <p class="queue-tag" style="letter-spacing:.1em">Extra run · unlogged · same target</p>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">Stealth extra run</span>
+          <span class="item-meta">Silent pass · same target · no extra noise</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">One tap · same card</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Same card · one tap</span>
-          <span>No form</span>
-          <span>Credits never expire</span>
+        <span>Same card · one tap</span>
+        <span>No form</span>
+        <span>Credits never expire</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC2Q?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Yes — run a stealth pass">Yes — run a stealth pass</a>
@@ -78,7 +70,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/pt/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,37 @@
           <li class="">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-06<br><span id="when"></span></p>
-        <div class="stamp">Segundo<br>caso</div>
-      </div>
+    <article class="doc doc-case">
+      <div class="doc-head"><span>Cases · CU-06</span><span id="when"></span></div>
       <p class="kicker">Caso · vaga aberta</p>
       <h1>Uma recarga. Duas investigações.</h1>
       <p class="lead">Abra um segundo caso completo — outro número, outro dossiê — no cartão que já está autorizado.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Recarga de créditos</strong></td>
-          <td>Aplicada</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">Segundo alvo</span>
-            <span class="item-meta">Novo caso · mesma carteira</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">Um toque · mesmo cartão</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <div class="cases">
+        <div class="case filled">
+          <span class="tag">Caso A</span>
+          <div class="who">Target #1</div>
+          <div class="st">Em andamento</div>
+        </div>
+        <div class="case empty">
+          <span class="plus">+</span>
+          <span class="lbl">Vaga aberta</span>
+        </div>
+      </div>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">Segundo alvo</span>
+          <span class="item-meta">Novo caso · mesma carteira</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">Um toque · mesmo cartão</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Mesmo cartão · um toque</span>
-          <span>Sem formulário</span>
-          <span>Créditos não expiram</span>
+        <span>Mesmo cartão · um toque</span>
+        <span>Sem formulário</span>
+        <span>Créditos não expiram</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC2U?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Sim — abrir um segundo caso">Sim — abrir um segundo caso</a>
@@ -78,7 +78,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>

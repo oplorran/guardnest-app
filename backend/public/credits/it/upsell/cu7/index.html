@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/it/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,32 @@
           <li class="is-now">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-07<br><span id="when"></span></p>
-        <div class="stamp">LIA<br>open</div>
-      </div>
+    <article class="doc doc-chat">
+      <div class="doc-head"><span>Chat · CU-07</span><span id="when"></span></div>
       <p class="kicker">LIA · limited</p>
       <h1>Ask LIA everything. Don't stop mid-conversation.</h1>
       <p class="lead">A pack of LIA messages and diary reviews so the AI coach stays open after the credits you just bought run down.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Credit recharge</strong></td>
-          <td>Applied</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">LIA message pack</span>
-            <span class="item-meta">Keep asking · diary reviews included</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">One tap · same card</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <div class="chat">
+        <div class="bubble you">So what did you find?</div>
+        <div class="bubble lia"><span class="who">LIA</span>I can see the pattern forming, but I'm out of message credits to finish —</div>
+        <div class="typing"><i></i><i></i><i></i></div>
+      </div>
+      <div class="chat-lock">LIA paused · out of credits</div>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">LIA message pack</span>
+          <span class="item-meta">Keep asking · diary reviews included</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">One tap · same card</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Same card · one tap</span>
-          <span>No form</span>
-          <span>Credits never expire</span>
+        <span>Same card · one tap</span>
+        <span>No form</span>
+        <span>Credits never expire</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC31?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Yes — keep LIA talking">Yes — keep LIA talking</a>
@@ -78,7 +73,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>

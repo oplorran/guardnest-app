@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=1">
+  <link rel="stylesheet" href="../ledger.css?v=2">
   <script src="/pt/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -37,37 +37,31 @@
           <li class="">LIA</li>
       </ol>
     </aside>
-    <article class="slip">
-      <div class="slip-head">
-        <p class="ticket">Slip · CU-05<br><span id="when"></span></p>
-        <div class="stamp">Alertas<br>ao vivo</div>
-      </div>
+    <article class="doc doc-alert">
+      <div class="alert-top"><span class="blip"></span>Monitor ao vivo · offline</div>
       <p class="kicker">Monitor · offline</p>
       <h1>Não fique atualizando. Receba o aviso quando algo se mover.</h1>
       <p class="lead">Créditos de alerta vigiam o console por você. E-mail e ping no app no segundo em que houver atividade.</p>
-      <table class="ledger">
-        <tr class="paid">
-          <td><strong>Recarga de créditos</strong></td>
-          <td>Aplicada</td>
-        </tr>
-        <tr class="addon">
-          <td>
-            <span class="item-name">Alertas ao vivo</span>
-            <span class="item-meta">Console + e-mail · ping instantâneo</span>
-          </td>
-          <td>
-            <div id="qbx" style="display:none">
-              <span class="tag">Add-on</span>
-              <span class="amt">$47</span>
-              <span class="fine">Um toque · mesmo cartão</span>
-            </div>
-          </td>
-        </tr>
-      </table>
+      <ul class="feed">
+        <li class=""><time>agora</time><span>O monitoramento está <strong>desligado</strong> — nada sendo observado.</span></li>
+        <li class="muted"><time>—</time><span><span class="bar"></span></span></li>
+        <li class="muted"><time>—</time><span><span class="bar"></span></span></li>
+      </ul>
+      <div class="offer-row">
+        <div>
+          <span class="item-name">Alertas ao vivo</span>
+          <span class="item-meta">Console + e-mail · ping instantâneo</span>
+        </div>
+        <div id="qbx" style="display:none">
+          <span class="tag">Add-on</span>
+          <span class="amt">$47</span>
+          <span class="fine">Um toque · mesmo cartão</span>
+        </div>
+      </div>
       <div class="trust">
-          <span>Mesmo cartão · um toque</span>
-          <span>Sem formulário</span>
-          <span>Créditos não expiram</span>
+        <span>Mesmo cartão · um toque</span>
+        <span>Sem formulário</span>
+        <span>Créditos não expiram</span>
       </div>
       <div class="actions">
         <a href="https://go.centerpag.com/PPU38CQEC2S?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Sim — ligar alertas ao vivo">Sim — ligar alertas ao vivo</a>
@@ -78,7 +72,7 @@
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("when").textContent = new Date().toLocaleString();
+    var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
   <script src="../ledger-mode.js?v=1"></script>
