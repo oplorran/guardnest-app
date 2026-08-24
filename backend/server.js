@@ -674,6 +674,10 @@ app.use('/insta-de', express.static(path.join(instaStalkerPath, 'de'), staticOpt
 // different slug/name/offer — PerfectPay credit checkouts must point here,
 // NOT to /insta-*/upsell/up1.
 const creditsUpsellPath = path.join(__dirname, 'public', 'credits');
+// Unified, self-detecting chain: /credits/upsell/cu1..cu7 (one URL for all
+// languages; resolves language per request and serves the right translation).
+// Must be registered BEFORE the per-language static mounts below.
+app.use(require('./src/routes/credits-upsell'));
 app.use('/credits-en', express.static(path.join(creditsUpsellPath, 'en'), staticOpts));
 app.use('/credits-es', express.static(path.join(creditsUpsellPath, 'es'), staticOpts));
 app.use('/credits-pt', express.static(path.join(creditsUpsellPath, 'pt'), staticOpts));
