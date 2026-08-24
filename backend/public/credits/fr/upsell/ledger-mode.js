@@ -66,7 +66,8 @@
   (function countdown() {
     var el = document.getElementById("cdown");
     if (!el) return;
-    var left = 5 * 60 - 1;
+    // Start somewhere between 4:30 and 4:59 so the seal feels live, not scripted.
+    var left = 4 * 60 + 30 + Math.floor(Math.random() * 30);
     (function tick() {
       var m = Math.floor(left / 60);
       var s = left % 60;

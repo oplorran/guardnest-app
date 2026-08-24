@@ -581,7 +581,7 @@ ${docArticle(lang, n, o, locale, L)}
     var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=3"></script>
+  <script src="../ledger-mode.js?v=4"></script>
   <script src="../upsell-tracking.js?v=3.0"></script>
 </body>
 </html>
