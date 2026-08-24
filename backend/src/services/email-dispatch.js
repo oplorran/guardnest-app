@@ -195,6 +195,14 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
     throw new Error(`No campaign found for key: ${key}`);
   }
 
+  // Blocklist global: nunca dispara para e-mail bloqueado.
+  try {
+    const blocks = require('../lib/global-blocks');
+    if (await blocks.isEmailBlocked(email)) {
+      return { result_code: 1, result_message: 'skipped_blocked', via: 'blocked', skipped: true };
+    }
+  } catch (_e) { /* fail-open */ }
+
   const result = await acApiV1Get('campaign_send', {
     email: email,
     campaignid: campaign.campaignId,
@@ -554,6 +562,9 @@ async function getLeadsForDispatch(category, language, limit = 500) {
         SELECT 1 FROM email_dispatch_log d 
         WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
       )
+      AND NOT EXISTS (
+        SELECT 1 FROM global_blocks gb WHERE gb.active = true AND gb.email IS NOT NULL AND LOWER(gb.email) = LOWER(l.email)
+      )
       ORDER BY l.email, l.created_at DESC
       LIMIT $3
     `;
@@ -571,6 +582,9 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
         WHERE d.email = t.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM global_blocks gb WHERE gb.active = true AND gb.email IS NOT NULL AND LOWER(gb.email) = LOWER(t.email)
       )
       ORDER BY t.email, t.created_at DESC
       LIMIT $3
@@ -591,6 +605,9 @@ async function getLeadsForDispatch(category, language, limit = 500) {
       AND NOT EXISTS (
         SELECT 1 FROM email_dispatch_log d 
         WHERE d.email = l.email AND d.category = $2 AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH}
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM global_blocks gb WHERE gb.active = true AND gb.email IS NOT NULL AND LOWER(gb.email) = LOWER(l.email)
       )
       ORDER BY l.email, l.created_at DESC
       LIMIT $3

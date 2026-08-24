@@ -48,6 +48,7 @@ const adminBlastAppRoutes = require('./src/routes/admin-blast-app');
 const adminBlastAppFollowupRoutes = require('./src/routes/admin-blast-app-followup');
 const adminNudgeCreditsRoutes = require('./src/routes/admin-nudge-credits');
 const adminFunnelIntelRoutes = require('./src/routes/admin-funnel-intel');
+const adminDailyMetricsRoutes = require('./src/routes/admin-daily-metrics');
 const adminEmailDumpRoutes = require('./src/routes/admin-email-dump');
 const trackingRoutes = require('./src/routes/tracking');
 const adminTrackingRoutes = require('./src/routes/admin-tracking');
@@ -58,6 +59,7 @@ const instaStalkerRoutes = require('./src/routes/insta-stalker');
 const snapStalkerRoutes = require('./src/routes/snap-stalker');
 const tinderSpyRoutes = require('./src/routes/tinder-spy');
 const faceModelsRoutes = require('./src/routes/face-models');
+const globalBlockMiddleware = require('./src/middleware/global-block');
 const { createCloakingMiddleware } = require('./src/middleware/cloaking');
 const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/routes/admin-cloaking');
 const { createGoogleCloakingMiddleware } = require('./src/middleware/cloaking-google');
@@ -441,6 +443,11 @@ app.use((req, res, next) => {
     next();
 });
 
+// Bloqueio global (IP/e-mail/telefone em `global_blocks`). Antes do A/B,
+// cloaking e estático. Webhooks/postbacks servidor-a-servidor são ignorados
+// dentro do próprio middleware (não bloqueia processamento de vendas).
+app.use(globalBlockMiddleware);
+
 // ==================== A/B TEST TRAFFIC SPLITTER ====================
 // Must be BEFORE static file serving so /go/:slug is handled by Express
 app.get('/go/:slug', async (req, res) => {
@@ -816,6 +823,7 @@ app.use('/', adminBlastAppRoutes);
 app.use('/', adminBlastAppFollowupRoutes);
 app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
+app.use('/', adminDailyMetricsRoutes);
 app.use('/', adminEmailDumpRoutes);
 app.use('/', adminTrackingRoutes);
 app.use('/', adminCheckoutAnalytics(pool));

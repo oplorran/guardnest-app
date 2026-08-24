@@ -85,7 +85,18 @@ function hygieneClause(emailCol) {
         SELECT 1 FROM email_validation ev
         WHERE ev.email = ${emailCol}
           AND ev.sendable = false
+    ) AND ${globalBlockClause(emailCol)}`;
+}
+
+// Cláusula SQL: descarta e-mails na blocklist global (`global_blocks`).
+// `emailCol` é a coluna de e-mail já em minúsculas. Reutilizável em qualquer
+// query de audiência, mesmo as que não usam a higiene completa.
+function globalBlockClause(emailCol) {
+    return `NOT EXISTS (
+        SELECT 1 FROM global_blocks gb
+        WHERE gb.active = true AND gb.email IS NOT NULL
+          AND LOWER(gb.email) = ${emailCol}
     )`;
 }
 
-module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause };
+module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, globalBlockClause };

@@ -140,6 +140,12 @@ async function sendDeliveryEmail({ email, funnelType, language, productType, nam
     if (!email) return { sent: false, reason: 'no_email' };
     if (productType && productType !== 'front') return { sent: false, reason: 'not_front' };
 
+    // Blocklist global: não entrega e-mail de acesso a usuário bloqueado.
+    try {
+      const blocks = require('../lib/global-blocks');
+      if (await blocks.isEmailBlocked(email)) return { sent: false, reason: 'blocked' };
+    } catch (_e) { /* fail-open */ }
+
     const funnel = funnelType === 'gram' ? 'gram' : 'spy';
     const lang = String(language || 'en').toLowerCase();
     const via = deliveryVia();

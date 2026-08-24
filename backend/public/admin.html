@@ -108,6 +108,10 @@
                         <span class="nav-item-icon">🎟️</span>
                         Funil de Recarga
                     </div>
+                    <div class="nav-item" onclick="switchTab('daily-metrics')">
+                        <span class="nav-item-icon">📅</span>
+                        Métricas Diárias
+                    </div>
                 </div>
                 
                 <div class="nav-section">
@@ -4357,6 +4361,25 @@
                     </div>
                 </div>
 
+                <!-- Tab: Métricas Diárias -->
+                <div class="tab-content" id="tab-daily-metrics">
+                    <div class="funnel-page-header">
+                        <h2>📅 Métricas Diárias</h2>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="lang-badge all" id="dmFreshBadge" title="Idade do snapshot">—</span>
+                            <button class="btn btn-secondary" onclick="refreshDailyMetrics()" style="padding:9px 16px;">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <div style="background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#93c5fd;">O que é:</strong> acompanhamento vivo, dia a dia (fuso de Brasília), de tudo que move o pós-compra — comprador→conta, recargas &amp; receita, conversão de checkout, entregabilidade (Resend), upsell cu1–cu7 e beacon de acesso. Atualiza sozinho a cada 60s enquanto a aba estiver aberta.
+                    </div>
+
+                    <div id="dmContent">
+                        <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
+                    </div>
+                </div>
+
                 <!-- Tab: A/B Tests -->
                 <div class="tab-content" id="tab-abtests">
                     <div id="abTestsContainer">
@@ -6426,7 +6449,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'funnel-intel': { title: 'Inteligência de Funis', subtitle: 'Métricas isoladas por funil + memória de mudanças (antes×depois)' },
             'email-dump': { title: 'Dump de E-mail', subtitle: 'Look-alike no checkout: cobertura, vendas protegidas e risco de vazamento' },
             'checkout-analytics': { title: 'Dados do Checkout', subtitle: 'Tudo que o usuário digita no checkout: campos, cartão, bandeira, abandono' },
-            'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' }
+            'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' },
+            'daily-metrics': { title: 'Métricas Diárias', subtitle: 'Acompanhamento vivo dia a dia: comprador→conta, recarga, checkout, e-mail e upsell cu1–cu7' }
         };
         
         const templates = {
@@ -8977,6 +9001,205 @@ s0.parentNode.insertBefore(s1,s0);
                 <div class="ca-tl">${items}</div>`;
         }
 
+        // ==================== Métricas Diárias (dashboard vivo) ====================
+        let dmLiveTimer = null;
+        function initDailyMetrics() {
+            refreshDailyMetrics();
+            startDmLivePolling();
+        }
+        function startDmLivePolling() {
+            stopDmLivePolling();
+            dmLiveTimer = setInterval(() => {
+                if (document.hidden) return;
+                const tab = document.getElementById('tab-daily-metrics');
+                if (!tab || !tab.classList.contains('active')) return;
+                refreshDailyMetrics({ silent: true });
+            }, 60000);
+        }
+        function stopDmLivePolling() {
+            if (dmLiveTimer) { clearInterval(dmLiveTimer); dmLiveTimer = null; }
+        }
+        async function refreshDailyMetrics(opts = {}) {
+            const el = document.getElementById('dmContent');
+            if (!opts.silent) el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/daily-metrics`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'erro');
+                renderDailyMetrics(await res.json());
+            } catch (e) {
+                if (!opts.silent) el.innerHTML = `<div class="config-box" style="color:#ff5555;">Falha ao carregar: ${e.message}</div>`;
+            }
+        }
+        function renderDailyMetrics(d) {
+            const n = (v) => Number(v || 0);
+            const arr = (x) => Array.isArray(x) ? x : [];
+            const dd = (day) => String(day || '').slice(5); // MM-DD
+            const pct = (v) => v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('pt-BR') + '%';
+            const money = (v, sym = '$') => sym + n(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const rateColor = (p) => p == null ? '#666' : (p >= 60 ? '#34d399' : p >= 40 ? '#fbbf24' : '#f87171');
+            const today = arr(d.buyers).length ? arr(d.buyers)[arr(d.buyers).length - 1].day : null;
+
+            // Freshness badge
+            const badge = document.getElementById('dmFreshBadge');
+            if (badge) {
+                const age = Math.round(n(d.ageMs) / 1000);
+                badge.textContent = d.cached ? `cache ${age}s` : 'ao vivo';
+            }
+
+            // Header KPIs — antes (17–21) x depois (23–24) do go-live
+            const buyers = arr(d.buyers);
+            const rateOf = (days) => {
+                const rows = buyers.filter(b => days.includes(b.day.slice(5)));
+                const bu = rows.reduce((s, b) => s + n(b.buyers), 0);
+                const si = rows.reduce((s, b) => s + n(b.signed), 0);
+                return bu ? (100 * si / bu) : null;
+            };
+            const last = buyers[buyers.length - 1];
+            const lastRate = last && n(last.buyers) ? 100 * n(last.signed) / n(last.buyers) : null;
+            const kpi = (label, value, color, sub) => `<div style="flex:1; min-width:180px; background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:16px;">
+                <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">${label}</div>
+                <div style="font-size:30px; font-weight:800; margin:6px 0 2px; color:${color};">${value}</div>
+                <div style="font-size:12px; color:var(--text-muted);">${sub}</div>
+            </div>`;
+
+            // Mini bar sparkline p/ signup rate por dia
+            const srMax = 100;
+            const srBars = buyers.map(b => {
+                const r = n(b.buyers) ? 100 * n(b.signed) / n(b.buyers) : 0;
+                const h = Math.round(90 * r / srMax);
+                return `<div style="display:flex; flex-direction:column; align-items:center; gap:4px; min-width:26px;">
+                    <div style="height:96px; display:flex; align-items:flex-end;">
+                        <div title="${dd(b.day)}: ${Math.round(r)}% (${n(b.signed)}/${n(b.buyers)})" style="width:14px; height:${h}px; background:${rateColor(r)}; border-radius:3px 3px 0 0;"></div>
+                    </div>
+                    <div style="font-size:9px; color:var(--text-muted); transform:rotate(-45deg); white-space:nowrap;">${dd(b.day)}</div>
+                </div>`;
+            }).join('');
+
+            // Tabela aquisição
+            const buyerRows = buyers.map(b => {
+                const r = n(b.buyers) ? 100 * n(b.signed) / n(b.buyers) : null;
+                const hl = b.day === today ? 'background:rgba(96,165,250,0.06);' : '';
+                return `<tr style="border-top:1px solid #1a1a22; ${hl}">
+                    <td style="padding:8px 10px; font-family:monospace;">${dd(b.day)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(b.buyers)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(b.signed)}</td>
+                    <td style="padding:8px 10px; text-align:right; font-weight:700; color:${rateColor(r)};">${pct(r)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(b.recharged)}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-muted);">Sem dados.</td></tr>`;
+
+            // Tabela recargas
+            const rech = arr(d.recharges);
+            const rechRows = rech.map(r => {
+                const p2p = n(r.n) ? 100 * n(r.p2) / n(r.n) : null;
+                const hl = r.day === today ? 'background:rgba(96,165,250,0.06);' : '';
+                return `<tr style="border-top:1px solid #1a1a22; ${hl}">
+                    <td style="padding:8px 10px; font-family:monospace;">${dd(r.day)}</td>
+                    <td style="padding:8px 10px; text-align:right; font-weight:700; color:#34d399;">${n(r.n)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(r.p1)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(r.p2)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(r.p345)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${pct(p2p)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:#34d399;">${money(r.usd)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(r.eur) ? money(r.eur, '€') : '—'}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(r.brl) ? money(r.brl, 'R$') : '—'}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="9" style="padding:14px; text-align:center; color:var(--text-muted);">Sem recargas.</td></tr>`;
+
+            // Checkout conv (opens)
+            const opens = arr(d.opens);
+            const openRows = opens.map(o => {
+                const c = n(o.opened) ? 100 * n(o.approved) / n(o.opened) : null;
+                return `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:8px 10px; font-family:monospace;">${dd(o.day)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(o.opened)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:#34d399;">${n(o.approved)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${rateColor(c)};">${pct(c)}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="4" style="padding:14px; text-align:center; color:var(--text-muted);">Sem dados.</td></tr>`;
+
+            // Resend
+            const resend = arr(d.resend);
+            const resendRows = resend.map(r => {
+                const denom = n(r.delivered) + n(r.bounced);
+                const br = denom ? 100 * n(r.bounced) / denom : null;
+                return `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:8px 10px; font-family:monospace;">${dd(r.day)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(r.sent)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(r.delivered)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${br > 8 ? '#f87171' : 'var(--text-muted)'};">${n(r.bounced)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${br > 8 ? '#f87171' : br != null ? '#fbbf24' : '#666'};">${pct(br)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(r.opened)}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="6" style="padding:14px; text-align:center; color:var(--text-muted);">Resend entrou em 22/08.</td></tr>`;
+
+            // cu1–cu7 por passo
+            const cu = arr(d.cu_by_step);
+            const cuRows = cu.map(s => {
+                const warn = n(s.accepted) > 0;
+                return `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:8px 10px; font-family:monospace; text-transform:uppercase;">${s.step || '—'}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(s.viewers)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${warn ? '#fbbf24' : 'var(--text-muted)'};">${n(s.accepted)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(s.declined)}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="4" style="padding:14px; text-align:center; color:var(--text-muted);">Sem eventos cu ainda.</td></tr>`;
+
+            // landing
+            const land = arr(d.landing);
+            const landRows = land.map(l => `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:8px 10px; font-family:monospace;">${dd(l.day)}</td>
+                    <td style="padding:8px 10px; text-align:right;">${n(l.landings)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(l.emails)}</td>
+                </tr>`).join('') || `<tr><td colspan="3" style="padding:14px; text-align:center; color:var(--text-muted);">Beacon ligado em 24/08.</td></tr>`;
+
+            const th = (label, align = 'right') => `<th style="padding:8px 10px; text-align:${align}; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); font-weight:600;">${label}</th>`;
+            const tableWrap = (title, hint, head, rows) => `<div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:0; overflow:hidden;">
+                <div style="padding:14px 16px 6px;"><div style="font-size:14px; font-weight:700; color:#e5e7eb;">${title}</div>${hint ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${hint}</div>` : ''}</div>
+                <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+            </div>`;
+
+            document.getElementById('dmContent').innerHTML = `
+                <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:20px;">
+                    ${kpi('Comprador→conta (hoje)', pct(lastRate), rateColor(lastRate), today ? dd(today) : '—')}
+                    ${kpi('Antes go-live (17–21/08)', pct(rateOf(['08-17', '08-18', '08-19', '08-20', '08-21'])), '#fbbf24', 'média do período')}
+                    ${kpi('Depois (23–24/08)', pct(rateOf(['08-23', '08-24'])), '#34d399', 'coortes completos')}
+                    ${kpi('Recargas hoje', n((rech[rech.length - 1] || {}).n), '#34d399', money((rech[rech.length - 1] || {}).usd) + ' USD')}
+                </div>
+
+                <div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:16px; margin-bottom:20px;">
+                    <div style="font-size:14px; font-weight:700; color:#e5e7eb; margin-bottom:4px;">Taxa comprador → conta, por dia</div>
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px;">Barra = % dos compradores do dia que já criaram conta no console. Verde ≥60% · amarelo 40–60% · vermelho &lt;40%.</div>
+                    <div style="display:flex; gap:6px; align-items:flex-end; overflow-x:auto; padding-bottom:6px;">${srBars}</div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr; gap:16px;">
+                    ${tableWrap('Aquisição e cadastro', 'Compradores do front (1ª compra) · quantos criaram conta · quantos já recarregaram. Colunas de estado do coorte ainda sobem em dias recentes.',
+                        th('Dia', 'left') + th('Compradores') + th('Criaram conta') + th('Signup %') + th('Recarregaram'), buyerRows)}
+
+                    ${tableWrap('Recargas aprovadas &amp; receita', 'Por approved_at. p2% = share do bestseller. 10/08 é backfill (outlier).',
+                        th('Dia', 'left') + th('Recargas') + th('p1') + th('p2') + th('p3–5') + th('p2 %') + th('USD') + th('EUR') + th('BRL'), rechRows)}
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                        ${tableWrap('Checkout de recarga', 'Aberto (created) → pago, mesmo coorte.',
+                            th('Dia', 'left') + th('Aberto') + th('Pago') + th('Conv.'), openRows)}
+                        ${tableWrap('E-mail (Resend)', 'Entrou em 22/08. Bounce alto (>8%) em vermelho.',
+                            th('Dia', 'left') + th('Enviados') + th('Entregues') + th('Bounces') + th('Bounce %') + th('Abertos'), resendRows)}
+                    </div>
+
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                        ${tableWrap('Upsell créditos cu1–cu7', 'Por passo (20d). "Clicou" = clique no CTA; sem venda paga confirmada em recharges.',
+                            th('Passo', 'left') + th('Entraram') + th('Clicou comprar') + th('Recusou'), cuRows)}
+                        ${tableWrap('Beacon acesso → console', 'Aberturas do console vindas do e-mail de acesso. Ligado em 24/08.',
+                            th('Dia', 'left') + th('Aberturas') + th('E-mails únicos'), landRows)}
+                    </div>
+                </div>
+
+                <div style="margin-top:16px; font-size:11px; color:var(--text-muted); text-align:right;">
+                    Snapshot: ${d.generatedAt ? new Date(d.generatedAt).toLocaleString('pt-BR') : '—'} · fuso ${d.tz || 'America/Sao_Paulo'} · atualiza a cada 60s
+                </div>`;
+        }
+
         // ==================== Funil de Recarga (console) ====================
         function initRechargeFunnel() { refreshRechargeFunnel(); }
 
@@ -9790,6 +10013,8 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'email-dump') initEmailDump();
             else if (tabName === 'checkout-analytics') initCheckoutAnalytics();
             else if (tabName === 'recharge-funnel') initRechargeFunnel();
+            else if (tabName === 'daily-metrics') initDailyMetrics();
+            if (tabName !== 'daily-metrics') stopDmLivePolling();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;

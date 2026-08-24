@@ -298,6 +298,24 @@ async function _initDatabaseCore() {
             );
         `);
 
+        // Blocklist global de visitantes/usuários (compartilhada com o console).
+        // Bloqueia por e-mail, IP e/ou telefone (linhas independentes).
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS global_blocks (
+                id BIGSERIAL PRIMARY KEY,
+                email TEXT,
+                ip TEXT,
+                phone TEXT,
+                reason TEXT,
+                active BOOLEAN NOT NULL DEFAULT true,
+                created_by TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_global_blocks_email ON global_blocks (lower(email)) WHERE active`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_global_blocks_ip ON global_blocks (ip) WHERE active`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_global_blocks_phone ON global_blocks (phone) WHERE active`);
+
         // Insta Stalker leads table
         await pool.query(`
             CREATE TABLE IF NOT EXISTS insta_stalker_leads (
