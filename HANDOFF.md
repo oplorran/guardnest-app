@@ -172,13 +172,30 @@ Vários drivers rodam a cada ~5min quando ligados por env (default de vários é
 - **WelcomeOffer (último commit `626c3bf`):** o modal do primeiro acesso agora **mostra TODOS os pacotes de cara** (do mais barato ao mais caro), plano de entrada discreto e recomendados destacados; removido o botão "Ver todos os pacotes".
 - **OSINT competidor:** investigação do funil/entregável de um concorrente (lovefinds.site) — aprendizados sobre APIs e cobertura por país.
 
+### Sessão 2026-08-23 (analytics + recarga)
+
+- **Card no `/admin` — "Funil Comprador→Cadastro→Recarga"** (commit `a15e143`): coorte diária por data da 1ª compra (BRT), comparativo **Antes (12d) × Desde as melhorias** (`BUYER_FUNNEL_GO_LIVE`, default `2026-08-22`), reativação da base e referência all-time. Arquivos: `src/lib/buyer-funnel.ts`, `src/components/admin/BuyerFunnelCard.tsx`, fiado em `src/app/admin/page.tsx`.
+- **Diagnóstico da recarga (números reais):**
+  - Intenção→compra: 1.231 abriram checkout → **47,8% compraram**, 52,2% abandonaram.
+  - Funil 30d: paywall→abrir loja **95,6%** (ótimo), **abrir→pagar só 54%** (é aqui o vazamento).
+  - Mix: **p1 (entrada) = ~64% do volume**; recompra saudável (**32,4%** voltam, média 1,58).
+  - **Demanda latente: 1.374 usuários** (usaram, saldo <80, nunca recarregaram) — **99,9% já e-mailados**, nenhum dormente, **90% EN**. Conclusão: gargalo é **oferta**, não alcance.
+- **Melhoria da oferta no "momento do dinheiro"** (commit `16d2ac7`) — atrás do `CREDITS_FIRST_RECHARGE_BONUS_PCT` existente, só para 1ª recarga (recomprador não muda):
+  - `WelcomeOffer.tsx`: card do pacote passa a mostrar o **total turbinado** que o first-timer recebe de fato (`(créditos+bônus)×1,5`), com base riscado e selo "+X · 1ª recarga +50%". Antes a oferta se subvendia ~50%.
+  - `mailer.ts`: e-mail de **saldo baixo** ganhou **callout concreto** (🎁 +50% na 1ª recarga) em vez do "bônus genérico", só para quem nunca recarregou.
+  - `cron/recharge-nudge/route.ts`: identifica 1ª recarga (`has_approved`) e passa `firstBonusPct`/`isFirstRecharge` ao e-mail.
+- **Mailer verificado funcionando:** envios via Resend com timestamps fresquíssimos (`low_balance_emailed_at`/`recovery_emailed_at` marcados minutos atrás), self-scheduler rodando. **Atenção:** o count diário de "recovery" conta *linhas* (o cron marca todas as linhas pendentes do comprador por envio) — superestima os e-mails reais; o número real é de compradores distintos.
+
 ---
 
 ## 8. Pendências / próximos passos em aberto
 
 - **ZeroBounce:** créditos pagos ainda não liberados (aguardando suporte). MillionVerifier é o principal por ora.
-- **Monitorar** conversão comprador→cadastro após: domínio novo (Resend) + redução de volume. Verificar se compradores estão criando conta e recarregando.
-- **Comportamento pós-cadastro:** analisar se quem cria conta compra crédito/usa a ferramenta/recompra.
+- **Monitorar** conversão comprador→cadastro após: domínio novo (Resend) + redução de volume. ✅ *Resolvido:* card no `/admin` (ver §7, sessão 08-23) acompanha isso ao vivo.
+- **Comportamento pós-cadastro:** analisar se quem cria conta compra crédito/usa a ferramenta/recompra. 🔄 *Em andamento:* recarga diagnosticada em 08-23; funil dentro do console já existe (`getConversionFunnel`).
+- **Medir efeito das melhorias de oferta (08-23):** acompanhar no card `/admin` e no funil 30d se **abrir→pagar** (hoje 54%) e a **recarga das coortes recentes** sobem. Maior efeito esperado no público **EN** (90% dos latentes).
+- **Abandono no checkout (open→pay, ~46% desistem):** próxima grande alavanca de recarga — ainda **não atacada** (1-clique, urgência, prova, menos atrito no checkout PerfectPay).
+- **Entregabilidade / reputação do domínio:** volume alto de recovery (sequência de 5 toques processando backlog) — vigiar reputação antes de escalar mais e-mail.
 - **WhatsApp (disparos):** deixado **parado** por risco de banimento (decisão do usuário).
 - **Considerar** assinar plano de marketing do Resend (além do transacional) — foi levantado.
 
