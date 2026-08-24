@@ -376,8 +376,11 @@ function offerBlock(o, locale, buy) {
     ? `      <ul class="value">\n${bullets}\n      </ul>`
     : "";
   const loss = o.loss ? `      <p class="loss">${esc(o.loss)}</p>` : "";
+  const socialText = o.social
+    ? esc(o.social).replace(/(\d[\d,]*)/, (m) => `<b class="scount" data-base="${m.replace(/,/g, "")}">${m}</b>`)
+    : "";
   const social = o.social
-    ? `      <div class="social"><span class="faces"><i></i><i></i><i></i></span>${esc(o.social)}</div>`
+    ? `      <div class="social"><span class="faces"><i></i><i></i><i></i></span>${socialText}</div>`
     : "";
   return `${valueList}
       <div class="offer-row">
@@ -578,7 +581,7 @@ ${docArticle(lang, n, o, locale, L)}
     var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
   </script>
   <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=2"></script>
+  <script src="../ledger-mode.js?v=3"></script>
   <script src="../upsell-tracking.js?v=3.0"></script>
 </body>
 </html>

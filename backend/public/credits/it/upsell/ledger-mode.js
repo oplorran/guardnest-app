@@ -37,6 +37,31 @@
     }, MS);
   })();
 
+  // --- Social proof: jitter the count on load and tick up slowly so the
+  // number feels live instead of a hardcoded string. ---
+  (function socialLive() {
+    var els = document.querySelectorAll(".scount");
+    for (var i = 0; i < els.length; i++) {
+      (function (el) {
+        var base = parseInt(el.getAttribute("data-base"), 10);
+        if (!base) return;
+        var span = Math.max(3, Math.round(base * 0.015));
+        var val = base + (Math.floor(Math.random() * (span * 2 + 1)) - span);
+        if (val < 1) val = base;
+        el.textContent = String(val);
+        setInterval(
+          function () {
+            if (Math.random() < 0.45) {
+              val += 1;
+              el.textContent = String(val);
+            }
+          },
+          9000 + Math.floor(Math.random() * 6000),
+        );
+      })(els[i]);
+    }
+  })();
+
   // --- Countdown seal: urgency without revealing chain length. ---
   (function countdown() {
     var el = document.getElementById("cdown");
