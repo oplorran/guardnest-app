@@ -21,6 +21,9 @@ const BUY = [
   "https://go.centerpag.com/PPU38CQEC31?upsell=true",
 ];
 
+// Price per offer (USD), cu1..cu7. Displayed price + CAPI ViewContent value.
+const PRICE = [49, 65, 79, 97, 109, 127, 147];
+
 const STEPS = {
   en: ["Credits", "Dossier", "Queue", "Stealth", "Alerts", "2nd case", "LIA"],
   es: ["Créditos", "Dossier", "Cola", "Sigilo", "Alertas", "2.º caso", "LIA"],
@@ -368,7 +371,7 @@ const LABELS = {
 };
 
 // Shared offer + price + CTA block used by every document variant.
-function offerBlock(o, locale, buy) {
+function offerBlock(o, locale, buy, price) {
   const bullets = (o.bullets || [])
     .map((b) => `        <li>${esc(b)}</li>`)
     .join("\n");
@@ -390,7 +393,7 @@ function offerBlock(o, locale, buy) {
         </div>
         <div id="qbx" style="display:none">
           <span class="tag">${esc(locale.priceTag)}</span>
-          <span class="amt">$47</span>
+          <span class="amt">$${price}</span>
           <span class="fine">${esc(locale.priceFine)}</span>
         </div>
       </div>
@@ -417,7 +420,7 @@ function docArticle(lang, n, o, locale, L) {
   const introNoKicker = `      <h1>${esc(o.h1)}</h1>
       <p class="lead">${esc(o.lead)}</p>`;
   const legal = `      <p class="legal">${locale.legal.replace("{y}", '<span id="year"></span>')}</p>`;
-  const offer = offerBlock(o, locale, BUY[n - 1]);
+  const offer = offerBlock(o, locale, BUY[n - 1], PRICE[n - 1]);
 
   if (n === 1) {
     // Receipt slip.
@@ -567,7 +570,7 @@ function pageHtml(lang, n, locale) {
     document.addEventListener("DOMContentLoaded", function () {
       if (typeof FacebookCAPI !== "undefined") {
         FacebookCAPI.init("${o.capi.replace(/"/g, "")}");
-        FacebookCAPI.trackViewContent("Upsell Page", "Funnel - Credits Upsell", 47);
+        FacebookCAPI.trackViewContent("Upsell Page", "Funnel - Credits Upsell", ${PRICE[n - 1]});
       }
     });
   </script>
