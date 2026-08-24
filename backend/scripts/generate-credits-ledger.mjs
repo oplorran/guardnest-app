@@ -54,6 +54,9 @@ const COPY = {
         meta: "2× balance · instant · never expires",
         yes: "Yes — double my credits now",
         no: "No thanks, keep only this recharge",
+        bullets: ["Same pack you just bought — doubled", "Lands in your wallet instantly", "Credits never expire"],
+        loss: "Skip it and the next pack is full price on a separate checkout.",
+        social: "412 buyers doubled their credits here today.",
       },
       {
         name: "Console Boost — Full Dossier",
@@ -66,6 +69,9 @@ const COPY = {
         meta: "Every layer · one charge · same wallet",
         yes: "Yes — unlock the full dossier",
         no: "I'll stay on a partial report",
+        bullets: ["Identity, leaks, timeline & AI — all opened", "One charge instead of paying layer by layer", "Ready to read in the console in minutes"],
+        loss: "Leave it locked and you only ever see a fragment of the case.",
+        social: "9 out of 10 unlock the full dossier here.",
       },
       {
         name: "Console Boost — Instant Queue",
@@ -78,6 +84,9 @@ const COPY = {
         meta: "Front of line · same card · one tap",
         yes: "Yes — finish my report now",
         no: "I'll wait in the regular queue",
+        bullets: ["Jump ahead of everyone in line", "Report drops the moment it's ready", "No refresh, no waiting around"],
+        loss: "Stay in line and it can take hours to land.",
+        social: "287 reports jumped the queue in the last hour.",
       },
       {
         name: "Console Boost — Stealth Run",
@@ -90,6 +99,9 @@ const COPY = {
         meta: "Silent pass · same target · no extra noise",
         yes: "Yes — run a stealth pass",
         no: "One pass is enough",
+        bullets: ["A second silent sweep on the same target", "Nothing extra shows up on their side", "Runs while the first report is still warm"],
+        loss: "Miss it and you get one snapshot — not the full picture.",
+        social: "1 in 3 buyers add a stealth run.",
       },
       {
         name: "Console Boost — Live Alerts",
@@ -102,6 +114,9 @@ const COPY = {
         meta: "Console + email · instant ping",
         yes: "Yes — turn on live alerts",
         no: "I'll check the console myself",
+        bullets: ["Pinged the second activity moves", "Email + in-app, day and night", "Nothing slips past while you're away"],
+        loss: "Without it you only find out when you happen to check.",
+        social: "Most buyers turn alerts on right here.",
       },
       {
         name: "Console Boost — Second Target",
@@ -114,6 +129,9 @@ const COPY = {
         meta: "New case · full run · same wallet",
         yes: "Yes — open a second case",
         no: "One target is enough",
+        bullets: ["A whole second case — new number, new dossier", "Billed to the card already on file", "Run both investigations side by side"],
+        loss: "Start it later and it's full price on a new checkout.",
+        social: "218 second cases opened this week.",
       },
       {
         name: "Console Boost — LIA Unlimited",
@@ -126,6 +144,9 @@ const COPY = {
         meta: "Keep asking · diary reviews included",
         yes: "Yes — keep LIA talking",
         no: "I'll stop when messages run out",
+        bullets: ["Keep asking LIA with no cutoff", "Diary reviews included", "The AI coach stays open"],
+        loss: "Run out mid-answer and the thread is gone.",
+        social: "Top askers keep LIA unlimited.",
       },
     ],
     ty: {
@@ -161,6 +182,9 @@ const COPY = {
         meta: "2× saldo · instantâneo · não expira",
         yes: "Sim — dobrar meus créditos agora",
         no: "Não, ficar só com esta recarga",
+        bullets: ["O mesmo pacote que você comprou — dobrado", "Cai na carteira na hora", "Créditos não expiram"],
+        loss: "Se pular, o próximo pacote sai no preço cheio, em outro checkout.",
+        social: "412 compradores dobraram os créditos aqui hoje.",
       },
       {
         name: "Impulso Console — Dossiê Completo",
@@ -173,6 +197,9 @@ const COPY = {
         meta: "Todas as camadas · uma cobrança",
         yes: "Sim — desbloquear o dossiê completo",
         no: "Vou ficar no relatório parcial",
+        bullets: ["Identidade, vazamentos, linha do tempo e IA — tudo aberto", "Uma cobrança em vez de pagar camada por camada", "Pronto para ler no console em minutos"],
+        loss: "Se deixar travado, você só vê um fragmento do caso.",
+        social: "9 em cada 10 desbloqueiam o dossiê completo aqui.",
       },
       {
         name: "Impulso Console — Fila Instantânea",
@@ -185,6 +212,9 @@ const COPY = {
         meta: "Frente da fila · um toque",
         yes: "Sim — terminar meu relatório agora",
         no: "Vou esperar na fila normal",
+        bullets: ["Passe na frente de todo mundo", "O relatório cai assim que fica pronto", "Sem atualizar, sem esperar"],
+        loss: "Na fila normal pode levar horas pra sair.",
+        social: "287 relatórios furaram a fila na última hora.",
       },
       {
         name: "Impulso Console — Modo Furtivo",
@@ -197,6 +227,9 @@ const COPY = {
         meta: "Silencioso · mesmo alvo",
         yes: "Sim — rodar uma passagem furtiva",
         no: "Uma passagem basta",
+        bullets: ["Uma segunda varredura silenciosa no mesmo alvo", "Nada extra aparece do lado dele", "Roda enquanto o primeiro relatório ainda está quente"],
+        loss: "Se perder, você fica com uma foto só — não o quadro inteiro.",
+        social: "1 em cada 3 adiciona uma passagem furtiva.",
       },
       {
         name: "Impulso Console — Alertas ao Vivo",
@@ -209,6 +242,9 @@ const COPY = {
         meta: "Console + e-mail · ping instantâneo",
         yes: "Sim — ligar alertas ao vivo",
         no: "Eu mesmo olho o console",
+        bullets: ["Avisado no segundo em que algo se move", "E-mail + app, dia e noite", "Nada passa enquanto você está fora"],
+        loss: "Sem isso, você só descobre quando por acaso olha.",
+        social: "A maioria dos compradores liga os alertas aqui.",
       },
       {
         name: "Impulso Console — Segundo Alvo",
@@ -221,6 +257,9 @@ const COPY = {
         meta: "Novo caso · mesma carteira",
         yes: "Sim — abrir um segundo caso",
         no: "Um alvo basta",
+        bullets: ["Um segundo caso inteiro — outro número, outro dossiê", "Cobrado no cartão que já está no arquivo", "Rode as duas investigações lado a lado"],
+        loss: "Se abrir depois, é preço cheio em um novo checkout.",
+        social: "218 segundos casos abertos nesta semana.",
       },
       {
         name: "Impulso Console — LIA Ilimitada",
@@ -233,6 +272,9 @@ const COPY = {
         meta: "Continue perguntando · diário incluso",
         yes: "Sim — manter a LIA falando",
         no: "Paro quando as mensagens acabarem",
+        bullets: ["Continue perguntando à LIA sem corte", "Reviews do diário inclusos", "A IA continua aberta"],
+        loss: "Se acabar no meio da resposta, o fio se perde.",
+        social: "Quem mais pergunta mantém a LIA ilimitada.",
       },
     ],
     ty: {
@@ -327,8 +369,18 @@ const LABELS = {
 
 // Shared offer + price + CTA block used by every document variant.
 function offerBlock(o, locale, buy) {
-  const trust = locale.trust.map((t) => `<span>${esc(t)}</span>`).join("\n        ");
-  return `      <div class="offer-row">
+  const bullets = (o.bullets || [])
+    .map((b) => `        <li>${esc(b)}</li>`)
+    .join("\n");
+  const valueList = bullets
+    ? `      <ul class="value">\n${bullets}\n      </ul>`
+    : "";
+  const loss = o.loss ? `      <p class="loss">${esc(o.loss)}</p>` : "";
+  const social = o.social
+    ? `      <div class="social"><span class="faces"><i></i><i></i><i></i></span>${esc(o.social)}</div>`
+    : "";
+  return `${valueList}
+      <div class="offer-row">
         <div>
           <span class="item-name">${esc(o.item)}</span>
           <span class="item-meta">${esc(o.meta)}</span>
@@ -339,9 +391,8 @@ function offerBlock(o, locale, buy) {
           <span class="fine">${esc(locale.priceFine)}</span>
         </div>
       </div>
-      <div class="trust">
-        ${trust}
-      </div>
+${loss}
+${social}
       <div class="actions is-locked" id="acts">
         <div class="cta-gate">
           <div class="gate-cap" id="gateCap">${esc(locale.gateCap)}</div>
@@ -359,6 +410,8 @@ function docArticle(lang, n, o, locale, L) {
     mark + `\n      <div class="doc-head"><span>${label}</span><span id="when"></span></div>`;
   const intro = `      <p class="kicker">${esc(o.kicker)}</p>
       <h1>${esc(o.h1)}</h1>
+      <p class="lead">${esc(o.lead)}</p>`;
+  const introNoKicker = `      <h1>${esc(o.h1)}</h1>
       <p class="lead">${esc(o.lead)}</p>`;
   const legal = `      <p class="legal">${locale.legal.replace("{y}", '<span id="year"></span>')}</p>`;
   const offer = offerBlock(o, locale, BUY[n - 1]);
@@ -442,7 +495,7 @@ ${legal}
     return `    <article class="doc doc-alert">
 ${mark}
       <div class="alert-top"><span class="blip"></span>${esc(L.liveHead)}</div>
-${intro}
+${introNoKicker}
       <ul class="feed">
 ${feed}
       </ul>
@@ -504,8 +557,8 @@ function pageHtml(lang, n, locale) {
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▣</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=3">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../ledger.css?v=4">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -545,8 +598,8 @@ function thankyouHtml(lang, locale) {
   <meta name="description" content="${esc(t.lead)}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../ledger.css?v=3">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../ledger.css?v=4">
   <script src="/${lang === "pt" ? "pt" : lang}/js/fc.js" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
