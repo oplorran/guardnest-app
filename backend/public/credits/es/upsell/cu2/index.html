@@ -1,293 +1,87 @@
 <!doctype html>
 <html lang="es">
 <head>
-    <!-- UTMify tracking -->
-    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="robots" content="noindex, nofollow">
-    <title>Impulso Consola — Dossier Completo</title>
-    
-    
-    <!-- Facebook CAPI Client -->
-    <script src="/en/js/fc.js" defer></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            if (typeof FacebookCAPI !== 'undefined') {
-                FacebookCAPI.init('Console Boost 2 - Dossier Completo');
-                // Track ViewContent for CAPI
-                FacebookCAPI.trackViewContent('Upsell Page', 'Funnel - Upsell', 45);
-            }
-        });
-    </script>
-    
-    <meta name="description" content="Créditos para revelar el dossier entero: identidad, filtraciones, línea de tiempo e IA.">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔓</text></svg>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../vip-overlay-styles.css?v=8.0">
-    <link rel="stylesheet" href="upsell3-styles.css?v=9.0">
-    <style>
-    .scan-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(135deg,#0a0014 0%,#1a0a2e 40%,#0d1b3a 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease,transform .8s ease;overflow:hidden}
-    .scan-overlay.fade-out{opacity:0;transform:scale(1.05);pointer-events:none}
-    .scan-overlay::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(138,43,226,.7),transparent);animation:scanLine2 2.5s linear infinite}
-    @keyframes scanLine2{0%{top:0}100%{top:100%}}
-    .scan-container{position:relative;z-index:2;width:90%;max-width:440px;text-align:center}
-    .radar-icon{font-size:48px;margin-bottom:10px;animation:radarSpin 3s linear infinite}
-    @keyframes radarSpin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
-    .scan-title{font-family:'DM Sans',sans-serif;font-size:19px;font-weight:700;color:#fff;margin-bottom:6px}
-    .scan-subtitle{font-family:'DM Sans',sans-serif;font-size:13px;color:rgba(255,255,255,.45);margin-bottom:24px}
-    .scan-progress-wrap{background:rgba(255,255,255,.08);border-radius:20px;height:6px;overflow:hidden;margin-bottom:28px}
-    .scan-progress-bar{height:100%;width:0%;border-radius:20px;background:linear-gradient(90deg,#8a2be2,#da70d6,#8a2be2);background-size:200% 100%;animation:shimmer2 1.5s linear infinite;transition:width .4s ease}
-    @keyframes shimmer2{0%{background-position:200% 0}100%{background-position:-200% 0}}
-    .scan-percent{font-family:'DM Sans',monospace;font-size:12px;color:rgba(255,255,255,.35);margin-top:6px;margin-bottom:20px}
-    .scan-platforms{text-align:left}
-    .platform-row{display:flex;align-items:center;gap:10px;padding:9px 14px;margin-bottom:5px;border-radius:10px;opacity:.3;transform:translateX(-15px);transition:all .5s cubic-bezier(.22,1,.36,1);font-family:'DM Sans',sans-serif;font-size:13.5px;color:rgba(255,255,255,.5)}
-    .platform-row.scanning{opacity:1;transform:translateX(0);color:rgba(255,255,255,.85);background:rgba(138,43,226,.08);border:1px solid rgba(138,43,226,.15)}
-    .platform-row.done{opacity:1;transform:translateX(0);color:rgba(255,255,255,.55);background:transparent;border:1px solid transparent}
-    .platform-icon-wrap{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.05);flex-shrink:0}
-    .platform-row.scanning .platform-icon-wrap{background:rgba(138,43,226,.15)}
-    .platform-emoji{font-size:16px}
-    .platform-name{flex:1;font-weight:500}
-    .platform-status{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
-    .platform-row.scanning .platform-status{color:#da70d6}
-    .platform-row.done .platform-status{color:#e91e63}
-    .platform-row.done.alert-found .platform-status{color:#ff6b6b}
-    .platform-count{font-size:11px;color:rgba(255,255,255,.4);min-width:60px;text-align:right}
-    .platform-row.done .platform-count{color:rgba(255,255,255,.6)}
-    .platform-row.done.alert-found .platform-count{color:#ff6b6b;font-weight:600}
-    .scan-alert{display:none;margin-top:18px;padding:14px 18px;border-radius:12px;background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.3);text-align:center}
-    .scan-alert.visible{display:block;animation:alertAppear .6s cubic-bezier(.22,1,.36,1)}
-    @keyframes alertAppear{0%{opacity:0;transform:translateY(15px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
-    .scan-alert-icon{font-size:22px;display:block;margin-bottom:6px;animation:alertBlink .6s ease-in-out infinite alternate}
-    @keyframes alertBlink{0%{opacity:.6}100%{opacity:1}}
-    .scan-alert-title{font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;color:#ff6b6b;margin-bottom:4px;letter-spacing:.5px}
-    .scan-alert-text{font-family:'DM Sans',sans-serif;font-size:11.5px;color:rgba(255,255,255,.55);line-height:1.5}
-    .scan-alert-text strong{color:#fff}
-    .page{opacity:0;pointer-events:none}
-    .page.hidden-content,.page.reveal-content{opacity:1;pointer-events:auto}
-    .page.reveal-content{animation:contentReveal .8s ease forwards}
-    @keyframes contentReveal{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
-    </style>
-    <script src="/en/js/sentry-init.js" defer></script>
-
-
-<style id="mobile-safety">
-html,body{max-width:100vw;overflow-x:hidden;}
-*{box-sizing:border-box;}
-@media (max-width: 480px) {
-  button:not([class*="close"]):not([class*="icon"]),
-  .btn, [role="button"], a.tier-cta, a.spy-btn, a[class*="cta"]:not([class*="floating"]) {
-    min-height: 44px;
-  }
-  input, select, textarea { min-height: 44px; font-size: 16px; }
-}
-img,video,iframe{max-width:100%;height:auto;}
-@supports (padding: env(safe-area-inset-bottom)) {
-  body { padding-bottom: env(safe-area-inset-bottom); }
-  [class*="floatingCta"], #floatingCta, .floating-cta, .sticky-cta-bar,
-  .bottom-bar, .bottom-cta, .fixed-bottom {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
-  }
-}
-</style>
-    <script src="/shared/js/upsell-affiliate.js?v=1" defer></script>
+  <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Console Boost — Full Dossier</title>
+  <meta name="description" content="The credits you just bought can open identity, leaks, timeline and AI layers in one pass — instead of dripping them one by one.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▣</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../ledger.css?v=1">
+  <script src="/es/js/fc.js" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (typeof FacebookCAPI !== "undefined") {
+        FacebookCAPI.init("Console Boost 2 - Full Dossier");
+        FacebookCAPI.trackViewContent("Upsell Page", "Funnel - Credits Upsell", 47);
+      }
+    });
+  </script>
 </head>
-<body>
-    <div class="scan-overlay" id="scanOverlay">
-        <div class="scan-container">
-            <div class="scan-header">
-                <div class="radar-icon">📡</div>
-                <h2 class="scan-title">Escaneo multiplataforma en curso</h2>
-                <p class="scan-subtitle">Analizando la huella digital del objetivo...</p>
+<body class="theme-cu2" data-next="../cu3/">
+  <div class="desk">
+    <aside class="rail">
+      <div class="brand">XAI MONITOR<span>Console wallet</span></div>
+      <div class="session"><i></i>Session live</div>
+      <ol class="dots">
+          <li class="is-done">Créditos</li>
+          <li class="is-now">Dossier</li>
+          <li class="">Cola</li>
+          <li class="">Sigilo</li>
+          <li class="">Alertas</li>
+          <li class="">2.º caso</li>
+          <li class="">LIA</li>
+      </ol>
+    </aside>
+    <article class="slip">
+      <div class="slip-head">
+        <p class="ticket">Slip · CU-02<br><span id="when"></span></p>
+        <div class="stamp">Full<br>dossier</div>
+      </div>
+      <p class="kicker">Dossier · partial</p>
+      <h1>Half a case is worse than none. Unlock the rest.</h1>
+      <p class="lead">The credits you just bought can open identity, leaks, timeline and AI layers in one pass — instead of dripping them one by one.</p>
+      <table class="ledger">
+        <tr class="paid">
+          <td><strong>Credit recharge</strong></td>
+          <td>Applied</td>
+        </tr>
+        <tr class="addon">
+          <td>
+            <span class="item-name">Full dossier unlock</span>
+            <span class="item-meta">Every layer · one charge · same wallet</span>
+          </td>
+          <td>
+            <div id="qbx" style="display:none">
+              <span class="tag">Add-on</span>
+              <span class="amt">$47</span>
+              <span class="fine">One tap · same card</span>
             </div>
-            
-            <div class="scan-progress-wrap">
-                <div class="scan-progress-bar" id="scanProgressBar"></div>
-            </div>
-            <div class="scan-percent" id="scanPercent">0%</div>
-
-            <div class="scan-platforms" id="scanPlatforms">
-                <div class="platform-row" data-platform="0">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">💬</span></span>
-                    <span class="platform-name">WhatsApp</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="1">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">📸</span></span>
-                    <span class="platform-name">Instagram</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="2">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">🎵</span></span>
-                    <span class="platform-name">TikTok</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="3">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">👻</span></span>
-                    <span class="platform-name">Snapchat</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-                <div class="platform-row" data-platform="4">
-                    <span class="platform-icon-wrap"><span class="platform-emoji">📍</span></span>
-                    <span class="platform-name">Ubicación GPS</span>
-                    <span class="platform-status">—</span>
-                    <span class="platform-count"></span>
-                </div>
-            </div>
-
-            <div class="scan-alert" id="scanAlert">
-                <span class="scan-alert-icon">🚨</span>
-                <div class="scan-alert-title">ACTIVIDAD DETECTADA EN VARIAS PLATAFORMAS</div>
-                <div class="scan-alert-text">Se encontraron conversaciones ocultas en <strong>más de 3 plataformas</strong>. Agrega este servicio para verlo todo.</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="page" id="mainPage">
-        <main class="content">
-            <div class="hero-section">
-                <div class="success-header">
-                    <span class="confetti-icon">⚠️</span>
-                    <h1 class="main-title">¡ESPERA! Solo estás viendo el 30% de la verdad...</h1>
-                    <p class="congratulations">Podrían estar teniendo conversaciones secretas en Instagram, Snapchat o TikTok AHORA MISMO — y nunca lo sabrías.</p>
-
-                </div>
-
-            </div>
-
-            <section class="product-intro">
-                <div class="intro-card">
-                    <h2 class="product-name">Impulso Consola — Dossier Completo</h2>
-                    <p class="product-description">Monitorea Instagram, Facebook, TikTok, Snapchat, Twitter + la ubicación GPS en tiempo real. Mira TODO lo que están ocultando en TODAS las plataformas.</p>
-                </div>
-            </section>
-
-
-            <section class="final-cta">
-                <div class="cta-card">
-                    <h3 class="cta-title">Instagram es solo la superficie — míralo todo</h3>
-                    <div id="qbx" style="display:none; text-align:center; margin:20px 0 8px;">
-                        <span style="display:inline-block; background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:4px 14px; border-radius:20px; margin-bottom:10px;">Oferta limitada</span><br>
-                        <span style="font-size:42px; font-weight:900; background:linear-gradient(135deg,#22c55e,#4ade80); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1;">$47</span><br>
-                        <span style="font-size:12px; color:#6b7280; letter-spacing:0.5px; margin-top:6px; display:inline-block;">PAGO ÚNICO &nbsp;·&nbsp; ACCESO DE POR VIDA</span>
-                    </div>
-<a href='https://go.centerpag.com/PPU38CQEEPS?upsell=true' class="btn btn-primary btn-upgrade btn-pulse btn-mega" aria-label="Desbloquea ahora todas las redes sociales y el monitoreo por GPS" role="button">Sí, agregar Redes Sociales + GPS a mi cuenta</a>
-                <a href="https://go.centerpag.com/PPU38CQEEPS?upsell=true" class="decline-link">No, gracias, no necesito redes sociales + GPS</a>
-                </div>
-            </section>
-
-        </main>
-<footer class="footer">
-            <div class="smallprint">© <span id="year"></span><script>document.getElementById('year').textContent=new Date().getFullYear()</script> Gram Espía. Todos los derechos reservados.</div>
-        </footer>
-    </div>
-
-    <script src="../polyfills.js?v=8.0"></script>
-    <script src="upsell3-script.js?v=10.0"></script>
-    <script>
-(function(){
-    function __pa() {
-        var el = document.getElementById('qbx'); if (el) el.style.display = '';
-        var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { links[i].href = '../cu3/'; }
-    }
-    function __pb() {
-        localStorage.setItem('_qb', '1');
-        var pe = document.getElementById('qbx'); if (pe) pe.style.display = 'none';
-        var buy = document.querySelector('.btn-mega');
-        var buyHref = buy ? buy.href : '';
-        var links = document.querySelectorAll('.decline-link');
-        for (var i = 0; i < links.length; i++) { if (buyHref) links[i].href = buyHref; }
-
-    }
-    if (localStorage.getItem('_qb') === '1') {
-        __pb();
-    } else {
-        __pa();
-        var zsp = new URLSearchParams(window.location.search);
-        var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
-        var zsEmail = zsp.get('email') || zsp.get('e') || localStorage.getItem('userEmail') || '';
-        var zsMtz = zsp.get('venda') || zsp.get('transacao') || ''; if (zsMtz === '0') zsMtz = '';
-        if (zsPpay || zsEmail || zsMtz) {
-            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
-            var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail) + '&mtzId=' + encodeURIComponent(zsMtz);
-            // The one-click upsell renders the instant the card is approved —
-            // often BEFORE PerfectPay's webhook has written the sale to our DB.
-            // A single check loses that race and shows the price to a real ad
-            // buyer. So we re-check with backoff (~30s) until the sale lands;
-            // managers / reviewers have no real sale and keep seeing the price.
-            var zsTry = 0;
-            var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
-            (function zsCheck(){
-                fetch(zsUrl, { cache: 'no-store' })
-                    .then(function(r){ return r.json(); })
-                    .then(function(d){
-                        if (d && d.mode === 'customer') { __pb(); return; }
-                        if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
-                    })
-                    .catch(function(){ if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]); });
-            })();
-        }
-    }
-})();
-</script>
-    <script src="../upsell-tracking.js?v=3.0"></script>
-    <script>
-    (function(){
-        var o=document.getElementById('scanOverlay'),m=document.getElementById('mainPage'),
-            pb=document.getElementById('scanProgressBar'),pp=document.getElementById('scanPercent'),
-            rows=document.querySelectorAll('.platform-row'),da=document.getElementById('scanAlert');
-        if(!o||!m)return;
-
-        var platforms=[
-            {a:0,c:800,p:18,scanning:'Escaneando...',done:'Conectado',count:'Activo',alert:false},
-            {a:800,c:1800,p:40,scanning:'Detectando...',done:'⚠ Encontrado',count:'47 DMs ocultos',alert:true},
-            {a:1800,c:2800,p:60,scanning:'Analizando...',done:'⚠ Encontrado',count:'12 chats secretos',alert:true},
-            {a:2800,c:3700,p:78,scanning:'Buscando...',done:'⚠ Encontrado',count:'8 msgs que desaparecen',alert:true},
-            {a:3700,c:4300,p:95,scanning:'Rastreando...',done:'Localizado',count:'Tiempo real',alert:false}
-        ];
-
-        var TOTAL=5000,start=Date.now(),cp=0,alertShown=false,sa=[],sc=[];
-        for(var i=0;i<platforms.length;i++){sa.push(false);sc.push(false)}
-
-        function up(t){if(t>cp){cp=t;pb.style.width=cp+'%';pp.textContent=cp+'%'}}
-
-        function tick(){
-            var e=(Date.now()-start)*2.5;
-            for(var i=0;i<platforms.length;i++){
-                if(!sa[i]&&e>=platforms[i].a){
-                    sa[i]=true;
-                    rows[i].classList.add('scanning');
-                    rows[i].querySelector('.platform-status').textContent=platforms[i].scanning;
-                }
-                if(!sc[i]&&e>=platforms[i].c){
-                    sc[i]=true;
-                    rows[i].classList.remove('scanning');
-                    rows[i].classList.add('done');
-                    if(platforms[i].alert)rows[i].classList.add('alert-found');
-                    rows[i].querySelector('.platform-status').textContent=platforms[i].done;
-                    rows[i].querySelector('.platform-count').textContent=platforms[i].count;
-                    up(platforms[i].p);
-                }
-            }
-            if(e>=4300&&!alertShown){alertShown=true;da.classList.add('visible');if(navigator.vibrate)navigator.vibrate([100,50,100,50,200])}
-            for(var j=0;j<platforms.length;j++){
-                if(e>=platforms[j].a&&e<platforms[j].c){
-                    var sp=(e-platforms[j].a)/(platforms[j].c-platforms[j].a),prev=j>0?platforms[j-1].p:0;
-                    up(Math.floor(prev+(platforms[j].p-prev)*sp));break;
-                }
-            }
-            if(e>=TOTAL){up(100);pp.textContent='100%';setTimeout(function(){o.classList.add('fade-out');m.classList.remove('hidden-content');m.classList.add('reveal-content');setTimeout(function(){o.style.display='none'},800)},500);return}
-            requestAnimationFrame(tick);
-        }
-        requestAnimationFrame(tick);
-    })();
-    </script>
+          </td>
+        </tr>
+      </table>
+      <div class="trust">
+          <span>Same card · one tap</span>
+          <span>No form</span>
+          <span>Credits never expire</span>
+      </div>
+      <div class="actions">
+        <a href="https://go.centerpag.com/PPU38CQEC2M?upsell=true" class="btn btn-primary btn-mega" role="button" aria-label="Yes — unlock the full dossier">Yes — unlock the full dossier</a>
+        <a href="https://go.centerpag.com/PPU38CQEC2M?upsell=true" class="decline-link">I'll stay on a partial report</a>
+      </div>
+      <p class="legal">© <span id="year"></span> XAI Monitor. Wallet add-on · one-click checkout.</p>
+    </article>
+  </div>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    document.getElementById("when").textContent = new Date().toLocaleString();
+  </script>
+  <script src="../polyfills.js?v=8.0"></script>
+  <script src="../ledger-mode.js?v=1"></script>
+  <script src="../upsell-tracking.js?v=3.0"></script>
 </body>
 </html>

@@ -21,19 +21,19 @@ Base: `https://go.zappdetect.com`
   https://go.zappdetect.com/credits-en/upsell/thankyou/
 
 ## ES
-- **cu1** — Impulso Consola — Créditos Extra
+- **cu1** — Console Boost — Extra Credits
   https://go.zappdetect.com/credits-es/upsell/cu1/
-- **cu2** — Impulso Consola — Dossier Completo
+- **cu2** — Console Boost — Full Dossier
   https://go.zappdetect.com/credits-es/upsell/cu2/
-- **cu3** — Impulso Consola — Cola Instantánea
+- **cu3** — Console Boost — Instant Queue
   https://go.zappdetect.com/credits-es/upsell/cu3/
-- **cu4** — Impulso Consola — Modo Sigilo
+- **cu4** — Console Boost — Stealth Run
   https://go.zappdetect.com/credits-es/upsell/cu4/
-- **cu5** — Impulso Consola — Alertas en Vivo
+- **cu5** — Console Boost — Live Alerts
   https://go.zappdetect.com/credits-es/upsell/cu5/
-- **cu6** — Impulso Consola — Segundo Objetivo
+- **cu6** — Console Boost — Second Target
   https://go.zappdetect.com/credits-es/upsell/cu6/
-- **cu7** — Impulso Consola — LIA Ilimitada
+- **cu7** — Console Boost — LIA Unlimited
   https://go.zappdetect.com/credits-es/upsell/cu7/
 - **thankyou**
   https://go.zappdetect.com/credits-es/upsell/thankyou/
@@ -57,53 +57,53 @@ Base: `https://go.zappdetect.com`
   https://go.zappdetect.com/credits-pt/upsell/thankyou/
 
 ## FR
-- **cu1** — Boost Console — Crédits Extra
+- **cu1** — Console Boost — Extra Credits
   https://go.zappdetect.com/credits-fr/upsell/cu1/
-- **cu2** — Boost Console — Dossier Complet
+- **cu2** — Console Boost — Full Dossier
   https://go.zappdetect.com/credits-fr/upsell/cu2/
-- **cu3** — Boost Console — File Instantanée
+- **cu3** — Console Boost — Instant Queue
   https://go.zappdetect.com/credits-fr/upsell/cu3/
-- **cu4** — Boost Console — Mode Furtif
+- **cu4** — Console Boost — Stealth Run
   https://go.zappdetect.com/credits-fr/upsell/cu4/
-- **cu5** — Boost Console — Alertes Live
+- **cu5** — Console Boost — Live Alerts
   https://go.zappdetect.com/credits-fr/upsell/cu5/
-- **cu6** — Boost Console — Seconde Cible
+- **cu6** — Console Boost — Second Target
   https://go.zappdetect.com/credits-fr/upsell/cu6/
-- **cu7** — Boost Console — LIA Illimitée
+- **cu7** — Console Boost — LIA Unlimited
   https://go.zappdetect.com/credits-fr/upsell/cu7/
 - **thankyou**
   https://go.zappdetect.com/credits-fr/upsell/thankyou/
 
 ## IT
-- **cu1** — Boost Console — Crediti Extra
+- **cu1** — Console Boost — Extra Credits
   https://go.zappdetect.com/credits-it/upsell/cu1/
-- **cu2** — Boost Console — Dossier Completo
+- **cu2** — Console Boost — Full Dossier
   https://go.zappdetect.com/credits-it/upsell/cu2/
-- **cu3** — Boost Console — Coda Istantanea
+- **cu3** — Console Boost — Instant Queue
   https://go.zappdetect.com/credits-it/upsell/cu3/
-- **cu4** — Boost Console — Modalità Stealth
+- **cu4** — Console Boost — Stealth Run
   https://go.zappdetect.com/credits-it/upsell/cu4/
-- **cu5** — Boost Console — Avvisi Live
+- **cu5** — Console Boost — Live Alerts
   https://go.zappdetect.com/credits-it/upsell/cu5/
-- **cu6** — Boost Console — Secondo Bersaglio
+- **cu6** — Console Boost — Second Target
   https://go.zappdetect.com/credits-it/upsell/cu6/
-- **cu7** — Boost Console — LIA Illimitata
+- **cu7** — Console Boost — LIA Unlimited
   https://go.zappdetect.com/credits-it/upsell/cu7/
 - **thankyou**
   https://go.zappdetect.com/credits-it/upsell/thankyou/
 
 ## DE
-- **cu1** — Console Boost — Extra-Credits
+- **cu1** — Console Boost — Extra Credits
   https://go.zappdetect.com/credits-de/upsell/cu1/
-- **cu2** — Console Boost — Komplettes Dossier
+- **cu2** — Console Boost — Full Dossier
   https://go.zappdetect.com/credits-de/upsell/cu2/
-- **cu3** — Console Boost — Sofort-Warteschlange
+- **cu3** — Console Boost — Instant Queue
   https://go.zappdetect.com/credits-de/upsell/cu3/
-- **cu4** — Console Boost — Tarnmodus
+- **cu4** — Console Boost — Stealth Run
   https://go.zappdetect.com/credits-de/upsell/cu4/
-- **cu5** — Console Boost — Live-Alerts
+- **cu5** — Console Boost — Live Alerts
   https://go.zappdetect.com/credits-de/upsell/cu5/
-- **cu6** — Console Boost — Zweites Ziel
+- **cu6** — Console Boost — Second Target
   https://go.zappdetect.com/credits-de/upsell/cu6/
 - **cu7** — Console Boost — LIA Unlimited
   https://go.zappdetect.com/credits-de/upsell/cu7/

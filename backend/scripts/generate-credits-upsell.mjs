@@ -1,6 +1,6 @@
 /**
- * Clone Insta upsell (up1–up7) into /credits-{lang}/upsell/cu1–cu7
- * with new slugs, names and offer headlines. Layout/CSS/JS stay the same.
+ * Credits upsell chain (cu1–cu7).
+ * Visual lives in generate-credits-ledger.mjs — do not clone Insta pages.
  */
 import fs from "fs";
 import path from "path";
@@ -136,33 +136,9 @@ function patchThankyou(html, lang) {
   return h;
 }
 
-if (fs.existsSync(DEST)) fs.rmSync(DEST, { recursive: true });
-
-for (const lang of LANGS) {
-  const from = path.join(SRC, lang, "upsell");
-  const to = path.join(DEST, lang, "upsell");
-  fs.cpSync(from, to, { recursive: true });
-  for (let n = 1; n <= 7; n++) {
-    const oldD = path.join(to, `up${n}`);
-    const newD = path.join(to, `cu${n}`);
-    if (fs.existsSync(oldD)) fs.renameSync(oldD, newD);
-  }
-  for (const file of walk(to)) {
-    const ext = path.extname(file);
-    if (![".html", ".js", ".css"].includes(ext)) continue;
-    let s = fs.readFileSync(file, "utf8");
-    s = rewritePaths(s);
-    const base = path.basename(file);
-    const parent = path.basename(path.dirname(file));
-    if (base === "index.html" && /^cu[1-7]$/.test(parent)) {
-      s = patchIndex(s, lang, Number(parent.slice(2)));
-    }
-    if (base === "index.html" && parent === "thankyou") {
-      s = patchThankyou(s, lang);
-    }
-    fs.writeFileSync(file, s);
-  }
-}
+// Do not clone the Insta dark/neon pages — that visual is the problem.
+// Wallet-slip pages live in generate-credits-ledger.mjs.
+await import("./generate-credits-ledger.mjs");
 
 const lines = ["# Cadeia pós-crédito (cu1–cu7)", "", "Base: `https://go.zappdetect.com`", ""];
 for (const lang of LANGS) {
