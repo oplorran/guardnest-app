@@ -12,13 +12,13 @@ const ROOT = path.join(__dirname, "..", "public", "credits");
 const CONSOLE = "https://stalker.xaimonitor.com/dashboard";
 
 const BUY = [
-  "https://go.centerpag.com/PPU38CQEC2K?upsell=true",
-  "https://go.centerpag.com/PPU38CQEC2M?upsell=true",
-  "https://go.centerpag.com/PPU38CQEC2O?upsell=true",
-  "https://go.centerpag.com/PPU38CQEC2Q?upsell=true",
-  "https://go.centerpag.com/PPU38CQEC2S?upsell=true",
-  "https://go.centerpag.com/PPU38CQEC2U?upsell=true",
-  "https://go.centerpag.com/PPU38CQEC31?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJNK?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJNM?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJNP?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJNR?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJNT?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJO0?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJO2?upsell=true",
 ];
 
 // Price per offer (USD), cu1..cu7. Displayed price + CAPI ViewContent value.
