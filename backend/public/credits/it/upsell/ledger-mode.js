@@ -121,9 +121,13 @@
       var zsUrl = ZS_API + "/api/upsell-mode?ppayId=" + encodeURIComponent(__ppay) +
         "&email=" + encodeURIComponent(zsEmail) + "&mtzId=" + encodeURIComponent(zsMtz);
       var zsTry = 0;
-      // ~11s of polling: covers the funnel→console webhook lag that writes the
-      // sale_code the server matches on. Console buyers flip to black within it;
-      // direct buyers exhaust it and get white.
+      // The delays below SUM to ~42s (11 polls) — that is the real ceiling, NOT
+      // the last value. It must clear the funnel→console webhook lag that writes
+      // the sale_code the server matches on. Measured on real console buyers:
+      // avg 6.5s, p95 9.4s, MAX 32.9s. So the window is sized to cover the ~33s
+      // tail with margin — do NOT shrink it or slow-webhook buyers flash white.
+      // Console buyers flip to black as soon as their sale_code lands; a direct
+      // buyer never matches and reveals the price only after the window.
       var zsWait = [400, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8500, 11000];
       function commitWhite() { if (__resolved) return; __resolved = true; __pa(); __unlock(); }
       function commitBlack() { if (__resolved) return; __resolved = true; __pb(); __unlock(); }
