@@ -1912,6 +1912,10 @@
                                         <button onclick="acHygieneCancel()" style="padding:8px 14px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#f87171; cursor:pointer; font-size:12px; font-weight:600;">Parar</button>
                                     </div>
                                 </div>
+                                <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:11.5px; color:var(--text-muted); cursor:pointer;">
+                                    <input type="checkbox" id="acHygieneDelete" style="width:15px; height:15px; cursor:pointer;">
+                                    Também <b>deletar órfãos</b> não-compradores (libera cota de "total de contatos"; compradores são preservados). Deixe <b>desmarcado</b> para só dessubscrever.
+                                </label>
                                 <div id="acHygieneOut" style="margin-top:12px; font-size:12px; color:var(--text-muted);"></div>
                             </div>
 
@@ -28214,14 +28218,18 @@ Posso ajudar em algo mais? 😊`
     }
 
     async function acHygieneSweep() {
-        if (!confirm('Esvaziar as listas de RECUPERAÇÃO (Abandonos/Carrinho + Canceladas) e deletar os órfãos não-compradores?\n\nCompradores (com compra aprovada) são preservados.\nRoda em background e pode levar minutos.')) return;
+        const del = !!(document.getElementById('acHygieneDelete') || {}).checked;
+        const msg = del
+            ? 'Esvaziar (unsubscribe) as listas de RECUPERAÇÃO e DELETAR os órfãos não-compradores?\n\nCompradores (com compra aprovada) são preservados.\nRoda em background e pode levar dezenas de minutos.'
+            : 'Esvaziar (unsubscribe) as listas de RECUPERAÇÃO?\n\nNINGUÉM é deletado — só dessubscrito das listas frias.\nCompradores são preservados. Roda em background e pode levar dezenas de minutos.';
+        if (!confirm(msg)) return;
         const out = document.getElementById('acHygieneOut');
         try {
             const token = _acGetToken();
             const resp = await fetch(`${_acGetApiUrl()}/api/admin/ac/hygiene/sweep/start`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-                body: JSON.stringify({ deleteOrphans: true })
+                body: JSON.stringify({ deleteOrphans: del })
             });
             const d = await resp.json();
             if (d.error && !d.status) { out.innerHTML = `<span style="color:#f87171;">${d.error}</span>`; return; }
