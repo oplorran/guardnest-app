@@ -7,24 +7,37 @@ const TZ = 'America/Sao_Paulo';
 const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
 
 // Postbacks dos upsells de crédito cu1–cu7 (família "Console Boost").
-// Casamos por nome do plano/produto OU pelos códigos de checkout novos que
-// possam aparecer em qualquer lugar do corpo do postback.
-const CU_MATCH = `(
+//
+// IMPORTANTE: o postback da PerfectPay NÃO traz o código de checkout (PPU…) que
+// está no link do upsell. Ele traz `plan.code` (PPL…) e `product.code` (PPP…).
+// Então o casamento é por NOME ("console boost") e/ou pelos códigos PPL/PPP
+// reais de cada passo — preencha CU_STEP_CODES abaixo assim que tiver os códigos
+// (um postback real revela `plan.code`/`product.code`). Enquanto vazio, casamos
+// só pelo nome do plano/produto.
+//
+// Ex.: { cu1: ['PPLXXXX','PPPYYYY'], cu2: [...], ... }
+const CU_STEP_CODES = {};
+
+const _cuAllCodes = Object.values(CU_STEP_CODES).flat();
+const _cuCodeRe = _cuAllCodes.length ? _cuAllCodes.map((s) => String(s).toUpperCase()).join('|') : null;
+
+// Só o corpo cru completo do webhook (tem plan.name, sale_status_enum_key,
+// currency_enum_key, sale_amount e code). A linha resumida "credit_upsell" é
+// achatada e não tem esses campos — por isso a excluímos.
+const CU_MATCH = `content_type = 'perfectpay_webhook' AND (
     body->'plan'->>'name' ILIKE '%console boost%'
-    OR body->'product'->>'name' ILIKE '%console boost%'
-    OR body::text ~* 'PPU38CQFJNK|PPU38CQFJNM|PPU38CQFJNP|PPU38CQFJNR|PPU38CQFJNT|PPU38CQFJO0|PPU38CQFJO2'
+    OR body->'product'->>'name' ILIKE '%console boost%'${_cuCodeRe ? `
+    OR body::text ~* '${_cuCodeRe}'` : ''}
 )`;
 
-// Mapeia o código de checkout (quando presente no corpo) para o passo cuN.
-const CU_STEP_CASE = `CASE
-    WHEN body::text ~* 'PPU38CQFJNK' THEN 'cu1'
-    WHEN body::text ~* 'PPU38CQFJNM' THEN 'cu2'
-    WHEN body::text ~* 'PPU38CQFJNP' THEN 'cu3'
-    WHEN body::text ~* 'PPU38CQFJNR' THEN 'cu4'
-    WHEN body::text ~* 'PPU38CQFJNT' THEN 'cu5'
-    WHEN body::text ~* 'PPU38CQFJO0' THEN 'cu6'
-    WHEN body::text ~* 'PPU38CQFJO2' THEN 'cu7'
-END`;
+// Mapeia o passo cuN a partir dos códigos PPL/PPP (quando cadastrados).
+// Sem códigos ainda: retorna NULL (o "pago por passo" fica 0 até cadastrar).
+const _cuStepWhens = Object.entries(CU_STEP_CODES)
+    .filter(([, codes]) => Array.isArray(codes) && codes.length)
+    .map(([step, codes]) => `    WHEN body::text ~* '${codes.map((s) => String(s).toUpperCase()).join('|')}' THEN '${step}'`);
+const CU_STEP_CASE = _cuStepWhens.length
+    ? `CASE\n${_cuStepWhens.join('\n')}\n    ELSE NULL\nEND`
+    : 'NULL::text';
 
 // Cache simples em memória: as queries são pesadas (varredura de transactions/funnel_events),
 // então servimos o mesmo snapshot por CACHE_TTL_MS mesmo com vários admins/polling abertos.
