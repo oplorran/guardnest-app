@@ -63,6 +63,23 @@ async function fetchAllLists() {
     return all;
 }
 
+// Roda `fn` sobre `items` com no máximo `concurrency` chamadas simultâneas.
+// O objeto de /api/3/lists NÃO traz contagem de assinantes, então a contagem
+// real de cada lista precisa de 1 request por lista (contactLists filtrado por
+// status=1). Limitamos a concorrência pra não estourar o rate limit do AC.
+async function mapLimit(items, concurrency, fn) {
+    const out = new Array(items.length);
+    let i = 0;
+    const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+        while (i < items.length) {
+            const idx = i++;
+            out[idx] = await fn(items[idx], idx);
+        }
+    });
+    await Promise.all(workers);
+    return out;
+}
+
 // ==================== AUDITORIA (dry-run) ====================
 router.get('/api/admin/ac/hygiene/audit', authenticateToken, async (req, res) => {
     try {
@@ -80,10 +97,16 @@ router.get('/api/admin/ac/hygiene/audit', authenticateToken, async (req, res) =>
             seen[key] = (seen[key] || 0) + 1;
         }
 
-        const enriched = lists.map((l) => {
+        // /api/3/lists não traz contagem — buscamos o total ATIVO (status=1) de
+        // cada lista via countSubscribedOnList (1 request/lista, concorrência 5).
+        const counts = await mapLimit(lists, 5, async (l) => {
+            try { return await ac.countSubscribedOnList(l.id); } catch { return 0; }
+        });
+
+        const enriched = lists.map((l, idx) => {
             const name = l.name || '';
             const klass = classify(name);
-            const subscribers = parseInt(l.subscriber_count || 0, 10);
+            const subscribers = parseInt(counts[idx] || 0, 10);
             return {
                 id: l.id,
                 name,
