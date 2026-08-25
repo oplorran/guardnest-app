@@ -1899,6 +1899,22 @@
                                 <button onclick="purgeACContacts()" style="padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.1); color: #ef4444; cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap;">Limpar Agora</button>
                             </div>
 
+                            <!-- Higiene AC seguro (auditoria + varredor por listas de recuperação) -->
+                            <div style="margin-bottom:16px; padding:14px; background:var(--card-bg); border-radius:12px; border:1px solid var(--border);">
+                                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                                    <div style="flex:1; min-width:240px;">
+                                        <div style="font-size:13px; font-weight:700; color:#e5e7eb; margin-bottom:4px;">🧹 Higiene AC (seguro)</div>
+                                        <div style="font-size:11px; color:var(--text-muted);">Esvazia só as listas de <b>recuperação</b> (Abandonos/Carrinho, Canceladas) que estouraram o limite. <b>Preserva compradores</b> (protegidos por transação aprovada). Rode a auditoria primeiro.</div>
+                                    </div>
+                                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                        <button onclick="acHygieneAudit()" style="padding:8px 14px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); color:#e5e7eb; cursor:pointer; font-size:12px; font-weight:600;">Auditar listas</button>
+                                        <button id="acHygieneSweepBtn" onclick="acHygieneSweep()" style="padding:8px 14px; border-radius:8px; border:1px solid rgba(16,185,129,.35); background:rgba(16,185,129,.12); color:#34d399; cursor:pointer; font-size:12px; font-weight:600;">Limpar recuperação</button>
+                                        <button onclick="acHygieneCancel()" style="padding:8px 14px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#f87171; cursor:pointer; font-size:12px; font-weight:600;">Parar</button>
+                                    </div>
+                                </div>
+                                <div id="acHygieneOut" style="margin-top:12px; font-size:12px; color:var(--text-muted);"></div>
+                            </div>
+
                             <!-- Dispatch Progress -->
                             <div id="dispatchProgressSection" style="display: none; padding: 16px; background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -28156,6 +28172,91 @@ Posso ajudar em algo mais? 😊`
                 }
             } catch (e) {}
         }, 3000);
+    }
+
+    // ==================== Higiene AC (seguro por listas de recuperação) ====================
+    let acHygienePolling = null;
+
+    function _acHygieneUsageLine(u) {
+        if (!u) return '';
+        const over = u.total > u.limit;
+        const col = over ? '#f87171' : (u.pct >= 85 ? '#fbbf24' : '#34d399');
+        return `<div style="margin-bottom:8px;">Contatos: <b style="color:${col};">${(u.total||0).toLocaleString('pt-BR')}</b> / ${(u.limit||0).toLocaleString('pt-BR')} (${u.pct||0}%)${over ? ' · <b style="color:#f87171;">acima do limite</b>' : ''}</div>`;
+    }
+
+    async function acHygieneAudit() {
+        const out = document.getElementById('acHygieneOut');
+        out.innerHTML = 'Auditando listas…';
+        try {
+            const token = _acGetToken();
+            const resp = await fetch(`${_acGetApiUrl()}/api/admin/ac/hygiene/audit`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const d = await resp.json();
+            if (d.error) { out.innerHTML = `<span style="color:#f87171;">${d.error}</span>`; return; }
+            const badge = (k) => k === 'recovery' ? '<span style="background:#f59e0b;color:#111;padding:1px 6px;border-radius:4px;font-size:10px;">RECUP</span>'
+                : k === 'buyer' ? '<span style="background:#34d399;color:#111;padding:1px 6px;border-radius:4px;font-size:10px;">COMPRADOR</span>'
+                : '<span style="background:#334155;color:#cbd5e1;padding:1px 6px;border-radius:4px;font-size:10px;">outra</span>';
+            const top = (d.lists || []).slice(0, 25).map(l => `<tr style="border-top:1px solid #1a1a22;">
+                <td style="padding:5px 8px;">${l.name}${l.duplicate ? ' <span style="color:#fbbf24;">(dup)</span>' : ''}</td>
+                <td style="padding:5px 8px; text-align:right; font-weight:700;">${(l.subscribers||0).toLocaleString('pt-BR')}</td>
+                <td style="padding:5px 8px; text-align:center;">${badge(l.klass)}</td>
+            </tr>`).join('');
+            out.innerHTML = `${_acHygieneUsageLine(d.usage)}
+                <div style="margin-bottom:8px;">Listas: <b>${d.totalLists}</b> · Recuperação a esvaziar: <b style="color:#fbbf24;">${(d.recoveryTotal||0).toLocaleString('pt-BR')}</b> contatos em <b>${(d.recoveryNames||[]).length}</b> listas · Compradores preservados: <b style="color:#34d399;">${(d.buyerTotal||0).toLocaleString('pt-BR')}</b></div>
+                <div style="overflow-x:auto; max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+                    <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+                        <thead><tr style="position:sticky; top:0; background:var(--bg-card);"><th style="padding:6px 8px; text-align:left; color:var(--text-muted);">Lista (top 25)</th><th style="padding:6px 8px; text-align:right; color:var(--text-muted);">Ativos</th><th style="padding:6px 8px; text-align:center; color:var(--text-muted);">Classe</th></tr></thead>
+                        <tbody>${top}</tbody>
+                    </table>
+                </div>`;
+        } catch (e) {
+            out.innerHTML = `<span style="color:#f87171;">${e.message}</span>`;
+        }
+    }
+
+    async function acHygieneSweep() {
+        if (!confirm('Esvaziar as listas de RECUPERAÇÃO (Abandonos/Carrinho + Canceladas) e deletar os órfãos não-compradores?\n\nCompradores (com compra aprovada) são preservados.\nRoda em background e pode levar minutos.')) return;
+        const out = document.getElementById('acHygieneOut');
+        try {
+            const token = _acGetToken();
+            const resp = await fetch(`${_acGetApiUrl()}/api/admin/ac/hygiene/sweep/start`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ deleteOrphans: true })
+            });
+            const d = await resp.json();
+            if (d.error && !d.status) { out.innerHTML = `<span style="color:#f87171;">${d.error}</span>`; return; }
+            out.innerHTML = `Iniciado: varrendo <b>${d.count || (d.status && d.status.listNames ? d.status.listNames.length : '?')}</b> listas de recuperação…`;
+            acHygieneStartPolling();
+        } catch (e) {
+            out.innerHTML = `<span style="color:#f87171;">${e.message}</span>`;
+        }
+    }
+
+    function acHygieneStartPolling() {
+        if (acHygienePolling) clearInterval(acHygienePolling);
+        const btn = document.getElementById('acHygieneSweepBtn');
+        acHygienePolling = setInterval(async () => {
+            try {
+                const token = _acGetToken();
+                const resp = await fetch(`${_acGetApiUrl()}/api/admin/ac/hygiene/sweep/status`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const s = await resp.json();
+                const out = document.getElementById('acHygieneOut');
+                if (!s.started) { out.innerHTML = 'Sem varredura ativa.'; clearInterval(acHygienePolling); acHygienePolling = null; return; }
+                const running = s.running;
+                if (btn) { btn.textContent = running ? `Limpando… (${s.phase})` : 'Limpar recuperação'; btn.disabled = running; }
+                out.innerHTML = `${_acHygieneUsageLine(s.usageNow || s.usageStart)}
+                    <div>Fase: <b>${s.phase}</b> · Removidos de lista: <b style="color:#34d399;">${(s.unsubTotal||0).toLocaleString('pt-BR')}</b> · Deletados: <b style="color:#34d399;">${(s.delTotal||0).toLocaleString('pt-BR')}</b></div>
+                    <div style="color:var(--text-muted); margin-top:4px;">${s.lastMsg || ''}</div>`;
+                if (!running) { clearInterval(acHygienePolling); acHygienePolling = null; }
+            } catch (e) {}
+        }, 3000);
+    }
+
+    async function acHygieneCancel() {
+        try {
+            const token = _acGetToken();
+            await fetch(`${_acGetApiUrl()}/api/admin/ac/hygiene/sweep/cancel`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+        } catch (e) {}
     }
 
     async function loadDispatchHistory_ac() {
