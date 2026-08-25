@@ -123,25 +123,44 @@ async function buildDailyMetrics() {
         GROUP BY 1 ORDER BY 1`);
 
     // 6) Upsell de créditos cu1–cu7 por dia (páginas /credits-*/upsell/cuN)
+    //    SÓ COMPRADOR REAL: contamos apenas visitantes que em algum momento
+    //    aterrissaram num cu com ppayId (venda PerfectPay concluída). Isso exclui
+    //    o ruído — aberturas de e-mail blast, scanners de link e navegação direta
+    //    caem no cu sem ppayId e não podem gerar cobrança, então não devem inflar
+    //    view/accept/decline.
     await one('cu_daily', `
+        WITH buyers AS (
+            SELECT DISTINCT visitor_id FROM funnel_events
+            WHERE created_at >= now() - interval '15 days'
+                AND page LIKE '%/upsell/cu%'
+                AND metadata->>'url' ILIKE '%ppayid=%'
+        )
         SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
                      count(DISTINCT visitor_id) FILTER (WHERE event LIKE '%_view')::int AS viewers,
                      count(*) FILTER (WHERE event LIKE '%accepted%')::int AS accepted,
                      count(*) FILTER (WHERE event LIKE '%declin%')::int AS declined
         FROM funnel_events
         WHERE created_at >= now() - interval '15 days' AND page LIKE '%/upsell/cu%'
+            AND visitor_id IN (SELECT visitor_id FROM buyers)
         GROUP BY 1 ORDER BY 1`);
 
     // 7) Upsell de créditos por passo (janela de 20 dias) + venda aprovada/receita
     //    (paga vem de postback_logs, casada pelo código de checkout → passo)
     await one('cu_by_step', `
-        WITH ev AS (
+        WITH buyers AS (
+            SELECT DISTINCT visitor_id FROM funnel_events
+            WHERE created_at >= now() - interval '20 days'
+                AND page LIKE '%/upsell/cu%'
+                AND metadata->>'url' ILIKE '%ppayid=%'
+        ),
+        ev AS (
             SELECT substring(page from '/upsell/(cu[0-9])') AS step,
                          count(DISTINCT visitor_id) FILTER (WHERE event LIKE '%_view')::int AS viewers,
                          count(*) FILTER (WHERE event LIKE '%accepted%')::int AS accepted,
                          count(*) FILTER (WHERE event LIKE '%declin%')::int AS declined
             FROM funnel_events
             WHERE created_at >= now() - interval '20 days' AND page LIKE '%/upsell/cu%'
+                AND visitor_id IN (SELECT visitor_id FROM buyers)
             GROUP BY 1
         ),
         paid AS (

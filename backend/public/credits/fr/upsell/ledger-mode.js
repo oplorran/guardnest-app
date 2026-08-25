@@ -17,6 +17,25 @@
       if (buyHref) links[i].href = buyHref;
     }
   }
+  // --- Buyer signals + CTA unlock, shared by the gate and the decision below. ---
+  // A ppayId in the URL means a PerfectPay sale COMPLETED. But only a
+  // CONSOLE-ORIGIN buyer may see the price-less (black) page: they went through
+  // the console → /api/recharge, which is the ONLY path that creates a
+  // zapspy_recharges row for this sale. A DIRECT checkout buyer (including
+  // PerfectPay reviewers who open the raw checkout link) has no such row, so the
+  // server never confirms them and they stay on the priced (white) page — this
+  // keeps the black mechanism hidden from anyone buying outside the console.
+  // While the server verdict is pending we hold a NEUTRAL state (price hidden +
+  // decline points to the next step, NOT buy) so neither version is exposed early.
+  var __q = new URLSearchParams(window.location.search);
+  var __ppay = __q.get("ppayId") || __q.get("ppayid") || "";
+  var __ppayOk = /^PP[A-Z0-9]{10,}$/i.test(__ppay);
+  var __pending = __ppayOk && localStorage.getItem("_qb") !== "1";
+  var __resolved = false;
+  function __unlock() {
+    var acts = document.getElementById("acts");
+    if (acts) acts.classList.remove("is-locked");
+  }
   // --- CTA breath gate: brief pause so rapid-fire charges across the chain
   // are not declined by the processor. Does not change where links point. ---
   (function gate() {
@@ -32,9 +51,11 @@
         });
       });
     }
-    setTimeout(function () {
-      acts.classList.remove("is-locked");
-    }, MS);
+    // When a buyer verdict is pending, keep the CTA locked until the decision
+    // commits (the resolver below calls __unlock). Otherwise unlock after MS.
+    if (!__pending) {
+      setTimeout(__unlock, MS);
+    }
   })();
 
   // --- Social proof: jitter the count on load and tick up slowly so the
@@ -80,42 +101,52 @@
   })();
 
   if (localStorage.getItem("_qb") === "1") {
+    // Already a proven console buyer earlier in this chain → stay black.
     __pb();
-  } else {
-    __pa();
-    var zsp = new URLSearchParams(window.location.search);
-    var zsPpay = zsp.get("ppayId") || zsp.get("ppayid") || "";
-    var zsEmail = zsp.get("email") || zsp.get("e") || localStorage.getItem("userEmail") || "";
-    var zsMtz = zsp.get("venda") || zsp.get("transacao") || "";
-    if (zsMtz === "0") zsMtz = "";
-    if (zsPpay || zsEmail || zsMtz) {
+    __unlock();
+  } else if (__pending) {
+    // Potential buyer (a PerfectPay sale is in the URL). Hold NEUTRAL — price
+    // hidden, decline → next step (NOT buy), CTA locked — and ask the server who
+    // this is. Commit to BLACK only if it confirms a console-origin recharge;
+    // otherwise reveal the price (WHITE) after the window. A direct-checkout
+    // buyer never matches, so they always land on white.
+    (function () {
+      var next = document.body.getAttribute("data-next") || "../thankyou/";
+      var links = document.querySelectorAll(".decline-link");
+      for (var i = 0; i < links.length; i++) links[i].href = next; // neutral
+      var zsEmail = __q.get("email") || __q.get("e") || localStorage.getItem("userEmail") || "";
+      var zsMtz = __q.get("venda") || __q.get("transacao") || "";
+      if (zsMtz === "0") zsMtz = "";
       var ZS_API = window.ZAPSPY_API_URL || "https://zapspy-funnel-production.up.railway.app";
-      var zsUrl =
-        ZS_API +
-        "/api/upsell-mode?ppayId=" +
-        encodeURIComponent(zsPpay) +
-        "&email=" +
-        encodeURIComponent(zsEmail) +
-        "&mtzId=" +
-        encodeURIComponent(zsMtz);
+      var zsUrl = ZS_API + "/api/upsell-mode?ppayId=" + encodeURIComponent(__ppay) +
+        "&email=" + encodeURIComponent(zsEmail) + "&mtzId=" + encodeURIComponent(zsMtz);
       var zsTry = 0;
-      var zsWait = [0, 2000, 2500, 3000, 4000, 5000, 6000, 7000];
+      // ~11s of polling: covers the funnel→console webhook lag that writes the
+      // sale_code the server matches on. Console buyers flip to black within it;
+      // direct buyers exhaust it and get white.
+      var zsWait = [400, 900, 1400, 2000, 2800, 3800, 5000, 6500, 8500, 11000];
+      function commitWhite() { if (__resolved) return; __resolved = true; __pa(); __unlock(); }
+      function commitBlack() { if (__resolved) return; __resolved = true; __pb(); __unlock(); }
       (function zsCheck() {
         fetch(zsUrl, { cache: "no-store" })
-          .then(function (r) {
-            return r.json();
-          })
+          .then(function (r) { return r.json(); })
           .then(function (d) {
-            if (d && d.mode === "customer") {
-              __pb();
-              return;
-            }
-            if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+            if (__resolved) return;
+            if (d && d.mode === "customer") { commitBlack(); return; }
+            if (zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry++]);
+            else commitWhite();
           })
           .catch(function () {
-            if (++zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry]);
+            if (__resolved) return;
+            if (zsTry < zsWait.length) setTimeout(zsCheck, zsWait[zsTry++]);
+            else commitWhite();
           });
       })();
-    }
+    })();
+  } else {
+    // No PerfectPay sale in the URL → not a console-origin buyer (email blast,
+    // link scanner, or direct navigation): show the price (white). Never black.
+    __pa();
+    __unlock();
   }
 })();

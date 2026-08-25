@@ -40,6 +40,22 @@ const UpsellTracker = {
         return visitorId;
     },
     
+    // Is this a REAL buyer session? True when the URL carries a PerfectPay sale
+    // (ppayId — only present after a completed purchase) OR the black-mode flag
+    // (_qb) was set earlier in the chain. Everything else — email-blast visitors,
+    // link/security scanners pre-opening the URL, direct navigation — is ghost
+    // traffic that can never charge, so we must NOT let it inflate the cu funnel
+    // metrics (view/accept/decline).
+    isRealBuyer: function() {
+        try {
+            var p = new URLSearchParams(window.location.search);
+            var pp = p.get('ppayId') || p.get('ppayid') || '';
+            if (/^PP[A-Z0-9]{10,}$/i.test(pp)) return true;
+            if (localStorage.getItem('_qb') === '1') return true;
+        } catch (e) {}
+        return false;
+    },
+
     // Get stored UTMs (uses TrackingUtils if available)
     getUTMs: function() {
         if (typeof TrackingUtils !== 'undefined') {
@@ -528,7 +544,15 @@ const UpsellTracker = {
     // Initialize
     init: function() {
         const self = this;
-        
+
+        // Gate: only track REAL buyers. Ghost traffic (email-blast opens, link
+        // scanners, direct nav) has no ppayId and no _qb flag — skip it entirely
+        // so the cu view/accept/decline numbers reflect actual purchasers only.
+        if (!this.isRealBuyer()) {
+            console.log('📊 UpsellTracker: no buyer signal (no ppayId/_qb), tracking skipped');
+            return;
+        }
+
         // Enrich purchase data on FIRST upsell page (buyer just completed checkout)
         // This captures fbc/fbp from browser and associates with the transaction
         this.enrichPurchase();
