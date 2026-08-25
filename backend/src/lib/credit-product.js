@@ -28,7 +28,7 @@ const CREDIT_RECHARGE_CODES = new Set([
  */
 const CREDIT_UPSELL_CODES = new Set([
     // Códigos de CHECKOUT (PPU…) — usados nos links do upsell (1-clique).
-    'PPU38CQFJNK', 'PPU38CQFJNM', 'PPU38CQFJNP', 'PPU38CQFJNR',
+    'PPU38CQFJNL', 'PPU38CQFJNN', 'PPU38CQFJNP', 'PPU38CQFJNR',
     'PPU38CQFJNT', 'PPU38CQFJO0', 'PPU38CQFJO2',
     // Códigos de PRODUTO (PPP…) — o que a PerfectPay envia no postback
     // (product.code). Estes é que casam de fato no webhook. cu1→cu7:

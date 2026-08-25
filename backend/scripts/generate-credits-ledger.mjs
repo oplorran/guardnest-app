@@ -12,8 +12,8 @@ const ROOT = path.join(__dirname, "..", "public", "credits");
 const CONSOLE = "https://stalker.xaimonitor.com/dashboard";
 
 const BUY = [
-  "https://go.centerpag.com/PPU38CQFJNK?upsell=true",
-  "https://go.centerpag.com/PPU38CQFJNM?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJNL?upsell=true",
+  "https://go.centerpag.com/PPU38CQFJNN?upsell=true",
   "https://go.centerpag.com/PPU38CQFJNP?upsell=true",
   "https://go.centerpag.com/PPU38CQFJNR?upsell=true",
   "https://go.centerpag.com/PPU38CQFJNT?upsell=true",
