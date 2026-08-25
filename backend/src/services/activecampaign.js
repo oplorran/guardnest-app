@@ -20,6 +20,15 @@ const { AC_AUTOMATION_DELIVERY } = require('./delivery-content');
 // O plano atual da conta comporta 200.000 contatos ATIVOS (ver painel do AC).
 const AC_CONTACT_LIMIT = parseInt(process.env.AC_CONTACT_LIMIT || '200000', 10);
 
+// Circuit breaker de DELETE de contato. O AC bloqueia deletes quando a cota do
+// ciclo de faturamento esgota (403 "você não pode mais excluir ... neste período
+// de faturamento"). Quando isso acontece, continuar tentando só queima o
+// rate-limit (compartilhado) e polui o log. Ao detectar o 403, desligamos os
+// deletes por um tempo — o UNSUBSCRIBE já libera a cota de contato ativo, que é
+// o que importa. Reseta no restart/deploy e após a janela expirar.
+let contactDeleteBlockedUntil = 0;
+function isContactDeleteBlocked() { return Date.now() < contactDeleteBlockedUntil; }
+
 // Tag mapping: event -> { en: tagName, es: tagName }
 const TAG_MAP = {
     'lead_captured': {
@@ -131,6 +140,14 @@ async function apiRequest(method, endpoint, body = null) {
         }
 
         if (!response.ok) {
+            // Trip do circuit breaker: AC bloqueou deletes de contato no ciclo.
+            if (method === 'DELETE' && response.status === 403 && String(endpoint).startsWith('contacts/')) {
+                if (!isContactDeleteBlocked()) {
+                    console.warn('🧯 AC: DELETE de contato bloqueado pelo AC (cota do ciclo esgotada). Desligando deletes por 6h — unsubscribe segue liberando cota.');
+                }
+                contactDeleteBlockedUntil = Date.now() + 6 * 60 * 60 * 1000;
+                return null;
+            }
             console.error(`❌ AC API Error [${method} ${endpoint}] (HTTP ${response.status}):`, data || '(empty body)');
             return null;
         }
@@ -482,8 +499,15 @@ async function fullCleanupByEmail(email) {
 
     await unsubscribeFromAllLists(contact.id);
 
+    // Se o AC bloqueou deletes no ciclo, o unsubscribe acima já liberou a cota
+    // de contato ativo (que é o que conta). Não desperdiça chamadas de DELETE.
+    if (isContactDeleteBlocked()) return true;
+
     const deleted = await deleteContact(contact.id);
     if (!deleted) {
+        // Não faz retry se o delete acabou de ser bloqueado (evita spam e gasto
+        // de rate-limit); o unsubscribe já resolveu a cobrança.
+        if (isContactDeleteBlocked()) return true;
         console.log(`⚠️ AC: Delete failed for ${email} (id ${contact.id}), retrying...`);
         await new Promise(r => setTimeout(r, 500));
         return await deleteContact(contact.id);
@@ -497,6 +521,9 @@ async function fullCleanupByEmail(email) {
  */
 async function deleteContact(contactId) {
     if (!contactId) return false;
+    // Circuit breaker: AC bloqueou deletes neste ciclo — nem tenta (poupa
+    // rate-limit e log). O unsubscribe já libera a cota de contato ativo.
+    if (isContactDeleteBlocked()) return false;
     try {
         const result = await apiRequest('DELETE', `contacts/${contactId}`);
         if (result === null) {
@@ -747,6 +774,10 @@ async function unsubscribeStaleFromLists({
     let totalUnsubscribed = 0;
 
     for (const name of listNames) {
+        // Orçamento da rodada esgotado: para de iterar (evita GETs de contagem
+        // desnecessários nas listas restantes; elas entram na próxima rodada).
+        if (!dryRun && totalUnsubscribed >= max) break;
+
         const listId = listIdCache[name] || (await getOrCreateList(name));
         if (!listId) {
             perList.push({ list: name, error: 'list not found' });

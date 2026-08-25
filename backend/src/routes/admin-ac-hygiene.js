@@ -164,6 +164,10 @@ async function runSweep(listNames, deleteOrphans) {
         sweep.usageStart = await ac.getUsageSnapshot().catch(() => null);
 
         // Fase 1 — unsubscribe em massa (libera "contato ativo" = resolve o teto).
+        // Drena 100%: só para quando uma rodada NÃO dessubscreve ninguém (n===0).
+        // Antes parávamos em n<500, o que interrompia cedo se o rate-limit fizesse
+        // uma rodada render menos que o lote — deixando listas cheias pela metade.
+        let emptyRounds = 0;
         while (!sweep.cancel) {
             const r = await ac.unsubscribeStaleFromLists({
                 listNames, max: 500, olderThanDays: null, dryRun: false,
@@ -173,7 +177,14 @@ async function runSweep(listNames, deleteOrphans) {
             sweep.rounds++;
             sweep.lastMsg = `unsubscribe: ${sweep.unsubTotal} removidos de lista`;
             sweep.usageNow = await ac.getUsageSnapshot().catch(() => sweep.usageNow);
-            if (n < 500) break; // drenou
+            if (n === 0) {
+                // Duas rodadas seguidas sem ação = drenou de verdade (a 2ª evita
+                // parada por falha transitória de rate-limit numa única rodada).
+                if (++emptyRounds >= 2) break;
+            } else {
+                emptyRounds = 0;
+            }
+            if (sweep.rounds > 400) break; // trava de segurança
         }
 
         // Fase 2 — delete dos órfãos não-compradores (libera "total contacts").
