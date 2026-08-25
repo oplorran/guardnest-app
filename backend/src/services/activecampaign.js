@@ -706,9 +706,12 @@ async function getUsageSnapshot() {
  * Count subscribed (status=1) memberships on a list.
  */
 async function countSubscribedOnList(listId) {
+    // IMPORTANTE: o endpoint /contactLists IGNORA filters[listid] (retorna o
+    // total GLOBAL de memberships). O jeito confiável no AC v3 é /contacts com
+    // os query params diretos listid + status (status=1 = ativo NAQUELA lista).
     const data = await apiRequest(
         'GET',
-        `contactLists?filters[listid]=${listId}&filters[status]=1&limit=1`,
+        `contacts?listid=${listId}&status=1&limit=1`,
     );
     return parseInt(data?.meta?.total || 0, 10);
 }
@@ -737,7 +740,8 @@ async function unsubscribeStaleFromLists({
     if (!isConfigured()) return { error: 'ActiveCampaign not configured' };
     await loadCache();
 
-    const cutoff = olderThanDays ? Date.now() - olderThanDays * 86400000 : null;
+    // olderThanDays não é mais aplicável: a enumeração agora é por status na
+    // lista (contacts?listid=X&status=1), sem data de membership barata.
     const perList = [];
     let totalSubscribed = 0;
     let totalUnsubscribed = 0;
@@ -757,28 +761,25 @@ async function unsubscribeStaleFromLists({
             continue;
         }
 
+        // IMPORTANTE: /contactLists IGNORA filters[listid] (retorna memberships
+        // globais), então enumeramos os assinantes da lista pelo endpoint que
+        // funciona: /contacts?listid=X&status=1. Ao dessubscrever (status=2), o
+        // contato sai do conjunto status=1, então sempre lemos offset 0 e o
+        // conjunto encolhe até drenar.
         let unsub = 0;
-        let offset = 0;
         while (totalUnsubscribed < max) {
-            // With an age filter we keep most rows, so paginate with offset.
-            // Without it we unsubscribe everything, so always read offset 0
-            // (the status=1 set shrinks as we go).
-            const ep = cutoff
-                ? `contactLists?filters[listid]=${listId}&filters[status]=1&limit=100&offset=${offset}`
-                : `contactLists?filters[listid]=${listId}&filters[status]=1&limit=100`;
-            const data = await apiRequest('GET', ep);
-            const cls = data?.contactLists || [];
-            if (cls.length === 0) break;
+            const data = await apiRequest(
+                'GET',
+                `contacts?listid=${listId}&status=1&limit=100`,
+            );
+            const rows = data?.contacts || [];
+            if (rows.length === 0) break;
 
             let actedThisPage = 0;
-            for (const cl of cls) {
+            for (const c of rows) {
                 if (totalUnsubscribed >= max) break;
-                if (cutoff) {
-                    const sdate = cl.sdate ? new Date(cl.sdate).getTime() : 0;
-                    if (sdate && sdate > cutoff) continue; // too recent → keep
-                }
                 const r = await apiRequest('POST', 'contactLists', {
-                    contactList: { list: String(listId), contact: String(cl.contact), status: 2 },
+                    contactList: { list: String(listId), contact: String(c.id), status: 2 },
                 });
                 if (r) {
                     unsub++;
@@ -788,12 +789,7 @@ async function unsubscribeStaleFromLists({
                 await new Promise((res) => setTimeout(res, 90)); // ~10 req/s ceiling
             }
 
-            if (cutoff) {
-                offset += 100;
-                if (offset >= subscribed) break;
-            } else if (actedThisPage === 0) {
-                break; // nothing left to act on
-            }
+            if (actedThisPage === 0) break; // nada restou pra agir
         }
 
         perList.push({ list: name, listId, subscribed, unsubscribed: unsub });
