@@ -15,8 +15,16 @@ const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
 // (um postback real revela `plan.code`/`product.code`). Enquanto vazio, casamos
 // só pelo nome do plano/produto.
 //
-// Ex.: { cu1: ['PPLXXXX','PPPYYYY'], cu2: [...], ... }
-const CU_STEP_CODES = {};
+// Códigos de PRODUTO (PPP…) reais de cada passo — o postback traz product.code.
+const CU_STEP_CODES = {
+    cu1: ['PPPBFB5D'], // Console Boost — Extra Credits
+    cu2: ['PPPBFB5E'], // Console Boost — Full Dossier
+    cu3: ['PPPBFB5F'], // Console Boost — Instant Queue
+    cu4: ['PPPBFB5G'], // Console Boost — Stealth Run
+    cu5: ['PPPBFB5H'], // Console Boost — Live Alerts
+    cu6: ['PPPBFB5I'], // Console Boost — Second Target
+    cu7: ['PPPBFB5J'], // Console Boost — LIA Unlimited
+};
 
 const _cuAllCodes = Object.values(CU_STEP_CODES).flat();
 const _cuCodeRe = _cuAllCodes.length ? _cuAllCodes.map((s) => String(s).toUpperCase()).join('|') : null;
