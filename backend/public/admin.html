@@ -9133,17 +9133,31 @@ s0.parentNode.insertBefore(s1,s0);
                 </tr>`;
             }).join('') || `<tr><td colspan="6" style="padding:14px; text-align:center; color:var(--text-muted);">Resend entrou em 22/08.</td></tr>`;
 
-            // cu1–cu7 por passo
+            // cu1–cu7 por passo (agora com venda paga + receita vinda de postbacks)
             const cu = arr(d.cu_by_step);
             const cuRows = cu.map(s => {
                 const warn = n(s.accepted) > 0;
+                const paid = n(s.paid);
                 return `<tr style="border-top:1px solid #1a1a22;">
                     <td style="padding:8px 10px; font-family:monospace; text-transform:uppercase;">${s.step || '—'}</td>
                     <td style="padding:8px 10px; text-align:right;">${n(s.viewers)}</td>
                     <td style="padding:8px 10px; text-align:right; color:${warn ? '#fbbf24' : 'var(--text-muted)'};">${n(s.accepted)}</td>
                     <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(s.declined)}</td>
+                    <td style="padding:8px 10px; text-align:right; font-weight:700; color:${paid ? '#34d399' : '#666'};">${paid || '—'}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${n(s.revenue) ? '#34d399' : '#666'};">${n(s.revenue) ? money(s.revenue) : '—'}</td>
                 </tr>`;
-            }).join('') || `<tr><td colspan="4" style="padding:14px; text-align:center; color:var(--text-muted);">Sem eventos cu ainda.</td></tr>`;
+            }).join('') || `<tr><td colspan="6" style="padding:14px; text-align:center; color:var(--text-muted);">Sem eventos cu ainda.</td></tr>`;
+
+            // cu1–cu7 vendas aprovadas por dia + receita por moeda
+            const cuSales = arr(d.cu_sales);
+            const cuSalesTotal = cuSales.reduce((s, r) => s + n(r.approved), 0);
+            const cuSalesRows = cuSales.map(r => `<tr style="border-top:1px solid #1a1a22;">
+                    <td style="padding:8px 10px; font-family:monospace;">${dd(r.day)}</td>
+                    <td style="padding:8px 10px; text-align:right; font-weight:700; color:${n(r.approved) ? '#34d399' : '#666'};">${n(r.approved) || '—'}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${n(r.usd) ? '#34d399' : '#666'};">${n(r.usd) ? money(r.usd) : '—'}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(r.eur) ? money(r.eur, '€') : '—'}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${n(r.brl) ? money(r.brl, 'R$') : '—'}</td>
+                </tr>`).join('') || `<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-muted);">Nenhuma venda cu aprovada recebida via postback ainda.</td></tr>`;
 
             // landing
             const land = arr(d.landing);
@@ -9188,11 +9202,14 @@ s0.parentNode.insertBefore(s1,s0);
                     </div>
 
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-                        ${tableWrap('Upsell créditos cu1–cu7', 'Por passo (20d). "Clicou" = clique no CTA; sem venda paga confirmada em recharges.',
-                            th('Passo', 'left') + th('Entraram') + th('Clicou comprar') + th('Recusou'), cuRows)}
-                        ${tableWrap('Beacon acesso → console', 'Aberturas do console vindas do e-mail de acesso. Ligado em 24/08.',
-                            th('Dia', 'left') + th('Aberturas') + th('E-mails únicos'), landRows)}
+                        ${tableWrap('Upsell créditos cu1–cu7 · por passo', 'Passo (20d). "Clicou" = clique no CTA. "Pago"/"Receita" = venda aprovada casada no postback (PerfectPay).',
+                            th('Passo', 'left') + th('Entraram') + th('Clicou') + th('Recusou') + th('Pago') + th('Receita'), cuRows)}
+                        ${tableWrap('Upsell créditos cu1–cu7 · vendas/dia', `Vendas aprovadas por dia (15d) via postback. Total no período: ${cuSalesTotal}.`,
+                            th('Dia', 'left') + th('Aprovadas') + th('USD') + th('EUR') + th('BRL'), cuSalesRows)}
                     </div>
+
+                    ${tableWrap('Beacon acesso → console', 'Aberturas do console vindas do e-mail de acesso. Ligado em 24/08.',
+                        th('Dia', 'left') + th('Aberturas') + th('E-mails únicos'), landRows)}
                 </div>
 
                 <div style="margin-top:16px; font-size:11px; color:var(--text-muted); text-align:right;">

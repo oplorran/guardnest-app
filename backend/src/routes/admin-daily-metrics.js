@@ -6,6 +6,26 @@ const { authenticateToken } = require('../middleware');
 const TZ = 'America/Sao_Paulo';
 const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
 
+// Postbacks dos upsells de crédito cu1–cu7 (família "Console Boost").
+// Casamos por nome do plano/produto OU pelos códigos de checkout novos que
+// possam aparecer em qualquer lugar do corpo do postback.
+const CU_MATCH = `(
+    body->'plan'->>'name' ILIKE '%console boost%'
+    OR body->'product'->>'name' ILIKE '%console boost%'
+    OR body::text ~* 'PPU38CQFJNK|PPU38CQFJNM|PPU38CQFJNP|PPU38CQFJNR|PPU38CQFJNT|PPU38CQFJO0|PPU38CQFJO2'
+)`;
+
+// Mapeia o código de checkout (quando presente no corpo) para o passo cuN.
+const CU_STEP_CASE = `CASE
+    WHEN body::text ~* 'PPU38CQFJNK' THEN 'cu1'
+    WHEN body::text ~* 'PPU38CQFJNM' THEN 'cu2'
+    WHEN body::text ~* 'PPU38CQFJNP' THEN 'cu3'
+    WHEN body::text ~* 'PPU38CQFJNR' THEN 'cu4'
+    WHEN body::text ~* 'PPU38CQFJNT' THEN 'cu5'
+    WHEN body::text ~* 'PPU38CQFJO0' THEN 'cu6'
+    WHEN body::text ~* 'PPU38CQFJO2' THEN 'cu7'
+END`;
+
 // Cache simples em memória: as queries são pesadas (varredura de transactions/funnel_events),
 // então servimos o mesmo snapshot por CACHE_TTL_MS mesmo com vários admins/polling abertos.
 const CACHE_TTL_MS = 60 * 1000;
@@ -91,15 +111,58 @@ async function buildDailyMetrics() {
         WHERE created_at >= now() - interval '15 days' AND page LIKE '%/upsell/cu%'
         GROUP BY 1 ORDER BY 1`);
 
-    // 7) Upsell de créditos por passo (janela de 20 dias)
+    // 7) Upsell de créditos por passo (janela de 20 dias) + venda aprovada/receita
+    //    (paga vem de postback_logs, casada pelo código de checkout → passo)
     await one('cu_by_step', `
-        SELECT substring(page from '/upsell/(cu[0-9])') AS step,
-                     count(DISTINCT visitor_id) FILTER (WHERE event LIKE '%_view')::int AS viewers,
-                     count(*) FILTER (WHERE event LIKE '%accepted%')::int AS accepted,
-                     count(*) FILTER (WHERE event LIKE '%declin%')::int AS declined
-        FROM funnel_events
-        WHERE created_at >= now() - interval '20 days' AND page LIKE '%/upsell/cu%'
-        GROUP BY 1 ORDER BY 1`);
+        WITH ev AS (
+            SELECT substring(page from '/upsell/(cu[0-9])') AS step,
+                         count(DISTINCT visitor_id) FILTER (WHERE event LIKE '%_view')::int AS viewers,
+                         count(*) FILTER (WHERE event LIKE '%accepted%')::int AS accepted,
+                         count(*) FILTER (WHERE event LIKE '%declin%')::int AS declined
+            FROM funnel_events
+            WHERE created_at >= now() - interval '20 days' AND page LIKE '%/upsell/cu%'
+            GROUP BY 1
+        ),
+        paid AS (
+            SELECT step, count(*)::int AS paid, round(coalesce(sum(amount),0),2)::float AS revenue
+            FROM (
+                SELECT DISTINCT ON (body->>'code')
+                             ${CU_STEP_CASE} AS step,
+                             NULLIF(body->>'sale_amount','')::numeric AS amount
+                FROM postback_logs
+                WHERE created_at >= now() - interval '20 days'
+                    AND lower(coalesce(body->>'sale_status_enum_key','')) = 'approved'
+                    AND ${CU_MATCH}
+                ORDER BY body->>'code', created_at DESC
+            ) x WHERE step IS NOT NULL
+            GROUP BY step
+        )
+        SELECT ev.step, ev.viewers, ev.accepted, ev.declined,
+                     coalesce(p.paid,0)::int AS paid, coalesce(p.revenue,0)::float AS revenue
+        FROM ev LEFT JOIN paid p USING (step)
+        ORDER BY ev.step`);
+
+    // 7b) Vendas aprovadas dos cu1–cu7 por dia + receita por moeda
+    //     (deduplicado pelo código de venda; prioriza o registro 'approved')
+    await one('cu_sales', `
+        WITH cu AS (
+            SELECT DISTINCT ON (body->>'code')
+                         (created_at AT TIME ZONE '${TZ}')::date AS day,
+                         lower(coalesce(body->>'sale_status_enum_key','')) AS status,
+                         NULLIF(body->>'sale_amount','')::numeric AS amount,
+                         upper(coalesce(body->>'currency_enum_key', body->>'currency_paid','')) AS cur
+            FROM postback_logs
+            WHERE created_at >= now() - interval '15 days' AND ${CU_MATCH}
+            ORDER BY body->>'code',
+                             (lower(coalesce(body->>'sale_status_enum_key',''))='approved') DESC,
+                             created_at DESC
+        )
+        SELECT day::text AS day,
+                     count(*) FILTER (WHERE status='approved')::int AS approved,
+                     round(coalesce(sum(amount) FILTER (WHERE status='approved' AND cur='USD'),0),2)::float AS usd,
+                     round(coalesce(sum(amount) FILTER (WHERE status='approved' AND cur='EUR'),0),2)::float AS eur,
+                     round(coalesce(sum(amount) FILTER (WHERE status='approved' AND cur IN ('BRL','REAL')),0),2)::float AS brl
+        FROM cu GROUP BY day ORDER BY day`);
 
     // 8) Beacon de landing (e-mail de acesso → abriu o console) por dia
     await one('landing', `
