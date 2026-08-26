@@ -27,6 +27,17 @@ const CU_STEP_CODES = {
     cu7: ['PPPBFB5J'], // Console Boost — LIA Unlimited
 };
 
+// Cliques de blast (coorte pequena, ~milhares) das últimas 2 semanas. Usado na
+// atribuição CAUSAL de receita: a pessoa clicou no link do blast e comprou em
+// até 7 dias. Materializado como CTE e cruzado por JOIN (rápido) — nada de tabela
+// gigante de envios nem "recebeu" (que é só sobreposição de alcance, confunde).
+const CLK_CTE = `clk AS (
+    SELECT DISTINCT lower(et.email) AS email, e.created_at AS t
+    FROM email_tracking_events e JOIN email_tracking et ON et.track_id = e.track_id
+    WHERE e.event_type = 'click' AND e.created_at >= now() - interval '14 days'
+      AND et.email IS NOT NULL
+)`;
+
 const _cuAllCodes = Object.values(CU_STEP_CODES).flat();
 const _cuCodeRe = _cuAllCodes.length ? _cuAllCodes.map((s) => String(s).toUpperCase()).join('|') : null;
 
@@ -213,6 +224,41 @@ async function buildDailyMetrics() {
         FROM zapspy_access_landings
         WHERE created_at >= now() - interval '15 days'
         GROUP BY 1 ORDER BY 1`);
+
+    // 8b) Receita atribuída a CLIQUE de blast, por dia (front + recarga). Só o
+    //     sinal causal: comprou até 7 dias depois de clicar num link de blast.
+    await one('email_attr_front', `
+        WITH ${CLK_CTE},
+        tx AS (
+            SELECT id, lower(email) AS email, created_at AS t,
+                   coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0) AS val
+            FROM transactions
+            WHERE ${APPROVED_TX} AND email IS NOT NULL AND created_at >= now() - interval '8 days'
+        ),
+        clicked AS (
+            SELECT DISTINCT tx.id FROM tx JOIN clk ON clk.email = tx.email
+              AND clk.t >= tx.t - interval '7 days' AND clk.t <= tx.t
+        )
+        SELECT (t AT TIME ZONE '${TZ}')::date::text AS day,
+               round(sum(val),2)::float AS total,
+               round(coalesce(sum(val) FILTER (WHERE id IN (SELECT id FROM clicked)),0),2)::float AS click
+        FROM tx GROUP BY 1 ORDER BY 1`);
+
+    await one('email_attr_rech', `
+        WITH ${CLK_CTE},
+        rc AS (
+            SELECT id, lower(email) AS email, approved_at AS t, amount_cents/100.0 AS val
+            FROM zapspy_recharges
+            WHERE status='approved' AND email IS NOT NULL AND approved_at >= now() - interval '8 days'
+        ),
+        clicked AS (
+            SELECT DISTINCT rc.id FROM rc JOIN clk ON clk.email = rc.email
+              AND clk.t >= rc.t - interval '7 days' AND clk.t <= rc.t
+        )
+        SELECT (t AT TIME ZONE '${TZ}')::date::text AS day,
+               round(sum(val),2)::float AS total,
+               round(coalesce(sum(val) FILTER (WHERE id IN (SELECT id FROM clicked)),0),2)::float AS click
+        FROM rc GROUP BY 1 ORDER BY 1`);
 
     // 9) Auto-ramp do teto diário de blast: teto efetivo, última decisão e uso
     //    na janela de 24h (o guard pausa quando sent24h atinge o teto).

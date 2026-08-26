@@ -9224,6 +9224,35 @@ s0.parentNode.insertBefore(s1,s0);
                     ${rmp.lastNote ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:10px; padding:8px 10px; background:#14141c; border-radius:8px; border:1px solid #22222c;">Última decisão: ${rmp.lastNote}</div>` : `<div style="font-size:11.5px; color:var(--text-muted); margin-top:10px;">Ainda sem avaliação registrada (roda na próxima madrugada).</div>`}
                 </div>`;
 
+            // Receita atribuída a CLIQUE de blast (causal) — front + recarga por dia.
+            const attrF = arr(d.email_attr_front);
+            const attrR = arr(d.email_attr_rech);
+            const attrFMap = {}; attrF.forEach(x => attrFMap[x.day] = x);
+            const attrRMap = {}; attrR.forEach(x => attrRMap[x.day] = x);
+            const attrDays = Array.from(new Set([...attrF, ...attrR].map(x => x.day))).sort();
+            let aFT = 0, aFC = 0, aRC = 0;
+            const attrRows = attrDays.map(day => {
+                const f = attrFMap[day] || {}, r = attrRMap[day] || {};
+                const ft = n(f.total), fc = n(f.click), rc = n(r.click);
+                aFT += ft; aFC += fc; aRC += rc;
+                const p = ft ? 100 * fc / ft : null;
+                const hl = day === today ? 'background:rgba(96,165,250,0.06);' : '';
+                return `<tr style="border-top:1px solid #1a1a22; ${hl}">
+                    <td style="padding:8px 10px; font-family:monospace;">${dd(day)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:var(--text-muted);">${money(ft)}</td>
+                    <td style="padding:8px 10px; text-align:right; font-weight:700; color:${fc ? '#34d399' : '#666'};">${fc ? money(fc) : '—'}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${p ? '#93c5fd' : '#666'};">${p == null ? '—' : pct(p)}</td>
+                    <td style="padding:8px 10px; text-align:right; color:${rc ? '#34d399' : '#666'};">${rc ? money(rc) : '—'}</td>
+                </tr>`;
+            }).join('') || `<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-muted);">Tracking de clique entrou em ~20/08.</td></tr>`;
+            const attrPctTot = aFT ? 100 * aFC / aFT : 0;
+            const attrCard = tableWrap(
+                'Receita atribuída a clique de blast · causal',
+                `Comprou até 7d depois de CLICAR num link do blast (front + recarga, 8d). No período: front <b style="color:#34d399;">${money(aFC)}</b> (${attrPctTot.toFixed(1)}% do front) · recarga <b style="color:#34d399;">${money(aRC)}</b>. Tende a subir junto com o ramp.`,
+                th('Dia', 'left') + th('Front total') + th('Front→clique') + th('% front') + th('Recarga→clique'),
+                attrRows
+            );
+
             document.getElementById('dmContent').innerHTML = `
                 <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:20px;">
                     ${kpi('Comprador→conta (hoje)', pct(lastRate), rateColor(lastRate), today ? dd(today) : '—')}
@@ -9233,6 +9262,8 @@ s0.parentNode.insertBefore(s1,s0);
                 </div>
 
                 ${rampCard}
+
+                <div style="margin-bottom:20px;">${attrCard}</div>
 
                 <div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:16px; margin-bottom:20px;">
                     <div style="font-size:14px; font-weight:700; color:#e5e7eb; margin-bottom:4px;">Taxa comprador → conta, por dia</div>
