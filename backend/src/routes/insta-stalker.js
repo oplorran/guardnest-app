@@ -73,6 +73,14 @@ function breakerReset(tag) {
 const PROVIDER_ORDER = (process.env.INSTA_PROVIDER_ORDER || 'prosocial,igdl,stable,realtime,flash,insta120')
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
+// ── Kill-switch por provider (INSTA_PROVIDER_DISABLED) ──
+// Desativa providers com QUOTA ESTOURADA (ex.: Flash a 452%, Real-Time a 100%)
+// ou assinatura cancelada (insta120) SEM apagar a chave — evita hops mortos e,
+// no caso do Flash, para de gerar overage por request numa API que já entrega ~0%.
+// Ex.: "flash,realtime,insta120". Reativa na virada do ciclo removendo o nome.
+const PROVIDER_DISABLED = new Set((process.env.INSTA_PROVIDER_DISABLED || '')
+    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+
 // ── Coalescencia de requisicoes em voo ──
 // Se duas buscas IDENTICAS chegam ao mesmo tempo (pico de anuncio, ou o funil
 // pedindo perfil+following+posts do mesmo alvo), disparariamos N chamadas de API
@@ -875,6 +883,8 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     if (flashActive()) availByKind.flash = { kind: 'flash', key: getFlashKey(), tag: 'flash_fallback3' };
     if (insta120Active()) availByKind.insta120 = { kind: 'insta120', host: INSTA120_HOST, key: getInsta120Key(), tag: 'insta120_fallback4' };
     if (igdlActive()) availByKind.igdl = { kind: 'igdl', host: IGDL_HOST, key: getIgdlKey(), tag: 'igdl_fallback5' };
+    // Kill-switch: remove providers desligados por env (quota estourada/cancelada).
+    for (const k of PROVIDER_DISABLED) delete availByKind[k];
     // Ordena pela preferencia (INSTA_PROVIDER_ORDER); o que sobrar entra no fim.
     const providers = [];
     for (const k of PROVIDER_ORDER) { if (availByKind[k]) { providers.push(availByKind[k]); delete availByKind[k]; } }
