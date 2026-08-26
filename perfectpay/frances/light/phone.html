@@ -4267,11 +4267,11 @@ body.theme-dark #vslContainer,
 
                 commandIndex++;
                 
-                const delay = cmd.delay || 300;
+                const delay = Math.max(40, Math.round((cmd.delay || 300) * 0.45));
                 setTimeout(addTerminalLine, delay);
             }
 
-            setTimeout(addTerminalLine, 500);
+            setTimeout(addTerminalLine, 250);
         }
 
         function animateCounter(elementId, target) {
