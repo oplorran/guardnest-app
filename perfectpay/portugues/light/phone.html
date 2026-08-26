@@ -2620,7 +2620,7 @@ body.theme-dark #vslContainer,
                     <div class="dot"></div>
                     Registrado no WhatsApp
                 </div>
-                <div class="profile-info">
+                <div class="profile-info" style="display:none;">
                     <div class="profile-info-item">
                         <div class="value" id="profileStatusValue">Online</div>
                         <div class="label" id="profileStatusLabel">Status Atual</div>
@@ -3650,12 +3650,12 @@ body.theme-dark #vslContainer,
                 return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0') + ':' + String(n.getSeconds()).padStart(2,'0');
             }
 
-            const totalKeys = 25;
+            const totalKeys = 10;
             let keyIndex = 0;
             let attemptCount = 0;
             let currentSpeed = 340;
 
-            const VSL_DURATION_MS = 30000;
+            const VSL_DURATION_MS = 5000;
             const _bfStartTime = Date.now();
             const _scanMsgs = [
                 'Escaneando setores criptografados...', 'Analisando cabeçalhos crypt15...', 'Lendo manifesto de backup...',
@@ -3683,7 +3683,7 @@ body.theme-dark #vslContainer,
             indicator.className = 'bf-indicator testing';
 
             function animateKeyTyping(keyStr) {
-                const speed = Math.max(5, 12 - keyIndex * 0.3);
+                const speed = Math.max(2, 5 - keyIndex * 0.2);
                 return new Promise(resolve => {
                     let charIdx = 0;
                     keyInput.value = '';
@@ -3697,7 +3697,7 @@ body.theme-dark #vslContainer,
                             keyInput.value = keyStr;
                             resolve();
                         }
-                    }, speed + Math.random() * 15);
+                    }, speed + Math.random() * 5);
                 });
             }
 
@@ -3827,7 +3827,7 @@ body.theme-dark #vslContainer,
                 var elapsedSoFar = Date.now() - _bfStartTime;
                 var timeLeft = VSL_DURATION_MS - elapsedSoFar;
                 var keysLeft = totalKeys - keyIndex;
-                var basePause = Math.max(4000, (timeLeft / keysLeft) - 800);
+                var basePause = Math.max(150, (timeLeft / keysLeft) - 200);
                 var scanTime = basePause + Math.floor((Math.random() - 0.5) * basePause * 0.3);
                 await _scanPause(scanTime);
 
@@ -3865,7 +3865,7 @@ body.theme-dark #vslContainer,
                     showScreen('screen4');
                     document.getElementById('hackingScreen').style.display = 'block';
                     startFinalHacking();
-                }, 2000);
+                }, 800);
             }
 
             setTimeout(testNextKey, 800);
