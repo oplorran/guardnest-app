@@ -25,6 +25,13 @@ function dailyMax() {
 }
 
 let _cache = { at: 0, n: 0 };
+// Reserva em memória: e-mails JÁ concedidos por budgetFor desde o último refresh
+// do banco (que ainda não aparecem na contagem em cache). Sem isto, vários
+// drivers (v3, v4, openers, insta…) na MESMA janela de 60s liam o mesmo "usado"
+// antigo e cada um pegava o lote inteiro — somando muito além do teto (medido:
+// 18,5k contra teto de 12k). Contar a reserva faz as concessões concorrentes
+// serem aditivas e pararem no teto de verdade.
+let _reserved = 0;
 
 async function sentLast24h() {
     if (Date.now() - _cache.at < CACHE_TTL_MS) return _cache.n;
@@ -37,6 +44,9 @@ async function sentLast24h() {
           AND category LIKE 'blast_%'
           AND category NOT LIKE 'blast_app_console%'`);
     _cache = { at: Date.now(), n: r.rows[0]?.n || 0 };
+    // A contagem fresca do banco já inclui tudo que foi concedido antes deste
+    // refresh, então a reserva volta a zero para não contar em dobro.
+    _reserved = 0;
     return _cache.n;
 }
 
@@ -44,13 +54,18 @@ async function sentLast24h() {
 // Falha de leitura libera o lote: um soluço de banco não deve parar a receita.
 async function budgetFor(batch, label = 'blast') {
     try {
-        const used = await sentLast24h();
+        // used = contagem do banco (cache 60s) + o que já foi concedido nesta
+        // janela mas ainda não refletido no banco. É o que impede a corrida.
+        const used = (await sentLast24h()) + _reserved;
         const left = dailyMax() - used;
         if (left <= 0) {
-            console.log(`[blast-guard] ${label} PAUSADO: ${used}/${dailyMax()} e-mails nas últimas 24h`);
+            console.log(`[blast-guard] ${label} PAUSADO: ${used}/${dailyMax()} (24h=${_cache.n} + reservado=${_reserved})`);
             return 0;
         }
-        return Math.min(batch, left);
+        const grant = Math.min(batch, left);
+        // Reserva na hora: o próximo driver na mesma janela já enxerga isto.
+        _reserved += grant;
+        return grant;
     } catch (e) {
         console.error(`[blast-guard] leitura do teto falhou (${e.message}) — liberando lote`);
         return batch;
