@@ -70,7 +70,7 @@ function breakerReset(tag) {
 // e um fallback esta mais saudavel/com cota, da pra promove-lo sem deploy via
 // INSTA_PROVIDER_ORDER, ex.: "realtime,stable,flash,prosocial". Kinds ausentes na
 // lista entram no fim; a lista so reordena o que estiver configurado.
-const PROVIDER_ORDER = (process.env.INSTA_PROVIDER_ORDER || 'prosocial,igdl,stable,realtime,flash,insta120')
+const PROVIDER_ORDER = (process.env.INSTA_PROVIDER_ORDER || 'prosocial,stable,scraper2025,igdl,realtime,flash,insta120')
     .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 // ── Kill-switch por provider (INSTA_PROVIDER_DISABLED) ──
@@ -551,6 +551,15 @@ const getIgdlKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK5 || null;
 const IGDL_HOST = process.env.INSTA_RAPIDAPI_FALLBACK5_HOST || 'ig-downloader-api.p.rapidapi.com';
 const igdlActive = () => !!getIgdlKey();
 
+// ── 7º provider — "Instagram Scraper 2025" (DavidGelling) ──
+// GET /<op>/?username_or_id=<@ ou id>, envelope { data, pagination_token }.
+// Mesmo estilo do Real-Time (data embrulha o payload flat), então o adaptador
+// fetchViaScraper2025 espelha o do realtime, só troca host/paths. Perfil/posts/
+// following/followers testados 200 com dados reais. Ativa só com FALLBACK6.
+const getScraper2025Key = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK6 || null;
+const SCRAPER2025_HOST = process.env.INSTA_RAPIDAPI_FALLBACK6_HOST || 'instagram-scraper-20251.p.rapidapi.com';
+const scraper2025Active = () => !!getScraper2025Key();
+
 // ── Planos/custos por provider (para o painel de Quota & Custo) ──
 // Fonte: painel de assinaturas da RapidAPI (snapshot manual — a RapidAPI não
 // expõe plano/custo por API via chave). `rapidUsagePct` é o uso do CICLO na data
@@ -565,6 +574,7 @@ const PROVIDER_PLANS = {
     flash_fallback3:    { plan: 'MEGA',        costMonthly: 75.90,  renewDay: 31, rapidUsagePct: 452.9 },
     insta120_fallback4: { plan: '—',           costMonthly: 0,      renewDay: null, rapidUsagePct: null, note: 'assinatura cancelada' },
     igdl_fallback5:     { plan: 'PRO',         costMonthly: 10.00,  renewDay: 26, rapidUsagePct: 0.14 },
+    scraper2025_fallback6: { plan: 'BASIC',    costMonthly: 0,      renewDay: 16, rapidUsagePct: 0.0, note: 'confirmar custo BASIC' },
 };
 // Próximo reset de cota a partir do dia-do-mês da renovação (+ dias restantes).
 function nextResetFromDay(renewDay) {
@@ -663,6 +673,61 @@ function fetchViaIgdl(operation, params, key) {
     return fetchViaInsta120(operation, params, key, IGDL_HOST);
 }
 
+// ══════════════════════════════════════════════════════════════
+// ADAPTADOR DO 7º PROVIDER — "Instagram Scraper 2025" (DavidGelling)
+// ══════════════════════════════════════════════════════════════
+// GET https://<host>/<op>/?username_or_id=<@ ou id>. Envelope { data, pagination_token }
+// onde `data` é o payload flat (perfil) ou { count, items, user } (posts) ou
+// { items } (following/followers). Normaliza p/ o MESMO shape dos outros providers.
+async function scraper2025Request(path, params, key) {
+    const qs = new URLSearchParams(params).toString();
+    const resp = await fetch(`https://${SCRAPER2025_HOST}${path}?${qs}`, {
+        method: 'GET',
+        headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': SCRAPER2025_HOST },
+        timeout: 30000
+    });
+    captureRapidQuota(resp, SCRAPER2025_HOST);
+    const text = await resp.text();
+    let json = null; try { json = JSON.parse(text); } catch (e) {}
+    if (!resp.ok) { const e = new Error(`scraper2025 ${resp.status}: ${text.slice(0, 120)}`); e.statusCode = resp.status; throw e; }
+    return json;
+}
+
+async function fetchViaScraper2025(operation, params, key) {
+    const op = operation.toLowerCase();
+    const raw = params.username ? String(params.username).replace(/^@/, '')
+        : (params.userid || params.username_or_id);
+    const ident = raw != null ? String(raw).replace(/^@/, '') : null;
+    if (!ident) throw new Error('scraper2025: sem identificador');
+
+    if (op === 'userinfo_username' || op === 'userinfo' || op === 'userid') {
+        const j = await scraper2025Request('/userinfo/', { username_or_id: ident }, key) || {};
+        const u = (j.data !== undefined && j.data !== null) ? j.data : j;
+        const user = (u && (u.user || u)) || null;
+        if (!user || !(user.username || user.pk || user.id)) throw new Error('scraper2025: perfil vazio');
+        rememberUser(user);
+        if (op === 'userid') return user; // proSocialUserId lê json.id / json.pk
+        return Object.assign({}, user, { user });
+    }
+    if (op === 'userposts') {
+        const j = await scraper2025Request('/userposts/', { username_or_id: ident }, key) || {};
+        const d = (j.data !== undefined && j.data !== null) ? j.data : j;
+        const items = d.items || d.posts || (Array.isArray(d) ? d : []);
+        return { posts: items, items, pagination_token: j.pagination_token || d.pagination_token || null };
+    }
+    if (op === 'userfollowing' || op === 'userfollowers') {
+        const path = op === 'userfollowing' ? '/userfollowing/' : '/userfollowers/';
+        const p = { username_or_id: ident };
+        if (params.max_id) p.pagination_token = params.max_id;
+        const j = await scraper2025Request(path, p, key) || {};
+        const d = (j.data !== undefined && j.data !== null) ? j.data : j;
+        let arr = d.items || d.users || d.following || d.followers || (Array.isArray(d) ? d : []);
+        if (!Array.isArray(arr)) arr = [];
+        return { users: arr.map(mapUser), pagination_token: j.pagination_token || d.pagination_token || null };
+    }
+    throw skipErr('scraper2025: operação sem adaptador: ' + operation);
+}
+
 // ── Rate limiting por IP ──
 const rateLimitCache = new Map();
 const RATE_LIMIT_MAX = 30; // 30 requests per minute
@@ -707,6 +772,7 @@ function hostLabel(host) {
     if (host === FLASH_HOST) return 'FlashAPI';
     if (host === INSTA120_HOST) return 'Instagram120';
     if (host === IGDL_HOST) return 'IG-Downloader';
+    if (host === SCRAPER2025_HOST) return 'Scraper 2025';
     return host || 'desconhecido';
 }
 function fireQuotaAlert(host, limit, remaining, usedPct) {
@@ -907,6 +973,7 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
     if (flashActive()) availByKind.flash = { kind: 'flash', key: getFlashKey(), tag: 'flash_fallback3' };
     if (insta120Active()) availByKind.insta120 = { kind: 'insta120', host: INSTA120_HOST, key: getInsta120Key(), tag: 'insta120_fallback4' };
     if (igdlActive()) availByKind.igdl = { kind: 'igdl', host: IGDL_HOST, key: getIgdlKey(), tag: 'igdl_fallback5' };
+    if (scraper2025Active()) availByKind.scraper2025 = { kind: 'scraper2025', host: SCRAPER2025_HOST, key: getScraper2025Key(), tag: 'scraper2025_fallback6' };
     // Kill-switch: remove providers desligados por env (quota estourada/cancelada).
     for (const k of PROVIDER_DISABLED) delete availByKind[k];
     // Ordena pela preferencia (INSTA_PROVIDER_ORDER); o que sobrar entra no fim.
@@ -953,6 +1020,8 @@ async function proxyToRapidAPI(endpoint, params = {}, opts = {}) {
                     json = await fetchViaInsta120(operation, params, p.key);
                 } else if (p.kind === 'igdl') {
                     json = await fetchViaIgdl(operation, params, p.key);
+                } else if (p.kind === 'scraper2025') {
+                    json = await fetchViaScraper2025(operation, params, p.key);
                 } else {
                     const r = await attempt(p.host, p.key);
                     json = r.json; statusCode = r.statusCode;
@@ -2329,6 +2398,20 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         out.igdlProbe = { ok: false, configured: false, error: '6o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK5 ausente)' };
     }
 
+    // 1g) Probe INDEPENDENTE do 7º provider (Instagram Scraper 2025).
+    if (doProbe && scraper2025Active()) {
+        const t0 = Date.now();
+        try {
+            const data = await fetchViaScraper2025('userinfo_username', { username: 'instagram' }, getScraper2025Key());
+            const sample = (data && (data.username || (data.user && data.user.username))) || null;
+            out.scraper2025Probe = { ok: !!sample, durationMs: Date.now() - t0, host: SCRAPER2025_HOST, sample };
+        } catch (e) {
+            out.scraper2025Probe = { ok: false, durationMs: Date.now() - t0, host: SCRAPER2025_HOST, error: e.message };
+        }
+    } else if (!scraper2025Active()) {
+        out.scraper2025Probe = { ok: false, configured: false, error: '7o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK6 ausente)' };
+    }
+
     // 2) Metricas historicas (external_api_logs, provider pro_social)
     try {
         const agg = async (interval) => {
@@ -2394,7 +2477,8 @@ router.get('/api-health', authenticateToken, async (req, res) => {
             { tag: 'realtime_fallback2', kind: 'realtime', label: 'Real-Time', role: 'fallback 2', host: REALTIME_HOST, configured: realtimeActive(), probe: out.realtimeProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK2' },
             { tag: 'flash_fallback3', kind: 'flash', label: 'FlashAPI', role: 'fallback 3', host: FLASH_HOST, configured: flashActive(), probe: out.flashProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK3' },
             { tag: 'insta120_fallback4', kind: 'insta120', label: 'Instagram120', role: 'fallback 4', host: INSTA120_HOST, configured: insta120Active(), probe: out.insta120Probe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK4' },
-            { tag: 'igdl_fallback5', kind: 'igdl', label: 'IG-Downloader', role: 'fallback 5', host: IGDL_HOST, configured: igdlActive(), probe: out.igdlProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK5' }
+            { tag: 'igdl_fallback5', kind: 'igdl', label: 'IG-Downloader', role: 'fallback 5', host: IGDL_HOST, configured: igdlActive(), probe: out.igdlProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK5' },
+            { tag: 'scraper2025_fallback6', kind: 'scraper2025', label: 'Scraper 2025', role: 'fallback 6', host: SCRAPER2025_HOST, configured: scraper2025Active(), probe: out.scraper2025Probe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK6' }
         ];
         // Ordem EFETIVA da cadeia (mesma lógica do proxy): configurados − desligados,
         // reordenados por PROVIDER_ORDER. Serve pro painel numerar #1, #2, #3…
@@ -2666,6 +2750,18 @@ router.get('/provider-diag', authenticateToken, async (req, res) => {
         });
     } else {
         out.tests.push({ provider: 'igdl', label: 'IG-Downloader', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK5 nao definido' });
+    }
+
+    // Instagram Scraper 2025 (fallback 6) — GET ?username_or_id=, envelope {data}.
+    if (scraper2025Active()) {
+        const k = getScraper2025Key();
+        out.tests.push({
+            provider: 'scraper2025', label: 'Scraper 2025', host: SCRAPER2025_HOST,
+            userinfo: await rawGet(SCRAPER2025_HOST, '/userinfo/', { username_or_id: user }, k),
+            following: await rawGet(SCRAPER2025_HOST, '/userfollowing/', { username_or_id: user }, k)
+        });
+    } else {
+        out.tests.push({ provider: 'scraper2025', label: 'Scraper 2025', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK6 nao definido' });
     }
 
     res.json(out);
