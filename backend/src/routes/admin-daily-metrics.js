@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../database');
+const blastGuard = require('../services/blast-guard');
 const { authenticateToken } = require('../middleware');
 
 const TZ = 'America/Sao_Paulo';
@@ -212,6 +213,37 @@ async function buildDailyMetrics() {
         FROM zapspy_access_landings
         WHERE created_at >= now() - interval '15 days'
         GROUP BY 1 ORDER BY 1`);
+
+    // 9) Auto-ramp do teto diário de blast: teto efetivo, última decisão e uso
+    //    na janela de 24h (o guard pausa quando sent24h atinge o teto).
+    try {
+        const s = await pool.queryRetry(
+            `SELECT key, value FROM app_settings WHERE key IN ('blast_ramp_last_eval','blast_ramp_last_note')`);
+        const kv = {};
+        for (const r of s.rows) kv[r.key] = r.value;
+        const u = await pool.queryRetry(`
+            SELECT
+                (SELECT count(*)::int FROM email_dispatch_log
+                    WHERE status='sent' AND category LIKE 'blast_%'
+                      AND category NOT LIKE 'blast_app_console%'
+                      AND sent_at > now() - interval '24 hours') AS sent_24h,
+                (SELECT count(*)::int FROM email_dispatch_log
+                    WHERE status='sent' AND category LIKE 'blast_%'
+                      AND category NOT LIKE 'blast_app_console%'
+                      AND (sent_at AT TIME ZONE '${TZ}')::date = (now() AT TIME ZONE '${TZ}')::date) AS sent_today`);
+        out.blast_ramp = {
+            cap: blastGuard.dailyMax(),
+            steps: (process.env.BLAST_RAMP_STEPS || '6000,12000,25000,40000,60000')
+                .split(',').map((x) => parseInt(x.trim(), 10)).filter((n) => Number.isFinite(n)),
+            auto: process.env.BLAST_RAMP_AUTO !== '0',
+            lastEval: kv['blast_ramp_last_eval'] || null,
+            lastNote: kv['blast_ramp_last_note'] || null,
+            sent24h: u.rows[0].sent_24h,
+            sentToday: u.rows[0].sent_today,
+        };
+    } catch (e) {
+        out.blast_ramp = { error: e.message };
+    }
 
     return { success: true, tz: TZ, generatedAt: new Date().toISOString(), ...out };
 }

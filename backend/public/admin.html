@@ -9193,6 +9193,37 @@ s0.parentNode.insertBefore(s1,s0);
                 <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px;"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
             </div>`;
 
+            // Ramp de disparo frio — teto diário que sobe/desce sozinho pela abertura.
+            const rmp = d.blast_ramp || {};
+            const rmpCap = n(rmp.cap);
+            const rmpS24 = n(rmp.sent24h);
+            const rmpUse = rmpCap ? Math.min(100, Math.round(100 * rmpS24 / rmpCap)) : 0;
+            const rmpPaused = rmpCap && rmpS24 >= rmpCap;
+            const rmpSteps = Array.isArray(rmp.steps) ? rmp.steps : [];
+            const rmpIdx = rmpSteps.reduce((acc, v, i) => (v <= rmpCap ? i : acc), 0);
+            const rmpLadder = rmpSteps.map((v, i) => {
+                const on = i === rmpIdx;
+                return `<span style="padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; ${on ? 'background:rgba(96,165,250,.18); color:#93c5fd; border:1px solid rgba(96,165,250,.4);' : 'background:#14141c; color:#555; border:1px solid #22222c;'}">${v / 1000}k</span>`;
+            }).join('<span style="color:#333; margin:0 3px;">→</span>');
+            const rampCard = rmp.error
+                ? `<div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:14px 16px; margin-bottom:20px; font-size:12px; color:#f87171;">Ramp indisponível: ${rmp.error}</div>`
+                : `<div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:16px; margin-bottom:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <div style="font-size:14px; font-weight:700; color:#e5e7eb;">📈 Ramp de disparo frio · teto diário automático</div>
+                            <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">Sobe/desce sozinho 1×/dia pela abertura do dia anterior (≥18% sobe · &lt;10% desce · &lt;3% piso). ${rmp.auto ? 'Automático ligado.' : '<span style="color:#f87171; font-weight:700;">Automático DESLIGADO</span>.'}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:28px; font-weight:800; color:#93c5fd; line-height:1;">${rmpCap.toLocaleString('pt-BR')}<span style="font-size:13px; color:var(--text-muted); font-weight:500;">/dia</span></div>
+                            <div style="font-size:11px; font-weight:700; color:${rmpPaused ? '#f87171' : '#34d399'}; margin-top:4px;">${rmpPaused ? 'PAUSADO (teto atingido)' : 'enviando'}</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:0; align-items:center; margin:12px 0 10px; flex-wrap:wrap;">${rmpLadder}</div>
+                    <div style="font-size:12px; color:var(--text-muted); margin-bottom:5px;">Uso na janela de 24h: <b style="color:#e5e7eb;">${rmpS24.toLocaleString('pt-BR')}</b> / ${rmpCap.toLocaleString('pt-BR')} (${rmpUse}%) · hoje: <b style="color:#e5e7eb;">${n(rmp.sentToday).toLocaleString('pt-BR')}</b></div>
+                    <div style="height:6px; background:#1e1e28; border-radius:4px; overflow:hidden;"><div style="height:100%; width:${rmpUse}%; background:${rmpPaused ? '#f87171' : rmpUse > 80 ? '#fbbf24' : '#34d399'};"></div></div>
+                    ${rmp.lastNote ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:10px; padding:8px 10px; background:#14141c; border-radius:8px; border:1px solid #22222c;">Última decisão: ${rmp.lastNote}</div>` : `<div style="font-size:11.5px; color:var(--text-muted); margin-top:10px;">Ainda sem avaliação registrada (roda na próxima madrugada).</div>`}
+                </div>`;
+
             document.getElementById('dmContent').innerHTML = `
                 <div style="display:flex; flex-wrap:wrap; gap:14px; margin-bottom:20px;">
                     ${kpi('Comprador→conta (hoje)', pct(lastRate), rateColor(lastRate), today ? dd(today) : '—')}
@@ -9200,6 +9231,8 @@ s0.parentNode.insertBefore(s1,s0);
                     ${kpi('Depois (23–24/08)', pct(rateOf(['08-23', '08-24'])), '#34d399', 'coortes completos')}
                     ${kpi('Recargas hoje', n((rech[rech.length - 1] || {}).n), '#34d399', money((rech[rech.length - 1] || {}).usd) + ' USD')}
                 </div>
+
+                ${rampCard}
 
                 <div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:16px; margin-bottom:20px;">
                     <div style="font-size:14px; font-weight:700; color:#e5e7eb; margin-bottom:4px;">Taxa comprador → conta, por dia</div>
