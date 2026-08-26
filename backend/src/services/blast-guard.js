@@ -1,4 +1,7 @@
 const pool = require('../database');
+const appSettings = require('./app-settings');
+
+const TZ = process.env.APP_TZ || 'America/Sao_Paulo';
 
 // Teto DIÁRIO global de disparo frio.
 //
@@ -13,6 +16,10 @@ const DEFAULT_MAX = 60000;
 const CACHE_TTL_MS = 60 * 1000;
 
 function dailyMax() {
+    // Precedência: app_settings.blast_daily_max (o auto-ramp escreve aqui, então
+    // o teto muda em produção sem redeploy) > env BLAST_DAILY_MAX > DEFAULT_MAX.
+    const s = parseInt(appSettings.get('blast_daily_max', ''), 10);
+    if (Number.isFinite(s) && s > 0) return s;
     const n = parseInt(process.env.BLAST_DAILY_MAX || String(DEFAULT_MAX), 10);
     return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX;
 }
@@ -99,4 +106,93 @@ function globalBlockClause(emailCol) {
     )`;
 }
 
-module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, globalBlockClause };
+// ─────────────────────────────────────────────────────────────────────────
+// AUTO-RAMP do teto diário, guiado pela ABERTURA do dia anterior.
+//
+// Por que abertura (e não bounce): o bounce de blast vem por webhook do AC e
+// NÃO cai no email_dispatch_log, então aqui ele seria sempre 0. Já a abertura é
+// o sinal fiel de reputação — e o histórico provou que ela é inversamente ligada
+// ao volume (150k–368k/dia => abertura 0,2–2%; ~7,5k/dia => 21%). Então subimos
+// o teto só quando a abertura confirma que o domínio aguenta mais volume, e
+// descemos na hora se ela cair. Roda 1x/dia (trava por data em TZ).
+const RAMP_STEPS = (process.env.BLAST_RAMP_STEPS || '6000,12000,25000,40000,60000')
+    .split(',').map((s) => parseInt(s.trim(), 10))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b);
+const RAMP_UP_PCT = parseFloat(process.env.BLAST_RAMP_UP_PCT || '18');   // sobe 1 degrau se abertura ≥ isto
+const RAMP_DOWN_PCT = parseFloat(process.env.BLAST_RAMP_DOWN_PCT || '10'); // desce 1 degrau se abertura < isto
+const RAMP_CRASH_PCT = parseFloat(process.env.BLAST_RAMP_CRASH_PCT || '3'); // despenca pro piso se abertura < isto
+const RAMP_MIN_SENT_FRAC = parseFloat(process.env.BLAST_RAMP_MIN_SENT_FRAC || '0.5'); // precisa ter enviado ≥ isto*teto p/ ter sinal
+
+// Índice do maior degrau ≤ cap (piso 0 se cap abaixo do menor degrau).
+function nearestStepIndex(cap) {
+    let idx = 0;
+    for (let i = 0; i < RAMP_STEPS.length; i++) if (RAMP_STEPS[i] <= cap) idx = i;
+    return idx;
+}
+
+// Avalia a abertura de ONTEM e ajusta o teto em ±1 degrau (ou piso em colapso).
+// Idempotente por dia: só age uma vez por data-TZ. Falha => mantém o teto.
+async function maybeAutoRamp() {
+    if (process.env.BLAST_RAMP_AUTO === '0') return;
+    if (!RAMP_STEPS.length) return;
+    try {
+        const dr = await pool.query(`SELECT (now() AT TIME ZONE $1)::date::text AS today`, [TZ]);
+        const todayStr = dr.rows[0].today;
+        if (appSettings.get('blast_ramp_last_eval', '') === todayStr) return; // já avaliou hoje
+
+        // Taxa de abertura da COORTE de ontem: dos e-mails que receberam blast
+        // ontem, quantos abriram (evento de open em até 3 dias). Mesma população
+        // que o teto controla (blast_%, exceto o acesso pago blast_app_console).
+        const m = await pool.query(`
+            WITH sent AS (
+                SELECT DISTINCT lower(email) AS email
+                FROM email_dispatch_log
+                WHERE (sent_at AT TIME ZONE $1)::date = (now() AT TIME ZONE $1)::date - 1
+                  AND status = 'sent'
+                  AND category LIKE 'blast_%' AND category NOT LIKE 'blast_app_console%'
+            ), opened AS (
+                SELECT DISTINCT lower(t.email) AS email
+                FROM email_tracking_events e
+                JOIN email_tracking t ON t.track_id = e.track_id
+                WHERE e.event_type = 'open' AND e.created_at >= now() - interval '3 days'
+            )
+            SELECT (SELECT count(*) FROM sent)::int AS sent,
+                   (SELECT count(*) FROM sent s WHERE s.email IN (SELECT email FROM opened))::int AS opened`,
+            [TZ]);
+        const sent = m.rows[0].sent || 0;
+        const opened = m.rows[0].opened || 0;
+        const openPct = sent ? (100 * opened / sent) : 0;
+
+        const cap = dailyMax();
+        const idx = nearestStepIndex(cap);
+        const minSent = Math.max(1000, Math.floor(cap * RAMP_MIN_SENT_FRAC));
+        let newIdx = idx;
+        let reason;
+        if (sent < minSent) {
+            reason = `sinal insuficiente (enviados ${sent} < ${minSent})`;
+        } else if (openPct < RAMP_CRASH_PCT && idx > 0) {
+            newIdx = 0;
+            reason = `abertura ${openPct.toFixed(1)}% < ${RAMP_CRASH_PCT}% (colapso) — piso`;
+        } else if (openPct >= RAMP_UP_PCT && idx < RAMP_STEPS.length - 1) {
+            newIdx = idx + 1;
+            reason = `abertura ${openPct.toFixed(1)}% ≥ ${RAMP_UP_PCT}% — sobe 1 degrau`;
+        } else if (openPct < RAMP_DOWN_PCT && idx > 0) {
+            newIdx = idx - 1;
+            reason = `abertura ${openPct.toFixed(1)}% < ${RAMP_DOWN_PCT}% — desce 1 degrau`;
+        } else {
+            reason = `abertura ${openPct.toFixed(1)}% na faixa — mantém`;
+        }
+
+        const newCap = RAMP_STEPS[newIdx];
+        await appSettings.set('blast_ramp_last_eval', todayStr);
+        if (newCap !== cap) await appSettings.set('blast_daily_max', String(newCap));
+        const note = `[${todayStr}] ontem: enviados=${sent} abriram=${opened} (${openPct.toFixed(1)}%). ${reason}. teto ${cap} -> ${newCap}`;
+        await appSettings.set('blast_ramp_last_note', note);
+        console.log(`📈 [blast-ramp] ${note}`);
+    } catch (e) {
+        console.error('⚠️ [blast-ramp] avaliação falhou (mantém teto):', e.message);
+    }
+}
+
+module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, globalBlockClause, maybeAutoRamp };

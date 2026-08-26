@@ -19,6 +19,7 @@ const { ALLOWED_ORIGINS } = require('./src/config');
 const { adminLimiter } = require('./src/middleware');
 const { initDatabase } = require('./src/init-database');
 const appSettings = require('./src/services/app-settings');
+const blastGuard = require('./src/services/blast-guard');
 const { startAutoSync } = require('./src/services/monetizze');
 const { errorHandler, notFoundHandler } = require('./src/error-handler');
 const { validateEnv } = require('./src/validate-env');
@@ -1074,6 +1075,17 @@ app.listen(PORT, async () => {
         setTimeout(driveV4, 180 * 1000);
         console.log(`📨 Blast-v4 auto-driver ${process.env.BLAST_V4_AUTO === '0' ? 'disabled (BLAST_V4_AUTO=0)' : 'ENABLED (every 5min, new copy, full list)'}`);
     }
+
+    // Cron: auto-ramp do teto diário de blast, guiado pela abertura do dia
+    // anterior. Roda de hora em hora mas se auto-limita a 1 avaliação por dia
+    // (trava por data-TZ dentro de maybeAutoRamp). Sobe 1 degrau quando a
+    // abertura confirma reputação, desce quando cai, sem passar do teto/piso.
+    // Kill-switch: BLAST_RAMP_AUTO=0.
+    const driveRamp = () => blastGuard.maybeAutoRamp()
+        .catch((e) => console.error('⚠️ Cron blast-ramp error:', e.message));
+    setInterval(driveRamp, 60 * 60 * 1000);
+    setTimeout(driveRamp, 5 * 60 * 1000);
+    console.log(`📈 Blast auto-ramp ${process.env.BLAST_RAMP_AUTO === '0' ? 'disabled (BLAST_RAMP_AUTO=0)' : `ENABLED (1x/dia, degraus ${process.env.BLAST_RAMP_STEPS || '6000,12000,25000,40000,60000'})`}`);
 
     // Cron: Auto-drive da sequência de RECUPERAÇÃO do funil Instagram (Gram Spy).
     // Auto-provisiona assets no AC e avança #1 → #2 → #3 com drip (24h/48h).
