@@ -712,7 +712,26 @@ async function fetchViaScraper2025(operation, params, key) {
     if (op === 'userposts') {
         const j = await scraper2025Request('/userposts/', { username_or_id: ident }, key) || {};
         const d = (j.data !== undefined && j.data !== null) ? j.data : j;
-        const items = d.items || d.posts || (Array.isArray(d) ? d : []);
+        const raw = d.items || d.posts || (Array.isArray(d) ? d : []);
+        // A Scraper 2025 usa `image_versions` (sem "2") + `thumbnail_url`, mas o
+        // funil lê `image_versions2.candidates[0].url`. Sintetiza esse campo a
+        // partir do melhor URL disponível, senão as fotos vêm quebradas.
+        const bestUrl = (it) =>
+            (it.image_versions2 && it.image_versions2.candidates && it.image_versions2.candidates[0] && it.image_versions2.candidates[0].url) ||
+            (it.image_versions && it.image_versions.candidates && it.image_versions.candidates[0] && it.image_versions.candidates[0].url) ||
+            it.thumbnail_url || it.display_url || it.image_url || '';
+        const normPost = (it) => {
+            if (!it || typeof it !== 'object') return it;
+            const url = bestUrl(it);
+            if (url && !(it.image_versions2 && it.image_versions2.candidates && it.image_versions2.candidates.length)) {
+                it.image_versions2 = { candidates: [{ url, width: it.original_width || 0, height: it.original_height || 0 }] };
+            }
+            if (url && !it.display_url) it.display_url = url;
+            if (url && !it.thumbnail_url) it.thumbnail_url = url;
+            if (Array.isArray(it.carousel_media)) it.carousel_media.forEach(normPost);
+            return it;
+        };
+        const items = Array.isArray(raw) ? raw.map(normPost) : [];
         return { posts: items, items, pagination_token: j.pagination_token || d.pagination_token || null };
     }
     if (op === 'userfollowing' || op === 'userfollowers') {
