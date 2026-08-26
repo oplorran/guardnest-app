@@ -551,6 +551,30 @@ const getIgdlKey = () => process.env.RAPIDAPI_KEY_INSTA_FALLBACK5 || null;
 const IGDL_HOST = process.env.INSTA_RAPIDAPI_FALLBACK5_HOST || 'ig-downloader-api.p.rapidapi.com';
 const igdlActive = () => !!getIgdlKey();
 
+// ── Planos/custos por provider (para o painel de Quota & Custo) ──
+// Fonte: painel de assinaturas da RapidAPI (snapshot manual — a RapidAPI não
+// expõe plano/custo por API via chave). `rapidUsagePct` é o uso do CICLO na data
+// do snapshot (PROVIDER_PLANS_ASOF); a % AO VIVO, quando o provedor manda os
+// headers x-ratelimit-*, é sobreposta no painel. `renewDay` = dia do mês em que
+// a assinatura renova (reset da cota). Atualize ao mudar de plano.
+const PROVIDER_PLANS_ASOF = '2026-08-26';
+const PROVIDER_PLANS = {
+    pro_social:         { plan: 'CUSTOM 400k', costMonthly: 397.00, renewDay: 14, rapidUsagePct: 79.5 },
+    stable_fallback:    { plan: 'MEGA',        costMonthly: 209.99, renewDay: 31, rapidUsagePct: 98.3 },
+    realtime_fallback2: { plan: 'MEGA',        costMonthly: 330.00, renewDay: 2,  rapidUsagePct: 100.0 },
+    flash_fallback3:    { plan: 'MEGA',        costMonthly: 75.90,  renewDay: 31, rapidUsagePct: 452.9 },
+    insta120_fallback4: { plan: '—',           costMonthly: 0,      renewDay: null, rapidUsagePct: null, note: 'assinatura cancelada' },
+    igdl_fallback5:     { plan: 'PRO',         costMonthly: 10.00,  renewDay: 26, rapidUsagePct: 0.14 },
+};
+// Próximo reset de cota a partir do dia-do-mês da renovação (+ dias restantes).
+function nextResetFromDay(renewDay) {
+    if (!renewDay) return null;
+    const now = new Date();
+    let d = new Date(now.getFullYear(), now.getMonth(), renewDay, 0, 0, 0);
+    if (d <= now) d = new Date(now.getFullYear(), now.getMonth() + 1, renewDay, 0, 0, 0);
+    return { date: d.toISOString().slice(0, 10), days: Math.max(0, Math.ceil((d - now) / 86400000)) };
+}
+
 // host parametrizável: o mesmo formato serve o instagram120 E o ig-downloader-api
 // (fetchViaIgdl passa IGDL_HOST). Só muda o host/label no header e no erro.
 async function insta120Request(path, bodyObj, key, host = INSTA120_HOST) {
@@ -2291,6 +2315,20 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         out.insta120Probe = { ok: false, configured: false, error: '5o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK4 ausente)' };
     }
 
+    // 1f) Probe INDEPENDENTE do 6º provider (IG-Downloader).
+    if (doProbe && igdlActive()) {
+        const t0 = Date.now();
+        try {
+            const data = await fetchViaIgdl('userinfo_username', { username: 'instagram' }, getIgdlKey());
+            const sample = (data && (data.username || (data.user && data.user.username))) || null;
+            out.igdlProbe = { ok: !!sample, durationMs: Date.now() - t0, host: IGDL_HOST, sample };
+        } catch (e) {
+            out.igdlProbe = { ok: false, durationMs: Date.now() - t0, host: IGDL_HOST, error: e.message };
+        }
+    } else if (!igdlActive()) {
+        out.igdlProbe = { ok: false, configured: false, error: '6o provider nao configurado (RAPIDAPI_KEY_INSTA_FALLBACK5 ausente)' };
+    }
+
     // 2) Metricas historicas (external_api_logs, provider pro_social)
     try {
         const agg = async (interval) => {
@@ -2351,13 +2389,24 @@ router.get('/api-health', authenticateToken, async (req, res) => {
     // saude ao vivo — pra enxergar cada API separadamente no painel.
     try {
         const PROVIDER_DEFS = [
-            { tag: 'pro_social', label: 'Pro-Social', role: 'primário', host: PRO_SOCIAL_HOST, configured: !!getRapidAPIKey(), probe: out.probe, env: 'RAPIDAPI_KEY_INSTA' },
-            { tag: 'stable_fallback', label: 'Stable', role: 'fallback 1', host: STABLE_HOST, configured: fallbackActive(), probe: out.fallbackProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK' },
-            { tag: 'realtime_fallback2', label: 'Real-Time', role: 'fallback 2', host: REALTIME_HOST, configured: realtimeActive(), probe: out.realtimeProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK2' },
-            { tag: 'flash_fallback3', label: 'FlashAPI', role: 'fallback 3', host: FLASH_HOST, configured: flashActive(), probe: out.flashProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK3' },
-            { tag: 'insta120_fallback4', label: 'Instagram120', role: 'fallback 4', host: INSTA120_HOST, configured: insta120Active(), probe: out.insta120Probe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK4' },
-            { tag: 'igdl_fallback5', label: 'IG-Downloader', role: 'fallback 5', host: IGDL_HOST, configured: igdlActive(), probe: out.igdlProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK5' }
+            { tag: 'pro_social', kind: 'prosocial', label: 'Pro-Social', role: 'primário', host: PRO_SOCIAL_HOST, configured: !!getRapidAPIKey(), probe: out.probe, env: 'RAPIDAPI_KEY_INSTA' },
+            { tag: 'stable_fallback', kind: 'stable', label: 'Stable', role: 'fallback 1', host: STABLE_HOST, configured: fallbackActive(), probe: out.fallbackProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK' },
+            { tag: 'realtime_fallback2', kind: 'realtime', label: 'Real-Time', role: 'fallback 2', host: REALTIME_HOST, configured: realtimeActive(), probe: out.realtimeProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK2' },
+            { tag: 'flash_fallback3', kind: 'flash', label: 'FlashAPI', role: 'fallback 3', host: FLASH_HOST, configured: flashActive(), probe: out.flashProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK3' },
+            { tag: 'insta120_fallback4', kind: 'insta120', label: 'Instagram120', role: 'fallback 4', host: INSTA120_HOST, configured: insta120Active(), probe: out.insta120Probe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK4' },
+            { tag: 'igdl_fallback5', kind: 'igdl', label: 'IG-Downloader', role: 'fallback 5', host: IGDL_HOST, configured: igdlActive(), probe: out.igdlProbe, env: 'RAPIDAPI_KEY_INSTA_FALLBACK5' }
         ];
+        // Ordem EFETIVA da cadeia (mesma lógica do proxy): configurados − desligados,
+        // reordenados por PROVIDER_ORDER. Serve pro painel numerar #1, #2, #3…
+        const _availKinds = new Set(PROVIDER_DEFS.filter(p => p.configured).map(p => p.kind));
+        for (const k of PROVIDER_DISABLED) _availKinds.delete(k);
+        const chainOrder = [];
+        for (const k of PROVIDER_ORDER) if (_availKinds.has(k)) { chainOrder.push(k); _availKinds.delete(k); }
+        for (const k of _availKinds) chainOrder.push(k);
+        out.chainOrder = chainOrder;
+        out.disabledKinds = Array.from(PROVIDER_DISABLED);
+        out.plansAsOf = PROVIDER_PLANS_ASOF;
+        out.totalMonthlyCost = Object.values(PROVIDER_PLANS).reduce((s, p) => s + (p.costMonthly || 0), 0);
         const provAgg = async (tag, interval) => {
             const r = await pool.query(
                 `SELECT COUNT(*)::int AS calls,
@@ -2379,7 +2428,11 @@ router.get('/api-health', authenticateToken, async (req, res) => {
         for (const pd of PROVIDER_DEFS) {
             const q = rapidQuotaByHost[pd.host] || null;
             const brk = providerBreaker.get(pd.tag);
-            const prov = { tag: pd.tag, label: pd.label, role: pd.role, host: pd.host, configured: pd.configured, env: pd.env, probe: pd.probe || null,
+            const plan = PROVIDER_PLANS[pd.tag] || null;
+            const prov = { tag: pd.tag, kind: pd.kind, label: pd.label, role: pd.role, host: pd.host, configured: pd.configured, env: pd.env, probe: pd.probe || null,
+                disabled: PROVIDER_DISABLED.has(pd.kind),
+                orderPos: chainOrder.indexOf(pd.kind) >= 0 ? chainOrder.indexOf(pd.kind) + 1 : null,
+                plan: plan ? { ...plan, reset: nextResetFromDay(plan.renewDay) } : null,
                 breaker: (brk && brk.openUntil > Date.now()) ? { open: true, reason: brk.reason, openUntil: brk.openUntil } : { open: false },
                 quota: q ? { limit: q.limit, remaining: q.remaining, usedPct: (q.limit && q.remaining != null) ? Math.round(((q.limit - q.remaining) / q.limit) * 1000) / 10 : null, updatedAt: q.updatedAt } : null };
             try {
@@ -2574,13 +2627,13 @@ router.get('/provider-diag', authenticateToken, async (req, res) => {
     }
 
     // Instagram120 (fallback 4) — POST + corpo JSON { username }.
-    async function rawPost120(path, bodyObj, key) {
+    async function rawPost120(path, bodyObj, key, host = INSTA120_HOST) {
         const t0 = Date.now();
         try {
             const payload = JSON.stringify(bodyObj);
-            const r = await fetch(`https://${INSTA120_HOST}${path}`, {
+            const r = await fetch(`https://${host}${path}`, {
                 method: 'POST',
-                headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': INSTA120_HOST, 'Content-Type': 'application/json' },
+                headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': host, 'Content-Type': 'application/json' },
                 body: payload, timeout: 20000
             });
             const text = await r.text();
@@ -2601,6 +2654,18 @@ router.get('/provider-diag', authenticateToken, async (req, res) => {
         });
     } else {
         out.tests.push({ provider: 'insta120', label: 'Instagram120', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK4 nao definido' });
+    }
+
+    // IG-Downloader (fallback 5) — mesmo formato do instagram120, host diferente.
+    if (igdlActive()) {
+        const k = getIgdlKey();
+        out.tests.push({
+            provider: 'igdl', label: 'IG-Downloader', host: IGDL_HOST,
+            userinfo: await rawPost120('/api/instagram/profile', { username: user }, k, IGDL_HOST),
+            following: await rawPost120('/api/instagram/followings', { username: user }, k, IGDL_HOST)
+        });
+    } else {
+        out.tests.push({ provider: 'igdl', label: 'IG-Downloader', configured: false, note: 'RAPIDAPI_KEY_INSTA_FALLBACK5 nao definido' });
     }
 
     res.json(out);

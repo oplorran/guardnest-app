@@ -4540,12 +4540,12 @@
                                 <span id="iahDot" style="width:12px; height:12px; border-radius:50%; background:#888; display:inline-block; box-shadow:0 0 0 4px rgba(136,136,136,.15);"></span>
                                 <div>
                                     <div style="font-weight:800; font-size:15px;">🔌 API do Instagram <span id="iahStatusBadge" style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:rgba(130,130,140,.22); margin-left:6px;">—</span></div>
-                                    <div style="font-size:11.5px; color:var(--text-muted);" id="iahSubline">RapidAPI Pro-Social — puxa perfil, seguidores e posts do funil</div>
+                                    <div style="font-size:11.5px; color:var(--text-muted);" id="iahSubline">Cadeia de failover RapidAPI — perfil, seguidores e fotos do funil</div>
                                 </div>
                             </div>
                             <div style="display:flex; gap:8px;">
                                 <button class="btn-secondary" id="iahTestBtn" onclick="testInstaApiHealth()" title="Faz uma chamada real à API agora (perfil @instagram) e mede a latência">⚡ Testar agora</button>
-                                <button class="btn-secondary" id="iahDiagBtn" onclick="diagInstaProviders()" title="Chama Real-Time e FlashAPI direto e mostra o erro CRU (status HTTP + corpo). Use para descobrir por que um fallback está zerado.">🔬 Diagnóstico fallbacks</button>
+                                <button class="btn-secondary" id="iahDiagBtn" onclick="diagInstaProviders()" title="Chama Real-Time, FlashAPI, Instagram120 e IG-Downloader direto e mostra o erro CRU (status HTTP + corpo). Use para descobrir por que um fallback está zerado.">🔬 Diagnóstico fallbacks</button>
                                 <button class="btn-secondary" onclick="loadInstaApiHealth(false)" title="Recarrega só as métricas históricas (sem chamar a API)">🔄</button>
                             </div>
                         </div>
@@ -12289,44 +12289,38 @@ s0.parentNode.insertBefore(s1,s0);
             badge.textContent = st[1];
             badge.style.background = st[0] + '22';
             badge.style.color = st[0];
-            sub.textContent = (d.keyConfigured ? '🔑 chave OK (' + (d.keySource || '?') + ')' : '⚠️ SEM chave configurada') + ' · host ' + (d.host || '—');
+            // Helpers e dados compartilhados pelos 4 blocos abaixo.
+            const money = (v) => v == null ? '—' : ('$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+            const pctColor = (p) => p == null ? 'var(--text-muted)' : (p >= 100 ? '#dc2626' : (p >= 85 ? '#ef4444' : (p >= 60 ? '#f59e0b' : '#16a34a')));
+            const sectionTitle = (t) => '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:16px 0 7px;">' + t + '</div>';
+            const provs = d.providers || [];
+            const active = provs.filter(p => p.orderPos).sort((a, b) => a.orderPos - b.orderPos);
+            const chainTxt = active.length ? active.map(p => p.label).join(' → ') : '—';
+            const nSubscribed = provs.filter(p => p.plan && p.plan.costMonthly > 0).length;
 
+            sub.innerHTML = (d.keyConfigured ? '🔑 chave OK' : '⚠️ SEM chave') + ' · cadeia ativa: <b>' + chainTxt + '</b> · custo <b>' + money(d.totalMonthlyCost) + '/mês</b>';
+
+            // ── BLOCO ① Veredito do funil (o que importa pro negócio) ──
             const s24 = d.stats24h || {};
             const probe = d.probe || {};
+            const f = d.funnel24h || {};
             const probeVal = probe.ok === true ? (probe.durationMs + ' ms') : (probe.ok === false ? 'FALHOU' : '—');
             const probeColor = probe.ok === true ? '#16a34a' : (probe.ok === false ? '#ef4444' : null);
-            const srColor = s24.successRate == null ? null : (s24.successRate >= 95 ? '#16a34a' : (s24.successRate >= 80 ? '#f59e0b' : '#ef4444'));
-
-            // Sub do "Teste ao vivo": mostra following + fotos que vieram AO VIVO
-            // (o que o feed do funil realmente usa). ✓ = veio; ✗ = veio vazio.
             let probeSub = probe.error ? String(probe.error).slice(0, 40) : 'clique em Testar agora';
             if (probe.ok === true) {
                 const fTxt = probe.following == null ? 'following —' : ('following ' + (probe.following > 0 ? probe.following + ' ✓' : '0 ✗'));
                 const pTxt = probe.photos == null ? 'fotos —' : ('fotos ' + (probe.photos > 0 ? probe.photos + ' ✓' : '0 ✗'));
-                probeSub = fTxt + ' · ' + pTxt;
+                probeSub = 'perfil ✓ · ' + fTxt + ' · ' + pTxt;
             }
-
-            // Cobertura por endpoint (24h) — quanto das chamadas de following/fotos
-            // retornaram dados. Fonte: external_api_logs (byOperation).
-            const opFind = (name) => (d.byOperation || []).find(o => o.operation === name) || null;
-            const opFoll = opFind('userfollowing');
-            const opPosts = opFind('userposts');
-            const covCard = (label, op) => {
-                if (!op) return iahCard(label, '—', 'sem chamadas 24h', null);
-                const c = op.successRate == null ? null : (op.successRate >= 90 ? '#16a34a' : (op.successRate >= 70 ? '#f59e0b' : '#ef4444'));
-                return iahCard(label, op.successRate == null ? '—' : op.successRate + '%', (op.ok || 0) + '/' + (op.calls || 0) + ' com dados', c);
-            };
-
+            const foundColor = f.foundRate == null ? null : (f.foundRate >= 70 ? '#16a34a' : (f.foundRate >= 40 ? '#f59e0b' : '#ef4444'));
+            const photosVal = probe.photos == null ? '—' : String(probe.photos);
+            const photosColor = probe.photos > 0 ? '#16a34a' : (probe.ok === true ? '#ef4444' : null);
+            const photosSub = probe.photos > 0 ? 'grade veio ✓' : (probe.ok === true ? 'grade VAZIA ✗' : 'rode o teste');
             metrics.innerHTML = [
-                iahCard('Teste ao vivo', probeVal, probeSub, probeColor),
-                covCard('Following 24h', opFoll),
-                covCard('Fotos 24h', opPosts),
-                iahCard('Sucesso 24h', s24.successRate == null ? '—' : s24.successRate + '%', (s24.ok || 0) + '/' + (s24.calls || 0) + ' chamadas', srColor),
-                iahCard('Latência média 24h', s24.avgMs == null ? '—' : s24.avgMs + ' ms', s24.p95Ms != null ? 'p95 ' + s24.p95Ms + ' ms' : '', null),
-                iahCard('Erros 24h', String(s24.fail || 0), 'último: ' + iahAgo(d.lastErrorAt), (s24.fail || 0) > 0 ? '#ef4444' : null),
-                iahCard('Último sucesso', iahAgo(d.lastSuccessAt), '7d: ' + ((d.stats7d && d.stats7d.calls) || 0) + ' chamadas', null),
-                iahCard('Perfis em cache', String((d.cache && d.cache.count) || 0), 'último ' + iahAgo(d.cache && d.cache.lastUpdatedAt), null),
-                iahCard('Perfil encontrado 24h', d.funnel24h && d.funnel24h.foundRate != null ? d.funnel24h.foundRate + '%' : '—', d.funnel24h ? (d.funnel24h.searches + ' buscas · ' + d.funnel24h.privateCount + ' privados') : '', null)
+                iahCard('Teste ao vivo (cadeia)', probeVal, probeSub, probeColor),
+                iahCard('Perfil encontrado 24h', f.foundRate == null ? '—' : f.foundRate + '%', (f.searches || 0) + ' buscas · ' + (f.privateCount || 0) + ' privados', foundColor),
+                iahCard('Fotos ao vivo', photosVal, photosSub, photosColor),
+                iahCard('Custo mensal', money(d.totalMonthlyCost), active.length + ' ativas de ' + nSubscribed + ' assinadas', null)
             ].join('');
 
             let html = '';
@@ -12341,86 +12335,101 @@ s0.parentNode.insertBefore(s1,s0);
                     + '</div>';
             }
 
-            // ── Medidor de quota mensal (Pro-Social CUSTOM = 400k/mês) ──
-            if (d.quota && d.quota.planLimit) {
-                const q = d.quota;
-                const pct = q.usedPct == null ? 0 : Math.min(100, q.usedPct);
-                const qColor = pct >= 85 ? '#ef4444' : (pct >= 60 ? '#f59e0b' : '#16a34a');
-                const usedTxt = q.source === 'headers' && q.headerLimit
-                    ? ((q.headerLimit - q.headerRemaining).toLocaleString('pt-BR') + ' / ' + q.headerLimit.toLocaleString('pt-BR') + ' (headers RapidAPI)')
-                    : ((q.usedThisMonth || 0).toLocaleString('pt-BR') + ' / ' + q.planLimit.toLocaleString('pt-BR') + ' (nossos logs, mês atual)');
-                const remainTxt = q.source === 'headers' && q.headerRemaining != null
-                    ? (q.headerRemaining.toLocaleString('pt-BR') + ' restantes')
-                    : ((q.planLimit - (q.usedThisMonth || 0)).toLocaleString('pt-BR') + ' restantes (estim.)');
-                html += '<div style="margin:2px 0 12px;">';
-                html += '<div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:5px;"><span style="text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);">📊 Quota do plano</span><span style="font-weight:800; color:' + qColor + ';">' + (q.usedPct == null ? '—' : q.usedPct + '% usado') + '</span></div>';
-                html += '<div style="height:9px; border-radius:999px; background:rgba(130,130,140,.2); overflow:hidden;"><div style="height:100%; width:' + pct + '%; background:' + qColor + '; border-radius:999px; transition:width .4s;"></div></div>';
-                html += '<div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-top:4px;"><span>' + usedTxt + '</span><span>' + remainTxt + '</span></div>';
-                html += '</div>';
-            }
-
-            // ── Cache de respostas + fallback (economia e resiliência) ──
-            {
-                const rc = d.respCache || {};
-                const cacheChip = '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(59,130,246,.14); color:#3b82f6;">💾 Cache: ' + (rc.entries || 0) + ' itens · ' + (rc.hitRate == null ? '0' : rc.hitRate) + '% hit' + (rc.staleServed ? ' · ' + rc.staleServed + ' servidos do cache no apagão' : '') + '</span>';
-                const saveChip = ((rc.coalesced || rc.negHits) ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(16,185,129,.14); color:#10b981;" title="Chamadas de API evitadas: buscas idênticas em voo unificadas (coalescência) + @ inexistentes cacheados (negativo)">💰 API poupada: ' + (rc.coalesced || 0) + ' coalescidas · ' + (rc.negHits || 0) + ' negativas' + (rc.inflight ? ' · ' + rc.inflight + ' em voo' : '') + '</span>' : '');
-                const dbc = rc.db || {};
-                const dbChip = dbc.enabled
-                    ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(139,92,246,.16); color:#8b5cf6;" title="Cache persistente em Postgres: sobrevive a redeploy e economiza API em re-visitas">🗄️ Banco: ' + (dbc.entries != null ? dbc.entries.toLocaleString('pt-BR') : '?') + ' perfis · ' + (dbc.hits || 0) + ' reusos' + (dbc.staleServed ? ' · ' + dbc.staleServed + ' anti-apagão' : '') + '</span>'
-                    : '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(130,130,140,.16); color:var(--text-muted);">🗄️ Banco: desativado</span>';
-                const fbChip = d.fallbackConfigured
-                    ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(22,163,74,.14); color:#16a34a;">🛟 Fallback: ativo</span>'
-                    : '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(130,130,140,.16); color:var(--text-muted);" title="Configure INSTA_RAPIDAPI_FALLBACK_HOST + RAPIDAPI_KEY_INSTA_FALLBACK no Render para failover automático">🛟 Fallback: não configurado</span>';
-                html += '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' + cacheChip + dbChip + saveChip + fbChip + '</div>';
-            }
-
-            // ── Provedores (failover) — saúde de CADA API separadamente ──
+            // ── BLOCO ② Provedores — cadeia de failover (na ordem; desligados no fim) ──
             if (d.providers && d.providers.length) {
                 const provCard = (p) => {
-                    const s = p.stats24h || {};
-                    const pr = p.probe || {};
-                    // Estado: cinza=não configurado; verde/vermelho=probe ao vivo;
-                    // senão infere pelo sucesso 24h.
+                    const s = p.stats24h || {}, pr = p.probe || {};
+                    const off = p.disabled;
                     let col = '#888', txt = '—';
-                    if (!p.configured) { col = '#888'; txt = 'não configurado'; }
+                    if (off) { col = '#6b7280'; txt = 'DESLIGADO — fora da cadeia'; }
+                    else if (!p.configured) { col = '#888'; txt = 'não configurado'; }
                     else if (pr.ok === true) { col = '#16a34a'; txt = 'no ar · ' + (pr.durationMs != null ? pr.durationMs + ' ms' : 'ok'); }
-                    else if (pr.ok === false && pr.durationMs != null) { col = '#ef4444'; txt = 'falhou' + (pr.error ? ' · ' + String(pr.error).slice(0, 28) : ''); }
+                    else if (pr.ok === false && pr.durationMs != null) { col = '#ef4444'; txt = 'falhou' + (pr.error ? ' · ' + String(pr.error).slice(0, 26) : ''); }
                     else if (s.successRate != null) { col = s.successRate >= 95 ? '#16a34a' : (s.successRate >= 80 ? '#f59e0b' : '#ef4444'); txt = 'sem teste ao vivo'; }
                     const srCol = s.successRate == null ? 'var(--text-muted)' : (s.successRate >= 95 ? '#16a34a' : (s.successRate >= 80 ? '#f59e0b' : '#ef4444'));
-                    const topErr = (p.recentErrors && p.recentErrors[0]) ? (p.recentErrors[0].count + '× ' + String(p.recentErrors[0].error || '').replace(/</g, '&lt;').slice(0, 34)) : '';
-                    return '<div style="border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--bg,rgba(0,0,0,.02));">'
-                        + '<div style="display:flex; align-items:center; gap:7px;">'
+                    const topErr = (p.recentErrors && p.recentErrors[0]) ? (p.recentErrors[0].count + '× ' + String(p.recentErrors[0].error || '').replace(/</g, '&lt;').slice(0, 32)) : '';
+                    const posBadge = off
+                        ? '<span style="font-size:10px; padding:1px 7px; border-radius:999px; background:rgba(107,114,128,.22); color:#9ca3af; font-weight:800;">OFF</span>'
+                        : (p.orderPos ? '<span style="font-size:10px; padding:1px 7px; border-radius:999px; background:rgba(59,130,246,.18); color:#3b82f6; font-weight:800;">#' + p.orderPos + '</span>' : '');
+                    const plan = p.plan || {};
+                    const usage = (p.quota && p.quota.usedPct != null) ? p.quota.usedPct : (plan.rapidUsagePct != null ? plan.rapidUsagePct : null);
+                    const usageLive = (p.quota && p.quota.usedPct != null);
+                    const planLine = plan.plan ? (plan.plan + ' · ' + money(plan.costMonthly) + '/mês' + (plan.reset ? (' · reset ' + plan.reset.days + 'd') : '')) : '';
+                    return '<div style="border:1px solid ' + (off ? '#3a3a44' : 'var(--border)') + '; border-radius:10px; padding:10px 12px; background:' + (off ? 'rgba(107,114,128,.06)' : 'var(--bg,rgba(0,0,0,.02))') + '; opacity:' + (off ? '.72' : '1') + ';">'
+                        + '<div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">'
                         + '<span style="width:9px; height:9px; border-radius:50%; background:' + col + '; box-shadow:0 0 0 3px ' + col + '28;"></span>'
-                        + '<b style="font-size:13px;">' + p.label + '</b>'
+                        + '<b style="font-size:13px;">' + p.label + '</b>' + posBadge
                         + '<span style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px;">' + (p.role || '') + '</span>'
-                        + ((p.breaker && p.breaker.open) ? '<span title="Circuit breaker aberto: pulando este provider até o cooldown expirar (erro duro recente: ' + (p.breaker.reason || '') + ')" style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(239,68,68,.15); color:#ef4444; font-weight:700;">⛔ pulando</span>' : '')
+                        + ((p.breaker && p.breaker.open) ? '<span title="Circuit breaker aberto (erro duro recente)" style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(239,68,68,.15); color:#ef4444; font-weight:700;">⛔ pulando</span>' : '')
                         + '</div>'
                         + '<div style="font-size:11.5px; margin-top:5px; color:' + col + '; font-weight:700;">' + txt + '</div>'
-                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin-top:6px;">'
-                        + '<span style="color:var(--text-muted);">Sucesso 24h</span><b style="color:' + srCol + '">' + (s.successRate == null ? '—' : s.successRate + '%') + '</b></div>'
-                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;">'
-                        + '<span style="color:var(--text-muted);">Chamadas / erros</span><span>' + (s.calls || 0) + ' / <b style="color:' + ((s.fail || 0) > 0 ? '#ef4444' : 'inherit') + '">' + (s.fail || 0) + '</b></span></div>'
-                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;">'
-                        + '<span style="color:var(--text-muted);">Latência</span><span>' + (s.avgMs == null ? '—' : s.avgMs + ' ms') + (s.p95Ms != null ? ' · p95 ' + s.p95Ms : '') + '</span></div>'
-                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;">'
-                        + '<span style="color:var(--text-muted);">Último sucesso</span><span>' + iahAgo(p.lastSuccessAt) + '</span></div>'
-                        + (p.quota && p.quota.usedPct != null ? '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;"><span style="color:var(--text-muted);">Cota</span><b style="color:' + (p.quota.usedPct >= 85 ? '#ef4444' : (p.quota.usedPct >= 60 ? '#f59e0b' : '#16a34a')) + '">' + p.quota.usedPct + '% · ' + (p.quota.remaining != null ? p.quota.remaining.toLocaleString('pt-BR') : '?') + ' rest.</b></div>' : '')
+                        + (planLine ? '<div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">' + planLine + '</div>' : '')
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px; margin-top:6px;"><span style="color:var(--text-muted);">Sucesso 24h</span><b style="color:' + srCol + '">' + (s.successRate == null ? '—' : s.successRate + '%') + '</b></div>'
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;"><span style="color:var(--text-muted);">Chamadas / erros</span><span>' + (s.calls || 0) + ' / <b style="color:' + ((s.fail || 0) > 0 ? '#ef4444' : 'inherit') + '">' + (s.fail || 0) + '</b></span></div>'
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;"><span style="color:var(--text-muted);">Latência</span><span>' + (s.avgMs == null ? '—' : s.avgMs + ' ms') + (s.p95Ms != null ? ' · p95 ' + s.p95Ms : '') + '</span></div>'
+                        + '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;"><span style="color:var(--text-muted);">Último sucesso</span><span>' + iahAgo(p.lastSuccessAt) + '</span></div>'
+                        + (usage != null ? '<div style="display:flex; justify-content:space-between; gap:8px; font-size:11.5px;"><span style="color:var(--text-muted);">Cota' + (usageLive ? ' (ao vivo)' : '') + '</span><b style="color:' + pctColor(usage) + '">' + usage + '%</b></div>' : '')
                         + (topErr ? '<div style="font-size:10.5px; color:#ef4444; margin-top:5px; border-top:1px solid var(--border); padding-top:5px;" title="erro mais comum 24h"><code>' + topErr + '</code></div>' : '')
-                        + (!p.configured ? '<div style="font-size:10px; color:var(--text-muted); margin-top:5px;">defina <code>' + p.env + '</code></div>' : '')
+                        + (off ? '<div style="font-size:10px; color:var(--text-muted); margin-top:5px;">reativar: tirar de <code>INSTA_PROVIDER_DISABLED</code></div>' : (!p.configured ? '<div style="font-size:10px; color:var(--text-muted); margin-top:5px;">defina <code>' + p.env + '</code></div>' : ''))
                         + '</div>';
                 };
-                html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:12px 0 6px;">🔀 Provedores (cadeia de failover)</div>';
-                html += '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:12px;">' + d.providers.map(provCard).join('') + '</div>';
+                const ordered = d.providers.slice().sort((a, b) => (a.orderPos || 99) - (b.orderPos || 99));
+                html += sectionTitle('🔀 Provedores — cadeia de failover (na ordem de uso)');
+                html += '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:10px;">' + ordered.map(provCard).join('') + '</div>';
+            }
+
+            // ── BLOCO ③ Quota & Custo (a visão consolidada que faltava) ──
+            if ((d.providers || []).some(p => p.plan)) {
+                const rows = d.providers.filter(p => p.plan).slice().sort((a, b) => (b.plan.costMonthly || 0) - (a.plan.costMonthly || 0));
+                let body = '';
+                for (const p of rows) {
+                    const plan = p.plan || {};
+                    const usage = (p.quota && p.quota.usedPct != null) ? p.quota.usedPct : (plan.rapidUsagePct != null ? plan.rapidUsagePct : null);
+                    let status, scol;
+                    if (p.disabled) { status = 'desligado'; scol = '#9ca3af'; }
+                    else if (usage != null && usage >= 100) { status = 'esgotada'; scol = '#dc2626'; }
+                    else if (usage != null && usage >= 85) { status = 'quase no teto'; scol = '#f59e0b'; }
+                    else if (!p.configured) { status = 'não assinada'; scol = '#9ca3af'; }
+                    else { status = 'ok'; scol = '#16a34a'; }
+                    const tag = p.orderPos ? '<span style="color:#3b82f6; font-size:10px;">#' + p.orderPos + '</span>' : (p.disabled ? '<span style="color:#9ca3af; font-size:10px;">OFF</span>' : '');
+                    body += '<tr style="border-top:1px solid var(--border);">'
+                        + '<td style="padding:6px 8px;"><b>' + p.label + '</b> ' + tag + '</td>'
+                        + '<td style="padding:6px 8px;">' + (plan.plan || '—') + '</td>'
+                        + '<td style="padding:6px 8px; text-align:right;">' + money(plan.costMonthly) + '</td>'
+                        + '<td style="padding:6px 8px; text-align:right; color:' + pctColor(usage) + '; font-weight:700;">' + (usage == null ? '—' : usage + '%') + '</td>'
+                        + '<td style="padding:6px 8px; text-align:right;">' + (plan.reset ? plan.reset.days + 'd' : '—') + '</td>'
+                        + '<td style="padding:6px 8px;"><span style="color:' + scol + '; font-weight:700;">' + status + '</span></td></tr>';
+                }
+                html += sectionTitle('💳 Quota & Custo — snapshot RapidAPI ' + (d.plansAsOf || ''));
+                html += '<div style="overflow-x:auto;"><table style="width:100%; font-size:12px; border-collapse:collapse;">'
+                    + '<thead><tr style="color:var(--text-muted); text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.4px;"><th style="padding:4px 8px;">API</th><th style="padding:4px 8px;">Plano</th><th style="padding:4px 8px; text-align:right;">$/mês</th><th style="padding:4px 8px; text-align:right;">Cota</th><th style="padding:4px 8px; text-align:right;">Reset</th><th style="padding:4px 8px;">Status</th></tr></thead>'
+                    + '<tbody>' + body + '</tbody>'
+                    + '<tfoot><tr style="border-top:2px solid var(--border);"><td style="padding:6px 8px;" colspan="2"><b>Total assinaturas</b></td><td style="padding:6px 8px; text-align:right;"><b>' + money(d.totalMonthlyCost) + '</b></td><td colspan="3"></td></tr></tfoot>'
+                    + '</table></div>'
+                    + '<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">Cota mostra headers ao vivo quando disponíveis; senão o % do painel RapidAPI de ' + (d.plansAsOf || '') + '. Custo é da assinatura — você paga mesmo com a API desligada.</div>';
+            }
+
+            // ── BLOCO ④ Cache & resiliência ──
+            {
+                const rc = d.respCache || {};
+                const cacheChip = '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(59,130,246,.14); color:#3b82f6;">💾 Cache: ' + (rc.entries || 0) + ' itens · ' + (rc.hitRate == null ? '0' : rc.hitRate) + '% hit' + (rc.staleServed ? ' · ' + rc.staleServed + ' anti-apagão' : '') + '</span>';
+                const dbc = rc.db || {};
+                const dbChip = dbc.enabled
+                    ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(139,92,246,.16); color:#8b5cf6;" title="Cache persistente em Postgres">🗄️ Banco: ' + (dbc.entries != null ? dbc.entries.toLocaleString('pt-BR') : '?') + ' perfis · ' + (dbc.hits || 0) + ' reusos' + (dbc.staleServed ? ' · ' + dbc.staleServed + ' anti-apagão' : '') + '</span>'
+                    : '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(130,130,140,.16); color:var(--text-muted);">🗄️ Banco: desativado</span>';
+                const saveChip = ((rc.coalesced || rc.negHits) ? '<span style="font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(16,185,129,.14); color:#10b981;" title="Chamadas de API evitadas">💰 API poupada: ' + (rc.coalesced || 0) + ' coalescidas · ' + (rc.negHits || 0) + ' negativas' + (rc.inflight ? ' · ' + rc.inflight + ' em voo' : '') + '</span>' : '');
+                html += sectionTitle('🛟 Cache & resiliência');
+                html += '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">' + cacheChip + dbChip + saveChip + '</div>';
             }
 
             if (d.recentErrors && d.recentErrors.length) {
-                html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:6px 0 4px;">Erros recentes (24h)</div>';
+                html += '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:12px 0 4px;">Erros recentes do primário (24h)</div>';
                 html += d.recentErrors.map(e => '<div style="font-size:12px; padding:5px 8px; border-left:3px solid #ef4444; background:rgba(239,68,68,.06); border-radius:4px; margin-bottom:4px;"><b>' + e.count + '×</b> <code style="font-size:11px;">' + (e.error || '').replace(/</g, '&lt;').slice(0, 140) + '</code> <span style="color:var(--text-muted);">· ' + iahAgo(e.last_at) + '</span></div>').join('');
             } else if (d.status === 'ok') {
                 html += '<div style="font-size:12px; color:#16a34a;">✓ Nenhum erro nas últimas 24h.</div>';
             }
             if (d.byOperation && d.byOperation.length) {
-                html += '<details style="margin-top:8px;"><summary style="cursor:pointer; font-size:12px; color:var(--text-muted);">Detalhe por endpoint (24h)</summary>';
+                html += '<details style="margin-top:8px;"><summary style="cursor:pointer; font-size:12px; color:var(--text-muted);">Detalhe por endpoint — primário (24h)</summary>';
                 html += '<table style="width:100%; font-size:12px; margin-top:6px; border-collapse:collapse;"><thead><tr style="color:var(--text-muted); text-align:left;"><th style="padding:3px 6px;">Endpoint</th><th>Chamadas</th><th>Sucesso</th><th>Latência</th></tr></thead><tbody>';
                 html += d.byOperation.map(o => '<tr><td style="padding:3px 6px;"><code style="font-size:11px;">' + o.operation + '</code></td><td>' + o.calls + '</td><td style="color:' + (o.successRate >= 95 ? '#16a34a' : o.successRate >= 80 ? '#f59e0b' : '#ef4444') + '">' + (o.successRate == null ? '—' : o.successRate + '%') + '</td><td>' + (o.avgMs == null ? '—' : o.avgMs + ' ms') + '</td></tr>').join('');
                 html += '</tbody></table></details>';
