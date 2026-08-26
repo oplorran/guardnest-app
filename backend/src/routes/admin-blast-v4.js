@@ -179,7 +179,7 @@ function openPixel(language, emailNum) {
 
 const SUBJECTS = {
     en: {
-        1: 'We ran a new scan on that number',
+        1: 'Your scan on that number is ready',
         2: '3 new patterns showed up since last time',
         3: 'Your updated report is $23 (was $47)',
         4: 'Still sitting on that number?',
@@ -187,7 +187,7 @@ const SUBJECTS = {
         6: 'We held the $23 price one more time',
     },
     es: {
-        1: 'Volvimos a escanear ese número',
+        1: 'Tu escaneo de ese número está listo',
         2: 'Aparecieron 3 patrones nuevos',
         3: 'Tu reporte actualizado está a $9 (era $47)',
         4: '¿Sigues con ese número en la cabeza?',
@@ -208,11 +208,11 @@ function buildEmailHtml(language, emailNum = 1) {
             1: {
                 greeting: `Hi %FIRSTNAME%,`,
                 paragraphs: [
-                    `We ran a fresh scan on the number you searched — the first pass is outdated.`,
-                    `The new pass picked up activity patterns that weren't in the original report. We can't put the details in email (privacy rules), but the updated analysis is saved to your account.`,
-                    `Tap below to open what we found this time. Same guarantee as before.`,
+                    `You searched a number on ZapSpy — the scan finished and your report is ready on your account.`,
+                    `It picked up activity patterns tied to that number. We can't put the details in an email (privacy rules), so they're saved to your report instead.`,
+                    `Tap below to see what the scan found. Backed by our satisfaction guarantee.`,
                 ],
-                cta: `Open The New Scan`,
+                cta: `See What We Found`,
                 signoff: `— The ZapSpy.ai Team`,
             },
             2: {
@@ -270,11 +270,11 @@ function buildEmailHtml(language, emailNum = 1) {
             1: {
                 greeting: `Hola %FIRSTNAME%,`,
                 paragraphs: [
-                    `Volvimos a escanear el número que buscaste — el primer análisis ya quedó desactualizado.`,
-                    `La nueva pasada detectó patrones de actividad que no estaban en el reporte original. Por privacidad no podemos poner los detalles en el correo, pero el análisis actualizado está guardado en tu cuenta.`,
-                    `Toca abajo para abrir lo que encontramos esta vez. Misma garantía de siempre.`,
+                    `Buscaste un número en ZapSpy — el escaneo terminó y tu reporte ya está listo en tu cuenta.`,
+                    `Detectó patrones de actividad ligados a ese número. Por privacidad no podemos poner los detalles en el correo, así que quedaron guardados en tu reporte.`,
+                    `Toca abajo para ver lo que encontró el escaneo. Con nuestra garantía de satisfacción.`,
                 ],
-                cta: `Abrir El Nuevo Escaneo`,
+                cta: `Ver Lo Que Encontramos`,
                 signoff: `— El equipo de ZapSpy.ai`,
             },
             2: {
