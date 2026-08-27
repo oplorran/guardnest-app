@@ -2475,10 +2475,13 @@ body.theme-dark #vslContainer,
                 <!-- GENDER_FIRST_V1 -->
                 <style>
 .gender-pick-label{font-size:13px;font-weight:600;color:#9ca3af;text-align:center;margin:0 0 8px;}
-.gender-pick{display:flex;gap:10px;margin:0 0 14px;}
-.gender-opt{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 10px;border:2px solid rgba(255,255,255,0.14);border-radius:14px;background:rgba(255,255,255,0.04);color:#e5e7eb;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .2s ease;}
-.gender-opt:hover{border-color:rgba(34,197,94,0.5);}
-.gender-opt.selected{border-color:#16a34a;background:rgba(34,197,94,0.12);color:#86efac;box-shadow:0 0 0 3px rgba(34,197,94,0.15);}
+.gender-pick{display:flex;flex-direction:column;gap:12px;margin:0 0 14px;}
+.gender-opt{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:18px 16px;border:none;border-radius:14px;color:#fff;font-size:17px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .12s ease, box-shadow .2s ease;letter-spacing:.2px;box-shadow:0 4px 14px rgba(0,0,0,0.14);-webkit-tap-highlight-color:transparent;}
+.gender-opt[data-gender="male"]{background:linear-gradient(135deg,#3b82f6,#2563eb);}
+.gender-opt[data-gender="female"]{background:linear-gradient(135deg,#f472b6,#db2777);}
+.gender-opt:hover{box-shadow:0 7px 20px rgba(0,0,0,0.22);}
+.gender-opt:active{transform:scale(0.98);}
+.gender-opt.selected{transform:scale(0.98);filter:brightness(0.95);}
                 </style>
                 <div class="gender-pick-label">Qui voulez-vous vérifier ?</div>
                 <div class="gender-pick" id="genderPick">
@@ -3273,13 +3276,7 @@ body.theme-dark #vslContainer,
         (function preselectGender(){
             try {
                 var g = localStorage.getItem('targetGender');
-                if (g === 'male' || g === 'female') {
-                    window._selectedGender = g;
-                    document.addEventListener('DOMContentLoaded', function(){
-                        var btn = document.querySelector('.gender-opt[data-gender="'+g+'"]');
-                        if (btn) btn.classList.add('selected');
-                    });
-                }
+                // Sem pré-seleção: o lead escolhe o gênero a cada visita (evita confusão).
             } catch(_){}
         })();
 
