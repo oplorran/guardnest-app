@@ -14,7 +14,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware');
-const pool = require('../db');
+const pool = require('../database');
 
 router.use(authenticateToken);
 
