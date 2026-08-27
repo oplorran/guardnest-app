@@ -64,6 +64,103 @@ async function getAudience(language, limit) {
     return r.rows.map((x) => x.email);
 }
 
+const TZ = process.env.APP_TZ || 'America/Sao_Paulo';
+const EMAIL_RE = '([a-z0-9._%+-]+@[a-z0-9.-]+)';
+const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
+const TX_VAL = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0)`;
+
+// Visibilidade completa: quem recebeu, entrega/abertura/bounce por dia, compras
+// atribuídas (comprou até 7d depois de receber), destinatários recentes e a
+// projeção de volume dos próximos dias (warmup).
+router.get('/api/admin/resend-blast/insights', authenticateToken, async (_req, res) => {
+    try {
+        const pd = await pool.query(`SELECT from_email FROM resend_blast_domains`).catch(() => ({ rows: [] }));
+        const domainEmails = pd.rows.map((r) => r.from_email);
+        const domArr = domainEmails.length ? domainEmails : ['__none__'];
+
+        // 1) Enviados por dia (dispatch log)
+        const sent = await pool.queryRetry(`
+            SELECT (sent_at AT TIME ZONE $1)::date::text AS day, count(*)::int AS sent
+            FROM email_dispatch_log
+            WHERE category='blast_resend' AND status='sent' AND sent_at >= now() - interval '15 days'
+            GROUP BY 1`, [TZ]).then((r) => r.rows).catch(() => []);
+
+        // 2) Engajamento por dia (resend_events dos domínios do pool)
+        const eng = await pool.queryRetry(`
+            SELECT (created_at AT TIME ZONE $1)::date::text AS day,
+                   count(*) FILTER (WHERE event_type='email.delivered')::int AS delivered,
+                   count(*) FILTER (WHERE event_type='email.opened')::int AS opened,
+                   count(*) FILTER (WHERE event_type='email.bounced')::int AS bounced,
+                   count(*) FILTER (WHERE event_type='email.complained')::int AS complained
+            FROM resend_events
+            WHERE created_at >= now() - interval '15 days'
+              AND substring(lower(raw->'data'->>'from') from '${EMAIL_RE}') = ANY($2::text[])
+            GROUP BY 1`, [TZ, domArr]).then((r) => r.rows).catch(() => []);
+
+        // 3) Compras atribuídas por dia de ENVIO (comprou até 7d depois de receber)
+        const conv = await pool.queryRetry(`
+            WITH recips AS (
+                SELECT lower(email) AS email, min(sent_at) AS t
+                FROM email_dispatch_log
+                WHERE category='blast_resend' AND status='sent' AND sent_at >= now() - interval '15 days'
+                GROUP BY lower(email)
+            ), x AS (
+                SELECT r.email, r.t,
+                    (EXISTS (SELECT 1 FROM transactions tx WHERE lower(tx.email)=r.email AND ${APPROVED_TX}
+                             AND tx.created_at BETWEEN r.t AND r.t + interval '7 days')
+                     OR EXISTS (SELECT 1 FROM zapspy_recharges rc WHERE lower(rc.email)=r.email AND rc.status='approved'
+                             AND rc.approved_at BETWEEN r.t AND r.t + interval '7 days')) AS bought,
+                    (coalesce((SELECT sum(${TX_VAL}) FROM transactions tx WHERE lower(tx.email)=r.email AND ${APPROVED_TX}
+                             AND tx.created_at BETWEEN r.t AND r.t + interval '7 days'), 0)
+                     + coalesce((SELECT sum(amount_cents)/100.0 FROM zapspy_recharges rc WHERE lower(rc.email)=r.email AND rc.status='approved'
+                             AND rc.approved_at BETWEEN r.t AND r.t + interval '7 days'), 0)) AS val
+                FROM recips r
+            )
+            SELECT (t AT TIME ZONE $1)::date::text AS day,
+                   count(*)::int AS recipients,
+                   count(*) FILTER (WHERE bought)::int AS buyers,
+                   round(coalesce(sum(val),0),2)::float AS revenue
+            FROM x GROUP BY 1`, [TZ]).then((r) => r.rows).catch((e) => ({ error: e.message }));
+
+        // 4) Destinatários recentes (com status do webhook + comprou?)
+        const recipients = await pool.queryRetry(`
+            SELECT d.email, d.sender, d.sent_at,
+                   (EXISTS (SELECT 1 FROM transactions tx WHERE lower(tx.email)=lower(d.email) AND ${APPROVED_TX}
+                            AND tx.created_at BETWEEN d.sent_at AND d.sent_at + interval '7 days')
+                    OR EXISTS (SELECT 1 FROM zapspy_recharges rc WHERE lower(rc.email)=lower(d.email) AND rc.status='approved'
+                            AND rc.approved_at BETWEEN d.sent_at AND d.sent_at + interval '7 days')) AS bought,
+                   (SELECT string_agg(DISTINCT replace(e.event_type,'email.',''), ',')
+                    FROM resend_events e WHERE lower(e.email_to)=lower(d.email)
+                      AND e.created_at >= d.sent_at - interval '2 minutes') AS events
+            FROM email_dispatch_log d
+            WHERE d.category='blast_resend' AND d.status='sent'
+            ORDER BY d.sent_at DESC LIMIT 100`).then((r) => r.rows).catch(() => []);
+
+        // 5) Projeção: capacidade dos próximos 7 dias assumindo +1 passo/dia por
+        //    domínio ativo (cenário "bounce limpo"). Mostra o que dá pra enviar.
+        const doms = await rb.listDomains();
+        const active = doms.filter((d) => d.active);
+        const projection = [];
+        for (let k = 0; k < 7; k++) {
+            let cap = 0;
+            for (const d of active) cap += rb.capForDay(Math.min(d.warmup_day + k, d.warmup_max));
+            projection.push({ offset: k, cap });
+        }
+
+        // Merge diário
+        const map = {};
+        const put = (rows, keys) => { for (const r of (Array.isArray(rows) ? rows : [])) { map[r.day] = map[r.day] || { day: r.day }; for (const k of keys) map[r.day][k] = r[k]; } };
+        put(sent, ['sent']);
+        put(eng, ['delivered', 'opened', 'bounced', 'complained']);
+        if (!conv.error) put(conv, ['recipients', 'buyers', 'revenue']);
+        const daily = Object.values(map).sort((a, b) => a.day.localeCompare(b.day));
+
+        res.json({ success: true, tz: TZ, daily, recipients, projection, convError: conv.error || null });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 router.get('/api/admin/resend-blast/status', authenticateToken, async (_req, res) => {
     try {
         const [configured, domains] = await Promise.all([rb.isConfigured(), rb.listDomains()]);

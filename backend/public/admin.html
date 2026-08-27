@@ -9678,6 +9678,7 @@ s0.parentNode.insertBefore(s1,s0);
                         <button onclick="rbAddDomain()" style="padding:7px 14px; font-size:12px; border-radius:7px; border:1px solid #2563eb; background:#1d4ed8; color:#fff; cursor:pointer; font-weight:600;">+ Adicionar domínio</button>
                     </div>
                     <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Escala de aquecimento: ${(d.warmupSteps||[]).map(s=>s/1000+'k').join(' → ')}. Sobe 1 passo/dia por domínio quando a abertura confirma. Freq-cap global garante que ninguém receba AC + Resend no mesmo dia.</div>
+                    <div id="resendInsights" style="margin-top:14px;"></div>
                     <details style="margin-top:12px; border-top:1px solid #22222c; padding-top:10px;">
                         <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#93c5fd;">📘 Guia de configuração (domínios escolhidos: agenciagram.com · myperfil.com)</summary>
                         <div style="font-size:11.5px; color:var(--text-muted); line-height:1.7; margin-top:8px;">
@@ -9690,8 +9691,98 @@ s0.parentNode.insertBefore(s1,s0);
                         </div>
                     </details>
                 </div>`;
+                loadResendInsights();
             } catch (e) {
                 box.innerHTML = `<div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:14px 16px; font-size:12px; color:#f87171;">Blast Resend indisponível: ${e.message}</div>`;
+            }
+        }
+
+        // Visibilidade: projeção + quem recebeu/comprou por dia + destinatários.
+        async function loadResendInsights() {
+            const box = document.getElementById('resendInsights');
+            if (!box) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/resend-blast/insights`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const d = await res.json();
+                if (!d.success) throw new Error(d.error || 'falha');
+                const nf = (x) => (Number(x) || 0).toLocaleString('pt-BR');
+                const money = (x) => '$' + (Number(x) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                // Projeção (próximos 7 dias, cenário bounce limpo)
+                const proj = (d.projection || []);
+                const projBars = proj.map((p, i) => {
+                    const label = i === 0 ? 'hoje' : '+' + i + 'd';
+                    const max = Math.max(...proj.map((x) => x.cap), 1);
+                    const h = Math.max(6, Math.round(46 * p.cap / max));
+                    return `<div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+                        <div style="font-size:10px; color:#93c5fd;">${nf(p.cap)}</div>
+                        <div style="width:26px; height:${h}px; background:linear-gradient(180deg,#3b82f6,#1d4ed8); border-radius:4px;"></div>
+                        <div style="font-size:10px; color:var(--text-muted);">${label}</div>
+                    </div>`;
+                }).join('');
+
+                // Tabela diária: enviados, entregue, abriu, bounce, compras, receita
+                const daily = (d.daily || []);
+                const dRows = daily.slice(-10).map((r) => {
+                    const sent = Number(r.sent) || 0;
+                    const deliv = Number(r.delivered) || 0;
+                    const bnc = Number(r.bounced) || 0;
+                    const bncPct = sent ? (100 * bnc / sent) : (deliv + bnc ? 100 * bnc / (deliv + bnc) : 0);
+                    const bncC = bncPct >= 8 ? '#f87171' : bncPct >= 4 ? '#fbbf24' : '#34d399';
+                    return `<tr style="border-top:1px solid #1a1a22;">
+                        <td style="padding:6px 8px; font-family:monospace;">${r.day.slice(5)}</td>
+                        <td style="padding:6px 8px; text-align:right;">${nf(sent)}</td>
+                        <td style="padding:6px 8px; text-align:right; color:#93c5fd;">${nf(deliv)}</td>
+                        <td style="padding:6px 8px; text-align:right; color:#34d399;">${nf(r.opened)}</td>
+                        <td style="padding:6px 8px; text-align:right; color:${bncC};">${nf(bnc)} (${bncPct.toFixed(1)}%)</td>
+                        <td style="padding:6px 8px; text-align:right; color:${Number(r.buyers) ? '#34d399' : '#666'}; font-weight:700;">${nf(r.buyers)}</td>
+                        <td style="padding:6px 8px; text-align:right; color:${Number(r.revenue) ? '#34d399' : '#666'};">${Number(r.revenue) ? money(r.revenue) : '—'}</td>
+                    </tr>`;
+                }).join('') || `<tr><td colspan="7" style="padding:12px; text-align:center; color:var(--text-muted);">Sem envios ainda.</td></tr>`;
+
+                // Destinatários recentes
+                const recs = (d.recipients || []);
+                const rRows = recs.slice(0, 40).map((r) => {
+                    const ev = (r.events || '').split(',').filter(Boolean);
+                    const has = (x) => ev.includes(x);
+                    const st = has('bounced') ? '<span style="color:#f87171;">bounce</span>'
+                        : has('complained') ? '<span style="color:#f87171;">spam</span>'
+                        : has('opened') ? '<span style="color:#34d399;">abriu</span>'
+                        : has('delivered') ? '<span style="color:#93c5fd;">entregue</span>'
+                        : '<span style="color:#888;">enviado</span>';
+                    return `<tr style="border-top:1px solid #1a1a22;">
+                        <td style="padding:5px 8px; font-family:monospace; color:#ccc;">${r.email}</td>
+                        <td style="padding:5px 8px; color:var(--text-muted); font-size:11px;">${(r.sender || '').split('@')[1] || ''}</td>
+                        <td style="padding:5px 8px; text-align:center;">${st}</td>
+                        <td style="padding:5px 8px; text-align:center;">${r.bought ? '<span style="color:#34d399; font-weight:700;">✓ comprou</span>' : '<span style="color:#555;">—</span>'}</td>
+                        <td style="padding:5px 8px; color:var(--text-muted); font-size:11px; font-family:monospace;">${r.sent_at ? new Date(r.sent_at).toLocaleString('pt-BR').slice(0, 17) : ''}</td>
+                    </tr>`;
+                }).join('') || `<tr><td colspan="5" style="padding:12px; text-align:center; color:var(--text-muted);">Nenhum destinatário ainda.</td></tr>`;
+
+                box.innerHTML = `
+                    <div style="border-top:1px solid #22222c; padding-top:12px;">
+                        <div style="font-size:12.5px; font-weight:700; color:#e5e7eb; margin-bottom:6px;">📈 Projeção de volume (próx. 7 dias · cenário bounce limpo)</div>
+                        <div style="display:flex; gap:10px; align-items:flex-end; padding:6px 0 12px;">${projBars}</div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr; gap:14px; margin-top:6px;">
+                        <div>
+                            <div style="font-size:12.5px; font-weight:700; color:#e5e7eb; margin-bottom:6px;">📬 Por dia · quem recebeu → comprou</div>
+                            <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="color:var(--text-muted); font-size:10.5px;">
+                                <th style="padding:5px 8px; text-align:left;">Dia</th><th style="padding:5px 8px; text-align:right;">Enviados</th><th style="padding:5px 8px; text-align:right;">Entregue</th><th style="padding:5px 8px; text-align:right;">Abriu</th><th style="padding:5px 8px; text-align:right;">Bounce</th><th style="padding:5px 8px; text-align:right;">Compras</th><th style="padding:5px 8px; text-align:right;">Receita</th>
+                            </tr></thead><tbody>${dRows}</tbody></table></div>
+                            ${d.convError ? `<div style="font-size:10.5px; color:#fbbf24; margin-top:4px;">atribuição indisponível: ${d.convError}</div>` : ''}
+                        </div>
+                        <div>
+                            <div style="font-size:12.5px; font-weight:700; color:#e5e7eb; margin-bottom:6px;">👥 Destinatários recentes (últimos 40)</div>
+                            <div style="overflow-x:auto; max-height:340px; overflow-y:auto;"><table style="width:100%; border-collapse:collapse; font-size:11px;"><thead><tr style="color:var(--text-muted); font-size:10.5px; position:sticky; top:0; background:var(--bg-card);">
+                                <th style="padding:5px 8px; text-align:left;">E-mail</th><th style="padding:5px 8px; text-align:left;">Domínio</th><th style="padding:5px 8px; text-align:center;">Status</th><th style="padding:5px 8px; text-align:center;">Comprou?</th><th style="padding:5px 8px; text-align:left;">Enviado</th>
+                            </tr></thead><tbody>${rRows}</tbody></table></div>
+                        </div>
+                    </div>`;
+            } catch (e) {
+                box.innerHTML = `<div style="font-size:11.5px; color:#f87171; margin-top:8px;">Insights indisponíveis: ${e.message}</div>`;
             }
         }
 
