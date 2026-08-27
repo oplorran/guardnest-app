@@ -2,6 +2,25 @@
 <!-- GEO_PROPAGATION_V1 -->
 <html lang="en">
 <head>
+    <!-- FUNNEL_BEACON_V1: dispara eventos de funil de forma robusta (independe do funnel-tracker.js do rodapé; sobrevive à navegação rápida no mobile) -->
+    <script>
+    (function(){
+        try{
+            var vid = localStorage.getItem('zap_visitor_id');
+            if(!vid){ vid='v_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,9); try{localStorage.setItem('zap_visitor_id',vid);}catch(e){} }
+            window.zapBeacon = function(ev, extra){
+                try{
+                    var p=location.pathname.toLowerCase();
+                    var lang=p.indexOf('/espanhol')>=0?'es':p.indexOf('/portugues')>=0?'pt':p.indexOf('/frances')>=0?'fr':p.indexOf('/italiano')>=0?'it':p.indexOf('/alemao')>=0?'de':'en';
+                    var chan=(p.indexOf('/insta')>=0)?'insta':'whatsapp';
+                    var body=JSON.stringify({event:ev,funnel:chan+'-'+lang,visitor_id:vid,page_url:location.href,referrer:document.referrer,metadata:Object.assign({funnelLanguage:lang,funnelChannel:chan},extra||{})});
+                    if(navigator.sendBeacon){ navigator.sendBeacon('/api/t/event', new Blob([body],{type:'application/json'})); return; }
+                    fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true});
+                }catch(e){}
+            };
+        }catch(e){}
+    })();
+    </script>
     <script src="../../shared/js/geo.js"></script>
     <!-- DOSSIER_V1: coherent, deterministic case stats (same numbers as the conversations screen) -->
     <script src="/shared/js/dossier.js"></script>
@@ -3309,7 +3328,7 @@ body.theme-dark #vslContainer,
 
 
         /* GENDER_FIRST_V2: gênero primeiro, número depois (menos fricção no mobile) */
-        function _spyTrack(ev, extra){ try { if (typeof FunnelTracker!=='undefined' && FunnelTracker.track) FunnelTracker.track(ev, extra||{}); } catch(_){} }
+        function _spyTrack(ev, extra){ try { if (window.zapBeacon) { window.zapBeacon(ev, extra||{}); return; } if (typeof FunnelTracker!=='undefined' && FunnelTracker.track) FunnelTracker.track(ev, extra||{}); } catch(_){} }
         function selectGender(g, el){
             try { localStorage.setItem('targetGender', g); } catch(_){}
             window._selectedGender = g;
@@ -3382,6 +3401,8 @@ body.theme-dark #vslContainer,
 
             currentPhone = phone;
             currentCountry = country;
+
+            _spyTrack('phone_submit', { country: country });
 
             VibrationSystem.notification();
 
@@ -3650,9 +3671,7 @@ body.theme-dark #vslContainer,
                 }
             }
             
-            if (typeof FunnelTracker !== 'undefined') {
-                FunnelTracker.track(FunnelTracker.events.PHONE_SUBMITTED);
-            }
+            /* phone_submit agora dispara via beacon robusto em startSpy() (FUNNEL_BEACON_V1) */
 
             setTimeout(() => {
                 showScreen('screen2');

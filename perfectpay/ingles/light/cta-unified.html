@@ -11,6 +11,25 @@
 <!-- CTA_PHOTOS_V1: media grid + frequent contact + dating profiles updated to use IMG SPY/ photos. -->
 <html lang="en">
 <head>
+    <!-- FUNNEL_BEACON_V1: dispara eventos de funil de forma robusta (independe do funnel-tracker.js do rodapé) -->
+    <script>
+    (function(){
+        try{
+            var vid = localStorage.getItem('zap_visitor_id');
+            if(!vid){ vid='v_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,9); try{localStorage.setItem('zap_visitor_id',vid);}catch(e){} }
+            window.zapBeacon = function(ev, extra){
+                try{
+                    var p=location.pathname.toLowerCase();
+                    var lang=p.indexOf('/espanhol')>=0?'es':p.indexOf('/portugues')>=0?'pt':p.indexOf('/frances')>=0?'fr':p.indexOf('/italiano')>=0?'it':p.indexOf('/alemao')>=0?'de':'en';
+                    var chan=(p.indexOf('/insta')>=0)?'insta':'whatsapp';
+                    var body=JSON.stringify({event:ev,funnel:chan+'-'+lang,visitor_id:vid,page_url:location.href,referrer:document.referrer,metadata:Object.assign({funnelLanguage:lang,funnelChannel:chan},extra||{})});
+                    if(navigator.sendBeacon){ navigator.sendBeacon('/api/t/event', new Blob([body],{type:'application/json'})); return; }
+                    fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true});
+                }catch(e){}
+            };
+        }catch(e){}
+    })();
+    </script>
     <script src="../../shared/js/geo.js"></script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
@@ -4059,9 +4078,10 @@ body.theme-light .ca-microcopy { color: #b45309; }
             var hint = document.getElementById('tierCtaPrice');
             if (hint) hint.textContent = '$' + window.productValue;
             try { syncFloatingCta(tier); } catch(e) {}
-            if (typeof FunnelTracker !== 'undefined' && FunnelTracker.track) {
-                try { FunnelTracker.track('TIER_SELECTED', { tier: tier, value: window.productValue }); } catch(e){}
-            }
+            try {
+                if (window.zapBeacon) window.zapBeacon('plan_select', { tier: tier, value: window.productValue });
+                else if (typeof FunnelTracker !== 'undefined' && FunnelTracker.track) FunnelTracker.track('TIER_SELECTED', { tier: tier, value: window.productValue });
+            } catch(e){}
         }
         document.addEventListener('DOMContentLoaded', function() { try { syncFloatingCta(window.selectedTier || 'basic'); } catch(e){} });
         // === END selectTier ===
@@ -4153,10 +4173,11 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 fetch(capiUrl, { method: 'POST', headers: {'Content-Type':'application/json'}, keepalive: true, body: JSON.stringify({...capiData, eventName: 'InitiateCheckout', eventId: checkoutEventId, value: currentValue, currency: 'USD', content_name: 'Whats Spy VIP Access'}) }).catch(() => {});
             }
             
-            // Track checkout click in funnel
-            if (typeof FunnelTracker !== 'undefined') {
-                FunnelTracker.track(FunnelTracker.events.CHECKOUT_CLICKED);
-            }
+            // Track checkout click in funnel — beacon robusto (FUNNEL_BEACON_V1)
+            try {
+                if (window.zapBeacon) window.zapBeacon('checkout_click', { value: currentValue });
+                else if (typeof FunnelTracker !== 'undefined') FunnelTracker.track(FunnelTracker.events.CHECKOUT_CLICKED);
+            } catch(e){}
             
             // Build checkout URL with user data
             let checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode;

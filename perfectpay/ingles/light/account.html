@@ -601,11 +601,10 @@ img,video,iframe{max-width:100%;height:auto;}
                 localStorage.setItem('leadWhatsApp', leadWhatsApp);
                 localStorage.setItem('leadCountryCode', leadCc);
             }
-            /* FUNNEL_EMAIL_CAPTURED_V1 */
+            /* FUNNEL_EMAIL_CAPTURED_V1 — beacon robusto (FUNNEL_BEACON_V1) */
             try {
-                if (typeof FunnelTracker !== 'undefined' && FunnelTracker.events) {
-                    FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
-                }
+                if (window.zapBeacon) window.zapBeacon('email_submit');
+                else if (typeof FunnelTracker !== 'undefined' && FunnelTracker.events) FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
             } catch (e) {}
 
 
