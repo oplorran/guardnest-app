@@ -17341,7 +17341,7 @@ s0.parentNode.insertBefore(s1,s0);
                     </tr></thead>
                     <tbody>${rows}</tbody>
                 </table></div>
-                <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;">Fluxo real: entrada → número → animação → biometria → criar conta (e-mail) → conversas → chat → preço → compra. As etapas granulares (número, animação, biometria, conta, chat, plano) começaram a coletar agora com o tracker v2 e vão preencher conforme o cache renova; as páginas (spy → conversas → preço → compra) já refletem o histórico.</p>`;
+                <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;">Funil por coorte: mede até onde avançou cada visitante que entrou pela spy page (monotônico, sem contaminar com mtz/links diretos). Etapas entre dois marcos reais (ex.: animação, biometria, chat) aparecem preenchidas porque todos que avançaram passaram por elas. O detalhe da animação passa a medir separado conforme o tracker v2 acumula.</p>`;
 
             const dr = (d.daily || []).slice().reverse();
             document.getElementById('foDaily').innerHTML = dr.length ? `

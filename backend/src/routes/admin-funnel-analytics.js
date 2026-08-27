@@ -507,19 +507,33 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
         }
 
         const meta = funnelRegistry.list().find((x) => x.key === key) || {};
-        const stepIds = WHATSAPP_FUNNEL_STEPS.filter((s) => s.id !== 'purchase').map((s) => s.id);
+        const trackedSteps = WHATSAPP_FUNNEL_STEPS.filter((s) => s.id !== 'purchase');
+        const rankCase = trackedSteps.map((s) => `WHEN '${s.id}' THEN ${s.order}`).join(' ');
 
-        // 1) visitantes distintos por etapa (janela), com alias de eventos legados
+        // 1) FUNIL POR COORTE: ancora na spy page (phone_view) e mede ATE ONDE cada
+        // visitante avançou (max step alcançado). Isso torna o funil monotônico e
+        // reflete a jornada linear real — sem inflar conversas/cta com tráfego de
+        // outros caminhos (mtz, links diretos, quiz) que não passaram pelo phone.
         const stepsQ = await pool.queryRetry(`
             WITH ev AS (
                 SELECT visitor_id, ${EVENT_ALIAS_SQL} AS step
                 FROM funnel_events
                 WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
                     AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+            ),
+            cohort AS (
+                SELECT DISTINCT visitor_id FROM ev WHERE step = 'phone_view'
+            ),
+            ranked AS (
+                SELECT e.visitor_id, MAX(CASE e.step ${rankCase} ELSE 0 END) AS max_rank
+                FROM ev e
+                WHERE e.visitor_id IN (SELECT visitor_id FROM cohort)
+                GROUP BY e.visitor_id
             )
-            SELECT step, COUNT(DISTINCT visitor_id)::int AS users
-            FROM ev WHERE step = ANY($1) GROUP BY step`, [stepIds]);
-        const usersByStep = new Map(stepsQ.rows.map((r) => [r.step, r.users]));
+            SELECT max_rank, COUNT(*)::int AS users FROM ranked GROUP BY max_rank`);
+        const rankCount = new Map(stepsQ.rows.map((r) => [r.max_rank, r.users]));
+        const usersAtOrder = (order) => { let n = 0; for (const [rk, c] of rankCount) if (rk >= order) n += c; return n; };
+        const usersByStep = new Map(trackedSteps.map((s) => [s.id, usersAtOrder(s.order)]));
 
         // 2) receita + compras aprovadas do funil (janela)
         const revQ = await pool.queryRetry(`
@@ -562,38 +576,28 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
         }
         const daily = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
 
-        // 4) monta as etapas com passagem/drop/receita perdida (estimativa)
+        // 4) monta as etapas com passagem/drop/receita perdida (funil monotônico)
         const anchor = usersByStep.get('phone_view') || 0;
         const valuePerVisitor = anchor > 0 ? revenue / anchor : 0;
 
-        // Passagem/queda são calculadas contra o ÚLTIMO passo com dados reais
-        // (users>0). Passos granulares recém-instrumentados ainda em 0 são
-        // marcados como "collecting" (sem dados) — não viram falso gargalo de 100%.
         const steps = [];
-        let lastNonZero = null;
+        let prevUsers = null;
         for (const s of WHATSAPP_FUNNEL_STEPS) {
             const users = s.id === 'purchase' ? purchases : (usersByStep.get(s.id) || 0);
             const pctAnchor = anchor > 0 ? +(users / anchor * 100).toFixed(1) : 0;
-            let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0, collecting = false;
-            if (s.anchor) {
-                lastNonZero = users; // âncora é a referência do bloco de engajamento
-            } else if (users > 0 && lastNonZero !== null && lastNonZero > 0) {
-                convFromPrev = +(users / lastNonZero * 100).toFixed(1);
-                dropFromPrev = +(100 - convFromPrev).toFixed(1);
-                lostUsers = Math.max(0, lastNonZero - users);
+            let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0;
+            if (prevUsers !== null && prevUsers > 0) {
+                convFromPrev = +(users / prevUsers * 100).toFixed(1);
+                dropFromPrev = Math.max(0, +(100 - convFromPrev).toFixed(1));
+                lostUsers = Math.max(0, prevUsers - users);
                 estLost = +(lostUsers * valuePerVisitor).toFixed(2);
-                lastNonZero = users;
-            } else if (users > 0) {
-                lastNonZero = users; // primeiro passo com dados (antes da âncora)
-            } else {
-                // users === 0: sem dados. Só é "coletando" no engajamento pós-âncora.
-                collecting = s.block === 'engagement';
             }
-            steps.push({ id: s.id, name: s.name, block: s.block, anchor: !!s.anchor, users, pct_anchor: pctAnchor, conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev, lost_users: lostUsers, est_lost_revenue: estLost, collecting });
+            steps.push({ id: s.id, name: s.name, block: s.block, anchor: !!s.anchor, users, pct_anchor: pctAnchor, conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev, lost_users: lostUsers, est_lost_revenue: estLost });
+            prevUsers = users;
         }
 
-        // pior gargalo: só no bloco de engajamento (a partir da âncora), maior perda de receita estimada
-        const engaged = steps.filter((s) => s.block === 'engagement' && s.drop_from_prev !== null);
+        // pior gargalo: maior perda de receita estimada entre etapas pós-âncora
+        const engaged = steps.filter((s) => s.block === 'engagement' && s.drop_from_prev !== null && !s.anchor);
         const worst = engaged.slice().sort((a, b) => b.est_lost_revenue - a.est_lost_revenue)[0] || null;
 
         const data = {
