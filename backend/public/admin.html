@@ -9678,6 +9678,17 @@ s0.parentNode.insertBefore(s1,s0);
                         <button onclick="rbAddDomain()" style="padding:7px 14px; font-size:12px; border-radius:7px; border:1px solid #2563eb; background:#1d4ed8; color:#fff; cursor:pointer; font-weight:600;">+ Adicionar domínio</button>
                     </div>
                     <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Escala de aquecimento: ${(d.warmupSteps||[]).map(s=>s/1000+'k').join(' → ')}. Sobe 1 passo/dia por domínio quando a abertura confirma. Freq-cap global garante que ninguém receba AC + Resend no mesmo dia.</div>
+                    <details style="margin-top:12px; border-top:1px solid #22222c; padding-top:10px;">
+                        <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#93c5fd;">📘 Guia de configuração (domínios escolhidos: agenciagram.com · myperfil.com)</summary>
+                        <div style="font-size:11.5px; color:var(--text-muted); line-height:1.7; margin-top:8px;">
+                            <b style="color:#fbbf24;">0) Renove + ligue auto-renew</b> nos 2 domínios (expiram 23/09) antes de aquecer.<br>
+                            <b style="color:#e5e7eb;">1) Resend → Domains → Add Domain</b>: adicione <code>agenciagram.com</code> e <code>myperfil.com</code> (um por vez).<br>
+                            <b style="color:#e5e7eb;">2) DNS no registrador</b>: cole os registros <b>SPF, DKIM e DMARC</b> que o Resend gerar. Aguarde ficar <b style="color:#34d399;">Verified</b>.<br>
+                            <b style="color:#e5e7eb;">3) Webhook</b>: Resend → Webhooks → Add. URL: <code style="color:#93c5fd;">https://go.zappdetect.com/api/webhooks/resend</code> · eventos: sent, delivered, opened, bounced, complained.<br>
+                            <b style="color:#e5e7eb;">4) API key</b>: gere a key do plano de marketing e me passe → configuro <code>RESEND_BLAST_API_KEY</code> no Railway.<br>
+                            <b style="color:#e5e7eb;">5) Adicione aqui em cima</b>: remetentes sugeridos <code>news@agenciagram.com</code> e <code>updates@myperfil.com</code>. Entram no dia 0 (50/dia) e aquecem sozinhos.
+                        </div>
+                    </details>
                 </div>`;
             } catch (e) {
                 box.innerHTML = `<div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:14px 16px; font-size:12px; color:#f87171;">Blast Resend indisponível: ${e.message}</div>`;
