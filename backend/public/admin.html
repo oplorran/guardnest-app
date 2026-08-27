@@ -4478,6 +4478,53 @@
                         </div>
                     </div>
 
+                    <!-- Integração PerfectPay API -->
+                    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <h3 style="margin:0; font-size:14px; font-weight:600;">📡 Assinaturas PerfectPay (API Nativa)</h3>
+                            <div style="display:flex; gap:8px;">
+                                <button class="btn btn-secondary" onclick="testPerfectPayAuth()" style="padding:7px 14px; font-size:12px;">🔑 Testar Token</button>
+                                <button class="btn btn-secondary" onclick="loadPerfectPaySubs()" style="padding:7px 14px; font-size:12px;">📥 Carregar</button>
+                            </div>
+                        </div>
+                        <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;">
+                            Busca assinaturas diretamente da API PerfectPay. Precisa do <code>PERFECTPAY_API_TOKEN</code> no Railway (Ferramentas → API no painel PP).
+                        </p>
+                        <div id="ppSubsContent" style="font-size:12.5px; color:var(--text-muted);">
+                            <span style="color:#fbbf24;">⚠️ Token não testado ainda.</span> Clique em "Testar Token" para verificar a conexão.
+                        </div>
+                    </div>
+
+                    <!-- Worker de Cobrança Automática -->
+                    <div style="background:linear-gradient(135deg, rgba(239,68,68,0.05), rgba(251,146,60,0.05)); border:1px solid rgba(239,68,68,0.2); border-radius:12px; padding:16px 18px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <h3 style="margin:0; font-size:14px; font-weight:600;">🤖 Worker de Cobrança Automática</h3>
+                            <span class="lang-badge" style="background:rgba(251,146,60,0.15); color:#fb923c; font-size:10px;">LOCAL</span>
+                        </div>
+                        <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;">
+                            Roda <strong>localmente na sua máquina</strong> (não no Railway). Usa Playwright pra preencher o checkout com os dados do cartão salvo e processar cobranças.
+                        </p>
+                        <div style="background:var(--bg-tertiary); border-radius:8px; padding:12px; font-family:monospace; font-size:11px; margin-bottom:12px; overflow-x:auto;">
+                            <div style="color:#93c5fd; margin-bottom:6px;"># No terminal, na pasta backend:</div>
+                            <div style="color:#fde68a;">railway run node charge-worker.js</div>
+                            <div style="color:#6b7280; margin-top:4px;"># Flags: --live (cobra de verdade), --period=agosto-26, --limit=5, --headed</div>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <div style="flex:1; min-width:200px; background:var(--bg-tertiary); border-radius:8px; padding:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Cobranças pendentes</div>
+                                <div style="font-size:18px; font-weight:600; color:#60a5fa;" id="workerPendingCount">—</div>
+                            </div>
+                            <div style="flex:1; min-width:200px; background:var(--bg-tertiary); border-radius:8px; padding:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Com cartão salvo</div>
+                                <div style="font-size:18px; font-weight:600; color:#34d399;" id="workerWithCardCount">—</div>
+                            </div>
+                            <div style="flex:1; min-width:200px; background:var(--bg-tertiary); border-radius:8px; padding:10px;">
+                                <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">Última execução</div>
+                                <div style="font-size:13px; font-weight:500; color:var(--text-secondary);" id="workerLastRun">—</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- KPIs -->
                     <div id="subsKpis" class="stats-grid" style="margin-bottom:20px;">
                         <div class="stat-card" style="border-left:4px solid #10b981;">
@@ -9463,7 +9510,10 @@ s0.parentNode.insertBefore(s1,s0);
         }
 
         // ==================== Assinaturas (cobrança recorrente manual) ====================
-        function initSubscriptions() { refreshSubscriptions(); }
+        function initSubscriptions() { 
+            refreshSubscriptions(); 
+            loadWorkerStats();
+        }
 
         async function refreshSubscriptions() {
             await Promise.all([loadSubscriptionSummary(), loadSubscriptionCharges()]);
@@ -9841,6 +9891,116 @@ s0.parentNode.insertBefore(s1,s0);
 
             } catch (e) {
                 resultEl.innerHTML = `<div style="background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.3); border-radius:10px; padding:16px; color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        // ==================== PerfectPay API Integration ====================
+        async function testPerfectPayAuth() {
+            const el = document.getElementById('ppSubsContent');
+            el.innerHTML = `<div class="loading" style="padding:10px;"><div class="spinner"></div>Testando conexão...</div>`;
+
+            try {
+                const res = await fetch(`${API_URL}/api/admin/perfectpay/test-auth`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+
+                if (!data.configured) {
+                    el.innerHTML = `<div style="color:#f87171;">❌ <strong>PERFECTPAY_API_TOKEN</strong> não configurado no Railway.<br>
+                        <span style="font-size:11px; color:var(--text-muted);">Gere o token em app.perfectpay.com.br → Ferramentas → API e adicione no Railway.</span></div>`;
+                } else if (data.success) {
+                    el.innerHTML = `<div style="color:#34d399;">✅ Conectado! ${data.total_subscriptions} assinaturas encontradas.</div>`;
+                    loadWorkerStats();
+                } else {
+                    el.innerHTML = `<div style="color:#fbbf24;">⚠️ Token configurado mas falhou: ${data.error}</div>`;
+                }
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        async function loadPerfectPaySubs() {
+            const el = document.getElementById('ppSubsContent');
+            el.innerHTML = `<div class="loading" style="padding:10px;"><div class="spinner"></div>Buscando assinaturas...</div>`;
+
+            try {
+                const res = await fetch(`${API_URL}/api/admin/perfectpay/summary`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+
+                if (!data.configured) {
+                    el.innerHTML = `<div style="color:#f87171;">❌ Token não configurado. Clique em "Testar Token" primeiro.</div>`;
+                    return;
+                }
+
+                if (!data.success) throw new Error(data.error);
+
+                let html = `<div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px;">
+                    <div style="flex:1; min-width:150px; background:var(--bg-tertiary); border-radius:8px; padding:10px;">
+                        <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">Ativas</div>
+                        <div style="font-size:22px; font-weight:700; color:#34d399;">${data.active_subscriptions || 0}</div>
+                    </div>
+                    <div style="flex:1; min-width:150px; background:var(--bg-tertiary); border-radius:8px; padding:10px;">
+                        <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase;">MRR estimado</div>
+                        <div style="font-size:22px; font-weight:700; color:#60a5fa;">$${data.mrr || '0.00'}</div>
+                    </div>
+                </div>`;
+
+                if (data.sample_subscriptions && data.sample_subscriptions.length > 0) {
+                    html += `<div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Últimas assinaturas ativas:</div>
+                        <div style="max-height:200px; overflow-y:auto;">`;
+                    data.sample_subscriptions.forEach(s => {
+                        html += `<div style="background:var(--bg-tertiary); border-radius:6px; padding:8px 10px; margin-bottom:4px; font-size:11px;">
+                            <span style="color:#93c5fd;">${caEsc(s.email || '—')}</span>
+                            <span style="color:var(--text-muted);"> · ${caEsc(s.product || '—')} · ${s.amount} · próx: ${s.next_date || '—'} · ${s.charges_made || 0} cobranças</span>
+                        </div>`;
+                    });
+                    html += `</div>`;
+                }
+
+                el.innerHTML = html;
+                loadWorkerStats();
+
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        async function loadWorkerStats() {
+            try {
+                // Buscar cobranças pendentes
+                const res = await fetch(`${API_URL}/api/admin/subscriptions/charges?status=pending&limit=1000`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                const pending = data.total || 0;
+                document.getElementById('workerPendingCount').textContent = pending;
+
+                // Buscar quantas têm cartão salvo (simplificado - usa o total de approved com form_data)
+                const diagRes = await fetch(`${API_URL}/api/admin/subscriptions/diag/payment-urls`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const diagData = await diagRes.json();
+                const withCard = (diagData.approved_with_data || []).length;
+                document.getElementById('workerWithCardCount').textContent = withCard > 0 ? `${withCard}+` : '0';
+
+                // Última execução (do metadata das cobranças processadas)
+                const procRes = await fetch(`${API_URL}/api/admin/subscriptions/charges?limit=1`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const procData = await procRes.json();
+                const lastCharge = procData.charges?.[0];
+                if (lastCharge?.metadata?.worker_processed_at) {
+                    const dt = new Date(lastCharge.metadata.worker_processed_at);
+                    document.getElementById('workerLastRun').textContent = dt.toLocaleString('pt-BR');
+                } else {
+                    document.getElementById('workerLastRun').textContent = 'Nunca';
+                }
+
+            } catch (e) {
+                console.error('loadWorkerStats error:', e);
             }
         }
 
