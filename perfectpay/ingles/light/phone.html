@@ -2476,17 +2476,21 @@ body.theme-dark #vslContainer,
                 <p style="font-size:14px;line-height:1.45;color:#6b7280;margin:0 auto;max-width:340px;">Recover deleted messages, hidden chats and secret contacts — in under a minute, 100% anonymous.</p>
             </div>
             <div class="phone-section">
-                <h3>Enter their WhatsApp number to begin — 100% private</h3>
-                
-                <!-- GENDER_FIRST_V1 -->
-                <div class="gender-pick-label">Who do you want to check?</div>
-                <div class="gender-pick" id="genderPick">
-                    <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">👨 A Man</button>
-                    <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">👩 A Woman</button>
+                <!-- GENDER_FIRST_V2: passo 1 = gênero (auto-avança ao tocar) -->
+                <div id="s1Gender">
+                    <div class="gender-pick-label">Who do you want to check?</div>
+                    <div class="gender-pick" id="genderPick">
+                        <button type="button" class="gender-opt" data-gender="male" onclick="selectGender('male', this)">👨 A Man</button>
+                        <button type="button" class="gender-opt" data-gender="female" onclick="selectGender('female', this)">👩 A Woman</button>
+                    </div>
                 </div>
-                <div id="genderError" style="display:none;color:#ef4444;font-size:12px;margin:-6px 0 10px;text-align:center;">Please select who you want to check</div>
-                
-                <div class="phone-input-wrapper">
+
+                <!-- GENDER_FIRST_V2: passo 2 = número (revelado após escolher o gênero) -->
+                <div id="s1Number" style="display:none;">
+                    <button type="button" onclick="backToGender()" style="background:none;border:none;color:#6b7280;font-size:13px;padding:6px 0;margin:0 0 4px;cursor:pointer;">← Change</button>
+                    <h3 id="numberHeadline">Enter their WhatsApp number to begin — 100% private</h3>
+                    <div id="genderError" style="display:none;color:#ef4444;font-size:12px;margin:-6px 0 10px;text-align:center;">Please select who you want to check</div>
+                    <div class="phone-input-wrapper">
                     <select class="country-select" id="countryCode">
                         <!-- English-speaking countries first -->
                         <option value="+1" selected>🇺🇸 +1</option>
@@ -2733,6 +2737,7 @@ body.theme-dark #vslContainer,
                     </svg>
                     Reveal The Truth Now →
                 </button>
+                </div><!-- /#s1Number -->
             </div>
 
             <div class="trust-section">
@@ -3213,6 +3218,12 @@ body.theme-dark #vslContainer,
             sel.addEventListener('change', function() {
                 inp.placeholder = _phoneExamples[sel.value] || 'Phone number';
             });
+            // Diagnóstico: registra (uma vez) quando o usuário foca o campo do número.
+            var _pf = false;
+            inp.addEventListener('focus', function() {
+                if (_pf) return; _pf = true;
+                try { if (typeof FunnelTracker!=='undefined' && FunnelTracker.track) FunnelTracker.track('phone_focus'); } catch(_){}
+            });
         })();
 
 
@@ -3254,7 +3265,8 @@ body.theme-dark #vslContainer,
         }
 
 
-        /* GENDER_FIRST_V1 */
+        /* GENDER_FIRST_V2: gênero primeiro, número depois (menos fricção no mobile) */
+        function _spyTrack(ev, extra){ try { if (typeof FunnelTracker!=='undefined' && FunnelTracker.track) FunnelTracker.track(ev, extra||{}); } catch(_){} }
         function selectGender(g, el){
             try { localStorage.setItem('targetGender', g); } catch(_){}
             window._selectedGender = g;
@@ -3262,6 +3274,27 @@ body.theme-dark #vslContainer,
             for (var i=0;i<btns.length;i++) btns[i].classList.remove('selected');
             if (el) el.classList.add('selected');
             var ge = document.getElementById('genderError'); if (ge) ge.style.display='none';
+            _spyTrack('gender_select', { gender: g });
+            advanceToNumber(g);
+        }
+        function advanceToNumber(g){
+            var gp = document.getElementById('s1Gender');
+            var np = document.getElementById('s1Number');
+            if (gp) gp.style.display = 'none';
+            if (np) np.style.display = 'block';
+            var hl = document.getElementById('numberHeadline');
+            if (hl) hl.textContent = (g === 'female')
+                ? 'Enter her WhatsApp number to begin — 100% private'
+                : 'Enter his WhatsApp number to begin — 100% private';
+            // Auto-foco abre o teclado no mobile (dentro do gesto de toque).
+            var inp = document.getElementById('phoneInput');
+            if (inp) { try { inp.focus({ preventScroll: false }); } catch(_) { try { inp.focus(); } catch(__){} } }
+        }
+        function backToGender(){
+            var gp = document.getElementById('s1Gender');
+            var np = document.getElementById('s1Number');
+            if (np) np.style.display = 'none';
+            if (gp) gp.style.display = 'block';
         }
         function requireGender(){
             var g = window._selectedGender || localStorage.getItem('targetGender') || '';
@@ -3272,23 +3305,29 @@ body.theme-dark #vslContainer,
         }
         (function preselectGender(){
             try {
-                var g = localStorage.getItem('targetGender');
+                var urlG = new URLSearchParams(window.location.search).get('gender');
+                var fromUrl = (urlG === 'male' || urlG === 'female');
+                var g = fromUrl ? urlG : localStorage.getItem('targetGender');
                 if (g === 'male' || g === 'female') {
                     window._selectedGender = g;
                     document.addEventListener('DOMContentLoaded', function(){
                         var btn = document.querySelector('.gender-opt[data-gender="'+g+'"]');
                         if (btn) btn.classList.add('selected');
+                        // Gênero já veio da página anterior (URL): pula direto pro número.
+                        if (fromUrl) advanceToNumber(g);
                     });
                 }
             } catch(_){}
         })();
 
         function startSpy() {
-            if (!requireGender()) return;
+            if (!requireGender()) { _spyTrack('phone_submit_error', { reason: 'no_gender' }); return; }
             const country = document.getElementById('countryCode').value;
-            const phone = sanitizePhone(document.getElementById('phoneInput').value, country);
+            const rawPhone = document.getElementById('phoneInput').value;
+            const phone = sanitizePhone(rawPhone, country);
             
             if (phone.length < 7 || phone.length > 12) {
+                _spyTrack('phone_submit_error', { reason: 'invalid_phone', digits: phone.length, empty: (rawPhone.replace(/\D/g,'').length === 0) });
                 const phoneInput = document.getElementById('phoneInput');
                 const phoneError = document.getElementById('phoneError');
                 phoneInput.style.borderColor = '#ef4444';
