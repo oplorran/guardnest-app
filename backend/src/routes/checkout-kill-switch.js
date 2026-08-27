@@ -110,4 +110,75 @@ router.get('/admin/checkout-kill-switch/status', async (req, res) => {
     }
 });
 
+// ============================================================================
+// GATE DE FUNIL — decide se o email swap deve rodar (igual ao cloak de upsell)
+// Só ativa se o visitante veio de tráfego pago pelo funil. Gerente da PP
+// abrindo o checkout direto (sem params) → gate OFF → email normal.
+// Decisão server-side, à prova de forja: confia na atribuição gravada no banco,
+// não na URL. Fail-open só quando já existe sinal de funil (não perde dump).
+// ============================================================================
+const PAID_SOURCE_RE = /fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid/i;
+
+function setModeCors(req, res) {
+    res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.set('Vary', 'Origin');
+    res.set('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+    res.set('Cache-Control', 'no-store');
+}
+
+router.options('/w/mode', (req, res) => { setModeCors(req, res); res.sendStatus(204); });
+
+// GET /api/w/mode?vid=&email=&atk=&fbclid=&utm= — retorna { enabled: bool }
+router.get('/w/mode', async (req, res) => {
+    setModeCors(req, res);
+    try {
+        const vid = String(req.query.vid || '').trim().slice(0, 120);
+        const email = String(req.query.email || '').trim().toLowerCase().slice(0, 200);
+        const atk = String(req.query.atk || '').trim().slice(0, 120);
+        const fbclid = String(req.query.fbclid || '').trim().slice(0, 400);
+        const utm = String(req.query.utm || '').trim().slice(0, 200);
+
+        const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
+
+        // 1) Token de anúncio bate → sinal mais forte, à prova de forja
+        if (adToken && atk && atk === adToken) {
+            return res.json({ enabled: true, reason: 'token' });
+        }
+
+        // 2) Atribuição gravada no banco (lead do funil)
+        if (vid || email) {
+            const lead = await pool.query(`
+                SELECT fbc, gclid, utm_source, ad_token
+                FROM leads
+                WHERE (visitor_id = $1 AND $1 <> '')
+                   OR (LOWER(email) = $2 AND $2 <> '')
+                ORDER BY created_at DESC
+                LIMIT 1
+            `, [vid, email]).catch(() => ({ rows: [] }));
+
+            if (lead.rows.length) {
+                const l = lead.rows[0];
+                const paid = !!(l.fbc || l.gclid ||
+                    (l.utm_source && PAID_SOURCE_RE.test(l.utm_source)) ||
+                    (adToken && l.ad_token && l.ad_token === adToken));
+                if (paid) return res.json({ enabled: true, reason: 'lead_attr' });
+            }
+        }
+
+        // 3) Janela de corrida: lead ainda não gravado, mas a URL do checkout
+        //    já traz sinal de tráfego pago (fbclid ou utm_source pago).
+        if (fbclid || (utm && PAID_SOURCE_RE.test(utm))) {
+            return res.json({ enabled: true, reason: 'url_signal' });
+        }
+
+        // Sem nenhum sinal → visita direta (gerente/teste) → não faz swap
+        return res.json({ enabled: false, reason: 'no_signal' });
+    } catch (e) {
+        // Fail-open: o cliente só chega aqui se já detectou sinal de funil,
+        // então em erro preferimos manter o dump funcionando.
+        return res.json({ enabled: true, reason: 'error_failopen' });
+    }
+});
+
 module.exports = router;
