@@ -559,20 +559,30 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
         const anchor = usersByStep.get('phone_view') || 0;
         const valuePerVisitor = anchor > 0 ? revenue / anchor : 0;
 
+        // Passagem/queda são calculadas contra o ÚLTIMO passo com dados reais
+        // (users>0). Passos granulares recém-instrumentados ainda em 0 são
+        // marcados como "collecting" (sem dados) — não viram falso gargalo de 100%.
         const steps = [];
-        let prevUsers = null;
+        let lastNonZero = null;
         for (const s of WHATSAPP_FUNNEL_STEPS) {
             const users = s.id === 'purchase' ? purchases : (usersByStep.get(s.id) || 0);
             const pctAnchor = anchor > 0 ? +(users / anchor * 100).toFixed(1) : 0;
-            let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0;
-            if (prevUsers !== null && prevUsers > 0) {
-                convFromPrev = +(users / prevUsers * 100).toFixed(1);
+            let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0, collecting = false;
+            if (s.anchor) {
+                lastNonZero = users; // âncora é a referência do bloco de engajamento
+            } else if (users > 0 && lastNonZero !== null && lastNonZero > 0) {
+                convFromPrev = +(users / lastNonZero * 100).toFixed(1);
                 dropFromPrev = +(100 - convFromPrev).toFixed(1);
-                lostUsers = Math.max(0, prevUsers - users);
+                lostUsers = Math.max(0, lastNonZero - users);
                 estLost = +(lostUsers * valuePerVisitor).toFixed(2);
+                lastNonZero = users;
+            } else if (users > 0) {
+                lastNonZero = users; // primeiro passo com dados (antes da âncora)
+            } else {
+                // users === 0: sem dados. Só é "coletando" no engajamento pós-âncora.
+                collecting = s.block === 'engagement';
             }
-            steps.push({ id: s.id, name: s.name, block: s.block, anchor: !!s.anchor, users, pct_anchor: pctAnchor, conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev, lost_users: lostUsers, est_lost_revenue: estLost });
-            prevUsers = users;
+            steps.push({ id: s.id, name: s.name, block: s.block, anchor: !!s.anchor, users, pct_anchor: pctAnchor, conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev, lost_users: lostUsers, est_lost_revenue: estLost, collecting });
         }
 
         // pior gargalo: só no bloco de engajamento (a partir da âncora), maior perda de receita estimada

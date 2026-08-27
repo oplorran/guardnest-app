@@ -17310,8 +17310,8 @@ s0.parentNode.insertBefore(s1,s0);
             const rows = (d.steps || []).map(s => {
                 const pct = s.pct_anchor != null ? s.pct_anchor : 0;
                 const barW = Math.max(0, Math.min(100, pct));
-                const conv = s.conv_from_prev == null ? '—' : `${s.conv_from_prev}%`;
-                const drop = s.drop_from_prev == null ? '' : (s.drop_from_prev > 0 ? `<span style="color:#f87171;">▼ ${s.drop_from_prev}%</span>` : `<span style="color:#34d399;">0%</span>`);
+                const conv = s.collecting ? '<span style="color:#64748b;">coletando…</span>' : (s.conv_from_prev == null ? '—' : `${s.conv_from_prev}%`);
+                const drop = (s.collecting || s.drop_from_prev == null) ? '' : (s.drop_from_prev > 0 ? `<span style="color:#f87171;">▼ ${s.drop_from_prev}%</span>` : `<span style="color:#34d399;">0%</span>`);
                 const lost = s.est_lost_revenue ? foMoney(s.est_lost_revenue, cur) : '';
                 const blockColor = s.block === 'acquisition' ? '#6366f1' : '#10b981';
                 return `<tr style="border-bottom:1px solid #23232c;">
