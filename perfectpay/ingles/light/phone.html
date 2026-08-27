@@ -4379,7 +4379,7 @@ and language fingerprints across 247 messages...</div>
             logsEl.appendChild(div);
         });
         var lines = logsEl.querySelectorAll('.fb-log-line');
-        var step = 850;
+        var step = 350;
         lines.forEach(function(line, i) {
             setTimeout(function() { line.classList.add('show'); }, i * step);
             setTimeout(function() { line.classList.add('done'); }, i * step + step * 0.65);
@@ -4397,11 +4397,11 @@ and language fingerprints across 247 messages...</div>
         }, totalMs);
         setTimeout(function() {
             redirEl.classList.add('show');
-        }, totalMs + 1500);
+        }, totalMs + 700);
         setTimeout(function() {
             document.body.style.overflow = '';
             if (typeof onComplete === 'function') onComplete();
-        }, totalMs + 3500);
+        }, totalMs + 1800);
     };
     </script>
 <script src="/shared/js/funnel-tracker.js"></script>
