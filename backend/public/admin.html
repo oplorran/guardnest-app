@@ -2212,6 +2212,7 @@
                                     <option value="30">30 dias</option>
                                 </select>
                                 <button onclick="loadFunnelOverview(true)" style="background:#6366f1; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:13px; cursor:pointer;">Atualizar</button>
+                                <span style="font-size:11px; color:var(--text-muted); display:flex; align-items:center; gap:5px;"><span style="width:7px; height:7px; border-radius:50%; background:#22c55e; display:inline-block; animation:pulse 1.6s infinite;"></span>auto 30s · <span id="foUpdated">—</span></span>
                             </div>
                         </div>
                         <div id="foSummary" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px;"></div>
@@ -17266,7 +17267,17 @@ s0.parentNode.insertBefore(s1,s0);
         }
         function foNum(v) { return (Number(v) || 0).toLocaleString('pt-BR'); }
 
-        async function loadFunnelOverview(force) {
+        let _foAutoTimer = null;
+        function startFoAutoRefresh() {
+            if (_foAutoTimer) return; // já rodando
+            _foAutoTimer = setInterval(function () {
+                const el = document.getElementById('foSteps');
+                // só atualiza se o card do funil estiver visível (evita fetch à toa)
+                if (el && el.offsetParent !== null) loadFunnelOverview(true, true);
+            }, 30000);
+        }
+
+        async function loadFunnelOverview(force, silent) {
             const sel = document.getElementById('foFunnel');
             if (sel && !sel.options.length) {
                 sel.innerHTML = FO_FUNNELS.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
@@ -17274,16 +17285,19 @@ s0.parentNode.insertBefore(s1,s0);
             const key = (sel && sel.value) || 'whatsapp-en';
             const days = document.getElementById('foDays')?.value || '7';
             const stepsEl = document.getElementById('foSteps');
-            if (stepsEl) stepsEl.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando…</div>';
+            if (stepsEl && !silent) stepsEl.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando…</div>';
             try {
                 const url = `${API_URL}/api/admin/funnel-analytics/overview?funnel=${encodeURIComponent(key)}&days=${days}${force ? '&force=1' : ''}`;
                 const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
                 if (res.status === 401 || res.status === 403) { logout(); return; }
                 const d = await res.json();
-                if (!d.success) { if (stepsEl) stepsEl.innerHTML = `<div style="color:#f87171; padding:12px;">Erro: ${d.error || 'desconhecido'}</div>`; return; }
+                if (!d.success) { if (stepsEl && !silent) stepsEl.innerHTML = `<div style="color:#f87171; padding:12px;">Erro: ${d.error || 'desconhecido'}</div>`; return; }
                 foRender(d);
+                const stamp = document.getElementById('foUpdated');
+                if (stamp) stamp.textContent = 'atualizado ' + new Date().toLocaleTimeString('pt-BR');
+                startFoAutoRefresh();
             } catch (e) {
-                if (stepsEl) stepsEl.innerHTML = `<div style="color:#f87171; padding:12px;">Falha ao carregar: ${e.message}</div>`;
+                if (stepsEl && !silent) stepsEl.innerHTML = `<div style="color:#f87171; padding:12px;">Falha ao carregar: ${e.message}</div>`;
             }
         }
 

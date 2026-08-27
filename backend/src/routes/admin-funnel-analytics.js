@@ -31,7 +31,7 @@ const TX_VALUE = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::nu
 
 // cache curto por (funil+dias): as queries varrem funnel_events/transactions.
 const _ovCache = new Map();
-const OV_TTL_MS = 60 * 1000;
+const OV_TTL_MS = 15 * 1000;
 
 // In-memory store for real-time users (keyed by visitor_id)
 const activeUsers = new Map();
@@ -46,24 +46,22 @@ const ACTIVE_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes of inactivity = offline
 //   -> conversas.html (preview) -> chat.html (preview) -> cta-unified.html (pricing) -> purchase.
 // dashboard.html / quiz are a SIDE LOOP (returning users / quiz), not the main flow.
 // Anchor = phone_view (spy page), where ~all sessions converge.
+// Funil ENXUTO — só etapas com evento REAL captado (sem micro-passos de
+// animação/biometria que rodam sozinhos, e sem chat.html que ficou fora do
+// fluxo). account_view e conversas_unlock_click passam a ser captados de forma
+// robusta (sendBeacon nas páginas) para medir os drops reais.
 const WHATSAPP_FUNNEL_STEPS = [
     { id: 'landing_view', name: '1. Landing (entry)', order: 1, page: 'index.html', block: 'acquisition' },
-    { id: 'phone_view', name: '2. Spy page (number+gender)', order: 2, page: 'phone.html', block: 'engagement', anchor: true },
+    { id: 'phone_view', name: '2. Spy page (view)', order: 2, page: 'phone.html', block: 'engagement', anchor: true },
     { id: 'phone_submit', name: '3. Number submitted', order: 3, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_start', name: '4. Analysis searching', order: 4, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_profile_found', name: '5. Profile found', order: 5, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_analysis_start', name: '6. Penetration started', order: 6, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_complete', name: '7. Penetration complete', order: 7, page: 'phone.html', block: 'engagement' },
-    { id: 'fingerprint_scan', name: '8. Biometric scan', order: 8, page: 'phone.html', block: 'engagement' },
-    { id: 'account_view', name: '9. Create account page', order: 9, page: 'account.html', block: 'engagement' },
-    { id: 'email_submit', name: '10. Account created (email)', order: 10, page: 'account.html', block: 'engagement' },
-    { id: 'conversas_view', name: '11. Conversations preview', order: 11, page: 'conversas.html', block: 'engagement' },
-    { id: 'conversas_unlock_click', name: '12. Unlock clicked', order: 12, page: 'conversas.html', block: 'engagement' },
-    { id: 'chat_view', name: '13. Chat preview', order: 13, page: 'chat.html', block: 'engagement' },
-    { id: 'cta_view', name: '14. Pricing view', order: 14, page: 'cta-unified.html', block: 'engagement' },
-    { id: 'plan_select', name: '15. Plan selected', order: 15, page: 'cta-unified.html', block: 'engagement' },
-    { id: 'checkout_click', name: '16. Checkout click', order: 16, page: 'cta-unified.html', block: 'engagement' },
-    { id: 'purchase', name: '17. Purchase complete', order: 17, page: 'external', block: 'engagement' }
+    { id: 'account_view', name: '4. Create account page', order: 4, page: 'account.html', block: 'engagement' },
+    { id: 'email_submit', name: '5. Account created (email)', order: 5, page: 'account.html', block: 'engagement' },
+    { id: 'conversas_view', name: '6. Conversations preview', order: 6, page: 'conversas.html', block: 'engagement' },
+    { id: 'conversas_unlock_click', name: '7. Unlock clicked', order: 7, page: 'conversas.html', block: 'engagement' },
+    { id: 'cta_view', name: '8. Pricing view', order: 8, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'plan_select', name: '9. Plan selected', order: 9, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'checkout_click', name: '10. Checkout click', order: 10, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'purchase', name: '11. Purchase complete', order: 11, page: 'external', block: 'engagement' }
 ];
 
 // Insta Stalker funnel steps

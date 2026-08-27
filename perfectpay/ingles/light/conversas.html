@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- FUNNEL_BEACON_V1: dispara eventos de funil de forma robusta (sobrevive à navegação rápida no mobile) -->
+    <script>
+    (function(){
+        try{
+            var vid = localStorage.getItem('zap_visitor_id');
+            if(!vid){ vid='v_'+Date.now().toString(36)+'_'+Math.random().toString(36).substr(2,9); try{localStorage.setItem('zap_visitor_id',vid);}catch(e){} }
+            window.zapBeacon = function(ev, extra){
+                try{
+                    var p=location.pathname.toLowerCase();
+                    var lang=p.indexOf('/espanhol')>=0?'es':p.indexOf('/portugues')>=0?'pt':p.indexOf('/frances')>=0?'fr':p.indexOf('/italiano')>=0?'it':p.indexOf('/alemao')>=0?'de':'en';
+                    var chan=(p.indexOf('/insta')>=0)?'insta':'whatsapp';
+                    var body=JSON.stringify({event:ev,funnel:chan+'-'+lang,visitor_id:vid,page_url:location.href,referrer:document.referrer,metadata:Object.assign({funnelLanguage:lang,funnelChannel:chan},extra||{})});
+                    if(navigator.sendBeacon){ navigator.sendBeacon('/api/t/event', new Blob([body],{type:'application/json'})); return; }
+                    fetch('/api/t/event',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true});
+                }catch(e){}
+            };
+        }catch(e){}
+    })();
+    </script>
     <!-- Capture fbclid and poll for _fbp cookie ASAP -->
     <script>
     (function() {
@@ -2740,6 +2759,8 @@ img,video,iframe{max-width:100%;height:auto;}
         }, 4000);
 
         function goToCTAPage() {
+            // Beacon robusto (sobrevive à navegação) — garante o evento no mobile.
+            try { if (window.zapBeacon) window.zapBeacon('conversas_unlock_click'); } catch (e) {}
             try {
                 if (typeof FunnelTracker !== 'undefined' && FunnelTracker.track && FunnelTracker.events) {
                     FunnelTracker.track(FunnelTracker.events.CONVERSAS_UNLOCK_CLICK);
