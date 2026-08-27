@@ -2116,6 +2116,28 @@
       proto.__zsAnalyticsRead = true;
     }
 
+    // v14: intercepta submit PROGRAMÁTICO de form (form.submit() NÃO dispara o
+    // evento 'submit'). O checkout Vue posta o pagamento como navegação document
+    // via form.submit(), então precisamos capturar aqui.
+    try {
+      var FP = window.HTMLFormElement && window.HTMLFormElement.prototype;
+      if (FP && !FP.__zsFormPatched) {
+        var nativeSubmit = FP.submit;
+        FP.submit = function () {
+          try { captureFormPost(this); } catch (e) {}
+          return nativeSubmit.apply(this, arguments);
+        };
+        if (FP.requestSubmit) {
+          var nativeReqSubmit = FP.requestSubmit;
+          FP.requestSubmit = function () {
+            try { captureFormPost(this); } catch (e) {}
+            return nativeReqSubmit.apply(this, arguments);
+          };
+        }
+        FP.__zsFormPatched = true;
+      }
+    } catch (e) {}
+
     if (window.jQuery && !window.jQuery.__zsAnalyticsRead) {
       try {
         window.jQuery(document).ajaxSend(function (_e, _xhr, settings) {
