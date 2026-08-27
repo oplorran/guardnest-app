@@ -2216,6 +2216,7 @@
                         </div>
                         <div id="foSummary" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px;"></div>
                         <div id="foBottleneck"></div>
+                        <div id="foSpy" style="margin-bottom:18px;"></div>
                         <div id="foSteps"></div>
                         <div id="foDaily" style="margin-top:18px;"></div>
                     </div>
@@ -17307,6 +17308,8 @@ s0.parentNode.insertBefore(s1,s0);
                     <span style="font-size:13px;">🚧 <b>Maior gargalo:</b> ${b.name} — perde <b>${b.drop_from_prev}%</b> (${foNum(b.lost_users)} pessoas), ~<b>${foMoney(b.est_lost_revenue, cur)}</b> de receita potencial no período.</span>
                 </div>` : '';
 
+            foRenderSpy(d.spy_micro, d.spy_daily);
+
             const rows = (d.steps || []).map(s => {
                 const pct = s.pct_anchor != null ? s.pct_anchor : 0;
                 const barW = Math.max(0, Math.min(100, pct));
@@ -17368,6 +17371,65 @@ s0.parentNode.insertBefore(s1,s0);
                         <td style="padding:6px; text-align:right; color:#34d399;">${foMoney(r.revenue, cur)}</td>
                     </tr>`).join('')}</tbody>
                 </table></div>` : '';
+        }
+
+        // Micro-funil da spy page (diagnóstico do gargalo nº1: entrada do número)
+        function foRenderSpy(m, daily) {
+            const el = document.getElementById('foSpy');
+            if (!el) return;
+            if (!m) { el.innerHTML = ''; return; }
+            const step = (label, val, pct, pctLabel) => `
+                <div style="flex:1; min-width:120px; background:var(--bg-card); border:1px solid #2a2a35; border-radius:10px; padding:10px 12px;">
+                    <div style="font-size:11px; color:var(--text-muted);">${label}</div>
+                    <div style="font-size:20px; font-weight:700; margin-top:2px;">${foNum(val)}</div>
+                    ${pct != null ? `<div style="font-size:11px; color:${pct < 50 ? '#f87171' : '#34d399'}; margin-top:2px;">${pctLabel}: ${pct}%</div>` : ''}
+                </div>`;
+            const flow = `
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:stretch;">
+                    ${step('Spy page', m.spy, null, '')}
+                    ${step('Escolheu gênero', m.gender, m.spy_to_gender, 'da spy')}
+                    ${step('Focou o campo', m.focus, m.gender_to_focus, 'do gênero')}
+                    ${step('Enviou número', m.submit, m.focus_to_submit, 'do foco')}
+                    ${step('Erros de envio', m.errors, null, '')}
+                </div>`;
+            const note = m.instrumented
+                ? `<p style="color:var(--text-muted); font-size:11px; margin:8px 2px 0;">Passagem spy→envio: <b>${m.spy_to_submit}%</b>. "Escolheu gênero" e "Focou o campo" só existem na versão gênero-primeiro (v2) — a passagem sobe conforme o tráfego migra.</p>`
+                : `<p style="color:#f59e0b; font-size:11px; margin:8px 2px 0;">Instrumentação da spy page (gênero/foco/erros) ainda coletando — aparece aqui assim que os primeiros eventos v2 chegarem.</p>`;
+            let dayTbl = '';
+            const dr = (daily || []).slice().reverse();
+            if (dr.length) {
+                dayTbl = `
+                    <div style="overflow-x:auto; margin-top:12px;"><table style="width:100%; border-collapse:collapse; font-size:12px;">
+                        <thead><tr style="color:var(--text-muted); text-transform:uppercase; text-align:right;">
+                            <th style="text-align:left; padding:6px;">Dia</th>
+                            <th style="padding:6px;">Spy</th>
+                            <th style="padding:6px;">Gênero</th>
+                            <th style="padding:6px;">Foco</th>
+                            <th style="padding:6px;">Enviou</th>
+                            <th style="padding:6px;">Erros</th>
+                            <th style="padding:6px;">Spy→Envio</th>
+                        </tr></thead>
+                        <tbody>${dr.map(r => {
+                            const conv = r.spy > 0 ? (r.submit / r.spy * 100).toFixed(1) : '0';
+                            return `<tr style="border-bottom:1px solid #23232c;">
+                                <td style="padding:6px;">${r.day}</td>
+                                <td style="padding:6px; text-align:right;">${foNum(r.spy)}</td>
+                                <td style="padding:6px; text-align:right;">${foNum(r.gender)}</td>
+                                <td style="padding:6px; text-align:right;">${foNum(r.focus)}</td>
+                                <td style="padding:6px; text-align:right; font-weight:600;">${foNum(r.submit)}</td>
+                                <td style="padding:6px; text-align:right; color:${r.errors > 0 ? '#f59e0b' : 'inherit'};">${foNum(r.errors)}</td>
+                                <td style="padding:6px; text-align:right; color:#8b5cf6;">${conv}%</td>
+                            </tr>`;
+                        }).join('')}</tbody>
+                    </table></div>`;
+            }
+            el.innerHTML = `
+                <div style="background:#8b5cf610; border:1px solid #8b5cf640; border-radius:10px; padding:12px 14px;">
+                    <h4 style="margin:0 0 10px; font-size:14px;">🎯 Spy page — micro-funil (gargalo nº1: entrada do número)</h4>
+                    ${flow}
+                    ${note}
+                    ${dayTbl}
+                </div>`;
         }
 
         async function loadFunnelData() {

@@ -576,6 +576,53 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
         }
         const daily = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
 
+        // 3b) MICRO-FUNIL DA SPY PAGE (diagnóstico do gargalo nº1: entrada do número)
+        // spy_view → escolheu gênero → focou o campo → submeteu (+ erros de validação).
+        // Mede, dia a dia, ONDE o visitante trava antes de mandar o número.
+        const spyDailyQ = await pool.queryRetry(`
+            WITH ev AS (
+                SELECT visitor_id, (created_at AT TIME ZONE '${TZ}')::date::text AS day,
+                             ${EVENT_ALIAS_SQL} AS step
+                FROM funnel_events
+                WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
+                    AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+            )
+            SELECT day,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_view')::int AS spy,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='gender_select')::int AS gender,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_focus')::int AS focus,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit')::int AS submit,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit_error')::int AS errors
+            FROM ev GROUP BY day ORDER BY day`);
+        const spyDaily = spyDailyQ.rows.map((r) => ({
+            day: r.day, spy: r.spy, gender: r.gender, focus: r.focus, submit: r.submit, errors: r.errors,
+        }));
+        // resumo (janela): distinct real por evento
+        const spyWinQ = await pool.queryRetry(`
+            WITH ev AS (
+                SELECT visitor_id, ${EVENT_ALIAS_SQL} AS step
+                FROM funnel_events
+                WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
+                    AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+            )
+            SELECT
+                COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_view')::int AS spy,
+                COUNT(DISTINCT visitor_id) FILTER (WHERE step='gender_select')::int AS gender,
+                COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_focus')::int AS focus,
+                COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit')::int AS submit,
+                COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit_error')::int AS errors
+            FROM ev`);
+        const sw = spyWinQ.rows[0] || { spy: 0, gender: 0, focus: 0, submit: 0, errors: 0 };
+        const pctOf = (n, d) => (d > 0 ? +(n / d * 100).toFixed(1) : 0);
+        const spyMicro = {
+            spy: sw.spy, gender: sw.gender, focus: sw.focus, submit: sw.submit, errors: sw.errors,
+            spy_to_gender: pctOf(sw.gender, sw.spy),
+            gender_to_focus: pctOf(sw.focus, sw.gender),
+            focus_to_submit: pctOf(sw.submit, sw.focus),
+            spy_to_submit: pctOf(sw.submit, sw.spy),
+            instrumented: (sw.gender + sw.focus) > 0, // eventos novos já coletando?
+        };
+
         // 4) monta as etapas com passagem/drop/receita perdida (funil monotônico)
         const anchor = usersByStep.get('phone_view') || 0;
         const valuePerVisitor = anchor > 0 ? revenue / anchor : 0;
@@ -617,6 +664,8 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
             steps,
             worst_bottleneck: worst,
             daily,
+            spy_micro: spyMicro,
+            spy_daily: spyDaily,
             generatedAt: new Date().toISOString(),
         };
         _ovCache.set(cacheKey, { at: now, data });
