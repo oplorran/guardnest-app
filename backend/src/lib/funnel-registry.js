@@ -40,6 +40,12 @@ const LANGS = [
   { lang: 'de', label: 'Alemão',    currency: 'USD', waUrls: ['/alemao/', '/de/'], instaUrl: '/insta-de/', instaUrlsExtra: ['/vw-de/'] },
 ];
 
+// URL efetiva do evento. O tracker NOVO (/api/t/event) preenche a coluna
+// `page_url`; o tracker ANTIGO (/api/track) deixa `page_url` NULL e guarda a
+// URL em metadata.url. Sem este COALESCE, o filtro por idioma descartava ~86%
+// dos eventos (todo o tráfego do tracker antigo), zerando etapas no funil.
+const EFF_URL = `COALESCE(NULLIF(page_url, ''), metadata->>'url', '')`;
+
 function likeAny(column, prefixes) {
   return '(' + prefixes.map((p) => `${column} ILIKE '%${p}%'`).join(' OR ') + ')';
 }
@@ -54,13 +60,14 @@ for (const L of LANGS) {
     lang: L.lang,
     currency: L.currency,
     txWhere: `funnel_language = '${L.lang}' AND NOT ${INSTA_TX} AND NOT ${CREDITS_TX}`,
-    // Em funnel_events: coluna `funnel` composta (whatsapp-en) OU page_url pelos
-    // prefixos do idioma, excluindo explicitamente as páginas de Instagram.
-    evWhere: `((funnel = 'whatsapp-${L.lang}') OR (${likeAny('page_url', L.waUrls)} AND page_url NOT ILIKE '%/insta-%'))`,
+    // Em funnel_events: coluna `funnel` composta (whatsapp-en) OU URL efetiva
+    // (page_url do tracker novo OU metadata.url do antigo) pelos prefixos do
+    // idioma, excluindo explicitamente as páginas de Instagram.
+    evWhere: `((funnel = 'whatsapp-${L.lang}') OR (${likeAny(EFF_URL, L.waUrls)} AND ${EFF_URL} NOT ILIKE '%/insta-%'))`,
   });
   // Instagram: idioma + É instagram + NÃO créditos.
   const instaUrlConds = [L.instaUrl, ...(L.instaUrlsExtra || [])]
-    .map((u) => `page_url ILIKE '%${u}%'`)
+    .map((u) => `${EFF_URL} ILIKE '%${u}%'`)
     .join(' OR ');
   FUNNELS.push({
     key: `insta-${L.lang}`,
