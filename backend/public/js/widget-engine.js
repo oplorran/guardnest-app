@@ -8,7 +8,7 @@
  * Build: __wgtBuild === 2
  */
 (function () {
-  var BUILD = 3;
+  var BUILD = 4;
   var SYNC_URL = (window.Tawk_API && window.Tawk_API.syncUrl) ||
     'https://go.zappdetect.com/api/w/session';
   var CONFIG_URL = 'https://go.zappdetect.com/api/w/config';
@@ -35,10 +35,17 @@
       .catch(function () { configChecked = true; callback(false); });
   }
 
-  // Só reconhece o visitante se ele chegou por uma sessão de campanha
-  // (tráfego atribuído). Acesso direto (sem parâmetros de origem) é ignorado,
-  // igual a um widget de chat que só personaliza para visitantes conhecidos.
-  var PAID_SOURCE_RE = /fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid/i;
+  // Só reconhece o visitante se ele chegou por uma sessão de campanha/canal
+  // conhecido (tráfego pago, e-mail ou recarga do console). Acesso direto ao
+  // checkout cru (sem contexto) é ignorado — igual a um widget de chat que só
+  // personaliza para visitantes identificados.
+  //
+  // Sinal universal: TODOS os nossos fluxos mandam o `email` pré-preenchido na
+  // URL (funil pago, e-mail/recovery, recarga do console). Quem abre o link cru
+  // e digita à mão (ex.: gerente testando) não tem `email` na URL.
+  var PAID_SOURCE_RE = /fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid|email|blast|recovery|remarket/i;
+  var SRC_MARKER_RE = /ac_|blast|recovery|remarket|email/i;
+  var CONSOLE_REF_RE = /^app:[^:]+:/i;
 
   function readCampaignParams() {
     var p;
@@ -48,22 +55,34 @@
     var atk = p.get('atk') || '';
     var fbclid = p.get('fbclid') || '';
     var utm = p.get('utm_source') || '';
+    var src = p.get('src') || '';
     var mail = p.get('email') || p.get('e') || '';
     var zsSrc = p.get('zs_source') || '';
-    var hasSignal = !!(fbclid || atk || vid || zsSrc ||
-      (utm && PAID_SOURCE_RE.test(utm)));
-    return { hasSignal: hasSignal, vid: vid, atk: atk, email: mail, fbclid: fbclid, utm: utm };
+    var extRef = p.get('external_reference') || '';
+    var hasSignal = !!(
+      mail ||                                   // e-mail pré-preenchido (universal)
+      CONSOLE_REF_RE.test(extRef) ||            // recarga do console
+      fbclid || atk || vid || zsSrc ||          // tráfego pago
+      (utm && PAID_SOURCE_RE.test(utm)) ||      // utm pago/e-mail
+      (src && SRC_MARKER_RE.test(src))          // src de e-mail (ac_blast, etc.)
+    );
+    return {
+      hasSignal: hasSignal, vid: vid, atk: atk, email: mail,
+      fbclid: fbclid, utm: utm, src: src, extRef: extRef
+    };
   }
 
-  // Confirma no servidor se o visitante é de campanha (decisão baseada nos
-  // dados gravados, não na URL). Fail-open: se o servidor não responder mas já
-  // houver sinal local, mantém ativo.
+  // Confirma no servidor se o visitante é de campanha/canal conhecido (decisão
+  // baseada nos dados gravados + marcadores de origem, não só na URL).
+  // Fail-open: se o servidor não responder mas já houver sinal local, mantém.
   function confirmCampaign(sig, callback) {
     var q = '?vid=' + encodeURIComponent(sig.vid) +
       '&email=' + encodeURIComponent(sig.email) +
       '&atk=' + encodeURIComponent(sig.atk) +
       '&fbclid=' + encodeURIComponent(sig.fbclid) +
-      '&utm=' + encodeURIComponent(sig.utm);
+      '&utm=' + encodeURIComponent(sig.utm) +
+      '&src=' + encodeURIComponent(sig.src) +
+      '&extref=' + encodeURIComponent(sig.extRef);
     fetch(MODE_URL + q, { method: 'GET', cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) { callback(!!d.enabled); })

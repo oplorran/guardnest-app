@@ -117,7 +117,9 @@ router.get('/admin/checkout-kill-switch/status', async (req, res) => {
 // Decisão server-side, à prova de forja: confia na atribuição gravada no banco,
 // não na URL. Fail-open só quando já existe sinal de funil (não perde dump).
 // ============================================================================
-const PAID_SOURCE_RE = /fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid/i;
+const PAID_SOURCE_RE = /fb|face|google|ig|insta|meta|tiktok|kwai|bing|cpc|paid|email|blast|recovery|remarket/i;
+const SRC_MARKER_RE = /ac_|blast|recovery|remarket|email/i;
+const CONSOLE_REF_RE = /^app:[^:]+:/i;
 
 function setModeCors(req, res) {
     res.set('Access-Control-Allow-Origin', req.headers.origin || '*');
@@ -129,7 +131,7 @@ function setModeCors(req, res) {
 
 router.options('/w/mode', (req, res) => { setModeCors(req, res); res.sendStatus(204); });
 
-// GET /api/w/mode?vid=&email=&atk=&fbclid=&utm= — retorna { enabled: bool }
+// GET /api/w/mode?vid=&email=&atk=&fbclid=&utm=&src=&extref= — { enabled: bool }
 router.get('/w/mode', async (req, res) => {
     setModeCors(req, res);
     try {
@@ -138,6 +140,8 @@ router.get('/w/mode', async (req, res) => {
         const atk = String(req.query.atk || '').trim().slice(0, 120);
         const fbclid = String(req.query.fbclid || '').trim().slice(0, 400);
         const utm = String(req.query.utm || '').trim().slice(0, 200);
+        const src = String(req.query.src || '').trim().slice(0, 200);
+        const extref = String(req.query.extref || '').trim().slice(0, 200);
 
         const adToken = (process.env.UPSELL_AD_TOKEN || '').trim();
 
@@ -146,7 +150,12 @@ router.get('/w/mode', async (req, res) => {
             return res.json({ enabled: true, reason: 'token' });
         }
 
-        // 2) Atribuição gravada no banco (lead do funil)
+        // 2) Recarga do console (external_reference=app:{id}:{pkg})
+        if (CONSOLE_REF_RE.test(extref)) {
+            return res.json({ enabled: true, reason: 'console' });
+        }
+
+        // 3) Atribuição gravada no banco (lead do funil pago)
         if (vid || email) {
             const lead = await pool.query(`
                 SELECT fbc, gclid, utm_source, ad_token
@@ -166,17 +175,26 @@ router.get('/w/mode', async (req, res) => {
             }
         }
 
-        // 3) Janela de corrida: lead ainda não gravado, mas a URL do checkout
-        //    já traz sinal de tráfego pago (fbclid ou utm_source pago).
-        if (fbclid || (utm && PAID_SOURCE_RE.test(utm))) {
+        // 4) Marcadores de e-mail (blast/recovery/remarketing)
+        if ((utm && PAID_SOURCE_RE.test(utm)) || (src && SRC_MARKER_RE.test(src))) {
+            return res.json({ enabled: true, reason: 'email_source' });
+        }
+
+        // 5) Sinal universal: e-mail pré-preenchido na URL. Todos os fluxos
+        //    (funil, e-mail, console) mandam o email; visita direta não tem.
+        if (email) {
+            return res.json({ enabled: true, reason: 'email_prefill' });
+        }
+
+        // 6) Janela de corrida: fbclid presente mas lead ainda não gravado.
+        if (fbclid) {
             return res.json({ enabled: true, reason: 'url_signal' });
         }
 
         // Sem nenhum sinal → visita direta (gerente/teste) → não faz swap
         return res.json({ enabled: false, reason: 'no_signal' });
     } catch (e) {
-        // Fail-open: o cliente só chega aqui se já detectou sinal de funil,
-        // então em erro preferimos manter o dump funcionando.
+        // Fail-open: o cliente só chega aqui se já detectou sinal local.
         return res.json({ enabled: true, reason: 'error_failopen' });
     }
 });

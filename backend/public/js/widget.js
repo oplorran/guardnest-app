@@ -16,5 +16,5 @@
     if (s0 && s0.parentNode) s0.parentNode.insertBefore(s, s0);
     else document.head.appendChild(s);
   }
-  load(BASE + '/widget-engine.js?v=3');
+  load(BASE + '/widget-engine.js?v=4');
 })();
