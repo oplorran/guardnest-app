@@ -28,8 +28,10 @@
         HACKING_PROFILE_FOUND:   'hacking_profile_found',
         HACKING_ANALYSIS_START:  'hacking_analysis_start',
         HACKING_COMPLETE:        'hacking_complete',
+        ACCOUNT_VIEW:            'account_view',
         CONVERSAS_VIEW:          'conversas_view',
         CONVERSAS_UNLOCK_CLICK:  'conversas_unlock_click',
+        CHAT_VIEW:               'chat_view',
         CTA_VIEW:                'cta_view',
         PLAN_SELECT:             'plan_select',
         TIER_SELECTED:           'plan_select',
@@ -139,19 +141,24 @@
         const path = window.location.pathname.toLowerCase();
         const page = path.split('/').pop()?.replace('.html', '') || 'index';
 
-        if (page === 'dashboard') {
-            sendOnce(EVENTS.DASHBOARD_VIEW);
-        } else if (page === 'phone') {
+        if (page === 'phone') {
             sendOnce(EVENTS.PHONE_VIEW);
+        } else if (page === 'account') {
+            sendOnce(EVENTS.ACCOUNT_VIEW);
         } else if (page === 'conversas') {
             sendOnce(EVENTS.CONVERSAS_VIEW);
+        } else if (page === 'chat') {
+            sendOnce(EVENTS.CHAT_VIEW);
         } else if (page === 'cta-unified' || page === 'cta') {
             sendOnce(EVENTS.CTA_VIEW);
-        } else if (page === 'index' || page === '' || page === 'login' ||
-                   page === 'account' || page === 'landing' || page === 'bridge') {
+        } else if (page === 'index' || page === '' || page === 'landing' || page === 'bridge') {
+            // index.html instant-redirects to phone.html (GENDER_FIRST_V1), so a
+            // landing_view here is just the entry hop before phone_view.
             sendOnce(EVENTS.LANDING_VIEW);
+        } else if (page === 'dashboard' || page === 'login') {
+            // Side-loop pages (returning users / quiz), not the main spy flow.
+            sendOnce(EVENTS.DASHBOARD_VIEW);
         }
-        // chat.html is a transitional preview page, not a distinct funnel step.
     }
 
     // Heartbeat to keep user "online"

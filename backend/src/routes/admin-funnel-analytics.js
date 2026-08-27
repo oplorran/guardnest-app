@@ -39,25 +39,31 @@ const ACTIVE_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes of inactivity = offline
 
 // Funnel steps definition (order matters for funnel visualization).
 // WhatsApp Spy funnel — ids MUST match those emitted by shared/js/funnel-tracker.js.
-// Two logical blocks: acquisition (top, entry varies) + engagement (monotonic
-// core anchored at phone_view, where ~all sessions converge).
+//
+// REAL main flow (verified against the pages, GENDER_FIRST_V1):
+//   index.html (entry) --instant redirect--> phone.html (enter target number + gender)
+//   -> hacking animation -> fingerprint scan -> account.html (CREATE ACCOUNT: name+email+phone)
+//   -> conversas.html (preview) -> chat.html (preview) -> cta-unified.html (pricing) -> purchase.
+// dashboard.html / quiz are a SIDE LOOP (returning users / quiz), not the main flow.
+// Anchor = phone_view (spy page), where ~all sessions converge.
 const WHATSAPP_FUNNEL_STEPS = [
-    { id: 'landing_view', name: '1. Landing / Email page', order: 1, page: 'index.html', block: 'acquisition' },
-    { id: 'email_submit', name: '2. Email submitted', order: 2, page: 'phone.html', block: 'acquisition' },
-    { id: 'dashboard_view', name: '3. Dashboard view', order: 3, page: 'dashboard.html', block: 'acquisition' },
-    { id: 'gender_select', name: '4. Gender selected', order: 4, page: 'dashboard.html', block: 'acquisition' },
-    { id: 'phone_view', name: '5. Spy page (phone)', order: 5, page: 'phone.html', block: 'engagement', anchor: true },
-    { id: 'phone_submit', name: '6. Number submitted', order: 6, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_start', name: '7. Analysis searching', order: 7, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_profile_found', name: '8. Profile found', order: 8, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_analysis_start', name: '9. Penetration started', order: 9, page: 'phone.html', block: 'engagement' },
-    { id: 'hacking_complete', name: '10. Penetration complete', order: 10, page: 'phone.html', block: 'engagement' },
+    { id: 'landing_view', name: '1. Landing (entry)', order: 1, page: 'index.html', block: 'acquisition' },
+    { id: 'phone_view', name: '2. Spy page (number+gender)', order: 2, page: 'phone.html', block: 'engagement', anchor: true },
+    { id: 'phone_submit', name: '3. Number submitted', order: 3, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_start', name: '4. Analysis searching', order: 4, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_profile_found', name: '5. Profile found', order: 5, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_analysis_start', name: '6. Penetration started', order: 6, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_complete', name: '7. Penetration complete', order: 7, page: 'phone.html', block: 'engagement' },
+    { id: 'fingerprint_scan', name: '8. Biometric scan', order: 8, page: 'phone.html', block: 'engagement' },
+    { id: 'account_view', name: '9. Create account page', order: 9, page: 'account.html', block: 'engagement' },
+    { id: 'email_submit', name: '10. Account created (email)', order: 10, page: 'account.html', block: 'engagement' },
     { id: 'conversas_view', name: '11. Conversations preview', order: 11, page: 'conversas.html', block: 'engagement' },
     { id: 'conversas_unlock_click', name: '12. Unlock clicked', order: 12, page: 'conversas.html', block: 'engagement' },
-    { id: 'cta_view', name: '13. Pricing view', order: 13, page: 'cta-unified.html', block: 'engagement' },
-    { id: 'plan_select', name: '14. Plan selected', order: 14, page: 'cta-unified.html', block: 'engagement' },
-    { id: 'checkout_click', name: '15. Checkout click', order: 15, page: 'cta-unified.html', block: 'engagement' },
-    { id: 'purchase', name: '16. Purchase complete', order: 16, page: 'external', block: 'engagement' }
+    { id: 'chat_view', name: '13. Chat preview', order: 13, page: 'chat.html', block: 'engagement' },
+    { id: 'cta_view', name: '14. Pricing view', order: 14, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'plan_select', name: '15. Plan selected', order: 15, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'checkout_click', name: '16. Checkout click', order: 16, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'purchase', name: '17. Purchase complete', order: 17, page: 'external', block: 'engagement' }
 ];
 
 // Insta Stalker funnel steps
@@ -535,6 +541,7 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
             )
             SELECT day,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_view')::int AS phone_view,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='email_submit')::int AS email_submit,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='conversas_view')::int AS conversas_view,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='cta_view')::int AS cta_view,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='checkout_click')::int AS checkout_click
@@ -547,9 +554,9 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
             WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'
             GROUP BY 1 ORDER BY 1`);
         const dailyMap = new Map();
-        for (const r of dailyEvQ.rows) dailyMap.set(r.day, { day: r.day, phone_view: r.phone_view, conversas_view: r.conversas_view, cta_view: r.cta_view, checkout_click: r.checkout_click, purchases: 0, revenue: 0 });
+        for (const r of dailyEvQ.rows) dailyMap.set(r.day, { day: r.day, phone_view: r.phone_view, email_submit: r.email_submit, conversas_view: r.conversas_view, cta_view: r.cta_view, checkout_click: r.checkout_click, purchases: 0, revenue: 0 });
         for (const r of dailyTxQ.rows) {
-            const d = dailyMap.get(r.day) || { day: r.day, phone_view: 0, conversas_view: 0, cta_view: 0, checkout_click: 0 };
+            const d = dailyMap.get(r.day) || { day: r.day, phone_view: 0, email_submit: 0, conversas_view: 0, cta_view: 0, checkout_click: 0 };
             d.purchases = r.purchases; d.revenue = r.revenue;
             dailyMap.set(r.day, d);
         }

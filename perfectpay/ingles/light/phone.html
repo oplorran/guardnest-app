@@ -4379,6 +4379,11 @@ and language fingerprints across 247 messages...</div>
         }
         screen.classList.add('active');
         document.body.style.overflow = 'hidden';
+        try {
+            if (typeof FunnelTracker !== 'undefined' && FunnelTracker.trackOnce && FunnelTracker.events) {
+                FunnelTracker.trackOnce('fingerprint_scan');
+            }
+        } catch (e) {}
         var logs = ["Loading message archive (247 records)...", "Extracting typing rhythm patterns...", "Analyzing punctuation & emoji habits...", "Cross-referencing timestamp gaps...", "Comparing language fingerprints...", "Detecting consistent linguistic signatures...", "Matching against 3 hidden conversations...", "Calculating involvement probability..."];
         logsEl.innerHTML = '';
         logs.forEach(function(text) {

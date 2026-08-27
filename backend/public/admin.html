@@ -17341,7 +17341,7 @@ s0.parentNode.insertBefore(s1,s0);
                     </tr></thead>
                     <tbody>${rows}</tbody>
                 </table></div>
-                <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;">As etapas granulares (e-mail, número, animação, unlock, plano) começaram a coletar agora com o tracker v2 — vão preencher conforme o cache renova. As páginas (spy → conversas → preço → compra) já refletem o histórico.</p>`;
+                <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;">Fluxo real: entrada → número → animação → biometria → criar conta (e-mail) → conversas → chat → preço → compra. As etapas granulares (número, animação, biometria, conta, chat, plano) começaram a coletar agora com o tracker v2 e vão preencher conforme o cache renova; as páginas (spy → conversas → preço → compra) já refletem o histórico.</p>`;
 
             const dr = (d.daily || []).slice().reverse();
             document.getElementById('foDaily').innerHTML = dr.length ? `
@@ -17350,6 +17350,7 @@ s0.parentNode.insertBefore(s1,s0);
                     <thead><tr style="color:var(--text-muted); text-transform:uppercase; text-align:right;">
                         <th style="text-align:left; padding:6px;">Dia</th>
                         <th style="padding:6px;">Spy</th>
+                        <th style="padding:6px;">Conta criada</th>
                         <th style="padding:6px;">Conversas</th>
                         <th style="padding:6px;">Preço</th>
                         <th style="padding:6px;">Checkout</th>
@@ -17359,6 +17360,7 @@ s0.parentNode.insertBefore(s1,s0);
                     <tbody>${dr.map(r => `<tr style="border-bottom:1px solid #23232c;">
                         <td style="padding:6px;">${r.day}</td>
                         <td style="padding:6px; text-align:right;">${foNum(r.phone_view)}</td>
+                        <td style="padding:6px; text-align:right;">${foNum(r.email_submit)}</td>
                         <td style="padding:6px; text-align:right;">${foNum(r.conversas_view)}</td>
                         <td style="padding:6px; text-align:right;">${foNum(r.cta_view)}</td>
                         <td style="padding:6px; text-align:right;">${foNum(r.checkout_click)}</td>
