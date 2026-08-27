@@ -857,23 +857,48 @@
         }
 
         .trust-badges {
-            display: flex;
-            justify-content: center;
-            gap: 24px;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            align-items: stretch;
+            gap: 0;
+            max-width: 420px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #eef0f3;
+            border-radius: 14px;
+            padding: 12px 6px;
+            box-shadow: 0 2px 10px rgba(16, 24, 40, 0.06);
         }
 
         .trust-badge {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            color: #6c757d;
+            justify-content: flex-start;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.15;
+            color: #475467;
+            text-align: center;
+            padding: 2px 4px;
+            position: relative;
+        }
+
+        .trust-badge + .trust-badge::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: 28px;
+            background: #e8ebef;
         }
 
         .trust-badge svg {
-            width: 18px;
-            height: 18px;
+            width: 22px;
+            height: 22px;
             color: var(--brand-primary);
         }
 
