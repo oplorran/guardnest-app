@@ -533,6 +533,23 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
         const usersAtOrder = (order) => { let n = 0; for (const [rk, c] of rankCount) if (rk >= order) n += c; return n; };
         const usersByStep = new Map(trackedSteps.map((s) => [s.id, usersAtOrder(s.order)]));
 
+        // 1b) DIRETO: quantos visitantes da coorte REALMENTE dispararam o evento de
+        // cada etapa (sem inferência monotônica). É a etapa "marcada" de fato pelo
+        // usuário — inclui tanto os eventos novos (beacon) quanto os aliases legados.
+        const directQ = await pool.queryRetry(`
+            WITH ev AS (
+                SELECT visitor_id, ${EVENT_ALIAS_SQL} AS step
+                FROM funnel_events
+                WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
+                    AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+            ),
+            cohort AS (SELECT DISTINCT visitor_id FROM ev WHERE step = 'phone_view')
+            SELECT step, COUNT(DISTINCT visitor_id)::int AS n
+            FROM ev
+            WHERE visitor_id IN (SELECT visitor_id FROM cohort)
+            GROUP BY step`);
+        const directByStep = new Map(directQ.rows.map((r) => [r.step, r.n]));
+
         // 2) receita + compras aprovadas do funil (janela)
         const revQ = await pool.queryRetry(`
             SELECT count(*)::int AS purchases,
@@ -629,6 +646,9 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
         let prevUsers = null;
         for (const s of WHATSAPP_FUNNEL_STEPS) {
             const users = s.id === 'purchase' ? purchases : (usersByStep.get(s.id) || 0);
+            // "reached" = disparo DIRETO do evento da etapa (sem inferência). Para
+            // purchase usamos as compras aprovadas (não há evento no funnel_events).
+            const reached = s.id === 'purchase' ? purchases : (directByStep.get(s.id) || 0);
             const pctAnchor = anchor > 0 ? +(users / anchor * 100).toFixed(1) : 0;
             let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0;
             if (prevUsers !== null && prevUsers > 0) {
@@ -637,7 +657,7 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 lostUsers = Math.max(0, prevUsers - users);
                 estLost = +(lostUsers * valuePerVisitor).toFixed(2);
             }
-            steps.push({ id: s.id, name: s.name, block: s.block, anchor: !!s.anchor, users, pct_anchor: pctAnchor, conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev, lost_users: lostUsers, est_lost_revenue: estLost });
+            steps.push({ id: s.id, name: s.name, block: s.block, anchor: !!s.anchor, users, reached, pct_anchor: pctAnchor, conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev, lost_users: lostUsers, est_lost_revenue: estLost });
             prevUsers = users;
         }
 

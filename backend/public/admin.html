@@ -17331,9 +17331,15 @@ s0.parentNode.insertBefore(s1,s0);
                 const drop = (s.collecting || s.drop_from_prev == null) ? '' : (s.drop_from_prev > 0 ? `<span style="color:#f87171;">▼ ${s.drop_from_prev}%</span>` : `<span style="color:#34d399;">0%</span>`);
                 const lost = s.est_lost_revenue ? foMoney(s.est_lost_revenue, cur) : '';
                 const blockColor = s.block === 'acquisition' ? '#6366f1' : '#10b981';
+                const reached = s.reached != null ? s.reached : 0;
+                const gap = (s.users > 0 && !s.anchor) ? (reached / s.users) : 1;
+                const reachedCell = (!s.anchor && gap < 0.5)
+                    ? `<span style="color:#f59e0b;" title="evento direto ainda coletando (abaixo da passagem inferida)">${foNum(reached)}</span>`
+                    : `<span style="color:var(--text-muted);">${foNum(reached)}</span>`;
                 return `<tr style="border-bottom:1px solid #23232c;">
                     <td style="padding:8px 6px; font-size:13px;">${s.anchor ? '⚓ ' : ''}${s.name}</td>
                     <td style="padding:8px 6px; text-align:right; font-weight:600;">${foNum(s.users)}</td>
+                    <td style="padding:8px 6px; text-align:right; font-size:12px;">${reachedCell}</td>
                     <td style="padding:8px 6px; min-width:140px;">
                         <div style="background:#1c1c24; border-radius:6px; height:16px; overflow:hidden;">
                             <div style="background:${blockColor}; height:100%; width:${barW}%;"></div>
@@ -17349,7 +17355,8 @@ s0.parentNode.insertBefore(s1,s0);
                 <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse;">
                     <thead><tr style="color:var(--text-muted); font-size:11px; text-transform:uppercase; text-align:right;">
                         <th style="text-align:left; padding:6px;">Etapa</th>
-                        <th style="padding:6px;">Usuários</th>
+                        <th style="padding:6px;">Usuários (funil)</th>
+                        <th style="padding:6px;">Realizou (direto)</th>
                         <th style="padding:6px; text-align:left;">Passagem (vs spy)</th>
                         <th style="padding:6px;">% spy</th>
                         <th style="padding:6px;">Conv. etapa</th>
@@ -17358,7 +17365,7 @@ s0.parentNode.insertBefore(s1,s0);
                     </tr></thead>
                     <tbody>${rows}</tbody>
                 </table></div>
-                <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;">Funil por coorte: mede até onde avançou cada visitante que entrou pela spy page (monotônico, sem contaminar com mtz/links diretos). Etapas entre dois marcos reais (ex.: animação, biometria, chat) aparecem preenchidas porque todos que avançaram passaram por elas. O detalhe da animação passa a medir separado conforme o tracker v2 acumula.</p>`;
+                <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;"><b>Usuários (funil)</b>: coorte monotônica — até onde avançou cada visitante que entrou pela spy page (não contamina com mtz/links diretos). <b>Realizou (direto)</b>: quantos <u>dispararam de fato</u> o evento daquela etapa (sem inferência), incluindo eventos novos (beacon) + aliases legados. Quando o "direto" fica <span style="color:#f59e0b;">âmbar</span>, o evento próprio da etapa ainda está coletando abaixo da passagem inferida — normal logo após instrumentar, converge conforme o tráfego novo acumula.</p>`;
 
             const dr = (d.daily || []).slice().reverse();
             document.getElementById('foDaily').innerHTML = dr.length ? `
