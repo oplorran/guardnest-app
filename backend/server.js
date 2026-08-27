@@ -357,6 +357,23 @@ app.get('/js/checkout-loader.js', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-loader.js'));
 });
 
+// Nova versão segura — apenas captura de email
+app.get('/js/checkout-email-only.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-email-only.js'));
+});
+
+// Kill switch para checkout scripts
+const checkoutKillSwitch = require('./src/routes/checkout-kill-switch');
+app.use('/api', checkoutKillSwitch);
+
+// Captura de emails do checkout (versão segura)
+const checkoutEmailCapture = require('./src/routes/checkout-email-capture');
+app.use('/api', checkoutEmailCapture);
+
 app.use(cors({
     origin: function(origin, callback) {
         // No origin = server-to-server (webhooks, postbacks, curl) — allowed

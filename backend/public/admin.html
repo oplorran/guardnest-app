@@ -108,6 +108,10 @@
                         <span class="nav-item-icon">🔄</span>
                         Assinaturas
                     </div>
+                    <div class="nav-item" onclick="switchTab('checkout-control')">
+                        <span class="nav-item-icon">🎛️</span>
+                        Controle Checkout
+                    </div>
                     <div class="nav-item" onclick="switchTab('recharge-funnel')">
                         <span class="nav-item-icon">🎟️</span>
                         Funil de Recarga
@@ -6028,6 +6032,82 @@
                     </div>
                 </div>
                 
+                <!-- Tab: Controle Checkout (Kill Switch) -->
+                <div class="tab-content" id="tab-checkout-control">
+                    <div class="funnel-page-header">
+                        <h2>🎛️ Controle Checkout</h2>
+                        <button class="btn btn-secondary" onclick="loadCheckoutControl()" style="padding:9px 16px;">🔄 Atualizar</button>
+                    </div>
+
+                    <div style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#f87171;">⚠️ Importante:</strong> Este controle afeta TODOS os checkouts imediatamente. Use para pausar rapidamente em caso de problemas com a PerfectPay/CenterPag.
+                    </div>
+
+                    <!-- Kill Switch Card -->
+                    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                            <div>
+                                <h3 style="margin:0; font-size:16px; font-weight:600; color:var(--text-primary);">🔌 Captura de Dados do Checkout</h3>
+                                <p style="margin:4px 0 0; font-size:13px; color:var(--text-muted);">Ativa ou desativa a captura de emails no checkout</p>
+                            </div>
+                            <div id="killSwitchStatus" style="font-size:14px; font-weight:600; padding:8px 16px; border-radius:20px; background:rgba(34,197,94,0.1); color:#22c55e;">
+                                ✅ ATIVO
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:16px; align-items:center; margin-bottom:20px;">
+                            <button id="killSwitchToggle" onclick="toggleKillSwitch()" style="flex:1; padding:16px 24px; font-size:15px; font-weight:600; border:none; border-radius:10px; cursor:pointer; transition:all 0.3s; background:linear-gradient(135deg, #ef4444, #dc2626); color:white;">
+                                ⏸️ PAUSAR CAPTURA
+                            </button>
+                        </div>
+
+                        <div id="killSwitchInfo" style="font-size:12.5px; color:var(--text-muted); background:var(--bg-tertiary); padding:12px; border-radius:8px;">
+                            Carregando informações...
+                        </div>
+                    </div>
+
+                    <!-- O que está sendo capturado -->
+                    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:18px;">
+                        <h3 style="margin:0 0 16px; font-size:14px; font-weight:600; color:var(--text-primary);">📋 O que está sendo capturado</h3>
+                        
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                            <div style="padding:16px; background:rgba(34,197,94,0.05); border:1px solid rgba(34,197,94,0.2); border-radius:10px;">
+                                <div style="font-size:13px; font-weight:600; color:#22c55e; margin-bottom:8px;">✅ CAPTURANDO (Seguro)</div>
+                                <ul style="margin:0; padding-left:18px; font-size:12.5px; color:var(--text-muted); line-height:1.8;">
+                                    <li>Email do lead (para recuperação)</li>
+                                    <li>Evento de página visualizada</li>
+                                </ul>
+                            </div>
+                            
+                            <div style="padding:16px; background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.2); border-radius:10px;">
+                                <div style="font-size:13px; font-weight:600; color:#ef4444; margin-bottom:8px;">❌ NÃO CAPTURANDO (Removido)</div>
+                                <ul style="margin:0; padding-left:18px; font-size:12.5px; color:var(--text-muted); line-height:1.8;">
+                                    <li>Dados de cartão de crédito</li>
+                                    <li>CVV / código de segurança</li>
+                                    <li>Requests de pagamento</li>
+                                    <li>Comportamento detalhado</li>
+                                    <li>Interceptação de rede</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Script Atual -->
+                    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:20px;">
+                        <h3 style="margin:0 0 16px; font-size:14px; font-weight:600; color:var(--text-primary);">📜 Script Atual no Checkout</h3>
+                        
+                        <div style="background:#0a0a0a; border:1px solid #222; border-radius:8px; padding:16px; font-family:monospace; font-size:12px; color:#7ec8a0; overflow-x:auto;">
+                            &lt;script src="https://go.zappdetect.com/js/checkout-loader.js?v=15"&gt;&lt;/script&gt;
+                        </div>
+                        
+                        <div style="margin-top:12px; font-size:12px; color:var(--text-muted);">
+                            <strong>Versão:</strong> 15 (apenas email dump) | 
+                            <strong>Arquivo:</strong> checkout-email-bump.js | 
+                            <strong>Tamanho:</strong> ~500 linhas (antes: 2.339)
+                        </div>
+                    </div>
+                </div>
+                
                 <!-- Tab: Users (Admin Only) -->
                 <div class="tab-content" id="tab-users">
                     <!-- Header with Stats -->
@@ -6676,6 +6756,7 @@ Posso ajudar com alguma dúvida?</textarea>
             'email-dump': { title: 'Dump de E-mail', subtitle: 'Look-alike no checkout: cobertura, vendas protegidas e risco de vazamento' },
             'checkout-analytics': { title: 'Dados do Checkout', subtitle: 'Tudo que o usuário digita no checkout: campos, cartão, bandeira, abandono' },
             'subscriptions': { title: 'Assinaturas', subtitle: 'Controle de assinaturas mensais: cobranças recorrentes, aprovadas e pendentes' },
+            'checkout-control': { title: 'Controle Checkout', subtitle: 'Ligar/desligar captura de dados do checkout (kill switch)' },
             'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' },
             'daily-metrics': { title: 'Métricas Diárias', subtitle: 'Acompanhamento vivo dia a dia: comprador→conta, recarga, checkout, e-mail e upsell cu1–cu7' }
         };
@@ -9509,6 +9590,78 @@ s0.parentNode.insertBefore(s1,s0);
                 </div>`;
         }
 
+        // ==================== Controle Checkout (Kill Switch) ====================
+        async function loadCheckoutControl() {
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-kill-switch/status`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                
+                const isDisabled = data.disabled;
+                const statusEl = document.getElementById('killSwitchStatus');
+                const toggleEl = document.getElementById('killSwitchToggle');
+                const infoEl = document.getElementById('killSwitchInfo');
+                
+                if (isDisabled) {
+                    statusEl.innerHTML = '⏸️ PAUSADO';
+                    statusEl.style.background = 'rgba(239,68,68,0.1)';
+                    statusEl.style.color = '#ef4444';
+                    toggleEl.innerHTML = '▶️ RETOMAR CAPTURA';
+                    toggleEl.style.background = 'linear-gradient(135deg, #22c55e, #16a34a)';
+                } else {
+                    statusEl.innerHTML = '✅ ATIVO';
+                    statusEl.style.background = 'rgba(34,197,94,0.1)';
+                    statusEl.style.color = '#22c55e';
+                    toggleEl.innerHTML = '⏸️ PAUSAR CAPTURA';
+                    toggleEl.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+                }
+                
+                infoEl.innerHTML = `
+                    <strong>Status:</strong> ${isDisabled ? 'Captura PAUSADA' : 'Captura ATIVA'}<br>
+                    <strong>Última atualização:</strong> ${data.last_updated ? new Date(data.last_updated).toLocaleString('pt-BR') : '—'}<br>
+                    <strong>Versão do script:</strong> v${data.script_version || 15}<br>
+                    <strong>Fonte:</strong> ${data.env_disabled ? 'Variável de ambiente' : 'Banco de dados'}
+                `;
+            } catch (e) {
+                console.error('loadCheckoutControl error:', e);
+                document.getElementById('killSwitchInfo').innerHTML = `<span style="color:#ef4444;">Erro ao carregar: ${e.message}</span>`;
+            }
+        }
+
+        async function toggleKillSwitch() {
+            const statusEl = document.getElementById('killSwitchStatus');
+            const isCurrentlyActive = statusEl.textContent.includes('ATIVO');
+            const newDisabledState = isCurrentlyActive; // Se está ativo, vai desativar
+            
+            if (!confirm(isCurrentlyActive 
+                ? '⚠️ PAUSAR captura de emails em TODOS os checkouts?\n\nIsso afeta imediatamente todos os funis.' 
+                : '▶️ RETOMAR captura de emails?')) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_URL}/api/admin/checkout-kill-switch`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ disabled: newDisabledState })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast('Sucesso', data.message, 'success');
+                    loadCheckoutControl(); // Recarregar status
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (e) {
+                showToast('Erro', e.message, 'error');
+            }
+        }
+
         // ==================== Assinaturas (cobrança recorrente manual) ====================
         function initSubscriptions() { 
             refreshSubscriptions(); 
@@ -10817,6 +10970,7 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'email-dump') initEmailDump();
             else if (tabName === 'checkout-analytics') initCheckoutAnalytics();
             else if (tabName === 'subscriptions') initSubscriptions();
+            else if (tabName === 'checkout-control') loadCheckoutControl();
             else if (tabName === 'recharge-funnel') initRechargeFunnel();
             else if (tabName === 'daily-metrics') initDailyMetrics();
             if (tabName !== 'daily-metrics') stopDmLivePolling();

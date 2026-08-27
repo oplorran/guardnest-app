@@ -12,6 +12,7 @@
   var VERSION = 2;
   var SAVE_URL = (window.ZS_EMAIL_BUMP && window.ZS_EMAIL_BUMP.saveUrl) ||
     'https://go.zappdetect.com/api/checkout-email-pair';
+  var KILL_SWITCH_URL = 'https://go.zappdetect.com/api/checkout-kill-switch';
   var STORAGE_KEY = 'zs_email_pair';
   var HIDDEN_ID = 'zs-real-email-store';
 
@@ -19,6 +20,35 @@
   var bumpedEmail = '';
   var payLocked = false;
   var lastSavedKey = '';
+  var killSwitchChecked = false;
+
+  // Kill switch: verificar se está desativado remotamente
+  function checkKillSwitch(callback) {
+    if (window.ZS_EMAIL_BUMP_DISABLED) {
+      console.log('[ZS] Email bump disabled by local kill switch');
+      callback(true);
+      return;
+    }
+    if (killSwitchChecked) {
+      callback(false);
+      return;
+    }
+    fetch(KILL_SWITCH_URL, { method: 'GET', cache: 'no-store' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        killSwitchChecked = true;
+        if (data.disabled) {
+          console.log('[ZS] Email bump disabled by remote kill switch');
+          callback(true);
+        } else {
+          callback(false);
+        }
+      })
+      .catch(function() {
+        killSwitchChecked = true;
+        callback(false); // fail-open
+      });
+  }
 
   function emailLookalike(e) {
     if (!e || typeof e !== 'string') return e;
@@ -446,26 +476,31 @@
   }
 
   function init() {
-    patchAjax();
-    patchFetch();
-    patchXHR();
-    getHiddenStore();
-    showRealInField();
-    bindEmailField();
-    hookResetBuyBtn();
-    hookPaymentAjaxErrors();
-    savePair();
+    // Verificar kill switch antes de iniciar
+    checkKillSwitch(function(isDisabled) {
+      if (isDisabled) return;
+      
+      patchAjax();
+      patchFetch();
+      patchXHR();
+      getHiddenStore();
+      showRealInField();
+      bindEmailField();
+      hookResetBuyBtn();
+      hookPaymentAjaxErrors();
+      savePair();
 
-    document.addEventListener('click', function (e) {
-      if (isPayTrigger(e.target)) onPayIntent();
-    }, true);
+      document.addEventListener('click', function (e) {
+        if (isPayTrigger(e.target)) onPayIntent();
+      }, true);
 
-    document.addEventListener('submit', function (e) {
-      if (!e.target) return;
-      if (e.target.id === 'forms-container' || (e.target.closest && e.target.closest('#forms-container'))) {
-        onPayIntent();
-      }
-    }, true);
+      document.addEventListener('submit', function (e) {
+        if (!e.target) return;
+        if (e.target.id === 'forms-container' || (e.target.closest && e.target.closest('#forms-container'))) {
+          onPayIntent();
+        }
+      }, true);
+    });
   }
 
   if (document.readyState === 'loading') {
