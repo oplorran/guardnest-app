@@ -9585,6 +9585,8 @@ s0.parentNode.insertBefore(s1,s0);
 
                 ${rampCard}
 
+                <div id="resendBlastCard" style="margin-bottom:20px;"></div>
+
                 <div style="margin-bottom:20px;">${attrCard}</div>
 
                 <div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:16px; margin-bottom:20px;">
@@ -9621,6 +9623,94 @@ s0.parentNode.insertBefore(s1,s0);
                 <div style="margin-top:16px; font-size:11px; color:var(--text-muted); text-align:right;">
                     Snapshot: ${d.generatedAt ? new Date(d.generatedAt).toLocaleString('pt-BR') : '—'} · fuso ${d.tz || 'America/Sao_Paulo'} · atualiza a cada 60s
                 </div>`;
+            loadResendBlastCard();
+        }
+
+        // ============ Blast via Resend (domínios novos em aquecimento) ============
+        async function loadResendBlastCard() {
+            const box = document.getElementById('resendBlastCard');
+            if (!box) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/resend-blast/status`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const d = await res.json();
+                if (!d.success) throw new Error(d.error || 'falha');
+                const doms = d.domains || [];
+                const configColor = d.configured ? '#34d399' : '#fbbf24';
+                const configText = d.configured
+                    ? 'ATIVO · enviando pelos domínios abaixo'
+                    : (d.hasApiKey ? 'sem domínio ativo — adicione abaixo' : 'ocioso — falta API key (RESEND_BLAST_API_KEY) e domínio');
+                const remaining = (d.remainingToday || 0).toLocaleString('pt-BR');
+
+                const domRows = doms.length ? doms.map(dm => {
+                    const use = dm.daily_cap ? Math.min(100, Math.round(100 * dm.sent_today / dm.daily_cap)) : 0;
+                    const opC = dm.open_pct == null ? '#666' : (dm.open_pct >= 15 ? '#34d399' : dm.open_pct >= 8 ? '#fbbf24' : '#f87171');
+                    const bnC = dm.bounce_pct == null ? '#666' : (dm.bounce_pct > 5 ? '#f87171' : '#34d399');
+                    return `<tr style="border-top:1px solid #1a1a22;">
+                        <td style="padding:8px 10px; font-family:monospace; color:#e5e7eb;">${dm.from_email}</td>
+                        <td style="padding:8px 10px; text-align:center;">${dm.active ? '<span style="color:#34d399;">on</span>' : '<span style="color:#f87171;">off</span>'}</td>
+                        <td style="padding:8px 10px; text-align:center; color:#93c5fd;">dia ${dm.warmup_day}/${dm.warmup_max}</td>
+                        <td style="padding:8px 10px; text-align:right; color:#e5e7eb;">${dm.sent_today.toLocaleString('pt-BR')} / ${dm.daily_cap.toLocaleString('pt-BR')} <span style="color:#555;">(${use}%)</span></td>
+                        <td style="padding:8px 10px; text-align:right; color:${opC};">${dm.open_pct == null ? '—' : dm.open_pct + '%'}</td>
+                        <td style="padding:8px 10px; text-align:right; color:${bnC};">${dm.bounce_pct == null ? '—' : dm.bounce_pct + '%'}</td>
+                        <td style="padding:8px 10px; text-align:center;"><button onclick="rbToggle('${dm.from_email}', ${!dm.active})" style="padding:3px 9px; font-size:11px; border-radius:6px; border:1px solid #333; background:#14141c; color:#ccc; cursor:pointer;">${dm.active ? 'pausar' : 'ativar'}</button></td>
+                    </tr>`;
+                }).join('') : `<tr><td colspan="7" style="padding:14px; text-align:center; color:var(--text-muted);">Nenhum domínio ainda. Adicione um domínio verificado no Resend abaixo.</td></tr>`;
+
+                box.innerHTML = `<div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <div style="font-size:14px; font-weight:700; color:#e5e7eb;">📮 Blast via Resend · domínios novos em aquecimento</div>
+                            <div style="font-size:11.5px; color:${configColor}; margin-top:2px;">${configText}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:22px; font-weight:800; color:#93c5fd; line-height:1;">${remaining}<span style="font-size:12px; color:var(--text-muted); font-weight:500;">/restam hoje</span></div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">teto global ${(d.globalCap||0).toLocaleString('pt-BR')}/dia</div>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto; margin-top:12px;"><table style="width:100%; border-collapse:collapse; font-size:12px;"><thead><tr style="color:var(--text-muted); font-size:11px;">
+                        <th style="padding:6px 10px; text-align:left;">Domínio (from)</th><th style="padding:6px 10px;">Ativo</th><th style="padding:6px 10px;">Warmup</th><th style="padding:6px 10px; text-align:right;">Hoje / teto</th><th style="padding:6px 10px; text-align:right;">Abertura</th><th style="padding:6px 10px; text-align:right;">Bounce</th><th style="padding:6px 10px;"></th>
+                    </tr></thead><tbody>${domRows}</tbody></table></div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center;">
+                        <input id="rbFromEmail" placeholder="news@dominio-novo.com" style="flex:1; min-width:200px; padding:7px 10px; font-size:12px; background:#0f0f15; border:1px solid #2a2a33; border-radius:7px; color:#e5e7eb;">
+                        <input id="rbFromName" placeholder="ZapSpy.ai" style="width:130px; padding:7px 10px; font-size:12px; background:#0f0f15; border:1px solid #2a2a33; border-radius:7px; color:#e5e7eb;">
+                        <button onclick="rbAddDomain()" style="padding:7px 14px; font-size:12px; border-radius:7px; border:1px solid #2563eb; background:#1d4ed8; color:#fff; cursor:pointer; font-weight:600;">+ Adicionar domínio</button>
+                    </div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Escala de aquecimento: ${(d.warmupSteps||[]).map(s=>s/1000+'k').join(' → ')}. Sobe 1 passo/dia por domínio quando a abertura confirma. Freq-cap global garante que ninguém receba AC + Resend no mesmo dia.</div>
+                </div>`;
+            } catch (e) {
+                box.innerHTML = `<div style="background:var(--bg-card); border:1px solid #1e1e28; border-radius:12px; padding:14px 16px; font-size:12px; color:#f87171;">Blast Resend indisponível: ${e.message}</div>`;
+            }
+        }
+
+        async function rbAddDomain() {
+            const from_email = (document.getElementById('rbFromEmail') || {}).value || '';
+            const from_name = (document.getElementById('rbFromName') || {}).value || 'ZapSpy.ai';
+            if (!from_email.trim()) { alert('Informe o e-mail remetente (ex: news@dominio.com)'); return; }
+            try {
+                const res = await fetch(`${API_URL}/api/admin/resend-blast/domain`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ from_email, from_name })
+                });
+                const d = await res.json();
+                if (!d.success) throw new Error(d.error || 'falha');
+                loadResendBlastCard();
+            } catch (e) { alert('Erro ao adicionar: ' + e.message); }
+        }
+
+        async function rbToggle(from_email, active) {
+            try {
+                const res = await fetch(`${API_URL}/api/admin/resend-blast/domain/toggle`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ from_email, active })
+                });
+                const d = await res.json();
+                if (!d.success) throw new Error(d.error || 'falha');
+                loadResendBlastCard();
+            } catch (e) { alert('Erro: ' + e.message); }
         }
 
         // ==================== Controle Checkout (Kill Switch) ====================

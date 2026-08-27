@@ -1,0 +1,281 @@
+'use strict';
+
+/**
+ * Remetente de BLAST FRIO via Resend em domínios NOVOS que estão sendo aquecidos.
+ *
+ * Por que existe (separado do AC e do transacional):
+ *   - AC / xaistalkers.com  -> continua o disparo frio atual (não mexemos).
+ *   - Resend / xaimonitor.com -> transacional (acesso do comprador) — NÃO tocar.
+ *   - AQUI: domínios NOVOS, dedicados a marketing frio, com reputação limpa,
+ *     aquecidos aos poucos. Somam volume seguro sem queimar o que já funciona.
+ *
+ * Tudo é OCIOSO (no-op) até configurar:
+ *   RESEND_BLAST_API_KEY   re_... (chave do plano de marketing; cai pra RESEND_API_KEY)
+ *   + ao menos 1 domínio ATIVO e verificado na tabela resend_blast_domains.
+ *
+ * Aquecimento: cada domínio tem seu próprio "dia de warmup" e um teto diário
+ * pela escala abaixo. O dia só avança se a ABERTURA do domínio no dia anterior
+ * estiver saudável (mesma filosofia do blast-guard global). O freq-cap global
+ * (email_dispatch_log) garante que ninguém receba AC + Resend no mesmo dia.
+ */
+
+const pool = require('../database');
+
+const TZ = process.env.APP_TZ || 'America/Sao_Paulo';
+const CATEGORY = 'blast_resend'; // entra no teto global e no freq-cap
+
+// Escala BALANCEADA: ~10k/dia por domínio em ~2-3 semanas (só avança 1 passo/dia
+// e apenas quando a abertura confirma). Ajustável via RESEND_WARMUP_STEPS.
+const WARMUP_STEPS = (process.env.RESEND_WARMUP_STEPS ||
+    '50,100,200,400,800,1500,2500,4000,6000,8000,10000')
+    .split(',').map((s) => parseInt(s.trim(), 10))
+    .filter((n) => Number.isFinite(n) && n > 0);
+
+const RAMP_UP_PCT = parseFloat(process.env.RESEND_WARMUP_UP_PCT || '15');    // sobe 1 passo se abertura ≥ isto
+const RAMP_DOWN_PCT = parseFloat(process.env.RESEND_WARMUP_DOWN_PCT || '8');  // segura se abertura < isto
+const RAMP_CRASH_PCT = parseFloat(process.env.RESEND_WARMUP_CRASH_PCT || '2'); // colapso: volta pro piso
+
+let _tableReady = false;
+async function ensureTable() {
+    if (_tableReady) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS resend_blast_domains (
+        from_email    TEXT PRIMARY KEY,
+        from_name     TEXT NOT NULL DEFAULT 'ZapSpy.ai',
+        active        BOOLEAN NOT NULL DEFAULT true,
+        warmup_day    INTEGER NOT NULL DEFAULT 0,
+        added_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_ramp_eval DATE,
+        last_note     TEXT
+    )`).catch(() => {});
+    // Registra qual domínio enviou cada e-mail — necessário pra contar o gasto
+    // diário POR domínio de forma confiável (sem depender do webhook).
+    await pool.query(`ALTER TABLE email_dispatch_log ADD COLUMN IF NOT EXISTS sender TEXT`).catch(() => {});
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_edl_sender_sent
+        ON email_dispatch_log (sender, sent_at) WHERE sender IS NOT NULL`).catch(() => {});
+    _tableReady = true;
+}
+
+function apiKey() {
+    return (process.env.RESEND_BLAST_API_KEY || process.env.RESEND_API_KEY || '').trim();
+}
+
+async function isConfigured() {
+    if (!apiKey()) return false;
+    try {
+        await ensureTable();
+        const r = await pool.query(`SELECT count(*)::int AS n FROM resend_blast_domains WHERE active`);
+        return (r.rows[0]?.n || 0) > 0;
+    } catch (_) { return false; }
+}
+
+function capForDay(day) {
+    if (!WARMUP_STEPS.length) return 0;
+    const idx = Math.min(Math.max(0, day | 0), WARMUP_STEPS.length - 1);
+    return WARMUP_STEPS[idx];
+}
+
+// Enviados HOJE (TZ) por domínio via este caminho. Confiável: lê do dispatch log.
+async function sentTodayByDomain() {
+    const r = await pool.query(`
+        SELECT sender AS from_email, count(*)::int AS n
+        FROM email_dispatch_log
+        WHERE category = $1 AND status = 'sent' AND sender IS NOT NULL
+          AND (sent_at AT TIME ZONE $2)::date = (now() AT TIME ZONE $2)::date
+        GROUP BY sender`, [CATEGORY, TZ]).catch(() => ({ rows: [] }));
+    const m = {};
+    for (const row of r.rows) m[row.from_email] = row.n;
+    return m;
+}
+
+// Métrica de abertura/bounce por domínio (janela), a partir dos eventos do Resend.
+// Casa pelo endereço `from` gravado no evento (raw->data->>'from').
+async function domainEngagement(days = 3) {
+    const r = await pool.query(`
+        SELECT lower(raw->'data'->>'from') AS frm,
+               count(*) FILTER (WHERE event_type IN ('email.sent','email.delivered'))::int AS sent,
+               count(*) FILTER (WHERE event_type = 'email.opened')::int AS opened,
+               count(*) FILTER (WHERE event_type = 'email.bounced')::int AS bounced
+        FROM resend_events
+        WHERE created_at >= now() - ($1 || ' days')::interval
+          AND raw->'data'->>'from' IS NOT NULL
+        GROUP BY 1`, [String(days)]).catch(() => ({ rows: [] }));
+    const m = {};
+    for (const row of r.rows) m[row.frm] = row;
+    return m;
+}
+
+// Estado completo dos domínios (pro painel e pra decisão de envio).
+async function listDomains() {
+    await ensureTable();
+    const [dq, sent, eng] = await Promise.all([
+        pool.query(`SELECT from_email, from_name, active, warmup_day, added_at, last_ramp_eval, last_note
+                    FROM resend_blast_domains ORDER BY added_at ASC`).catch(() => ({ rows: [] })),
+        sentTodayByDomain(),
+        domainEngagement(3),
+    ]);
+    return dq.rows.map((d) => {
+        const cap = capForDay(d.warmup_day);
+        const sentToday = sent[d.from_email] || 0;
+        const e = eng[d.from_email.toLowerCase()] || {};
+        const openPct = e.sent ? +(100 * e.opened / e.sent).toFixed(1) : null;
+        const bouncePct = e.sent ? +(100 * e.bounced / e.sent).toFixed(1) : null;
+        const ageDays = Math.floor((Date.now() - new Date(d.added_at).getTime()) / 86400000);
+        return {
+            from_email: d.from_email,
+            from_name: d.from_name,
+            active: d.active,
+            warmup_day: d.warmup_day,
+            warmup_max: WARMUP_STEPS.length - 1,
+            age_days: ageDays,
+            daily_cap: cap,
+            sent_today: sentToday,
+            remaining_today: Math.max(0, cap - sentToday),
+            open_pct: openPct,
+            bounce_pct: bouncePct,
+            last_note: d.last_note || null,
+        };
+    });
+}
+
+// Escolhe o próximo domínio com orçamento (maior sobra primeiro). null = sem budget.
+async function pickDomain(domainsState) {
+    const list = (domainsState || await listDomains())
+        .filter((d) => d.active && d.remaining_today > 0)
+        .sort((a, b) => b.remaining_today - a.remaining_today);
+    return list[0] || null;
+}
+
+// Já suprimido (bounce/reclamação) alguma vez? Protege a reputação nova.
+async function isSuppressed(email) {
+    const r = await pool.query(
+        `SELECT 1 FROM resend_suppressions WHERE email = lower($1) LIMIT 1`, [email]
+    ).catch(() => ({ rows: [] }));
+    return r.rows.length > 0;
+}
+
+/**
+ * Envia UM e-mail de blast por um domínio em aquecimento.
+ * Retorna { sent, via?, id?, from?, reason? }. Não lança — falha vira reason.
+ */
+async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState }) {
+    const key = apiKey();
+    if (!key) return { sent: false, reason: 'not_configured' };
+    if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
+
+    const dom = await pickDomain(domainsState);
+    if (!dom) return { sent: false, reason: 'no_domain_budget' };
+
+    let httpOk = false, id = null, detail = null;
+    try {
+        const r = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                from: `${dom.from_name} <${dom.from_email}>`,
+                to: [to],
+                subject,
+                html,
+                text: text || undefined,
+                reply_to: replyTo || 'suportwhatsdetect@gmail.com',
+            }),
+        });
+        const body = await r.json().catch(() => ({}));
+        httpOk = r.ok;
+        id = body?.id || null;
+        if (!httpOk) detail = (body?.message || JSON.stringify(body)).slice(0, 200);
+    } catch (e) {
+        return { sent: false, reason: 'resend_http', detail: e.message, from: dom.from_email };
+    }
+    if (!httpOk) return { sent: false, reason: 'resend_http', detail, from: dom.from_email };
+
+    // Loga no dispatch log (entra no teto global + freq-cap; `sender` conta o gasto do domínio).
+    await pool.queryRetry(`
+        INSERT INTO email_dispatch_log (email, category, language, email_num, status, sender, dispatched_at, sent_at)
+        VALUES (lower($1), $2, $3, $4, 'sent', $5, NOW(), NOW())
+        ON CONFLICT (email, category, language, email_num)
+        DO UPDATE SET status='sent', sender=$5, sent_at=NOW()
+    `, [to, CATEGORY, language, emailNum, dom.from_email]).catch(() => {});
+
+    return { sent: true, via: 'resend_blast', id, from: dom.from_email };
+}
+
+// Orçamento TOTAL disponível hoje (soma das sobras por domínio ativo).
+async function totalRemainingToday(domainsState) {
+    const list = domainsState || await listDomains();
+    return list.filter((d) => d.active).reduce((s, d) => s + d.remaining_today, 0);
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ramp diário POR domínio: avança 1 passo se a abertura de ontem ≥ RAMP_UP,
+// segura se < RAMP_DOWN, e volta ao piso em colapso. Idempotente por dia.
+async function maybeRampDomains() {
+    if (process.env.RESEND_WARMUP_AUTO === '0') return;
+    try {
+        await ensureTable();
+        const dr = await pool.query(`SELECT (now() AT TIME ZONE $1)::date::text AS today`, [TZ]);
+        const todayStr = dr.rows[0].today;
+        const eng = await domainEngagement(2); // ontem+hoje; abertura recente do domínio
+        const doms = await pool.query(
+            `SELECT from_email, warmup_day, last_ramp_eval FROM resend_blast_domains WHERE active`
+        ).catch(() => ({ rows: [] }));
+
+        for (const d of doms.rows) {
+            const le = d.last_ramp_eval ? new Date(d.last_ramp_eval).toISOString().slice(0, 10) : null;
+            if (le === todayStr) continue; // já avaliou hoje
+            const e = eng[d.from_email.toLowerCase()] || {};
+            const sent = e.sent || 0;
+            const openPct = sent ? (100 * e.opened / sent) : 0;
+
+            let day = d.warmup_day;
+            let reason;
+            const maxIdx = WARMUP_STEPS.length - 1;
+            // Sinal fraco (pouco envio): ainda avança devagar pela idade, mas com teto baixo.
+            if (sent < 30) {
+                if (day < maxIdx) { day = day + 1; reason = `sinal fraco (env=${sent}) — sobe devagar`; }
+                else reason = `sinal fraco (env=${sent}) — mantém topo`;
+            } else if (openPct < RAMP_CRASH_PCT && day > 0) {
+                day = 0; reason = `abertura ${openPct.toFixed(1)}% < ${RAMP_CRASH_PCT}% (colapso) — piso`;
+            } else if (openPct >= RAMP_UP_PCT && day < maxIdx) {
+                day = day + 1; reason = `abertura ${openPct.toFixed(1)}% ≥ ${RAMP_UP_PCT}% — sobe 1 passo`;
+            } else if (openPct < RAMP_DOWN_PCT && day > 0) {
+                reason = `abertura ${openPct.toFixed(1)}% < ${RAMP_DOWN_PCT}% — segura`;
+            } else {
+                reason = `abertura ${openPct.toFixed(1)}% na faixa — mantém`;
+            }
+            const note = `[${todayStr}] env=${sent} abriu=${e.opened || 0} (${openPct.toFixed(1)}%). ${reason}. dia ${d.warmup_day}->${day} (teto ${capForDay(day)})`;
+            await pool.query(
+                `UPDATE resend_blast_domains SET warmup_day=$2, last_ramp_eval=$3, last_note=$4 WHERE from_email=$1`,
+                [d.from_email, day, todayStr, note]
+            ).catch(() => {});
+            console.log(`📈 [resend-warmup] ${d.from_email}: ${note}`);
+        }
+    } catch (e) {
+        console.error('⚠️ [resend-warmup] avaliação falhou:', e.message);
+    }
+}
+
+async function addDomain({ from_email, from_name }) {
+    await ensureTable();
+    const email = String(from_email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('from_email inválido');
+    await pool.query(
+        `INSERT INTO resend_blast_domains (from_email, from_name, active, warmup_day, added_at)
+         VALUES ($1, $2, true, 0, now())
+         ON CONFLICT (from_email) DO UPDATE SET from_name=EXCLUDED.from_name`,
+        [email, String(from_name || 'ZapSpy.ai').trim()]
+    );
+    return { from_email: email };
+}
+
+async function setDomainActive(from_email, active) {
+    await ensureTable();
+    await pool.query(`UPDATE resend_blast_domains SET active=$2 WHERE from_email=lower($1)`,
+        [String(from_email || '').trim(), !!active]);
+}
+
+module.exports = {
+    CATEGORY, WARMUP_STEPS,
+    ensureTable, isConfigured, listDomains, pickDomain, sendBlast,
+    totalRemainingToday, maybeRampDomains, addDomain, setDomainActive,
+    capForDay,
+};

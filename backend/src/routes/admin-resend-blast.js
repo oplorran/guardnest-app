@@ -1,0 +1,223 @@
+'use strict';
+
+/**
+ * Admin do BLAST via Resend (domínios novos em aquecimento).
+ * Paralelo ao blast do AC — reusa a MESMA copy EN/ES (admin-blast) e respeita:
+ *   - teto GLOBAL (blast-guard.budgetFor)   -> não estoura o limite diário somado
+ *   - freq-cap GLOBAL (email_dispatch_log)  -> ninguém recebe AC + Resend no mesmo dia
+ *   - higiene (email_validation.sendable)   -> só e-mails válidos
+ *   - blocklist global + supressões Resend   -> protege a reputação nova
+ *   - teto POR domínio (warmup)              -> dentro do resend-blast.sendBlast
+ */
+
+const express = require('express');
+const router = express.Router();
+const pool = require('../database');
+const { authenticateToken } = require('../middleware');
+const guard = require('../services/blast-guard');
+const rb = require('../services/resend-blast');
+const adminBlast = require('./admin-blast');
+
+const SUBJECTS = adminBlast.SUBJECTS || { en: {}, es: {} };
+const buildEmailHtml = adminBlast.buildEmailHtml || (() => '<p>%EMAIL%</p>');
+
+// Estado do runner (um por idioma), no mesmo espírito do blast do AC.
+const st = {
+    en: emptyStatus('en'),
+    es: emptyStatus('es'),
+};
+function emptyStatus(language) {
+    return {
+        running: false, language, emailNum: 1, total: 0, processed: 0,
+        success: 0, failed: 0, skipped: 0, errors: [],
+        startedAt: null, finishedAt: null, lastUpdate: null, batchId: null,
+    };
+}
+
+// Variantes de idioma aceitas na coluna funnel_language.
+function langVariants(language) {
+    if (language === 'en') return ['en', 'en-US', 'en-us', 'english', ''];
+    if (language === 'es') return ['es', 'es-ES', 'es-es', 'spanish', 'espanol'];
+    return [language];
+}
+
+// Audiência para o Resend: não-compradores válidos, não capados, não suprimidos,
+// não bloqueados, que ainda não receberam ESTE caminho de blast.
+async function getAudience(language, limit) {
+    const variants = langVariants(language);
+    const ph = variants.map((_, i) => `$${i + 1}`).join(', ');
+    const lim = Number.isFinite(+limit) && +limit > 0 ? `LIMIT ${Math.min(+limit, 200000)}` : '';
+    const sql = `
+        WITH pool AS (
+            SELECT DISTINCT LOWER(l.email) AS email
+            FROM leads l
+            WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN (${ph})
+        )
+        SELECT p.email
+        FROM pool p
+        WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE LOWER(t.email) = p.email AND t.status = 'approved')
+          AND NOT EXISTS (SELECT 1 FROM resend_suppressions s WHERE s.email = p.email)
+          AND ${guard.hygieneClause('p.email')}
+          AND ${guard.freqCapClause('p.email')}
+        ${lim}`;
+    const r = await pool.queryRetry(sql, variants);
+    return r.rows.map((x) => x.email);
+}
+
+router.get('/api/admin/resend-blast/status', authenticateToken, async (_req, res) => {
+    try {
+        const [configured, domains] = await Promise.all([rb.isConfigured(), rb.listDomains()]);
+        const remainingToday = await rb.totalRemainingToday(domains);
+        res.json({
+            success: true,
+            configured,
+            hasApiKey: !!(process.env.RESEND_BLAST_API_KEY || process.env.RESEND_API_KEY),
+            warmupSteps: rb.WARMUP_STEPS,
+            globalCap: guard.dailyMax(),
+            globalSent24h: await guard.sentLast24h().catch(() => null),
+            remainingToday,
+            domains,
+            runners: { en: st.en, es: st.es },
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+router.post('/api/admin/resend-blast/domain', authenticateToken, express.json(), async (req, res) => {
+    try {
+        const { from_email, from_name } = req.body || {};
+        const out = await rb.addDomain({ from_email, from_name });
+        res.json({ success: true, ...out });
+    } catch (e) {
+        res.status(400).json({ success: false, error: e.message });
+    }
+});
+
+router.post('/api/admin/resend-blast/domain/toggle', authenticateToken, express.json(), async (req, res) => {
+    try {
+        const { from_email, active } = req.body || {};
+        await rb.setDomainActive(from_email, !!active);
+        res.json({ success: true });
+    } catch (e) {
+        res.status(400).json({ success: false, error: e.message });
+    }
+});
+
+router.get('/api/admin/resend-blast/audience-count', authenticateToken, async (req, res) => {
+    try {
+        const language = req.query.language;
+        if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
+        const rows = await getAudience(language, req.query.limit || null);
+        res.json({ success: true, language, audience: rows.length });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+router.post('/api/admin/resend-blast/start', authenticateToken, express.json(), async (req, res) => {
+    try {
+        const { language, dryRun = false, limit = null, emailNum = 1 } = req.body || {};
+        if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
+        if (![1, 2, 3].includes(+emailNum)) return res.status(400).json({ error: 'emailNum must be 1, 2, or 3' });
+        if (st[language].running) return res.status(409).json({ error: `já rodando (${language})`, status: st[language] });
+        if (!dryRun && !(await rb.isConfigured())) {
+            return res.status(412).json({ error: 'Resend blast não configurado: falta API key e/ou domínio ativo.' });
+        }
+
+        const audience = await getAudience(language, limit);
+        if (!audience.length) return res.json({ success: true, message: 'sem audiência', audience: 0 });
+
+        const batchId = `rblast_e${emailNum}_${Date.now()}_${language}`;
+        st[language] = {
+            ...emptyStatus(language), running: true, emailNum: +emailNum,
+            total: audience.length, startedAt: new Date().toISOString(),
+            lastUpdate: new Date().toISOString(), batchId,
+        };
+        res.json({ success: true, started: true, language, emailNum: +emailNum, audience: audience.length, batchId, dryRun });
+
+        runResendBlast(language, audience, +emailNum, batchId, dryRun).catch((err) => {
+            console.error('runResendBlast error:', err);
+            st[language].errors.push(err.message);
+            st[language].running = false;
+            st[language].finishedAt = new Date().toISOString();
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+router.post('/api/admin/resend-blast/stop', authenticateToken, express.json(), (req, res) => {
+    const lang = req.body?.language;
+    const langs = lang ? [lang] : ['en', 'es'];
+    const out = {};
+    for (const l of langs) {
+        if (!st[l]?.running) { out[l] = 'not running'; continue; }
+        st[l].running = false;
+        st[l].finishedAt = new Date().toISOString();
+        st[l].errors.push('manual_stop');
+        out[l] = 'stop requested';
+    }
+    res.json({ success: true, result: out });
+});
+
+async function runResendBlast(language, audience, emailNum, batchId, dryRun) {
+    const status = st[language];
+    const subject = (SUBJECTS[language] && SUBJECTS[language][emailNum]) || 'ZapSpy.ai';
+    const htmlTemplate = buildEmailHtml(language, emailNum);
+    const CONCURRENCY = 3;
+    let i = 0;
+    let domainsState = await rb.listDomains();
+    let lastRefresh = Date.now();
+
+    async function worker() {
+        while (status.running && i < audience.length) {
+            const email = audience[i++];
+            try {
+                // Refresh do estado de domínios a cada 20s (o gasto muda enquanto envia).
+                if (Date.now() - lastRefresh > 20000) {
+                    domainsState = await rb.listDomains();
+                    lastRefresh = Date.now();
+                }
+                // Teto GLOBAL: pega 1 crédito por envio. 0 => pausa (bateu o teto somado).
+                const grant = await guard.budgetFor(1, 'resend_blast');
+                if (grant <= 0) { status.running = false; status.errors.push('teto global atingido'); break; }
+
+                if (dryRun) {
+                    await new Promise((r) => setTimeout(r, 30));
+                    status.success++;
+                } else {
+                    const html = htmlTemplate.replace(/%EMAIL%/g, encodeURIComponent(email));
+                    const r = await rb.sendBlast({
+                        to: email, subject, html, language, emailNum, domainsState,
+                    });
+                    if (r.sent) {
+                        status.success++;
+                    } else if (r.reason === 'no_domain_budget') {
+                        // Domínios sem orçamento hoje: para com elegância (não é erro).
+                        status.running = false; status.errors.push('domínios sem orçamento hoje'); break;
+                    } else if (r.reason === 'suppressed') {
+                        status.skipped++;
+                    } else {
+                        status.failed++;
+                        if (status.errors.length < 50) status.errors.push(`${email}: ${r.reason}${r.detail ? ' ' + r.detail : ''}`);
+                    }
+                }
+            } catch (err) {
+                status.failed++;
+                if (status.errors.length < 50) status.errors.push(`${email}: ${err.message}`);
+            } finally {
+                status.processed++;
+                status.lastUpdate = new Date().toISOString();
+            }
+            await new Promise((r) => setTimeout(r, 200));
+        }
+    }
+
+    await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+    status.running = false;
+    status.finishedAt = new Date().toISOString();
+    console.log(`[resend-blast] done lang=${language} e${emailNum} sent=${status.success} fail=${status.failed} skip=${status.skipped}`);
+}
+
+module.exports = router;

@@ -740,3 +740,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun) {
 }
 
 module.exports = router;
+// Reuso das cópias EN/ES pelo caminho de blast via Resend (mesma copy, um só lugar).
+module.exports.SUBJECTS = SUBJECTS;
+module.exports.buildEmailHtml = buildEmailHtml;
+module.exports.BLAST_LANGS = ['en', 'es'];

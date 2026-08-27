@@ -20,6 +20,8 @@ const { adminLimiter } = require('./src/middleware');
 const { initDatabase } = require('./src/init-database');
 const appSettings = require('./src/services/app-settings');
 const blastGuard = require('./src/services/blast-guard');
+const resendBlast = require('./src/services/resend-blast');
+const adminResendBlastRoutes = require('./src/routes/admin-resend-blast');
 const { startAutoSync } = require('./src/services/monetizze');
 const { errorHandler, notFoundHandler } = require('./src/error-handler');
 const { validateEnv } = require('./src/validate-env');
@@ -867,6 +869,7 @@ app.use('/', adminDebugRoutes);
 app.use('/', adminACRoutes);
 app.use('/', adminDispatchRoutes);
 app.use('/', adminBlastRoutes);
+app.use('/', adminResendBlastRoutes);
 app.use('/', adminBlastV3Routes);
 app.use('/', adminBlastV4Routes);
 app.use('/', adminBlastInstaRoutes);
@@ -1139,6 +1142,15 @@ app.listen(PORT, async () => {
     setInterval(driveRamp, 60 * 60 * 1000);
     setTimeout(driveRamp, 5 * 60 * 1000);
     console.log(`📈 Blast auto-ramp ${process.env.BLAST_RAMP_AUTO === '0' ? 'disabled (BLAST_RAMP_AUTO=0)' : `ENABLED (1x/dia, degraus ${process.env.BLAST_RAMP_STEPS || '6000,12000,25000,40000,60000'})`}`);
+
+    // Cron: warmup POR domínio do blast via Resend (domínios novos). Idempotente
+    // por dia/domínio; avança 1 passo quando a abertura do domínio confirma.
+    // Kill-switch: RESEND_WARMUP_AUTO=0. No-op se não houver domínio configurado.
+    const driveResendWarmup = () => resendBlast.maybeRampDomains()
+        .catch((e) => console.error('⚠️ Cron resend-warmup error:', e.message));
+    setInterval(driveResendWarmup, 60 * 60 * 1000);
+    setTimeout(driveResendWarmup, 6 * 60 * 1000);
+    console.log(`📈 Resend blast warmup ${process.env.RESEND_WARMUP_AUTO === '0' ? 'disabled (RESEND_WARMUP_AUTO=0)' : 'ENABLED (1x/dia por domínio)'}`);
 
     // Cron: Auto-drive da sequência de RECUPERAÇÃO do funil Instagram (Gram Spy).
     // Auto-provisiona assets no AC e avança #1 → #2 → #3 com drip (24h/48h).
