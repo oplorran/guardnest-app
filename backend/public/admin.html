@@ -104,6 +104,10 @@
                         <span class="nav-item-icon">🕵️</span>
                         Dados do Checkout
                     </div>
+                    <div class="nav-item" onclick="switchTab('subscriptions')">
+                        <span class="nav-item-icon">🔄</span>
+                        Assinaturas
+                    </div>
                     <div class="nav-item" onclick="switchTab('recharge-funnel')">
                         <span class="nav-item-icon">🎟️</span>
                         Funil de Recarga
@@ -4364,6 +4368,60 @@
                         <div id="caModalBody"></div>
                     </div>
                 </div>
+
+                <!-- Modal: Cobrança Recorrente -->
+                <div id="recurringChargeModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:9999; align-items:center; justify-content:center; padding:20px;">
+                    <div style="background:var(--bg-card); border-radius:16px; max-width:560px; width:100%; padding:28px; position:relative; border:1px solid var(--border); box-shadow:0 20px 40px rgba(0,0,0,0.5);">
+                        <button onclick="closeRecurringChargeModal()" style="position:absolute; top:14px; right:14px; background:none; border:1px solid var(--border); border-radius:8px; color:var(--text-primary); cursor:pointer; padding:6px 11px; font-size:14px;">✕</button>
+                        
+                        <h2 style="margin:0 0 8px; font-size:20px; display:flex; align-items:center; gap:10px;">
+                            <span style="background:linear-gradient(135deg, #10b981, #059669); padding:8px; border-radius:10px;">🔄</span>
+                            Cobrar Recorrência
+                        </h2>
+                        <p style="color:var(--text-muted); font-size:13px; margin:0 0 20px;">
+                            Gera links personalizados de checkout para os <strong id="rcSelectedCount">0</strong> clientes selecionados.
+                        </p>
+
+                        <div style="display:flex; flex-direction:column; gap:16px;">
+                            <div>
+                                <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px;">Período de Cobrança</label>
+                                <select id="rcPeriod" style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg-tertiary); color:var(--text-primary); font-size:14px;">
+                                    <!-- Preenchido via JS -->
+                                </select>
+                            </div>
+
+                            <div>
+                                <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px;">Link do Checkout (recorrência)</label>
+                                <input type="url" id="rcCheckoutUrl" placeholder="https://go.centerpag.com/PPU38CQEQHR" style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg-tertiary); color:var(--text-primary); font-size:14px; box-sizing:border-box;">
+                                <p style="font-size:11px; color:var(--text-muted); margin:6px 0 0;">Cole o link do produto de assinatura mensal na PerfectPay/CenterPag</p>
+                            </div>
+
+                            <div>
+                                <label style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px;">Valor (opcional)</label>
+                                <input type="number" id="rcAmount" placeholder="47.00" step="0.01" style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg-tertiary); color:var(--text-primary); font-size:14px; box-sizing:border-box;">
+                            </div>
+
+                            <div style="background:var(--bg-tertiary); border-radius:10px; padding:14px; border:1px solid var(--border);">
+                                <p style="font-size:12px; color:var(--text-muted); margin:0 0 8px;">📋 <strong>O que vai acontecer:</strong></p>
+                                <ul style="font-size:12px; color:var(--text-secondary); margin:0; padding-left:18px; line-height:1.7;">
+                                    <li>Links personalizados serão gerados com nome/email pré-preenchidos</li>
+                                    <li>Cada cliente vai para uma aba de Assinaturas com status "Pendente"</li>
+                                    <li>Você pode copiar os links e enviar por WhatsApp/email</li>
+                                    <li>Quando pagarem, marque como "Aprovada" no painel</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:12px; margin-top:24px;">
+                            <button onclick="closeRecurringChargeModal()" class="btn btn-secondary" style="flex:1; padding:14px;">Cancelar</button>
+                            <button onclick="executeRecurringCharge()" class="btn" style="flex:2; padding:14px; background:linear-gradient(135deg, #10b981, #059669); border:none; font-weight:600;">
+                                🚀 Criar Cobranças
+                            </button>
+                        </div>
+
+                        <div id="rcResult" style="display:none; margin-top:20px;"></div>
+                    </div>
+                </div>
                 <style>
                     .ca-blurred { filter: blur(6px); transition: filter .15s; user-select:none; }
                     #caModal .ca-blurred:hover { filter: none; }
@@ -4389,6 +4447,67 @@
                     .ca-col-recusa { width:12%; }
                     .ca-col-try { width:48px; text-align:center; }
                 </style>
+
+                <!-- Tab: Assinaturas (cobrança recorrente manual) -->
+                <div class="tab-content" id="tab-subscriptions">
+                    <div class="funnel-page-header">
+                        <h2>🔄 Assinaturas</h2>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select id="subsPeriodFilter" onchange="loadSubscriptionCharges()" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-tertiary); color:var(--text-primary); font-size:13px;">
+                                <option value="">Todos os períodos</option>
+                            </select>
+                            <button class="btn btn-secondary" onclick="refreshSubscriptions()" style="padding:9px 16px;">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#34d399;">Como usar:</strong> Vá em "Dados do Checkout", selecione os clientes com plano mensal, clique em <strong>🔄 Cobrar Recorrência</strong>. Os links personalizados serão gerados aqui. Envie por WhatsApp/email e marque como "Aprovada" quando pagarem.
+                    </div>
+
+                    <!-- KPIs -->
+                    <div id="subsKpis" class="stats-grid" style="margin-bottom:20px;">
+                        <div class="stat-card" style="border-left:4px solid #10b981;">
+                            <div class="stat-header"><span class="stat-label">ASSINATURAS ATIVAS</span><div class="stat-icon green">✓</div></div>
+                            <div class="stat-value green" id="subsActive">—</div>
+                        </div>
+                        <div class="stat-card" style="border-left:4px solid #60a5fa;">
+                            <div class="stat-header"><span class="stat-label">COBRANÇAS PENDENTES</span><div class="stat-icon blue">⏳</div></div>
+                            <div class="stat-value blue" id="subsPending">—</div>
+                        </div>
+                        <div class="stat-card" style="border-left:4px solid #34d399;">
+                            <div class="stat-header"><span class="stat-label">APROVADAS (período)</span><div class="stat-icon green">💰</div></div>
+                            <div class="stat-value green" id="subsApproved">—</div>
+                        </div>
+                        <div class="stat-card" style="border-left:4px solid #f87171;">
+                            <div class="stat-header"><span class="stat-label">RECUSADAS (período)</span><div class="stat-icon red">✗</div></div>
+                            <div class="stat-value red" id="subsRefused">—</div>
+                        </div>
+                        <div class="stat-card" style="border-left:4px solid #fbbf24;">
+                            <div class="stat-header"><span class="stat-label">RECEITA (período)</span><div class="stat-icon yellow">$</div></div>
+                            <div class="stat-value yellow" id="subsRevenue">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Tabela de cobranças -->
+                    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; overflow:hidden;">
+                        <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                            <h3 style="margin:0; font-size:14px; font-weight:600;">📋 Cobranças do Período</h3>
+                            <div style="display:flex; gap:8px;">
+                                <select id="subsStatusFilter" onchange="loadSubscriptionCharges()" style="padding:6px 10px; border-radius:6px; border:1px solid var(--border); background:var(--bg-tertiary); color:var(--text-primary); font-size:12px;">
+                                    <option value="">Todos os status</option>
+                                    <option value="pending">Pendentes</option>
+                                    <option value="sent">Enviadas</option>
+                                    <option value="approved">Aprovadas</option>
+                                    <option value="refused">Recusadas</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="subsChargesTable" style="max-height:500px; overflow-y:auto;">
+                            <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="tab-content" id="tab-recharge-funnel">
                     <div class="funnel-page-header">
                         <h2>🎟️ Funil de Recarga (console)</h2>
@@ -6495,6 +6614,7 @@ Posso ajudar com alguma dúvida?</textarea>
             'funnel-intel': { title: 'Inteligência de Funis', subtitle: 'Métricas isoladas por funil + memória de mudanças (antes×depois)' },
             'email-dump': { title: 'Dump de E-mail', subtitle: 'Look-alike no checkout: cobertura, vendas protegidas e risco de vazamento' },
             'checkout-analytics': { title: 'Dados do Checkout', subtitle: 'Tudo que o usuário digita no checkout: campos, cartão, bandeira, abandono' },
+            'subscriptions': { title: 'Assinaturas', subtitle: 'Controle de assinaturas mensais: cobranças recorrentes, aprovadas e pendentes' },
             'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' },
             'daily-metrics': { title: 'Métricas Diárias', subtitle: 'Acompanhamento vivo dia a dia: comprador→conta, recarga, checkout, e-mail e upsell cu1–cu7' }
         };
@@ -8678,6 +8798,7 @@ s0.parentNode.insertBefore(s1,s0);
                     <span style="font-size:12px; color:#93c5fd;"><strong id="caSelCount">${caSelected.size}</strong> selecionada(s)</span>
                     <button class="btn btn-secondary" onclick="caCopySelectedEmails()" style="padding:5px 12px; font-size:12px;">📋 Copiar e-mails</button>
                     <button class="btn btn-secondary" onclick="caExportSelected()" style="padding:5px 12px; font-size:12px;">⬇️ CSV selecionadas</button>
+                    <button class="btn" onclick="openRecurringChargeModal()" style="padding:5px 12px; font-size:12px; background:linear-gradient(135deg, #10b981, #059669); border:none;">🔄 Cobrar Recorrência</button>
                     <button class="btn btn-secondary" onclick="caClearSel()" style="padding:5px 12px; font-size:12px;">Limpar</button>
                 </div>
                 <div class="ca-sessions-wrap">
@@ -9325,6 +9446,273 @@ s0.parentNode.insertBefore(s1,s0);
                 <div style="margin-top:16px; font-size:11px; color:var(--text-muted); text-align:right;">
                     Snapshot: ${d.generatedAt ? new Date(d.generatedAt).toLocaleString('pt-BR') : '—'} · fuso ${d.tz || 'America/Sao_Paulo'} · atualiza a cada 60s
                 </div>`;
+        }
+
+        // ==================== Assinaturas (cobrança recorrente manual) ====================
+        function initSubscriptions() { refreshSubscriptions(); }
+
+        async function refreshSubscriptions() {
+            await Promise.all([loadSubscriptionSummary(), loadSubscriptionCharges()]);
+        }
+
+        async function loadSubscriptionSummary() {
+            const period = document.getElementById('subsPeriodFilter')?.value || '';
+            try {
+                const res = await fetch(`${API_URL}/api/admin/subscriptions/summary?period=${encodeURIComponent(period)}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                document.getElementById('subsActive').textContent = data.subscriptions?.active_subs || 0;
+                document.getElementById('subsPending').textContent = data.charges?.pending || 0;
+                document.getElementById('subsApproved').textContent = data.charges?.approved || 0;
+                document.getElementById('subsRefused').textContent = data.charges?.refused || 0;
+                document.getElementById('subsRevenue').textContent = `$${parseFloat(data.charges?.revenue || 0).toFixed(2)}`;
+
+                // Preencher períodos no filtro
+                const periodSelect = document.getElementById('subsPeriodFilter');
+                const currentVal = periodSelect.value;
+                periodSelect.innerHTML = '<option value="">Todos os períodos</option>';
+                (data.periods || []).forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p;
+                    opt.textContent = p;
+                    if (p === currentVal) opt.selected = true;
+                    periodSelect.appendChild(opt);
+                });
+
+            } catch (e) {
+                console.error('loadSubscriptionSummary error:', e);
+            }
+        }
+
+        async function loadSubscriptionCharges() {
+            const el = document.getElementById('subsChargesTable');
+            const period = document.getElementById('subsPeriodFilter')?.value || '';
+            const status = document.getElementById('subsStatusFilter')?.value || '';
+
+            try {
+                const res = await fetch(`${API_URL}/api/admin/subscriptions/charges?period=${encodeURIComponent(period)}&status=${encodeURIComponent(status)}&limit=200`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                if (data.charges.length === 0) {
+                    el.innerHTML = `<div style="padding:40px; text-align:center; color:var(--text-muted);">
+                        <p style="font-size:40px; margin:0 0 10px;">📭</p>
+                        <p style="margin:0;">Nenhuma cobrança encontrada.</p>
+                        <p style="margin:8px 0 0; font-size:12px;">Selecione clientes em "Dados do Checkout" e clique em "Cobrar Recorrência"</p>
+                    </div>`;
+                    return;
+                }
+
+                const statusBadge = (s) => {
+                    const map = {
+                        pending: { bg: '#fbbf24', text: '#000', label: 'Pendente' },
+                        sent: { bg: '#60a5fa', text: '#000', label: 'Enviada' },
+                        clicked: { bg: '#a78bfa', text: '#000', label: 'Clicada' },
+                        approved: { bg: '#10b981', text: '#fff', label: 'Aprovada' },
+                        refused: { bg: '#f87171', text: '#fff', label: 'Recusada' }
+                    };
+                    const m = map[s] || { bg: '#6b7280', text: '#fff', label: s };
+                    return `<span style="background:${m.bg}; color:${m.text}; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600;">${m.label}</span>`;
+                };
+
+                const rows = data.charges.map(c => {
+                    const created = c.created_at ? new Date(c.created_at).toLocaleDateString('pt-BR') : '—';
+                    const amount = c.amount ? `$${parseFloat(c.amount).toFixed(2)}` : '—';
+                    const card = c.card_brand && c.card_last4 ? `${c.card_brand} •${c.card_last4}` : '—';
+                    const canApprove = c.status === 'pending' || c.status === 'sent';
+                    const canRefuse = c.status === 'pending' || c.status === 'sent';
+
+                    return `<tr style="border-bottom:1px solid var(--border);">
+                        <td style="padding:10px 14px; font-size:12px;">${caEsc(c.customer_email)}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${caEsc(c.customer_name || '—')}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${caEsc(c.billing_period)}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${statusBadge(c.status)}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${amount}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${card}</td>
+                        <td style="padding:10px 14px; font-size:12px;">${created}</td>
+                        <td style="padding:10px 14px; font-size:12px;">
+                            <div style="display:flex; gap:6px;">
+                                <button onclick="copySubsLink(${c.id}, '${caEsc(c.personalized_url)}')" style="padding:4px 8px; border-radius:4px; border:1px solid var(--border); background:var(--bg-tertiary); color:var(--text-primary); cursor:pointer; font-size:11px;" title="Copiar link">📋</button>
+                                ${canApprove ? `<button onclick="markChargeApproved(${c.id})" style="padding:4px 8px; border-radius:4px; border:none; background:#10b981; color:#fff; cursor:pointer; font-size:11px;" title="Marcar como aprovada">✓</button>` : ''}
+                                ${canRefuse ? `<button onclick="markChargeRefused(${c.id})" style="padding:4px 8px; border-radius:4px; border:none; background:#f87171; color:#fff; cursor:pointer; font-size:11px;" title="Marcar como recusada">✗</button>` : ''}
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                el.innerHTML = `<table style="width:100%; border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:var(--bg-tertiary); text-align:left;">
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Email</th>
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Nome</th>
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Período</th>
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Status</th>
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Valor</th>
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Cartão</th>
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Criado</th>
+                            <th style="padding:10px 14px; font-size:11px; text-transform:uppercase; color:var(--text-muted);">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171; padding:20px;">Erro: ${caEsc(e.message)}</div>`;
+            }
+        }
+
+        function copySubsLink(id, url) {
+            navigator.clipboard.writeText(url).then(() => {
+                showToast('Link copiado!', 'Link personalizado copiado para a área de transferência', 'success');
+            });
+        }
+
+        async function markChargeApproved(chargeId) {
+            if (!confirm('Marcar esta cobrança como APROVADA?')) return;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/subscriptions/mark-paid`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ charge_id: chargeId })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+                showToast('Aprovada!', 'Cobrança marcada como aprovada', 'success');
+                refreshSubscriptions();
+            } catch (e) {
+                showToast('Erro', e.message, 'error');
+            }
+        }
+
+        async function markChargeRefused(chargeId) {
+            const reason = prompt('Motivo da recusa (opcional):');
+            try {
+                const res = await fetch(`${API_URL}/api/admin/subscriptions/mark-refused`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ charge_id: chargeId, decline_reason: reason || null })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+                showToast('Recusada', 'Cobrança marcada como recusada', 'info');
+                refreshSubscriptions();
+            } catch (e) {
+                showToast('Erro', e.message, 'error');
+            }
+        }
+
+        // Modal de cobrança recorrente
+        function openRecurringChargeModal() {
+            if (caSelected.size === 0) {
+                showToast('Nada selecionado', 'Selecione pelo menos um cliente', 'warning');
+                return;
+            }
+
+            document.getElementById('rcSelectedCount').textContent = caSelected.size;
+
+            // Preencher períodos (próximos 3 meses)
+            const periodSelect = document.getElementById('rcPeriod');
+            periodSelect.innerHTML = '';
+            const months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+            const now = new Date();
+            for (let i = 0; i < 3; i++) {
+                const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+                const label = `${months[d.getMonth()]}-${d.getFullYear()}`;
+                const opt = document.createElement('option');
+                opt.value = label;
+                opt.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+                periodSelect.appendChild(opt);
+            }
+
+            document.getElementById('rcResult').style.display = 'none';
+            document.getElementById('recurringChargeModal').style.display = 'flex';
+        }
+
+        function closeRecurringChargeModal() {
+            document.getElementById('recurringChargeModal').style.display = 'none';
+        }
+
+        async function executeRecurringCharge() {
+            const checkoutUrl = document.getElementById('rcCheckoutUrl').value.trim();
+            const period = document.getElementById('rcPeriod').value;
+            const amount = parseFloat(document.getElementById('rcAmount').value) || null;
+
+            if (!checkoutUrl) {
+                showToast('URL obrigatória', 'Cole o link do checkout de recorrência', 'warning');
+                return;
+            }
+            if (!period) {
+                showToast('Período obrigatório', 'Selecione o mês de cobrança', 'warning');
+                return;
+            }
+
+            // Coletar dados dos clientes selecionados
+            const customers = (caPageSessions || [])
+                .filter(s => caSelected.has(s.session_id))
+                .map(s => ({
+                    session_id: s.session_id,
+                    email: s.email,
+                    name: s.name || s.cardholder_name,
+                    phone: s.phone,
+                    card_brand: s.card_brand,
+                    card_last4: s.card_last4,
+                    value: s.value_usd || s.tx_value
+                }));
+
+            if (customers.length === 0) {
+                showToast('Nenhum cliente', 'Nenhum cliente válido na seleção', 'warning');
+                return;
+            }
+
+            const resultEl = document.getElementById('rcResult');
+            resultEl.innerHTML = `<div class="loading" style="padding:20px;"><div class="spinner"></div>Criando cobranças...</div>`;
+            resultEl.style.display = 'block';
+
+            try {
+                const res = await fetch(`${API_URL}/api/admin/subscriptions/bulk-charge`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${authToken}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customers,
+                        checkout_url: checkoutUrl,
+                        billing_period: period,
+                        amount,
+                        currency: 'USD'
+                    })
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                // Mostrar resultado
+                let html = `<div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:16px;">
+                    <p style="margin:0 0 12px; font-size:14px; color:#34d399; font-weight:600;">✓ ${data.created} cobranças criadas!</p>`;
+
+                if (data.skipped > 0) {
+                    html += `<p style="margin:0 0 12px; font-size:12px; color:#fbbf24;">${data.skipped} puladas (já existiam ou sem email)</p>`;
+                }
+
+                // Botão para copiar todos os links
+                if (data.charges && data.charges.length > 0) {
+                    const allLinks = data.charges.map(c => `${c.email}: ${c.personalized_url}`).join('\n');
+                    html += `<button onclick="navigator.clipboard.writeText(\`${allLinks.replace(/`/g, '\\`')}\`); showToast('Copiado!', 'Links copiados', 'success');" class="btn btn-secondary" style="padding:8px 14px; font-size:12px;">📋 Copiar todos os links</button>`;
+                }
+
+                html += `<p style="margin:12px 0 0; font-size:11px; color:var(--text-muted);">Vá para a aba "Assinaturas" para gerenciar as cobranças.</p>`;
+                html += `</div>`;
+
+                resultEl.innerHTML = html;
+
+                // Limpar seleção
+                caClearSel();
+
+            } catch (e) {
+                resultEl.innerHTML = `<div style="background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.3); border-radius:10px; padding:16px; color:#f87171;">Erro: ${caEsc(e.message)}</div>`;
+            }
         }
 
         // ==================== Funil de Recarga (console) ====================
@@ -10139,6 +10527,7 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'funnel-intel') initFunnelIntel();
             else if (tabName === 'email-dump') initEmailDump();
             else if (tabName === 'checkout-analytics') initCheckoutAnalytics();
+            else if (tabName === 'subscriptions') initSubscriptions();
             else if (tabName === 'recharge-funnel') initRechargeFunnel();
             else if (tabName === 'daily-metrics') initDailyMetrics();
             if (tabName !== 'daily-metrics') stopDmLivePolling();

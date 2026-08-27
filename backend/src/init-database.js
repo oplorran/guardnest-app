@@ -1268,6 +1268,63 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE app_service_runs ADD COLUMN IF NOT EXISTS details JSONB;`);
         console.log('✅ Spy App tables ready (app_users, app_credit_ledger, app_service_runs)');
 
+        // =====================================================================
+        // ASSINATURAS — Cobrança recorrente manual (gateway sem recorrência automática)
+        // =====================================================================
+        // Registro de cada assinatura ativa (cliente que fez plano mensal)
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS subscriptions (
+                id SERIAL PRIMARY KEY,
+                customer_email VARCHAR(255) NOT NULL,
+                customer_name VARCHAR(255),
+                customer_phone VARCHAR(50),
+                plan_name VARCHAR(100),
+                plan_value DECIMAL(10,2),
+                currency VARCHAR(10) DEFAULT 'USD',
+                status VARCHAR(20) DEFAULT 'active',
+                started_at TIMESTAMP WITH TIME ZONE,
+                last_charge_at TIMESTAMP WITH TIME ZONE,
+                next_charge_at TIMESTAMP WITH TIME ZONE,
+                card_brand VARCHAR(30),
+                card_last4 VARCHAR(4),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                metadata JSONB DEFAULT '{}'::jsonb
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_subs_email ON subscriptions(customer_email);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_subs_status ON subscriptions(status);`);
+
+        // Cobranças enviadas por período (tentativas de renovação)
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS subscription_charges (
+                id SERIAL PRIMARY KEY,
+                subscription_id INTEGER REFERENCES subscriptions(id) ON DELETE SET NULL,
+                customer_email VARCHAR(255) NOT NULL,
+                customer_name VARCHAR(255),
+                customer_phone VARCHAR(50),
+                billing_period VARCHAR(20) NOT NULL,
+                checkout_url TEXT,
+                personalized_url TEXT,
+                status VARCHAR(20) DEFAULT 'pending',
+                amount DECIMAL(10,2),
+                currency VARCHAR(10) DEFAULT 'USD',
+                card_brand VARCHAR(30),
+                card_last4 VARCHAR(4),
+                sent_at TIMESTAMP WITH TIME ZONE,
+                clicked_at TIMESTAMP WITH TIME ZONE,
+                completed_at TIMESTAMP WITH TIME ZONE,
+                transaction_id VARCHAR(100),
+                decline_reason VARCHAR(100),
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+                metadata JSONB DEFAULT '{}'::jsonb
+            );
+        `);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_schg_email ON subscription_charges(customer_email);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_schg_period ON subscription_charges(billing_period);`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_schg_status ON subscription_charges(status);`);
+        console.log('✅ Subscription tables ready (subscriptions, subscription_charges)');
+
     } catch (error) {
         console.error('❌ Database init error:', error.message);
         throw error;

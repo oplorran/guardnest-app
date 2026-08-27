@@ -67,6 +67,7 @@ const { router: adminCloakingRoutes, setCloakingMiddleware } = require('./src/ro
 const { createGoogleCloakingMiddleware } = require('./src/middleware/cloaking-google');
 const { router: adminCloakingGoogleRoutes, setGoogleCloakingMiddleware } = require('./src/routes/admin-cloaking-google');
 const funnelAnalyticsRoutes = require('./src/routes/admin-funnel-analytics');
+const adminSubscriptionsRoutes = require('./src/routes/admin-subscriptions');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -833,6 +834,7 @@ app.use('/', adminCheckoutAnalytics(pool));
 app.use('/api/admin/cloaking', adminCloakingRoutes);
 app.use('/api/admin/cloaking-google', adminCloakingGoogleRoutes);
 app.use('/api/admin/upsell', require('./src/routes/admin-upsell'));
+app.use('/api/admin/subscriptions', adminSubscriptionsRoutes);
 app.use('/api/admin/criativos', require('./src/routes/admin-criativos'));
 app.use('/api/t', funnelAnalyticsRoutes);  // Public tracking endpoints
 app.use('/api/admin/funnel-analytics', funnelAnalyticsRoutes);  // Admin analytics
