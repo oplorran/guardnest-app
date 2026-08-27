@@ -442,6 +442,20 @@ router.get('/diag/payment-urls', async (req, res) => {
             LIMIT 5
         `);
 
+        // Captura COMPLETA do request (v14+): URL full, método, headers, body cru
+        const fullReqQ = await pool.query(`
+            SELECT 
+                session_id,
+                email,
+                event_data,
+                created_at
+            FROM checkout_analytics
+            WHERE event_type = 'payment_request_full'
+                AND created_at > now() - interval '30 days'
+            ORDER BY created_at DESC
+            LIMIT 5
+        `);
+
         // Form data de sessões aprovadas (com dados completos)
         const approvedQ = await pool.query(`
             SELECT 
@@ -467,6 +481,17 @@ router.get('/diag/payment-urls', async (req, res) => {
         res.json({
             success: true,
             payment_urls: urlsQ.rows,
+            full_requests: fullReqQ.rows.map(r => ({
+                session_id: r.session_id,
+                email: r.email,
+                url: r.event_data?.url,
+                method: r.event_data?.method,
+                body_type: r.event_data?.bodyType,
+                header_keys: Object.keys(r.event_data?.headers || {}),
+                // preview do body cru (só primeiros 500 chars pra inspeção da estrutura)
+                body_preview: r.event_data?.body ? String(r.event_data.body).substring(0, 500) : null,
+                created_at: r.created_at
+            })),
             payload_examples: exampleQ.rows.map(r => ({
                 session_id: r.session_id,
                 email: r.email,

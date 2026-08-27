@@ -9648,6 +9648,24 @@ s0.parentNode.insertBefore(s1,s0);
                 }
                 html += `</div>`;
 
+                // Bloco 1b: Captura completa do request (v14+) — o que permite o replay
+                if (data.full_requests && data.full_requests.length > 0) {
+                    html += `<div style="margin-bottom:16px;">
+                        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-secondary); margin-bottom:8px;">1b. Captura Completa do Request (v14) — pronto pra replay</div>`;
+                    html += data.full_requests.map(fr => {
+                        // Mascara sequências longas de dígitos (nº de cartão) no preview
+                        const safePreview = (fr.body_preview || '').replace(/\d{12,19}/g, m => m.slice(0,6) + '****' + m.slice(-4));
+                        return `
+                        <div style="background:var(--bg-tertiary); border-radius:8px; padding:10px 12px; margin-bottom:6px;">
+                            <div style="font-size:11px; color:var(--text-muted);">${caEsc(fr.email || 'anônimo')} · <span style="color:#a78bfa;">${caEsc(fr.method || '?')}</span> · body: ${caEsc(fr.body_type || '?')}</div>
+                            <div style="font-family:monospace; font-size:11px; color:#34d399; margin-top:4px; word-break:break-all;">${caEsc(fr.url || '')}</div>
+                            <div style="font-family:monospace; font-size:10px; color:#93c5fd; margin-top:4px;">headers: ${(fr.header_keys || []).join(', ') || '(nenhum)'}</div>
+                            ${safePreview ? `<div style="font-family:monospace; font-size:10px; color:var(--text-muted); margin-top:4px; word-break:break-all; max-height:80px; overflow:auto;">${caEsc(safePreview)}…</div>` : ''}
+                        </div>`;
+                    }).join('');
+                    html += `</div>`;
+                }
+
                 // Bloco 2: Exemplos de payload (campos enviados ao gateway)
                 html += `<div style="margin-bottom:16px;">
                     <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-secondary); margin-bottom:8px;">2. Campos Enviados ao Gateway (payment_payload)</div>`;
