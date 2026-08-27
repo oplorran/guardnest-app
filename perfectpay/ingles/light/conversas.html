@@ -2740,6 +2740,11 @@ img,video,iframe{max-width:100%;height:auto;}
         }, 4000);
 
         function goToCTAPage() {
+            try {
+                if (typeof FunnelTracker !== 'undefined' && FunnelTracker.track && FunnelTracker.events) {
+                    FunnelTracker.track(FunnelTracker.events.CONVERSAS_UNLOCK_CLICK);
+                }
+            } catch (e) {}
             var g = (typeof targetGender !== 'undefined' && targetGender) ? targetGender : (new URLSearchParams(window.location.search).get('gender') || localStorage.getItem('targetGender') || 'male');
             var p = new URLSearchParams(window.location.search).get('phone') || localStorage.getItem('targetPhone') || '';
             var url = 'cta-unified.html?gender=' + g + (p ? '&phone=' + encodeURIComponent(p) : '');

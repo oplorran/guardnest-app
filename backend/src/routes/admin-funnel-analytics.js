@@ -11,32 +11,27 @@ const pool = require('../database');
 const activeUsers = new Map();
 const ACTIVE_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes of inactivity = offline
 
-// Funnel steps definition (order matters for funnel visualization)
-// WhatsApp Spy funnel steps (ordem real do fluxo)
+// Funnel steps definition (order matters for funnel visualization).
+// WhatsApp Spy funnel — ids MUST match those emitted by shared/js/funnel-tracker.js.
+// Two logical blocks: acquisition (top, entry varies) + engagement (monotonic
+// core anchored at phone_view, where ~all sessions converge).
 const WHATSAPP_FUNNEL_STEPS = [
-    { id: 'landing_view', name: '1. Email Capture', order: 1, page: 'index.html' },
-    { id: 'email_submit', name: '1b. Email Submitted', order: 2, page: 'index.html' },
-    { id: 'quiz_start', name: '2. Quiz Started', order: 3, page: 'quiz/index.html' },
-    { id: 'quiz_q1', name: '2a. Quiz Q1 Answered', order: 4, page: 'quiz/index.html' },
-    { id: 'quiz_q2', name: '2b. Quiz Q2 Answered', order: 5, page: 'quiz/index.html' },
-    { id: 'quiz_q3', name: '2c. Quiz Q3 Answered', order: 6, page: 'quiz/index.html' },
-    { id: 'quiz_complete', name: '2d. Quiz Completed', order: 7, page: 'quiz/index.html' },
-    { id: 'dashboard_view', name: '3. Dashboard View', order: 8, page: 'dashboard.html' },
-    { id: 'gender_select', name: '3b. Gender Selected', order: 9, page: 'dashboard.html' },
-    { id: 'phone_view', name: '4. Phone Input View', order: 10, page: 'phone.html' },
-    { id: 'phone_submit', name: '4b. Phone Submitted', order: 11, page: 'phone.html' },
-    { id: 'hacking_start', name: '4c. Hacking Started', order: 12, page: 'phone.html' },
-    { id: 'hacking_profile_found', name: '4d. Profile Found', order: 13, page: 'phone.html' },
-    { id: 'hacking_analysis_start', name: '4e. Analysis Started', order: 14, page: 'phone.html' },
-    { id: 'hacking_complete', name: '4f. Hacking Complete', order: 15, page: 'phone.html' },
-    { id: 'conversas_view', name: '5. Conversations View', order: 16, page: 'conversas.html' },
-    { id: 'conversas_modal_close', name: '5b. Modal Closed', order: 17, page: 'conversas.html' },
-    { id: 'conversas_unlock_click', name: '5c. Unlock Clicked', order: 18, page: 'conversas.html' },
-    { id: 'cta_view', name: '6. CTA/Pricing View', order: 19, page: 'cta-unified.html' },
-    { id: 'plan_essentials_click', name: '6b. Essentials Clicked', order: 20, page: 'cta-unified.html' },
-    { id: 'plan_complete_click', name: '6c. Complete Clicked', order: 21, page: 'cta-unified.html' },
-    { id: 'checkout_click', name: '6d. Checkout Click', order: 22, page: 'cta-unified.html' },
-    { id: 'purchase', name: '7. Purchase Complete', order: 23, page: 'external' }
+    { id: 'landing_view', name: '1. Landing / Email page', order: 1, page: 'index.html', block: 'acquisition' },
+    { id: 'email_submit', name: '2. Email submitted', order: 2, page: 'phone.html', block: 'acquisition' },
+    { id: 'dashboard_view', name: '3. Dashboard view', order: 3, page: 'dashboard.html', block: 'acquisition' },
+    { id: 'gender_select', name: '4. Gender selected', order: 4, page: 'dashboard.html', block: 'acquisition' },
+    { id: 'phone_view', name: '5. Spy page (phone)', order: 5, page: 'phone.html', block: 'engagement', anchor: true },
+    { id: 'phone_submit', name: '6. Number submitted', order: 6, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_start', name: '7. Analysis searching', order: 7, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_profile_found', name: '8. Profile found', order: 8, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_analysis_start', name: '9. Penetration started', order: 9, page: 'phone.html', block: 'engagement' },
+    { id: 'hacking_complete', name: '10. Penetration complete', order: 10, page: 'phone.html', block: 'engagement' },
+    { id: 'conversas_view', name: '11. Conversations preview', order: 11, page: 'conversas.html', block: 'engagement' },
+    { id: 'conversas_unlock_click', name: '12. Unlock clicked', order: 12, page: 'conversas.html', block: 'engagement' },
+    { id: 'cta_view', name: '13. Pricing view', order: 13, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'plan_select', name: '14. Plan selected', order: 14, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'checkout_click', name: '15. Checkout click', order: 15, page: 'cta-unified.html', block: 'engagement' },
+    { id: 'purchase', name: '16. Purchase complete', order: 16, page: 'external', block: 'engagement' }
 ];
 
 // Insta Stalker funnel steps

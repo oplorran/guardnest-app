@@ -3085,6 +3085,15 @@ body.theme-dark #vslContainer,
             else { destroyVSL(); }
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(screenId).classList.add('active');
+            try {
+                if (typeof FunnelTracker !== 'undefined' && FunnelTracker.trackOnce) {
+                    var E = FunnelTracker.events || {};
+                    if (screenId === 'screen1' || screenId === 'screenLoading') FunnelTracker.trackOnce(E.HACKING_START);
+                    else if (screenId === 'screen2') FunnelTracker.trackOnce(E.HACKING_PROFILE_FOUND);
+                    else if (screenId === 'screen3') FunnelTracker.trackOnce(E.HACKING_ANALYSIS_START);
+                    else if (screenId === 'screen4') FunnelTracker.trackOnce(E.HACKING_COMPLETE);
+                }
+            } catch (e) {}
         }
 
         function formatPhoneNumber(phone, country) {
