@@ -45,9 +45,9 @@ router.get('/checkout-kill-switch', async (req, res) => {
 });
 
 // POST /api/admin/checkout-kill-switch — Ativar/desativar (protegido)
-router.post('/admin/checkout-kill-switch', async (req, res) => {
+router.post('/admin/checkout-kill-switch', express.json({ limit: '4kb' }), async (req, res) => {
     try {
-        const { disabled } = req.body;
+        const { disabled } = req.body || {};
         
         if (typeof disabled !== 'boolean') {
             return res.status(400).json({ error: 'disabled must be boolean' });
