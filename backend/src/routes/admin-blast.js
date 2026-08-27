@@ -132,7 +132,7 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
 <p style="margin:18px 0;">The full report shows <strong>everything</strong> - names, conversations, photos, and timestamps.</p>
 <p style="margin:18px 0;">You're just one click away from the truth.</p>`,
         cta: `SEE WHAT THEY'RE HIDING`,
-        urgency: `One-time access: ${price}`,
+        urgency: `Your full report is ready — one-time access ${price}. Access expires in 24h.`,
       },
       2: { // Social Proof - Others discovered
         badge: '12,847 REPORTS UNLOCKED',
@@ -194,7 +194,7 @@ function buildEmailHtml(language, emailNum = 1, funnelSource = 'main') {
 <p style="margin:18px 0;">El informe completo muestra <strong>todo</strong> - nombres, conversaciones, fotos y horarios.</p>
 <p style="margin:18px 0;">Estás a un clic de la verdad.</p>`,
         cta: `VER QUÉ ESTÁN OCULTANDO`,
-        urgency: `Acceso único: ${price}`,
+        urgency: `Tu informe completo está listo — acceso único ${price}. El acceso expira en 24h.`,
       },
       2: { // Prueba Social
         badge: '12.847 INFORMES DESBLOQUEADOS',
