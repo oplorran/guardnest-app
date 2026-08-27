@@ -6,6 +6,32 @@ const express = require('express');
 const router = express.Router();
 const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
+const funnelRegistry = require('../lib/funnel-registry');
+
+const TZ = 'America/Sao_Paulo';
+const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
+
+// Normaliza nomes de eventos legados (tracker antigo) para os ids canônicos,
+// para o funil funcionar já com histórico + tráfego em cache + eventos novos.
+const EVENT_ALIAS_SQL = `CASE event
+    WHEN 'page_view_phone' THEN 'phone_view'
+    WHEN 'page_view_conversas' THEN 'conversas_view'
+    WHEN 'page_view_cta' THEN 'cta_view'
+    WHEN 'page_view_dashboard' THEN 'dashboard_view'
+    WHEN 'page_view_cadastro' THEN 'landing_view'
+    WHEN 'email_captured' THEN 'email_submit'
+    WHEN 'gender_selected' THEN 'gender_select'
+    WHEN 'phone_submitted' THEN 'phone_submit'
+    WHEN 'checkout_clicked' THEN 'checkout_click'
+    WHEN 'TIER_SELECTED' THEN 'plan_select'
+    ELSE event END`;
+
+// Valor monetário das transactions vem como texto — limpa e converte.
+const TX_VALUE = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0)`;
+
+// cache curto por (funil+dias): as queries varrem funnel_events/transactions.
+const _ovCache = new Map();
+const OV_TTL_MS = 60 * 1000;
 
 // In-memory store for real-time users (keyed by visitor_id)
 const activeUsers = new Map();
@@ -451,6 +477,132 @@ router.get('/visitors', authenticateToken, requireAdmin, async (req, res) => {
     } catch (err) {
         console.error('Visitors error:', err);
         res.status(500).json({ error: err.message });
+    }
+});
+
+/**
+ * GET /api/admin/funnel-analytics/overview
+ * Funil etapa-a-etapa (passagem, drop-off e receita) de UM funil, com
+ * breakdown diário. Escopo por funnel-registry (evWhere por page_url — robusto
+ * a mudanças na coluna `funnel`). Receita ligada às transactions reais.
+ */
+router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const key = String(req.query.funnel || 'whatsapp-en');
+        const f = funnelRegistry.get(key);
+        if (!f) return res.status(400).json({ error: 'unknown funnel key' });
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
+
+        const cacheKey = key + ':' + days;
+        const now = Date.now();
+        const hit = _ovCache.get(cacheKey);
+        if (req.query.force !== '1' && hit && (now - hit.at) < OV_TTL_MS) {
+            return res.json({ ...hit.data, cached: true, ageMs: now - hit.at });
+        }
+
+        const meta = funnelRegistry.list().find((x) => x.key === key) || {};
+        const stepIds = WHATSAPP_FUNNEL_STEPS.filter((s) => s.id !== 'purchase').map((s) => s.id);
+
+        // 1) visitantes distintos por etapa (janela), com alias de eventos legados
+        const stepsQ = await pool.queryRetry(`
+            WITH ev AS (
+                SELECT visitor_id, ${EVENT_ALIAS_SQL} AS step
+                FROM funnel_events
+                WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
+                    AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+            )
+            SELECT step, COUNT(DISTINCT visitor_id)::int AS users
+            FROM ev WHERE step = ANY($1) GROUP BY step`, [stepIds]);
+        const usersByStep = new Map(stepsQ.rows.map((r) => [r.step, r.users]));
+
+        // 2) receita + compras aprovadas do funil (janela)
+        const revQ = await pool.queryRetry(`
+            SELECT count(*)::int AS purchases,
+                         round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
+            FROM transactions
+            WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'`);
+        const purchases = revQ.rows[0]?.purchases || 0;
+        const revenue = revQ.rows[0]?.revenue || 0;
+
+        // 3) breakdown diário: tráfego (etapas-chave) + compras/receita
+        const dailyEvQ = await pool.queryRetry(`
+            WITH ev AS (
+                SELECT visitor_id, (created_at AT TIME ZONE '${TZ}')::date::text AS day,
+                             ${EVENT_ALIAS_SQL} AS step
+                FROM funnel_events
+                WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
+                    AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+            )
+            SELECT day,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_view')::int AS phone_view,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='conversas_view')::int AS conversas_view,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='cta_view')::int AS cta_view,
+                         COUNT(DISTINCT visitor_id) FILTER (WHERE step='checkout_click')::int AS checkout_click
+            FROM ev GROUP BY day ORDER BY day`);
+        const dailyTxQ = await pool.queryRetry(`
+            SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
+                         count(*)::int AS purchases,
+                         round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
+            FROM transactions
+            WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'
+            GROUP BY 1 ORDER BY 1`);
+        const dailyMap = new Map();
+        for (const r of dailyEvQ.rows) dailyMap.set(r.day, { day: r.day, phone_view: r.phone_view, conversas_view: r.conversas_view, cta_view: r.cta_view, checkout_click: r.checkout_click, purchases: 0, revenue: 0 });
+        for (const r of dailyTxQ.rows) {
+            const d = dailyMap.get(r.day) || { day: r.day, phone_view: 0, conversas_view: 0, cta_view: 0, checkout_click: 0 };
+            d.purchases = r.purchases; d.revenue = r.revenue;
+            dailyMap.set(r.day, d);
+        }
+        const daily = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
+
+        // 4) monta as etapas com passagem/drop/receita perdida (estimativa)
+        const anchor = usersByStep.get('phone_view') || 0;
+        const valuePerVisitor = anchor > 0 ? revenue / anchor : 0;
+
+        const steps = [];
+        let prevUsers = null;
+        for (const s of WHATSAPP_FUNNEL_STEPS) {
+            const users = s.id === 'purchase' ? purchases : (usersByStep.get(s.id) || 0);
+            const pctAnchor = anchor > 0 ? +(users / anchor * 100).toFixed(1) : 0;
+            let convFromPrev = null, dropFromPrev = null, lostUsers = 0, estLost = 0;
+            if (prevUsers !== null && prevUsers > 0) {
+                convFromPrev = +(users / prevUsers * 100).toFixed(1);
+                dropFromPrev = +(100 - convFromPrev).toFixed(1);
+                lostUsers = Math.max(0, prevUsers - users);
+                estLost = +(lostUsers * valuePerVisitor).toFixed(2);
+            }
+            steps.push({ id: s.id, name: s.name, block: s.block, anchor: !!s.anchor, users, pct_anchor: pctAnchor, conv_from_prev: convFromPrev, drop_from_prev: dropFromPrev, lost_users: lostUsers, est_lost_revenue: estLost });
+            prevUsers = users;
+        }
+
+        // pior gargalo: só no bloco de engajamento (a partir da âncora), maior perda de receita estimada
+        const engaged = steps.filter((s) => s.block === 'engagement' && s.drop_from_prev !== null);
+        const worst = engaged.slice().sort((a, b) => b.est_lost_revenue - a.est_lost_revenue)[0] || null;
+
+        const data = {
+            success: true,
+            funnel: key,
+            label: meta.label || key,
+            currency: meta.currency || 'USD',
+            days,
+            tz: TZ,
+            anchor_step: 'phone_view',
+            visitors_anchor: anchor,
+            purchases,
+            revenue,
+            aov: purchases > 0 ? +(revenue / purchases).toFixed(2) : 0,
+            value_per_visitor: +valuePerVisitor.toFixed(2),
+            overall_cvr: anchor > 0 ? +(purchases / anchor * 100).toFixed(2) : 0,
+            steps,
+            worst_bottleneck: worst,
+            daily,
+            generatedAt: new Date().toISOString(),
+        };
+        _ovCache.set(cacheKey, { at: now, data });
+        res.json({ ...data, cached: false, ageMs: 0 });
+    } catch (err) {
+        console.error('Funnel overview error:', err.message);
+        res.status(500).json({ success: false, error: err.message });
     }
 });
 

@@ -2195,7 +2195,31 @@
                         <h2>📊 Análise do Funil</h2>
                         <p style="color: var(--text-muted); margin: 0;">Visualize a jornada dos visitantes em tempo real</p>
                     </div>
-                    
+
+                    <!-- Funil detalhado (passagem · gargalo · receita) -->
+                    <div class="funnel-card" style="margin-bottom:24px; border-left:4px solid #6366f1; padding:16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+                            <div>
+                                <h3 style="margin:0; font-size:16px;">🔎 Funil detalhado — passagem, gargalo e receita</h3>
+                                <p style="margin:4px 0 0; color:var(--text-muted); font-size:12px;" id="foSubline">Passagem etapa-a-etapa ancorada na página do spy, com receita real e receita potencial perdida por gargalo.</p>
+                            </div>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <select id="foFunnel" onchange="loadFunnelOverview()" style="background:var(--bg-card); color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 10px; font-size:13px;"></select>
+                                <select id="foDays" onchange="loadFunnelOverview()" style="background:var(--bg-card); color:#fff; border:1px solid #2a2a35; border-radius:8px; padding:8px 10px; font-size:13px;">
+                                    <option value="1">Hoje</option>
+                                    <option value="7" selected>7 dias</option>
+                                    <option value="14">14 dias</option>
+                                    <option value="30">30 dias</option>
+                                </select>
+                                <button onclick="loadFunnelOverview(true)" style="background:#6366f1; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:13px; cursor:pointer;">Atualizar</button>
+                            </div>
+                        </div>
+                        <div id="foSummary" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px;"></div>
+                        <div id="foBottleneck"></div>
+                        <div id="foSteps"></div>
+                        <div id="foDaily" style="margin-top:18px;"></div>
+                    </div>
+
                     <!-- Real-time Users Section (simplified) -->
                     <div class="funnel-card" style="margin-bottom: 24px; border-left: 4px solid #10b981; padding: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -10059,7 +10083,7 @@ s0.parentNode.insertBefore(s1,s0);
             if (tabName === 'leads') loadLeads(currentPage || 1);
             else if (tabName === 'clients') loadClients(1);
             else if (tabName === 'financial') loadFinancialData();
-            else if (tabName === 'funnel') { loadFunnelData(); loadAvatarStats(); startRealtimePolling(); }
+            else if (tabName === 'funnel') { loadFunnelOverview(); loadFunnelData(); loadAvatarStats(); startRealtimePolling(); }
             else if (tabName === 'sales') loadSalesData();
             else if (tabName === 'recovery') initNewRecovery();
             else if (tabName === 'refunds') loadRefunds();
@@ -17223,6 +17247,125 @@ s0.parentNode.insertBefore(s1,s0);
                 const byPageEl = document.getElementById('avatarStatsByPage');
                 if (byPageEl) byPageEl.innerHTML = '<div style="color:#ef4444; padding:8px;">Erro ao carregar stats do avatar.</div>';
             }
+        }
+
+        // ===== Funil detalhado (overview: passagem · gargalo · receita) =====
+        const FO_FUNNELS = [
+            { key: 'whatsapp-en', label: 'WhatsApp — Inglês' },
+            { key: 'whatsapp-es', label: 'WhatsApp — Espanhol' },
+            { key: 'whatsapp-pt', label: 'WhatsApp — Português' },
+            { key: 'whatsapp-fr', label: 'WhatsApp — Francês' },
+            { key: 'whatsapp-it', label: 'WhatsApp — Italiano' },
+            { key: 'whatsapp-de', label: 'WhatsApp — Alemão' },
+        ];
+        function foMoney(v, cur) {
+            const c = cur || 'USD';
+            try { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: c }).format(v || 0); }
+            catch (_) { return (c === 'BRL' ? 'R$ ' : '$ ') + (Number(v) || 0).toFixed(2); }
+        }
+        function foNum(v) { return (Number(v) || 0).toLocaleString('pt-BR'); }
+
+        async function loadFunnelOverview(force) {
+            const sel = document.getElementById('foFunnel');
+            if (sel && !sel.options.length) {
+                sel.innerHTML = FO_FUNNELS.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
+            }
+            const key = (sel && sel.value) || 'whatsapp-en';
+            const days = document.getElementById('foDays')?.value || '7';
+            const stepsEl = document.getElementById('foSteps');
+            if (stepsEl) stepsEl.innerHTML = '<div style="color:var(--text-muted); padding:12px;">Carregando…</div>';
+            try {
+                const url = `${API_URL}/api/admin/funnel-analytics/overview?funnel=${encodeURIComponent(key)}&days=${days}${force ? '&force=1' : ''}`;
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (res.status === 401 || res.status === 403) { logout(); return; }
+                const d = await res.json();
+                if (!d.success) { if (stepsEl) stepsEl.innerHTML = `<div style="color:#f87171; padding:12px;">Erro: ${d.error || 'desconhecido'}</div>`; return; }
+                foRender(d);
+            } catch (e) {
+                if (stepsEl) stepsEl.innerHTML = `<div style="color:#f87171; padding:12px;">Falha ao carregar: ${e.message}</div>`;
+            }
+        }
+
+        function foRender(d) {
+            const cur = d.currency || 'USD';
+            const kpis = [
+                { label: 'Visitantes (spy page)', value: foNum(d.visitors_anchor), sub: 'âncora do funil' },
+                { label: 'Compras', value: foNum(d.purchases), sub: `CVR ${d.overall_cvr}%` },
+                { label: 'Receita', value: foMoney(d.revenue, cur), sub: `AOV ${foMoney(d.aov, cur)}` },
+                { label: 'Valor / visitante', value: foMoney(d.value_per_visitor, cur), sub: `janela ${d.days}d` },
+            ];
+            document.getElementById('foSummary').innerHTML = kpis.map(k => `
+                <div style="background:var(--bg-card); border:1px solid #2a2a35; border-radius:10px; padding:12px 14px;">
+                    <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px;">${k.label}</div>
+                    <div style="font-size:22px; font-weight:700; margin-top:4px;">${k.value}</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${k.sub}</div>
+                </div>`).join('');
+
+            const b = d.worst_bottleneck;
+            document.getElementById('foBottleneck').innerHTML = b ? `
+                <div style="background:#f59e0b18; border:1px solid #f59e0b55; border-radius:10px; padding:12px 14px; margin-bottom:16px;">
+                    <span style="font-size:13px;">🚧 <b>Maior gargalo:</b> ${b.name} — perde <b>${b.drop_from_prev}%</b> (${foNum(b.lost_users)} pessoas), ~<b>${foMoney(b.est_lost_revenue, cur)}</b> de receita potencial no período.</span>
+                </div>` : '';
+
+            const rows = (d.steps || []).map(s => {
+                const pct = s.pct_anchor != null ? s.pct_anchor : 0;
+                const barW = Math.max(0, Math.min(100, pct));
+                const conv = s.conv_from_prev == null ? '—' : `${s.conv_from_prev}%`;
+                const drop = s.drop_from_prev == null ? '' : (s.drop_from_prev > 0 ? `<span style="color:#f87171;">▼ ${s.drop_from_prev}%</span>` : `<span style="color:#34d399;">0%</span>`);
+                const lost = s.est_lost_revenue ? foMoney(s.est_lost_revenue, cur) : '';
+                const blockColor = s.block === 'acquisition' ? '#6366f1' : '#10b981';
+                return `<tr style="border-bottom:1px solid #23232c;">
+                    <td style="padding:8px 6px; font-size:13px;">${s.anchor ? '⚓ ' : ''}${s.name}</td>
+                    <td style="padding:8px 6px; text-align:right; font-weight:600;">${foNum(s.users)}</td>
+                    <td style="padding:8px 6px; min-width:140px;">
+                        <div style="background:#1c1c24; border-radius:6px; height:16px; overflow:hidden;">
+                            <div style="background:${blockColor}; height:100%; width:${barW}%;"></div>
+                        </div>
+                    </td>
+                    <td style="padding:8px 6px; text-align:right; font-size:12px; color:var(--text-muted);">${pct}%</td>
+                    <td style="padding:8px 6px; text-align:right; font-size:12px;">${conv}</td>
+                    <td style="padding:8px 6px; text-align:right; font-size:12px;">${drop}</td>
+                    <td style="padding:8px 6px; text-align:right; font-size:12px; color:#f59e0b;">${lost}</td>
+                </tr>`;
+            }).join('');
+            document.getElementById('foSteps').innerHTML = `
+                <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse;">
+                    <thead><tr style="color:var(--text-muted); font-size:11px; text-transform:uppercase; text-align:right;">
+                        <th style="text-align:left; padding:6px;">Etapa</th>
+                        <th style="padding:6px;">Usuários</th>
+                        <th style="padding:6px; text-align:left;">Passagem (vs spy)</th>
+                        <th style="padding:6px;">% spy</th>
+                        <th style="padding:6px;">Conv. etapa</th>
+                        <th style="padding:6px;">Queda</th>
+                        <th style="padding:6px;">Receita perdida</th>
+                    </tr></thead>
+                    <tbody>${rows}</tbody>
+                </table></div>
+                <p style="color:var(--text-muted); font-size:11px; margin:10px 2px 0;">As etapas granulares (e-mail, número, animação, unlock, plano) começaram a coletar agora com o tracker v2 — vão preencher conforme o cache renova. As páginas (spy → conversas → preço → compra) já refletem o histórico.</p>`;
+
+            const dr = (d.daily || []).slice().reverse();
+            document.getElementById('foDaily').innerHTML = dr.length ? `
+                <h4 style="margin:0 0 8px; font-size:13px; color:var(--text-muted);">Por dia (${d.tz})</h4>
+                <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12px;">
+                    <thead><tr style="color:var(--text-muted); text-transform:uppercase; text-align:right;">
+                        <th style="text-align:left; padding:6px;">Dia</th>
+                        <th style="padding:6px;">Spy</th>
+                        <th style="padding:6px;">Conversas</th>
+                        <th style="padding:6px;">Preço</th>
+                        <th style="padding:6px;">Checkout</th>
+                        <th style="padding:6px;">Compras</th>
+                        <th style="padding:6px;">Receita</th>
+                    </tr></thead>
+                    <tbody>${dr.map(r => `<tr style="border-bottom:1px solid #23232c;">
+                        <td style="padding:6px;">${r.day}</td>
+                        <td style="padding:6px; text-align:right;">${foNum(r.phone_view)}</td>
+                        <td style="padding:6px; text-align:right;">${foNum(r.conversas_view)}</td>
+                        <td style="padding:6px; text-align:right;">${foNum(r.cta_view)}</td>
+                        <td style="padding:6px; text-align:right;">${foNum(r.checkout_click)}</td>
+                        <td style="padding:6px; text-align:right; font-weight:600;">${foNum(r.purchases)}</td>
+                        <td style="padding:6px; text-align:right; color:#34d399;">${foMoney(r.revenue, cur)}</td>
+                    </tr>`).join('')}</tbody>
+                </table></div>` : '';
         }
 
         async function loadFunnelData() {
