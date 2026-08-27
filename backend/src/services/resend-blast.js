@@ -34,6 +34,10 @@ const WARMUP_STEPS = (process.env.RESEND_WARMUP_STEPS ||
 const RAMP_UP_PCT = parseFloat(process.env.RESEND_WARMUP_UP_PCT || '15');    // sobe 1 passo se abertura ≥ isto
 const RAMP_DOWN_PCT = parseFloat(process.env.RESEND_WARMUP_DOWN_PCT || '8');  // segura se abertura < isto
 const RAMP_CRASH_PCT = parseFloat(process.env.RESEND_WARMUP_CRASH_PCT || '2'); // colapso: volta pro piso
+// Bounce é o freio PRINCIPAL do aquecimento: a abertura via pixel é inflada
+// (Apple MPP), então nunca subimos o teto com bounce alto, seja qual for a abertura.
+const BOUNCE_HOLD_PCT = parseFloat(process.env.RESEND_WARMUP_BOUNCE_HOLD || '4');   // ≥ isto: segura (não sobe)
+const BOUNCE_CRASH_PCT = parseFloat(process.env.RESEND_WARMUP_BOUNCE_CRASH || '8'); // ≥ isto: volta pro piso
 
 let _tableReady = false;
 async function ensureTable() {
@@ -225,24 +229,31 @@ async function maybeRampDomains() {
             const e = eng[d.from_email.toLowerCase()] || {};
             const sent = e.sent || 0;
             const openPct = sent ? (100 * e.opened / sent) : 0;
+            const bouncePct = sent ? (100 * (e.bounced || 0) / sent) : 0;
 
             let day = d.warmup_day;
             let reason;
             const maxIdx = WARMUP_STEPS.length - 1;
-            // Sinal fraco (pouco envio): ainda avança devagar pela idade, mas com teto baixo.
+            // Ordem de prioridade: BOUNCE manda (sinal confiável) > abertura (inflada).
             if (sent < 30) {
+                // Sinal fraco (pouco envio): avança devagar pela idade, teto baixo.
                 if (day < maxIdx) { day = day + 1; reason = `sinal fraco (env=${sent}) — sobe devagar`; }
                 else reason = `sinal fraco (env=${sent}) — mantém topo`;
+            } else if (bouncePct >= BOUNCE_CRASH_PCT && day > 0) {
+                day = 0; reason = `bounce ${bouncePct.toFixed(1)}% ≥ ${BOUNCE_CRASH_PCT}% (colapso) — piso`;
+            } else if (bouncePct >= BOUNCE_HOLD_PCT) {
+                if (day > 0) day = day - 1;
+                reason = `bounce ${bouncePct.toFixed(1)}% ≥ ${BOUNCE_HOLD_PCT}% — recua/segura`;
             } else if (openPct < RAMP_CRASH_PCT && day > 0) {
                 day = 0; reason = `abertura ${openPct.toFixed(1)}% < ${RAMP_CRASH_PCT}% (colapso) — piso`;
             } else if (openPct >= RAMP_UP_PCT && day < maxIdx) {
-                day = day + 1; reason = `abertura ${openPct.toFixed(1)}% ≥ ${RAMP_UP_PCT}% — sobe 1 passo`;
+                day = day + 1; reason = `bounce ${bouncePct.toFixed(1)}% ok + abertura ${openPct.toFixed(1)}% ≥ ${RAMP_UP_PCT}% — sobe 1 passo`;
             } else if (openPct < RAMP_DOWN_PCT && day > 0) {
                 reason = `abertura ${openPct.toFixed(1)}% < ${RAMP_DOWN_PCT}% — segura`;
             } else {
                 reason = `abertura ${openPct.toFixed(1)}% na faixa — mantém`;
             }
-            const note = `[${todayStr}] env=${sent} abriu=${e.opened || 0} (${openPct.toFixed(1)}%). ${reason}. dia ${d.warmup_day}->${day} (teto ${capForDay(day)})`;
+            const note = `[${todayStr}] env=${sent} abriu=${e.opened || 0} (${openPct.toFixed(1)}%) bounce=${(e.bounced || 0)} (${bouncePct.toFixed(1)}%). ${reason}. dia ${d.warmup_day}->${day} (teto ${capForDay(day)})`;
             await pool.query(
                 `UPDATE resend_blast_domains SET warmup_day=$2, last_ramp_eval=$3, last_note=$4 WHERE from_email=$1`,
                 [d.from_email, day, todayStr, note]
