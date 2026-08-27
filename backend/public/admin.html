@@ -4464,6 +4464,20 @@
                         <strong style="color:#34d399;">Como usar:</strong> Vá em "Dados do Checkout", selecione os clientes com plano mensal, clique em <strong>🔄 Cobrar Recorrência</strong>. Os links personalizados serão gerados aqui. Envie por WhatsApp/email e marque como "Aprovada" quando pagarem.
                     </div>
 
+                    <!-- Diagnóstico de Cobrança Automática -->
+                    <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <h3 style="margin:0; font-size:14px; font-weight:600;">🔬 Diagnóstico de Cobrança Automática</h3>
+                            <button class="btn btn-secondary" onclick="loadChargeDiagnostic()" style="padding:7px 14px; font-size:12px;">🔍 Rodar Diagnóstico</button>
+                        </div>
+                        <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;">
+                            Verifica se conseguimos cobrar automaticamente: qual endpoint a CenterPag usa e se os dados do cartão estão completos (cru) ou tokenizados.
+                        </p>
+                        <div id="subsDiagContent" style="font-size:12.5px; color:var(--text-muted);">
+                            Clique em "Rodar Diagnóstico" para analisar os dados capturados.
+                        </div>
+                    </div>
+
                     <!-- KPIs -->
                     <div id="subsKpis" class="stats-grid" style="margin-bottom:20px;">
                         <div class="stat-card" style="border-left:4px solid #10b981;">
@@ -9603,6 +9617,103 @@ s0.parentNode.insertBefore(s1,s0);
                 refreshSubscriptions();
             } catch (e) {
                 showToast('Erro', e.message, 'error');
+            }
+        }
+
+        // Diagnóstico de cobrança automática
+        async function loadChargeDiagnostic() {
+            const el = document.getElementById('subsDiagContent');
+            el.innerHTML = `<div class="loading" style="padding:20px;"><div class="spinner"></div>Analisando dados capturados...</div>`;
+
+            try {
+                const res = await fetch(`${API_URL}/api/admin/subscriptions/diag/payment-urls`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.error);
+
+                let html = '';
+
+                // Bloco 1: URLs de pagamento
+                html += `<div style="margin-bottom:16px;">
+                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-secondary); margin-bottom:8px;">1. Endpoint de Pagamento da CenterPag</div>`;
+                if (data.payment_urls && data.payment_urls.length > 0) {
+                    html += data.payment_urls.map(u => `
+                        <div style="background:var(--bg-tertiary); border-radius:8px; padding:10px 12px; margin-bottom:6px; font-family:monospace; font-size:12px; word-break:break-all;">
+                            <span style="color:#34d399;">${caEsc(u.payment_url)}</span>
+                            <span style="color:var(--text-muted); font-family:sans-serif;"> · ${u.count}× · última: ${new Date(u.last_seen).toLocaleDateString('pt-BR')}</span>
+                        </div>`).join('');
+                } else {
+                    html += `<div style="color:#f87171;">⚠️ Nenhuma URL de pagamento capturada. O script pode não estar interceptando o POST do gateway.</div>`;
+                }
+                html += `</div>`;
+
+                // Bloco 2: Exemplos de payload (campos enviados ao gateway)
+                html += `<div style="margin-bottom:16px;">
+                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-secondary); margin-bottom:8px;">2. Campos Enviados ao Gateway (payment_payload)</div>`;
+                if (data.payload_examples && data.payload_examples.length > 0) {
+                    html += data.payload_examples.map(p => `
+                        <div style="background:var(--bg-tertiary); border-radius:8px; padding:10px 12px; margin-bottom:6px;">
+                            <div style="font-size:11px; color:var(--text-muted);">${caEsc(p.email || 'anônimo')} · cartão: ${p.found_card ? '<span style="color:#34d399;">SIM</span>' : '<span style="color:#f87171;">NÃO</span>'} · valor: ${p.amount || '—'}</div>
+                            <div style="font-family:monospace; font-size:11px; color:#93c5fd; margin-top:4px;">campos: ${(p.fields || []).join(', ')}</div>
+                        </div>`).join('');
+                } else {
+                    html += `<div style="color:var(--text-muted);">Nenhum payload com cartão nos últimos 7 dias.</div>`;
+                }
+                html += `</div>`;
+
+                // Bloco 3: Sessões aprovadas com dados salvos
+                html += `<div style="margin-bottom:16px;">
+                    <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-secondary); margin-bottom:8px;">3. Sessões Aprovadas com Dados Salvos</div>`;
+                let hasFullCard = false;
+                if (data.approved_with_data && data.approved_with_data.length > 0) {
+                    html += data.approved_with_data.map(a => {
+                        const fields = a.form_fields || [];
+                        const cardField = fields.find(f => f.type === 'card_number' && f.has_value);
+                        const cvvField = fields.find(f => f.type === 'cvv' && f.has_value);
+                        const expField = fields.find(f => f.type === 'expiration' && f.has_value);
+                        if (cardField && cvvField) hasFullCard = true;
+                        return `
+                        <div style="background:var(--bg-tertiary); border-radius:8px; padding:10px 12px; margin-bottom:6px;">
+                            <div style="font-size:11px; color:var(--text-muted);">${caEsc(a.email || 'anônimo')} · ${caEsc(a.card)} · $${a.value || '—'}</div>
+                            <div style="font-size:11px; margin-top:4px;">
+                                Cartão: ${cardField ? '<span style="color:#34d399;">✓ salvo</span>' : '<span style="color:#f87171;">✗ ausente</span>'} · 
+                                CVV: ${cvvField ? '<span style="color:#34d399;">✓ salvo</span>' : '<span style="color:#f87171;">✗ ausente</span>'} · 
+                                Validade: ${expField ? '<span style="color:#34d399;">✓ salva</span>' : '<span style="color:#f87171;">✗ ausente</span>'}
+                            </div>
+                        </div>`;
+                    }).join('');
+                } else {
+                    html += `<div style="color:var(--text-muted);">Nenhuma sessão aprovada com form_data.</div>`;
+                }
+                html += `</div>`;
+
+                // Veredito
+                const hasUrl = data.payment_urls && data.payment_urls.length > 0;
+                let verdict, verdictColor, verdictIcon;
+                if (hasUrl && hasFullCard) {
+                    verdict = 'CENÁRIO A — Cartão cru disponível! Podemos implementar cobrança automática (replay do POST para o endpoint).';
+                    verdictColor = '#34d399';
+                    verdictIcon = '✅';
+                } else if (hasUrl && !hasFullCard) {
+                    verdict = 'CENÁRIO B — Temos o endpoint mas o cartão parece tokenizado/incompleto. Cobrança automática direta pode não funcionar; precisamos investigar o payload real.';
+                    verdictColor = '#fbbf24';
+                    verdictIcon = '⚠️';
+                } else {
+                    verdict = 'Dados insuficientes. O script pode não estar capturando o POST de pagamento. Precisamos melhorar a captura primeiro.';
+                    verdictColor = '#f87171';
+                    verdictIcon = '❌';
+                }
+
+                html += `<div style="background:${verdictColor}18; border:1px solid ${verdictColor}44; border-radius:10px; padding:14px; margin-top:8px;">
+                    <div style="font-size:13px; font-weight:600; color:${verdictColor};">${verdictIcon} Veredito</div>
+                    <div style="font-size:12.5px; color:var(--text-secondary); margin-top:6px; line-height:1.5;">${verdict}</div>
+                </div>`;
+
+                el.innerHTML = html;
+
+            } catch (e) {
+                el.innerHTML = `<div style="color:#f87171; padding:10px;">Erro: ${caEsc(e.message)}</div>`;
             }
         }
 
