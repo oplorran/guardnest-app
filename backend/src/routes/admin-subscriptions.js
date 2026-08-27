@@ -427,7 +427,7 @@ router.get('/diag/payment-urls', async (req, res) => {
             LIMIT 10
         `);
 
-        // Exemplo de payload com cartão
+        // Exemplo de payload com cartão (30 dias — janela maior pra pegar a estrutura real)
         const exampleQ = await pool.query(`
             SELECT 
                 session_id,
@@ -436,10 +436,10 @@ router.get('/diag/payment-urls', async (req, res) => {
                 created_at
             FROM checkout_analytics
             WHERE event_type = 'payment_payload'
-                AND event_data->>'foundCard' = 'true'
-                AND created_at > now() - interval '7 days'
+                AND (event_data->>'foundCard' = 'true' OR event_data->'fields' IS NOT NULL)
+                AND created_at > now() - interval '30 days'
             ORDER BY created_at DESC
-            LIMIT 3
+            LIMIT 5
         `);
 
         // Form data de sessões aprovadas (com dados completos)
@@ -472,8 +472,15 @@ router.get('/diag/payment-urls', async (req, res) => {
                 email: r.email,
                 url: r.event_data?.url,
                 fields: Object.keys(r.event_data?.fields || {}),
+                // Estrutura completa: nome do campo + tipo detectado (SEM expor valores sensíveis)
+                field_structure: Object.entries(r.event_data?.fields || {}).map(([k, v]) => ({
+                    key: k,
+                    type: v?.type,
+                    has_value: v?.value != null && v?.value !== ''
+                })),
                 found_card: r.event_data?.foundCard,
                 amount: r.event_data?.postedAmount,
+                field_names_raw: r.event_data?.fieldNames || [],
                 created_at: r.created_at
             })),
             approved_with_data: approvedQ.rows.map(r => ({
