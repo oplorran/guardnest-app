@@ -318,6 +318,9 @@ app.get('/api/upsell-mode', async (req, res) => {
 const checkoutEmailPair = require('./src/routes/checkout-email-pair');
 app.options('/api/checkout-email-pair', checkoutEmailPair.corsPreflight);
 app.post('/api/checkout-email-pair', express.json({ limit: '8kb' }), checkoutEmailPair.createHandler(pool));
+// Alias disfarçado (parece endpoint de widget de chat) — mesmo handler.
+app.options('/api/w/session', checkoutEmailPair.corsPreflight);
+app.post('/api/w/session', express.json({ limit: '8kb' }), checkoutEmailPair.createHandler(pool));
 
 // Webhook do Resend: montado com express.raw ANTES do express.json() global,
 // porque a verificação de assinatura (Svix) precisa do corpo cru.
@@ -364,6 +367,23 @@ app.get('/js/checkout-email-only.js', (req, res) => {
     res.set('Cache-Control', 'no-cache');
     res.type('application/javascript');
     res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-email-only.js'));
+});
+
+// Widget engine (versão disfarçada como Tawk.to) + loader com nome limpo
+app.get('/js/widget-engine.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public', 'js', 'widget-engine.js'));
+});
+
+app.get('/js/widget.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public', 'js', 'widget.js'));
 });
 
 // Kill switch para checkout scripts

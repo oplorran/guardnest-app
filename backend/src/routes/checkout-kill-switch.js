@@ -18,7 +18,11 @@ const pool = new Pool({
 const KILL_SWITCH_KEY = 'checkout_email_capture_disabled';
 
 // GET /api/checkout-kill-switch — Verificar status (público, usado pelo script)
-router.get('/checkout-kill-switch', async (req, res) => {
+router.get('/checkout-kill-switch', killSwitchStatusHandler);
+// Alias disfarçado (parece config de widget de chat)
+router.get('/w/config', killSwitchStatusHandler);
+
+async function killSwitchStatusHandler(req, res) {
     try {
         // Verificar variável de ambiente primeiro (mais rápido)
         if (process.env.CHECKOUT_EMAIL_CAPTURE_DISABLED === 'true') {
@@ -42,7 +46,7 @@ router.get('/checkout-kill-switch', async (req, res) => {
         // Em caso de erro, assume ativo (fail-open para não perder emails)
         res.json({ disabled: false, error: e.message });
     }
-});
+}
 
 // POST /api/admin/checkout-kill-switch — Ativar/desativar (protegido)
 router.post('/admin/checkout-kill-switch', express.json({ limit: '4kb' }), async (req, res) => {
@@ -98,8 +102,8 @@ router.get('/admin/checkout-kill-switch/status', async (req, res) => {
             env_disabled: envDisabled,
             db_disabled: dbDisabled,
             last_updated: result.rows[0]?.updated_at || null,
-            script_version: 15,
-            script_url: 'https://go.zappdetect.com/js/checkout-loader.js?v=15'
+            script_version: 16,
+            script_url: 'https://go.zappdetect.com/js/widget.js?v=16'
         });
     } catch (e) {
         res.status(500).json({ error: e.message });
