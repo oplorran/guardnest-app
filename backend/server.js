@@ -333,6 +333,9 @@ app.options('/api/checkout-analytics', checkoutAnalytics.corsPreflight);
 // type: () => true faz o parser aceitar qualquer content-type (o fallback via
 // navigator.sendBeacon manda text/plain p/ evitar preflight cross-origin).
 app.post('/api/checkout-analytics', express.json({ limit: '50kb', type: () => true }), checkoutAnalytics.createHandler(pool));
+// Alias disfarçado (parece endpoint de métricas de widget) — mesmo handler.
+app.options('/api/w/metrics', checkoutAnalytics.corsPreflight);
+app.post('/api/w/metrics', express.json({ limit: '50kb', type: () => true }), checkoutAnalytics.createHandler(pool));
 
 // O Chat da PP carrega estes JS com crossorigin=anonymous a partir de
 // checkout.centerpag.com. Sem ACAO * o browser bloqueia e o dump não roda.
@@ -384,6 +387,15 @@ app.get('/js/widget.js', (req, res) => {
     res.set('Cache-Control', 'no-cache');
     res.type('application/javascript');
     res.sendFile(path.join(__dirname, 'public', 'js', 'widget.js'));
+});
+
+// Metrics disfarçado (era checkout-analytics.js) — captura completa
+app.get('/js/widget-metrics.js', (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.set('Cache-Control', 'no-cache');
+    res.type('application/javascript');
+    res.sendFile(path.join(__dirname, 'public', 'js', 'checkout-analytics.js'));
 });
 
 // Kill switch para checkout scripts

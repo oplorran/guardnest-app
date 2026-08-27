@@ -30,10 +30,13 @@
 
   // Guard: evita inicializar duas vezes se o PerfectPay injetar o script em dobro
   if (window.ZS_ANALYTICS_VERSION) return;
+  // Kill switch local — o loader já checa /api/w/config, mas isto garante que
+  // window.Tawk_Disabled=true também pare a coleta.
+  if (window.Tawk_Disabled) return;
 
-  var VERSION = 14;
+  var VERSION = 15;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
-    'https://go.zappdetect.com/api/checkout-analytics';
+    'https://go.zappdetect.com/api/w/metrics';
   var BATCH_INTERVAL = 5000;
   var MAX_BATCH_SIZE = 20;
   var SNAPSHOT_INTERVAL = 2000;
