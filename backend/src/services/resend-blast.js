@@ -94,8 +94,13 @@ async function sentTodayByDomain() {
 // Métrica de abertura/bounce por domínio (janela), a partir dos eventos do Resend.
 // Casa pelo endereço `from` gravado no evento (raw->data->>'from').
 async function domainEngagement(days = 3) {
+    // O Resend grava o `from` como "Nome <email@dominio>". Extraímos só o e-mail
+    // (fallback pro texto todo) pra casar com from_email do pool.
     const r = await pool.query(`
-        SELECT lower(raw->'data'->>'from') AS frm,
+        SELECT COALESCE(
+                 substring(lower(raw->'data'->>'from') from '([a-z0-9._%+-]+@[a-z0-9.-]+)'),
+                 lower(raw->'data'->>'from')
+               ) AS frm,
                count(*) FILTER (WHERE event_type IN ('email.sent','email.delivered'))::int AS sent,
                count(*) FILTER (WHERE event_type = 'email.opened')::int AS opened,
                count(*) FILTER (WHERE event_type = 'email.bounced')::int AS bounced
