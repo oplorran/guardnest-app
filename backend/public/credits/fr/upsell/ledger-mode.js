@@ -42,7 +42,7 @@
     var acts = document.getElementById("acts");
     if (!acts) return;
     var fill = document.getElementById("gateFill");
-    var MS = 2500;
+    var MS = 700;
     if (fill) {
       fill.style.transitionDuration = MS + "ms";
       requestAnimationFrame(function () {

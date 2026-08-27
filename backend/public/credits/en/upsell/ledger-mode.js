@@ -36,13 +36,15 @@
     var acts = document.getElementById("acts");
     if (acts) acts.classList.remove("is-locked");
   }
-  // --- CTA breath gate: brief pause so rapid-fire charges across the chain
-  // are not declined by the processor. Does not change where links point. ---
+  // --- CTA breath gate: micro-pausa (quase imperceptível) só para não disparar
+  // cobranças em cadeia rápido demais e ser recusado pelo processador. Não muda
+  // para onde os links apontam. Reduzido para ~700ms: botões ficam clicáveis
+  // quase de imediato (antes eram 2500ms, que travava demais). ---
   (function gate() {
     var acts = document.getElementById("acts");
     if (!acts) return;
     var fill = document.getElementById("gateFill");
-    var MS = 2500;
+    var MS = 700;
     if (fill) {
       fill.style.transitionDuration = MS + "ms";
       requestAnimationFrame(function () {
