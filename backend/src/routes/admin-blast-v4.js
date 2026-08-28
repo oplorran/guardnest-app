@@ -670,7 +670,7 @@ router.get('/api/admin/dispatch/blast4/assets', authenticateToken, async (_req, 
 
 router.get('/api/admin/dispatch/blast4/preview/:language', authenticateToken, (req, res) => {
     const lang = LANGS.includes(req.params.language) ? req.params.language : 'en';
-    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 6);
+    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), FP_VARIANT_NUM);
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.send(buildEmailHtml(lang, emailNum));
 });
@@ -678,7 +678,7 @@ router.get('/api/admin/dispatch/blast4/preview/:language', authenticateToken, (r
 router.get('/api/admin/dispatch/blast4/preview-public/:language', (req, res) => {
     if (req.query.key !== PREVIEW_KEY) return res.status(403).send('Forbidden');
     const lang = LANGS.includes(req.params.language) ? req.params.language : 'en';
-    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), 6);
+    const emailNum = Math.min(Math.max(parseInt(req.query.emailNum || '1', 10), 1), FP_VARIANT_NUM);
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.send(buildEmailHtml(lang, emailNum));
 });
