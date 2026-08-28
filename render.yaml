@@ -1,0 +1,67 @@
+# Render Blueprint — sobe o funil ZapSpy (backend + páginas) e um Postgres novo.
+# Como usar: no Render → New → Blueprint → conectar o repo oplorran/zapspy-funnel.
+# O Render lê este arquivo, cria o banco + o serviço e PEDE as chaves marcadas
+# como `sync: false` (você cola no painel). Nada aqui contém segredo.
+#
+# Observações:
+#  - rootDir é a raiz do repo porque o server serve o funil WhatsApp de ../perfectpay.
+#  - start:migrate cria a tabela `leads`; o resto das tabelas o app cria no boot.
+#  - Banco NOVO = sem histórico. O funil vende assim que RapidAPI + Resend entrarem.
+
+databases:
+  - name: zapspy-db
+    databaseName: zapspy
+    plan: starter          # ~US$7/mo. NÃO use free (expira em 30 dias).
+    region: virginia
+
+services:
+  - type: web
+    name: zapspy-funnel
+    runtime: node
+    plan: starter          # ~US$7/mo. NÃO use free (dorme e derruba vendas).
+    region: virginia
+    rootDir: .
+    buildCommand: cd backend && npm install
+    startCommand: cd backend && npm run start:migrate
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: zapspy-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true          # Render gera sozinho (login do admin)
+      # ---- você cola no painel (Render pergunta) ----
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # RapidAPI — coração do produto (fotos/consultas). Cole o que tiver.
+      - key: RAPIDAPI_KEY
+        sync: false                   # WhatsApp + geral
+      - key: RAPIDAPI_KEY_INSTA
+        sync: false                   # Instagram provedor principal (Pro-Social)
+      - key: RAPIDAPI_KEY_INSTA_FALLBACK
+        sync: false                   # Instagram Stable
+      - key: RAPIDAPI_KEY_INSTA_FALLBACK2
+        sync: false                   # Instagram Real-Time
+      - key: RAPIDAPI_KEY_INSTA_FALLBACK3
+        sync: false                   # Instagram Flash
+      - key: RAPIDAPI_KEY_INSTA_FALLBACK4
+        sync: false                   # Instagram120
+      - key: RAPIDAPI_KEY_INSTA_FALLBACK5
+        sync: false                   # ig-downloader
+      - key: RAPIDAPI_KEY_INSTA_FALLBACK6
+        sync: false                   # Instagram Scraper 2025
+      # Resend — e-mail de acesso do comprador (transacional)
+      - key: DELIVERY_VIA
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false                   # ex.: ZapSpy.ai <acesso@seu-dominio-verificado>

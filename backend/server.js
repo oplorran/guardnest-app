@@ -77,6 +77,10 @@ const PORT = process.env.PORT || 3000;
 
 app.set('trust proxy', 1);
 
+// Health check — SEMPRE 200, antes de qualquer middleware (cloaking, helmet, etc).
+// Usado pelo Render/host para saber que o serviço está vivo.
+app.get('/healthz', (_req, res) => res.status(200).type('text/plain').send('ok'));
+
 // ==================== MIDDLEWARE ====================
 
 app.use(helmet({
