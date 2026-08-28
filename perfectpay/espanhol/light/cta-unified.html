@@ -2990,7 +2990,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 render(__preCity, __preState||'', dev.device, dev.browser, genLocations(__preCity));
                 return;
             }
-            var apiBase = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
+            var apiBase = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com');
             fetch(apiBase + '/api/geo?lang=' + lang).then(function(r){return r.json()}).then(function(data){
                 if (data.success && data.city) {
                     render(data.city, data.state||data.country, data.device||dev.device, data.browser||dev.browser, data.locations);
@@ -3928,7 +3928,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
         (function() {
             var needsFetch = !savedCity || savedCity === 'null' || savedCity === 'undefined' || savedCity === 'Unknown' || savedCity === 'Desconocida' || savedCity === 'Inconnue' || savedCity === 'Desconhecida' || savedCity === 'Desconhecido' || savedCity.trim() === '';
             if (!needsFetch || !locEl || !locText) return;
-            var apiBase = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app');
+            var apiBase = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com');
             fetch(apiBase + '/api/geo?lang=es').then(function(r){ return r.ok ? r.json() : null; }).then(function(d) {
                 if (d && d.success && d.city) {
                     var label = d.city + (d.state ? ', ' + d.state : '');
@@ -4145,7 +4145,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                 fbq('track', 'AddToCart', { content_name: 'Whats Spy VIP Access', currency: 'USD', value: currentValue }, { eventID: cartEventId });
                 fbq('track', 'InitiateCheckout', { content_name: 'Whats Spy VIP Access', currency: 'USD', value: currentValue }, { eventID: checkoutEventId });
                 // Send to CAPI directly as fallback
-                const capiUrl = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app') + '/api/capi/event';
+                const capiUrl = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com') + '/api/capi/event';
                 const capiData = { eventSourceUrl: window.location.href, funnelLanguage: 'es', email: localStorage.getItem('userEmail'), phone: localStorage.getItem('userWhatsApp'), fbc: document.cookie.match(/_fbc=([^;]+)/)?.[1] || '', fbp: document.cookie.match(/_fbp=([^;]+)/)?.[1] || '' };
                 fetch(capiUrl, { method: 'POST', headers: {'Content-Type':'application/json'}, keepalive: true, body: JSON.stringify({...capiData, eventName: 'AddToCart', eventId: cartEventId, value: currentValue, currency: 'USD', content_name: 'Whats Spy VIP Access'}) }).catch(() => {});
                 fetch(capiUrl, { method: 'POST', headers: {'Content-Type':'application/json'}, keepalive: true, body: JSON.stringify({...capiData, eventName: 'InitiateCheckout', eventId: checkoutEventId, value: currentValue, currency: 'USD', content_name: 'Whats Spy VIP Access'}) }).catch(() => {});
@@ -4487,7 +4487,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
                     FunnelTracker.track(eventName, data || {});
                 }
                 try {
-                    fetch((window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app') + '/api/track', {
+                    fetch((window.ZAPSPY_API_URL || 'https://go.zappdetect.com') + '/api/track', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({

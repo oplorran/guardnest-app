@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const router = express.Router();
 const pool = require('../database');
 const { authenticateToken, requireAdmin } = require('../middleware');
@@ -429,7 +429,7 @@ router.get('/api/admin/debug/postbacks', authenticateToken, requireAdmin, async 
         memoryCount: recentPostbacks.length,
         dbLogCount: dbLogs.length,
         info: 'Memory postbacks are lost on server restart. DB logs persist. Check if Monetizze is sending postbacks to the correct URL.',
-        expectedUrl: 'https://zapspy-funnel-production.up.railway.app/api/postback/monetizze',
+        expectedUrl: 'https://go.zappdetect.com/api/postback/monetizze',
         alternateUrl: 'https://painel.xaimonitor.com/api/postback/monetizze',
         postbacks: postbacksWithValueInfo,
         dbLogs,

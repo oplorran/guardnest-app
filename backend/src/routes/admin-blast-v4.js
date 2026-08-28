@@ -195,7 +195,7 @@ function buildRecoveryUrl(language, emailNum = 1) {
 // Rastreio próprio (o do AC não chega no nosso banco). O %EMAIL% é resolvido
 // pelo AC no envio, então /t/click sabe QUEM clicou — é isso que alimenta a
 // audiência de clickers e a atribuição.
-const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
 
 function trackedHref(url, language, emailNum) {
     if (process.env.BLAST_V4_TRACKING === '0') return url;

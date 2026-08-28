@@ -19,7 +19,7 @@ const ROOT = path.resolve(__dirname, '..');
 const LOCALES = ['ingles', 'espanhol', 'mtz-en', 'mtz-es'];
 const UPSELLS = ['up1', 'up2', 'up3', 'up4', 'up5', 'up6', 'up7'];
 
-const V1 = `    var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+const V1 = `    var ZS_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
     if (localStorage.getItem('_cm') === '1') {
         customerMode();
     } else {
@@ -49,7 +49,7 @@ const V2 = `    // Hide the price ONLY for verified ad/funnel buyers. We do NOT 
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || '';
         if (zsPpay || zsEmail) {
-            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var ZS_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
             fetch(ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail))
                 .then(function(r){ return r.json(); })
                 .then(function(d){ if (d && d.mode === 'customer') customerMode(); })

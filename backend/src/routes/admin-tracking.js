@@ -104,7 +104,7 @@ const CAMPAIGNS_TO_TRACK = [
   { key: 'funnel_abandon_es_4', messageId: 279, category: 'funnel_abandon', language: 'es', emailNum: 4 },
 ];
 
-const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = 'https://go.zappdetect.com';
 
 async function acApiV1Get(action, params = {}) {
   const queryParams = new URLSearchParams({ api_key: AC_API_KEY, api_action: action, api_output: 'json', ...params });

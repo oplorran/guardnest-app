@@ -33,7 +33,7 @@ const OLD = `    if (localStorage.getItem('_qb') === '1') {
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || '';
         if (zsPpay || zsEmail) {
-            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var ZS_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
             fetch(ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail))
                 .then(function(r){ return r.json(); })
                 .then(function(d){ if (d && d.mode === 'customer') __pb(); })
@@ -49,7 +49,7 @@ const NEW = `    if (localStorage.getItem('_qb') === '1') {
         var zsPpay = zsp.get('ppayId') || zsp.get('ppayid') || '';
         var zsEmail = zsp.get('email') || zsp.get('e') || '';
         if (zsPpay || zsEmail) {
-            var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var ZS_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
             var zsUrl = ZS_API + '/api/upsell-mode?ppayId=' + encodeURIComponent(zsPpay) + '&email=' + encodeURIComponent(zsEmail);
             // The one-click upsell renders the instant the card is approved —
             // often BEFORE PerfectPay's webhook has written the sale to our DB.

@@ -26,7 +26,7 @@ const blastGuard = require('../services/blast-guard');
 const { BLAST_FROM_EMAIL } = require('../services/blast-sender');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
-const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = 'https://go.zappdetect.com';
 const BLAST_CATEGORY = 'blast_recovery_v3';
 // Secret ad token, mirrored into the recovery link's utm so email traffic clears
 // the front cloaking gate (CLOAKING_REQUIRE_CLICKID) AND is recognised as a real

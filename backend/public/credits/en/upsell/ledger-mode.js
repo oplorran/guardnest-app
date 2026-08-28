@@ -119,7 +119,7 @@
       var zsEmail = __q.get("email") || __q.get("e") || localStorage.getItem("userEmail") || "";
       var zsMtz = __q.get("venda") || __q.get("transacao") || "";
       if (zsMtz === "0") zsMtz = "";
-      var ZS_API = window.ZAPSPY_API_URL || "https://zapspy-funnel-production.up.railway.app";
+      var ZS_API = window.ZAPSPY_API_URL || "https://go.zappdetect.com";
       var zsUrl = ZS_API + "/api/upsell-mode?ppayId=" + encodeURIComponent(__ppay) +
         "&email=" + encodeURIComponent(zsEmail) + "&mtzId=" + encodeURIComponent(zsMtz);
       var zsTry = 0;

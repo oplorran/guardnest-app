@@ -5,7 +5,7 @@
  */
 
 const GoogleAdsLoader = {
-    API_URL: window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app',
+    API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
     loaded: false,
     configs: [],
 

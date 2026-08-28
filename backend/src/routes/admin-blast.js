@@ -24,7 +24,7 @@ const pool = require('../database');
 const acService = require('../services/activecampaign');
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
-const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = 'https://go.zappdetect.com';
 const BLAST_CATEGORY = 'blast_recovery_v2'; // Wave 2 - new copy campaign
 
 // Filled in after running create-assets. Keep in sync with the IDs the AC

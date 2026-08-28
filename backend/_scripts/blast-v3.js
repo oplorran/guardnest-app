@@ -40,7 +40,7 @@ if (!mode) {
 }
 
 // ----- config -----
-const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = 'https://go.zappdetect.com';
 const BLAST_CATEGORY = 'blast_recovery_v3';
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
 

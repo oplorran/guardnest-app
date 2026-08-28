@@ -3132,7 +3132,7 @@ body.theme-dark #vslContainer,
         }
 
         // Z-API Configuration (dual instance with fallback)
-        const ZAPSPY_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+        const ZAPSPY_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
         const _waCache = {};
         const _waInflight = {}; /* AVATAR_DEBOUNCE_V34 */
         let _lastWaCheckMeta = { apiOk: true, status: 0, errorKind: null }; /* AVATAR_TELEMETRY_V2 */
@@ -3237,7 +3237,7 @@ body.theme-dark #vslContainer,
                     page: location.pathname,
                     metadata: Object.assign({ outcome: outcome, ua: navigator.userAgent.slice(0,160) }, extra || {})
                 };
-                var url = (window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app') + '/api/track';
+                var url = (window.ZAPSPY_API_URL || 'https://go.zappdetect.com') + '/api/track';
                 if (navigator.sendBeacon) {
                     var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
                     navigator.sendBeacon(url, blob);
@@ -3734,7 +3734,7 @@ body.theme-dark #vslContainer,
         }
         
         function sendLeadToBackend(data) {
-            const ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            const ZAPSPY_API_URL = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
             
             const fbIds = getFacebookIds();
             data.fbc = fbIds.fbc;

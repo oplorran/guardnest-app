@@ -17,7 +17,7 @@ const { AC_API_URL, AC_API_KEY } = require('../src/config');
 // Importa funcoes da rota Wave 3 (subjects + buildEmailHtml).
 // Como sao module-scope no admin-blast-v3.js, criamos uma copia simplificada aqui
 // pra nao acoplar o script ao Express.
-const TRACKING_BASE = 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = 'https://go.zappdetect.com';
 const BLAST_CATEGORY = 'blast_recovery_v3';
 // Mirror the secret ad token into the recovery link so email traffic clears the
 // front cloaking gate and is recognised as a buyer by /api/upsell-mode.

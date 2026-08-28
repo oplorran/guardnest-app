@@ -12,7 +12,7 @@
 
 const FacebookCAPI = {
     // Sempre usar o backend Railway para CAPI (os funis podem estar em zappdetect.com, afiliado.whatstalker.com, etc.)
-    API_URL: window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app',
+    API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
 
     // Generate unique event ID for deduplication
     generateEventId: function(eventName) {

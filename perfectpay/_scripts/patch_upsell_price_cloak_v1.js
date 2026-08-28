@@ -35,7 +35,7 @@ const DECISION_OLD = `    var hasParams = window.location.search.length > 1;
     var hasFlag = localStorage.getItem('_cm') === '1';
     if (hasParams || hasFlag) { customerMode(); } else { reviewMode(); }`;
 
-const DECISION_NEW = `    var ZS_API = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+const DECISION_NEW = `    var ZS_API = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
     if (localStorage.getItem('_cm') === '1') {
         customerMode();
     } else {

@@ -80,7 +80,7 @@ function htmlShell(greeting, paragraphs, cta, href, signoff, pixel = '') {
 
 // Rastreio próprio: o do AC não chega no nosso banco, e sem isto não há como
 // saber se o disparo funcionou nem realimentar os segmentos por engajamento.
-const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
 
 function trackedHref(url, category, language) {
     const qs = new URLSearchParams({ e: '%EMAIL%', c: category, l: language, n: '1', url });

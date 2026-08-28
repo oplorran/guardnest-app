@@ -209,7 +209,7 @@
             var targetPhone = localStorage.getItem('targetPhone') || '';
             if (!email || !targetPhone) return;
             if (localStorage.getItem('targetBackfilled') === targetPhone) return;
-            var apiBase = window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app';
+            var apiBase = window.ZAPSPY_API_URL || 'https://go.zappdetect.com';
             fetch(apiBase + '/api/leads/target', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

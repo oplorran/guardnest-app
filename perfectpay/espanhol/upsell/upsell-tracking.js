@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Upsell Funnel Tracking
  * Tracks visitor journey through upsell pages
  * Uses the same visitorId from main funnel for complete journey tracking
@@ -8,7 +8,7 @@
  */
 
 const UpsellTracker = {
-    API_URL: window.ZAPSPY_API_URL || 'https://zapspy-funnel-production.up.railway.app',
+    API_URL: window.ZAPSPY_API_URL || 'https://go.zappdetect.com',
     pageLoadTime: Date.now(),
     scrollDepth: 0,
     

@@ -2392,7 +2392,7 @@ router.get('/api/admin/debug/perfectpay-webhooks', authenticateToken, requireAdm
             memoryCount: recentPerfectPayWebhooks.length,
             dbLogCount: dbLogs.rows.length,
             info: 'PerfectPay webhook debug. Configure webhook URL in PerfectPay dashboard.',
-            webhookUrl: 'https://zapspy-funnel-production.up.railway.app/api/postback/perfectpay',
+            webhookUrl: 'https://go.zappdetect.com/api/postback/perfectpay',
             alternateUrl: 'https://painel.xaimonitor.com/api/postback/perfectpay',
             recentWebhooks: recentPerfectPayWebhooks,
             dbLogs: dbLogs.rows

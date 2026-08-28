@@ -7,7 +7,7 @@
  * (ex.: Live Server). Assim /api/whatsapp-check bate no backend local e os logs aparecem no terminal.
  */
 (function() {
-    var PROD = 'https://zapspy-funnel-production.up.railway.app';
+    var PROD = 'https://go.zappdetect.com';
     if (typeof location === 'undefined' || location.protocol === 'file:') {
         window.ZAPSPY_API_URL = PROD;
         return;

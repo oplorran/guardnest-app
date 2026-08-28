@@ -115,7 +115,7 @@ function buildFunnelUrl(language, emailNum = 1) {
 // Rastreio próprio (o do AC não chega no nosso banco). Sem isto o lançamento
 // Gram Detect — o 2º maior volume — fica cego: não dá pra saber se funciona nem
 // alimentar os segmentos de openers/clickers com quem abriu/clicou aqui.
-const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://zapspy-funnel-production.up.railway.app';
+const TRACKING_BASE = process.env.TRACKING_BASE_URL || 'https://go.zappdetect.com';
 function trackedHref(url, language, emailNum) {
     if (process.env.BLAST_INSTA_TRACKING === '0') return url;
     const qs = new URLSearchParams({ e: '%EMAIL%', c: BLAST_CATEGORY, l: language, n: String(emailNum), url });

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Inject Tracking Pixel and Click Tracking into AC Campaign Templates
  * 
  * This script:
@@ -13,7 +13,7 @@
 require('dotenv').config();
 const { AC_API_URL, AC_API_KEY } = require('../config');
 
-const BASE_URL = 'https://zapspy-funnel-production.up.railway.app';
+const BASE_URL = 'https://go.zappdetect.com';
 
 // Campaign mapping: key -> { campaignId, messageId, category, language, emailNum }
 const CAMPAIGNS = [
