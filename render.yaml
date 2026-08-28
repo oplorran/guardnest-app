@@ -11,7 +11,8 @@
 databases:
   - name: zapspy-db
     databaseName: zapspy
-    plan: starter          # ~US$7/mo. NÃO use free (expira em 30 dias).
+    plan: 0.5c-1g          # 0,5 CPU / 1GB RAM (plano flexível novo). NÃO use free (expira em 30 dias).
+                           # Pra economizar: 0.1c-256mb (equivale ao antigo Starter).
     region: virginia
 
 services:
