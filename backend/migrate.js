@@ -77,11 +77,20 @@ async function migrate() {
             console.log('ℹ️ Column "funnel_language" in transactions already exists or cannot be added');
         }
         
-        // Create index for transactions funnel_language
-        await pool.query(`
-            CREATE INDEX IF NOT EXISTS idx_transactions_funnel_language ON transactions(funnel_language);
-        `);
-        console.log('✅ Transactions indexes created/verified');
+        // Create index for transactions funnel_language.
+        // Em banco NOVO a tabela "transactions" ainda não existe (quem cria é o
+        // server.js no boot). Sem este guard, o CREATE INDEX estoura com
+        // 'relation "transactions" does not exist', o migrate sai com status 1 e
+        // o `&&` impede o server.js de subir. Envolvido em try/catch, a migration
+        // segue e o server cria a tabela normalmente no arranque.
+        try {
+            await pool.query(`
+                CREATE INDEX IF NOT EXISTS idx_transactions_funnel_language ON transactions(funnel_language);
+            `);
+            console.log('✅ Transactions indexes created/verified');
+        } catch (e) {
+            console.log('ℹ️ Tabela "transactions" ainda não existe — o server.js a cria no boot. (ok)');
+        }
         
         console.log('');
         console.log('🎉 Migration completed successfully!');
