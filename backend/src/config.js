@@ -20,7 +20,7 @@ const FB_PIXELS_BY_LANGUAGE = {
     pt: [
         {
             id: '820651673268238',
-            token: process.env.FB_PIXEL_TOKEN_PT || 'EAALZCphpZCmcIBQ8cg9hswdI4uIXKLSil7qKGG3lY7tpz40BKqA0JYNay9qKon7SpOEFS7UxmvtizBaSzSiXZBNfXRHGFp0LW5rO4rhiYfS5C9UvoZAWDrW4A8RgwQOxFr011oCtMcyvRIwIUGci1yZAtd4iFaG7UUQh9pfBEbt129yMT4KUNRN9EsHmj7fEZAiAZDZD',
+            token: process.env.FB_PIXEL_TOKEN_PT || 'EAALZCphpZCmcIBSQhdRtOo82p9EZBBNNgS8h9JtwiArGDxZCPrjTVAWDdwzMWnZCEn0LKWK3sCVAlTpdQ1uSbWVrZA3ZBg0KBG1ikqSbRf0ZCfKUfjLsUnGZCZAghZBcTScPcG1m2462TkOZAgdaI3ZBs9WrfsAavlFhgtAMK5xMThatyPPobKkvwZCLtZCv63YyjbDmLxw3wZDZD',
             name: 'PIXEL SPY PORTUGUES'
         }
     ],
