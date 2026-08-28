@@ -683,6 +683,64 @@ router.get('/api/admin/dispatch/blast4/preview-public/:language', (req, res) => 
     res.send(buildEmailHtml(lang, emailNum));
 });
 
+// Resultado do A/B de PREÇO CHEIO no front (#1). Compara o grupo controle
+// (desconto → blast_recovery_v4) com o grupo preço cheio (blast_recovery_v4_fp),
+// só a partir do 1º envio fp (janela concorrente e justa). Atribui compra
+// aprovada até 7d após o envio do #1. A métrica que decide é receita/1k enviados.
+router.get('/api/admin/dispatch/blast4/ab-fullprice', authenticateToken, async (_req, res) => {
+    const APPROVED = `lower(status) IN ('approved','paid','completed')`;
+    const TX_VAL = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0)`;
+    try {
+        const q = await pool.queryRetry(`
+            WITH launch AS (
+                SELECT min(sent_at) AS since FROM email_dispatch_log
+                WHERE category = '${FP_CATEGORY}' AND status = 'sent'
+            ), s AS (
+                SELECT d.category, lower(d.email) AS email, min(d.sent_at) AS t
+                FROM email_dispatch_log d, launch
+                WHERE d.email_num = 1 AND d.status = 'sent'
+                  AND d.category IN ('${BLAST_CATEGORY}', '${FP_CATEGORY}')
+                  AND d.sent_at >= COALESCE(launch.since, now())
+                GROUP BY d.category, lower(d.email)
+            ), c AS (
+                SELECT s.category, s.email,
+                    (SELECT coalesce(sum(${TX_VAL}),0) FROM transactions tx
+                       WHERE lower(tx.email)=s.email AND ${APPROVED}
+                         AND tx.created_at BETWEEN s.t AND s.t + interval '7 days') AS val,
+                    EXISTS (SELECT 1 FROM transactions tx
+                       WHERE lower(tx.email)=s.email AND ${APPROVED}
+                         AND tx.created_at BETWEEN s.t AND s.t + interval '7 days') AS bought
+                FROM s
+            )
+            SELECT category,
+                   count(*)::int AS sent,
+                   count(*) FILTER (WHERE bought)::int AS buyers,
+                   round(coalesce(sum(val),0),2)::float AS revenue
+            FROM c GROUP BY category`);
+        const since = await pool.queryRetry(
+            `SELECT min(sent_at) AS since FROM email_dispatch_log WHERE category='${FP_CATEGORY}' AND status='sent'`
+        ).then(r => r.rows[0]?.since || null).catch(() => null);
+
+        const byCat = {};
+        for (const r of q.rows) byCat[r.category] = r;
+        const shape = (cat, label) => {
+            const r = byCat[cat] || { sent: 0, buyers: 0, revenue: 0 };
+            const conv = r.sent ? (100 * r.buyers / r.sent) : 0;
+            const revPer1k = r.sent ? (1000 * r.revenue / r.sent) : 0;
+            return { label, category: cat, sent: r.sent, buyers: r.buyers, revenue: r.revenue, conv_pct: +conv.toFixed(2), rev_per_1k: +revPer1k.toFixed(2) };
+        };
+        const control = shape(BLAST_CATEGORY, 'Desconto (controle)');
+        const fullprice = shape(FP_CATEGORY, 'Preço cheio');
+        let winner = null;
+        if (control.sent >= 200 && fullprice.sent >= 200) {
+            winner = fullprice.rev_per_1k > control.rev_per_1k ? 'fullprice' : 'control';
+        }
+        res.json({ success: true, active_pct: FP_PCT, since, control, fullprice, winner });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
 router.post('/api/admin/dispatch/blast4/test', authenticateToken, async (req, res) => {
     try {
         const { email, language = 'en', emailNum = 1 } = req.body || {};
