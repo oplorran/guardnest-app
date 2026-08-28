@@ -333,6 +333,12 @@ app.post('/api/w/session', express.json({ limit: '8kb' }), checkoutEmailPair.cre
 const resendWebhook = require('./src/routes/webhooks-resend');
 app.post('/api/webhooks/resend', express.raw({ type: '*/*', limit: '256kb' }), resendWebhook.handler);
 
+// Webhook do ActiveCampaign (unsubscribe/bounce/spam -> supressão). O AC posta
+// application/x-www-form-urlencoded, com o contato aninhado (contact[email]),
+// por isso o parser urlencoded dedicado aqui.
+const acWebhook = require('./src/routes/webhooks-activecampaign');
+app.post('/api/webhooks/activecampaign', express.urlencoded({ extended: true, limit: '256kb' }), acWebhook.handler);
+
 // Checkout analytics — tracking avançado de comportamento no checkout
 const checkoutAnalytics = require('./src/routes/checkout-analytics');
 app.options('/api/checkout-analytics', checkoutAnalytics.corsPreflight);
