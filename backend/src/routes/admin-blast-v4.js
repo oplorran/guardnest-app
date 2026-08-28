@@ -24,6 +24,25 @@ const { AC_API_URL, AC_API_KEY } = require('../config');
 const BLAST_CATEGORY = 'blast_recovery_v4';
 const LANGS = ['en', 'es'];
 const MAX_EMAIL = { en: 6, es: 6 };
+
+// ── A/B PREÇO CHEIO (front) ──────────────────────────────────────────────
+// O e-mail #1 é o "front". Uma fatia estável (BLAST_V4_FP_PCT) recebe a variante
+// de PREÇO CHEIO: copy sem desconto + botão direto pro checkout cheio (PPU). O
+// resto segue o fluxo de desconto. A sequência 2–6 recupera TODOS igual. Coorte
+// determinística por hash do e-mail → o mesmo lead cai sempre no mesmo grupo e
+// dá pra reconstruir a atribuição. Categoria própria pra medir lado a lado.
+const FP_CATEGORY = 'blast_recovery_v4_fp';
+const FP_VARIANT_NUM = 7;                 // slot de asset da campanha de preço cheio (fora do laço 1..6)
+const FP_PCT = Math.max(0, Math.min(100, parseInt(process.env.BLAST_V4_FP_PCT || '0', 10)));
+const FP_CHECKOUT = process.env.BLAST_V4_FP_CHECKOUT || 'https://go.centerpag.com/PPU38CQ848P';
+// hash estável (FNV-1a) → 0..99. Igual em envio e medição.
+function fpCohort(email) {
+    if (FP_PCT <= 0) return false;
+    const e = String(email || '').trim().toLowerCase();
+    let h = 0x811c9dc5;
+    for (let i = 0; i < e.length; i++) { h ^= e.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return ((h >>> 0) % 100) < FP_PCT;
+}
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const COUPON_PAGE_EN = 'https://go.zappdetect.com/ingles/remarketing/unlock/';
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
@@ -130,6 +149,20 @@ function isPermanentSendFailure(message) {
 }
 
 function buildRecoveryUrl(language, emailNum = 1) {
+    // Variante de PREÇO CHEIO (front): manda direto pro checkout cheio (PPU),
+    // com o e-mail no parâmetro pra atribuição/pré-preenchimento.
+    if (emailNum === FP_VARIANT_NUM) {
+        const cp = new URLSearchParams({
+            email: '%EMAIL%',
+            utm_source: `email_blast_v4_${language}`,
+            utm_medium: 'email',
+            utm_campaign: FP_CATEGORY,
+            utm_content: 'blast_v4_front_fullprice',
+            src: 'ac_blast_v4_fp',
+        });
+        if (AD_TOKEN) cp.set('utm_term', AD_TOKEN);
+        return `${FP_CHECKOUT}?${cp.toString().replace(/%25EMAIL%25/g, '%EMAIL%')}`;
+    }
     if ((emailNum === 3 || emailNum === 4 || emailNum === 5 || emailNum === 6) && language === 'en') {
         const cp = new URLSearchParams({
             email: '%EMAIL%',
@@ -185,6 +218,7 @@ const SUBJECTS = {
         4: 'Still sitting on that number?',
         5: 'What most people see in the full report',
         6: 'We held the $23 price one more time',
+        7: 'Your full report is ready to open',
     },
     es: {
         1: 'Tu escaneo de ese número está listo',
@@ -193,6 +227,7 @@ const SUBJECTS = {
         4: '¿Sigues con ese número en la cabeza?',
         5: 'Lo que la mayoría ve en el reporte completo',
         6: 'Dejamos el precio de $9 una vez más',
+        7: 'Tu informe completo está listo para abrir',
     },
 };
 
@@ -265,6 +300,16 @@ function buildEmailHtml(language, emailNum = 1) {
                 cta: `Unlock For $23`,
                 signoff: `— The ZapSpy.ai Team`,
             },
+            7: {
+                greeting: `Hi %FIRSTNAME%,`,
+                paragraphs: [
+                    `You searched a number on ZapSpy and your full report just finished — it's ready to open on your account right now.`,
+                    `This is full access to everything the scan pulled: activity patterns, linked signals and the complete timeline for that number. Backed by our satisfaction guarantee.`,
+                    `Your report is reserved for the next <strong>24 hours</strong>. Tap below to open it now — after that, access expires.`,
+                ],
+                cta: `Open Full Report`,
+                signoff: `— The ZapSpy.ai Team`,
+            },
         },
         es: {
             1: {
@@ -325,6 +370,16 @@ function buildEmailHtml(language, emailNum = 1) {
                     `Cubierto por la garantía de satisfacción.`,
                 ],
                 cta: `Desbloquear Por $9`,
+                signoff: `— El equipo de ZapSpy.ai`,
+            },
+            7: {
+                greeting: `Hola %FIRSTNAME%,`,
+                paragraphs: [
+                    `Buscaste un número en ZapSpy y tu informe completo acaba de terminar — ya está listo para abrir en tu cuenta.`,
+                    `Esto es acceso completo a todo lo que encontró el escaneo: patrones de actividad, señales vinculadas y la línea de tiempo completa de ese número. Con nuestra garantía de satisfacción.`,
+                    `Tu informe está reservado por las próximas <strong>24 horas</strong>. Toca abajo para abrirlo ahora — después de eso, el acceso expira.`,
+                ],
+                cta: `Abrir Informe Completo`,
                 signoff: `— El equipo de ZapSpy.ai`,
             },
         },
@@ -496,15 +551,18 @@ async function getBlastAudience(language, emailNum, limit = null) {
     const catIdx = variants.length + 1;
     const langIdx = variants.length + 2;
     const numIdx = variants.length + 3;
-    const params = [...variants, BLAST_CATEGORY, language, emailNum];
+    const fpCatIdx = variants.length + 4; // categoria da variante preço cheio (só existe no #1)
+    const params = [...variants, BLAST_CATEGORY, language, emailNum, FP_CATEGORY];
 
     const dripGap = DRIP_GAP_HOURS[emailNum] || 0;
     const prevJoin = emailNum > 1 ? `JOIN prev p ON p.email = l.email` : '';
+    // O #1 pode ter saído como controle (desconto) OU preço cheio: a sequência
+    // considera as duas categorias pra recuperar TODOS.
     const prevCte = emailNum > 1 ? `,
         prev AS (
             SELECT LOWER(email) AS email
             FROM email_dispatch_log
-            WHERE category = $${catIdx} AND language = $${langIdx} AND email_num = ${emailNum - 1} AND status = 'sent'
+            WHERE category IN ($${catIdx}, $${fpCatIdx}) AND language = $${langIdx} AND email_num = ${emailNum - 1} AND status = 'sent'
               AND sent_at <= NOW() - INTERVAL '${dripGap} hours'
             GROUP BY 1
         )` : '';
@@ -551,7 +609,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
         ), already AS (
             SELECT LOWER(email) AS email
             FROM email_dispatch_log
-            WHERE category = $${catIdx} AND language = $${langIdx} AND email_num = $${numIdx}
+            WHERE category IN ($${catIdx}, $${fpCatIdx}) AND language = $${langIdx} AND email_num = $${numIdx}
               AND status IN ${TERMINAL_STATUSES}
             GROUP BY 1
         )${prevCte}${freqCte}${suppCte}
@@ -753,6 +811,23 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
         return;
     }
 
+    // A/B preço cheio: só no e-mail #1. Garante a campanha da variante (slot 7).
+    const abActive = emailNum === 1 && FP_PCT > 0;
+    let fpCampaignId = null;
+    if (abActive && !dryRun) {
+        try {
+            let fpAsset = BLAST_ASSETS[language]?.[FP_VARIANT_NUM] || {};
+            if (!(fpAsset.campaignId || fpAsset.campaign_id)) {
+                await createAssetsForEmail(language, FP_VARIANT_NUM);
+                await loadAssetsFromDb();
+                fpAsset = BLAST_ASSETS[language]?.[FP_VARIANT_NUM] || {};
+            }
+            fpCampaignId = fpAsset.campaignId || fpAsset.campaign_id || null;
+        } catch (e) {
+            console.error(`[blast-v4] fp asset ${language} falhou (cai tudo no controle): ${e.message}`);
+        }
+    }
+
     async function syncWithRetry(lead, tries = 4) {
         for (let attempt = 1; attempt <= tries; attempt++) {
             const id = await acService.syncContact(lead.email, lead.name, lead.phone);
@@ -774,6 +849,12 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
         while (status.running && i < audience.length) {
             const idx = i++;
             const lead = audience[idx];
+            // Coorte do A/B de preço cheio (estável por e-mail). Só no #1 e só se a
+            // campanha fp existir; senão cai tudo no controle (desconto).
+            const isFp = abActive && !!fpCampaignId && fpCohort(lead.email);
+            const cat = isFp ? FP_CATEGORY : BLAST_CATEGORY;
+            const sendCampaignId = isFp ? fpCampaignId : campaignId;
+            const variantNum = isFp ? FP_VARIANT_NUM : emailNum;
             try {
                 if (dryRun) {
                     await new Promise(r => setTimeout(r, 50));
@@ -784,7 +865,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                         if (status.errors.length < 50) status.errors.push(`${lead.email}: invalid format (removed)`);
                         await pool.queryRetry(`
                             INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
-                            VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'invalid', $3, NOW())
+                            VALUES ($1, '${cat}', $2, $4, 'invalid', $3, NOW())
                             ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='invalid', batch_id=$3
                         `, [lead.email, language, batchId, emailNum]).catch(() => {});
                         continue;
@@ -818,7 +899,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
 
                     const sendRes = await acApiV1Get('campaign_send', {
                         email: lead.email,
-                        campaignid: campaignId,
+                        campaignid: sendCampaignId,
                         messageid: 0,
                         type: 'mime',
                         action: 'send',
@@ -826,10 +907,10 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                     if (sendRes.result_code !== 1) {
                         const sesMailer = require('../services/ses-mailer');
                         if (sesMailer.isConfigured()) {
-                            const html = buildEmailHtml(language, emailNum);
+                            const html = buildEmailHtml(language, variantNum);
                             const ses = await sesMailer.sendSesEmail({
                                 to: lead.email,
-                                subject: (SUBJECTS[language] || SUBJECTS.en)[emailNum],
+                                subject: (SUBJECTS[language] || SUBJECTS.en)[variantNum],
                                 html,
                                 name: lead.name,
                             });
@@ -848,7 +929,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
 
                 await pool.queryRetry(`
                     INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)
-                    VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'sent', $3, NOW(), NOW())
+                    VALUES ($1, '${cat}', $2, $4, 'sent', $3, NOW(), NOW())
                     ON CONFLICT (email, category, language, email_num) DO UPDATE
                     SET status='sent', batch_id=$3, sent_at=NOW()
                 `, [lead.email, language, batchId, emailNum]).catch(() => {});
@@ -862,7 +943,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                     status.skipped = (status.skipped || 0) + 1;
                     await pool.queryRetry(`
                         INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at)
-                        VALUES ($1, '${BLAST_CATEGORY}', $2, $4, 'skipped', $3, NOW())
+                        VALUES ($1, '${cat}', $2, $4, 'skipped', $3, NOW())
                         ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='skipped', batch_id=$3
                     `, [lead.email, language, batchId, emailNum]).catch(() => {});
                     try { if (typeof lead.email === 'string') await acService.unsubscribeOnlyByEmail(lead.email); } catch (_) {}
