@@ -43,6 +43,28 @@ function fpCohort(email) {
     for (let i = 0; i < e.length; i++) { h ^= e.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     return ((h >>> 0) % 100) < FP_PCT;
 }
+
+// ── A/B DE ASSUNTO (front #1) ────────────────────────────────────────────
+// Mesma copy do #1, muda SÓ o assunto (a linha que decide a abertura). Coorte
+// estável por hash com salt próprio (independente do A/B de preço). Categoria e
+// slot próprios pra medir abertura/venda lado a lado. DESLIGADO por padrão
+// (BLAST_V4_SUBJECT_B_PCT=0): enquanto for 0, o envio é idêntico ao atual —
+// subjCohort() sempre retorna false e nenhum caminho novo é executado.
+const SB_CATEGORY = 'blast_recovery_v4_sb';
+const SB_VARIANT_NUM = 8;                 // slot de asset da variante de assunto (fora do laço 1..6)
+const SB_PCT = Math.max(0, Math.min(100, parseInt(process.env.BLAST_V4_SUBJECT_B_PCT || '0', 10)));
+const SUBJECTS_B = {
+    en: { 1: 'That number left a trail — here’s what we found' },
+    es: { 1: 'Ese número dejó rastro — mira lo que encontramos' },
+};
+// hash estável (FNV-1a) com salt 'subj:' pra não coincidir com a coorte do FP.
+function subjCohort(email) {
+    if (SB_PCT <= 0) return false;
+    const e = 'subj:' + String(email || '').trim().toLowerCase();
+    let h = 0x811c9dc5;
+    for (let i = 0; i < e.length; i++) { h ^= e.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return ((h >>> 0) % 100) < SB_PCT;
+}
 const AD_TOKEN = (process.env.UPSELL_AD_TOKEN || '').trim();
 const COUPON_PAGE_EN = 'https://go.zappdetect.com/ingles/remarketing/unlock/';
 const PREVIEW_KEY = process.env.BLAST_V3_PREVIEW_KEY || 'preview-v3-2026';
@@ -496,8 +518,11 @@ async function createAssetsForEmail(language, emailNum) {
         if (!listId) throw new Error(`Failed to create AC list: ${JSON.stringify(created).slice(0, 200)}`);
     }
 
-    const html = buildEmailHtml(language, emailNum);
-    const subject = SUBJECTS[language][emailNum];
+    // Variante de assunto (slot 8): corpo/tracking IDÊNTICOS ao #1 — só o assunto muda.
+    const html = buildEmailHtml(language, emailNum === SB_VARIANT_NUM ? 1 : emailNum);
+    const subject = emailNum === SB_VARIANT_NUM
+        ? (SUBJECTS_B[language] || SUBJECTS_B.en)[1]
+        : SUBJECTS[language][emailNum];
     const msgPayload = {
         format: 'html', subject,
         fromemail: BLAST_FROM_EMAIL, fromname: 'ZapSpy.ai', reply2: BLAST_FROM_EMAIL,
@@ -552,7 +577,8 @@ async function getBlastAudience(language, emailNum, limit = null) {
     const langIdx = variants.length + 2;
     const numIdx = variants.length + 3;
     const fpCatIdx = variants.length + 4; // categoria da variante preço cheio (só existe no #1)
-    const params = [...variants, BLAST_CATEGORY, language, emailNum, FP_CATEGORY];
+    const sbCatIdx = variants.length + 5; // categoria da variante de assunto (só existe no #1)
+    const params = [...variants, BLAST_CATEGORY, language, emailNum, FP_CATEGORY, SB_CATEGORY];
 
     const dripGap = DRIP_GAP_HOURS[emailNum] || 0;
     const prevJoin = emailNum > 1 ? `JOIN prev p ON p.email = l.email` : '';
@@ -562,7 +588,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
         prev AS (
             SELECT LOWER(email) AS email
             FROM email_dispatch_log
-            WHERE category IN ($${catIdx}, $${fpCatIdx}) AND language = $${langIdx} AND email_num = ${emailNum - 1} AND status = 'sent'
+            WHERE category IN ($${catIdx}, $${fpCatIdx}, $${sbCatIdx}) AND language = $${langIdx} AND email_num = ${emailNum - 1} AND status = 'sent'
               AND sent_at <= NOW() - INTERVAL '${dripGap} hours'
             GROUP BY 1
         )` : '';
@@ -609,7 +635,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
         ), already AS (
             SELECT LOWER(email) AS email
             FROM email_dispatch_log
-            WHERE category IN ($${catIdx}, $${fpCatIdx}) AND language = $${langIdx} AND email_num = $${numIdx}
+            WHERE category IN ($${catIdx}, $${fpCatIdx}, $${sbCatIdx}) AND language = $${langIdx} AND email_num = $${numIdx}
               AND status IN ${TERMINAL_STATUSES}
             GROUP BY 1
         )${prevCte}${freqCte}${suppCte}
@@ -736,6 +762,75 @@ router.get('/api/admin/dispatch/blast4/ab-fullprice', authenticateToken, async (
             winner = fullprice.rev_per_1k > control.rev_per_1k ? 'fullprice' : 'control';
         }
         res.json({ success: true, active_pct: FP_PCT, since, control, fullprice, winner });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// Resultado do A/B de ASSUNTO no front (#1). Mesma copy, só o assunto muda —
+// então a métrica que decide é TAXA DE ABERTURA (o assunto é o que faz abrir).
+// Também mostra conversão/receita em 7d, pra garantir que um assunto mais aberto
+// não venda menos. Janela concorrente a partir do 1º envio da variante B.
+router.get('/api/admin/dispatch/blast4/ab-subject', authenticateToken, async (_req, res) => {
+    const APPROVED = `lower(status) IN ('approved','paid','completed')`;
+    const TX_VAL = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0)`;
+    try {
+        const q = await pool.queryRetry(`
+            WITH launch AS (
+                SELECT min(sent_at) AS since FROM email_dispatch_log
+                WHERE category = '${SB_CATEGORY}' AND status = 'sent'
+            ), s AS (
+                SELECT d.category, lower(d.email) AS email, min(d.sent_at) AS t
+                FROM email_dispatch_log d, launch
+                WHERE d.email_num = 1 AND d.status = 'sent'
+                  AND d.category IN ('${BLAST_CATEGORY}', '${SB_CATEGORY}')
+                  AND d.sent_at >= COALESCE(launch.since, now())
+                GROUP BY d.category, lower(d.email)
+            ), openers AS (
+                SELECT DISTINCT lower(t.email) AS email
+                FROM email_tracking t
+                JOIN email_tracking_events e ON e.track_id = t.track_id
+                WHERE e.event_type = 'open' AND t.email_num = 1
+                  AND t.category IN ('${BLAST_CATEGORY}', '${SB_CATEGORY}')
+            ), c AS (
+                SELECT s.category, s.email,
+                    EXISTS (SELECT 1 FROM openers o WHERE o.email = s.email) AS opened,
+                    (SELECT coalesce(sum(${TX_VAL}),0) FROM transactions tx
+                       WHERE lower(tx.email)=s.email AND ${APPROVED}
+                         AND tx.created_at BETWEEN s.t AND s.t + interval '7 days') AS val,
+                    EXISTS (SELECT 1 FROM transactions tx
+                       WHERE lower(tx.email)=s.email AND ${APPROVED}
+                         AND tx.created_at BETWEEN s.t AND s.t + interval '7 days') AS bought
+                FROM s
+            )
+            SELECT category,
+                   count(*)::int AS sent,
+                   count(*) FILTER (WHERE opened)::int AS opens,
+                   count(*) FILTER (WHERE bought)::int AS buyers,
+                   round(coalesce(sum(val),0),2)::float AS revenue
+            FROM c GROUP BY category`);
+        const since = await pool.queryRetry(
+            `SELECT min(sent_at) AS since FROM email_dispatch_log WHERE category='${SB_CATEGORY}' AND status='sent'`
+        ).then(r => r.rows[0]?.since || null).catch(() => null);
+
+        const byCat = {};
+        for (const r of q.rows) byCat[r.category] = r;
+        const shape = (cat, label) => {
+            const r = byCat[cat] || { sent: 0, opens: 0, buyers: 0, revenue: 0 };
+            const openPct = r.sent ? (100 * r.opens / r.sent) : 0;
+            const conv = r.sent ? (100 * r.buyers / r.sent) : 0;
+            const revPer1k = r.sent ? (1000 * r.revenue / r.sent) : 0;
+            return { label, category: cat, sent: r.sent, opens: r.opens, open_pct: +openPct.toFixed(2),
+                buyers: r.buyers, revenue: r.revenue, conv_pct: +conv.toFixed(2), rev_per_1k: +revPer1k.toFixed(2) };
+        };
+        const control = shape(BLAST_CATEGORY, 'Assunto A (controle)');
+        const variantB = shape(SB_CATEGORY, 'Assunto B');
+        let winner = null;
+        if (control.sent >= 200 && variantB.sent >= 200) {
+            winner = variantB.open_pct > control.open_pct ? 'B' : 'A';
+        }
+        res.json({ success: true, active_pct: SB_PCT, since, control, variantB, winner,
+            subjects: { A: SUBJECTS.en[1], B: SUBJECTS_B.en[1] } });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
     }
@@ -886,6 +981,23 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
         }
     }
 
+    // A/B de assunto: só no #1. Garante a campanha da variante (slot 8, corpo do #1 + assunto B).
+    const sbActive = emailNum === 1 && SB_PCT > 0;
+    let sbCampaignId = null;
+    if (sbActive && !dryRun) {
+        try {
+            let sbAsset = BLAST_ASSETS[language]?.[SB_VARIANT_NUM] || {};
+            if (!(sbAsset.campaignId || sbAsset.campaign_id)) {
+                await createAssetsForEmail(language, SB_VARIANT_NUM);
+                await loadAssetsFromDb();
+                sbAsset = BLAST_ASSETS[language]?.[SB_VARIANT_NUM] || {};
+            }
+            sbCampaignId = sbAsset.campaignId || sbAsset.campaign_id || null;
+        } catch (e) {
+            console.error(`[blast-v4] subject-B asset ${language} falhou (cai tudo no controle): ${e.message}`);
+        }
+    }
+
     async function syncWithRetry(lead, tries = 4) {
         for (let attempt = 1; attempt <= tries; attempt++) {
             const id = await acService.syncContact(lead.email, lead.name, lead.phone);
@@ -910,9 +1022,11 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
             // Coorte do A/B de preço cheio (estável por e-mail). Só no #1 e só se a
             // campanha fp existir; senão cai tudo no controle (desconto).
             const isFp = abActive && !!fpCampaignId && fpCohort(lead.email);
-            const cat = isFp ? FP_CATEGORY : BLAST_CATEGORY;
-            const sendCampaignId = isFp ? fpCampaignId : campaignId;
-            const variantNum = isFp ? FP_VARIANT_NUM : emailNum;
+            // assunto-B só se NÃO caiu no FP (evita sobrepor os dois experimentos no mesmo lead)
+            const isSb = !isFp && sbActive && !!sbCampaignId && subjCohort(lead.email);
+            const cat = isFp ? FP_CATEGORY : (isSb ? SB_CATEGORY : BLAST_CATEGORY);
+            const sendCampaignId = isFp ? fpCampaignId : (isSb ? sbCampaignId : campaignId);
+            const variantNum = isFp ? FP_VARIANT_NUM : (isSb ? SB_VARIANT_NUM : emailNum);
             try {
                 if (dryRun) {
                     await new Promise(r => setTimeout(r, 50));
@@ -965,10 +1079,14 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                     if (sendRes.result_code !== 1) {
                         const sesMailer = require('../services/ses-mailer');
                         if (sesMailer.isConfigured()) {
-                            const html = buildEmailHtml(language, variantNum);
+                            // variante de assunto: corpo do #1, assunto B
+                            const html = buildEmailHtml(language, variantNum === SB_VARIANT_NUM ? 1 : variantNum);
+                            const subj = variantNum === SB_VARIANT_NUM
+                                ? (SUBJECTS_B[language] || SUBJECTS_B.en)[1]
+                                : (SUBJECTS[language] || SUBJECTS.en)[variantNum];
                             const ses = await sesMailer.sendSesEmail({
                                 to: lead.email,
-                                subject: (SUBJECTS[language] || SUBJECTS.en)[variantNum],
+                                subject: subj,
                                 html,
                                 name: lead.name,
                             });
