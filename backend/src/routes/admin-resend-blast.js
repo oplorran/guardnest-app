@@ -271,44 +271,54 @@ async function runResendBlast(language, audience, emailNum, batchId, dryRun) {
     const htmlTemplate = buildEmailHtml(language, emailNum);
     const CONCURRENCY = 3;
     let i = 0;
-    let domainsState = await rb.listDomains();
-    let lastRefresh = Date.now();
+
+    // Orçamento POR DOMÍNIO controlado localmente (exato, sem corrida): parte da
+    // sobra de hoje (cap de warmup − já enviado hoje) e decrementa a cada reserva.
+    // É o ÚNICO limitador de volume aqui — o warmup dos domínios novos é separado
+    // e aditivo, então NÃO passa pelo teto global (que é do domínio compartilhado
+    // do AC). Assim o v4 do AC não faminta a recuperação nos domínios novos.
+    const domainsState = await rb.listDomains();
+    const budget = domainsState
+        .filter((d) => d.active && d.remaining_today > 0)
+        .map((d) => ({ from_email: d.from_email, from_name: d.from_name, left: d.remaining_today }));
+
+    // Escolhe o domínio com mais sobra e reserva 1 (decrementa). null = acabou.
+    function reserveDomain() {
+        let best = null;
+        for (const d of budget) if (d.left > 0 && (!best || d.left > best.left)) best = d;
+        if (!best) return null;
+        best.left -= 1;
+        return best;
+    }
 
     async function worker() {
         while (status.running && i < audience.length) {
             const email = audience[i++];
+            const dom = dryRun ? { from_email: 'dry@run', from_name: 'ZapSpy.ai' } : reserveDomain();
+            if (!dom) { status.running = false; status.errors.push('domínios sem orçamento hoje'); break; }
             try {
-                // Refresh do estado de domínios a cada 20s (o gasto muda enquanto envia).
-                if (Date.now() - lastRefresh > 20000) {
-                    domainsState = await rb.listDomains();
-                    lastRefresh = Date.now();
-                }
-                // Teto GLOBAL: pega 1 crédito por envio. 0 => pausa (bateu o teto somado).
-                const grant = await guard.budgetFor(1, 'resend_blast');
-                if (grant <= 0) { status.running = false; status.errors.push('teto global atingido'); break; }
-
                 if (dryRun) {
                     await new Promise((r) => setTimeout(r, 30));
                     status.success++;
                 } else {
                     const html = htmlTemplate.replace(/%EMAIL%/g, encodeURIComponent(email));
                     const r = await rb.sendBlast({
-                        to: email, subject, html, language, emailNum, domainsState,
+                        to: email, subject, html, language, emailNum, forceDomain: dom,
                     });
                     if (r.sent) {
                         status.success++;
-                    } else if (r.reason === 'no_domain_budget') {
-                        // Domínios sem orçamento hoje: para com elegância (não é erro).
-                        status.running = false; status.errors.push('domínios sem orçamento hoje'); break;
                     } else if (r.reason === 'suppressed') {
                         status.skipped++;
+                        if (dom.left != null) dom.left += 1; // não gastou o teto: devolve
                     } else {
                         status.failed++;
+                        if (dom.left != null) dom.left += 1; // falhou: devolve o teto
                         if (status.errors.length < 50) status.errors.push(`${email}: ${r.reason}${r.detail ? ' ' + r.detail : ''}`);
                     }
                 }
             } catch (err) {
                 status.failed++;
+                if (dom && dom.left != null) dom.left += 1;
                 if (status.errors.length < 50) status.errors.push(`${email}: ${err.message}`);
             } finally {
                 status.processed++;

@@ -166,12 +166,16 @@ async function isSuppressed(email) {
  * Envia UM e-mail de blast por um domínio em aquecimento.
  * Retorna { sent, via?, id?, from?, reason? }. Não lança — falha vira reason.
  */
-async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState }) {
+async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain }) {
     const key = apiKey();
     if (!key) return { sent: false, reason: 'not_configured' };
     if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
 
-    const dom = await pickDomain(domainsState);
+    // forceDomain: o chamador já escolheu o domínio (controle de teto local, sem
+    // corrida). Precisa ter { from_email, from_name }. Senão, escolha automática.
+    const dom = (forceDomain && forceDomain.from_email)
+        ? forceDomain
+        : await pickDomain(domainsState);
     if (!dom) return { sent: false, reason: 'no_domain_budget' };
 
     let httpOk = false, id = null, detail = null;
