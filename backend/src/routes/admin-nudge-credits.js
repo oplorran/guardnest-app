@@ -42,6 +42,11 @@ const LOCALES = ['pt', 'es', 'en', 'fr', 'it'];
 const FIELD_PERSTAG = 'NUDGE_AMOUNT';
 const LIST_NAME = 'ZapSpy - Credit Nudges';
 const APP_URL = (process.env.NUDGE_APP_URL || 'https://stalker.xaimonitor.com').replace(/\/+$/, '');
+// Remetente do nudge: configurável por env pra poder mover pra um subdomínio
+// dedicado (ex.: noreply@avisos.xaimonitor.com) e blindar 100% a reputação do
+// e-mail de acesso pós-compra (acesso@xaimonitor.com). Default = comportamento atual.
+const NUDGE_FROM_EMAIL = (process.env.NUDGE_FROM_EMAIL || 'noreply@xaimonitor.com').trim();
+const NUDGE_FROM_NAME = (process.env.NUDGE_FROM_NAME || 'ZappDetect').trim();
 const RECHARGE_URL = `${APP_URL}/dashboard?recharge=1`;
 const DASHBOARD_URL = `${APP_URL}/dashboard`;
 const RUN_COST = Math.max(1, parseInt(process.env.CREDITS_RUN_COST || '80', 10));
@@ -287,7 +292,7 @@ async function ensureAssets(type, locale, force = false) {
 
     const msgPayload = {
         format: 'html', htmlconstructor: 'editor', subject: c.subject,
-        fromemail: 'noreply@xaimonitor.com', fromname: 'ZappDetect', reply2: 'noreply@xaimonitor.com',
+        fromemail: NUDGE_FROM_EMAIL, fromname: NUDGE_FROM_NAME, reply2: NUDGE_FROM_EMAIL,
         priority: '3', charset: 'utf-8', encoding: 'quoted-printable', html: buildHtml(type, locale), textcopy: '',
     };
     msgPayload[`p[${listId}]`] = String(listId);
