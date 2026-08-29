@@ -41,8 +41,14 @@ function langVariants(language) {
     return [language];
 }
 
-// Audiência para o Resend: não-compradores válidos, não capados, não suprimidos,
+// Audiência para o Resend: não-compradores, não capados, não suprimidos,
 // não bloqueados, que ainda não receberam ESTE caminho de blast.
+//
+// IMPORTANTE (domínios novos em aquecimento): aqui exigimos VALIDAÇÃO POSITIVA
+// (email_validation.sendable = true). Diferente do hygieneClause global — que
+// deixa e-mails ainda-não-validados passarem — na base fria recuperada do AC a
+// maioria não foi validada, e enviar pra ela queima a reputação nova. Só sai
+// e-mail que o MillionVerifier confirmou como enviável.
 async function getAudience(language, limit) {
     const variants = langVariants(language);
     const ph = variants.map((_, i) => `$${i + 1}`).join(', ');
@@ -57,7 +63,8 @@ async function getAudience(language, limit) {
         FROM pool p
         WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE LOWER(t.email) = p.email AND t.status = 'approved')
           AND NOT EXISTS (SELECT 1 FROM resend_suppressions s WHERE s.email = p.email)
-          AND ${guard.hygieneClause('p.email')}
+          AND EXISTS (SELECT 1 FROM email_validation ev WHERE ev.email = p.email AND ev.sendable = true)
+          AND ${guard.globalBlockClause('p.email')}
           AND ${guard.freqCapClause('p.email')}
         ${lim}`;
     const r = await pool.queryRetry(sql, variants);
@@ -317,4 +324,40 @@ async function runResendBlast(language, audience, emailNum, batchId, dryRun) {
     console.log(`[resend-blast] done lang=${language} e${emailNum} sent=${status.success} fail=${status.failed} skip=${status.skipped}`);
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Auto-driver: envia o blast de recuperação pelos domínios em aquecimento, sem
+// intervenção manual. Respeita TUDO (teto por domínio/warmup, teto global,
+// freq-cap, supressões, e a audiência VALIDADA). Auto-limita ao orçamento do
+// dia: quando os domínios ficam sem budget, o worker para sozinho.
+//
+// No-op a menos que RESEND_BLAST_AUTO=1. Serializa EN depois ES para o orçamento
+// compartilhado ser gasto na ordem. Idempotente: não inicia se já estiver rodando
+// ou se não houver sobra de envio hoje.
+async function autoDriveResendBlast() {
+    if (process.env.RESEND_BLAST_AUTO !== '1') return;
+    if (!(await rb.isConfigured())) return;
+    if ((await rb.totalRemainingToday()) <= 0) return;
+
+    for (const language of ['en', 'es']) {
+        if (st[language].running) continue;
+        if ((await rb.totalRemainingToday()) <= 0) break;
+        const audience = await getAudience(language, null);
+        if (!audience.length) continue;
+        const batchId = `rblast_auto_e1_${Date.now()}_${language}`;
+        st[language] = {
+            ...emptyStatus(language), running: true, emailNum: 1,
+            total: audience.length, startedAt: new Date().toISOString(),
+            lastUpdate: new Date().toISOString(), batchId,
+        };
+        console.log(`[resend-blast] auto-driver start lang=${language} audience=${audience.length}`);
+        // Await para EN esvaziar o orçamento antes de ES tentar.
+        await runResendBlast(language, audience, 1, batchId, false).catch((err) => {
+            console.error('autoDriveResendBlast error:', err.message);
+            st[language].running = false;
+            st[language].finishedAt = new Date().toISOString();
+        });
+    }
+}
+
 module.exports = router;
+module.exports.autoDriveResendBlast = autoDriveResendBlast;

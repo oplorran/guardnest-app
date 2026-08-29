@@ -1162,6 +1162,17 @@ app.listen(PORT, async () => {
     setTimeout(driveResendWarmup, 6 * 60 * 1000);
     console.log(`📈 Resend blast warmup ${process.env.RESEND_WARMUP_AUTO === '0' ? 'disabled (RESEND_WARMUP_AUTO=0)' : 'ENABLED (1x/dia por domínio)'}`);
 
+    // Cron: ENVIA o blast de recuperação pelos domínios em aquecimento (Resend).
+    // Audiência estritamente VALIDADA (sendable=true); auto-limita ao teto de
+    // warmup/global. No-op a menos de RESEND_BLAST_AUTO=1. Roda a cada 1h + 8min pós-boot.
+    if (typeof adminResendBlastRoutes.autoDriveResendBlast === 'function') {
+        const driveResendBlast = () => adminResendBlastRoutes.autoDriveResendBlast()
+            .catch((e) => console.error('⚠️ Cron resend-blast-auto error:', e.message));
+        setInterval(driveResendBlast, 60 * 60 * 1000);
+        setTimeout(driveResendBlast, 8 * 60 * 1000);
+        console.log(`📨 Resend blast auto-driver ${process.env.RESEND_BLAST_AUTO === '1' ? 'ENABLED (1x/h, audiência validada, teto de warmup)' : 'idle (set RESEND_BLAST_AUTO=1)'}`);
+    }
+
     // Cron: Auto-drive da sequência de RECUPERAÇÃO do funil Instagram (Gram Spy).
     // Auto-provisiona assets no AC e avança #1 → #2 → #3 com drip (24h/48h).
     // No-op a menos de BLAST_INSTA_RECOVERY_AUTO=1. Roda a cada 5 min + 120s pós-boot.
