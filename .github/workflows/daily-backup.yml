@@ -20,21 +20,29 @@ jobs:
       - name: Checkout (para o script de e-mail)
         uses: actions/checkout@v4
 
-      - name: Baixar backups (funil + mentoria)
+      - name: Baixar backups (funil + console + mentoria + painel)
         env:
           BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
           MENTORIA_ADMIN_KEY: ${{ secrets.MENTORIA_ADMIN_KEY }}
+          PAINEL_ADMIN_PASS: ${{ secrets.PAINEL_ADMIN_PASS }}
         run: |
           set -euo pipefail
           STAMP=$(TZ=America/Sao_Paulo date +%Y-%m-%d)
           mkdir -p out
-          echo "→ funil/leads"
+          # Funil + Console compartilham o MESMO banco (zapspy-db): um dump cobre os dois.
+          echo "→ funil/console: leads"
           curl -fsS "https://go.zappdetect.com/api/admin/backup?table=leads&gz=1&token=${BACKUP_TOKEN}" -o "out/zapspy-leads-${STAMP}.csv.gz"
-          echo "→ funil/transactions"
+          echo "→ funil/console: transactions"
           curl -fsS "https://go.zappdetect.com/api/admin/backup?table=transactions&gz=1&token=${BACKUP_TOKEN}" -o "out/zapspy-transactions-${STAMP}.csv.gz"
-          echo "→ mentoria/leads"
+          echo "→ funil/console: checkout_email_pairs"
+          curl -fsS "https://go.zappdetect.com/api/admin/backup?table=checkout_email_pairs&gz=1&token=${BACKUP_TOKEN}" -o "out/zapspy-checkout_email_pairs-${STAMP}.csv.gz"
+          echo "→ funil/console: insta_stalker_leads"
+          curl -fsS "https://go.zappdetect.com/api/admin/backup?table=insta_stalker_leads&gz=1&token=${BACKUP_TOKEN}" -o "out/zapspy-insta_stalker_leads-${STAMP}.csv.gz"
+          echo "→ mentoria/aplicacoes"
           curl -fsS -H "x-admin-key: ${MENTORIA_ADMIN_KEY}" "https://mentoria.pablolorran.com.br/api/backup" -o "out/mentoria-leads-${STAMP}.csv"
           gzip -f "out/mentoria-leads-${STAMP}.csv"
+          echo "→ painel-mentorados (dump completo)"
+          curl -fsS -H "x-admin-pass: ${PAINEL_ADMIN_PASS}" "https://painel.pablolorran.com.br/api/backup" -o "out/painel-mentorados-${STAMP}.json.gz"
           echo "Arquivos gerados:"
           ls -lh out
 
@@ -50,5 +58,5 @@ jobs:
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM: 'ZapSpy.ai <acesso@xaimonitor.com>'
-          BACKUP_EMAIL: 'opablolorran@gmail.com'
+          BACKUP_EMAIL: 'opablolorran@gmail.com,pablolorram.pl@gmail.com'
         run: node .github/scripts/send-backup-email.mjs
