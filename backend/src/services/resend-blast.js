@@ -245,9 +245,11 @@ async function maybeRampDomains() {
             const maxIdx = WARMUP_STEPS.length - 1;
             // Ordem de prioridade: BOUNCE manda (sinal confiável) > abertura (inflada).
             if (sent < 30) {
-                // Sinal fraco (pouco envio): avança devagar pela idade, teto baixo.
-                if (day < maxIdx) { day = day + 1; reason = `sinal fraco (env=${sent}) — sobe devagar`; }
-                else reason = `sinal fraco (env=${sent}) — mantém topo`;
+                // Sinal fraco (pouco envio): SEGURA no teto atual. Subir sem ter
+                // provado entrega+abertura no nível de hoje é o que queima domínio
+                // novo (foi o que estourou o dia 0->1 sem envio). Só avança quando
+                // houver volume real com bounce baixo e abertura ok (ramos abaixo).
+                reason = `sinal fraco (env=${sent}) — mantém (aguarda sinal real)`;
             } else if (bouncePct >= BOUNCE_CRASH_PCT && day > 0) {
                 day = 0; reason = `bounce ${bouncePct.toFixed(1)}% ≥ ${BOUNCE_CRASH_PCT}% (colapso) — piso`;
             } else if (bouncePct >= BOUNCE_HOLD_PCT) {
