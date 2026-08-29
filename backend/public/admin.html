@@ -8,6 +8,24 @@
     <meta http-equiv="Expires" content="0">
     <meta name="version" content="2.1.0-20260211">
     <title>Whats Spy - Dashboard Pro</title>
+    <!-- Fuso fixo do painel: força TODA formatação de data/hora em
+         America/Sao_Paulo (Brasília, UTC-3), independente do fuso do navegador.
+         Ponto único — evita editar centenas de toLocale*(). Precisa rodar ANTES
+         de qualquer outro script (inline ou admin.js). -->
+    <script>
+        (function () {
+            var TZ = 'America/Sao_Paulo';
+            ['toLocaleString', 'toLocaleTimeString', 'toLocaleDateString'].forEach(function (fn) {
+                var orig = Date.prototype[fn];
+                Date.prototype[fn] = function (locales, options) {
+                    var opts = Object.assign({}, options);
+                    if (!opts.timeZone) opts.timeZone = TZ;
+                    return orig.call(this, locales || 'pt-BR', opts);
+                };
+            });
+            window.APP_TZ = TZ;
+        })();
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
