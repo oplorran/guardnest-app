@@ -2,10 +2,84 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../database');
 const path = require('path');
+const crypto = require('crypto');
+const zlib = require('zlib');
 const { authenticateToken, requireAdmin, bulkLimiter } = require('../middleware');
 const { getCountryFromIP } = require('../services/geolocation');
 const { ZAPI_INSTANCE, ZAPI_TOKEN, ZAPI_BASE_URL, ZAPI_CLIENT_TOKEN } = require('../config');
 const { zapiCheckStatus, zapiSendText, zapiProfilePicture } = require('../services/zapi');
+
+// ==================== BACKUP (dump completo, streaming) ====================
+// Cópia FORA do Render. Baixa a tabela inteira em CSV via streaming + keyset
+// pagination (seguro em RAM baixa: nunca carrega tudo na memória). Autentica por
+// JWT (botão do admin) OU ?token=BACKUP_TOKEN (para o Apps Script diário que salva
+// no Drive e manda por e-mail). Nomes de tabela vêm de whitelist (sem injeção).
+const BACKUP_TABLES = {
+    leads: 'leads',
+    transactions: 'transactions',
+    checkout_email_pairs: 'checkout_email_pairs',
+    insta_stalker_leads: 'insta_stalker_leads',
+};
+
+function backupAuth(req, res, next) {
+    const tok = String(req.query.token || '');
+    const env = String(process.env.BACKUP_TOKEN || '');
+    if (env && tok && tok.length === env.length &&
+        crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(env))) {
+        return next();
+    }
+    return authenticateToken(req, res, next);
+}
+
+function csvCell(v) {
+    if (v === null || v === undefined) return '';
+    if (Array.isArray(v)) v = v.join('|');
+    else if (typeof v === 'object') v = JSON.stringify(v);
+    else v = String(v);
+    return '"' + v.replace(/"/g, '""') + '"';
+}
+
+function writeDrain(stream, chunk) {
+    return new Promise((resolve) => {
+        if (stream.write(chunk)) resolve();
+        else stream.once('drain', resolve);
+    });
+}
+
+router.get('/api/admin/backup', backupAuth, async (req, res) => {
+    const table = BACKUP_TABLES[String(req.query.table || 'leads')];
+    if (!table) return res.status(400).json({ error: 'tabela inválida' });
+    const gz = req.query.gz === '1';
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    res.setHeader('Content-Type', gz ? 'application/gzip' : 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition',
+        `attachment; filename="zapspy-${table}-${stamp}.csv${gz ? '.gz' : ''}"`);
+    const out = gz ? zlib.createGzip() : res;
+    if (gz) out.pipe(res);
+    try {
+        let lastId = 0, cols = null, first = true, rows;
+        do {
+            const r = await pool.query(
+                `SELECT * FROM ${table} WHERE id > $1 ORDER BY id ASC LIMIT 5000`, [lastId]);
+            rows = r.rows;
+            if (rows.length === 0) break;
+            if (first) {
+                cols = Object.keys(rows[0]);
+                await writeDrain(out, '\ufeff' + cols.map(csvCell).join(',') + '\r\n');
+                first = false;
+            }
+            let buf = '';
+            for (const row of rows) buf += cols.map((c) => csvCell(row[c])).join(',') + '\r\n';
+            await writeDrain(out, buf);
+            lastId = rows[rows.length - 1].id;
+        } while (rows.length === 5000);
+        if (first) await writeDrain(out, '(sem registros)\r\n');
+        out.end();
+    } catch (e) {
+        console.error('[backup]', e.message);
+        try { out.end(); } catch (_) { /* noop */ }
+    }
+});
 
 // ==================== LEADS MANAGEMENT ====================
 

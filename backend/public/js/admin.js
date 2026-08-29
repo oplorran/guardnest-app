@@ -3809,6 +3809,30 @@ Posso ajudar em algo mais? 😊`
             else if (selectedFormat === 'csv') exportToCSV(dataType, dateStart, dateEnd);
         }
         
+        // Backup completo (streaming, base inteira) — baixa .csv.gz autenticado por JWT
+        async function downloadFullBackup(table, btn) {
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳</span> Baixando base completa...'; }
+            try {
+                const res = await fetch(`${API_URL}/api/admin/backup?table=${encodeURIComponent(table)}&gz=1`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const blob = await res.blob();
+                const stamp = new Date().toISOString().slice(0, 10);
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `zapspy-${table}-${stamp}.csv.gz`;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                if (typeof showToast === 'function') showToast('Backup pronto', 'Arquivo baixado com sucesso', 'success');
+            } catch (e) {
+                if (typeof showToast === 'function') showToast('Erro', 'Não foi possível gerar o backup: ' + e.message, 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
+            }
+        }
+
         // Get export data
         async function getExportData(type) {
             const headers = { 'Authorization': `Bearer ${authToken}` };

@@ -3457,6 +3457,22 @@
                                 </button>
                             </div>
                         </div>
+
+                        <div class="export-main-card" style="margin-top:16px;">
+                            <div class="export-header">
+                                <div class="export-icon">🛟</div>
+                                <h2>Backup completo (fora do Render)</h2>
+                                <p>Baixa a base <strong>inteira</strong> em CSV (todos os leads, sem limite de 10k). Guarde uma cópia local — proteção extra contra perda de dados.</p>
+                            </div>
+                            <div class="export-form" style="display:flex; gap:12px; flex-wrap:wrap;">
+                                <button class="export-main-btn" id="backupLeadsBtn" onclick="downloadFullBackup('leads', this)" style="flex:1; min-width:220px;">
+                                    <span>🛟</span> Baixar TODOS os leads (.csv.gz)
+                                </button>
+                                <button class="export-main-btn" id="backupTxBtn" onclick="downloadFullBackup('transactions', this)" style="flex:1; min-width:220px; background:linear-gradient(135deg, rgba(16,185,129,.25), rgba(16,185,129,.12));">
+                                    <span>💰</span> Baixar vendas (.csv.gz)
+                                </button>
+                            </div>
+                        </div>
                         
                         <div class="export-quick-stats">
                             <div class="quick-stat">
