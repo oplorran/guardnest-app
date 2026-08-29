@@ -1,0 +1,54 @@
+name: Backup diário (funil + mentoria)
+
+# Cópia FORA do Render: roda todo dia às 06:00 (Brasília / 09:00 UTC), baixa os
+# leads/vendas do funil e as aplicações da mentoria, guarda como artifact no
+# GitHub (30 dias) e envia por e-mail via Resend. Também pode ser rodado à mão
+# na aba Actions ("Run workflow").
+
+on:
+  schedule:
+    - cron: '0 9 * * *'   # 09:00 UTC = 06:00 America/Sao_Paulo
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (para o script de e-mail)
+        uses: actions/checkout@v4
+
+      - name: Baixar backups (funil + mentoria)
+        env:
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+          MENTORIA_ADMIN_KEY: ${{ secrets.MENTORIA_ADMIN_KEY }}
+        run: |
+          set -euo pipefail
+          STAMP=$(TZ=America/Sao_Paulo date +%Y-%m-%d)
+          mkdir -p out
+          echo "→ funil/leads"
+          curl -fsS "https://go.zappdetect.com/api/admin/backup?table=leads&gz=1&token=${BACKUP_TOKEN}" -o "out/zapspy-leads-${STAMP}.csv.gz"
+          echo "→ funil/transactions"
+          curl -fsS "https://go.zappdetect.com/api/admin/backup?table=transactions&gz=1&token=${BACKUP_TOKEN}" -o "out/zapspy-transactions-${STAMP}.csv.gz"
+          echo "→ mentoria/leads"
+          curl -fsS -H "x-admin-key: ${MENTORIA_ADMIN_KEY}" "https://mentoria.pablolorran.com.br/api/backup" -o "out/mentoria-leads-${STAMP}.csv"
+          gzip -f "out/mentoria-leads-${STAMP}.csv"
+          echo "Arquivos gerados:"
+          ls -lh out
+
+      - name: Guardar artifact (off-site, 30 dias)
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: out/*
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Enviar por e-mail (Resend)
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: 'ZapSpy.ai <acesso@xaimonitor.com>'
+          BACKUP_EMAIL: 'opablolorran@gmail.com'
+        run: node .github/scripts/send-backup-email.mjs
