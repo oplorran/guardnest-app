@@ -125,12 +125,28 @@ async function buildLucroReal() {
           AND u.created_at > now() - interval '10 days'
           AND NOT EXISTS (SELECT 1 FROM zapspy_analyses a WHERE lower(a.email)=lower(u.email))`)).rows[0] || {};
 
+    // A/B do welcome grant (200 controle vs 120 variante). Coorte gravada no
+    // ref do ledger pelo console. Só aparece no painel quando o teste roda
+    // (CREDITS_WELCOME_AB_PCT>0 no console) e a coorte B tem usuários.
+    const welcomeAb = (await pool.queryRetry(`
+        WITH g AS (
+            SELECT DISTINCT lower(email) AS email, ref
+            FROM zapspy_credit_ledger
+            WHERE reason='welcome' AND ref IN ('welcome_a','welcome_b')
+        ),
+        rc AS (SELECT DISTINCT lower(email) AS email FROM zapspy_recharges WHERE status='approved')
+        SELECT g.ref AS cohort, count(*)::int AS users,
+               count(*) FILTER (WHERE rc.email IS NOT NULL)::int AS recharged
+        FROM g LEFT JOIN rc ON rc.email=g.email
+        GROUP BY 1 ORDER BY 1`)).rows;
+
     out.rows = rows;
     out.recharges = rech;
     out.rechargeFunnel = rechFunnel;
     out.rechargeRecovery = rechRecovery;
     out.activation = activation;
     out.activationTarget = activationTarget;
+    out.welcomeAb = welcomeAb;
     return { success: true, tz: TZ, generatedAt: new Date().toISOString(), ...out };
 }
 
