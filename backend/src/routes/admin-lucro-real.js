@@ -105,10 +105,32 @@ async function buildLucroReal() {
         FROM zapspy_recharges r
         WHERE r.status='pending' AND r.created_at >= now() - interval '30 days'`)).rows[0] || {};
 
+    // Ativação de créditos: o gatilho de maior alavanca. Recarga por nº de
+    // análises rodadas — 1ª análise multiplica a recarga ~10x. Mostra também
+    // quantos novos compradores têm crédito e NUNCA rodaram (alvo do nudge).
+    const activation = (await pool.queryRetry(`
+        WITH an AS (SELECT lower(email) AS email, count(*)::int n FROM zapspy_analyses GROUP BY 1),
+             rc AS (SELECT DISTINCT lower(email) AS email FROM zapspy_recharges WHERE status='approved')
+        SELECT CASE WHEN coalesce(an.n,0)=0 THEN '0' WHEN an.n=1 THEN '1' ELSE '2+' END AS runs,
+               count(*)::int AS users,
+               count(*) FILTER (WHERE rc.email IS NOT NULL)::int AS recharged
+        FROM zapspy_users u
+        LEFT JOIN an ON an.email=lower(u.email)
+        LEFT JOIN rc ON rc.email=lower(u.email)
+        GROUP BY 1 ORDER BY 1`)).rows;
+
+    const activationTarget = (await pool.queryRetry(`
+        SELECT count(*)::int AS n FROM zapspy_users u
+        WHERE u.credits >= 80 AND u.email IS NOT NULL
+          AND u.created_at > now() - interval '10 days'
+          AND NOT EXISTS (SELECT 1 FROM zapspy_analyses a WHERE lower(a.email)=lower(u.email))`)).rows[0] || {};
+
     out.rows = rows;
     out.recharges = rech;
     out.rechargeFunnel = rechFunnel;
     out.rechargeRecovery = rechRecovery;
+    out.activation = activation;
+    out.activationTarget = activationTarget;
     return { success: true, tz: TZ, generatedAt: new Date().toISOString(), ...out };
 }
 
