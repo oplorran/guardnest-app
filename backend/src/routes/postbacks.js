@@ -1794,7 +1794,25 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 if (isNaN(saleDate.getTime())) saleDate = null;
             }
         } catch (e) { saleDate = null; }
-        
+
+        // ==================== RESTORE OWNED-CAMPAIGN ATTRIBUTION ====================
+        // Our recovery/blast/remarketing links carry utm_source=email_blast_v4_xx
+        // (plus fb/main variants). PerfectPay echoes it in metadata.utm_source, but
+        // the webhook default is the generic 'perfectpay', which flattens every
+        // channel into one bucket — the 100%-margin EMAIL engine becomes invisible
+        // and CAPI loses the real event_source_url. When the buyer came from one of
+        // OUR owned sources, tag the real source. Affiliate sales (src=PPA…) are
+        // intentionally left untouched (their accounting is keyed off the
+        // commission array, not funnel_source), so we skip them explicitly.
+        if (funnelSource === 'perfectpay' && utmSource && !isAffiliateCode) {
+            const us = String(utmSource).trim();
+            if (/^(email|blast|nudge|remarket|fb|main)/i.test(us) ||
+                /email_blast|blast_v4|_nudge|remarket/i.test(us)) {
+                funnelSource = us.slice(0, 60);
+                console.log(`🎯 PerfectPay: owned-campaign source restored → ${funnelSource}`);
+            }
+        }
+
         // ==================== SAVE TRANSACTION ====================
         const transactionId = `PP_${transactionCode}`;
         
