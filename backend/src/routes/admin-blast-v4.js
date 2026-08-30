@@ -981,8 +981,10 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
         }
     }
 
-    // A/B de assunto: só no #1. Garante a campanha da variante (slot 8, corpo do #1 + assunto B).
-    const sbActive = emailNum === 1 && SB_PCT > 0;
+    // A/B de assunto: só no #1 e só em idiomas com assunto-B definido (en/es),
+    // pra nunca mandar assunto inglês pra pt/fr/it. Garante a campanha da
+    // variante (slot 8, corpo do #1 + assunto B).
+    const sbActive = emailNum === 1 && SB_PCT > 0 && !!SUBJECTS_B[language];
     let sbCampaignId = null;
     if (sbActive && !dryRun) {
         try {

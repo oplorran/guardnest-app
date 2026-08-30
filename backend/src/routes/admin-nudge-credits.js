@@ -105,22 +105,27 @@ const COPY = {
         pt: { subject: 'Faltou 1 passo para liberar seus %NUDGE_AMOUNT% créditos', cta: 'Concluir minha recarga', paras: [
             'Você começou a recarga de <strong>%NUDGE_AMOUNT% créditos</strong> mas o pagamento não foi concluído — eles ainda não entraram no seu saldo.',
             'É rápido: retome de onde parou e os <strong>%NUDGE_AMOUNT% créditos</strong> caem na hora na sua conta.',
+            '⚡ E ainda tem bônus: concluindo nas próximas <strong>24h</strong> você ganha <strong>créditos bônus extras</strong> — até <strong>+50%</strong> na 1ª recarga, aplicados na hora.',
         ] },
         es: { subject: 'Faltó 1 paso para liberar tus %NUDGE_AMOUNT% créditos', cta: 'Completar mi recarga', paras: [
             'Comenzaste la recarga de <strong>%NUDGE_AMOUNT% créditos</strong> pero el pago no se completó — aún no entraron en tu saldo.',
             'Es rápido: retoma donde lo dejaste y los <strong>%NUDGE_AMOUNT% créditos</strong> entran al instante en tu cuenta.',
+            '⚡ Y hay bonus: al completar en las próximas <strong>24h</strong> ganas <strong>créditos bonus extra</strong> — hasta <strong>+50%</strong> en tu 1ª recarga, aplicados al instante.',
         ] },
         en: { subject: 'One step left to unlock your %NUDGE_AMOUNT% credits', cta: 'Finish my recharge', paras: [
             'You started a recharge of <strong>%NUDGE_AMOUNT% credits</strong> but the payment wasn\'t completed — they haven\'t landed in your balance yet.',
             'It\'s quick: pick up where you left off and the <strong>%NUDGE_AMOUNT% credits</strong> hit your balance instantly.',
+            '⚡ And there\'s a bonus: complete within the next <strong>24h</strong> and you get <strong>extra bonus credits</strong> — up to <strong>+50%</strong> on your first recharge, applied instantly.',
         ] },
         fr: { subject: 'Il te reste 1 étape pour débloquer tes %NUDGE_AMOUNT% crédits', cta: 'Terminer ma recharge', paras: [
             'Tu as commencé une recharge de <strong>%NUDGE_AMOUNT% crédits</strong> mais le paiement n\'a pas abouti — ils ne sont pas encore arrivés.',
             'C\'est rapide : reprends où tu t\'es arrêté et les <strong>%NUDGE_AMOUNT% crédits</strong> arrivent aussitôt sur ton solde.',
+            '⚡ Et il y a un bonus : en terminant dans les <strong>24h</strong>, tu reçois des <strong>crédits bonus</strong> — jusqu\'à <strong>+50%</strong> sur ta 1re recharge, appliqués aussitôt.',
         ] },
         it: { subject: 'Manca 1 passo per sbloccare i tuoi %NUDGE_AMOUNT% crediti', cta: 'Completare la ricarica', paras: [
             'Hai iniziato una ricarica di <strong>%NUDGE_AMOUNT% crediti</strong> ma il pagamento non è stato completato — non sono ancora arrivati.',
             'È veloce: riprendi da dove eri e i <strong>%NUDGE_AMOUNT% crediti</strong> entrano subito nel tuo saldo.',
+            '⚡ E c\'è un bonus: completando entro <strong>24h</strong> ricevi <strong>crediti bonus extra</strong> — fino a <strong>+50%</strong> sulla 1ª ricarica, applicati subito.',
         ] },
     },
     low_balance: {
@@ -150,22 +155,27 @@ const COPY = {
         pt: { subject: 'Últimas horas: seus %NUDGE_AMOUNT% créditos ainda estão reservados', cta: 'Recuperar meus créditos', paras: [
             'Passamos pra lembrar: a recarga de <strong>%NUDGE_AMOUNT% créditos</strong> que você começou <strong>ainda não foi concluída</strong> e o saldo continua fora da sua conta.',
             'Seguramos a reserva pra você, mas não por muito tempo. Conclua agora e os <strong>%NUDGE_AMOUNT% créditos</strong> entram na hora.',
+            '⚡ E o bônus ainda vale: concluindo agora você leva <strong>créditos bônus extras</strong> — até <strong>+50%</strong> — mas ele expira junto com a reserva.',
         ] },
         es: { subject: 'Últimas horas: tus %NUDGE_AMOUNT% créditos siguen reservados', cta: 'Recuperar mis créditos', paras: [
             'Solo un recordatorio: la recarga de <strong>%NUDGE_AMOUNT% créditos</strong> que empezaste <strong>aún no se completó</strong> y el saldo sigue fuera de tu cuenta.',
             'Te guardamos la reserva, pero no por mucho. Complétala ahora y los <strong>%NUDGE_AMOUNT% créditos</strong> entran al instante.',
+            '⚡ Y el bonus sigue disponible: al completar ahora te llevas <strong>créditos bonus extra</strong> — hasta <strong>+50%</strong> — pero expira junto con la reserva.',
         ] },
         en: { subject: 'Last chance: your %NUDGE_AMOUNT% credits are still reserved', cta: 'Recover my credits', paras: [
             'Quick reminder: the recharge of <strong>%NUDGE_AMOUNT% credits</strong> you started <strong>still isn\'t complete</strong>, so the balance hasn\'t hit your account.',
             'We held the reservation for you — but not for long. Finish now and the <strong>%NUDGE_AMOUNT% credits</strong> land instantly.',
+            '⚡ The bonus is still on: complete now and you get <strong>extra bonus credits</strong> — up to <strong>+50%</strong> — but it expires with the reservation.',
         ] },
         fr: { subject: 'Dernière chance : tes %NUDGE_AMOUNT% crédits sont encore réservés', cta: 'Récupérer mes crédits', paras: [
             'Petit rappel : la recharge de <strong>%NUDGE_AMOUNT% crédits</strong> que tu as commencée <strong>n\'est pas encore terminée</strong>, le solde n\'est pas arrivé.',
             'On a gardé ta réservation — mais pas longtemps. Termine maintenant et les <strong>%NUDGE_AMOUNT% crédits</strong> arrivent aussitôt.',
+            '⚡ Le bonus est encore valable : en terminant maintenant tu reçois des <strong>crédits bonus</strong> — jusqu\'à <strong>+50%</strong> — mais il expire avec la réservation.',
         ] },
         it: { subject: 'Ultima occasione: i tuoi %NUDGE_AMOUNT% crediti sono ancora riservati', cta: 'Recuperare i crediti', paras: [
             'Un promemoria veloce: la ricarica di <strong>%NUDGE_AMOUNT% crediti</strong> che hai iniziato <strong>non è ancora completata</strong> e il saldo non è arrivato.',
             'Abbiamo tenuto la prenotazione per te — ma non a lungo. Completa ora e i <strong>%NUDGE_AMOUNT% crediti</strong> entrano subito.',
+            '⚡ Il bonus è ancora valido: completando ora ricevi <strong>crediti bonus extra</strong> — fino a <strong>+50%</strong> — ma scade con la prenotazione.',
         ] },
     },
     // Nudge de consumo: tem crédito parado, não usa. Empurra a USAR (não recarregar).
