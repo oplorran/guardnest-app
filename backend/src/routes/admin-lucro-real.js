@@ -81,8 +81,34 @@ async function buildLucroReal() {
         WHERE status='approved' AND approved_at >= (now() AT TIME ZONE '${TZ}')::date - 14
         GROUP BY 1,2 ORDER BY 1,2`)).rows;
 
+    // Funil de recarga do console (dinheiro 100% seu): iniciadas -> aprovadas,
+    // taxa de aprovacao, e abandono recuperavel (pending) x recuperado pelo nudge.
+    const rechFunnel = (await pool.queryRetry(`
+        SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS dia,
+               count(*)::int AS iniciadas,
+               count(*) FILTER (WHERE status='approved')::int AS aprovadas,
+               count(*) FILTER (WHERE status='pending')::int AS pendentes,
+               count(*) FILTER (WHERE status='pending' AND recovery_emailed_at IS NOT NULL)::int AS emailadas
+        FROM zapspy_recharges
+        WHERE created_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+        GROUP BY 1 ORDER BY 1`)).rows;
+
+    // Recuperacao pelo nudge (30d): dos pending, quantos foram e-mailados e
+    // quantos viraram approved depois (mesmo e-mail) = dinheiro recuperado.
+    const rechRecovery = (await pool.queryRetry(`
+        SELECT count(*)::int AS pending_total,
+               count(*) FILTER (WHERE recovery_emailed_at IS NOT NULL)::int AS emailados,
+               count(*) FILTER (WHERE EXISTS (
+                   SELECT 1 FROM zapspy_recharges a
+                   WHERE lower(a.email)=lower(r.email) AND a.status='approved' AND a.created_at >= r.created_at
+               ))::int AS recuperados
+        FROM zapspy_recharges r
+        WHERE r.status='pending' AND r.created_at >= now() - interval '30 days'`)).rows[0] || {};
+
     out.rows = rows;
     out.recharges = rech;
+    out.rechargeFunnel = rechFunnel;
+    out.rechargeRecovery = rechRecovery;
     return { success: true, tz: TZ, generatedAt: new Date().toISOString(), ...out };
 }
 
