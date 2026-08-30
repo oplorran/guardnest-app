@@ -138,6 +138,10 @@
                         <span class="nav-item-icon">📅</span>
                         Métricas Diárias
                     </div>
+                    <div class="nav-item" onclick="switchTab('lucro-real')">
+                        <span class="nav-item-icon">🤑</span>
+                        Lucro Real
+                    </div>
                 </div>
                 
                 <div class="nav-section">
@@ -4644,6 +4648,25 @@
                     </div>
                 </div>
 
+                <!-- Tab: Lucro Real -->
+                <div class="tab-content" id="tab-lucro-real">
+                    <div class="funnel-page-header">
+                        <h2>🤑 Lucro Real</h2>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="lang-badge all" id="lrFreshBadge" title="Idade do snapshot">—</span>
+                            <button class="btn btn-secondary" onclick="refreshLucroReal()" style="padding:9px 16px;">🔄 Atualizar</button>
+                        </div>
+                    </div>
+
+                    <div style="background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.25); border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:12.5px; color:var(--text-muted); line-height:1.55;">
+                        <strong style="color:#34d399;">O que é:</strong> faturamento traduzido em <strong>lucro seu</strong>, por categoria de margem. Afiliado paga 80% de comissão (você fica com 20%); <strong>recuperação de e-mail</strong> e <strong>créditos/upsell</strong> são base própria (~100% seu). Assim um dia de tráfego fraco no bruto não assusta — o que importa é o que entra no seu bolso. Fuso de Brasília; atualiza a cada 60s.
+                    </div>
+
+                    <div id="lrContent">
+                        <div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>
+                    </div>
+                </div>
+
                 <!-- Tab: A/B Tests -->
                 <div class="tab-content" id="tab-abtests">
                     <div id="abTestsContainer">
@@ -6817,7 +6840,8 @@ Posso ajudar com alguma dúvida?</textarea>
             'subscriptions': { title: 'Assinaturas', subtitle: 'Controle de assinaturas mensais: cobranças recorrentes, aprovadas e pendentes' },
             'checkout-control': { title: 'Controle Checkout', subtitle: 'Ligar/desligar captura de dados do checkout (kill switch)' },
             'recharge-funnel': { title: 'Funil de Recarga', subtitle: 'Ciclo de crédito do console: iniciadas × aprovadas, taxa, receita e abandono' },
-            'daily-metrics': { title: 'Métricas Diárias', subtitle: 'Acompanhamento vivo dia a dia: comprador→conta, recarga, checkout, e-mail e upsell cu1–cu7' }
+            'daily-metrics': { title: 'Métricas Diárias', subtitle: 'Acompanhamento vivo dia a dia: comprador→conta, recarga, checkout, e-mail e upsell cu1–cu7' },
+            'lucro-real': { title: 'Lucro Real', subtitle: 'Faturamento traduzido em lucro seu por margem: afiliado 20% × recuperação/créditos 100%' }
         };
         
         const templates = {
@@ -9395,6 +9419,172 @@ s0.parentNode.insertBefore(s1,s0);
         function stopDmLivePolling() {
             if (dmLiveTimer) { clearInterval(dmLiveTimer); dmLiveTimer = null; }
         }
+
+        // ==================== Lucro Real (lucro por margem) ====================
+        let lrLiveTimer = null;
+        let lrData = null;
+        let lrPeriod = 7; // hoje=1, 7d=7, 15d=15
+        const LR_LABELS = {
+            afiliado: { nome: 'Afiliado', icon: '🤝', cor: '#f59e0b', sub: 'você fica com {m}%' },
+            recuperacao: { nome: 'Recuperação de e-mail', icon: '📧', cor: '#34d399', sub: '100% seu' },
+            creditos: { nome: 'Créditos / upsell', icon: '💳', cor: '#22d3ee', sub: '100% seu' },
+            direto: { nome: 'Direto / produtor', icon: '🏠', cor: '#60a5fa', sub: 'sem afiliado' },
+        };
+        function initLucroReal() { refreshLucroReal(); startLrLivePolling(); }
+        function startLrLivePolling() {
+            stopLrLivePolling();
+            lrLiveTimer = setInterval(() => {
+                if (document.hidden) return;
+                const tab = document.getElementById('tab-lucro-real');
+                if (!tab || !tab.classList.contains('active')) return;
+                refreshLucroReal({ silent: true });
+            }, 60000);
+        }
+        function stopLrLivePolling() { if (lrLiveTimer) { clearInterval(lrLiveTimer); lrLiveTimer = null; } }
+        async function refreshLucroReal(opts = {}) {
+            const el = document.getElementById('lrContent');
+            if (!opts.silent) el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/lucro-real`, { headers: { 'Authorization': `Bearer ${authToken}` } });
+                if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'erro');
+                lrData = await res.json();
+                renderLucroReal();
+            } catch (e) {
+                if (!opts.silent) el.innerHTML = `<div class="config-box" style="color:#ff5555;">Falha ao carregar: ${e.message}</div>`;
+            }
+        }
+        function lrSetPeriod(d) { lrPeriod = d; renderLucroReal(); }
+        function lrMoney(m) {
+            const parts = [];
+            const usd = Math.round((m.USD || 0) + (m.EUR || 0));
+            if (usd) parts.push('US$ ' + usd.toLocaleString('pt-BR'));
+            if (Math.round(m.BRL || 0)) parts.push('R$ ' + Math.round(m.BRL).toLocaleString('pt-BR'));
+            return parts.length ? parts.join(' · ') : '—';
+        }
+        function lrAgg(rows, recharges, days) {
+            const allDays = [...new Set(rows.map(r => r.dia).concat(recharges.map(r => r.dia)))].sort();
+            const keep = days ? allDays.slice(-days) : allDays;
+            const keepSet = new Set(keep);
+            const cats = { afiliado: {}, recuperacao: {}, creditos: {}, direto: {} };
+            const catV = { afiliado: 0, recuperacao: 0, creditos: 0, direto: 0 };
+            const add = (o, cur, v) => { o[cur] = (o[cur] || 0) + v; };
+            for (const r of rows) { if (!keepSet.has(r.dia)) continue; if (!cats[r.categoria]) continue; add(cats[r.categoria], r.cur, r.bruto); catV[r.categoria] += r.vendas; }
+            const rech = {}; let rechV = 0;
+            for (const r of recharges) { if (!keepSet.has(r.dia)) continue; add(rech, r.cur, r.bruto); rechV += r.vendas; }
+            return { keep, cats, catV, rech, rechV };
+        }
+        function lrNet(agg, M) {
+            const net = {}, addO = (s, f) => { for (const k in s) net[k] = (net[k] || 0) + s[k] * f; };
+            addO(agg.cats.afiliado, M.afiliado); addO(agg.cats.recuperacao, M.recuperacao);
+            addO(agg.cats.creditos, M.creditos); addO(agg.cats.direto, M.direto);
+            addO(agg.rech, M.creditos);
+            return net;
+        }
+        function lrSum(m) { return Math.round((m.USD || 0) + (m.EUR || 0)) + '|' + Math.round(m.BRL || 0); }
+        function lrTotalUsdEq(m) { return (m.USD || 0) + (m.EUR || 0) + (m.BRL || 0) / 5.2; } // só p/ ordenar/comparar
+        function renderLucroReal() {
+            if (!lrData) return;
+            const M = lrData.margins || { afiliado: 0.2, recuperacao: 1, creditos: 1, direto: 1 };
+            const rows = lrData.rows || [], rech = lrData.recharges || [];
+            const agg = lrAgg(rows, rech, lrPeriod);
+            const net = lrNet(agg, M);
+            // motores 100% (recup + créditos + recargas) vs afiliado (líquido)
+            const eng = {}, addO = (s, f) => { for (const k in s) eng[k] = (eng[k] || 0) + s[k] * f; };
+            addO(agg.cats.recuperacao, M.recuperacao); addO(agg.cats.creditos, M.creditos); addO(agg.rech, M.creditos);
+            const afilNet = {}; for (const k in agg.cats.afiliado) afilNet[k] = agg.cats.afiliado[k] * M.afiliado;
+            const engEq = lrTotalUsdEq(eng), afilEq = lrTotalUsdEq(afilNet);
+            const engPct = (engEq + afilEq) > 0 ? Math.round(engEq / (engEq + afilEq) * 100) : 0;
+            const perLbl = lrPeriod === 1 ? 'hoje' : (lrPeriod === 7 ? 'últimos 7 dias' : 'últimos 15 dias');
+
+            // cards por categoria
+            const catCard = (key) => {
+                const L = LR_LABELS[key], m = agg.cats[key], v = agg.catV[key];
+                const mgn = Math.round(M[key] * 100);
+                const nb = {}; for (const k in m) nb[k] = m[k] * M[key];
+                const sub = L.sub.replace('{m}', mgn);
+                return `<div style="flex:1; min-width:190px; background:var(--bg-card,#0f0f0f); border:1px solid ${L.cor}33; border-left:3px solid ${L.cor}; border-radius:12px; padding:14px 16px;">
+                    <div style="font-size:12px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
+                        <span>${L.icon} ${L.nome}</span><span style="color:${L.cor}; font-weight:700;">${mgn}%</span></div>
+                    <div style="font-size:22px; font-weight:800; margin-top:6px; color:${L.cor};">${lrMoney(nb)}</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">sua parte · ${sub}</div>
+                    <div style="font-size:12px; color:var(--text-secondary,#aaa); margin-top:8px; border-top:1px solid #ffffff10; padding-top:6px;">
+                        ${v.toLocaleString('pt-BR')} vendas · bruto ${lrMoney(m)}</div>
+                </div>`;
+            };
+
+            // tabela diária (15d)
+            const allDays = [...new Set(rows.map(r => r.dia).concat(rech.map(r => r.dia)))].sort();
+            const byDay = {};
+            for (const d of allDays) byDay[d] = { afiliado: { v: 0, m: {} }, recuperacao: { v: 0, m: {} }, creditos: { v: 0, m: {} }, direto: { v: 0, m: {} }, rech: { v: 0, m: {} } };
+            const addm = (o, cur, val) => { o[cur] = (o[cur] || 0) + val; };
+            for (const r of rows) { const c = byDay[r.dia][r.categoria]; if (!c) continue; c.v += r.vendas; addm(c.m, r.cur, r.bruto); }
+            for (const r of rech) { const c = byDay[r.dia].rech; c.v += r.vendas; addm(c.m, r.cur, r.bruto); }
+            const trs = allDays.slice().reverse().map(d => {
+                const b = byDay[d];
+                const dayNet = {}, ao = (s, f) => { for (const k in s) dayNet[k] = (dayNet[k] || 0) + s[k] * f; };
+                ao(b.afiliado.m, M.afiliado); ao(b.recuperacao.m, M.recuperacao); ao(b.creditos.m, M.creditos); ao(b.direto.m, M.direto); ao(b.rech.m, M.creditos);
+                const wd = new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+                const cell = (c, cor) => `<td style="text-align:center; padding:7px 8px; border-bottom:1px solid #ffffff08;"><span style="color:${cor}; font-weight:700;">${c.v || 0}</span><div style="font-size:10px; color:var(--text-muted);">${lrMoney(c.m)}</div></td>`;
+                return `<tr>
+                    <td style="padding:7px 10px; border-bottom:1px solid #ffffff08; white-space:nowrap;"><strong>${d.slice(5)}</strong> <span style="color:var(--text-muted); font-size:10px;">${wd}</span></td>
+                    ${cell(b.afiliado, '#f59e0b')}${cell(b.recuperacao, '#34d399')}${cell(b.creditos, '#22d3ee')}${cell(b.direto, '#60a5fa')}${cell(b.rech, '#a78bfa')}
+                    <td style="text-align:right; padding:7px 12px; border-bottom:1px solid #ffffff08; font-weight:800; color:#e5e7eb;">${lrMoney(dayNet)}</td>
+                </tr>`;
+            }).join('');
+
+            const pbtn = (d, lbl) => `<button class="btn ${lrPeriod === d ? 'btn-primary' : 'btn-secondary'}" onclick="lrSetPeriod(${d})" style="padding:6px 14px; font-size:12px;">${lbl}</button>`;
+
+            document.getElementById('lrContent').innerHTML = `
+                <div style="display:flex; gap:8px; margin-bottom:16px;">${pbtn(1, 'Hoje')}${pbtn(7, '7 dias')}${pbtn(15, '15 dias')}</div>
+
+                <div style="background:linear-gradient(135deg,#0b1f17,#0d0d0d); border:1px solid #34d39933; border-radius:14px; padding:18px 20px; margin-bottom:18px;">
+                    <div style="font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;">Sua parte · ${perLbl}</div>
+                    <div style="font-size:34px; font-weight:900; color:#34d399; margin:4px 0 10px;">${lrMoney(net)}</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                        <div style="flex:1; min-width:260px;">
+                            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                                <span style="color:#34d399;">🔥 Motores 100% (recup + créditos)</span>
+                                <span style="color:#f59e0b;">🤝 Afiliado (20%)</span></div>
+                            <div style="height:14px; border-radius:7px; overflow:hidden; display:flex; background:#f59e0b;">
+                                <div style="width:${engPct}%; background:#34d399;"></div></div>
+                            <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:5px;">
+                                <span style="color:#34d399; font-weight:700;">${lrMoney(eng)} <span style="color:var(--text-muted); font-weight:400;">(${engPct}% do seu lucro)</span></span>
+                                <span style="color:#f59e0b; font-weight:700;">${lrMoney(afilNet)}</span></div>
+                        </div>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:12px; line-height:1.5;">
+                        💡 Seus <strong style="color:#34d399;">motores de 100% de margem</strong> já representam <strong>${engPct}%</strong> do seu lucro ${perLbl} — com uma fração do faturamento bruto. Quando o tráfego de afiliado cai, é o balde de 20% que encolhe; o que enche seu bolso continua sob seu controle.
+                    </div>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+                    ${catCard('recuperacao')}${catCard('creditos')}${catCard('afiliado')}${catCard('direto')}
+                </div>
+
+                <div style="background:var(--bg-card,#0f0f0f); border:1px solid #ffffff12; border-radius:12px; overflow:hidden;">
+                    <div style="padding:12px 16px; border-bottom:1px solid #ffffff12; font-weight:700;">📆 Dia a dia — vendas &amp; sua parte (15 dias)</div>
+                    <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px; min-width:640px;">
+                        <thead><tr style="color:var(--text-muted); font-size:11px; text-transform:uppercase;">
+                            <th style="text-align:left; padding:8px 10px;">Dia</th>
+                            <th style="text-align:center; padding:8px;">🤝 Afiliado</th>
+                            <th style="text-align:center; padding:8px;">📧 Recup.</th>
+                            <th style="text-align:center; padding:8px;">💳 Créditos</th>
+                            <th style="text-align:center; padding:8px;">🏠 Direto</th>
+                            <th style="text-align:center; padding:8px;">🔁 Recargas</th>
+                            <th style="text-align:right; padding:8px 12px;">💰 Sua parte</th>
+                        </tr></thead>
+                        <tbody>${trs}</tbody>
+                    </table></div>
+                </div>
+
+                <div style="margin-top:14px; font-size:11px; color:var(--text-muted); line-height:1.6;">
+                    <strong>Como é calculado:</strong> cada venda aprovada vira categoria de margem — afiliado (${Math.round(M.afiliado * 100)}%), recuperação (${Math.round(M.recuperacao * 100)}%), créditos/upsell (${Math.round(M.creditos * 100)}%), direto (${Math.round(M.direto * 100)}%). Recuperação = comprou até 7 dias após clicar num link de e-mail (ou produto de e-mail). Afiliado = origem <code>PPA…</code>. Créditos = pacotes/Console Boost; recargas vêm do console. Bruto por moeda real (US$ = EN/ES, R$ = PT; EUR somado ao US$ p/ exibição). Ajuste as margens com as variáveis <code>LUCRO_MARGIN_*</code>.
+                    <span style="float:right;">Snapshot: ${lrData.generatedAt ? new Date(lrData.generatedAt).toLocaleString('pt-BR') : '—'} · atualiza a cada 60s</span>
+                </div>`;
+
+            const badge = document.getElementById('lrFreshBadge');
+            if (badge) badge.textContent = 'ao vivo';
+        }
         async function refreshDailyMetrics(opts = {}) {
             const el = document.getElementById('dmContent');
             if (!opts.silent) el.innerHTML = `<div class="loading" style="padding:40px;"><div class="spinner"></div>Carregando…</div>`;
@@ -11287,7 +11477,9 @@ s0.parentNode.insertBefore(s1,s0);
             else if (tabName === 'checkout-control') loadCheckoutControl();
             else if (tabName === 'recharge-funnel') initRechargeFunnel();
             else if (tabName === 'daily-metrics') initDailyMetrics();
+            else if (tabName === 'lucro-real') initLucroReal();
             if (tabName !== 'daily-metrics') stopDmLivePolling();
+            if (tabName !== 'lucro-real') stopLrLivePolling();
             if (tabName !== 'cloaking' && window.__cloakingInterval) {
                 clearInterval(window.__cloakingInterval);
                 window.__cloakingInterval = null;

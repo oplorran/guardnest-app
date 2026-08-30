@@ -52,6 +52,7 @@ const adminBlastAppFollowupRoutes = require('./src/routes/admin-blast-app-follow
 const adminNudgeCreditsRoutes = require('./src/routes/admin-nudge-credits');
 const adminFunnelIntelRoutes = require('./src/routes/admin-funnel-intel');
 const adminDailyMetricsRoutes = require('./src/routes/admin-daily-metrics');
+const adminLucroRealRoutes = require('./src/routes/admin-lucro-real');
 const adminAcHygieneRoutes = require('./src/routes/admin-ac-hygiene');
 const adminEmailDumpRoutes = require('./src/routes/admin-email-dump');
 const trackingRoutes = require('./src/routes/tracking');
@@ -890,6 +891,7 @@ app.use('/', adminBlastAppFollowupRoutes);
 app.use('/', adminNudgeCreditsRoutes);
 app.use('/', adminFunnelIntelRoutes);
 app.use('/', adminDailyMetricsRoutes);
+app.use('/', adminLucroRealRoutes);
 app.use('/', adminAcHygieneRoutes);
 app.use('/', adminEmailDumpRoutes);
 app.use('/', adminTrackingRoutes);

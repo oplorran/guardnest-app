@@ -1,0 +1,104 @@
+const express = require('express');
+const router = express.Router();
+const pool = require('../database');
+const { authenticateToken } = require('../middleware');
+
+const TZ = 'America/Sao_Paulo';
+const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
+
+// Margens que VOCÊ fica por categoria (fração do bruto). Ajustável por env.
+// - afiliado: você paga 80% de comissão ao mentorado-afiliado → fica com 20%.
+// - recuperação de e-mail: base própria, sem comissão → ~100%.
+// - créditos/upsell de console: produto seu, sem comissão → 100%.
+// - direto/produtor: seu tráfego, sem afiliado → ~100% (menos custo de ads).
+const MARGINS = {
+    afiliado: clampFrac(process.env.LUCRO_MARGIN_AFILIADO, 0.20),
+    recuperacao: clampFrac(process.env.LUCRO_MARGIN_RECUPERACAO, 1.0),
+    creditos: clampFrac(process.env.LUCRO_MARGIN_CREDITOS, 1.0),
+    direto: clampFrac(process.env.LUCRO_MARGIN_DIRETO, 1.0),
+};
+function clampFrac(v, def) {
+    const n = parseFloat(v);
+    return Number.isFinite(n) && n >= 0 && n <= 1 ? n : def;
+}
+
+const CACHE_TTL_MS = 60 * 1000;
+let cache = { at: 0, data: null };
+
+// Classificação de moeda: live traz currency_enum_key; backfill infere por
+// idioma/país (PT/Brasil = BRL, resto = USD). EUR minoritário cai em USD.
+const CUR_EXPR = `coalesce(
+    nullif(upper(raw_data->>'currency_enum_key'),''),
+    CASE WHEN funnel_language='pt' OR raw_data->>'País'='Brasil' THEN 'BRL' ELSE 'USD' END)`;
+
+// Categoria de margem por venda. Prioridade: créditos > recuperação > afiliado > direto.
+const CAT_EXPR = `CASE
+        WHEN prod LIKE '%credit%' OR prod LIKE '%console boost%' OR prod LIKE '%crédit%' OR prod LIKE '%credito%' THEN 'creditos'
+        WHEN is_rec OR prod LIKE '%email%' THEN 'recuperacao'
+        WHEN fs ILIKE 'ppa%' OR meta_src LIKE 'ppa%' OR vendedor='Afiliado' THEN 'afiliado'
+        ELSE 'direto'
+    END`;
+
+async function buildLucroReal() {
+    const out = { margins: MARGINS };
+
+    // Uma query pesada: cada venda aprovada (15d) por dia × categoria × moeda.
+    const rows = (await pool.queryRetry(`
+        WITH clk AS (
+            SELECT DISTINCT lower(et.email) AS email, e.created_at AS t
+            FROM email_tracking_events e JOIN email_tracking et ON et.track_id = e.track_id
+            WHERE e.event_type='click' AND e.created_at >= now() - interval '30 days' AND et.email IS NOT NULL
+        ),
+        tx AS (
+            SELECT id, lower(email) AS email, created_at AS t,
+                   (created_at AT TIME ZONE '${TZ}')::date AS dia,
+                   lower(coalesce(product,'')) AS prod,
+                   coalesce(funnel_source,'') AS fs,
+                   lower(coalesce(raw_data->'metadata'->>'src', raw_data->>'src','')) AS meta_src,
+                   coalesce(raw_data->>'Vendedor','') AS vendedor,
+                   ${CUR_EXPR} AS cur,
+                   coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0) AS val
+            FROM transactions
+            WHERE ${APPROVED_TX} AND email IS NOT NULL
+              AND created_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+        ),
+        f AS (
+            SELECT tx.*, EXISTS(
+                SELECT 1 FROM clk WHERE clk.email=tx.email AND clk.t >= tx.t - interval '7 days' AND clk.t <= tx.t
+            ) AS is_rec FROM tx
+        )
+        SELECT dia::text AS dia, ${CAT_EXPR} AS categoria,
+               CASE WHEN cur IN ('USD','EUR','BRL') THEN cur ELSE 'USD' END AS cur,
+               count(*)::int AS vendas, round(sum(val),2)::float AS bruto
+        FROM f GROUP BY 1,2,3 ORDER BY 1,2,3`)).rows;
+
+    // Recargas in-console (100% seu; fonte separada de transactions).
+    const rech = (await pool.queryRetry(`
+        SELECT (approved_at AT TIME ZONE '${TZ}')::date::text AS dia,
+               CASE WHEN upper(currency) IN ('USD','EUR','BRL') THEN upper(currency) ELSE 'USD' END AS cur,
+               count(*)::int AS vendas, round(coalesce(sum(amount_cents),0)/100.0,2)::float AS bruto
+        FROM zapspy_recharges
+        WHERE status='approved' AND approved_at >= (now() AT TIME ZONE '${TZ}')::date - 14
+        GROUP BY 1,2 ORDER BY 1,2`)).rows;
+
+    out.rows = rows;
+    out.recharges = rech;
+    return { success: true, tz: TZ, generatedAt: new Date().toISOString(), ...out };
+}
+
+router.get('/api/admin/lucro-real', authenticateToken, async (req, res) => {
+    try {
+        const force = req.query.force === '1';
+        const now = Date.now();
+        if (!force && cache.data && (now - cache.at) < CACHE_TTL_MS) {
+            return res.json({ ...cache.data, cached: true, ageMs: now - cache.at });
+        }
+        const data = await buildLucroReal();
+        cache = { at: now, data };
+        res.json({ ...data, cached: false, ageMs: 0 });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+module.exports = router;
