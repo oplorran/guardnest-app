@@ -1,0 +1,207 @@
+﻿{
+    "captured_at":  "2026-08-31T03:59:07.803Z",
+    "note":  "Baseline ANTES do loader de pre-reveal (deploy commit 1c599257). Metrica-chave: cu1 chegou_vs_aprov_anterior_pct = alvo do loader + in-console post-recharge upsell. Comparar em rodadas futuras.",
+    "key_metric_cu1_chegou_vs_recarga_pct":  59.3,
+    "all_time":  {
+                     "since":  "all-time (desde 28/ago)",
+                     "steps":  [
+                                   {
+                                       "etapa":  "front (recarga)",
+                                       "chegou":  220,
+                                       "aprovado":  113,
+                                       "recusado":  63,
+                                       "pendente":  3,
+                                       "cancel":  4,
+                                       "precheck":  33,
+                                       "tentativas":  180,
+                                       "aprov_pct":  64.2,
+                                       "chegou_vs_aprov_anterior_pct":  null
+                                   },
+                                   {
+                                       "etapa":  "cu1",
+                                       "chegou":  67,
+                                       "aprovado":  26,
+                                       "recusado":  40,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  66,
+                                       "aprov_pct":  39.4,
+                                       "chegou_vs_aprov_anterior_pct":  59.3
+                                   },
+                                   {
+                                       "etapa":  "cu2",
+                                       "chegou":  24,
+                                       "aprovado":  15,
+                                       "recusado":  8,
+                                       "pendente":  0,
+                                       "cancel":  1,
+                                       "precheck":  0,
+                                       "tentativas":  24,
+                                       "aprov_pct":  65.2,
+                                       "chegou_vs_aprov_anterior_pct":  92.3
+                                   },
+                                   {
+                                       "etapa":  "cu3",
+                                       "chegou":  11,
+                                       "aprovado":  8,
+                                       "recusado":  2,
+                                       "pendente":  0,
+                                       "cancel":  1,
+                                       "precheck":  0,
+                                       "tentativas":  11,
+                                       "aprov_pct":  80,
+                                       "chegou_vs_aprov_anterior_pct":  73.3
+                                   },
+                                   {
+                                       "etapa":  "cu4",
+                                       "chegou":  6,
+                                       "aprovado":  6,
+                                       "recusado":  0,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  6,
+                                       "aprov_pct":  100,
+                                       "chegou_vs_aprov_anterior_pct":  75
+                                   },
+                                   {
+                                       "etapa":  "cu5",
+                                       "chegou":  5,
+                                       "aprovado":  5,
+                                       "recusado":  0,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  5,
+                                       "aprov_pct":  100,
+                                       "chegou_vs_aprov_anterior_pct":  83.3
+                                   },
+                                   {
+                                       "etapa":  "cu6",
+                                       "chegou":  4,
+                                       "aprovado":  3,
+                                       "recusado":  0,
+                                       "pendente":  0,
+                                       "cancel":  1,
+                                       "precheck":  0,
+                                       "tentativas":  4,
+                                       "aprov_pct":  100,
+                                       "chegou_vs_aprov_anterior_pct":  80
+                                   },
+                                   {
+                                       "etapa":  "cu7",
+                                       "chegou":  3,
+                                       "aprovado":  2,
+                                       "recusado":  1,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  3,
+                                       "aprov_pct":  66.7,
+                                       "chegou_vs_aprov_anterior_pct":  100
+                                   }
+                               ]
+                 },
+    "last_48h":  {
+                     "since":  "created_at \u003e now() - interval \u002748 hours\u0027",
+                     "steps":  [
+                                   {
+                                       "etapa":  "front (recarga)",
+                                       "chegou":  207,
+                                       "aprovado":  105,
+                                       "recusado":  60,
+                                       "pendente":  3,
+                                       "cancel":  3,
+                                       "precheck":  32,
+                                       "tentativas":  168,
+                                       "aprov_pct":  63.6,
+                                       "chegou_vs_aprov_anterior_pct":  null
+                                   },
+                                   {
+                                       "etapa":  "cu1",
+                                       "chegou":  61,
+                                       "aprovado":  23,
+                                       "recusado":  37,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  60,
+                                       "aprov_pct":  38.3,
+                                       "chegou_vs_aprov_anterior_pct":  58.1
+                                   },
+                                   {
+                                       "etapa":  "cu2",
+                                       "chegou":  20,
+                                       "aprovado":  12,
+                                       "recusado":  7,
+                                       "pendente":  0,
+                                       "cancel":  1,
+                                       "precheck":  0,
+                                       "tentativas":  20,
+                                       "aprov_pct":  63.2,
+                                       "chegou_vs_aprov_anterior_pct":  87
+                                   },
+                                   {
+                                       "etapa":  "cu3",
+                                       "chegou":  10,
+                                       "aprovado":  7,
+                                       "recusado":  2,
+                                       "pendente":  0,
+                                       "cancel":  1,
+                                       "precheck":  0,
+                                       "tentativas":  10,
+                                       "aprov_pct":  77.8,
+                                       "chegou_vs_aprov_anterior_pct":  83.3
+                                   },
+                                   {
+                                       "etapa":  "cu4",
+                                       "chegou":  5,
+                                       "aprovado":  5,
+                                       "recusado":  0,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  5,
+                                       "aprov_pct":  100,
+                                       "chegou_vs_aprov_anterior_pct":  71.4
+                                   },
+                                   {
+                                       "etapa":  "cu5",
+                                       "chegou":  4,
+                                       "aprovado":  4,
+                                       "recusado":  0,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  4,
+                                       "aprov_pct":  100,
+                                       "chegou_vs_aprov_anterior_pct":  80
+                                   },
+                                   {
+                                       "etapa":  "cu6",
+                                       "chegou":  3,
+                                       "aprovado":  2,
+                                       "recusado":  0,
+                                       "pendente":  0,
+                                       "cancel":  1,
+                                       "precheck":  0,
+                                       "tentativas":  3,
+                                       "aprov_pct":  100,
+                                       "chegou_vs_aprov_anterior_pct":  75
+                                   },
+                                   {
+                                       "etapa":  "cu7",
+                                       "chegou":  2,
+                                       "aprovado":  2,
+                                       "recusado":  0,
+                                       "pendente":  0,
+                                       "cancel":  0,
+                                       "precheck":  0,
+                                       "tentativas":  2,
+                                       "aprov_pct":  100,
+                                       "chegou_vs_aprov_anterior_pct":  100
+                                   }
+                               ]
+                 }
+}
