@@ -18,7 +18,7 @@ function isConfigured() {
     return !!(process.env.RESEND_API_KEY && process.env.RESEND_FROM);
 }
 
-async function sendResendEmail({ to, subject, html, text, replyTo }) {
+async function sendResendEmail({ to, subject, html, text, replyTo, from }) {
     if (!isConfigured()) {
         if (!loggedMissing) {
             console.log('📧 Resend idle — set RESEND_API_KEY e RESEND_FROM no Railway');
@@ -33,7 +33,9 @@ async function sendResendEmail({ to, subject, html, text, replyTo }) {
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-            from: process.env.RESEND_FROM,
+            // `from` opcional por chamada (ex.: suporte@ p/ CRM) — precisa ser
+            // do mesmo domínio verificado no Resend; senão cai no padrão.
+            from: from || process.env.RESEND_FROM,
             to: [to],
             subject,
             html,

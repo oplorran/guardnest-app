@@ -13,6 +13,9 @@ body{background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,Segoe UI,
 button{cursor:pointer;font:inherit}
 input,select,textarea{font:inherit;background:var(--elev);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+/* autofill do Chrome pinta o input de branco e quebra o tema escuro */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{
+  -webkit-box-shadow:0 0 0 1000px var(--elev) inset;-webkit-text-fill-color:var(--txt);caret-color:var(--txt)}
 .wrap{max-width:1280px;margin:0 auto;padding:20px}
 /* login */
 #login{display:flex;min-height:100vh;align-items:center;justify-content:center}
@@ -48,6 +51,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand)}
 .b.open{background:#122b18;color:#86efac}.b.pending{background:#2b230d;color:#fcd34d}.b.resolved{background:#1e2436;color:#a5b4fc}.b.closed{background:#1c1f2b;color:#7c8499}
 .b.sla{background:var(--red);color:#fff}
 .b.conv{background:#122b18;color:#86efac}
+.b.wait{background:#3a2a06;color:#fbbf24;border:1px solid #b4550a}
+.b.offer{background:#2b230d;color:#fcd34d}.b.offerno{background:#3b0d18;color:#fda4af}
 .empty{color:var(--dim);text-align:center;padding:40px 0}
 /* drawer */
 #drawer{position:fixed;inset:0;background:rgba(4,6,10,.7);display:none;z-index:50}
@@ -124,7 +129,7 @@ a{color:var(--cyan)}
     <div class="stats" id="stats"></div>
     <div class="filters">
       <input id="fq" placeholder="Buscar por e-mail, assunto ou protocolo…">
-      <select id="fstatus"><option value="">Status: todos</option><option value="open">Abertos</option><option value="pending">Em tratamento</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
+      <select id="fstatus"><option value="">Status: todos</option><option value="open">Abertos</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
       <select id="fcat"><option value="">Categoria: todas</option><option value="refund">Reembolso</option><option value="technical">Técnico</option><option value="billing">Cobrança</option><option value="analysis">Análise</option><option value="general">Geral</option></select>
       <select id="fass"><option value="">Atribuição: todas</option><option value="me">Meus</option><option value="none">Sem dono</option></select>
       <button class="periodbtn" id="reload">Atualizar</button>
@@ -176,7 +181,7 @@ function api(path, opts){
 function fmtD(s){ if(!s) return '—'; var d=new Date(s); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 function ago(s){ if(!s) return '—'; var h=(Date.now()-new Date(s).getTime())/36e5; if(h<1) return Math.round(h*60)+'min'; if(h<48) return Math.round(h)+'h'; return Math.round(h/24)+'d'; }
 var CAT={refund:'Reembolso',general:'Geral',technical:'Técnico',billing:'Cobrança',analysis:'Análise'};
-var ST={open:'Aberto',pending:'Em tratamento',resolved:'Resolvido',closed:'Fechado'};
+var ST={open:'Aberto',pending:'Aguardando cliente',resolved:'Resolvido',closed:'Fechado'};
 var SRC={console:'Console',refund_page:'Página refund',platform_perfectpay:'PerfectPay',platform_monetizze:'Monetizze',platform_form:'Form'};
 
 /* ── login ── */
@@ -220,7 +225,7 @@ function loadQueue(){
     var s=d.stats||{};
     $('#stats').innerHTML = [
       {l:'Abertos',v:s.abertos,c:Number(s.abertos)>0?'amber':''},
-      {l:'Em tratamento',v:s.em_tratamento,c:''},
+      {l:'Aguardando cliente',v:s.em_tratamento,c:''},
       {l:'Reembolsos ativos',v:s.reembolsos_ativos,c:Number(s.reembolsos_ativos)>0?'red':''},
       {l:'SLA estourado (24h+)',v:s.sla_estourado,c:Number(s.sla_estourado)>0?'red':'green'},
       {l:'Resolvidos',v:s.resolvidos,c:'green'},
@@ -228,6 +233,8 @@ function loadQueue(){
     var rows=(d.tickets||[]).map(function(t){
       var sla = t.status==='open' && Number(t.idle_h)>24 ? '<span class="b sla">SLA '+Math.round(t.idle_h)+'h</span>' : '';
       var conv = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓</span>' : '';
+      var wait = t.last_sender==='user' && (t.status==='open'||t.status==='pending') ? '<span class="b wait">⏳ RESPONDER</span>' : '';
+      conv = wait + conv;
       return '<div class="trow" data-id="'+t.id+'">'+
         '<div class="main"><div class="subject">'+esc(t.subject)+' '+sla+' '+conv+'</div>'+
         '<div class="sub">'+esc(t.email)+' · '+(t.protocol?esc(t.protocol)+' · ':'')+(SRC[t.source]||esc(t.source||''))+
@@ -271,6 +278,7 @@ function dossierHtml(c){
     return '<div class="pi"><span>'+esc(t.protocol||t.id.slice(0,8))+' · '+(CAT[t.category]||t.category)+'</span><span>'+(ST[t.status]||t.status)+'</span></div>';
   }).join('');
   return '<div class="dcard"><h3>Comprador</h3>'+
+    (c.console&&c.console.name?'<div class="kv"><span class="k">Nome</span><span class="v">'+esc(c.console.name)+'</span></div>':'')+
     '<div class="kv"><span class="k">E-mail real</span><span class="v">'+esc(c.email)+'</span></div>'+
     (c.emailBumped?'<div class="kv"><span class="k">E-mail no checkout (bump)</span><span class="v">'+esc(c.emailBumped)+'</span></div>':'')+
     '<div class="kv"><span class="k">Gasto PerfectPay (aprovado)</span><span class="v money">$'+(c.ppApprovedTotal||0)+' · '+(c.ppApprovedCount||0)+' compras</span></div>'+
@@ -285,6 +293,29 @@ function dossierHtml(c){
     '<div class="dcard"><h3>Todas as ofertas (PerfectPay)</h3><div class="plist">'+(pp||'<p class="hint">Nada encontrado.</p>')+'</div></div>'+
     '<div class="dcard"><h3>Tickets anteriores</h3><div class="plist">'+(tk||'<p class="hint">Primeiro contato.</p>')+'</div></div>';
 }
+
+/* ── respostas prontas (inserem no textarea; agente edita antes de enviar) ── */
+var TPL={
+  pt:{
+    ack:'Olá! Recebemos sua mensagem e já estamos verificando por aqui. Te retorno em instantes com uma resposta completa.',
+    info:'Olá! Pra eu resolver isso rapidinho, você pode me confirmar: (1) o e-mail usado na compra, (2) o que exatamente aconteceu e (3) um print, se tiver? Com isso eu resolvo direto.',
+    refund:'Olá! Seu pedido de reembolso está em análise junto à operadora do pagamento. Enquanto isso, seu acesso continua liberado — inclusive o relatório completo e o monitoramento. Qualquer novidade eu te aviso por aqui.',
+    solved:'Perfeito! Considero este atendimento resolvido, mas se precisar de qualquer coisa é só responder por aqui que eu reabro na hora. Obrigado pela paciência!'
+  },
+  es:{
+    ack:'¡Hola! Recibimos tu mensaje y ya lo estamos revisando. Te respondo en breve con una solución completa.',
+    info:'¡Hola! Para resolverlo rápido, ¿puedes confirmarme: (1) el correo usado en la compra, (2) qué pasó exactamente y (3) una captura, si tienes? Con eso lo resuelvo directo.',
+    refund:'¡Hola! Tu solicitud de reembolso está en análisis con el procesador de pago. Mientras tanto, tu acceso sigue activo — incluido el informe completo y el monitoreo. Te aviso por aquí ante cualquier novedad.',
+    solved:'¡Perfecto! Doy este caso por resuelto, pero si necesitas algo más solo responde por aquí y lo reabro al instante. ¡Gracias por la paciencia!'
+  },
+  en:{
+    ack:'Hi! We received your message and we are already looking into it. I will get back to you shortly with a full answer.',
+    info:'Hi! To solve this quickly, could you confirm: (1) the email used at purchase, (2) what exactly happened and (3) a screenshot if you have one? With that I can fix it right away.',
+    refund:'Hi! Your refund request is under review with the payment processor. Meanwhile your access stays active — including the full report and monitoring. I will update you here as soon as there is news.',
+    solved:'Great! I am marking this as resolved, but if you need anything just reply here and I will reopen it right away. Thanks for your patience!'
+  }
+};
+var TPL_LABEL={ack:'👋 Saudação / estamos verificando',info:'❓ Pedir mais detalhes',refund:'↩️ Reembolso em análise',solved:'✅ Resolvido / encerramento'};
 
 /* ── drawer do ticket ── */
 var CUR=null, POLL=null, LASTN=0;
@@ -324,14 +355,25 @@ function openTicket(id){
     CUR=d.ticket;
     var t=d.ticket;
     LASTN=(d.messages||[]).length+(d.notes||[]).length;
+    var ret='';
+    if (Number(t.retention_offer_credits)>0){
+      ret = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓ +'+t.retention_offer_credits+'cr</span>'
+          : t.retention_declined_at ? '<span class="b offerno">OFERTA RECUSADA</span>'
+          : '<span class="b offer">OFERTA ATIVA +'+t.retention_offer_credits+'cr</span>';
+    }
+    var tplLang = (t.language==='pt'||t.language==='es') ? t.language
+                : (d.customer && d.customer.console && (d.customer.console.locale==='pt'||d.customer.console.locale==='es')) ? d.customer.console.locale : 'en';
+    var tplOpts = Object.keys(TPL_LABEL).map(function(k){ return '<option value="'+k+'">'+TPL_LABEL[k]+'</option>'; }).join('');
     $('#dpanel').innerHTML =
       '<div class="dhead"><h2>'+esc(t.subject)+'</h2>'+
       '<span class="b '+esc(t.category)+'">'+(CAT[t.category]||t.category)+'</span>'+
-      '<span class="b '+esc(t.status)+'">'+(ST[t.status]||t.status)+'</span>'+
+      '<span class="b '+esc(t.status)+'">'+(ST[t.status]||t.status)+'</span>'+ret+
       (t.protocol?'<span class="b general">'+esc(t.protocol)+'</span>':'')+
       '<button class="x" id="dclose">Fechar ✕</button></div>'+
       '<div><div class="thread" id="thread">'+threadHtml(d)+'</div>'+
-      '<div class="replybox"><textarea id="rbody" placeholder="Escreva a resposta…"></textarea>'+
+      '<div class="replybox">'+
+      '<div class="row" style="margin-bottom:8px"><select id="rtpl"><option value="">📋 Resposta pronta ('+tplLang.toUpperCase()+')…</option>'+tplOpts+'</select></div>'+
+      '<textarea id="rbody" placeholder="Escreva a resposta…"></textarea>'+
       '<div class="row"><select id="rchan"><option value="email">📧 Responder (thread + e-mail)</option><option value="note">🔒 Nota interna</option></select>'+
       '<button class="send" id="rsend">Enviar</button><span id="rmsg" class="hint"></span></div></div>'+
       '<div class="stbtns">'+['open','pending','resolved','closed'].map(function(s){
@@ -341,6 +383,12 @@ function openTicket(id){
     $('#drawer').classList.add('on');
     var th=$('#thread'); th.scrollTop=th.scrollHeight;
     startPoll(id);
+    $('#rtpl').addEventListener('change', function(){
+      var k=this.value; if(!k) return;
+      var box=$('#rbody');
+      box.value = (box.value ? box.value+'\n\n' : '') + (TPL[tplLang]||TPL.en)[k];
+      box.focus(); this.value='';
+    });
     $('#dclose').addEventListener('click', function(){ stopPoll(); $('#drawer').classList.remove('on'); loadQueue(); });
     $('#rsend').addEventListener('click', function(){
       var body=$('#rbody').value.trim(); if(!body) return;

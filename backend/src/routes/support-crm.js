@@ -34,6 +34,10 @@ const { emailLookalike, resolveRealEmail } = require('../lib/email-lookalike');
 
 const CONSOLE_URL = (process.env.CONSOLE_APP_URL || 'https://app.zappdetect.com').replace(/\/+$/, '');
 
+// Identidade de remetente própria do suporte (mesmo domínio verificado do
+// RESEND_FROM) — o comprador distingue "suporte" de "acesso/entrega".
+const SUPPORT_FROM = (process.env.SUPPORT_FROM || '').trim() || undefined;
+
 // ─────────────────────────── SCHEMA (idempotente) ───────────────────────────
 
 let schemaReady = null;
@@ -215,6 +219,7 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
                    EXTRACT(EPOCH FROM (now() - t.updated_at))/3600 AS idle_h
             FROM zapspy_tickets t ${where}
             ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'pending' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END,
+                     CASE WHEN t.last_sender = 'user' THEN 0 ELSE 1 END,
                      t.updated_at DESC
             LIMIT 400`, params);
         const stats = await pool.query(`
@@ -376,7 +381,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
 <p style="text-align:center;margin:24px 0 8px;"><a href="${CONSOLE_URL}/tickets" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:8px;">${lang === 'pt' ? 'Responder no painel' : lang === 'es' ? 'Responder en el panel' : 'Reply in your panel'}</a></p>
 <p style="font-size:11px;color:#999;margin:16px 0 0;">${ticket.protocol || ''}</p>
 </div></div></body></html>`;
-            const r = await sendResendEmail({ to: ticket.email, subject, html, text: body });
+            const r = await sendResendEmail({ to: ticket.email, subject, html, text: body, from: SUPPORT_FROM });
             sent = r.sent; detail = r.reason || null;
         }
         if (!sent) return res.status(500).json({ error: 'falha_envio', detail });
@@ -537,10 +542,13 @@ async function createRefundTicketFromPage({ protocol, email, name, phone, produc
         const id = crypto.randomUUID();
         const lang = narrowLang(language);
         const subject = `Reembolso · ${(product || 'compra').slice(0, 150)}`;
+        // drip_stage=1 desde a criação: mesmo que o D0 falhe (Resend fora,
+        // caixa cheia), o comprador ainda recebe D2/D5/D9/D14 — a etapa "em
+        // análise" funciona sozinha como primeiro contato.
         const ins = await pool.query(`
             INSERT INTO zapspy_tickets (id, user_id, email, category, subject, status, priority,
-                last_sender, protocol, language, source, phone)
-            VALUES ($1,'web',$2,'refund',$3,'open','high','user',$4,$5,'refund_page',$6)
+                last_sender, protocol, language, source, phone, drip_stage)
+            VALUES ($1,'web',$2,'refund',$3,'open','high','user',$4,$5,'refund_page',$6,1)
             ON CONFLICT (protocol) WHERE protocol IS NOT NULL DO NOTHING
             RETURNING id`, [id, email, subject, protocol, lang, phone || null]);
         if (!ins.rows.length) return null; // duplicado — já existe ticket desse protocolo
@@ -556,8 +564,9 @@ async function createRefundTicketFromPage({ protocol, email, name, phone, produc
                 subject: c.subject(protocol),
                 html: dripEmailHtml(lang, c.body(protocol), c.cta),
                 text: c.body(protocol),
+                from: SUPPORT_FROM,
             }).then((r) => {
-                if (r.sent) pool.query(`UPDATE zapspy_tickets SET drip_stage=1, drip_last_at=now() WHERE id=$1`, [id]).catch(() => {});
+                if (r.sent) pool.query(`UPDATE zapspy_tickets SET drip_last_at=now() WHERE id=$1`, [id]).catch(() => {});
             }).catch(() => {});
         }
         console.log(`🎫 [crm] refund page -> ticket ${protocol} (${email})`);
@@ -642,6 +651,7 @@ async function supportDripTick() {
                 subject: c.s(p),
                 html: dripEmailHtml(lang, c.b(p), DRIP_COPY[lang].cta),
                 text: c.b(p),
+                from: SUPPORT_FROM,
             });
             if (r.sent) {
                 await pool.query(
