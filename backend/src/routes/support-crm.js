@@ -32,9 +32,6 @@ const pool = require('../database');
 const { sendResendEmail, isConfigured: resendConfigured } = require('../services/resend-mailer');
 const { emailLookalike, resolveRealEmail } = require('../lib/email-lookalike');
 
-let zapiSendText = null;
-try { ({ zapiSendText } = require('../services/zapi')); } catch (_) { /* opcional */ }
-
 const CONSOLE_URL = (process.env.CONSOLE_APP_URL || 'https://app.zappdetect.com').replace(/\/+$/, '');
 
 // ─────────────────────────── SCHEMA (idempotente) ───────────────────────────
@@ -326,7 +323,9 @@ router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
         const notes = await pool.query(
             `SELECT id, agent, body, created_at FROM support_notes WHERE ticket_id = $1 ORDER BY created_at ASC`,
             [req.params.id]).catch(() => ({ rows: [] }));
-        const customer = await customer360(t.rows[0].email);
+        // light=1: polling da thread (a cada ~10s) — pula o dossiê 360º, que é
+        // o trecho caro (7 queries + varredura de postback_logs).
+        const customer = req.query.light ? null : await customer360(t.rows[0].email);
         res.json({ ok: true, ticket: t.rows[0], messages: msgs.rows, notes: notes.rows, customer });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -342,7 +341,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
     try {
         await ensureSchema();
         const body = String(req.body?.body || '').trim();
-        const channel = ['email', 'whatsapp', 'note'].includes(req.body?.channel) ? req.body.channel : 'email';
+        const channel = ['email', 'note'].includes(req.body?.channel) ? req.body.channel : 'email';
         if (!body) return res.status(400).json({ error: 'sem_mensagem' });
         const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id = $1`, [req.params.id]);
         if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
@@ -379,10 +378,6 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
 </div></div></body></html>`;
             const r = await sendResendEmail({ to: ticket.email, subject, html, text: body });
             sent = r.sent; detail = r.reason || null;
-        } else if (channel === 'whatsapp') {
-            const phone = String(req.body?.phone || ticket.phone || '').replace(/\D/g, '');
-            if (!zapiSendText || !phone || phone.length < 10) return res.status(400).json({ error: 'telefone_invalido' });
-            try { await zapiSendText(phone, body); sent = true; } catch (e) { detail = e.message; }
         }
         if (!sent) return res.status(500).json({ error: 'falha_envio', detail });
 

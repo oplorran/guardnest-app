@@ -274,29 +274,52 @@ function dossierHtml(c){
 }
 
 /* ── drawer do ticket ── */
-var CUR=null;
+var CUR=null, POLL=null, LASTN=0;
+function threadHtml(d){
+  var msgs=(d.messages||[]).map(function(m){
+    var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
+    return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+esc(m.body)+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
+  }).join('');
+  var notes=(d.notes||[]).map(function(n){
+    return '<div class="msg note">'+esc(n.body)+'<div class="meta">🔒 nota interna · '+esc(n.agent||'')+' · '+fmtD(n.created_at)+'</div></div>';
+  }).join('');
+  return (msgs+notes) || '<p class="empty">Sem mensagens.</p>';
+}
+function stopPoll(){ if(POLL){ clearInterval(POLL); POLL=null; } }
+function startPoll(id){
+  stopPoll();
+  // Tempo quase real: enquanto o drawer está aberto, busca a thread a cada 10s
+  // (modo light — sem dossiê). Só re-renderiza se chegou mensagem nova, pra
+  // não atrapalhar o agente digitando nem pular o scroll.
+  POLL=setInterval(function(){
+    if(!$('#drawer').classList.contains('on')){ stopPoll(); return; }
+    api('/api/crm/ticket/'+id+'?light=1').then(function(d){
+      if(!d.ok) return;
+      var n=(d.messages||[]).length+(d.notes||[]).length;
+      if(n!==LASTN){
+        LASTN=n;
+        var th=$('#thread'); if(!th) return;
+        th.innerHTML=threadHtml(d);
+        th.scrollTop=th.scrollHeight;
+      }
+    }).catch(function(){});
+  },10000);
+}
 function openTicket(id){
   api('/api/crm/ticket/'+id).then(function(d){
     if(!d.ok) return;
     CUR=d.ticket;
     var t=d.ticket;
-    var msgs=(d.messages||[]).map(function(m){
-      var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
-      return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+esc(m.body)+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
-    }).join('');
-    var notes=(d.notes||[]).map(function(n){
-      return '<div class="msg note">'+esc(n.body)+'<div class="meta">🔒 nota interna · '+esc(n.agent||'')+' · '+fmtD(n.created_at)+'</div></div>';
-    }).join('');
+    LASTN=(d.messages||[]).length+(d.notes||[]).length;
     $('#dpanel').innerHTML =
       '<div class="dhead"><h2>'+esc(t.subject)+'</h2>'+
       '<span class="b '+esc(t.category)+'">'+(CAT[t.category]||t.category)+'</span>'+
       '<span class="b '+esc(t.status)+'">'+(ST[t.status]||t.status)+'</span>'+
       (t.protocol?'<span class="b general">'+esc(t.protocol)+'</span>':'')+
       '<button class="x" id="dclose">Fechar ✕</button></div>'+
-      '<div><div class="thread" id="thread">'+(msgs+notes||'<p class="empty">Sem mensagens.</p>')+'</div>'+
+      '<div><div class="thread" id="thread">'+threadHtml(d)+'</div>'+
       '<div class="replybox"><textarea id="rbody" placeholder="Escreva a resposta…"></textarea>'+
-      '<div class="row"><select id="rchan"><option value="email">📧 E-mail + thread</option><option value="whatsapp">📱 WhatsApp</option><option value="note">🔒 Nota interna</option></select>'+
-      '<input id="rphone" placeholder="Telefone (só p/ WhatsApp)" value="'+esc(t.phone||'')+'" style="width:180px">'+
+      '<div class="row"><select id="rchan"><option value="email">📧 Responder (thread + e-mail)</option><option value="note">🔒 Nota interna</option></select>'+
       '<button class="send" id="rsend">Enviar</button><span id="rmsg" class="hint"></span></div></div>'+
       '<div class="stbtns">'+['open','pending','resolved','closed'].map(function(s){
         return '<button data-st="'+s+'" class="'+(t.status===s?'on':'')+'">'+ST[s]+'</button>';
@@ -304,11 +327,12 @@ function openTicket(id){
       '<div class="dossier">'+dossierHtml(d.customer)+'</div>';
     $('#drawer').classList.add('on');
     var th=$('#thread'); th.scrollTop=th.scrollHeight;
-    $('#dclose').addEventListener('click', function(){ $('#drawer').classList.remove('on'); loadQueue(); });
+    startPoll(id);
+    $('#dclose').addEventListener('click', function(){ stopPoll(); $('#drawer').classList.remove('on'); loadQueue(); });
     $('#rsend').addEventListener('click', function(){
       var body=$('#rbody').value.trim(); if(!body) return;
       $('#rmsg').textContent='Enviando…';
-      api('/api/crm/ticket/'+id+'/reply',{method:'POST',body:JSON.stringify({body:body,channel:$('#rchan').value,phone:$('#rphone').value})})
+      api('/api/crm/ticket/'+id+'/reply',{method:'POST',body:JSON.stringify({body:body,channel:$('#rchan').value})})
         .then(function(r){ if(r.ok){ openTicket(id); } else { $('#rmsg').textContent='Erro: '+(r.error||'?')+(r.detail?' · '+r.detail:''); } });
     });
     document.querySelectorAll('.stbtns button[data-st]').forEach(function(b){
@@ -321,7 +345,14 @@ function openTicket(id){
     });
   });
 }
-$('#drawer').addEventListener('click', function(e){ if(e.target.id==='drawer'){ $('#drawer').classList.remove('on'); loadQueue(); } });
+$('#drawer').addEventListener('click', function(e){ if(e.target.id==='drawer'){ stopPoll(); $('#drawer').classList.remove('on'); loadQueue(); } });
+
+// Fila auto-atualiza a cada 45s (só com a aba Fila visível e o drawer fechado).
+setInterval(function(){
+  if(!KEY || $('#app').hidden) return;
+  if($('#tab-fila').hidden || $('#drawer').classList.contains('on')) return;
+  loadQueue();
+},45000);
 
 /* ── cliente 360 ── */
 $('#cgo').addEventListener('click', function(){
