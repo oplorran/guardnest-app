@@ -423,7 +423,8 @@ router.post('/api/crm/ticket/:id/assign', agentAuth, async (req, res) => {
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const CRM_AI_MODEL = process.env.CRM_AI_MODEL || 'claude-opus-4-8';
-const CRM_AI_FALLBACK = 'claude-opus-4-1-20250805';
+// Fallback de geração atual (o snapshot opus-4-1 de 2025 foi aposentado).
+const CRM_AI_FALLBACK = process.env.CRM_AI_FALLBACK || 'claude-sonnet-5';
 
 const AI_LANG_NAME = { pt: 'português brasileiro', es: 'espanhol', en: 'inglês' };
 
@@ -525,11 +526,18 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
 
         const { system, user } = buildSuggestPrompt(ticket, msgs.rows, customer, lang);
         let out = await callClaude(CRM_AI_MODEL, system, user);
-        // Modelo indisponível na conta (404/400 de model): cai pro Opus 4.1.
+        let primaryErr = null;
+        // Modelo indisponível na conta (404/400 de model): tenta o fallback.
         if (!out.ok && /model|not_found/i.test(String(out.error)) && CRM_AI_MODEL !== CRM_AI_FALLBACK) {
+            primaryErr = `${CRM_AI_MODEL}: ${out.error}`;
+            console.error('🤖 [crm ia] primário falhou:', primaryErr);
             out = await callClaude(CRM_AI_FALLBACK, system, user);
         }
-        if (!out.ok) return res.status(502).json({ error: 'ia_falhou', detail: String(out.error).slice(0, 200) });
+        if (!out.ok) {
+            const detail = [primaryErr, `${CRM_AI_FALLBACK}: ${out.error}`].filter(Boolean).join(' | ');
+            console.error('🤖 [crm ia] falhou:', detail);
+            return res.status(502).json({ error: 'ia_falhou', detail: detail.slice(0, 300) });
+        }
         res.json({ ok: true, draft: out.text, model: out.model, lang });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
