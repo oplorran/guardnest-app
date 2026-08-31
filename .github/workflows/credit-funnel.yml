@@ -1,0 +1,30 @@
+name: Funil de créditos (métrica)
+
+# Observabilidade read-only do funil de recarga -> cu1..cu7 (aprovado/recusado
+# por etapa), a partir dos webhooks crus do PerfectPay (postback_logs). Roda a
+# cada 2 dias e pode ser disparado à mão. Imprime o JSON no log do Actions.
+# Fonte de dados (postback_logs) já é persistente — isto é só o snapshot regular.
+
+on:
+  schedule:
+    - cron: '0 12 */2 * *'   # a cada 2 dias, 09:00 BRT (12:00 UTC)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GET /api/admin/credit-funnel
+        env:
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /tmp/out.json -w "%{http_code}" \
+            "https://go.zappdetect.com/api/admin/credit-funnel?token=${BACKUP_TOKEN}")
+          echo "HTTP $code"
+          cat /tmp/out.json
+          echo
+          test "$code" = "200"

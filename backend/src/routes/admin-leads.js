@@ -81,6 +81,24 @@ router.get('/api/admin/backup', backupAuth, async (req, res) => {
     }
 });
 
+// ==================== FUNIL DE CRÉDITOS (observabilidade) ====================
+// Funil de recarga -> cu1..cu7 (aprovado/recusado/etc.) a partir dos webhooks
+// crus do PerfectPay (postback_logs). Só leitura. Mesma auth do backup
+// (?token=BACKUP_TOKEN) para o cron externo do GitHub Actions.
+const { creditFunnelReport } = require('../lib/credit-funnel-report');
+router.get('/api/admin/credit-funnel', backupAuth, async (req, res) => {
+    try {
+        const [all, h48] = await Promise.all([
+            creditFunnelReport(pool, {}),
+            creditFunnelReport(pool, { sinceSql: "AND created_at > now() - interval '48 hours'" }),
+        ]);
+        res.json({ ok: true, at: new Date().toISOString(), all_time: all, last_48h: h48 });
+    } catch (e) {
+        console.error('[credit-funnel]', e.message);
+        res.status(500).json({ ok: false, error: e.message });
+    }
+});
+
 // ==================== LEADS MANAGEMENT ====================
 
 // Get leads paginated (protected)
