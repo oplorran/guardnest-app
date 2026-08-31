@@ -7,6 +7,7 @@
  */
 
 const CONSOLE_REGISTER = (process.env.CONSOLE_REGISTER_URL || 'https://stalker.xaimonitor.com/register').trim();
+const { signAccessToken } = require('../lib/access-token');
 
 // Combos em que o backend manda o e-mail de acesso (campaign_send). spy EN/ES/FR
 // estavam na automação do AC (33/44/35); passaram pra cá pra o conteúdo (sem
@@ -48,10 +49,16 @@ function accessUrlForAc(lang) {
     return lang ? `${base}&lang=${encodeURIComponent(lang)}` : base;
 }
 
-function accessUrlForBuyer(email, lang) {
+function accessUrlForBuyer(email, lang, saleCode, funnel) {
+    // Plaintext params stay for fail-open (older console / token disabled): the
+    // console still prefills the e-mail and opens the right language.
     const p = new URLSearchParams({ email: String(email || '').trim() });
     if (lang) p.set('lang', String(lang));
     p.set('src', 'access_email');
+    // Signed token: pins the e-mail (locked) + carries the sale_code so the
+    // account is linked to the purchase. Null (no shared secret) → skipped.
+    const tok = signAccessToken({ email, saleCode, funnel, lang });
+    if (tok) p.set('tok', tok);
     return `${CONSOLE_REGISTER}?${p.toString()}`;
 }
 
@@ -108,12 +115,12 @@ function personalize(html, email, name) {
         .replace(/%SENDER-INFO-SINGLELINE%/g, '');
 }
 
-function renderForSend({ funnel, lang, email, name }) {
+function renderForSend({ funnel, lang, email, name, saleCode }) {
     const product = funnel === 'gram' ? 'Gram Detect' : 'X Ai Monitor';
     const locale = DELIVERY_STR[lang] ? lang : 'en';
     const s = renderDeliveryStrings(DELIVERY_STR[locale], product);
     const ctx = deliveryCtx({ funnel, lang: locale, product }, s);
-    ctx.accessUrl = accessUrlForBuyer(email, locale);
+    ctx.accessUrl = accessUrlForBuyer(email, locale, saleCode, funnel);
     return {
         subject: personalize(s.subject, email, name),
         html: personalize(buildDeliveryHtml(ctx), email, name),

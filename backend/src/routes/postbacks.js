@@ -1288,7 +1288,8 @@ router.all('/api/postback/monetizze', async (req, res) => {
                         language: funnelLanguage,
                         productType,
                         name: buyerName || '',
-                        phone: buyerPhone || ''
+                        phone: buyerPhone || '',
+                        saleCode: chave_unica || ''
                     });
                     if (r.sent) console.log(`📦 Delivery email enviado p/ ${finalEmail} (${r.funnel}/${r.lang}) camp=${r.campaignId}`);
                     else console.log(`📦 Delivery skip (${finalEmail}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);
@@ -2282,7 +2283,11 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                         language: funnelLanguage,
                         productType,
                         name: buyerName || '',
-                        phone: buyerPhone || ''
+                        phone: buyerPhone || '',
+                        // Raw PerfectPay sale_code (body.code) — matches what the
+                        // console stores, so the signed access link ties the new
+                        // account to this exact purchase (pp_sale_code).
+                        saleCode: transactionCode || ''
                     });
                     if (r.sent) console.log(`📦 [PP] Delivery email enviado p/ ${buyerEmail} (${r.funnel}/${r.lang}) camp=${r.campaignId}`);
                     else console.log(`📦 [PP] Delivery skip (${buyerEmail}): ${r.reason}${r.detail ? ' — ' + r.detail : ''}`);

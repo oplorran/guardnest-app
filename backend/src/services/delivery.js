@@ -80,9 +80,9 @@ async function markSent(email, funnel, lang, campaignId) {
   );
 }
 
-async function sendViaResend({ email, funnel, lang, name }) {
+async function sendViaResend({ email, funnel, lang, name, saleCode }) {
   if (!resendMailer.isConfigured()) return { sent: false, reason: 'resend_not_configured' };
-  const msg = content.renderForSend({ funnel, lang, email, name });
+  const msg = content.renderForSend({ funnel, lang, email, name, saleCode });
   return resendMailer.sendResendEmail({
     to: email,
     subject: msg.subject,
@@ -91,9 +91,9 @@ async function sendViaResend({ email, funnel, lang, name }) {
   });
 }
 
-async function sendViaPostmark({ email, funnel, lang, name }) {
+async function sendViaPostmark({ email, funnel, lang, name, saleCode }) {
   if (!postmarkMailer.isConfigured()) return { sent: false, reason: 'postmark_not_configured' };
-  const msg = content.renderForSend({ funnel, lang, email, name });
+  const msg = content.renderForSend({ funnel, lang, email, name, saleCode });
   return postmarkMailer.sendPostmarkEmail({
     to: email,
     subject: msg.subject,
@@ -135,7 +135,7 @@ async function sendViaAc({ email, funnel, lang, name, phone }) {
   return { sent: true, via: 'ac', campaignId, funnel, lang };
 }
 
-async function sendDeliveryEmail({ email, funnelType, language, productType, name = '', phone = '' }) {
+async function sendDeliveryEmail({ email, funnelType, language, productType, name = '', phone = '', saleCode = '' }) {
   try {
     if (!email) return { sent: false, reason: 'no_email' };
     if (productType && productType !== 'front') return { sent: false, reason: 'not_front' };
@@ -164,7 +164,7 @@ async function sendDeliveryEmail({ email, funnelType, language, productType, nam
 
     // Postmark (transacional dedicado): tenta primeiro; se falhar, cai no AC.
     if (wantPostmark) {
-      const r = await sendViaPostmark({ email, funnel, lang, name });
+      const r = await sendViaPostmark({ email, funnel, lang, name, saleCode });
       if (r.sent) {
         await markSent(email, funnel, lang, null);
         return { sent: true, via: 'postmark', funnel, lang, id: r.id };
@@ -174,7 +174,7 @@ async function sendDeliveryEmail({ email, funnelType, language, productType, nam
     }
 
     if (wantResend) {
-      const r = await sendViaResend({ email, funnel, lang, name });
+      const r = await sendViaResend({ email, funnel, lang, name, saleCode });
       if (r.sent) {
         await markSent(email, funnel, lang, null);
         if (via !== 'both') return { sent: true, via: 'resend', funnel, lang, id: r.id };
