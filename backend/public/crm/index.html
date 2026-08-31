@@ -372,7 +372,8 @@ function openTicket(id){
       '<button class="x" id="dclose">Fechar ✕</button></div>'+
       '<div><div class="thread" id="thread">'+threadHtml(d)+'</div>'+
       '<div class="replybox">'+
-      '<div class="row" style="margin-bottom:8px"><select id="rtpl"><option value="">📋 Resposta pronta ('+tplLang.toUpperCase()+')…</option>'+tplOpts+'</select></div>'+
+      '<div class="row" style="margin-bottom:8px"><select id="rtpl"><option value="">📋 Resposta pronta ('+tplLang.toUpperCase()+')…</option>'+tplOpts+'</select>'+
+      '<button class="periodbtn" id="rai">✨ Sugerir resposta (IA)</button></div>'+
       '<textarea id="rbody" placeholder="Escreva a resposta…"></textarea>'+
       '<div class="row"><select id="rchan"><option value="email">📧 Responder (thread + e-mail)</option><option value="note">🔒 Nota interna</option></select>'+
       '<button class="send" id="rsend">Enviar</button><span id="rmsg" class="hint"></span></div></div>'+
@@ -388,6 +389,16 @@ function openTicket(id){
       var box=$('#rbody');
       box.value = (box.value ? box.value+'\n\n' : '') + (TPL[tplLang]||TPL.en)[k];
       box.focus(); this.value='';
+    });
+    $('#rai').addEventListener('click', function(){
+      var btn=this; btn.disabled=true; btn.textContent='✨ Gerando…';
+      api('/api/crm/ticket/'+id+'/suggest',{method:'POST',body:'{}'})
+        .then(function(r){
+          if(r.ok){ $('#rbody').value=r.draft; $('#rbody').focus(); $('#rmsg').textContent='Rascunho da IA ('+(r.model||'')+') — revise antes de enviar.'; }
+          else { $('#rmsg').textContent='IA indisponível: '+(r.detail||r.error||'?'); }
+        })
+        .catch(function(){ $('#rmsg').textContent='IA indisponível.'; })
+        .finally(function(){ btn.disabled=false; btn.textContent='✨ Sugerir resposta (IA)'; });
     });
     $('#dclose').addEventListener('click', function(){ stopPoll(); $('#drawer').classList.remove('on'); loadQueue(); });
     $('#rsend').addEventListener('click', function(){
