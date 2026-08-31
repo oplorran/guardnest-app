@@ -236,7 +236,20 @@ function loadQueue(){
         '<span class="b '+esc(t.status)+'">'+(ST[t.status]||esc(t.status))+'</span>'+
         '</div>';
     }).join('');
-    $('#tlist').innerHTML = rows || '<p class="empty">Nenhum ticket com esses filtros.</p>';
+    if(rows){
+      $('#tlist').innerHTML = rows;
+    } else {
+      // Busca por e-mail sem ticket: oferece o dossiê 360º direto — o agente
+      // pode estar atendendo alguém (WhatsApp/e-mail) que nunca abriu chamado.
+      var qv=$('#fq').value.trim();
+      $('#tlist').innerHTML = '<p class="empty">Nenhum ticket com esses filtros.'+
+        (qv.indexOf('@')>0 ? '<br><br><button class="periodbtn" id="go360">Ver dossiê 360º de '+esc(qv)+'</button>' : '')+'</p>';
+      var g=$('#go360');
+      if(g) g.addEventListener('click', function(){
+        document.querySelector('.tabs button[data-tab=cliente]').click();
+        $('#cq').value=qv; $('#cgo').click();
+      });
+    }
     document.querySelectorAll('.trow').forEach(function(r){ r.addEventListener('click', function(){ openTicket(r.dataset.id); }); });
   }).catch(function(){});
 }
