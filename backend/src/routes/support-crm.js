@@ -85,6 +85,26 @@ function ensureSchema() {
             ON zapspy_tickets (protocol) WHERE protocol IS NOT NULL`).catch(() => {});
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_zapspy_tickets_email ON zapspy_tickets (lower(email))`).catch(() => {});
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_zapspy_tickets_status ON zapspy_tickets (status)`).catch(() => {});
+        // Tradução PT-BR em cache (suporte é brasileiro; tickets são EN/ES).
+        // Uma linha por mensagem — traduz uma vez, lê pra sempre.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS support_msg_translations (
+                message_id bigint PRIMARY KEY,
+                pt text NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )`);
+        // Memória da IA: resumos por cliente (aprendidos ao resolver tickets) e
+        // base de conhecimento global editável pelo gestor.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS support_ai_memory (
+                id serial PRIMARY KEY,
+                email text,
+                kind text NOT NULL,
+                content text NOT NULL,
+                updated_at timestamptz NOT NULL DEFAULT now()
+            )`);
+        await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_memory_kind_email
+            ON support_ai_memory (kind, COALESCE(lower(email), ''))`).catch(() => {});
         // Notas internas do suporte (separadas da thread — o comprador NUNCA vê).
         await pool.query(`
             CREATE TABLE IF NOT EXISTS support_notes (
@@ -328,6 +348,9 @@ router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
         const notes = await pool.query(
             `SELECT id, agent, body, created_at FROM support_notes WHERE ticket_id = $1 ORDER BY created_at ASC`,
             [req.params.id]).catch(() => ({ rows: [] }));
+        // Tradução PT das mensagens (cache; só traduz o que falta). Roda nos
+        // dois modos — no polling, mensagem nova do comprador já chega em PT.
+        await attachTranslations(t.rows[0], msgs.rows).catch(() => {});
         // light=1: polling da thread (a cada ~10s) — pula o dossiê 360º, que é
         // o trecho caro (7 queries + varredura de postback_logs).
         const customer = req.query.light ? null : await customer360(t.rows[0].email);
@@ -403,7 +426,13 @@ router.post('/api/crm/ticket/:id/status', agentAuth, async (req, res) => {
     try {
         const status = String(req.body?.status || '');
         if (!['open', 'pending', 'resolved', 'closed'].includes(status)) return res.status(400).json({ error: 'status_invalido' });
-        await pool.query(`UPDATE zapspy_tickets SET status=$2, updated_at=now() WHERE id=$1`, [req.params.id, status]);
+        const r = await pool.query(
+            `UPDATE zapspy_tickets SET status=$2, updated_at=now() WHERE id=$1 RETURNING *`,
+            [req.params.id, status]);
+        // Ticket concluído: a IA aprende o caso e atualiza a memória do cliente.
+        if (r.rows.length && (status === 'resolved' || status === 'closed')) {
+            learnFromTicket(r.rows[0]);
+        }
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -428,7 +457,7 @@ const CRM_AI_FALLBACK = process.env.CRM_AI_FALLBACK || 'claude-sonnet-5';
 
 const AI_LANG_NAME = { pt: 'português brasileiro', es: 'espanhol', en: 'inglês' };
 
-function buildSuggestPrompt(ticket, messages, customer, lang) {
+function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
     const facts = [];
     if (customer) {
         if (customer.console?.name) facts.push(`Nome: ${customer.console.name}`);
@@ -465,7 +494,7 @@ Categoria: ${ticket.category} | Status: ${ticket.status} | Assunto: ${ticket.sub
 
 FATOS DO CLIENTE
 ${facts.join('\n') || '(sem dados)'}
-
+${memory ? `\nMEMÓRIA DE ATENDIMENTOS ANTERIORES DESTE CLIENTE\n${memory}\n` : ''}${kb ? `\nBASE DE CONHECIMENTO DO SUPORTE (siga estas diretrizes)\n${kb}\n` : ''}
 CONVERSA (mais antiga → mais recente)
 ${thread || '(sem mensagens)'}
 
@@ -509,6 +538,109 @@ async function callClaude(model, system, user) {
     }
 }
 
+// ── Tradução PT-BR (agente brasileiro lendo tickets EN/ES) ──────────────────
+// Batch numa única chamada (sonnet-5, barato) e cache permanente por mensagem.
+async function translateMessagesToPt(messages) {
+    const pending = messages.filter((m) => !m.pt && String(m.body || '').trim()).slice(0, 20);
+    if (!pending.length || !process.env.ANTHROPIC_API_KEY) return;
+    const items = pending.map((m) => ({ id: Number(m.id), t: String(m.body).slice(0, 1500) }));
+    const out = await callClaude(
+        CRM_AI_FALLBACK,
+        'Você é um tradutor. Traduza cada texto para português brasileiro natural. Responda APENAS com JSON válido: um array de objetos {"id":<id>,"pt":"<tradução>"}. Sem markdown, sem comentários.',
+        JSON.stringify(items),
+    );
+    if (!out.ok) { console.error('🌐 [crm tr] falhou:', out.error); return; }
+    let arr;
+    try { arr = JSON.parse(out.text.replace(/^```(json)?/m, '').replace(/```\s*$/m, '').trim()); } catch { return; }
+    if (!Array.isArray(arr)) return;
+    for (const r of arr) {
+        if (!r || !r.id || !r.pt) continue;
+        const msg = pending.find((m) => Number(m.id) === Number(r.id));
+        if (!msg) continue;
+        msg.pt = String(r.pt);
+        await pool.query(
+            `INSERT INTO support_msg_translations (message_id, pt) VALUES ($1,$2)
+             ON CONFLICT (message_id) DO NOTHING`,
+            [msg.id, msg.pt]).catch(() => {});
+    }
+}
+
+async function attachTranslations(ticket, messages) {
+    if (!messages.length) return;
+    // Se o ticket é PT não há o que traduzir.
+    const lang = ticket.language || null;
+    if (lang === 'pt') return;
+    const cached = await pool.query(
+        `SELECT message_id, pt FROM support_msg_translations WHERE message_id = ANY($1)`,
+        [messages.map((m) => Number(m.id))]).catch(() => ({ rows: [] }));
+    const byId = new Map(cached.rows.map((r) => [Number(r.message_id), r.pt]));
+    for (const m of messages) m.pt = byId.get(Number(m.id)) || null;
+    await translateMessagesToPt(messages).catch(() => {});
+}
+
+router.post('/api/crm/translate-text', agentAuth, async (req, res) => {
+    try {
+        const text = String(req.body?.text || '').trim().slice(0, 4000);
+        if (!text) return res.status(400).json({ error: 'sem_texto' });
+        const out = await callClaude(
+            CRM_AI_FALLBACK,
+            'Traduza o texto para português brasileiro natural. Responda APENAS com a tradução, sem comentários.',
+            text,
+        );
+        if (!out.ok) return res.status(502).json({ error: 'ia_falhou', detail: String(out.error).slice(0, 200) });
+        res.json({ ok: true, pt: out.text });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── Memória da IA ────────────────────────────────────────────────────────────
+// Ao resolver/fechar um ticket, resume o caso e guarda por cliente. A próxima
+// sugestão de resposta chega sabendo o histórico ("já teve problema X, foi
+// resolvido com Y"). A base de conhecimento (kind='kb') é editada pelo gestor.
+
+async function learnFromTicket(ticket) {
+    try {
+        if (!process.env.ANTHROPIC_API_KEY) return;
+        const msgs = await pool.query(
+            `SELECT sender, body FROM zapspy_ticket_messages WHERE ticket_id = $1 ORDER BY created_at ASC`,
+            [ticket.id]);
+        if (!msgs.rows.length) return;
+        const thread = msgs.rows.slice(-20).map((m) => `[${m.sender === 'staff' ? 'AGENTE' : 'CLIENTE'}] ${String(m.body).slice(0, 500)}`).join('\n');
+        const prev = await pool.query(
+            `SELECT content FROM support_ai_memory WHERE kind='customer' AND lower(email)=lower($1)`,
+            [ticket.email]).catch(() => ({ rows: [] }));
+        const out = await callClaude(
+            CRM_AI_FALLBACK,
+            'Você mantém a memória de atendimento de um cliente. Combine o histórico anterior com o novo ticket e produza um resumo ATUALIZADO em português, máx 5 linhas: quem é o cliente (tom/comportamento), problemas que já teve, como foram resolvidos, alertas para o próximo atendimento. Responda apenas o resumo.',
+            `HISTÓRICO ANTERIOR:\n${prev.rows[0]?.content || '(primeiro atendimento)'}\n\nNOVO TICKET (${ticket.category} — ${ticket.subject}):\n${thread}`,
+        );
+        if (!out.ok) return;
+        await pool.query(
+            `INSERT INTO support_ai_memory (email, kind, content, updated_at)
+             VALUES (lower($1), 'customer', $2, now())
+             ON CONFLICT (kind, COALESCE(lower(email), ''))
+             DO UPDATE SET content = $2, updated_at = now()`,
+            [ticket.email, out.text.slice(0, 2000)]).catch(() => {});
+        console.log(`🧠 [crm ia] memória atualizada: ${ticket.email}`);
+    } catch (e) { console.error('🧠 [crm ia] learn falhou:', e.message); }
+}
+
+router.get('/api/crm/ai-kb', agentAuth, async (_req, res) => {
+    const r = await pool.query(`SELECT content, updated_at FROM support_ai_memory WHERE kind='kb' AND email IS NULL LIMIT 1`).catch(() => ({ rows: [] }));
+    res.json({ ok: true, kb: r.rows[0]?.content || '', updatedAt: r.rows[0]?.updated_at || null });
+});
+
+router.post('/api/crm/ai-kb', agentAuth, managerOnly, async (req, res) => {
+    try {
+        const content = String(req.body?.content || '').slice(0, 8000);
+        await pool.query(
+            `INSERT INTO support_ai_memory (email, kind, content, updated_at)
+             VALUES (NULL, 'kb', $1, now())
+             ON CONFLICT (kind, COALESCE(lower(email), ''))
+             DO UPDATE SET content = $1, updated_at = now()`, [content]);
+        res.json({ ok: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
     try {
         if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'anthropic_nao_configurado' });
@@ -525,7 +657,15 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
         if (!lang && customer?.console?.locale) lang = customer.console.locale;
         lang = narrowLang(lang);
 
-        const { system, user } = buildSuggestPrompt(ticket, msgs.rows, customer, lang);
+        // Memória do cliente + base de conhecimento do gestor entram no prompt.
+        const [mem, kbRow] = await Promise.all([
+            pool.query(`SELECT content FROM support_ai_memory WHERE kind='customer' AND lower(email)=lower($1)`, [ticket.email]).catch(() => ({ rows: [] })),
+            pool.query(`SELECT content FROM support_ai_memory WHERE kind='kb' AND email IS NULL`).catch(() => ({ rows: [] })),
+        ]);
+
+        const { system, user } = buildSuggestPrompt(
+            ticket, msgs.rows, customer, lang,
+            mem.rows[0]?.content || null, kbRow.rows[0]?.content || null);
         let out = await callClaude(CRM_AI_MODEL, system, user);
         let primaryErr = null;
         // Modelo indisponível na conta (404/400 de model): tenta o fallback.
@@ -539,7 +679,18 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
             console.error('🤖 [crm ia] falhou:', detail);
             return res.status(502).json({ error: 'ia_falhou', detail: detail.slice(0, 300) });
         }
-        res.json({ ok: true, draft: out.text, model: out.model, lang });
+        // Rascunho em EN/ES: devolve também a tradução PT pro agente conferir
+        // exatamente o que vai enviar.
+        let draftPt = null;
+        if (lang !== 'pt') {
+            const tr = await callClaude(
+                CRM_AI_FALLBACK,
+                'Traduza o texto para português brasileiro natural. Responda APENAS com a tradução.',
+                out.text,
+            );
+            if (tr.ok) draftPt = tr.text;
+        }
+        res.json({ ok: true, draft: out.text, draftPt, model: out.model, lang });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

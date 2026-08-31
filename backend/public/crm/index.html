@@ -64,10 +64,16 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .dhead .x{background:var(--elev);border:1px solid var(--line);color:var(--soft);border-radius:8px;padding:6px 12px}
 .thread{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto}
 .msg{max-width:85%;border-radius:12px;padding:10px 13px;font-size:13px;white-space:pre-wrap;word-break:break-word}
-.msg.user{background:var(--elev);align-self:flex-start}
+.msg.user{background:var(--elev);align-self:flex-start;border:1px solid var(--line)}
 .msg.staff{background:#1c2a5e;align-self:flex-end}
 .msg.note{background:#2b230d;align-self:flex-end;border:1px dashed var(--amber)}
 .msg .meta{font-size:10.5px;color:var(--dim);margin-top:6px}
+.msg .tr{font-size:12px;color:#8be9b0;border-top:1px dashed var(--line);margin-top:8px;padding-top:6px;font-style:italic;white-space:pre-wrap}
+.avatar{flex-shrink:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff}
+.aiPt{background:#0e2417;border:1px solid #14532d;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#8be9b0;font-style:italic;margin-top:8px;white-space:pre-wrap;display:none}
+.kbbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.kbbox textarea{width:100%;min-height:120px;resize:vertical;margin:10px 0}
+.stat{cursor:pointer;transition:border-color .15s}.stat:hover{border-color:var(--brand)}
 .replybox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
 .replybox textarea{width:100%;min-height:90px;resize:vertical;margin-bottom:10px}
 .replybox .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -128,7 +134,7 @@ a{color:var(--cyan)}
   <section id="tab-fila">
     <div class="stats" id="stats"></div>
     <div class="filters">
-      <input id="fq" placeholder="Buscar por e-mail, assunto ou protocolo…">
+      <input id="fq" type="search" name="crm-busca-x" autocomplete="off" placeholder="Buscar por e-mail, assunto ou protocolo…">
       <select id="fstatus"><option value="">Status: todos</option><option value="open">Abertos</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
       <select id="fcat"><option value="">Categoria: todas</option><option value="refund">Reembolso</option><option value="technical">Técnico</option><option value="billing">Cobrança</option><option value="analysis">Análise</option><option value="general">Geral</option></select>
       <select id="fass"><option value="">Atribuição: todas</option><option value="me">Meus</option><option value="none">Sem dono</option></select>
@@ -161,6 +167,13 @@ a{color:var(--cyan)}
     </div>
     <div id="agKeyBox"></div>
     <div id="agList"></div>
+    <div class="kbbox">
+      <h3 style="font-size:13px">🧠 Base de conhecimento da IA</h3>
+      <p class="hint">Regras, políticas e respostas-padrão que a IA deve seguir ao sugerir respostas (ex.: "reembolso só após 2 tentativas de retenção", "análise demora até 15 min"). Ela também aprende sozinha: resume cada ticket resolvido na memória do cliente.</p>
+      <textarea id="kbText" placeholder="Escreva as diretrizes do seu suporte…"></textarea>
+      <button class="periodbtn" id="kbSave">Salvar base</button>
+      <span id="kbMsg" class="hint"></span>
+    </div>
   </section>
 </div>
 
@@ -223,19 +236,31 @@ function loadQueue(){
   api('/api/crm/tickets?'+p).then(function(d){
     if(!d.ok) return;
     var s=d.stats||{};
+    // Cards clicáveis: filtram a fila com um clique.
     $('#stats').innerHTML = [
-      {l:'Abertos',v:s.abertos,c:Number(s.abertos)>0?'amber':''},
-      {l:'Aguardando cliente',v:s.em_tratamento,c:''},
-      {l:'Reembolsos ativos',v:s.reembolsos_ativos,c:Number(s.reembolsos_ativos)>0?'red':''},
-      {l:'SLA estourado (24h+)',v:s.sla_estourado,c:Number(s.sla_estourado)>0?'red':'green'},
-      {l:'Resolvidos',v:s.resolvidos,c:'green'},
-    ].map(function(x){ return '<div class="stat '+x.c+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v||0)+'</div></div>'; }).join('');
+      {l:'Abertos',v:s.abertos,c:Number(s.abertos)>0?'amber':'',f:'open'},
+      {l:'Aguardando cliente',v:s.em_tratamento,c:'',f:'pending'},
+      {l:'Reembolsos ativos',v:s.reembolsos_ativos,c:Number(s.reembolsos_ativos)>0?'red':'',f:'refund'},
+      {l:'SLA estourado (24h+)',v:s.sla_estourado,c:Number(s.sla_estourado)>0?'red':'green',f:'open'},
+      {l:'Resolvidos',v:s.resolvidos,c:'green',f:'resolved'},
+    ].map(function(x){ return '<div class="stat '+x.c+'" data-f="'+x.f+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v||0)+'</div></div>'; }).join('');
+    document.querySelectorAll('#stats .stat').forEach(function(el){
+      el.addEventListener('click', function(){
+        var f=el.dataset.f;
+        if(f==='refund'){ $('#fcat').value='refund'; $('#fstatus').value=''; }
+        else { $('#fstatus').value=f; $('#fcat').value=''; }
+        loadQueue();
+      });
+    });
     var rows=(d.tickets||[]).map(function(t){
       var sla = t.status==='open' && Number(t.idle_h)>24 ? '<span class="b sla">SLA '+Math.round(t.idle_h)+'h</span>' : '';
       var conv = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓</span>' : '';
       var wait = t.last_sender==='user' && (t.status==='open'||t.status==='pending') ? '<span class="b wait">⏳ RESPONDER</span>' : '';
       conv = wait + conv;
+      var initial=(t.email||'?').charAt(0).toUpperCase();
+      var hue=0; for(var ci=0;ci<t.email.length;ci++){ hue=(hue*31+t.email.charCodeAt(ci))%360; }
       return '<div class="trow" data-id="'+t.id+'">'+
+        '<span class="avatar" style="background:hsl('+hue+',45%,38%)">'+esc(initial)+'</span>'+
         '<div class="main"><div class="subject">'+esc(t.subject)+' '+sla+' '+conv+'</div>'+
         '<div class="sub">'+esc(t.email)+' · '+(t.protocol?esc(t.protocol)+' · ':'')+(SRC[t.source]||esc(t.source||''))+
         ' · '+ago(t.created_at)+' atrás · '+(t.assigned_to?('👤 '+esc(t.assigned_to)):'sem dono')+'</div></div>'+
@@ -322,7 +347,8 @@ var CUR=null, POLL=null, LASTN=0;
 function threadHtml(d){
   var msgs=(d.messages||[]).map(function(m){
     var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
-    return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+esc(m.body)+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
+    var tr=m.pt?'<div class="tr">🇧🇷 '+esc(m.pt)+'</div>':'';
+    return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+esc(m.body)+tr+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
   }).join('');
   var notes=(d.notes||[]).map(function(n){
     return '<div class="msg note">'+esc(n.body)+'<div class="meta">🔒 nota interna · '+esc(n.agent||'')+' · '+fmtD(n.created_at)+'</div></div>';
@@ -373,9 +399,11 @@ function openTicket(id){
       '<div><div class="thread" id="thread">'+threadHtml(d)+'</div>'+
       '<div class="replybox">'+
       '<div class="row" style="margin-bottom:8px"><select id="rtpl"><option value="">📋 Resposta pronta ('+tplLang.toUpperCase()+')…</option>'+tplOpts+'</select>'+
-      '<button class="periodbtn" id="rai">✨ Sugerir resposta (IA)</button></div>'+
-      '<textarea id="rbody" placeholder="Escreva a resposta…"></textarea>'+
-      '<div class="row"><select id="rchan"><option value="email">📧 Responder (thread + e-mail)</option><option value="note">🔒 Nota interna</option></select>'+
+      '<button class="periodbtn" id="rai">✨ Sugerir resposta (IA)</button>'+
+      (tplLang!=='pt'?'<button class="periodbtn" id="rtr">🇧🇷 Traduzir rascunho</button>':'')+'</div>'+
+      '<textarea id="rbody" placeholder="Escreva a resposta… (Ctrl+Enter envia)"></textarea>'+
+      '<div class="aiPt" id="aiPt"></div>'+
+      '<div class="row" style="margin-top:10px"><select id="rchan"><option value="email">📧 Responder (thread + e-mail)</option><option value="note">🔒 Nota interna</option></select>'+
       '<button class="send" id="rsend">Enviar</button><span id="rmsg" class="hint"></span></div></div>'+
       '<div class="stbtns">'+['open','pending','resolved','closed'].map(function(s){
         return '<button data-st="'+s+'" class="'+(t.status===s?'on':'')+'">'+ST[s]+'</button>';
@@ -394,11 +422,31 @@ function openTicket(id){
       var btn=this; btn.disabled=true; btn.textContent='✨ Gerando…';
       api('/api/crm/ticket/'+id+'/suggest',{method:'POST',body:'{}'})
         .then(function(r){
-          if(r.ok){ $('#rbody').value=r.draft; $('#rbody').focus(); $('#rmsg').textContent='Rascunho da IA ('+(r.model||'')+') — revise antes de enviar.'; }
+          if(r.ok){
+            $('#rbody').value=r.draft; $('#rbody').focus();
+            $('#rmsg').textContent='Rascunho da IA ('+(r.model||'')+') — revise antes de enviar.';
+            var pt=$('#aiPt');
+            if(r.draftPt){ pt.textContent='🇧🇷 O que você vai enviar: '+r.draftPt; pt.style.display='block'; }
+            else pt.style.display='none';
+          }
           else { $('#rmsg').textContent='IA indisponível: '+(r.detail||r.error||'?'); }
         })
         .catch(function(){ $('#rmsg').textContent='IA indisponível.'; })
         .finally(function(){ btn.disabled=false; btn.textContent='✨ Sugerir resposta (IA)'; });
+    });
+    var rtr=$('#rtr');
+    if(rtr) rtr.addEventListener('click', function(){
+      var txt=$('#rbody').value.trim(); if(!txt) return;
+      var btn=this; btn.disabled=true; btn.textContent='🇧🇷 Traduzindo…';
+      api('/api/crm/translate-text',{method:'POST',body:JSON.stringify({text:txt})})
+        .then(function(r){
+          var pt=$('#aiPt');
+          if(r.ok){ pt.textContent='🇧🇷 O que você vai enviar: '+r.pt; pt.style.display='block'; }
+        })
+        .finally(function(){ btn.disabled=false; btn.textContent='🇧🇷 Traduzir rascunho'; });
+    });
+    $('#rbody').addEventListener('keydown', function(e){
+      if((e.ctrlKey||e.metaKey) && e.key==='Enter') $('#rsend').click();
     });
     $('#dclose').addEventListener('click', function(){ stopPoll(); $('#drawer').classList.remove('on'); loadQueue(); });
     $('#rsend').addEventListener('click', function(){
@@ -465,7 +513,15 @@ document.querySelectorAll('.mper').forEach(function(b){
 });
 
 /* ── agentes (gestor) ── */
+function loadKb(){
+  api('/api/crm/ai-kb').then(function(d){ if(d.ok) $('#kbText').value=d.kb||''; }).catch(function(){});
+}
+$('#kbSave').addEventListener('click', function(){
+  api('/api/crm/ai-kb',{method:'POST',body:JSON.stringify({content:$('#kbText').value})})
+    .then(function(d){ $('#kbMsg').textContent = d.ok ? 'Salvo — a IA já usa nas próximas sugestões.' : 'Erro ao salvar.'; });
+});
 function loadAgents(){
+  loadKb();
   api('/api/crm/agents').then(function(d){
     if(!d.ok) return;
     $('#agList').innerHTML='<div class="mcard"><table><tr><th>Nome</th><th>Papel</th><th>Status</th><th>Desde</th><th></th></tr>'+
