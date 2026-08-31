@@ -485,10 +485,11 @@ async function callClaude(model, system, user) {
                 'anthropic-version': '2023-06-01',
                 'content-type': 'application/json',
             },
+            // Sem `temperature`: modelos da geração atual (opus-4-8, sonnet-5)
+            // rejeitam o parâmetro como deprecated.
             body: JSON.stringify({
                 model,
                 max_tokens: 700,
-                temperature: 0.7,
                 system,
                 messages: [{ role: 'user', content: user }],
             }),
