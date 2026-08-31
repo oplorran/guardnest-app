@@ -17,7 +17,10 @@ jobs:
   measure:
     runs-on: ubuntu-latest
     steps:
-      - name: GET /api/admin/credit-funnel
+      - name: Checkout (baseline versionado)
+        uses: actions/checkout@v4
+
+      - name: GET /api/admin/credit-funnel + delta vs baseline
         env:
           BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
         run: |
@@ -28,3 +31,7 @@ jobs:
           cat /tmp/out.json
           echo
           test "$code" = "200"
+          # Compara com o baseline "antes do loader" e escreve o resumo no Summary
+          # do run (aba Actions) — sem precisar caçar no log.
+          BASE=backend/_metrics/credit-funnel-baseline-2026-08-31.json
+          node .github/scripts/credit-funnel-compare.js /tmp/out.json "$BASE" | tee -a "$GITHUB_STEP_SUMMARY"
