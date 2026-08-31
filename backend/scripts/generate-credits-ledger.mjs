@@ -43,6 +43,7 @@ const COPY = {
     priceTag: "Add-on",
     priceFine: "One tap · same card",
     gateCap: "Securing your one-tap slot…",
+    loading: { title: "Securing your bonus", s1: "Recharge confirmed", s2: "Authorizing one-tap", s3: "Reserving your pack", ready: "Ready — tap to double" },
     trust: ["Same card · one tap", "No form", "Credits never expire"],
     legal: "© {y} XAI Monitor. Wallet add-on · one-click checkout.",
     offers: [
@@ -171,6 +172,7 @@ const COPY = {
     priceTag: "Add-on",
     priceFine: "Um toque · mesmo cartão",
     gateCap: "Preparando seu checkout de um toque…",
+    loading: { title: "Preparando seu bônus", s1: "Recarga confirmada", s2: "Autorizando seu 1-toque", s3: "Reservando seu pacote", ready: "Pronto — toque para dobrar" },
     trust: ["Mesmo cartão · um toque", "Sem formulário", "Créditos não expiram"],
     legal: "© {y} XAI Monitor. Add-on da carteira · checkout em um clique.",
     offers: [
@@ -301,6 +303,7 @@ COPY.es = {
   priceTag: "Extra",
   priceFine: "Un toque · misma tarjeta",
   gateCap: "Asegurando tu pago de un toque…",
+    loading: { title: "Preparando tu bono", s1: "Recarga confirmada", s2: "Autorizando tu 1-toque", s3: "Reservando tu paquete", ready: "Listo — toca para duplicar" },
   trust: ["Misma tarjeta · un toque", "Sin formulario", "Los créditos no caducan"],
   legal: "© {y} XAI Monitor. Extra de billetera · pago en un clic.",
   offers: [
@@ -429,7 +432,8 @@ COPY.fr = {
   ticketPaidStatus: "Appliquée",
   priceTag: "Extra",
   priceFine: "Un tap · même carte",
-  gateCap: "Réservation de votre paiement en un tap…",
+    gateCap: "Réservation de votre paiement en un tap…",
+    loading: { title: "Préparation de votre bonus", s1: "Recharge confirmée", s2: "Autorisation du 1-tap", s3: "Réservation de votre pack", ready: "Prêt — touchez pour doubler" },
   trust: ["Même carte · un tap", "Sans formulaire", "Les crédits n'expirent pas"],
   legal: "© {y} XAI Monitor. Extra portefeuille · paiement en un clic.",
   offers: [
@@ -558,7 +562,8 @@ COPY.it = {
   ticketPaidStatus: "Applicata",
   priceTag: "Extra",
   priceFine: "Un tocco · stessa carta",
-  gateCap: "Preparazione del tuo pagamento in un tocco…",
+    gateCap: "Preparazione del tuo pagamento in un tocco…",
+    loading: { title: "Preparazione del tuo bonus", s1: "Ricarica confermata", s2: "Autorizzazione 1-tocco", s3: "Riservo il tuo pacchetto", ready: "Pronto — tocca per raddoppiare" },
   trust: ["Stessa carta · un tocco", "Senza modulo", "I crediti non scadono"],
   legal: "© {y} XAI Monitor. Extra portafoglio · pagamento in un clic.",
   offers: [
@@ -688,6 +693,7 @@ COPY.de = {
   priceTag: "Extra",
   priceFine: "Ein Tipp · gleiche Karte",
   gateCap: "Ihr Ein-Tipp-Checkout wird vorbereitet…",
+    loading: { title: "Bonus wird vorbereitet", s1: "Aufladung bestätigt", s2: "Ein-Tipp wird autorisiert", s3: "Paket wird reserviert", ready: "Bereit — tippen zum Verdoppeln" },
   trust: ["Gleiche Karte · ein Tipp", "Ohne Formular", "Guthaben verfällt nie"],
   legal: "© {y} XAI Monitor. Wallet-Extra · Ein-Klick-Checkout.",
   offers: [
@@ -1196,19 +1202,34 @@ function pageHtml(lang, n, locale) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
-  <link rel="stylesheet" href="../ledger.css?v=5">
+  <link rel="stylesheet" href="../ledger.css?v=8">
 </head>
 <body class="theme-cu${n}" data-next="${next}">
+  <div class="cu-load" id="cuLoad">
+    <div class="cu-load-card">
+      <div class="cu-load-brand">${esc(locale.brand)} · ${esc(locale.brandSub)}</div>
+      <div class="cu-load-title" id="cuLoadTitle" data-ready="${esc(locale.loading.ready)}">${esc(locale.loading.title)}</div>
+      <ul class="cu-load-steps">
+        <li data-step="1"><i></i><span>${esc(locale.loading.s1)}</span></li>
+        <li data-step="2"><i></i><span>${esc(locale.loading.s2)}</span></li>
+        <li data-step="3"><i></i><span>${esc(locale.loading.s3)}</span></li>
+      </ul>
+      <div class="cu-load-bar"><div class="cu-load-fill"></div></div>
+    </div>
+  </div>
   <div class="desk">
 ${docArticle(lang, n, o, locale, L)}
   </div>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
     var w = document.getElementById("when"); if (w) w.textContent = new Date().toLocaleString();
+    // Failsafe: se o controlador (ledger-mode.js) não carregar, nunca prender o
+    // comprador na tela de loading — revela a oferta após 14s no pior caso.
+    setTimeout(function () { var o = document.getElementById("cuLoad"); if (o && !o.classList.contains("is-done")) o.classList.add("is-done"); }, 14000);
   </script>
   <script src="../polyfills.js?v=8.0"></script>
-  <script src="../ledger-mode.js?v=4"></script>
-  <script src="../upsell-tracking.js?v=3.0"></script>
+  <script src="../ledger-mode.js?v=9"></script>
+  <script src="../upsell-tracking.js?v=3.1"></script>
 </body>
 </html>
 `;
@@ -1229,7 +1250,7 @@ function thankyouHtml(lang, locale) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap"></noscript>
-  <link rel="stylesheet" href="../ledger.css?v=5">
+  <link rel="stylesheet" href="../ledger.css?v=8">
 </head>
 <body class="theme-ty">
   <div class="desk">
@@ -1249,7 +1270,7 @@ function thankyouHtml(lang, locale) {
     document.getElementById("year").textContent = new Date().getFullYear();
     document.getElementById("when").textContent = new Date().toLocaleString();
   </script>
-  <script src="../upsell-tracking.js?v=3.0"></script>
+  <script src="../upsell-tracking.js?v=3.1"></script>
   <script src="/shared/js/console-access.js?v=3"></script>
 </body>
 </html>
