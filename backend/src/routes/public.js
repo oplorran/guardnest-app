@@ -1758,6 +1758,25 @@ router.post('/api/refund', async (req, res) => {
 
         console.log(`📥 Refund request received: ${refundProtocol} - ${email} - ${product} (lang: ${detectedLanguage || 'unknown'})`);
 
+        // CRM unificado: o pedido vira ticket (categoria refund) nas mesmas
+        // tabelas do console + D0 de confirmação via Resend (papel que era do
+        // funil do ActiveCampaign). Fire-and-forget — nunca quebra a página.
+        try {
+            const { createRefundTicketFromPage } = require('./support-crm');
+            createRefundTicketFromPage({
+                protocol: refundProtocol,
+                email,
+                name: fullName,
+                phone,
+                product,
+                reason,
+                details,
+                language: detectedLanguage || language || 'en',
+            });
+        } catch (crmErr) {
+            console.error('CRM ticket intake (non-blocking):', crmErr.message);
+        }
+
         // ==================== ACTIVECAMPAIGN: Refund List ====================
         (async () => {
             try {

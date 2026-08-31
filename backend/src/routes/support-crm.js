@@ -1,0 +1,670 @@
+'use strict';
+
+/**
+ * CRM de Suporte — go.zappdetect.com/crm
+ * ======================================
+ *
+ * Central única de tickets/reembolsos para o time de suporte, em slug próprio
+ * com LOGIN PRÓPRIO por agente (support_agents) — o suporte NÃO recebe acesso
+ * ao painel /admin.
+ *
+ * Fonte de verdade: as MESMAS tabelas do console (zapspy_tickets +
+ * zapspy_ticket_messages, banco compartilhado). O que o comprador abre no
+ * console aparece aqui na hora, e a resposta do agente aparece na thread do
+ * console dele. Este módulo apenas ADICIONA colunas de workflow (protocolo,
+ * idioma, origem, atribuição, drip) — o código do console ignora colunas
+ * extras, então nada quebra.
+ *
+ * Unificação com o legado: os refund_requests (página /refund/ + reembolsos e
+ * chargebacks vindos da plataforma) são espelhados como tickets (idempotente
+ * por protocolo) a cada carga da fila — o CRM enxerga TUDO num lugar só.
+ *
+ * E-mail bump: o comprador compra na PerfectPay com um e-mail look-alike
+ * (letra duplicada). Todo lookup do dossiê 360º busca pelo e-mail real E pelo
+ * look-alike (emailLookalike), e todo e-mail colado por agente passa por
+ * resolveRealEmail — então o dossiê fecha mesmo com o typo proposital.
+ */
+
+const express = require('express');
+const crypto = require('crypto');
+const router = express.Router();
+const pool = require('../database');
+const { sendResendEmail, isConfigured: resendConfigured } = require('../services/resend-mailer');
+const { emailLookalike, resolveRealEmail } = require('../lib/email-lookalike');
+
+let zapiSendText = null;
+try { ({ zapiSendText } = require('../services/zapi')); } catch (_) { /* opcional */ }
+
+const CONSOLE_URL = (process.env.CONSOLE_APP_URL || 'https://app.zappdetect.com').replace(/\/+$/, '');
+
+// ─────────────────────────── SCHEMA (idempotente) ───────────────────────────
+
+let schemaReady = null;
+function ensureSchema() {
+    if (schemaReady) return schemaReady;
+    schemaReady = (async () => {
+        // Base (mesma DDL do console — caso o console ainda não tenha criado).
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS zapspy_tickets (
+                id           uuid PRIMARY KEY,
+                user_id      text NOT NULL,
+                email        text NOT NULL,
+                category     text NOT NULL DEFAULT 'general',
+                subject      text NOT NULL,
+                status       text NOT NULL DEFAULT 'open',
+                priority     text NOT NULL DEFAULT 'normal',
+                last_sender  text,
+                created_at   timestamptz NOT NULL DEFAULT now(),
+                updated_at   timestamptz NOT NULL DEFAULT now()
+            )`);
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS zapspy_ticket_messages (
+                id            bigserial PRIMARY KEY,
+                ticket_id     uuid NOT NULL REFERENCES zapspy_tickets(id) ON DELETE CASCADE,
+                sender        text NOT NULL,
+                author_email  text,
+                body          text NOT NULL,
+                created_at    timestamptz NOT NULL DEFAULT now()
+            )`);
+        // Colunas de workflow do CRM (o console ignora — aditivo e seguro).
+        const alters = [
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS protocol text`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS language text`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS source text DEFAULT 'console'`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS assigned_to text`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS phone text`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS drip_stage int NOT NULL DEFAULT 0`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS drip_last_at timestamptz`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS retention_offer_credits integer NOT NULL DEFAULT 0`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS retention_accepted_at timestamptz`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS retention_declined_at timestamptz`,
+        ];
+        for (const a of alters) await pool.query(a).catch(() => {});
+        await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_zapspy_tickets_protocol
+            ON zapspy_tickets (protocol) WHERE protocol IS NOT NULL`).catch(() => {});
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_zapspy_tickets_email ON zapspy_tickets (lower(email))`).catch(() => {});
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_zapspy_tickets_status ON zapspy_tickets (status)`).catch(() => {});
+        // Notas internas do suporte (separadas da thread — o comprador NUNCA vê).
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS support_notes (
+                id serial PRIMARY KEY,
+                ticket_id uuid NOT NULL,
+                agent text,
+                body text NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_support_notes_ticket ON support_notes (ticket_id)`).catch(() => {});
+        // Agentes do CRM (chave individual — revogável, auditável).
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS support_agents (
+                id serial PRIMARY KEY,
+                name text NOT NULL,
+                akey text UNIQUE NOT NULL,
+                role text NOT NULL DEFAULT 'agent',
+                active boolean NOT NULL DEFAULT true,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )`);
+        // Gestor semeado por env: dono loga com SUPPORT_MASTER_KEY sem criar nada à mão.
+        const master = (process.env.SUPPORT_MASTER_KEY || '').trim();
+        if (master) {
+            await pool.query(
+                `INSERT INTO support_agents (name, akey, role)
+                 VALUES ('Gestor', $1, 'manager')
+                 ON CONFLICT (akey) DO UPDATE SET active = true, role = 'manager'`,
+                [master],
+            ).catch(() => {});
+        }
+    })().catch((e) => { schemaReady = null; throw e; });
+    return schemaReady;
+}
+
+// ─────────────────── SYNC LEGADO refund_requests → tickets ───────────────────
+// Espelha os pedidos da página /refund/ (source='form' — conversas reais de
+// suporte) que ainda não viraram ticket. Reembolsos/chargebacks processados
+// pela plataforma (source monetizze/perfectpay, já 'approved') ficam FORA:
+// não são atendimento, e inundariam o CRM com milhares de tickets mortos —
+// eles continuam no /admin. Idempotente por protocolo; roda na carga da fila.
+
+const LEGACY_STATUS_MAP = {
+    pending: 'open', handling: 'pending', processing: 'pending',
+    convinced: 'resolved', refunded: 'closed', approved: 'closed', rejected: 'closed',
+};
+
+async function syncLegacyRefunds() {
+    try {
+        const { rows } = await pool.query(`
+            SELECT rr.* FROM refund_requests rr
+            WHERE rr.protocol IS NOT NULL
+              AND rr.source = 'form'
+              AND NOT EXISTS (SELECT 1 FROM zapspy_tickets t WHERE t.protocol = rr.protocol)
+            ORDER BY rr.created_at ASC LIMIT 500`);
+        for (const r of rows) {
+            const id = crypto.randomUUID();
+            const status = LEGACY_STATUS_MAP[r.status] || 'open';
+            const source = r.source === 'form' ? 'refund_page' : `platform_${r.source || 'unknown'}`;
+            const subject = `Reembolso · ${(r.product || 'compra').slice(0, 150)}`;
+            const ins = await pool.query(`
+                INSERT INTO zapspy_tickets (id, user_id, email, category, subject, status, priority,
+                    last_sender, created_at, updated_at, protocol, language, source, phone)
+                VALUES ($1,'legacy',$2,'refund',$3,$4,'high','user',$5,$5,$6,$7,$8,$9)
+                ON CONFLICT (protocol) WHERE protocol IS NOT NULL DO NOTHING
+                RETURNING id`,
+                [id, r.email || 'sem-email@desconhecido', subject, status, r.created_at,
+                 r.protocol, r.funnel_language || null, source, r.phone || null]).catch(() => ({ rows: [] }));
+            if (ins.rows.length) {
+                const first = [r.reason, r.details].filter(Boolean).join('\n\n') || '(sem detalhes)';
+                await pool.query(
+                    `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body, created_at)
+                     VALUES ($1,'user',$2,$3,$4)`,
+                    [id, r.email || null, first, r.created_at]).catch(() => {});
+            }
+        }
+        return rows.length;
+    } catch (e) {
+        console.error('[crm] legacy sync:', e.message);
+        return 0;
+    }
+}
+
+// ───────────────────────────── AUTH de agente ───────────────────────────────
+
+async function agentAuth(req, res, next) {
+    try {
+        await ensureSchema();
+        const key = String(req.headers['x-crm-key'] || '').trim();
+        if (!key) return res.status(401).json({ error: 'sem_chave' });
+        const { rows } = await pool.query(
+            `SELECT id, name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
+        if (!rows.length) return res.status(401).json({ error: 'chave_invalida' });
+        req.agent = rows[0];
+        next();
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+}
+const managerOnly = (req, res, next) => (req.agent?.role === 'manager' ? next() : res.status(403).json({ error: 'somente_gestor' }));
+
+router.post('/api/crm/login', async (req, res) => {
+    try {
+        await ensureSchema();
+        const key = String(req.body?.key || '').trim();
+        if (!key) return res.status(400).json({ error: 'sem_chave' });
+        const { rows } = await pool.query(
+            `SELECT name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
+        if (!rows.length) return res.status(401).json({ error: 'chave_invalida' });
+        res.json({ ok: true, name: rows[0].name, role: rows[0].role });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─────────────────────────────── FILA ───────────────────────────────────────
+
+router.get('/api/crm/tickets', agentAuth, async (req, res) => {
+    try {
+        await syncLegacyRefunds();
+        const { status, category, q, assigned, days } = req.query;
+        const cond = []; const params = []; let i = 1;
+        if (status) { cond.push(`t.status = $${i++}`); params.push(status); }
+        if (category) { cond.push(`t.category = $${i++}`); params.push(category); }
+        if (assigned === 'me') { cond.push(`t.assigned_to = $${i++}`); params.push(req.agent.name); }
+        else if (assigned === 'none') { cond.push(`t.assigned_to IS NULL`); }
+        if (q) { cond.push(`(lower(t.email) LIKE $${i} OR lower(t.subject) LIKE $${i} OR t.protocol ILIKE $${i})`); params.push(`%${String(q).toLowerCase()}%`); i++; }
+        if (days) { cond.push(`t.created_at > now() - ($${i++} || ' days')::interval`); params.push(String(Math.min(365, Number(days) || 30))); }
+        const where = cond.length ? 'WHERE ' + cond.join(' AND ') : '';
+        const { rows } = await pool.query(`
+            SELECT t.id, t.protocol, t.email, t.category, t.subject, t.status, t.priority,
+                   t.last_sender, t.language, t.source, t.assigned_to, t.created_at, t.updated_at,
+                   t.retention_offer_credits, t.retention_accepted_at, t.retention_declined_at,
+                   (SELECT count(*) FROM zapspy_ticket_messages m WHERE m.ticket_id = t.id) AS msgs,
+                   EXTRACT(EPOCH FROM (now() - t.updated_at))/3600 AS idle_h
+            FROM zapspy_tickets t ${where}
+            ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'pending' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END,
+                     t.updated_at DESC
+            LIMIT 400`, params);
+        const stats = await pool.query(`
+            SELECT count(*) FILTER (WHERE status='open') abertos,
+                   count(*) FILTER (WHERE status='pending') em_tratamento,
+                   count(*) FILTER (WHERE status='resolved') resolvidos,
+                   count(*) FILTER (WHERE status='closed') fechados,
+                   count(*) FILTER (WHERE category='refund' AND status IN ('open','pending')) reembolsos_ativos,
+                   count(*) FILTER (WHERE status='open' AND updated_at < now() - interval '24 hours') sla_estourado
+            FROM zapspy_tickets`);
+        res.json({ ok: true, tickets: rows, stats: stats.rows[0], agent: req.agent.name });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ───────────────────── DOSSIÊ 360º do comprador ─────────────────────────────
+// Busca por e-mail REAL + look-alike (bump do checkout). Se colarem o e-mail
+// bumpado, resolvemos pro real primeiro.
+
+async function customer360(emailRaw) {
+    const real = (await resolveRealEmail(pool, String(emailRaw || '').trim())) || String(emailRaw || '').trim();
+    const lower = real.toLowerCase();
+    const bumped = (emailLookalike(real) || real).toLowerCase();
+    const emails = [...new Set([lower, bumped])];
+
+    const [tx, pp, user, analyses, recharges, tickets] = await Promise.all([
+        pool.query(`
+            SELECT transaction_id, product, value, status, funnel_language, funnel_source, created_at
+            FROM transactions WHERE lower(email) = ANY($1)
+            ORDER BY created_at DESC LIMIT 100`, [emails]).catch(() => ({ rows: [] })),
+        pool.query(`
+            SELECT body::jsonb->>'code' sale,
+                   body::jsonb->'product'->>'name' product,
+                   body::jsonb->'product'->>'code' product_code,
+                   body::jsonb->>'sale_amount' amount,
+                   body::jsonb->>'currency_enum_key' currency,
+                   body::jsonb->>'sale_status_enum' status_enum,
+                   created_at
+            FROM postback_logs
+            WHERE content_type = 'perfectpay_webhook'
+              AND lower(body::jsonb->'customer'->>'email') = ANY($1)
+            ORDER BY created_at DESC LIMIT 300`, [emails]).catch(() => ({ rows: [] })),
+        pool.query(`
+            SELECT id, name, email, locale, credits, pp_sale_code, created_at, last_seen_at
+            FROM zapspy_users WHERE lower(email) = ANY($1) LIMIT 1`, [emails]).catch(() => ({ rows: [] })),
+        pool.query(`
+            SELECT count(*) total, max(created_at) ultima
+            FROM zapspy_analyses WHERE lower(email) = ANY($1)`, [emails]).catch(() => ({ rows: [{}] })),
+        pool.query(`
+            SELECT status, count(*) qtd, round(sum(amount_cents)/100.0,2) usd
+            FROM zapspy_recharges WHERE lower(email) = ANY($1) GROUP BY status`, [emails]).catch(() => ({ rows: [] })),
+        pool.query(`
+            SELECT id, protocol, category, subject, status, created_at
+            FROM zapspy_tickets WHERE lower(email) = ANY($1)
+            ORDER BY created_at DESC LIMIT 30`, [emails]).catch(() => ({ rows: [] })),
+    ]);
+
+    // Dedup PerfectPay por venda (status terminal de maior peso vence) e
+    // separa aprovadas — "tudo que ele comprou, todas as ofertas".
+    const rank = (en) => (['2', '8', '10'].includes(String(en)) ? 3 : String(en) === '5' ? 2 : 1);
+    const bySale = new Map();
+    for (const r of pp.rows) {
+        const k = r.sale || Math.random();
+        if (!bySale.has(k) || rank(r.status_enum) > rank(bySale.get(k).status_enum)) bySale.set(k, r);
+    }
+    const ppSales = [...bySale.values()];
+    const ppApproved = ppSales.filter((r) => ['2', '8', '10'].includes(String(r.status_enum)));
+    const ppTotal = ppApproved.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+
+    const txApproved = tx.rows.filter((r) => String(r.status).toLowerCase() === 'approved');
+    const txTotal = txApproved.reduce((a, r) => a + (Number(String(r.value || '0').replace(/[^0-9.]/g, '')) || 0), 0);
+
+    return {
+        email: real,
+        emailBumped: bumped !== lower ? bumped : null,
+        console: user.rows[0] || null,
+        analyses: analyses.rows[0] || { total: 0, ultima: null },
+        recharges: recharges.rows,
+        transactions: tx.rows,
+        txApprovedCount: txApproved.length,
+        txApprovedTotal: Math.round(txTotal * 100) / 100,
+        perfectpay: ppSales.slice(0, 60),
+        ppApprovedCount: ppApproved.length,
+        ppApprovedTotal: Math.round(ppTotal * 100) / 100,
+        tickets: tickets.rows,
+    };
+}
+
+router.get('/api/crm/customer', agentAuth, async (req, res) => {
+    try {
+        const email = String(req.query.email || '').trim();
+        if (!email.includes('@')) return res.status(400).json({ error: 'email_invalido' });
+        res.json({ ok: true, customer: await customer360(email) });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─────────────────────────── TICKET + THREAD ────────────────────────────────
+
+router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
+    try {
+        await ensureSchema();
+        const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id = $1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const msgs = await pool.query(
+            `SELECT id, sender, author_email, body, created_at
+             FROM zapspy_ticket_messages WHERE ticket_id = $1 ORDER BY created_at ASC`, [req.params.id]);
+        const notes = await pool.query(
+            `SELECT id, agent, body, created_at FROM support_notes WHERE ticket_id = $1 ORDER BY created_at ASC`,
+            [req.params.id]).catch(() => ({ rows: [] }));
+        const customer = await customer360(t.rows[0].email);
+        res.json({ ok: true, ticket: t.rows[0], messages: msgs.rows, notes: notes.rows, customer });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+const REPLY_SUBJ = {
+    en: (p) => `Update on your request ${p ? `(${p})` : ''} — Support`,
+    es: (p) => `Actualización de tu solicitud ${p ? `(${p})` : ''} — Soporte`,
+    pt: (p) => `Atualização do seu atendimento ${p ? `(${p})` : ''} — Suporte`,
+};
+function narrowLang(l) { return l === 'es' || l === 'pt' ? l : 'en'; }
+
+router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
+    try {
+        await ensureSchema();
+        const body = String(req.body?.body || '').trim();
+        const channel = ['email', 'whatsapp', 'note'].includes(req.body?.channel) ? req.body.channel : 'email';
+        if (!body) return res.status(400).json({ error: 'sem_mensagem' });
+        const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id = $1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const ticket = t.rows[0];
+
+        // Nota interna: tabela PRÓPRIA (support_notes) — nunca entra na thread
+        // do comprador. zapspy_ticket_messages é visível no console dele.
+        if (channel === 'note') {
+            await pool.query(
+                `INSERT INTO support_notes (ticket_id, agent, body) VALUES ($1,$2,$3)`,
+                [ticket.id, req.agent.name, body]);
+            return res.json({ ok: true, channel: 'note' });
+        }
+
+        let sent = false; let detail = null;
+        if (channel === 'email') {
+            if (!resendConfigured()) return res.status(500).json({ error: 'resend_nao_configurado' });
+            // Tickets abertos no console não têm language — cai pro locale da conta.
+            let lang = ticket.language;
+            if (!lang) {
+                const u = await pool.query(
+                    `SELECT locale FROM zapspy_users WHERE lower(email) = lower($1) LIMIT 1`,
+                    [ticket.email]).catch(() => ({ rows: [] }));
+                lang = u.rows[0]?.locale || 'en';
+            }
+            lang = narrowLang(lang);
+            const subject = REPLY_SUBJ[lang](ticket.protocol);
+            const html = `<!doctype html><html><body style="margin:0;background:#f4f5f7;">
+<div style="max-width:520px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;color:#1a1a2e;">
+<div style="background:#fff;border-radius:12px;padding:28px;border:1px solid #e5e7eb;">
+<p style="font-size:14px;line-height:1.7;white-space:pre-wrap;margin:0 0 20px;">${body.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>
+<p style="text-align:center;margin:24px 0 8px;"><a href="${CONSOLE_URL}/tickets" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:8px;">${lang === 'pt' ? 'Responder no painel' : lang === 'es' ? 'Responder en el panel' : 'Reply in your panel'}</a></p>
+<p style="font-size:11px;color:#999;margin:16px 0 0;">${ticket.protocol || ''}</p>
+</div></div></body></html>`;
+            const r = await sendResendEmail({ to: ticket.email, subject, html, text: body });
+            sent = r.sent; detail = r.reason || null;
+        } else if (channel === 'whatsapp') {
+            const phone = String(req.body?.phone || ticket.phone || '').replace(/\D/g, '');
+            if (!zapiSendText || !phone || phone.length < 10) return res.status(400).json({ error: 'telefone_invalido' });
+            try { await zapiSendText(phone, body); sent = true; } catch (e) { detail = e.message; }
+        }
+        if (!sent) return res.status(500).json({ error: 'falha_envio', detail });
+
+        // Registra na thread (o comprador vê no console) e move pro pipeline.
+        await pool.query(
+            `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+             VALUES ($1,'staff',$2,$3)`,
+            [ticket.id, `agent:${req.agent.name}`, body]);
+        await pool.query(
+            `UPDATE zapspy_tickets SET status='pending', last_sender='staff', updated_at=now(),
+                    assigned_to = COALESCE(assigned_to, $2)
+             WHERE id = $1`, [ticket.id, req.agent.name]);
+        res.json({ ok: true, channel, sent });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.post('/api/crm/ticket/:id/status', agentAuth, async (req, res) => {
+    try {
+        const status = String(req.body?.status || '');
+        if (!['open', 'pending', 'resolved', 'closed'].includes(status)) return res.status(400).json({ error: 'status_invalido' });
+        await pool.query(`UPDATE zapspy_tickets SET status=$2, updated_at=now() WHERE id=$1`, [req.params.id, status]);
+        res.json({ ok: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.post('/api/crm/ticket/:id/assign', agentAuth, async (req, res) => {
+    try {
+        const agent = req.body?.agent === null ? null : String(req.body?.agent || req.agent.name).slice(0, 60);
+        await pool.query(`UPDATE zapspy_tickets SET assigned_to=$2, updated_at=now() WHERE id=$1`, [req.params.id, agent]);
+        res.json({ ok: true, assigned_to: agent });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ────────────────────────────── MÉTRICAS ────────────────────────────────────
+
+router.get('/api/crm/metrics', agentAuth, async (req, res) => {
+    try {
+        const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
+        const [funil, porAgente, tempo] = await Promise.all([
+            pool.query(`
+                SELECT count(*) total,
+                       count(*) FILTER (WHERE category='refund') reembolsos,
+                       count(*) FILTER (WHERE retention_accepted_at IS NOT NULL) convencidos,
+                       count(*) FILTER (WHERE retention_declined_at IS NOT NULL AND retention_accepted_at IS NULL) recusaram_oferta,
+                       count(*) FILTER (WHERE status='closed') fechados,
+                       count(*) FILTER (WHERE status IN ('open','pending')) ativos
+                FROM zapspy_tickets WHERE created_at > now() - ($1 || ' days')::interval`, [String(days)]),
+            pool.query(`
+                SELECT replace(m.author_email,'agent:','') agente,
+                       count(DISTINCT m.ticket_id) tickets_respondidos,
+                       count(*) respostas
+                FROM zapspy_ticket_messages m
+                WHERE m.sender='staff' AND m.author_email LIKE 'agent:%'
+                  AND m.created_at > now() - ($1 || ' days')::interval
+                GROUP BY 1 ORDER BY 2 DESC`, [String(days)]),
+            pool.query(`
+                WITH first_reply AS (
+                    SELECT t.id, t.created_at,
+                           (SELECT min(m.created_at) FROM zapspy_ticket_messages m
+                             WHERE m.ticket_id = t.id AND m.sender='staff') first_staff
+                    FROM zapspy_tickets t
+                    WHERE t.created_at > now() - ($1 || ' days')::interval)
+                SELECT round(avg(EXTRACT(EPOCH FROM (first_staff - created_at))/3600)::numeric, 1) media_h,
+                       count(*) FILTER (WHERE first_staff IS NULL) sem_resposta
+                FROM first_reply`, [String(days)]),
+        ]);
+        // US$ salvos: convencidos × valor da última compra aprovada do e-mail.
+        const salvos = await pool.query(`
+            SELECT t.email FROM zapspy_tickets t
+            WHERE t.retention_accepted_at IS NOT NULL
+              AND t.created_at > now() - ($1 || ' days')::interval`, [String(days)]);
+        let usdSalvo = 0;
+        for (const r of salvos.rows) {
+            const emails = [r.email.toLowerCase(), (emailLookalike(r.email) || r.email).toLowerCase()];
+            const v = await pool.query(`
+                SELECT body::jsonb->>'sale_amount' amount FROM postback_logs
+                WHERE content_type='perfectpay_webhook'
+                  AND lower(body::jsonb->'customer'->>'email') = ANY($1)
+                  AND body::jsonb->>'sale_status_enum' IN ('2','8','10')
+                ORDER BY created_at DESC LIMIT 1`, [emails]).catch(() => ({ rows: [] }));
+            usdSalvo += Number(v.rows[0]?.amount) || 0;
+        }
+        res.json({
+            ok: true, days,
+            funil: funil.rows[0], porAgente: porAgente.rows, tempo: tempo.rows[0],
+            usdSalvo: Math.round(usdSalvo * 100) / 100,
+        });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ─────────────────────── AGENTES (somente gestor) ───────────────────────────
+
+router.get('/api/crm/agents', agentAuth, managerOnly, async (_req, res) => {
+    const { rows } = await pool.query(`SELECT id, name, role, active, created_at FROM support_agents ORDER BY created_at`);
+    res.json({ ok: true, agents: rows });
+});
+
+router.post('/api/crm/agents', agentAuth, managerOnly, async (req, res) => {
+    try {
+        const name = String(req.body?.name || '').trim().slice(0, 60);
+        if (name.length < 2) return res.status(400).json({ error: 'nome_invalido' });
+        const key = 'sup_' + crypto.randomBytes(18).toString('base64url');
+        const { rows } = await pool.query(
+            `INSERT INTO support_agents (name, akey, role) VALUES ($1,$2,'agent') RETURNING id, name, role`,
+            [name, key]);
+        // A chave só é exibida UMA vez (na criação) — anote e entregue ao agente.
+        res.json({ ok: true, agent: rows[0], key });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+router.post('/api/crm/agents/:id/toggle', agentAuth, managerOnly, async (req, res) => {
+    try {
+        const { rows } = await pool.query(
+            `UPDATE support_agents SET active = NOT active WHERE id = $1 AND role <> 'manager' RETURNING id, name, active`,
+            [req.params.id]);
+        if (!rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        res.json({ ok: true, agent: rows[0] });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ──────────────── INTAKE: página /refund/ vira ticket + D0 ──────────────────
+// Chamado pelo POST /api/refund (public.js). Fire-and-forget: nunca quebra o
+// fluxo da página. O D0 confirma o protocolo e planta a percepção de andamento
+// (papel que era do funil do ActiveCampaign).
+
+const D0_COPY = {
+    en: {
+        subject: (p) => `Refund request received — protocol ${p}`,
+        body: (p) => `We received your refund request.\n\nProtocol: ${p}\n\nOur team has started the verification of your purchase records. This process involves your payment provider and can take a few business days — we'll keep you posted at every step.\n\nYou can follow the status anytime in your panel.`,
+        cta: 'Track my request',
+    },
+    es: {
+        subject: (p) => `Solicitud de reembolso recibida — protocolo ${p}`,
+        body: (p) => `Recibimos tu solicitud de reembolso.\n\nProtocolo: ${p}\n\nNuestro equipo inició la verificación de los registros de tu compra. Este proceso involucra a tu proveedor de pago y puede tomar algunos días hábiles — te mantendremos informado en cada paso.\n\nPuedes seguir el estado en tu panel cuando quieras.`,
+        cta: 'Seguir mi solicitud',
+    },
+    pt: {
+        subject: (p) => `Pedido de reembolso recebido — protocolo ${p}`,
+        body: (p) => `Recebemos seu pedido de reembolso.\n\nProtocolo: ${p}\n\nNossa equipe iniciou a verificação dos registros da sua compra. Esse processo envolve a operadora do pagamento e pode levar alguns dias úteis — vamos te manter informado em cada etapa.\n\nVocê pode acompanhar o status no seu painel quando quiser.`,
+        cta: 'Acompanhar meu pedido',
+    },
+};
+
+function dripEmailHtml(lang, bodyText, cta) {
+    return `<!doctype html><html><body style="margin:0;background:#f4f5f7;">
+<div style="max-width:520px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;color:#1a1a2e;">
+<div style="background:#fff;border-radius:12px;padding:28px;border:1px solid #e5e7eb;">
+<p style="font-size:14px;line-height:1.7;white-space:pre-wrap;margin:0 0 20px;">${bodyText.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>
+<p style="text-align:center;margin:24px 0 0;"><a href="${CONSOLE_URL}/tickets" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:8px;">${cta}</a></p>
+</div></div></body></html>`;
+}
+
+/** Cria o ticket unificado a partir da página de refund. Exportado p/ public.js. */
+async function createRefundTicketFromPage({ protocol, email, name, phone, product, reason, details, language }) {
+    try {
+        await ensureSchema();
+        const id = crypto.randomUUID();
+        const lang = narrowLang(language);
+        const subject = `Reembolso · ${(product || 'compra').slice(0, 150)}`;
+        const ins = await pool.query(`
+            INSERT INTO zapspy_tickets (id, user_id, email, category, subject, status, priority,
+                last_sender, protocol, language, source, phone)
+            VALUES ($1,'web',$2,'refund',$3,'open','high','user',$4,$5,'refund_page',$6)
+            ON CONFLICT (protocol) WHERE protocol IS NOT NULL DO NOTHING
+            RETURNING id`, [id, email, subject, protocol, lang, phone || null]);
+        if (!ins.rows.length) return null; // duplicado — já existe ticket desse protocolo
+        const first = [`Nome: ${name || '-'}`, `Motivo: ${reason || '-'}`, '', details || ''].join('\n');
+        await pool.query(
+            `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+             VALUES ($1,'user',$2,$3)`, [id, email, first]);
+        // D0: confirmação transacional com protocolo (Resend).
+        if (resendConfigured()) {
+            const c = D0_COPY[lang];
+            sendResendEmail({
+                to: email,
+                subject: c.subject(protocol),
+                html: dripEmailHtml(lang, c.body(protocol), c.cta),
+                text: c.body(protocol),
+            }).then((r) => {
+                if (r.sent) pool.query(`UPDATE zapspy_tickets SET drip_stage=1, drip_last_at=now() WHERE id=$1`, [id]).catch(() => {});
+            }).catch(() => {});
+        }
+        console.log(`🎫 [crm] refund page -> ticket ${protocol} (${email})`);
+        return id;
+    } catch (e) {
+        console.error('[crm] createRefundTicketFromPage:', e.message);
+        return null;
+    }
+}
+
+// ───────────────────────── DRIP de processamento ────────────────────────────
+// Substitui o funil do ActiveCampaign: sequência de "seu reembolso está em
+// análise/processamento" que ganha tempo e reduz chargeback. Etapas a partir
+// da criação: D0 (confirmação, no intake) → D2 → D5 → D9 → D14. Para sozinho
+// quando o ticket sai de open/pending (convencido/resolvido/fechado) ou o
+// comprador aceita a oferta de retenção.
+
+const DRIP_STAGES = [
+    { afterDays: 2, key: 'analysis' },
+    { afterDays: 5, key: 'verification' },
+    { afterDays: 9, key: 'processor' },
+    { afterDays: 14, key: 'final' },
+];
+
+const DRIP_COPY = {
+    en: {
+        analysis: { s: (p) => `Your refund is under review — ${p}`, b: (p) => `Quick update on your request ${p}:\n\nYour purchase records passed the first check and your case moved to our review queue. The next step is the validation with the payment provider.\n\nNo action is needed from you right now.` },
+        verification: { s: (p) => `Additional verification in progress — ${p}`, b: (p) => `Update on ${p}:\n\nThe payment provider requested an additional verification of the transaction data (a standard anti-fraud step). We've already submitted everything on our side.\n\nWe'll write again as soon as they reply.` },
+        processor: { s: (p) => `Waiting on the card processor — ${p}`, b: (p) => `Update on ${p}:\n\nYour case is now with the card processor for settlement. This final step is handled by the banks and usually takes a few more business days.\n\nThanks for your patience — we're monitoring it daily.` },
+        final: { s: (p) => `Final stage of your request — ${p}`, b: (p) => `Update on ${p}:\n\nYour case reached the final settlement stage. If anything is still pending on your side after the banks conclude, reply here and our team will sort it out directly.` },
+        cta: 'View status',
+    },
+    es: {
+        analysis: { s: (p) => `Tu reembolso está en revisión — ${p}`, b: (p) => `Actualización de tu solicitud ${p}:\n\nLos registros de tu compra pasaron la primera verificación y tu caso entró en la cola de revisión. El siguiente paso es la validación con el proveedor de pago.\n\nNo necesitas hacer nada por ahora.` },
+        verification: { s: (p) => `Verificación adicional en curso — ${p}`, b: (p) => `Actualización de ${p}:\n\nEl proveedor de pago solicitó una verificación adicional de los datos de la transacción (paso antifraude estándar). Ya enviamos todo de nuestro lado.\n\nTe escribiremos apenas respondan.` },
+        processor: { s: (p) => `En espera del procesador — ${p}`, b: (p) => `Actualización de ${p}:\n\nTu caso está con el procesador de la tarjeta para la liquidación. Este paso final lo manejan los bancos y suele tomar algunos días hábiles más.\n\nGracias por tu paciencia — lo monitoreamos a diario.` },
+        final: { s: (p) => `Etapa final de tu solicitud — ${p}`, b: (p) => `Actualización de ${p}:\n\nTu caso llegó a la etapa final de liquidación. Si algo sigue pendiente de tu lado cuando los bancos concluyan, responde aquí y nuestro equipo lo resuelve directamente.` },
+        cta: 'Ver estado',
+    },
+    pt: {
+        analysis: { s: (p) => `Seu reembolso está em análise — ${p}`, b: (p) => `Atualização do seu pedido ${p}:\n\nOs registros da sua compra passaram pela primeira verificação e o caso entrou na fila de análise. O próximo passo é a validação com a operadora do pagamento.\n\nNenhuma ação é necessária agora.` },
+        verification: { s: (p) => `Verificação adicional em andamento — ${p}`, b: (p) => `Atualização do ${p}:\n\nA operadora solicitou uma verificação adicional dos dados da transação (etapa antifraude padrão). Já enviamos tudo do nosso lado.\n\nEscrevemos de novo assim que responderem.` },
+        processor: { s: (p) => `Aguardando a operadora do cartão — ${p}`, b: (p) => `Atualização do ${p}:\n\nSeu caso está com a operadora do cartão para a liquidação. Essa etapa final é conduzida pelos bancos e costuma levar mais alguns dias úteis.\n\nObrigado pela paciência — acompanhamos diariamente.` },
+        final: { s: (p) => `Etapa final do seu pedido — ${p}`, b: (p) => `Atualização do ${p}:\n\nSeu caso chegou à etapa final de liquidação. Se algo continuar pendente do seu lado depois que os bancos concluírem, responda aqui que nossa equipe resolve diretamente.` },
+        cta: 'Ver status',
+    },
+};
+
+function dripEnabled() {
+    const v = String(process.env.SUPPORT_DRIP_ENABLED ?? '1').trim().toLowerCase();
+    return !(v === '0' || v === 'false' || v === 'off');
+}
+
+async function supportDripTick() {
+    if (!dripEnabled() || !resendConfigured()) return { sent: 0, skipped: 'disabled_or_no_resend' };
+    await ensureSchema();
+    // drip_stage: 0=nada enviado, 1=D0 enviado, 2..5=etapas. Próxima etapa =
+    // DRIP_STAGES[drip_stage-1]; devida quando created_at + afterDays passou.
+    const { rows } = await pool.query(`
+        SELECT id, email, protocol, language, drip_stage, created_at
+        FROM zapspy_tickets
+        WHERE category = 'refund'
+          AND status IN ('open','pending')
+          AND retention_accepted_at IS NULL
+          AND drip_stage BETWEEN 1 AND ${DRIP_STAGES.length}
+          AND created_at + ((CASE drip_stage
+                WHEN 1 THEN ${DRIP_STAGES[0].afterDays}
+                WHEN 2 THEN ${DRIP_STAGES[1].afterDays}
+                WHEN 3 THEN ${DRIP_STAGES[2].afterDays}
+                ELSE ${DRIP_STAGES[3].afterDays} END) || ' days')::interval < now()
+          AND (drip_last_at IS NULL OR drip_last_at < now() - interval '20 hours')
+        ORDER BY created_at ASC LIMIT 200`);
+    let sent = 0;
+    for (const t of rows) {
+        const lang = narrowLang(t.language);
+        const stage = DRIP_STAGES[t.drip_stage - 1];
+        const c = DRIP_COPY[lang][stage.key];
+        const p = t.protocol || '';
+        try {
+            const r = await sendResendEmail({
+                to: t.email,
+                subject: c.s(p),
+                html: dripEmailHtml(lang, c.b(p), DRIP_COPY[lang].cta),
+                text: c.b(p),
+            });
+            if (r.sent) {
+                await pool.query(
+                    `UPDATE zapspy_tickets SET drip_stage = drip_stage + 1, drip_last_at = now() WHERE id = $1`,
+                    [t.id]);
+                sent++;
+            } else {
+                // endereço morto/sem envio: pula a etapa pra não travar a fila
+                await pool.query(`UPDATE zapspy_tickets SET drip_stage = drip_stage + 1, drip_last_at = now() WHERE id = $1`, [t.id]);
+            }
+        } catch (e) { console.error('[crm drip]', t.protocol, e.message); }
+        await new Promise((r2) => setTimeout(r2, 150));
+    }
+    if (sent) console.log(`📨 [crm drip] ${sent} atualizações de reembolso enviadas`);
+    return { sent, considered: rows.length };
+}
+
+// UI estática: /crm -> public/crm/index.html (servida pelo express.static).
+router.get('/crm', (_req, res) => res.redirect('/crm/'));
+
+module.exports = { router, createRefundTicketFromPage, supportDripTick };

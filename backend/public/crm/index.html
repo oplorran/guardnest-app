@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>CRM · Suporte</title>
+<style>
+:root{--bg:#0b0d13;--card:#12151f;--elev:#1a1e2c;--line:#232838;--txt:#e8eaf2;--soft:#9aa1b5;--dim:#5c6478;
+--brand:#6366f1;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;--cyan:#22d3ee;--pink:#ec4899;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+button{cursor:pointer;font:inherit}
+input,select,textarea{font:inherit;background:var(--elev);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+.wrap{max-width:1280px;margin:0 auto;padding:20px}
+/* login */
+#login{display:flex;min-height:100vh;align-items:center;justify-content:center}
+#login .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:36px;width:360px}
+#login h1{font-size:20px;margin-bottom:4px}#login p{color:var(--soft);font-size:13px;margin-bottom:20px}
+#login input{width:100%;margin-bottom:12px}
+#login button{width:100%;background:var(--brand);border:none;color:#fff;font-weight:700;padding:11px;border-radius:8px}
+#loginErr{color:var(--red);font-size:12px;margin-top:10px;display:none}
+/* topo */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{font-size:18px}.top .who{color:var(--soft);font-size:12px;margin-left:auto}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{background:var(--card);border:1px solid var(--line);color:var(--soft);padding:8px 16px;border-radius:10px;font-weight:600}
+.tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .l{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:800;margin-top:2px}
+.stat.red .v{color:var(--red)}.stat.green .v{color:var(--green)}.stat.amber .v{color:var(--amber)}
+/* filtros + fila */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input{flex:1;min-width:180px}
+.tlist{display:flex;flex-direction:column;gap:8px}
+.trow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;cursor:pointer;transition:border-color .15s}
+.trow:hover{border-color:var(--brand)}
+.trow .main{flex:1;min-width:0}
+.trow .sub{font-size:12px;color:var(--soft);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .subject{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b{display:inline-block;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
+.b.refund{background:#3b0d18;color:#fda4af}.b.general{background:#1e2436;color:#a5b4fc}.b.technical{background:#0d2b33;color:#67e8f9}
+.b.billing{background:#2b230d;color:#fcd34d}.b.analysis{background:#122b18;color:#86efac}
+.b.open{background:#122b18;color:#86efac}.b.pending{background:#2b230d;color:#fcd34d}.b.resolved{background:#1e2436;color:#a5b4fc}.b.closed{background:#1c1f2b;color:#7c8499}
+.b.sla{background:var(--red);color:#fff}
+.b.conv{background:#122b18;color:#86efac}
+.empty{color:var(--dim);text-align:center;padding:40px 0}
+/* drawer */
+#drawer{position:fixed;inset:0;background:rgba(4,6,10,.7);display:none;z-index:50}
+#drawer.on{display:flex;justify-content:flex-end}
+#drawer .panel{background:var(--bg);border-left:1px solid var(--line);width:min(1020px,100%);height:100%;overflow-y:auto;padding:22px;display:grid;grid-template-columns:1fr 320px;gap:18px;align-content:start}
+@media(max-width:900px){#drawer .panel{grid-template-columns:1fr}}
+.dhead{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dhead h2{font-size:16px;flex:1;min-width:200px}
+.dhead .x{background:var(--elev);border:1px solid var(--line);color:var(--soft);border-radius:8px;padding:6px 12px}
+.thread{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-y:auto}
+.msg{max-width:85%;border-radius:12px;padding:10px 13px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.msg.user{background:var(--elev);align-self:flex-start}
+.msg.staff{background:#1c2a5e;align-self:flex-end}
+.msg.note{background:#2b230d;align-self:flex-end;border:1px dashed var(--amber)}
+.msg .meta{font-size:10.5px;color:var(--dim);margin-top:6px}
+.replybox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.replybox textarea{width:100%;min-height:90px;resize:vertical;margin-bottom:10px}
+.replybox .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.replybox .send{background:var(--brand);color:#fff;border:none;font-weight:700;padding:9px 18px;border-radius:8px}
+.stbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.stbtns button{background:var(--elev);border:1px solid var(--line);color:var(--soft);padding:6px 12px;border-radius:8px;font-size:12px}
+.stbtns button.on{border-color:var(--brand);color:#fff}
+/* dossiê */
+.dossier{display:flex;flex-direction:column;gap:10px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px}
+.dcard h3{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
+.kv .k{color:var(--soft)}.kv .v{font-weight:600;text-align:right;word-break:break-all}
+.plist{font-size:12px;max-height:220px;overflow-y:auto}
+.plist .pi{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+.plist .pi:last-child{border-bottom:none}
+.money{color:var(--green);font-weight:700}
+.tag-ok{color:var(--green)}.tag-bad{color:var(--red)}
+/* métricas / agentes */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.mcard h3{font-size:12px;color:var(--soft);text-transform:uppercase;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--soft);text-align:left;font-size:11px;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line)}
+.keybox{background:#122b18;border:1px solid var(--green);color:#86efac;border-radius:8px;padding:10px;font-family:monospace;font-size:13px;word-break:break-all;margin-top:10px}
+.hint{font-size:12px;color:var(--dim);margin-top:8px}
+.periodbtn{background:var(--card);border:1px solid var(--line);color:var(--soft);padding:6px 12px;border-radius:8px}
+.periodbtn.on{border-color:var(--brand);color:#fff}
+a{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="box">
+    <h1>CRM · Suporte</h1>
+    <p>Entre com a sua chave de agente.</p>
+    <input id="key" type="password" placeholder="Chave de acesso" autocomplete="current-password">
+    <button id="loginBtn">Entrar</button>
+    <div id="loginErr">Chave inválida.</div>
+  </div>
+</div>
+
+<div id="app" class="wrap" hidden>
+  <div class="top">
+    <h1>🎧 CRM · Suporte</h1>
+    <span class="who" id="who"></span>
+    <button class="periodbtn" id="logout">Sair</button>
+  </div>
+  <div class="tabs">
+    <button data-tab="fila" class="on">Fila</button>
+    <button data-tab="cliente">Cliente 360º</button>
+    <button data-tab="metricas">Métricas</button>
+    <button data-tab="agentes" id="agTab" hidden>Agentes</button>
+  </div>
+
+  <section id="tab-fila">
+    <div class="stats" id="stats"></div>
+    <div class="filters">
+      <input id="fq" placeholder="Buscar por e-mail, assunto ou protocolo…">
+      <select id="fstatus"><option value="">Status: todos</option><option value="open">Abertos</option><option value="pending">Em tratamento</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
+      <select id="fcat"><option value="">Categoria: todas</option><option value="refund">Reembolso</option><option value="technical">Técnico</option><option value="billing">Cobrança</option><option value="analysis">Análise</option><option value="general">Geral</option></select>
+      <select id="fass"><option value="">Atribuição: todas</option><option value="me">Meus</option><option value="none">Sem dono</option></select>
+      <button class="periodbtn" id="reload">Atualizar</button>
+    </div>
+    <div class="tlist" id="tlist"><p class="empty">Carregando…</p></div>
+  </section>
+
+  <section id="tab-cliente" hidden>
+    <div class="filters">
+      <input id="cq" placeholder="E-mail do comprador (real ou bumpado — resolvemos)">
+      <button class="periodbtn" id="cgo">Buscar</button>
+    </div>
+    <div id="cbox"><p class="empty">Busque um e-mail pra montar o dossiê completo.</p></div>
+  </section>
+
+  <section id="tab-metricas" hidden>
+    <div class="filters">
+      <button class="periodbtn mper" data-d="7">7d</button>
+      <button class="periodbtn mper on" data-d="30">30d</button>
+      <button class="periodbtn mper" data-d="90">90d</button>
+    </div>
+    <div id="mbox"><p class="empty">Carregando…</p></div>
+  </section>
+
+  <section id="tab-agentes" hidden>
+    <div class="filters">
+      <input id="agName" placeholder="Nome do novo agente">
+      <button class="periodbtn" id="agCreate">Criar agente</button>
+    </div>
+    <div id="agKeyBox"></div>
+    <div id="agList"></div>
+  </section>
+</div>
+
+<div id="drawer"><div class="panel" id="dpanel"></div></div>
+
+<script>
+(function(){
+'use strict';
+var KEY = localStorage.getItem('crm_key') || '';
+var ME = { name: '', role: '' };
+var $ = function(s){ return document.querySelector(s); };
+var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+function api(path, opts){
+  opts = opts || {};
+  opts.headers = Object.assign({ 'x-crm-key': KEY, 'Content-Type': 'application/json' }, opts.headers || {});
+  return fetch(path, opts).then(function(r){ if(r.status===401){ doLogout(); throw new Error('auth'); } return r.json(); });
+}
+function fmtD(s){ if(!s) return '—'; var d=new Date(s); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function ago(s){ if(!s) return '—'; var h=(Date.now()-new Date(s).getTime())/36e5; if(h<1) return Math.round(h*60)+'min'; if(h<48) return Math.round(h)+'h'; return Math.round(h/24)+'d'; }
+var CAT={refund:'Reembolso',general:'Geral',technical:'Técnico',billing:'Cobrança',analysis:'Análise'};
+var ST={open:'Aberto',pending:'Em tratamento',resolved:'Resolvido',closed:'Fechado'};
+var SRC={console:'Console',refund_page:'Página refund',platform_perfectpay:'PerfectPay',platform_monetizze:'Monetizze',platform_form:'Form'};
+
+/* ── login ── */
+function doLogout(){ localStorage.removeItem('crm_key'); KEY=''; $('#app').hidden=true; $('#login').style.display='flex'; }
+function showApp(){
+  $('#login').style.display='none'; $('#app').hidden=false;
+  $('#who').textContent = ME.name + (ME.role==='manager' ? ' · gestor' : ' · agente');
+  if(ME.role==='manager') $('#agTab').hidden=false;
+  loadQueue();
+}
+$('#loginBtn').addEventListener('click', function(){
+  var k = $('#key').value.trim(); if(!k) return;
+  fetch('/api/crm/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})})
+    .then(function(r){return r.json();})
+    .then(function(d){ if(d.ok){ KEY=k; localStorage.setItem('crm_key',k); ME={name:d.name,role:d.role}; showApp(); } else { $('#loginErr').style.display='block'; } })
+    .catch(function(){ $('#loginErr').style.display='block'; });
+});
+$('#key').addEventListener('keydown', function(e){ if(e.key==='Enter') $('#loginBtn').click(); });
+$('#logout').addEventListener('click', doLogout);
+
+/* ── tabs ── */
+document.querySelectorAll('.tabs button').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.tabs button').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on');
+    ['fila','cliente','metricas','agentes'].forEach(function(t){ $('#tab-'+t).hidden = (b.dataset.tab!==t); });
+    if(b.dataset.tab==='metricas') loadMetrics(30);
+    if(b.dataset.tab==='agentes') loadAgents();
+  });
+});
+
+/* ── fila ── */
+function loadQueue(){
+  var p = new URLSearchParams();
+  if($('#fstatus').value) p.set('status',$('#fstatus').value);
+  if($('#fcat').value) p.set('category',$('#fcat').value);
+  if($('#fass').value) p.set('assigned',$('#fass').value);
+  if($('#fq').value.trim()) p.set('q',$('#fq').value.trim());
+  api('/api/crm/tickets?'+p).then(function(d){
+    if(!d.ok) return;
+    var s=d.stats||{};
+    $('#stats').innerHTML = [
+      {l:'Abertos',v:s.abertos,c:Number(s.abertos)>0?'amber':''},
+      {l:'Em tratamento',v:s.em_tratamento,c:''},
+      {l:'Reembolsos ativos',v:s.reembolsos_ativos,c:Number(s.reembolsos_ativos)>0?'red':''},
+      {l:'SLA estourado (24h+)',v:s.sla_estourado,c:Number(s.sla_estourado)>0?'red':'green'},
+      {l:'Resolvidos',v:s.resolvidos,c:'green'},
+    ].map(function(x){ return '<div class="stat '+x.c+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v||0)+'</div></div>'; }).join('');
+    var rows=(d.tickets||[]).map(function(t){
+      var sla = t.status==='open' && Number(t.idle_h)>24 ? '<span class="b sla">SLA '+Math.round(t.idle_h)+'h</span>' : '';
+      var conv = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓</span>' : '';
+      return '<div class="trow" data-id="'+t.id+'">'+
+        '<div class="main"><div class="subject">'+esc(t.subject)+' '+sla+' '+conv+'</div>'+
+        '<div class="sub">'+esc(t.email)+' · '+(t.protocol?esc(t.protocol)+' · ':'')+(SRC[t.source]||esc(t.source||''))+
+        ' · '+ago(t.created_at)+' atrás · '+(t.assigned_to?('👤 '+esc(t.assigned_to)):'sem dono')+'</div></div>'+
+        '<span class="b '+esc(t.category)+'">'+(CAT[t.category]||esc(t.category))+'</span>'+
+        '<span class="b '+esc(t.status)+'">'+(ST[t.status]||esc(t.status))+'</span>'+
+        '</div>';
+    }).join('');
+    $('#tlist').innerHTML = rows || '<p class="empty">Nenhum ticket com esses filtros.</p>';
+    document.querySelectorAll('.trow').forEach(function(r){ r.addEventListener('click', function(){ openTicket(r.dataset.id); }); });
+  }).catch(function(){});
+}
+['fstatus','fcat','fass'].forEach(function(id){ $('#'+id).addEventListener('change', loadQueue); });
+$('#reload').addEventListener('click', loadQueue);
+$('#fq').addEventListener('keydown', function(e){ if(e.key==='Enter') loadQueue(); });
+
+/* ── dossiê (compartilhado entre drawer e aba cliente) ── */
+function dossierHtml(c){
+  if(!c) return '';
+  var u=c.console;
+  var rec=(c.recharges||[]).map(function(r){ return '<div class="kv"><span class="k">Recargas '+esc(r.status)+'</span><span class="v">'+r.qtd+' · $'+(r.usd||0)+'</span></div>'; }).join('');
+  var pp=(c.perfectpay||[]).slice(0,25).map(function(r){
+    var ok=['2','8','10'].indexOf(String(r.status_enum))>=0;
+    return '<div class="pi"><span title="'+esc(r.product||'')+'">'+esc((r.product||'?').slice(0,34))+'</span>'+
+      '<span class="'+(ok?'tag-ok':'tag-bad')+'">'+(ok?'✓':'✗')+' $'+(Number(r.amount)||0)+'</span></div>';
+  }).join('');
+  var tk=(c.tickets||[]).slice(0,8).map(function(t){
+    return '<div class="pi"><span>'+esc(t.protocol||t.id.slice(0,8))+' · '+(CAT[t.category]||t.category)+'</span><span>'+(ST[t.status]||t.status)+'</span></div>';
+  }).join('');
+  return '<div class="dcard"><h3>Comprador</h3>'+
+    '<div class="kv"><span class="k">E-mail real</span><span class="v">'+esc(c.email)+'</span></div>'+
+    (c.emailBumped?'<div class="kv"><span class="k">E-mail no checkout (bump)</span><span class="v">'+esc(c.emailBumped)+'</span></div>':'')+
+    '<div class="kv"><span class="k">Gasto PerfectPay (aprovado)</span><span class="v money">$'+(c.ppApprovedTotal||0)+' · '+(c.ppApprovedCount||0)+' compras</span></div>'+
+    '<div class="kv"><span class="k">Vendas registradas (funil)</span><span class="v">'+(c.txApprovedCount||0)+' · R$'+(c.txApprovedTotal||0)+'</span></div></div>'+
+    '<div class="dcard"><h3>Conta no console</h3>'+
+    (u?('<div class="kv"><span class="k">Criada em</span><span class="v">'+fmtD(u.created_at)+'</span></div>'+
+        '<div class="kv"><span class="k">Créditos</span><span class="v">'+(u.credits||0)+'</span></div>'+
+        '<div class="kv"><span class="k">Último acesso</span><span class="v">'+ago(u.last_seen_at)+' atrás</span></div>'+
+        '<div class="kv"><span class="k">Análises</span><span class="v">'+(c.analyses.total||0)+'</span></div>'+
+        '<div class="kv"><span class="k">Venda vinculada (token)</span><span class="v">'+esc(u.pp_sale_code||'—')+'</span></div>')
+      :'<p class="hint">Sem conta no console (nunca ativou).</p>')+rec+'</div>'+
+    '<div class="dcard"><h3>Todas as ofertas (PerfectPay)</h3><div class="plist">'+(pp||'<p class="hint">Nada encontrado.</p>')+'</div></div>'+
+    '<div class="dcard"><h3>Tickets anteriores</h3><div class="plist">'+(tk||'<p class="hint">Primeiro contato.</p>')+'</div></div>';
+}
+
+/* ── drawer do ticket ── */
+var CUR=null;
+function openTicket(id){
+  api('/api/crm/ticket/'+id).then(function(d){
+    if(!d.ok) return;
+    CUR=d.ticket;
+    var t=d.ticket;
+    var msgs=(d.messages||[]).map(function(m){
+      var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
+      return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+esc(m.body)+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
+    }).join('');
+    var notes=(d.notes||[]).map(function(n){
+      return '<div class="msg note">'+esc(n.body)+'<div class="meta">🔒 nota interna · '+esc(n.agent||'')+' · '+fmtD(n.created_at)+'</div></div>';
+    }).join('');
+    $('#dpanel').innerHTML =
+      '<div class="dhead"><h2>'+esc(t.subject)+'</h2>'+
+      '<span class="b '+esc(t.category)+'">'+(CAT[t.category]||t.category)+'</span>'+
+      '<span class="b '+esc(t.status)+'">'+(ST[t.status]||t.status)+'</span>'+
+      (t.protocol?'<span class="b general">'+esc(t.protocol)+'</span>':'')+
+      '<button class="x" id="dclose">Fechar ✕</button></div>'+
+      '<div><div class="thread" id="thread">'+(msgs+notes||'<p class="empty">Sem mensagens.</p>')+'</div>'+
+      '<div class="replybox"><textarea id="rbody" placeholder="Escreva a resposta…"></textarea>'+
+      '<div class="row"><select id="rchan"><option value="email">📧 E-mail + thread</option><option value="whatsapp">📱 WhatsApp</option><option value="note">🔒 Nota interna</option></select>'+
+      '<input id="rphone" placeholder="Telefone (só p/ WhatsApp)" value="'+esc(t.phone||'')+'" style="width:180px">'+
+      '<button class="send" id="rsend">Enviar</button><span id="rmsg" class="hint"></span></div></div>'+
+      '<div class="stbtns">'+['open','pending','resolved','closed'].map(function(s){
+        return '<button data-st="'+s+'" class="'+(t.status===s?'on':'')+'">'+ST[s]+'</button>';
+      }).join('')+'<button id="dassign">👤 Atribuir a mim</button></div></div>'+
+      '<div class="dossier">'+dossierHtml(d.customer)+'</div>';
+    $('#drawer').classList.add('on');
+    var th=$('#thread'); th.scrollTop=th.scrollHeight;
+    $('#dclose').addEventListener('click', function(){ $('#drawer').classList.remove('on'); loadQueue(); });
+    $('#rsend').addEventListener('click', function(){
+      var body=$('#rbody').value.trim(); if(!body) return;
+      $('#rmsg').textContent='Enviando…';
+      api('/api/crm/ticket/'+id+'/reply',{method:'POST',body:JSON.stringify({body:body,channel:$('#rchan').value,phone:$('#rphone').value})})
+        .then(function(r){ if(r.ok){ openTicket(id); } else { $('#rmsg').textContent='Erro: '+(r.error||'?')+(r.detail?' · '+r.detail:''); } });
+    });
+    document.querySelectorAll('.stbtns button[data-st]').forEach(function(b){
+      b.addEventListener('click', function(){
+        api('/api/crm/ticket/'+id+'/status',{method:'POST',body:JSON.stringify({status:b.dataset.st})}).then(function(){ openTicket(id); });
+      });
+    });
+    $('#dassign').addEventListener('click', function(){
+      api('/api/crm/ticket/'+id+'/assign',{method:'POST',body:JSON.stringify({})}).then(function(){ openTicket(id); });
+    });
+  });
+}
+$('#drawer').addEventListener('click', function(e){ if(e.target.id==='drawer'){ $('#drawer').classList.remove('on'); loadQueue(); } });
+
+/* ── cliente 360 ── */
+$('#cgo').addEventListener('click', function(){
+  var em=$('#cq').value.trim(); if(!em) return;
+  $('#cbox').innerHTML='<p class="empty">Buscando…</p>';
+  api('/api/crm/customer?email='+encodeURIComponent(em)).then(function(d){
+    $('#cbox').innerHTML = d.ok ? '<div class="mgrid">'+dossierHtml(d.customer)+'</div>' : '<p class="empty">Erro: '+esc(d.error||'?')+'</p>';
+  });
+});
+$('#cq').addEventListener('keydown', function(e){ if(e.key==='Enter') $('#cgo').click(); });
+
+/* ── métricas ── */
+function loadMetrics(days){
+  $('#mbox').innerHTML='<p class="empty">Carregando…</p>';
+  api('/api/crm/metrics?days='+days).then(function(d){
+    if(!d.ok){ $('#mbox').innerHTML='<p class="empty">Erro.</p>'; return; }
+    var f=d.funil||{}, t=d.tempo||{};
+    var taxa = Number(f.reembolsos)>0 ? Math.round(100*Number(f.convencidos)/Number(f.reembolsos)) : 0;
+    var ag=(d.porAgente||[]).map(function(a){
+      return '<tr><td>'+esc(a.agente)+'</td><td>'+a.tickets_respondidos+'</td><td>'+a.respostas+'</td></tr>';
+    }).join('');
+    $('#mbox').innerHTML =
+      '<div class="stats">'+
+      [{l:'Tickets ('+d.days+'d)',v:f.total,c:''},{l:'Reembolsos',v:f.reembolsos,c:'amber'},
+       {l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green'},
+       {l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green'},
+       {l:'1ª resposta (média)',v:(t.media_h!=null?t.media_h+'h':'—'),c:''},
+       {l:'Sem resposta',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green'}]
+      .map(function(x){ return '<div class="stat '+x.c+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v==null?'—':x.v)+'</div></div>'; }).join('')+'</div>'+
+      '<div class="mcard"><h3>Por agente ('+d.days+'d)</h3><table><tr><th>Agente</th><th>Tickets respondidos</th><th>Respostas</th></tr>'+(ag||'<tr><td colspan="3" class="empty">Sem respostas ainda.</td></tr>')+'</table></div>';
+  });
+}
+document.querySelectorAll('.mper').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.mper').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on'); loadMetrics(Number(b.dataset.d));
+  });
+});
+
+/* ── agentes (gestor) ── */
+function loadAgents(){
+  api('/api/crm/agents').then(function(d){
+    if(!d.ok) return;
+    $('#agList').innerHTML='<div class="mcard"><table><tr><th>Nome</th><th>Papel</th><th>Status</th><th>Desde</th><th></th></tr>'+
+      (d.agents||[]).map(function(a){
+        return '<tr><td>'+esc(a.name)+'</td><td>'+esc(a.role)+'</td><td>'+(a.active?'<span class="tag-ok">ativo</span>':'<span class="tag-bad">inativo</span>')+'</td><td>'+fmtD(a.created_at)+'</td>'+
+        '<td>'+(a.role!=='manager'?'<button class="periodbtn agtg" data-id="'+a.id+'">'+(a.active?'Desativar':'Reativar')+'</button>':'')+'</td></tr>';
+      }).join('')+'</table></div>';
+    document.querySelectorAll('.agtg').forEach(function(b){
+      b.addEventListener('click', function(){ api('/api/crm/agents/'+b.dataset.id+'/toggle',{method:'POST'}).then(loadAgents); });
+    });
+  });
+}
+$('#agCreate').addEventListener('click', function(){
+  var n=$('#agName').value.trim(); if(n.length<2) return;
+  api('/api/crm/agents',{method:'POST',body:JSON.stringify({name:n})}).then(function(d){
+    if(d.ok){
+      $('#agKeyBox').innerHTML='<div class="keybox">Chave de <b>'+esc(d.agent.name)+'</b> (copie AGORA — não aparece de novo):<br>'+esc(d.key)+'</div>';
+      $('#agName').value=''; loadAgents();
+    }
+  });
+});
+
+/* ── boot ── */
+if(KEY){
+  fetch('/api/crm/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:KEY})})
+    .then(function(r){return r.json();})
+    .then(function(d){ if(d.ok){ ME={name:d.name,role:d.role}; showApp(); } else doLogout(); })
+    .catch(function(){});
+}
+})();
+</script>
+</body>
+</html>

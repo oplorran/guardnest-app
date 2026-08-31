@@ -38,6 +38,7 @@ const adminStatsRoutes = require('./src/routes/admin-stats');
 const adminAbTestsRoutes = require('./src/routes/admin-ab-tests');
 const adminRecoveryRoutes = require('./src/routes/admin-recovery');
 const adminRefundsRoutes = require('./src/routes/admin-refunds');
+const supportCrmRoutes = require('./src/routes/support-crm');
 const adminDebugRoutes = require('./src/routes/admin-debug');
 const adminACRoutes = require('./src/routes/admin-activecampaign');
 const adminDispatchRoutes = require('./src/routes/admin-dispatch');
@@ -876,6 +877,8 @@ app.use('/', adminStatsRoutes);
 app.use('/', adminAbTestsRoutes);
 app.use('/', adminRecoveryRoutes);
 app.use('/', adminRefundsRoutes);
+// CRM de suporte (slug /crm, login próprio por agente — sem acesso ao /admin)
+app.use('/', supportCrmRoutes.router);
 app.use('/', adminDebugRoutes);
 app.use('/', adminACRoutes);
 app.use('/', adminDispatchRoutes);
@@ -956,6 +959,16 @@ app.listen(PORT, async () => {
     }
 
     startAutoSync();
+
+    // Drip de reembolso do CRM (substitui o funil do ActiveCampaign): checa a
+    // cada hora quem venceu a etapa (D2/D5/D9/D14) e envia via Resend. Kill
+    // switch: SUPPORT_DRIP_ENABLED=0. Primeira checagem 2 min após o boot.
+    setTimeout(() => {
+        supportCrmRoutes.supportDripTick().catch((e) => console.error('[crm drip]', e.message));
+        setInterval(() => {
+            supportCrmRoutes.supportDripTick().catch((e) => console.error('[crm drip]', e.message));
+        }, 60 * 60 * 1000);
+    }, 2 * 60 * 1000);
 
     // Initialize tracking table
     try {
