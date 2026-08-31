@@ -12,6 +12,7 @@ const deliveryService = require('../services/delivery');
 const { sendInstaReportWhatsApp } = require('../services/insta-whatsapp');
 const { resolveRealEmail, emailLookalike } = require('../lib/email-lookalike');
 const { isCreditProduct, isCreditRecharge, isCreditUpsell } = require('../lib/credit-product');
+const { sendCreditRefusalRecovery } = require('../services/credit-refusal-recovery');
 const { hasPaidMetaSignal, inheritMetaAttribution, markCapiSkipped } = require('../lib/meta-attribution');
 const { alreadyBoughtThisUpsell } = require('../lib/repeat-upsell');
 const { kickResolveByEmail } = require('../lib/checkout-sale-match');
@@ -1554,6 +1555,20 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             // ignoraria, mas não misturamos os dois fluxos).
             if (!creditUpsell) {
                 forwardCreditRechargeToConsole(req.body, mappedStatus);
+            }
+            // Recusa (enum 5): dispara o e-mail de recuperação em segundos —
+            // link pro checkout completo (outro cartão/PIX), o downsell que a
+            // PerfectPay não tem. Fire-and-forget; dedupe/guardas no serviço.
+            if (statusEnum === '5') {
+                sendCreditRefusalRecovery(pool, {
+                    email: buyerEmail,
+                    name: buyerName,
+                    productCode,
+                    productName,
+                    planCode,
+                    language: customer.language || null,
+                    country: buyerCountry,
+                });
             }
             return res.json({
                 status: 'ok',
