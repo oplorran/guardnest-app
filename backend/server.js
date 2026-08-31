@@ -970,6 +970,15 @@ app.listen(PORT, async () => {
         }, 60 * 60 * 1000);
     }, 2 * 60 * 1000);
 
+    // IA: primeira resposta automática pra ticket parado 15+ min sem humano
+    // (cap 8/rodada). Kill switch: SUPPORT_AI_AUTOREPLY=0.
+    setTimeout(() => {
+        supportCrmRoutes.supportAiAutoReplyTick().catch((e) => console.error('[crm auto]', e.message));
+        setInterval(() => {
+            supportCrmRoutes.supportAiAutoReplyTick().catch((e) => console.error('[crm auto]', e.message));
+        }, 15 * 60 * 1000);
+    }, 3 * 60 * 1000);
+
     // Initialize tracking table
     try {
         await trackingService.ensureTrackingTable();

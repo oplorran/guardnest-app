@@ -70,7 +70,10 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .msg .meta{font-size:10.5px;color:var(--dim);margin-top:6px}
 .msg .tr{font-size:12px;color:#8be9b0;border-top:1px dashed var(--line);margin-top:8px;padding-top:6px;font-style:italic;white-space:pre-wrap}
 .avatar{flex-shrink:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff}
-.aiPt{background:#0e2417;border:1px solid #14532d;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#8be9b0;font-style:italic;margin-top:8px;white-space:pre-wrap;display:none}
+.aiPt{background:#0e2417;border:1px solid #14532d;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#8be9b0;font-style:italic;margin-top:8px;white-space:pre-wrap;display:none;max-height:160px;overflow-y:auto}
+.msg .att{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.msg .att img{max-height:150px;max-width:210px;border-radius:8px;border:1px solid var(--line);object-fit:cover;cursor:zoom-in}
+.sendnow{background:var(--green);color:#04150a;border:none;font-weight:800;padding:6px 12px;border-radius:8px;display:none}
 .kbbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
 .kbbox textarea{width:100%;min-height:120px;resize:vertical;margin:10px 0}
 .stat{cursor:pointer;transition:border-color .15s}.stat:hover{border-color:var(--brand)}
@@ -86,7 +89,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 .dcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px}
 .dcard h3{font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
 .kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
-.kv .k{color:var(--soft)}.kv .v{font-weight:600;text-align:right;word-break:break-all}
+.kv .k{color:var(--soft)}.kv .v{font-weight:600;text-align:right;overflow-wrap:anywhere}
 .plist{font-size:12px;max-height:220px;overflow-y:auto}
 .plist .pi{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
 .plist .pi:last-child{border-bottom:none}
@@ -122,6 +125,7 @@ a{color:var(--cyan)}
   <div class="top">
     <h1>🎧 CRM · Suporte</h1>
     <span class="who" id="who"></span>
+    <button class="periodbtn" id="mute" title="Som de notificação"></button>
     <button class="periodbtn" id="logout">Sair</button>
   </div>
   <div class="tabs">
@@ -186,6 +190,23 @@ var KEY = localStorage.getItem('crm_key') || '';
 var ME = { name: '', role: '' };
 var $ = function(s){ return document.querySelector(s); };
 var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+// Mini-markdown: **negrito** (mensagens automáticas de retenção usam) sem
+// mostrar asteriscos crus. Escapa primeiro, formata depois — seguro.
+var fmtBody = function(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>'); };
+// Notificação: bip curto (WebAudio, sem asset) + contador no título da aba.
+var MUTED = localStorage.getItem('crm_mute')==='1';
+function beep(){
+  if(MUTED) return;
+  try{
+    var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    var o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.value=880; g.gain.value=0.06;
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.35);
+    o.stop(ctx.currentTime+0.4);
+  }catch(e){}
+}
+function setTitleBadge(n){ document.title = (n>0?'('+n+') ':'')+'CRM · Suporte'; }
 function api(path, opts){
   opts = opts || {};
   opts.headers = Object.assign({ 'x-crm-key': KEY, 'Content-Type': 'application/json' }, opts.headers || {});
@@ -214,6 +235,12 @@ $('#loginBtn').addEventListener('click', function(){
 });
 $('#key').addEventListener('keydown', function(e){ if(e.key==='Enter') $('#loginBtn').click(); });
 $('#logout').addEventListener('click', doLogout);
+function paintMute(){ $('#mute').textContent = MUTED ? '🔕' : '🔔'; }
+paintMute();
+$('#mute').addEventListener('click', function(){
+  MUTED=!MUTED; localStorage.setItem('crm_mute', MUTED?'1':'0'); paintMute();
+  if(!MUTED) beep();
+});
 
 /* ── tabs ── */
 document.querySelectorAll('.tabs button').forEach(function(b){
@@ -252,10 +279,17 @@ function loadQueue(){
         loadQueue();
       });
     });
+    // Notificação: bip + contador no título quando entra ticket esperando resposta.
+    var waitN=(d.tickets||[]).filter(function(t){ return t.last_sender==='user' && (t.status==='open'||t.status==='pending'); }).length;
+    if(typeof loadQueue.lastWait==='number' && waitN>loadQueue.lastWait) beep();
+    loadQueue.lastWait=waitN;
+    setTitleBadge(waitN);
     var rows=(d.tickets||[]).map(function(t){
       var sla = t.status==='open' && Number(t.idle_h)>24 ? '<span class="b sla">SLA '+Math.round(t.idle_h)+'h</span>' : '';
       var conv = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓</span>' : '';
-      var wait = t.last_sender==='user' && (t.status==='open'||t.status==='pending') ? '<span class="b wait">⏳ RESPONDER</span>' : '';
+      // Cronômetro de espera junto do RESPONDER: o agente vê na hora quem está
+      // esperando há mais tempo.
+      var wait = t.last_sender==='user' && (t.status==='open'||t.status==='pending') ? '<span class="b wait">⏳ RESPONDER · '+ago(t.updated_at)+'</span>' : '';
       conv = wait + conv;
       var initial=(t.email||'?').charAt(0).toUpperCase();
       var hue=0; for(var ci=0;ci<t.email.length;ci++){ hue=(hue*31+t.email.charCodeAt(ci))%360; }
@@ -347,8 +381,14 @@ var CUR=null, POLL=null, LASTN=0;
 function threadHtml(d){
   var msgs=(d.messages||[]).map(function(m){
     var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
-    var tr=m.pt?'<div class="tr">🇧🇷 '+esc(m.pt)+'</div>':'';
-    return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+esc(m.body)+tr+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
+    var tr=m.pt?'<div class="tr">🇧🇷 '+fmtBody(m.pt)+'</div>':'';
+    var att=(m.attachments&&m.attachments.length)
+      ? '<div class="att">'+m.attachments.map(function(a){
+          var src='/api/crm/attachment/'+a.id+'?key='+encodeURIComponent(KEY);
+          return '<a href="'+src+'" target="_blank" rel="noreferrer"><img src="'+src+'" alt="'+esc(a.name||'anexo')+'" title="'+esc(a.name||'')+'"></a>';
+        }).join('')+'</div>'
+      : '';
+    return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+fmtBody(m.body)+att+tr+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
   }).join('');
   var notes=(d.notes||[]).map(function(n){
     return '<div class="msg note">'+esc(n.body)+'<div class="meta">🔒 nota interna · '+esc(n.agent||'')+' · '+fmtD(n.created_at)+'</div></div>';
@@ -371,6 +411,8 @@ function startPoll(id){
         var th=$('#thread'); if(!th) return;
         th.innerHTML=threadHtml(d);
         th.scrollTop=th.scrollHeight;
+        var last=(d.messages||[]).slice(-1)[0];
+        if(last && last.sender==='user') beep();
       }
     }).catch(function(){});
   },10000);
@@ -400,7 +442,8 @@ function openTicket(id){
       '<div class="replybox">'+
       '<div class="row" style="margin-bottom:8px"><select id="rtpl"><option value="">📋 Resposta pronta ('+tplLang.toUpperCase()+')…</option>'+tplOpts+'</select>'+
       '<button class="periodbtn" id="rai">✨ Sugerir resposta (IA)</button>'+
-      (tplLang!=='pt'?'<button class="periodbtn" id="rtr">🇧🇷 Traduzir rascunho</button>':'')+'</div>'+
+      (tplLang!=='pt'?'<button class="periodbtn" id="rtr">🇧🇷 Traduzir rascunho</button>':'')+
+      '<button class="sendnow" id="raigo">📨 Aprovar e enviar</button></div>'+
       '<textarea id="rbody" placeholder="Escreva a resposta… (Ctrl+Enter envia)"></textarea>'+
       '<div class="aiPt" id="aiPt"></div>'+
       '<div class="row" style="margin-top:10px"><select id="rchan"><option value="email">📧 Responder (thread + e-mail)</option><option value="note">🔒 Nota interna</option></select>'+
@@ -424,10 +467,12 @@ function openTicket(id){
         .then(function(r){
           if(r.ok){
             $('#rbody').value=r.draft; $('#rbody').focus();
-            $('#rmsg').textContent='Rascunho da IA ('+(r.model||'')+') — revise antes de enviar.';
+            $('#rmsg').textContent='Rascunho da IA ('+(r.model||'')+') — revise ou aprove direto.';
             var pt=$('#aiPt');
             if(r.draftPt){ pt.textContent='🇧🇷 O que você vai enviar: '+r.draftPt; pt.style.display='block'; }
             else pt.style.display='none';
+            // 1 clique: leu a prévia PT, aprova e envia sem retrabalho.
+            $('#raigo').style.display='inline-block';
           }
           else { $('#rmsg').textContent='IA indisponível: '+(r.detail||r.error||'?'); }
         })
@@ -448,6 +493,7 @@ function openTicket(id){
     $('#rbody').addEventListener('keydown', function(e){
       if((e.ctrlKey||e.metaKey) && e.key==='Enter') $('#rsend').click();
     });
+    $('#raigo').addEventListener('click', function(){ $('#rsend').click(); });
     $('#dclose').addEventListener('click', function(){ stopPoll(); $('#drawer').classList.remove('on'); loadQueue(); });
     $('#rsend').addEventListener('click', function(){
       var body=$('#rbody').value.trim(); if(!body) return;
@@ -499,7 +545,7 @@ function loadMetrics(days){
       [{l:'Tickets ('+d.days+'d)',v:f.total,c:''},{l:'Reembolsos',v:f.reembolsos,c:'amber'},
        {l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green'},
        {l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green'},
-       {l:'1ª resposta (média)',v:(t.media_h!=null?t.media_h+'h':'—'),c:''},
+       {l:'1ª resposta (média dos respondidos)',v:(Number(t.respondidos)>0?t.media_h+'h · '+t.respondidos+' resp.':'—'),c:''},
        {l:'Sem resposta',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green'}]
       .map(function(x){ return '<div class="stat '+x.c+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v==null?'—':x.v)+'</div></div>'; }).join('')+'</div>'+
       '<div class="mcard"><h3>Por agente ('+d.days+'d)</h3><table><tr><th>Agente</th><th>Tickets respondidos</th><th>Respostas</th></tr>'+(ag||'<tr><td colspan="3" class="empty">Sem respostas ainda.</td></tr>')+'</table></div>';

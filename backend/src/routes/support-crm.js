@@ -115,6 +115,20 @@ function ensureSchema() {
                 created_at timestamptz NOT NULL DEFAULT now()
             )`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_support_notes_ticket ON support_notes (ticket_id)`).catch(() => {});
+        // Anexos de imagem da thread (prints do comprador). Base64 no banco:
+        // volumes pequenos (cap 1.5MB/arquivo, 3/mensagem) e zero storage extra.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS zapspy_ticket_attachments (
+                id bigserial PRIMARY KEY,
+                ticket_id uuid NOT NULL,
+                message_id bigint,
+                name text,
+                mime text NOT NULL,
+                data text NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_ticket_attachments_ticket
+            ON zapspy_ticket_attachments (ticket_id)`).catch(() => {});
         // Agentes do CRM (chave individual — revogável, auditável).
         await pool.query(`
             CREATE TABLE IF NOT EXISTS support_agents (
@@ -192,7 +206,8 @@ async function syncLegacyRefunds() {
 async function agentAuth(req, res, next) {
     try {
         await ensureSchema();
-        const key = String(req.headers['x-crm-key'] || '').trim();
+        // ?key= é usado por <img src> (anexos), que não consegue setar header.
+        const key = String(req.headers['x-crm-key'] || req.query.key || '').trim();
         if (!key) return res.status(401).json({ error: 'sem_chave' });
         const { rows } = await pool.query(
             `SELECT id, name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
@@ -351,10 +366,32 @@ router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
         // Tradução PT das mensagens (cache; só traduz o que falta). Roda nos
         // dois modos — no polling, mensagem nova do comprador já chega em PT.
         await attachTranslations(t.rows[0], msgs.rows).catch(() => {});
+        // Anexos (prints do comprador): só metadados — o binário sai por
+        // /api/crm/attachment/:id (o polling de 10s não carrega imagem à toa).
+        const atts = await pool.query(
+            `SELECT id, message_id, name, mime FROM zapspy_ticket_attachments
+             WHERE ticket_id = $1 ORDER BY id ASC`, [req.params.id]).catch(() => ({ rows: [] }));
+        for (const m of msgs.rows) {
+            m.attachments = atts.rows
+                .filter((a) => Number(a.message_id) === Number(m.id))
+                .map((a) => ({ id: Number(a.id), name: a.name, mime: a.mime }));
+        }
         // light=1: polling da thread (a cada ~10s) — pula o dossiê 360º, que é
         // o trecho caro (7 queries + varredura de postback_logs).
         const customer = req.query.light ? null : await customer360(t.rows[0].email);
         res.json({ ok: true, ticket: t.rows[0], messages: msgs.rows, notes: notes.rows, customer });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Binário do anexo (o thread só carrega metadados). Cache forte: imutável.
+router.get('/api/crm/attachment/:id', agentAuth, async (req, res) => {
+    try {
+        const { rows } = await pool.query(
+            `SELECT mime, data FROM zapspy_ticket_attachments WHERE id = $1`, [req.params.id]);
+        if (!rows.length) return res.status(404).end();
+        res.set('Content-Type', rows[0].mime);
+        res.set('Cache-Control', 'private, max-age=86400, immutable');
+        res.send(Buffer.from(rows[0].data, 'base64'));
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -724,6 +761,7 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
                     FROM zapspy_tickets t
                     WHERE t.created_at > now() - ($1 || ' days')::interval)
                 SELECT round(avg(EXTRACT(EPOCH FROM (first_staff - created_at))/3600)::numeric, 1) media_h,
+                       count(first_staff) respondidos,
                        count(*) FILTER (WHERE first_staff IS NULL) sem_resposta
                 FROM first_reply`, [String(days)]),
         ]);
@@ -947,7 +985,86 @@ async function supportDripTick() {
     return { sent, considered: rows.length };
 }
 
+// ──────────────── IA: primeira resposta automática ──────────────────────────
+// Ataca o backlog "sem resposta": tickets que ficaram 15+ min sem NENHUMA
+// resposta humana ganham uma primeira resposta da IA (mesmo prompt do copiloto,
+// que já proíbe promessas de reembolso/prazo e dados inventados).
+// Guardrails: 1 por ticket (existência de msg staff corta), fora tickets da
+// página de refund (o drip D0-D14 já cobre a narrativa), cap por rodada.
+// Desligável: SUPPORT_AI_AUTOREPLY=0.
+
+function aiAutoReplyEnabled() {
+    const v = String(process.env.SUPPORT_AI_AUTOREPLY ?? '1').trim().toLowerCase();
+    return !(v === '0' || v === 'false' || v === 'off');
+}
+
+const AUTOREPLY_CTA = { pt: 'Responder no painel', es: 'Responder en el panel', en: 'Reply in your panel' };
+
+async function supportAiAutoReplyTick() {
+    if (!aiAutoReplyEnabled() || !resendConfigured() || !process.env.ANTHROPIC_API_KEY) {
+        return { sent: 0, skipped: 'disabled_or_unconfigured' };
+    }
+    await ensureSchema();
+    const { rows } = await pool.query(`
+        SELECT t.* FROM zapspy_tickets t
+        WHERE t.status = 'open'
+          AND t.last_sender = 'user'
+          AND COALESCE(t.source, 'console') <> 'refund_page'
+          AND t.created_at > now() - interval '30 days'
+          AND t.created_at < now() - interval '15 minutes'
+          AND t.email LIKE '%@%'
+          AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
+                           WHERE m.ticket_id = t.id AND m.sender = 'staff')
+        ORDER BY t.created_at DESC LIMIT 8`);
+    let sent = 0;
+    for (const ticket of rows) {
+        try {
+            const msgs = await pool.query(
+                `SELECT id, sender, body FROM zapspy_ticket_messages
+                 WHERE ticket_id = $1 ORDER BY created_at ASC`, [ticket.id]);
+            const customer = await customer360(ticket.email).catch(() => null);
+            let lang = ticket.language;
+            if (!lang && customer?.console?.locale) lang = customer.console.locale;
+            lang = narrowLang(lang);
+            const [mem, kbRow] = await Promise.all([
+                pool.query(`SELECT content FROM support_ai_memory WHERE kind='customer' AND lower(email)=lower($1)`, [ticket.email]).catch(() => ({ rows: [] })),
+                pool.query(`SELECT content FROM support_ai_memory WHERE kind='kb' AND email IS NULL`).catch(() => ({ rows: [] })),
+            ]);
+            const { system, user } = buildSuggestPrompt(
+                ticket, msgs.rows, customer, lang,
+                mem.rows[0]?.content || null, kbRow.rows[0]?.content || null);
+            const autoSystem = system + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.`;
+            let out = await callClaude(CRM_AI_MODEL, autoSystem, user);
+            if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, user);
+            if (!out.ok) { console.error('🤖 [crm auto] ia falhou:', ticket.protocol || ticket.id, out.error); continue; }
+
+            const r = await sendResendEmail({
+                to: ticket.email,
+                subject: REPLY_SUBJ[lang](ticket.protocol),
+                html: dripEmailHtml(lang, out.text, AUTOREPLY_CTA[lang]),
+                text: out.text,
+                from: SUPPORT_FROM,
+            });
+            if (!r.sent) {
+                // endereço morto: marca como respondido pra fila não travar nele
+                await pool.query(`UPDATE zapspy_tickets SET last_sender='staff', updated_at=now() WHERE id=$1`, [ticket.id]).catch(() => {});
+                continue;
+            }
+            await pool.query(
+                `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+                 VALUES ($1,'staff','agent:IA',$2)`, [ticket.id, out.text]);
+            await pool.query(
+                `UPDATE zapspy_tickets SET status='pending', last_sender='staff', updated_at=now() WHERE id=$1`,
+                [ticket.id]);
+            sent++;
+        } catch (e) { console.error('[crm auto]', ticket.id, e.message); }
+        await new Promise((r2) => setTimeout(r2, 400));
+    }
+    if (sent) console.log(`🤖 [crm auto] ${sent} primeiras respostas enviadas pela IA`);
+    return { sent, considered: rows.length };
+}
+
 // UI estática: /crm -> public/crm/index.html (servida pelo express.static).
 router.get('/crm', (_req, res) => res.redirect('/crm/'));
 
-module.exports = { router, createRefundTicketFromPage, supportDripTick };
+module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick };
