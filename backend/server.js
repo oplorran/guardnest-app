@@ -995,6 +995,16 @@ app.listen(PORT, async () => {
         }, 60 * 60 * 1000);
     }, 4 * 60 * 1000);
 
+    // IA: pré-processa resumo TL;DR + sentimento da fila (open/pending) para o
+    // agente já abrir a gaveta com o contexto pronto. Batch de 10 a cada 3 min.
+    // Kill switch: SUPPORT_INSIGHT_ENABLED=0. Primeira checagem 90s após o boot.
+    setTimeout(() => {
+        supportCrmRoutes.supportInsightTick().catch((e) => console.error('[crm insight]', e.message));
+        setInterval(() => {
+            supportCrmRoutes.supportInsightTick().catch((e) => console.error('[crm insight]', e.message));
+        }, 3 * 60 * 1000);
+    }, 90 * 1000);
+
     // Initialize tracking table
     try {
         await trackingService.ensureTrackingTable();

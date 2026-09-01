@@ -883,6 +883,35 @@ async function attachTranslations(ticket, messages) {
 // nunca bloqueia o drawer. Re-analisa só quando entram mensagens novas.
 const INSIGHT_INFLIGHT = new Set();
 
+// Gera (e persiste) o resumo TL;DR + sentimento do ticket. Awaitable — usada
+// tanto no fire-and-forget da abertura quanto no cron que pré-processa a fila.
+// Retorna true se gravou algo novo.
+async function generateTicketInsight(ticket, messages) {
+    if (!process.env.ANTHROPIC_API_KEY) return false;
+    const userMsgs = messages.filter((m) => m.sender === 'user');
+    if (!userMsgs.length) return false;
+    const n = messages.length;
+    if (ticket.ai_summary && Number(ticket.ai_summary_msgs) === n) return false;
+    const thread = messages.slice(-15)
+        .map((m) => `[${m.sender === 'staff' ? 'AGENTE' : 'CLIENTE'}] ${String(m.body || '').slice(0, 600)}`)
+        .join('\n---\n');
+    const out = await callClaude(
+        CRM_AI_FALLBACK,
+        'Você analisa tickets de suporte. Responda APENAS um JSON em uma única linha, sem markdown: {"resumo":"resumo do caso em português, máx 2 frases curtas: o que o cliente quer e em que pé está","sentimento":"calmo|frustrado|irritado"}. "irritado" = ameaça, caps lock, palavrão, chargeback; "frustrado" = insatisfeito mas educado.',
+        `TICKET (${ticket.category} — ${ticket.subject})\n\n${thread}`,
+        400,
+    );
+    if (!out.ok) { console.error('🧭 [crm insight] falhou:', ticket.id, out.error); return false; }
+    const m = out.text.match(/\{[\s\S]*\}/);
+    if (!m) return false;
+    let j; try { j = JSON.parse(m[0]); } catch { return false; }
+    const sent = ['calmo', 'frustrado', 'irritado'].includes(j.sentimento) ? j.sentimento : 'calmo';
+    await pool.query(
+        `UPDATE zapspy_tickets SET ai_summary=$2, ai_sentiment=$3, ai_summary_msgs=$4 WHERE id=$1`,
+        [ticket.id, String(j.resumo || '').slice(0, 500), sent, n]).catch(() => {});
+    return true;
+}
+
 function scheduleTicketInsight(ticket, messages) {
     if (!process.env.ANTHROPIC_API_KEY) return;
     const userMsgs = messages.filter((m) => m.sender === 'user');
@@ -891,25 +920,9 @@ function scheduleTicketInsight(ticket, messages) {
     if (ticket.ai_summary && Number(ticket.ai_summary_msgs) === n) return;
     if (INSIGHT_INFLIGHT.has(ticket.id)) return;
     INSIGHT_INFLIGHT.add(ticket.id);
-    (async () => {
-        const thread = messages.slice(-15)
-            .map((m) => `[${m.sender === 'staff' ? 'AGENTE' : 'CLIENTE'}] ${String(m.body || '').slice(0, 600)}`)
-            .join('\n---\n');
-        const out = await callClaude(
-            CRM_AI_FALLBACK,
-            'Você analisa tickets de suporte. Responda APENAS um JSON em uma única linha, sem markdown: {"resumo":"resumo do caso em português, máx 2 frases curtas: o que o cliente quer e em que pé está","sentimento":"calmo|frustrado|irritado"}. "irritado" = ameaça, caps lock, palavrão, chargeback; "frustrado" = insatisfeito mas educado.',
-            `TICKET (${ticket.category} — ${ticket.subject})\n\n${thread}`,
-            400,
-        );
-        if (!out.ok) { console.error('🧭 [crm insight] falhou:', ticket.id, out.error); return; }
-        const m = out.text.match(/\{[\s\S]*\}/);
-        if (!m) return;
-        let j; try { j = JSON.parse(m[0]); } catch { return; }
-        const sent = ['calmo', 'frustrado', 'irritado'].includes(j.sentimento) ? j.sentimento : 'calmo';
-        await pool.query(
-            `UPDATE zapspy_tickets SET ai_summary=$2, ai_sentiment=$3, ai_summary_msgs=$4 WHERE id=$1`,
-            [ticket.id, String(j.resumo || '').slice(0, 500), sent, n]).catch(() => {});
-    })().catch(() => {}).finally(() => INSIGHT_INFLIGHT.delete(ticket.id));
+    generateTicketInsight(ticket, messages)
+        .catch(() => {})
+        .finally(() => INSIGHT_INFLIGHT.delete(ticket.id));
 }
 
 router.post('/api/crm/translate-text', agentAuth, async (req, res) => {
@@ -1792,7 +1805,43 @@ async function supportAutoCloseTick() {
     return { closed, considered: rows.length };
 }
 
+// ── Cron: pré-processa resumo TL;DR + sentimento da fila ─────────────────────
+// Roda o insight de TODO ticket ativo (open/pending) que ainda não tem resumo
+// ou cujo resumo ficou defasado (entraram mensagens novas). Assim o agente abre
+// a gaveta e o contexto já está pronto — não depende mais de abrir pra gerar.
+// Kill switch: SUPPORT_INSIGHT_ENABLED=0. Batch pequeno pra segurar custo/latência.
+async function supportInsightTick() {
+    if (process.env.SUPPORT_INSIGHT_ENABLED === '0') return { done: 0, skipped: 'disabled' };
+    if (!process.env.ANTHROPIC_API_KEY) return { done: 0, skipped: 'no_key' };
+    await ensureSchema();
+    const { rows } = await pool.query(`
+        SELECT t.* FROM zapspy_tickets t
+        WHERE t.status IN ('open','pending')
+          AND t.created_at > now() - interval '30 days'
+          AND EXISTS (SELECT 1 FROM zapspy_ticket_messages m
+                       WHERE m.ticket_id = t.id AND m.sender = 'user')
+          AND (t.ai_summary IS NULL
+               OR t.ai_summary_msgs <> (SELECT count(*)::int FROM zapspy_ticket_messages m2
+                                         WHERE m2.ticket_id = t.id))
+        ORDER BY t.updated_at DESC LIMIT 10`);
+    let done = 0;
+    for (const ticket of rows) {
+        if (INSIGHT_INFLIGHT.has(ticket.id)) continue;
+        INSIGHT_INFLIGHT.add(ticket.id);
+        try {
+            const msgs = await pool.query(
+                `SELECT id, sender, body FROM zapspy_ticket_messages
+                 WHERE ticket_id = $1 ORDER BY created_at ASC`, [ticket.id]);
+            if (await generateTicketInsight(ticket, msgs.rows)) done++;
+        } catch (e) { console.error('[crm insight]', ticket.id, e.message); }
+        finally { INSIGHT_INFLIGHT.delete(ticket.id); }
+        await new Promise((r2) => setTimeout(r2, 120));
+    }
+    if (done) console.log(`🧭 [crm insight] ${done} tickets pré-processados (resumo+sentimento)`);
+    return { done, considered: rows.length };
+}
+
 // UI estática: /crm -> public/crm/index.html (servida pelo express.static).
 router.get('/crm', (_req, res) => res.redirect('/crm/'));
 
-module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick, supportAutoCloseTick };
+module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick, supportAutoCloseTick, supportInsightTick };
