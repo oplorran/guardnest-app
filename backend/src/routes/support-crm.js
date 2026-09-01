@@ -1215,13 +1215,11 @@ async function saveAiWin(category, answer, source, ticketId) {
         [category || null, clean.slice(0, 2000), source || 'thumbs', ticketId || null]).catch(() => {});
 }
 
-router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
+// Gera o rascunho de uma resposta. Extraído da rota pra poder rodar também em
+// lote (o agente marca vários tickets e recebe uma resposta pronta pra cada um,
+// sem abrir a gaveta de cada conversa).
+async function generateSuggestion(ticket, agentName) {
     try {
-        if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'anthropic_nao_configurado' });
-        await ensureSchema();
-        const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id = $1`, [req.params.id]);
-        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
-        const ticket = t.rows[0];
         const msgs = await pool.query(
             `SELECT m.sender, m.body,
                     (SELECT count(*) FROM zapspy_ticket_attachments a WHERE a.message_id = m.id) atts
@@ -1256,7 +1254,7 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
         if (!out.ok) {
             const detail = [primaryErr, `${CRM_AI_FALLBACK}: ${out.error}`].filter(Boolean).join(' | ');
             console.error('🤖 [crm ia] falhou:', detail);
-            return res.status(502).json({ error: 'ia_falhou', detail: detail.slice(0, 300) });
+            return { ok: false, error: 'ia_falhou', detail: detail.slice(0, 300) };
         }
         // Rascunho em EN/ES: devolve também a tradução PT pro agente conferir
         // exatamente o que vai enviar.
@@ -1269,8 +1267,66 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
             );
             if (tr.ok) draftPt = tr.text;
         }
-        logEvent(req.agent.name, 'ia_sugestao', ticket.id, { modelo: out.model });
-        res.json({ ok: true, draft: out.text, draftPt, model: out.model, lang });
+        logEvent(agentName, 'ia_sugestao', ticket.id, { modelo: out.model });
+        return { ok: true, draft: out.text, draftPt, model: out.model, lang };
+    } catch (e) {
+        return { ok: false, error: 'erro', detail: e.message };
+    }
+}
+
+router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
+    try {
+        if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'anthropic_nao_configurado' });
+        await ensureSchema();
+        const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id = $1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const r = await generateSuggestion(t.rows[0], req.agent.name);
+        if (!r.ok) return res.status(502).json(r);
+        res.json(r);
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ───────────────── SUGESTÃO EM LOTE (fila multi-seleção) ────────────────────
+// O agente marca N tickets e recebe um rascunho individual pra cada um, feito
+// com a conversa inteira daquele comprador. NÃO envia nada: devolve para
+// revisão. Enviar é sempre um ato explícito, ticket a ticket.
+const BULK_MAX = Number(process.env.SUPPORT_BULK_MAX || 12);
+const BULK_CONCURRENCY = 3;
+
+router.post('/api/crm/bulk/suggest', agentAuth, async (req, res) => {
+    try {
+        if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'anthropic_nao_configurado' });
+        await ensureSchema();
+        const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(String))];
+        if (!ids.length) return res.status(400).json({ error: 'sem_tickets' });
+        if (ids.length > BULK_MAX) return res.status(400).json({ error: 'lote_grande', max: BULK_MAX });
+
+        const { rows: tickets } = await pool.query(
+            `SELECT * FROM zapspy_tickets WHERE id = ANY($1::uuid[])`, [ids]);
+        if (!tickets.length) return res.status(404).json({ error: 'nao_encontrado' });
+
+        // Concorrência limitada: Claude por ticket é caro e lento; 3 em paralelo
+        // mantém a espera aceitável sem estourar rate limit da conta.
+        const out = [];
+        let cursor = 0;
+        const worker = async () => {
+            while (cursor < tickets.length) {
+                const t = tickets[cursor++];
+                const r = await generateSuggestion(t, req.agent.name);
+                out.push({
+                    id: t.id, protocol: t.protocol, email: t.email, subject: t.subject,
+                    category: t.category, sentiment: t.ai_sentiment, summary: t.ai_summary,
+                    ok: !!r.ok, draft: r.draft || null, draftPt: r.draftPt || null,
+                    lang: r.lang || null, error: r.ok ? null : (r.detail || r.error),
+                });
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(BULK_CONCURRENCY, tickets.length) }, worker));
+
+        const ordem = new Map(ids.map((id, i) => [id, i]));
+        out.sort((a, b) => (ordem.get(a.id) ?? 0) - (ordem.get(b.id) ?? 0));
+        logEvent(req.agent.name, 'ia_lote', null, { tickets: out.length, falhas: out.filter((x) => !x.ok).length });
+        res.json({ ok: true, results: out });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
