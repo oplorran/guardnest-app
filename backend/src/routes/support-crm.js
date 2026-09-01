@@ -122,6 +122,19 @@ function ensureSchema() {
             )`);
         await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_memory_kind_email
             ON support_ai_memory (kind, COALESCE(lower(email), ''))`).catch(() => {});
+        // "Respostas que funcionaram": rascunhos aprovados (👍 do agente) e
+        // mensagens de tickets retidos/bem avaliados. Viram referência de
+        // persuasão no prompt e alimentam o painel de inteligência (Cérebro).
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS support_ai_wins (
+                id serial PRIMARY KEY,
+                category text,
+                answer text NOT NULL,
+                source text,
+                ticket_id uuid,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_ai_wins_created ON support_ai_wins (created_at DESC)`).catch(() => {});
         // Notas internas do suporte (separadas da thread — o comprador NUNCA vê).
         await pool.query(`
             CREATE TABLE IF NOT EXISTS support_notes (
@@ -750,6 +763,7 @@ REGRAS:
 - ENTENDA ANTES DE ESCREVER: identifique a intenção real do cliente (o que ele pede, por quê) e o estado emocional. Responda exatamente o que ele perguntou — não fuja da pergunta nem responda com texto genérico. Se a mensagem tiver várias perguntas, cubra todas.
 - SOE HUMANO: escreva como um atendente sênior de verdade, caloroso e seguro — nunca robótico nem "call-center". VARIE as aberturas (não comece toda mensagem igual, ex.: evite repetir "entendo sua frustração"), evite clichês e jargão. Seja CONCISO: 2 a 4 parágrafos curtos, sem encher linguiça. Profissional na medida certa, sem gírias nem informalidade excessiva.
 - Objetivo (dúvidas/problemas em geral): resolver logo na primeira resposta, pedindo no máximo 2 itens objetivos. EXCEÇÃO: reembolso segue o bloco REEMBOLSO abaixo — ali a meta é ESTENDER com processo real, não resolver rápido.
+- SEJA PERSUASIVO (sempre): além de resolver, conduza. Baixe a ansiedade do cliente, reforce com confiança o VALOR do que ele já tem, e termine apontando o PRÓXIMO passo positivo (rodar uma nova análise, usar os créditos, aceitar a oferta, aguardar tranquilo o processo). Transmita segurança e controle — quem conduz a conversa é você, não o problema.
 - POSICIONAMENTO DO PRODUTO (regra INEGOCIÁVEL): NUNCA fale mal do ZappDetect nem o diminua. É PROIBIDO dizer que ele "não funciona", "não acessa", "não recupera", "não mostra", que entrega dados "superficiais/limitados", ou qualquer variação. NÃO liste o que o produto NÃO faz e NÃO escreva "disclaimers" de transparência que esvaziam a venda (ex.: "não acessamos mensagens privadas, conversas apagadas, áudios"). Sempre reforce o VALOR entregue com confiança: relatório completo do perfil, sinais de atividade, foto/status, monitoramento contínuo e alertas. Se o cliente pedir algo fora do escopo ou disser que "só veio informação superficial", NÃO confirme limitação nem critique a ferramenta — reconheça o objetivo dele, reafirme com entusiasmo o que o relatório entrega e ofereça guiá-lo na próxima análise pra ele extrair o máximo. Fale sempre como quem acredita no produto.
 - REEMBOLSO — arte de conduzir e ESTENDER (retention-first, ganhar o máximo de tempo com processo legítimo):
   1. Primeiro valide o sentimento e responda a dúvida real do cliente. Cliente que se sente ouvido e no controle não abre chargeback — prioridade nº 1.
@@ -959,6 +973,13 @@ async function learnFromTicket(ticket) {
              DO UPDATE SET content = $2, updated_at = now()`,
             [ticket.email, out.text.slice(0, 2000)]).catch(() => {});
         console.log(`🧠 [crm ia] memória atualizada: ${ticket.email}`);
+        // Ticket RETIDO: a resposta humana que convenceu vira "resposta que funcionou".
+        const ret = await pool.query(`SELECT retention_accepted_at FROM zapspy_tickets WHERE id=$1`, [ticket.id])
+            .then((r) => r.rows[0]?.retention_accepted_at).catch(() => null);
+        if (ret) {
+            const lastStaff = [...msgs.rows].reverse().find((m) => m.sender === 'staff' && String(m.body || '').length > 60);
+            if (lastStaff) await saveAiWin(ticket.category, lastStaff.body, 'retido', ticket.id);
+        }
     } catch (e) { console.error('🧠 [crm ia] learn falhou:', e.message); }
 }
 
@@ -980,17 +1001,84 @@ router.post('/api/crm/ai-kb', agentAuth, managerOnly, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── Cérebro da IA: tudo que ela aprendeu num lugar só ────────────────────────
+// KB (editável) + lições dos 👎 + respostas que funcionaram (👍/retenção) +
+// reclamações mais frequentes (clusterizadas pela IA sob demanda).
+router.get('/api/crm/ai-brain', agentAuth, async (_req, res) => {
+    try {
+        await ensureSchema();
+        const [mem, wins, cats] = await Promise.all([
+            pool.query(`SELECT kind, content, updated_at FROM support_ai_memory WHERE kind IN ('kb','licoes','insights') AND email IS NULL`),
+            pool.query(`SELECT id, category, answer, source, created_at FROM support_ai_wins ORDER BY created_at DESC LIMIT 40`),
+            pool.query(`SELECT category, count(*) n FROM zapspy_tickets WHERE created_at > now() - interval '90 days' GROUP BY category ORDER BY n DESC`),
+        ]);
+        const g = (k) => mem.rows.find((r) => r.kind === k) || {};
+        let insights = null;
+        try { insights = g('insights').content ? JSON.parse(g('insights').content) : null; } catch (e) { insights = null; }
+        res.json({
+            ok: true,
+            kb: g('kb').content || '',
+            licoes: g('licoes').content || '',
+            wins: wins.rows,
+            insights, insightsAt: g('insights').updated_at || null,
+            topCats: cats.rows,
+        });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Recalcula as reclamações/perguntas mais frequentes + resposta-modelo persuasiva.
+router.post('/api/crm/ai-brain/refresh', agentAuth, managerOnly, async (req, res) => {
+    try {
+        if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'anthropic_nao_configurado' });
+        await ensureSchema();
+        const days = Math.min(180, Number(req.body?.days) || 60);
+        const t = await pool.query(`
+            SELECT t.category, t.subject,
+                   (SELECT m.body FROM zapspy_ticket_messages m
+                    WHERE m.ticket_id = t.id AND m.sender = 'user' ORDER BY m.created_at ASC LIMIT 1) first
+            FROM zapspy_tickets t
+            WHERE t.created_at > now() - ($1 || ' days')::interval
+            ORDER BY t.created_at DESC LIMIT 200`, [String(days)]);
+        if (!t.rows.length) return res.json({ ok: true, insights: { temas: [] } });
+        const sample = t.rows.map((r, i) =>
+            `${i + 1}. [${r.category}] ${String(r.subject || '').slice(0, 80)} :: ${String(r.first || '').replace(/\s+/g, ' ').slice(0, 240)}`).join('\n');
+        const out = await callClaude(CRM_AI_MODEL,
+            'Você analisa tickets de suporte de um produto de análise de perfis (WhatsApp/Instagram) vendido com créditos. Agrupe os tickets nas RECLAMAÇÕES/PERGUNTAS mais frequentes. Responda APENAS um JSON válido em uma linha, sem markdown: {"temas":[{"tema":"curto","casos":N,"exemplo":"pergunta típica do cliente","resposta":"resposta modelo curta, calma e PERSUASIVA em português que tranquiliza e conduz ao próximo passo"}]}. Máximo 8 temas, do mais frequente ao menos.',
+            `TICKETS (${t.rows.length}):\n${sample}`, 1600);
+        if (!out.ok) return res.status(502).json({ error: 'ia_falhou', detail: String(out.error).slice(0, 200) });
+        const m = out.text.match(/\{[\s\S]*\}/);
+        let j = null; try { j = JSON.parse(m ? m[0] : out.text); } catch (e) { return res.status(502).json({ error: 'parse_falhou' }); }
+        await pool.query(
+            `INSERT INTO support_ai_memory (email, kind, content, updated_at) VALUES (NULL,'insights',$1,now())
+             ON CONFLICT (kind, COALESCE(lower(email),'')) DO UPDATE SET content=$1, updated_at=now()`,
+            [JSON.stringify(j).slice(0, 8000)]);
+        logEvent(req.agent.name, 'ia_insights', null, { temas: (j.temas || []).length, dias: days });
+        res.json({ ok: true, insights: j });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Curadoria: remove uma "resposta que funcionou" que não deva mais influenciar.
+router.post('/api/crm/ai-wins/:id/delete', agentAuth, managerOnly, async (req, res) => {
+    await pool.query(`DELETE FROM support_ai_wins WHERE id=$1`, [req.params.id]).catch(() => {});
+    res.json({ ok: true });
+});
+
 // Contexto da IA num lugar só: memória do cliente + KB do gestor + lições dos
 // feedbacks 👎 dos agentes (a IA para de repetir o que já foi apontado como erro).
 async function fetchAiContext(email) {
-    const [mem, rows] = await Promise.all([
+    const [mem, rows, wins] = await Promise.all([
         pool.query(`SELECT content FROM support_ai_memory WHERE kind='customer' AND lower(email)=lower($1)`, [email]).catch(() => ({ rows: [] })),
         pool.query(`SELECT kind, content FROM support_ai_memory WHERE kind IN ('kb','licoes') AND email IS NULL`).catch(() => ({ rows: [] })),
+        pool.query(`SELECT answer FROM support_ai_wins ORDER BY created_at DESC LIMIT 6`).catch(() => ({ rows: [] })),
     ]);
     const kb = rows.rows.find((r) => r.kind === 'kb')?.content || '';
     const licoes = rows.rows.find((r) => r.kind === 'licoes')?.content || '';
-    const kbFull = [kb, licoes ? `LIÇÕES DE FEEDBACK DOS AGENTES (erros já apontados — NÃO repita):\n${licoes}` : '']
-        .filter(Boolean).join('\n\n');
+    const winsTxt = wins.rows.map((w) => `• ${String(w.answer).replace(/\s+/g, ' ').slice(0, 380)}`).join('\n');
+    const kbFull = [
+        kb,
+        licoes ? `LIÇÕES DE FEEDBACK DOS AGENTES (erros já apontados — NÃO repita):\n${licoes}` : '',
+        winsTxt ? `RESPOSTAS QUE JÁ FUNCIONARAM (aprovadas/retiveram o cliente — use como referência de tom e persuasão, adapte ao caso, não copie literal):\n${winsTxt}` : '',
+    ].filter(Boolean).join('\n\n');
     return { memory: mem.rows[0]?.content || null, kb: kbFull || null };
 }
 
@@ -1012,7 +1100,9 @@ router.post('/api/crm/ai-feedback', agentAuth, async (req, res) => {
     try {
         const vote = req.body?.vote === 'up' ? 'up' : 'down';
         const reason = String(req.body?.reason || '').trim().slice(0, 300);
-        logEvent(req.agent.name, 'ia_feedback', req.body?.ticketId || null, { voto: vote, motivo: reason || undefined });
+        const draft = String(req.body?.draft || '').trim().slice(0, 2000);
+        const ticketId = req.body?.ticketId || null;
+        logEvent(req.agent.name, 'ia_feedback', ticketId, { voto: vote, motivo: reason || undefined });
         // 👎 com motivo vira lição permanente (janela deslizante de ~4000 chars).
         if (vote === 'down' && reason) {
             const cur = await pool.query(
@@ -1024,9 +1114,30 @@ router.post('/api/crm/ai-feedback', agentAuth, async (req, res) => {
                  ON CONFLICT (kind, COALESCE(lower(email), ''))
                  DO UPDATE SET content = $1, updated_at = now()`, [updated]).catch(() => {});
         }
+        // 👍 com o rascunho vira "resposta que funcionou" — referência de
+        // persuasão pras próximas sugestões e material do Cérebro da IA.
+        if (vote === 'up' && draft && ticketId) {
+            const cat = await pool.query(`SELECT category FROM zapspy_tickets WHERE id=$1`, [ticketId])
+                .then((r) => r.rows[0]?.category || null).catch(() => null);
+            await saveAiWin(cat, draft, 'thumbs', ticketId);
+        }
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
+// Guarda uma "resposta que funcionou", evitando quase-duplicatas recentes
+// (mesmo início) pra não poluir a memória com respostas repetidas.
+async function saveAiWin(category, answer, source, ticketId) {
+    const clean = String(answer || '').trim();
+    if (clean.length < 40) return;
+    const dup = await pool.query(
+        `SELECT 1 FROM support_ai_wins WHERE left(answer,80)=left($1,80) AND created_at > now() - interval '30 days' LIMIT 1`,
+        [clean]).catch(() => ({ rows: [] }));
+    if (dup.rows.length) return;
+    await pool.query(
+        `INSERT INTO support_ai_wins (category, answer, source, ticket_id) VALUES ($1,$2,$3,$4)`,
+        [category || null, clean.slice(0, 2000), source || 'thumbs', ticketId || null]).catch(() => {});
+}
 
 router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
     try {

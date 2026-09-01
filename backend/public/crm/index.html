@@ -172,6 +172,15 @@ a{color:var(--cyan)}
 .plist .pi:last-child{border-bottom:none}
 .money{color:var(--green);font-weight:700}
 .tag-ok{color:var(--green)}.tag-bad{color:var(--red)}
+.braincard{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:8px}
+.braincard .bt{font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.braincard .bcount{font-size:10px;font-weight:800;color:var(--amber);background:rgba(245,166,35,.14);padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
+.braincard .bex{font-size:12px;color:var(--soft);font-style:italic;margin-top:6px}
+.braincard .bans{font-size:12.5px;color:var(--txt);margin-top:7px;white-space:pre-wrap;line-height:1.5}
+.braincard .bsrc{font-size:10px;font-weight:800;color:var(--green)}
+.braincard .bwhen{font-size:10.5px;color:var(--dim);margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.braincard .winx{background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:8px;padding:0 7px;font-size:12px}
+.braincard .winx:hover{border-color:var(--red);color:var(--red)}
 
 /* ── métricas / agentes ── */
 .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
@@ -222,6 +231,7 @@ tr:last-child td{border-bottom:none}
     <button data-tab="fila" class="on">📥 Fila</button>
     <button data-tab="cliente">🔎 Cliente 360º</button>
     <button data-tab="metricas">📊 Métricas</button>
+    <button data-tab="ia" id="iaTab">🧠 IA</button>
     <button data-tab="agentes" id="agTab" hidden>👥 Agentes</button>
   </div>
 
@@ -254,6 +264,10 @@ tr:last-child td{border-bottom:none}
       <button class="periodbtn mper" data-d="90">90d</button>
     </div>
     <div id="mbox"><p class="empty">Carregando…</p></div>
+  </section>
+
+  <section id="tab-ia" hidden>
+    <div id="iabox"><p class="empty">Carregando…</p></div>
   </section>
 
   <section id="tab-agentes" hidden>
@@ -378,8 +392,9 @@ document.querySelectorAll('.tabs button').forEach(function(b){
   b.addEventListener('click', function(){
     document.querySelectorAll('.tabs button').forEach(function(x){x.classList.remove('on');});
     b.classList.add('on');
-    ['fila','cliente','metricas','agentes'].forEach(function(t){ $('#tab-'+t).hidden = (b.dataset.tab!==t); });
+    ['fila','cliente','metricas','ia','agentes'].forEach(function(t){ $('#tab-'+t).hidden = (b.dataset.tab!==t); });
     if(b.dataset.tab==='metricas') loadMetrics(30);
+    if(b.dataset.tab==='ia') loadBrain();
     if(b.dataset.tab==='agentes') loadAgents();
   });
 });
@@ -653,7 +668,7 @@ function openTicket(id){
               '<span class="fbrow"><button id="fbup" title="Sugestão boa">👍</button><button id="fbdn" title="Sugestão ruim — conte o motivo e a IA aprende">👎</button></span>';
             $('#fbup').addEventListener('click', function(){
               this.classList.add('done'); $('#fbdn').style.display='none';
-              api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'up',ticketId:id})}).catch(function(){});
+              api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'up',ticketId:id,draft:r.draft})}).catch(function(){});
             });
             $('#fbdn').addEventListener('click', function(){
               var why=prompt('O que a IA errou? (opcional — vira lição permanente pras próximas sugestões)')||'';
@@ -774,7 +789,8 @@ var EV_LABEL={
   oferta_retencao:'🎁 enviou oferta de retenção', email_recebido:'📥 respondeu por e-mail',
   auto_encerrado:'🗃️ encerrado por inatividade (7d+)', chave_regenerada:'🔑 regenerou uma chave de acesso',
   ia_feedback:'avaliou sugestão da IA', csat_enviado:'📮 enviou pesquisa de satisfação',
-  csat_nota:'⭐ cliente avaliou o atendimento'
+  csat_nota:'⭐ cliente avaliou o atendimento',
+  ia_insights:'🧠 recalculou as reclamações frequentes'
 };
 function loadMetrics(days){
   $('#mbox').innerHTML='<p class="empty">Carregando…</p>';
@@ -840,6 +856,48 @@ document.querySelectorAll('.mper').forEach(function(b){
     b.classList.add('on'); loadMetrics(Number(b.dataset.d));
   });
 });
+
+/* ── cérebro da IA ── */
+function brainCat(c){ return (CAT[c]||c||'—'); }
+function loadBrain(){
+  $('#iabox').innerHTML='<p class="empty">Carregando…</p>';
+  api('/api/crm/ai-brain').then(function(d){
+    if(!d.ok){ $('#iabox').innerHTML='<p class="empty">Erro ao carregar.</p>'; return; }
+    var isM = ME.role==='manager';
+    var temas=(d.insights&&d.insights.temas)||[];
+    var insHtml = temas.length ? temas.map(function(x){
+      return '<div class="braincard"><div class="bt">'+esc(x.tema||'')+' <span class="bcount">'+(Number(x.casos)||0)+' casos</span></div>'+
+        (x.exemplo?'<div class="bex">“'+esc(x.exemplo)+'”</div>':'')+
+        '<div class="bans">'+esc(x.resposta||'')+'</div></div>';
+    }).join('') : '<p class="hint">Ainda não calculado. '+(isM?'Clique em “Recalcular” pra a IA agrupar as reclamações mais frequentes dos últimos tickets.':'Peça ao gestor pra calcular.')+'</p>';
+    var wins=(d.wins||[]);
+    var winHtml = wins.length ? wins.map(function(w){
+      var src = w.source==='retido'?'💚 reteve o cliente':(w.source==='csat'?'⭐ bem avaliado':'👍 aprovado pelo agente');
+      return '<div class="braincard"><div class="bt"><span class="b '+esc(w.category||'general')+'">'+brainCat(w.category)+'</span> <span class="bsrc">'+src+'</span> <span class="bwhen">'+ago(w.created_at)+' atrás'+(isM?' <button class="winx" data-id="'+w.id+'" title="Remover da memória">✕</button>':'')+'</span></div><div class="bans">'+esc(w.answer||'')+'</div></div>';
+    }).join('') : '<p class="hint">Nenhuma ainda. Quando um agente aprova (👍) uma sugestão da IA ou um cliente é retido, a resposta vencedora entra aqui e vira referência de persuasão pras próximas.</p>';
+    var cats=(d.topCats||[]).map(function(c){ return '<span class="b '+esc(c.category||'general')+'">'+brainCat(c.category)+' · '+c.n+'</span>'; }).join(' ');
+    var refreshBtn = isM ? ' <button class="periodbtn" id="iaRefresh">🔄 Recalcular</button> <span class="hint" id="iaRefreshMsg">'+(d.insightsAt?('atualizado '+ago(d.insightsAt)+' atrás'):'')+'</span>' : '';
+    $('#iabox').innerHTML =
+      '<div class="mcard"><h3>📊 Volume por categoria (90d)</h3><div style="display:flex;gap:6px;flex-wrap:wrap">'+(cats||'<span class="hint">sem dados</span>')+'</div></div>'+
+      '<div class="mcard"><h3>🔥 Reclamações & perguntas mais frequentes'+refreshBtn+'</h3>'+insHtml+'</div>'+
+      '<div class="mcard"><h3>🏆 Respostas que já funcionaram ('+wins.length+')</h3>'+winHtml+'</div>'+
+      (isM?('<div class="mcard"><h3>📚 Base de conhecimento (a IA segue à risca)</h3><textarea id="iaKb" placeholder="Regras, políticas e respostas-padrão que a IA deve seguir…">'+esc(d.kb||'')+'</textarea><div style="margin-top:8px"><button class="periodbtn" id="iaKbSave">Salvar base</button> <span class="hint" id="iaKbMsg"></span></div></div>'):'')+
+      '<div class="mcard"><h3>⚠️ Lições dos 👎 dos agentes (a IA evita repetir)</h3>'+(d.licoes?('<div class="bans" style="white-space:pre-wrap">'+esc(d.licoes)+'</div>'):'<p class="hint">Nenhuma ainda.</p>')+'</div>';
+    var rb=$('#iaRefresh'); if(rb) rb.addEventListener('click', function(){
+      rb.disabled=true; $('#iaRefreshMsg').textContent='calculando… (pode levar ~20s)';
+      api('/api/crm/ai-brain/refresh',{method:'POST',body:JSON.stringify({days:60})}).then(function(r){
+        if(r.ok) loadBrain(); else { rb.disabled=false; $('#iaRefreshMsg').textContent='falhou: '+(r.detail||r.error||'?'); }
+      }).catch(function(){ rb.disabled=false; $('#iaRefreshMsg').textContent='falhou'; });
+    });
+    var ks=$('#iaKbSave'); if(ks) ks.addEventListener('click', function(){
+      api('/api/crm/ai-kb',{method:'POST',body:JSON.stringify({content:$('#iaKb').value})}).then(function(r){ $('#iaKbMsg').textContent=r.ok?'Salvo — a IA já usa nas próximas.':'Erro ao salvar.'; });
+    });
+    document.querySelectorAll('.winx').forEach(function(b){ b.addEventListener('click', function(){
+      if(!confirm('Remover esta resposta da memória da IA?')) return;
+      api('/api/crm/ai-wins/'+b.dataset.id+'/delete',{method:'POST'}).then(loadBrain);
+    }); });
+  }).catch(function(){ $('#iabox').innerHTML='<p class="empty">Erro ao carregar.</p>'; });
+}
 
 /* ── agentes (gestor) ── */
 function loadKb(){
