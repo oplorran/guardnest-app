@@ -289,14 +289,45 @@ function attachmentTokenOk(id, tok) {
     return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good));
 }
 
+// A chave é o único fator de acesso ao CRM — que expõe e-mail, compras e valor
+// gasto de todo comprador. Sem freio, dá pra varrer chave por força bruta na
+// velocidade da rede. Conta erro por IP e fecha a porta por um tempo.
+const ERRO_MAX = 8;
+const ERRO_JANELA_MS = 15 * 60 * 1000;
+const erros = new Map();
+
+function ipDe(req) { return req.ip || req.socket?.remoteAddress || 'desconhecido'; }
+
+function travado(req) {
+    const e = erros.get(ipDe(req));
+    if (!e) return false;
+    if (Date.now() > e.ate) { erros.delete(ipDe(req)); return false; }
+    return e.n >= ERRO_MAX;
+}
+function contaErro(req) {
+    const ip = ipDe(req);
+    const e = erros.get(ip);
+    if (!e || Date.now() > e.ate) erros.set(ip, { n: 1, ate: Date.now() + ERRO_JANELA_MS });
+    else e.n++;
+}
+function limpaErro(req) { erros.delete(ipDe(req)); }
+
+// Sem isso o Map cresce sem limite com IP de varredura.
+setInterval(() => {
+    const agora = Date.now();
+    for (const [ip, e] of erros) if (agora > e.ate) erros.delete(ip);
+}, 30 * 60 * 1000).unref?.();
+
 async function agentAuth(req, res, next) {
     try {
         await ensureSchema();
+        if (travado(req)) return res.status(429).json({ error: 'muitas_tentativas' });
         const key = String(req.headers['x-crm-key'] || '').trim();
         if (!key) return res.status(401).json({ error: 'sem_chave' });
         const { rows } = await pool.query(
             `SELECT id, name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
-        if (!rows.length) return res.status(401).json({ error: 'chave_invalida' });
+        if (!rows.length) { contaErro(req); return res.status(401).json({ error: 'chave_invalida' }); }
+        limpaErro(req);
         req.agent = rows[0];
         next();
     } catch (e) {
@@ -316,11 +347,13 @@ function logEvent(agent, action, ticketId, meta) {
 router.post('/api/crm/login', async (req, res) => {
     try {
         await ensureSchema();
+        if (travado(req)) return res.status(429).json({ error: 'muitas_tentativas' });
         const key = String(req.body?.key || '').trim();
         if (!key) return res.status(400).json({ error: 'sem_chave' });
         const { rows } = await pool.query(
             `SELECT name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
-        if (!rows.length) return res.status(401).json({ error: 'chave_invalida' });
+        if (!rows.length) { contaErro(req); return res.status(401).json({ error: 'chave_invalida' }); }
+        limpaErro(req);
         logEvent(rows[0].name, 'login', null, null);
         res.json({ ok: true, name: rows[0].name, role: rows[0].role });
     } catch (e) { res.status(500).json({ error: e.message }); }

@@ -466,8 +466,14 @@ $('#loginBtn').addEventListener('click', function(){
   var k = $('#key').value.trim(); if(!k) return;
   fetch('/api/crm/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})})
     .then(function(r){return r.json();})
-    .then(function(d){ if(d.ok){ KEY=k; localStorage.setItem('crm_key',k); ME={name:d.name,role:d.role}; showApp(); } else { $('#loginErr').style.display='block'; } })
-    .catch(function(){ $('#loginErr').style.display='block'; });
+    .then(function(d){
+      if(d.ok){ KEY=k; localStorage.setItem('crm_key',k); ME={name:d.name,role:d.role}; showApp(); return; }
+      $('#loginErr').textContent = d.error==='muitas_tentativas'
+        ? 'Muitas tentativas erradas. Espere 15 minutos e tente de novo.'
+        : 'Chave inválida.';
+      $('#loginErr').style.display='block';
+    })
+    .catch(function(){ $('#loginErr').textContent='Sem conexão com o servidor.'; $('#loginErr').style.display='block'; });
 });
 $('#key').addEventListener('keydown', function(e){ if(e.key==='Enter') $('#loginBtn').click(); });
 $('#logout').addEventListener('click', doLogout);
@@ -1231,7 +1237,9 @@ $('#agCreate').addEventListener('click', function(){
 if(KEY){
   fetch('/api/crm/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:KEY})})
     .then(function(r){return r.json();})
-    .then(function(d){ if(d.ok){ ME={name:d.name,role:d.role}; showApp(); } else doLogout(); })
+    // Só apaga a chave salva se ela for de fato inválida. Num bloqueio por
+    // tentativas ou queda de rede, apagar deixaria o agente sem a chave dele.
+    .then(function(d){ if(d.ok){ ME={name:d.name,role:d.role}; showApp(); } else if(d.error==='chave_invalida') doLogout(); })
     .catch(function(){});
 }
 })();
