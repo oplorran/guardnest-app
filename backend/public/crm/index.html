@@ -226,8 +226,10 @@ tr:last-child td{border-bottom:none}
   <section id="tab-agentes" hidden>
     <div class="filters">
       <input id="agName" type="text" autocomplete="off" placeholder="Nome do novo agente">
-      <button class="periodbtn" id="agCreate">Criar agente</button>
+      <select id="agRole"><option value="agent">Papel: Agente (suporte)</option><option value="manager">Papel: Gestor (admin global)</option></select>
+      <button class="periodbtn" id="agCreate">Criar acesso</button>
     </div>
+    <p class="hint" style="margin:0 0 10px">Agente vê fila, tickets, 360º e métricas. Gestor também gerencia acessos e a base da IA. A conta-mestre (🔒) vem da chave do ambiente e não pode ser desativada — é o seu acesso-cofre.</p>
     <div id="agKeyBox"></div>
     <div id="agList"></div>
     <div class="kbbox">
@@ -686,7 +688,7 @@ var EV_LABEL={
   ia_auto_resposta:'🤖 IA respondeu sozinha', kb_editada:'editou a base da IA',
   agente_criado:'criou um agente', agente_desativado:'desativou um agente', agente_reativado:'reativou um agente',
   oferta_retencao:'🎁 enviou oferta de retenção', email_recebido:'📥 respondeu por e-mail',
-  auto_encerrado:'🗃️ encerrado por inatividade (7d+)'
+  auto_encerrado:'🗃️ encerrado por inatividade (7d+)', chave_regenerada:'🔑 regenerou uma chave de acesso'
 };
 function loadMetrics(days){
   $('#mbox').innerHTML='<p class="empty">Carregando…</p>';
@@ -736,23 +738,38 @@ function loadAgents(){
   loadKb();
   api('/api/crm/agents').then(function(d){
     if(!d.ok) return;
-    $('#agList').innerHTML='<div class="mcard"><table><tr><th>Nome</th><th>Papel</th><th>Status</th><th>Desde</th><th></th></tr>'+
+    $('#agList').innerHTML='<div class="mcard"><table><tr><th>Nome</th><th>Papel</th><th>Status</th><th>Último acesso</th><th>Desde</th><th></th></tr>'+
       (d.agents||[]).map(function(a){
-        return '<tr><td>'+esc(a.name)+'</td><td>'+esc(a.role)+'</td><td>'+(a.active?'<span class="tag-ok">ativo</span>':'<span class="tag-bad">inativo</span>')+'</td><td>'+fmtD(a.created_at)+'</td>'+
-        '<td>'+(a.role!=='manager'?'<button class="periodbtn agtg" data-id="'+a.id+'">'+(a.active?'Desativar':'Reativar')+'</button>':'')+'</td></tr>';
+        var role=(a.role==='manager'?'gestor':'agente')+(a.is_master?' 🔒':'');
+        var acts=a.is_master?'':(
+          '<button class="periodbtn agtg" data-id="'+a.id+'">'+(a.active?'Desativar':'Reativar')+'</button> '+
+          '<button class="periodbtn agrk" data-id="'+a.id+'" data-n="'+esc(a.name)+'" title="Gera chave nova; a antiga para de funcionar">🔑 Nova chave</button>');
+        return '<tr><td>'+esc(a.name)+'</td><td>'+role+'</td><td>'+(a.active?'<span class="tag-ok">ativo</span>':'<span class="tag-bad">inativo</span>')+'</td>'+
+        '<td>'+(a.last_login?ago(a.last_login)+' atrás':'nunca entrou')+'</td><td>'+fmtD(a.created_at)+'</td><td>'+acts+'</td></tr>';
       }).join('')+'</table></div>';
     document.querySelectorAll('.agtg').forEach(function(b){
       b.addEventListener('click', function(){ api('/api/crm/agents/'+b.dataset.id+'/toggle',{method:'POST'}).then(loadAgents); });
+    });
+    document.querySelectorAll('.agrk').forEach(function(b){
+      b.addEventListener('click', function(){
+        if(!confirm('Gerar chave NOVA para '+b.dataset.n+'? A chave atual para de funcionar na hora.')) return;
+        api('/api/crm/agents/'+b.dataset.id+'/rekey',{method:'POST'}).then(function(d){
+          if(d.ok){
+            $('#agKeyBox').innerHTML='<div class="keybox">Nova chave de <b>'+esc(d.agent.name)+'</b> (copie AGORA — não aparece de novo):<br>'+esc(d.key)+'</div>';
+            loadAgents();
+          } else alert('Falhou: '+(d.error||'?'));
+        });
+      });
     });
   });
 }
 $('#agCreate').addEventListener('click', function(){
   var n=$('#agName').value.trim(); if(n.length<2) return;
-  api('/api/crm/agents',{method:'POST',body:JSON.stringify({name:n})}).then(function(d){
+  api('/api/crm/agents',{method:'POST',body:JSON.stringify({name:n,role:$('#agRole').value})}).then(function(d){
     if(d.ok){
-      $('#agKeyBox').innerHTML='<div class="keybox">Chave de <b>'+esc(d.agent.name)+'</b> (copie AGORA — não aparece de novo):<br>'+esc(d.key)+'</div>';
+      $('#agKeyBox').innerHTML='<div class="keybox">Chave de <b>'+esc(d.agent.name)+'</b> ('+($('#agRole').value==='manager'?'gestor':'agente')+') — copie AGORA, não aparece de novo:<br>'+esc(d.key)+'</div>';
       $('#agName').value=''; loadAgents();
-    }
+    } else alert('Falhou: '+(d.error==='nome_ja_existe'?'já existe um acesso com esse nome':d.error||'?'));
   });
 });
 

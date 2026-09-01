@@ -927,8 +927,15 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
 
 // ─────────────────────── AGENTES (somente gestor) ───────────────────────────
 
+// is_master = conta semeada pela SUPPORT_MASTER_KEY (env). É a chave-cofre do
+// dono: não pode ser desativada nem ter a chave trocada por aqui (a env manda).
 router.get('/api/crm/agents', agentAuth, managerOnly, async (_req, res) => {
-    const { rows } = await pool.query(`SELECT id, name, role, active, created_at FROM support_agents ORDER BY created_at`);
+    const master = (process.env.SUPPORT_MASTER_KEY || '').trim();
+    const { rows } = await pool.query(`
+        SELECT a.id, a.name, a.role, a.active, a.created_at, (a.akey = $1) AS is_master,
+               (SELECT max(e.created_at) FROM support_events e
+                 WHERE e.agent = a.name AND e.action = 'login') AS last_login
+        FROM support_agents a ORDER BY a.created_at`, [master]);
     res.json({ ok: true, agents: rows });
 });
 
@@ -936,24 +943,42 @@ router.post('/api/crm/agents', agentAuth, managerOnly, async (req, res) => {
     try {
         const name = String(req.body?.name || '').trim().slice(0, 60);
         if (name.length < 2) return res.status(400).json({ error: 'nome_invalido' });
+        const role = req.body?.role === 'manager' ? 'manager' : 'agent';
+        const dup = await pool.query(`SELECT 1 FROM support_agents WHERE lower(name)=lower($1)`, [name]);
+        if (dup.rows.length) return res.status(400).json({ error: 'nome_ja_existe' });
         const key = 'sup_' + crypto.randomBytes(18).toString('base64url');
         const { rows } = await pool.query(
-            `INSERT INTO support_agents (name, akey, role) VALUES ($1,$2,'agent') RETURNING id, name, role`,
-            [name, key]);
+            `INSERT INTO support_agents (name, akey, role) VALUES ($1,$2,$3) RETURNING id, name, role`,
+            [name, key, role]);
         // A chave só é exibida UMA vez (na criação) — anote e entregue ao agente.
-        logEvent(req.agent.name, 'agente_criado', null, { nome: rows[0].name });
+        logEvent(req.agent.name, 'agente_criado', null, { nome: rows[0].name, papel: role });
         res.json({ ok: true, agent: rows[0], key });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 router.post('/api/crm/agents/:id/toggle', agentAuth, managerOnly, async (req, res) => {
     try {
+        const master = (process.env.SUPPORT_MASTER_KEY || '').trim();
         const { rows } = await pool.query(
-            `UPDATE support_agents SET active = NOT active WHERE id = $1 AND role <> 'manager' RETURNING id, name, active`,
-            [req.params.id]);
-        if (!rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+            `UPDATE support_agents SET active = NOT active WHERE id = $1 AND akey <> $2 RETURNING id, name, active`,
+            [req.params.id, master]);
+        if (!rows.length) return res.status(404).json({ error: 'nao_encontrado_ou_master' });
         logEvent(req.agent.name, rows[0].active ? 'agente_reativado' : 'agente_desativado', null, { nome: rows[0].name });
         res.json({ ok: true, agent: rows[0] });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Chave perdida: gera uma nova (a antiga morre na hora). Exibida UMA vez.
+router.post('/api/crm/agents/:id/rekey', agentAuth, managerOnly, async (req, res) => {
+    try {
+        const master = (process.env.SUPPORT_MASTER_KEY || '').trim();
+        const key = 'sup_' + crypto.randomBytes(18).toString('base64url');
+        const { rows } = await pool.query(
+            `UPDATE support_agents SET akey = $2 WHERE id = $1 AND akey <> $3 RETURNING id, name`,
+            [req.params.id, key, master]);
+        if (!rows.length) return res.status(404).json({ error: 'nao_encontrado_ou_master' });
+        logEvent(req.agent.name, 'chave_regenerada', null, { nome: rows[0].name });
+        res.json({ ok: true, agent: rows[0], key });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
