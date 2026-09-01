@@ -141,15 +141,22 @@ a{color:var(--cyan)}
 .trow .pick{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:22px;height:22px;cursor:pointer}
 .trow .pick input{width:17px;height:17px;accent-color:var(--brand);cursor:pointer}
 .trow.sel{border-color:var(--brand);background:linear-gradient(180deg,rgba(109,111,251,.09),var(--card))}
-.bulkbar{position:sticky;top:8px;z-index:20;display:none;align-items:center;gap:12px;flex-wrap:wrap;
-  background:linear-gradient(135deg,var(--brand),var(--brand2));border-radius:var(--r);padding:11px 16px;margin:0 0 10px;
+/* A barra fica SEMPRE visível: quando nada está marcado ela é discreta e só
+   oferece "selecionar todos" — antes ela só aparecia após a primeira seleção,
+   ou seja, o atalho de selecionar tudo era inalcançável justamente na hora em
+   que servia. Com item marcado ela acende e ganha o botão de gerar. */
+.bulkbar{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 16px;margin:0 0 10px;transition:.15s}
+.bulkbar.on{background:linear-gradient(135deg,var(--brand),var(--brand2));border-color:transparent;
   box-shadow:0 14px 34px -14px rgba(109,111,251,.8)}
-.bulkbar.on{display:flex}
-.bulkbar .n{font-weight:800;font-size:13.5px;color:#fff}
+.bulkbar .n{font-weight:800;font-size:13.5px;color:var(--soft)}
+.bulkbar.on .n{color:#fff}
 .bulkbar button{border:none;border-radius:9px;padding:8px 15px;font-weight:800;font-size:12.5px;cursor:pointer}
 .bulkbar .go{background:#fff;color:#2b2d5e}
 .bulkbar .go:disabled{opacity:.6;cursor:progress}
-.bulkbar .gh{background:rgba(255,255,255,.16);color:#fff}
+.bulkbar .gh{background:var(--elev);color:var(--soft);border:1px solid var(--line)}
+.bulkbar.on .gh{background:rgba(255,255,255,.16);color:#fff;border-color:transparent}
+.bulkbar:not(.on) .go,.bulkbar:not(.on) #bulknone{display:none}
 /* revisão do lote */
 #bulk{position:fixed;inset:0;background:rgba(3,5,9,.78);backdrop-filter:blur(3px);display:none;z-index:60}
 #bulk.on{display:flex;justify-content:center}
@@ -619,15 +626,26 @@ function loadQueue(){
 
 /* ── seleção múltipla + geração em lote ── */
 var SEL=new Set();
+// Teto por lote: a IA lê a conversa inteira de cada ticket, então lotes grandes
+// ficam caros e demorados. Mesmo valor do backend (SUPPORT_BULK_MAX).
+var BULK_MAX=12;
 function paintBulk(){
   var n=SEL.size;
+  var disp=Math.min(document.querySelectorAll('.trow').length, BULK_MAX);
   $('#bulkbar').classList.toggle('on', n>0);
-  $('#bulkn').textContent = n+(n===1?' selecionado':' selecionados');
-  $('#bulkgo').disabled = false;
-  $('#bulkgo').textContent = '🤖 Gerar '+n+(n===1?' resposta':' respostas')+' com IA';
+  $('#bulkn').textContent = n>0
+    ? n+(n===1?' selecionado':' selecionados')
+    : 'Responder vários de uma vez: marque os tickets';
+  $('#bulkall').textContent = 'Selecionar os '+disp+' primeiros';
+  $('#bulkgo').disabled = n>BULK_MAX;
+  $('#bulkgo').textContent = n>BULK_MAX
+    ? 'Máximo '+BULK_MAX+' por lote — desmarque '+(n-BULK_MAX)
+    : '🤖 Gerar '+n+(n===1?' resposta':' respostas')+' com IA';
 }
 $('#bulkall').addEventListener('click', function(){
-  document.querySelectorAll('.trow').forEach(function(r){
+  // Só até o teto: selecionar 122 e depois receber erro seria pior que já
+  // marcar o que cabe.
+  Array.prototype.slice.call(document.querySelectorAll('.trow'), 0, BULK_MAX).forEach(function(r){
     SEL.add(r.dataset.id); r.classList.add('sel');
     var b=r.querySelector('.pick input'); if(b) b.checked=true;
   });
