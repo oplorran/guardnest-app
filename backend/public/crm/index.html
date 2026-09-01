@@ -54,6 +54,9 @@ a{color:var(--cyan)}
 
 /* ── stats ── */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+.statgroup{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:800;margin:0 0 7px}
+.stats.recortes{grid-template-columns:repeat(2,minmax(150px,240px));justify-content:start}
+@media(max-width:560px){.stats.recortes{grid-template-columns:1fr 1fr}}
 .stat{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:.15s;overflow:hidden}
 .stat:hover{border-color:var(--brand);transform:translateY(-1px)}
 .stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line2)}
@@ -212,7 +215,7 @@ tr:last-child td{border-bottom:none}
   </div>
 
   <section id="tab-fila">
-    <div class="stats" id="stats"></div>
+    <div id="stats"></div>
     <div class="filters">
       <input id="fq" type="search" autocomplete="off" readonly placeholder="Buscar por e-mail, assunto ou protocolo…">
       <select id="fstatus"><option value="">Status: todos</option><option value="open">Abertos</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
@@ -380,14 +383,25 @@ function loadQueue(){
     if(!d.ok) return;
     var s=d.stats||{};
     // Cards clicáveis: filtram a fila com um clique (e limpam a busca — clicar
-    // no card significa "quero ver essa visão inteira").
-    $('#stats').innerHTML = [
-      {i:'📬',l:'Abertos',v:s.abertos,c:Number(s.abertos)>0?'amber':'',f:'open',h:'aguardando o time'},
-      {i:'⏸️',l:'Aguardando cliente',v:s.em_tratamento,c:'',f:'pending',h:'bola com o comprador'},
-      {i:'↩️',l:'Reembolsos ativos',v:s.reembolsos_ativos,c:Number(s.reembolsos_ativos)>0?'red':'',f:'refund',h:'retenção em jogo'},
-      {i:'🚨',l:'SLA estourado',v:s.sla_estourado,c:Number(s.sla_estourado)>0?'red':'green',f:'open',h:'abertos há 24h+'},
-      {i:'✅',l:'Resolvidos',v:s.resolvidos,c:'green',f:'resolved',h:'histórico'},
-    ].map(function(x){ return '<div class="stat '+x.c+'" data-f="'+x.f+'"><div class="l">'+x.i+' '+x.l+'</div><div class="v">'+(x.v||0)+'</div><div class="h">'+x.h+'</div></div>'; }).join('');
+    // no card significa "quero ver essa visão inteira"). Dois grupos:
+    // FUNIL = status (mutuamente exclusivos, somam o total) · RECORTES =
+    // filtros que cruzam o funil (o mesmo ticket pode aparecer em Abertos E
+    // em Reembolsos ativos), por isso ficam separados visualmente.
+    var card=function(x){ return '<div class="stat '+x.c+'" data-f="'+x.f+'"><div class="l">'+x.i+' '+x.l+'</div><div class="v">'+(x.v||0)+'</div><div class="h">'+x.h+'</div></div>'; };
+    var funil=[
+      {i:'📬',l:'Abertos',v:s.abertos,c:Number(s.abertos)>0?'amber':'',f:'open',h:'precisam da sua resposta'},
+      {i:'⏸️',l:'Aguardando cliente',v:s.em_tratamento,c:'',f:'pending',h:'você já respondeu · bola com ele'},
+      {i:'✅',l:'Resolvidos',v:s.resolvidos,c:'green',f:'resolved',h:'encerrados'},
+    ];
+    var recortes=[
+      {i:'↩️',l:'Reembolsos ativos',v:s.reembolsos_ativos,c:Number(s.reembolsos_ativos)>0?'red':'',f:'refund',h:'abertos + aguardando · retenção em jogo'},
+      {i:'🚨',l:'SLA estourado',v:s.sla_estourado,c:Number(s.sla_estourado)>0?'red':'green',f:'open',h:'abertos há +24h sem resposta'},
+    ];
+    $('#stats').innerHTML =
+      '<div class="statgroup">Funil · onde cada ticket está</div>'+
+      '<div class="stats">'+funil.map(card).join('')+'</div>'+
+      '<div class="statgroup">Requer atenção · recortes que cruzam o funil</div>'+
+      '<div class="stats recortes">'+recortes.map(card).join('')+'</div>';
     document.querySelectorAll('#stats .stat').forEach(function(el){
       el.addEventListener('click', function(){
         var f=el.dataset.f;
