@@ -19,6 +19,7 @@
  */
 
 const pool = require('../database');
+const acService = require('../services/activecampaign');
 
 let tableReady = false;
 async function ensureTables() {
@@ -68,12 +69,21 @@ async function handler(req, res) {
         ).catch(() => {});
 
         if (email && SUPPRESS_TYPES.has(type)) {
-            await pool.query(
-                `INSERT INTO resend_suppressions (email, reason) VALUES (lower($1),$2)
-                 ON CONFLICT (email) DO NOTHING`,
-                [email, `ac_${type}`],
-            ).catch(() => {});
-            console.log(`🧹 AC webhook: suprimido ${email} (${type})`);
+            // O ciclo do blast desinscreve o contato logo após enviar, só pra
+            // caber no limite do AC — e o AC avisa isso como `unsubscribe`.
+            // Tratar essa limpeza como opt-out queimava ~9 mil endereços por
+            // dia e impedia a sequência 2–6 de existir. Só o unsubscribe entra
+            // nessa checagem: bounce e spam suprimem sempre.
+            if (type === 'unsubscribe' && await acService.wasSelfRelease(email)) {
+                console.log(`↩️ AC webhook: unsubscribe é limpeza nossa, mantendo ${email} na base`);
+            } else {
+                await pool.query(
+                    `INSERT INTO resend_suppressions (email, reason) VALUES (lower($1),$2)
+                     ON CONFLICT (email) DO NOTHING`,
+                    [email, `ac_${type}`],
+                ).catch(() => {});
+                console.log(`🧹 AC webhook: suprimido ${email} (${type})`);
+            }
         }
     } catch (e) {
         console.error('ac webhook store error:', e.message);

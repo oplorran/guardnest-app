@@ -428,14 +428,74 @@ async function unsubscribeFromList(contactId, listId) {
     return !!data;
 }
 
+// ── Desligamento nosso vs. opt-out do comprador ──────────────────────────
+// O ciclo do blast é: inscreve na lista → envia → desinscreve e deleta, só pra
+// caber no limite de contatos do AC. Só que o AC dispara um webhook de
+// `unsubscribe` nessa hora, e o receptor tratava isso como "a pessoa pediu pra
+// sair" e suprimia o endereço PARA SEMPRE. Resultado medido: 41.779 supressões
+// por ac_unsubscribe em 14 dias contra 115 bounces reais — ~9 mil endereços
+// destruídos por dia pela nossa própria limpeza, e a sequência 2–6 nunca podia
+// sair porque 100% de quem recebia o #1 saía suprimido.
+// Aqui a gente marca o desligamento que é NOSSO; o webhook consulta essa marca
+// e ignora só ela. Opt-out de verdade, bounce e spam continuam suprimindo.
+let selfReleaseReady = false;
+async function ensureSelfReleaseTable() {
+    if (selfReleaseReady) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS ac_self_release (
+        email TEXT PRIMARY KEY,
+        at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`).catch(() => {});
+    selfReleaseReady = true;
+}
+
+async function noteSelfRelease(email) {
+    const e = String(email || '').trim().toLowerCase();
+    if (!e) return;
+    try {
+        await ensureSelfReleaseTable();
+        await pool.query(
+            `INSERT INTO ac_self_release (email, at) VALUES ($1, now())
+             ON CONFLICT (email) DO UPDATE SET at = now()`, [e]);
+    } catch (e2) {
+        console.error('AC: noteSelfRelease falhou:', e2.message);
+    }
+}
+
+// Janela de confiança. O robô suprime em ~60s (mediana medida); descadastro de
+// gente real só aparece depois de mais de uma hora, porque exige abrir o e-mail
+// e clicar. 30 min cobre atraso de webhook com folga sem engolir opt-out real.
+const SELF_RELEASE_WINDOW_MIN = parseInt(process.env.AC_SELF_RELEASE_WINDOW_MIN || '30', 10);
+
+async function wasSelfRelease(email) {
+    const e = String(email || '').trim().toLowerCase();
+    if (!e) return false;
+    try {
+        await ensureSelfReleaseTable();
+        const r = await pool.query(
+            `SELECT 1 FROM ac_self_release
+              WHERE email = $1 AND at > now() - ($2 || ' minutes')::interval LIMIT 1`,
+            [e, String(SELF_RELEASE_WINDOW_MIN)]);
+        return r.rows.length > 0;
+    } catch (_) {
+        // Na dúvida, suprime: perder um endereço é menos grave que ignorar um
+        // opt-out legítimo.
+        return false;
+    }
+}
+
 /**
  * After a blast send: take the contact OFF the list (awaited) then DELETE
  * them from the account (best-effort). Pattern: subscribe → send → remove.
  * Unsubscribe frees "active contacts"; delete frees "total contacts".
  * Never throws — a cleanup miss must not fail the send log.
+ * `email` marca a limpeza como nossa pro webhook do AC (ver acima).
  */
-async function releaseAfterSend(contactId, listId) {
+async function releaseAfterSend(contactId, listId, email) {
     if (!contactId) return false;
+    // Registra ANTES de desinscrever: o webhook do AC chega em ~1s e precisa
+    // encontrar a marca aqui pra não confundir esta limpeza com um opt-out do
+    // comprador. Ver noteSelfRelease.
+    if (email) await noteSelfRelease(email);
     try {
         if (listId) await unsubscribeFromList(contactId, listId);
         else await unsubscribeFromAllLists(contactId);
@@ -1099,6 +1159,7 @@ module.exports = {
     subscribeToList,
     unsubscribeFromList,
     releaseAfterSend,
+    wasSelfRelease,
     deleteContact,
     findContactByEmail,
     unsubscribeFromAllLists,

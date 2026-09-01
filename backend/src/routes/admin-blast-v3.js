@@ -1027,7 +1027,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                     });
 
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    await acService.releaseAfterSend(contactId, listId);
+                    await acService.releaseAfterSend(contactId, listId, lead.email);
                 }
 
                 await pool.queryRetry(`

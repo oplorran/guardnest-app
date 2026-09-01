@@ -35,6 +35,11 @@ const FP_CATEGORY = 'blast_recovery_v4_fp';
 const FP_VARIANT_NUM = 7;                 // slot de asset da campanha de preço cheio (fora do laço 1..6)
 const FP_PCT = Math.max(0, Math.min(100, parseInt(process.env.BLAST_V4_FP_PCT || '0', 10)));
 const FP_CHECKOUT = process.env.BLAST_V4_FP_CHECKOUT || 'https://go.centerpag.com/PPU38CQ848P';
+
+// Fatia das rodadas do auto-driver que prioriza a SEQUÊNCIA (e-mails 2–6) em vez
+// de puxar mais gente nova pro #1. Ver o comentário em autoDriveBlastsV4.
+const FOLLOWUP_PCT = Math.max(0, Math.min(100,
+    parseInt(process.env.BLAST_V4_FOLLOWUP_PCT || '60', 10)));
 // hash estável (FNV-1a) → 0..99. Igual em envio e medição.
 function fpCohort(email) {
     if (FP_PCT <= 0) return false;
@@ -851,7 +856,7 @@ router.post('/api/admin/dispatch/blast4/test', authenticateToken, async (req, re
         const sendRes = await acApiV1Get('campaign_send', {
             email, campaignid: asset.campaignId, messageid: 0, type: 'mime', action: 'send',
         });
-        await acService.releaseAfterSend(contactId, asset.listId);
+        await acService.releaseAfterSend(contactId, asset.listId, email);
         if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
         res.json({ success: true, email, language: lang, emailNum: n });
     } catch (error) {
@@ -1093,7 +1098,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                                 name: lead.name,
                             });
                             if (ses.sent) {
-                                await acService.releaseAfterSend(contactId, listId);
+                                await acService.releaseAfterSend(contactId, listId, lead.email);
                             } else {
                                 throw new Error(sendRes.result_message || 'campaign_send failed');
                             }
@@ -1101,7 +1106,7 @@ async function runBlast(language, audience, emailNum, batchId, dryRun, concurren
                             throw new Error(sendRes.result_message || 'campaign_send failed');
                         }
                     } else {
-                        await acService.releaseAfterSend(contactId, listId);
+                        await acService.releaseAfterSend(contactId, listId, lead.email);
                     }
                 }
 
@@ -1215,7 +1220,19 @@ async function autoDriveBlastsV4() {
 
                 const cnt = {};
                 let target = null;
-                for (let n = 1; n <= maxN; n++) {
+                // A varredura ASCENDENTE parava no primeiro número com fila, e o
+                // #1 tem estoque praticamente infinito (127k leads nunca tocados),
+                // então o alvo era sempre #1: medido 48.789 envios do #1 contra
+                // 870 do #2 em 7 dias. A sequência 2–6 morria de fome e a
+                // audiência mais quente que temos (abriu o #1, não comprou) nunca
+                // recebia continuação. Aqui uma fatia das rodadas varre DESCENDO,
+                // pra terminar quem já começou, e o resto segue alimentando o topo
+                // do funil. FOLLOWUP_PCT=0 volta ao comportamento antigo.
+                const seguirPrimeiro = Math.random() * 100 < FOLLOWUP_PCT;
+                const ordem = seguirPrimeiro
+                    ? Array.from({ length: maxN }, (_, i) => maxN - i)
+                    : Array.from({ length: maxN }, (_, i) => i + 1);
+                for (const n of ordem) {
                     if (!BLAST_ASSETS[lang]?.[n]?.campaignId) {
                         try { await createAssetsForEmail(lang, n); }
                         catch (e) { console.error(`[blast-v4-auto] asset ${lang}#${n} failed: ${e.message}`); }
@@ -1226,7 +1243,7 @@ async function autoDriveBlastsV4() {
                     cnt[n] = probe.length;
                     if (cnt[n] > residual) { target = n; break; }
                 }
-                console.log(`[blast-v4-auto] ${lang} probe: ${Object.keys(cnt).map((n) => `#${n}=${cnt[n]}`).join(' ')}`);
+                console.log(`[blast-v4-auto] ${lang} probe (${seguirPrimeiro ? 'sequência' : 'topo'}): ${Object.keys(cnt).map((n) => `#${n}=${cnt[n]}`).join(' ')}`);
 
                 if (!target) {
                     for (let n = 1; n <= maxN; n++) {

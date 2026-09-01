@@ -737,7 +737,7 @@ async function runBlast(language, emailNum, audience, batchId, dryRun, concurren
 
                     const sendRes = await acApiV1Get('campaign_send', { email: lead.email, campaignid: campaignId, messageid: 0, type: 'mime', action: 'send' });
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    await acService.releaseAfterSend(contactId, listId);
+                    await acService.releaseAfterSend(contactId, listId, lead.email);
                 }
 
                 await logStatus(lead.email, 'sent');

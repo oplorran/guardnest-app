@@ -453,7 +453,7 @@ router.post('/api/admin/dispatch/blast-insta/test', authenticateToken, async (re
         if (!contactId) throw new Error('syncContact failed');
         if (asset.listId) await acService.subscribeToList(contactId, asset.listId);
         const sendRes = await acApiV1Get('campaign_send', { email, campaignid: asset.campaignId, messageid: 0, type: 'mime', action: 'send' });
-        await acService.releaseAfterSend(contactId, asset.listId);
+        await acService.releaseAfterSend(contactId, asset.listId, email);
         if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
         res.json({ success: true, email, language: lang, emailNum: n });
     } catch (error) {
@@ -618,7 +618,7 @@ async function runBlast(language, emailNum, audience, batchId, dryRun, concurren
                         email: lead.email, campaignid: campaignId, messageid: 0, type: 'mime', action: 'send',
                     });
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'campaign_send failed');
-                    await acService.releaseAfterSend(contactId, listId);
+                    await acService.releaseAfterSend(contactId, listId, lead.email);
                 }
                 await pool.queryRetry(`
                     INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)

@@ -670,7 +670,7 @@ async function runSimple(spec, language, audience, batchId, dryRun, concurrency,
                     }
                     const sendRes = await acGet('campaign_send', { email: lead.email, campaignid: campaignId, messageid: 0, type: 'mime', action: 'send' });
                     if (sendRes.result_code !== 1) throw new Error(sendRes.result_message || 'send failed');
-                    await acService.releaseAfterSend(contactId, listId);
+                    await acService.releaseAfterSend(contactId, listId, lead.email);
                 }
                 await pool.queryRetry(`
                     INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)
