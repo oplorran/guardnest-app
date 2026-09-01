@@ -238,6 +238,9 @@ async function syncLegacyRefunds() {
             const status = LEGACY_STATUS_MAP[r.status] || 'open';
             const source = r.source === 'form' ? 'refund_page' : `platform_${r.source || 'unknown'}`;
             const subject = `Reembolso · ${(r.product || 'compra').slice(0, 150)}`;
+            // Sem drip_stage de propósito: quem decide a entrada na esteira é
+            // enrollRefundsNoDrip(), que só inscreve o que for recente — um
+            // reembolso antigo espelhado agora não deve receber "em análise".
             const ins = await pool.query(`
                 INSERT INTO zapspy_tickets (id, user_id, email, category, subject, status, priority,
                     last_sender, created_at, updated_at, protocol, language, source, phone)
@@ -1543,6 +1546,40 @@ const DRIP_STAGES = [
 // Quantas falhas de envio até desistir de uma etapa (endereço morto de verdade).
 const DRIP_MAX_FAILS = 3;
 
+// A esteira só enxerga drip_stage >= 1. Quem nasce pela página de refund já
+// entra em 1, mas os outros dois caminhos não: o espelhamento da tabela legada
+// (syncLegacyRefunds) e o reembolso aberto direto no console (criado pelo app
+// Next, fora deste repo) inserem sem a coluna e caem no default 0 — ficavam
+// fora do D2/D5/D9/D14 pra sempre. Em vez de remendar cada criador, a inscrição
+// virou responsabilidade da própria esteira: vale pra qualquer origem, atual ou
+// futura.
+//
+// O corte existe porque a esteira afirma "reembolso aprovado, crédito na
+// próxima fatura" no D5: inscrever um caso antigo, que o agente humano já
+// conduziu de outro jeito, contradiria o suporte na cara do cliente. Por isso
+// só entram tickets criados DEPOIS do corte, e nunca mais velhos que 48h.
+const DRIP_ENROLL_FROM = process.env.SUPPORT_DRIP_ENROLL_FROM || '2026-09-01T18:00:00Z';
+
+async function enrollRefundsNoDrip() {
+    try {
+        const { rowCount } = await pool.query(`
+            UPDATE zapspy_tickets
+               SET drip_stage = 1
+             WHERE category = 'refund'
+               AND COALESCE(drip_stage, 0) = 0
+               AND status IN ('open','pending')
+               AND retention_accepted_at IS NULL
+               AND email LIKE '%@%'
+               AND created_at > $1::timestamptz
+               AND created_at > now() - interval '48 hours'`, [DRIP_ENROLL_FROM]);
+        if (rowCount) console.log(`📨 [crm drip] ${rowCount} reembolso(s) inscritos na esteira`);
+        return rowCount;
+    } catch (e) {
+        console.error('[crm drip] inscrição:', e.message);
+        return 0;
+    }
+}
+
 // Copy portada do funil comprovado do ActiveCampaign ("Reembolso spy - formulário",
 // 3.4k+ compradores): D2 processamento ativo → D5 "APROVADO, crédito na próxima
 // fatura" → D9 como o crédito aparece (e por que é melhor que chargeback) →
@@ -1594,6 +1631,7 @@ function dripEnabled() {
 async function supportDripTick() {
     if (!dripEnabled() || !resendConfigured()) return { sent: 0, skipped: 'disabled_or_no_resend' };
     await ensureSchema();
+    const inscritos = await enrollRefundsNoDrip();
     // drip_stage: 0=nada enviado, 1=D0 enviado, 2..5=etapas. Próxima etapa =
     // DRIP_STAGES[drip_stage-1]; devida quando created_at + afterDays passou.
     const { rows } = await pool.query(`
@@ -1668,7 +1706,7 @@ async function supportDripTick() {
         await new Promise((r2) => setTimeout(r2, 150));
     }
     if (sent) console.log(`📨 [crm drip] ${sent} atualizações de reembolso enviadas`);
-    return { sent, considered: rows.length };
+    return { sent, considered: rows.length, enrolled: inscritos };
 }
 
 // ──────────────── IA: primeira resposta automática ──────────────────────────
