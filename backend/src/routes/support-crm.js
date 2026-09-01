@@ -295,6 +295,9 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
         if (q) { cond.push(`(lower(t.email) LIKE $${i} OR lower(t.subject) LIKE $${i} OR t.protocol ILIKE $${i})`); params.push(`%${String(q).toLowerCase()}%`); i++; }
         if (days) { cond.push(`t.created_at > now() - ($${i++} || ' days')::interval`); params.push(String(Math.min(365, Number(days) || 30))); }
         const where = cond.length ? 'WHERE ' + cond.join(' AND ') : '';
+        // Ordenação da fila: padrão por TEMPO DE ESPERA (mais antigo primeiro,
+        // quem espera há mais tempo no topo). 'new' inverte pra mais recente.
+        const waitDir = req.query.sort === 'new' ? 'DESC' : 'ASC';
         const { rows } = await pool.query(`
             SELECT t.id, t.protocol, t.email, t.category, t.subject, t.status, t.priority,
                    t.last_sender, t.language, t.source, t.assigned_to, t.created_at, t.updated_at,
@@ -305,7 +308,7 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
             FROM zapspy_tickets t ${where}
             ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'pending' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END,
                      CASE WHEN t.last_sender = 'user' THEN 0 ELSE 1 END,
-                     t.updated_at ASC
+                     t.updated_at ${waitDir}
             LIMIT 400`, params);
         const stats = await pool.query(`
             SELECT count(*) FILTER (WHERE status='open') abertos,

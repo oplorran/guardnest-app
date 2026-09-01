@@ -61,10 +61,13 @@ a{color:var(--cyan)}
 .stat:hover{border-color:var(--brand);transform:translateY(-1px)}
 .stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line2)}
 .stat.amber::before{background:var(--amber)}.stat.red::before{background:var(--red)}.stat.green::before{background:var(--green)}
+.stat.amber{background:linear-gradient(180deg,rgba(245,166,35,.06),var(--card))}
+.stat.red{background:linear-gradient(180deg,rgba(244,82,106,.07),var(--card))}
+.stat.green{background:linear-gradient(180deg,rgba(47,213,117,.05),var(--card))}
 .stat .l{font-size:10.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
-.stat .v{font-size:24px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.stat .v{font-size:27px;font-weight:800;margin-top:2px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat.red .v{color:var(--red)}.stat.green .v{color:var(--green)}.stat.amber .v{color:var(--amber)}
-.stat .h{font-size:10.5px;color:var(--dim);margin-top:1px}
+.stat .h{font-size:10.5px;color:var(--dim);margin-top:2px}
 
 /* ── filtros ── */
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
@@ -229,6 +232,7 @@ tr:last-child td{border-bottom:none}
       <select id="fstatus"><option value="">Status: todos</option><option value="open">Abertos</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
       <select id="fcat"><option value="">Categoria: todas</option><option value="refund">Reembolso</option><option value="technical">Técnico</option><option value="billing">Cobrança</option><option value="analysis">Análise</option><option value="general">Geral</option></select>
       <select id="fass"><option value="">Atribuição: todas</option><option value="me">Meus</option><option value="none">Sem dono</option></select>
+      <select id="fsort"><option value="old">⏳ Espera: mais antigo primeiro</option><option value="new">🆕 Mais novo primeiro</option></select>
       <button class="clearbtn" id="fclear">✕ Limpar filtros</button>
       <button class="periodbtn" id="reload">↻ Atualizar</button>
     </div>
@@ -323,7 +327,7 @@ var SRC={console:'Console',refund_page:'Página refund',platform_perfectpay:'Per
 
 /* Filtros sobrevivem ao F5 (menos a busca — texto digitado é sempre fresco). */
 function saveFilters(){
-  try{ localStorage.setItem('crm_f', JSON.stringify({s:$('#fstatus').value,c:$('#fcat').value,a:$('#fass').value})); }catch(e){}
+  try{ localStorage.setItem('crm_f', JSON.stringify({s:$('#fstatus').value,c:$('#fcat').value,a:$('#fass').value,o:$('#fsort').value})); }catch(e){}
 }
 function restoreFilters(){
   try{
@@ -331,6 +335,7 @@ function restoreFilters(){
     if(f.s!=null) $('#fstatus').value=f.s;
     if(f.c!=null) $('#fcat').value=f.c;
     if(f.a!=null) $('#fass').value=f.a;
+    if(f.o!=null) $('#fsort').value=f.o;
   }catch(e){}
 }
 function paintClear(){
@@ -386,6 +391,7 @@ function loadQueue(){
   if($('#fstatus').value) p.set('status',$('#fstatus').value);
   if($('#fcat').value) p.set('category',$('#fcat').value);
   if($('#fass').value) p.set('assigned',$('#fass').value);
+  if($('#fsort').value) p.set('sort',$('#fsort').value);
   if($('#fq').value.trim()) p.set('q',$('#fq').value.trim());
   api('/api/crm/tickets?'+p).then(function(d){
     if(!d.ok) return;
@@ -467,7 +473,7 @@ function loadQueue(){
     document.querySelectorAll('.trow').forEach(function(r){ r.addEventListener('click', function(){ openTicket(r.dataset.id); }); });
   }).catch(function(){});
 }
-['fstatus','fcat','fass'].forEach(function(id){ $('#'+id).addEventListener('change', function(){ saveFilters(); loadQueue(); }); });
+['fstatus','fcat','fass','fsort'].forEach(function(id){ $('#'+id).addEventListener('change', function(){ saveFilters(); loadQueue(); }); });
 $('#reload').addEventListener('click', loadQueue);
 $('#fq').addEventListener('keydown', function(e){ if(e.key==='Enter') loadQueue(); });
 $('#fq').addEventListener('input', paintClear);
