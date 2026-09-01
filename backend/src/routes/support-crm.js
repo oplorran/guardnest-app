@@ -103,6 +103,9 @@ function ensureSchema() {
             // Tentativas falhas do drip: em vez de pular a etapa no 1º erro de
             // envio (cliente perdia o e-mail de "aprovado"), tenta de novo.
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS drip_fails int NOT NULL DEFAULT 0`,
+            // Mesma ideia para a auto-resposta: falha de envio não pode fingir
+            // que o cliente foi atendido e tirar o ticket da fila em silêncio.
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_reply_fails int NOT NULL DEFAULT 0`,
         ];
         for (const a of alters) await pool.query(a).catch(() => {});
         await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_zapspy_tickets_protocol
@@ -1729,6 +1732,7 @@ const DRIP_STAGES = [
 ];
 // Quantas falhas de envio até desistir de uma etapa (endereço morto de verdade).
 const DRIP_MAX_FAILS = 3;
+const AI_REPLY_MAX_FAILS = 3;
 
 // A esteira só enxerga drip_stage >= 1. Quem nasce pela página de refund já
 // entra em 1, mas os outros dois caminhos não: o espelhamento da tabela legada
@@ -1973,6 +1977,21 @@ async function supportAiAutoReplyTick() {
             if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, content);
             if (!out.ok) { console.error('🤖 [crm auto] ia falhou:', ticket.protocol || ticket.id, out.error); continue; }
 
+            // O claim foi feito ANTES da chamada ao Claude, que leva até ~45s.
+            // Nesse intervalo um agente pode ter respondido pela tela. Sem esta
+            // revalidação o cliente recebe duas respostas — e num reembolso elas
+            // costumam se contradizer, que é o pior cenário possível.
+            const aindaVale = await pool.query(`
+                SELECT 1 FROM zapspy_tickets t
+                 WHERE t.id = $1 AND t.last_sender = 'user'
+                   AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
+                                    WHERE m.ticket_id = t.id AND m.sender = 'staff'
+                                      AND COALESCE(m.author_email,'') <> 'agent:Drip')`, [ticket.id]);
+            if (!aindaVale.rows.length) {
+                console.log('🤖 [crm auto] humano respondeu durante a geração, descartando:', ticket.protocol || ticket.id);
+                continue;
+            }
+
             const r = await sendResendEmail({
                 to: ticket.email,
                 subject: REPLY_SUBJ[lang](ticket.protocol),
@@ -1982,15 +2001,30 @@ async function supportAiAutoReplyTick() {
                 replyTo: replyToFor(ticket),
             });
             if (!r.sent) {
-                // endereço morto: marca como respondido pra fila não travar nele
-                await pool.query(`UPDATE zapspy_tickets SET last_sender='staff', updated_at=now() WHERE id=$1`, [ticket.id]).catch(() => {});
+                // Antes: qualquer falha marcava o ticket como respondido e ele
+                // sumia da fila sem nenhuma mensagem — cliente esperando pra
+                // sempre, ninguém vendo. Só desiste depois de 3 tentativas, o
+                // que separa endereço morto de instabilidade do Resend.
+                const n = Number(ticket.ai_reply_fails || 0) + 1;
+                if (n >= AI_REPLY_MAX_FAILS) {
+                    console.error('[crm auto] desistindo de', ticket.protocol || ticket.id, 'após', n, 'falhas:', r.reason, r.detail || '');
+                    await pool.query(
+                        `UPDATE zapspy_tickets SET last_sender='staff', ai_reply_fails=0, updated_at=now() WHERE id=$1`,
+                        [ticket.id]).catch(() => {});
+                    logEvent('IA', 'ia_auto_desistiu', ticket.id, { protocolo: ticket.protocol, motivo: r.reason });
+                } else {
+                    // Libera o claim pra próxima rodada tentar de novo.
+                    await pool.query(
+                        `UPDATE zapspy_tickets SET ai_reply_fails=$2, ai_reply_claimed_at=NULL WHERE id=$1`,
+                        [ticket.id, n]).catch(() => {});
+                }
                 continue;
             }
             await pool.query(
                 `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
                  VALUES ($1,'staff','agent:IA',$2)`, [ticket.id, out.text]);
             await pool.query(
-                `UPDATE zapspy_tickets SET status='pending', last_sender='staff', updated_at=now() WHERE id=$1`,
+                `UPDATE zapspy_tickets SET status='pending', last_sender='staff', ai_reply_fails=0, updated_at=now() WHERE id=$1`,
                 [ticket.id]);
             logEvent('IA', 'ia_auto_resposta', ticket.id, { protocolo: ticket.protocol, para: ticket.email, modelo: out.model });
             sent++;
