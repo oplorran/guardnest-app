@@ -115,6 +115,19 @@ function ensureSchema() {
                 created_at timestamptz NOT NULL DEFAULT now()
             )`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_support_notes_ticket ON support_notes (ticket_id)`).catch(() => {});
+        // Auditoria: toda ação de agente (e da IA) fica registrada em banco —
+        // histórico permanente de quem fez o quê, quando, em qual ticket.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS support_events (
+                id bigserial PRIMARY KEY,
+                agent text,
+                action text NOT NULL,
+                ticket_id uuid,
+                meta jsonb,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )`);
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_support_events_created
+            ON support_events (created_at DESC)`).catch(() => {});
         // Anexos de imagem da thread (prints do comprador). Base64 no banco:
         // volumes pequenos (cap 1.5MB/arquivo, 3/mensagem) e zero storage extra.
         await pool.query(`
@@ -220,6 +233,14 @@ async function agentAuth(req, res, next) {
 }
 const managerOnly = (req, res, next) => (req.agent?.role === 'manager' ? next() : res.status(403).json({ error: 'somente_gestor' }));
 
+/** Auditoria fire-and-forget: nunca quebra a ação principal. */
+function logEvent(agent, action, ticketId, meta) {
+    pool.query(
+        `INSERT INTO support_events (agent, action, ticket_id, meta) VALUES ($1,$2,$3,$4)`,
+        [agent || null, action, ticketId || null, meta ? JSON.stringify(meta) : null],
+    ).catch(() => {});
+}
+
 router.post('/api/crm/login', async (req, res) => {
     try {
         await ensureSchema();
@@ -228,6 +249,7 @@ router.post('/api/crm/login', async (req, res) => {
         const { rows } = await pool.query(
             `SELECT name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
         if (!rows.length) return res.status(401).json({ error: 'chave_invalida' });
+        logEvent(rows[0].name, 'login', null, null);
         res.json({ ok: true, name: rows[0].name, role: rows[0].role });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -418,6 +440,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
             await pool.query(
                 `INSERT INTO support_notes (ticket_id, agent, body) VALUES ($1,$2,$3)`,
                 [ticket.id, req.agent.name, body]);
+            logEvent(req.agent.name, 'nota_interna', ticket.id, { protocolo: ticket.protocol });
             return res.json({ ok: true, channel: 'note' });
         }
 
@@ -455,6 +478,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
             `UPDATE zapspy_tickets SET status='pending', last_sender='staff', updated_at=now(),
                     assigned_to = COALESCE(assigned_to, $2)
              WHERE id = $1`, [ticket.id, req.agent.name]);
+        logEvent(req.agent.name, 'resposta_email', ticket.id, { protocolo: ticket.protocol, para: ticket.email });
         res.json({ ok: true, channel, sent });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -470,6 +494,7 @@ router.post('/api/crm/ticket/:id/status', agentAuth, async (req, res) => {
         if (r.rows.length && (status === 'resolved' || status === 'closed')) {
             learnFromTicket(r.rows[0]);
         }
+        if (r.rows.length) logEvent(req.agent.name, 'status_' + status, r.rows[0].id, { protocolo: r.rows[0].protocol });
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -478,6 +503,7 @@ router.post('/api/crm/ticket/:id/assign', agentAuth, async (req, res) => {
     try {
         const agent = req.body?.agent === null ? null : String(req.body?.agent || req.agent.name).slice(0, 60);
         await pool.query(`UPDATE zapspy_tickets SET assigned_to=$2, updated_at=now() WHERE id=$1`, [req.params.id, agent]);
+        logEvent(req.agent.name, 'atribuicao', req.params.id, { para: agent });
         res.json({ ok: true, assigned_to: agent });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -677,6 +703,7 @@ router.post('/api/crm/ai-kb', agentAuth, managerOnly, async (req, res) => {
              VALUES (NULL, 'kb', $1, now())
              ON CONFLICT (kind, COALESCE(lower(email), ''))
              DO UPDATE SET content = $1, updated_at = now()`, [content]);
+        logEvent(req.agent.name, 'kb_editada', null, { tamanho: content.length });
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -732,6 +759,7 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
             );
             if (tr.ok) draftPt = tr.text;
         }
+        logEvent(req.agent.name, 'ia_sugestao', ticket.id, { modelo: out.model });
         res.json({ ok: true, draft: out.text, draftPt, model: out.model, lang });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -810,6 +838,7 @@ router.post('/api/crm/agents', agentAuth, managerOnly, async (req, res) => {
             `INSERT INTO support_agents (name, akey, role) VALUES ($1,$2,'agent') RETURNING id, name, role`,
             [name, key]);
         // A chave só é exibida UMA vez (na criação) — anote e entregue ao agente.
+        logEvent(req.agent.name, 'agente_criado', null, { nome: rows[0].name });
         res.json({ ok: true, agent: rows[0], key });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -820,7 +849,21 @@ router.post('/api/crm/agents/:id/toggle', agentAuth, managerOnly, async (req, re
             `UPDATE support_agents SET active = NOT active WHERE id = $1 AND role <> 'manager' RETURNING id, name, active`,
             [req.params.id]);
         if (!rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        logEvent(req.agent.name, rows[0].active ? 'agente_reativado' : 'agente_desativado', null, { nome: rows[0].name });
         res.json({ ok: true, agent: rows[0] });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Feed de atividade (auditoria em banco): tudo que agentes e a IA fizeram.
+router.get('/api/crm/events', agentAuth, async (req, res) => {
+    try {
+        const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+        const { rows } = await pool.query(`
+            SELECT e.id, e.agent, e.action, e.ticket_id, e.meta, e.created_at, t.protocol, t.subject
+            FROM support_events e
+            LEFT JOIN zapspy_tickets t ON t.id = e.ticket_id
+            ORDER BY e.created_at DESC LIMIT $1`, [limit]);
+        res.json({ ok: true, events: rows });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -1063,6 +1106,7 @@ async function supportAiAutoReplyTick() {
             await pool.query(
                 `UPDATE zapspy_tickets SET status='pending', last_sender='staff', updated_at=now() WHERE id=$1`,
                 [ticket.id]);
+            logEvent('IA', 'ia_auto_resposta', ticket.id, { protocolo: ticket.protocol, para: ticket.email, modelo: out.model });
             sent++;
         } catch (e) { console.error('[crm auto]', ticket.id, e.message); }
         await new Promise((r2) => setTimeout(r2, 400));
