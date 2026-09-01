@@ -296,7 +296,19 @@ const ERRO_MAX = 8;
 const ERRO_JANELA_MS = 15 * 60 * 1000;
 const erros = new Map();
 
-function ipDe(req) { return req.ip || req.socket?.remoteAddress || 'desconhecido'; }
+// O serviço fica atrás do Cloudflare, e req.ip (trust proxy 1) devolve o IP da
+// borda do Cloudflare — que muda a cada requisição. Contar por ele nunca soma e
+// o bloqueio jamais dispara. O Cloudflare sobrescreve cf-connecting-ip com o
+// cliente real, então é essa a fonte. Sem ela, o penúltimo item do x-forwarded-for
+// é o cliente (a borda sempre acrescenta o próprio no fim), e esse não dá pra
+// forjar acrescentando entradas à esquerda.
+function ipDe(req) {
+    const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+    if (cf) return cf;
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (xff.length >= 2) return xff[xff.length - 2];
+    return req.ip || req.socket?.remoteAddress || 'desconhecido';
+}
 
 function travado(req) {
     const e = erros.get(ipDe(req));
@@ -309,10 +321,8 @@ function contaErro(req) {
     const e = erros.get(ip);
     if (!e || Date.now() > e.ate) erros.set(ip, { n: 1, ate: Date.now() + ERRO_JANELA_MS });
     else e.n++;
-    console.warn('[crm auth] chave errada de', ip, '— total', erros.get(ip).n, '/', ERRO_MAX,
-        '| xff:', req.headers['x-forwarded-for'] || '(vazio)',
-        '| cf:', req.headers['cf-connecting-ip'] || '(vazio)',
-        '| real:', req.headers['x-real-ip'] || '(vazio)');
+    const n = erros.get(ip).n;
+    if (n === ERRO_MAX) console.warn('[crm auth] bloqueado por tentativas:', ip);
 }
 function limpaErro(req) { erros.delete(ipDe(req)); }
 
