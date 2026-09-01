@@ -478,7 +478,8 @@ var CUR=null, POLL=null, LASTN=0;
 function threadHtml(d){
   var msgs=(d.messages||[]).map(function(m){
     var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
-    var tr=m.pt?'<div class="tr">🇧🇷 '+fmtBody(m.pt)+'</div>':'';
+    // Só mostra a tradução se ela difere do original (mensagem já em PT não duplica).
+    var tr=(m.pt && m.pt.trim()!==String(m.body||'').trim())?'<div class="tr">🇧🇷 '+fmtBody(m.pt)+'</div>':'';
     var att=(m.attachments&&m.attachments.length)
       ? '<div class="att">'+m.attachments.map(function(a){
           var src='/api/crm/attachment/'+a.id+'?key='+encodeURIComponent(KEY);
