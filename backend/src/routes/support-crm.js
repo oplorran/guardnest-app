@@ -1518,6 +1518,36 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Os cards de perda dão o total, mas não dizem QUEM saiu. Sem os nomes o
+// suporte não consegue agir: reconhecer o comprador que voltou, achar o padrão
+// (produto, idioma) e ver quem sumiu sem nunca abrir chamado. A lista de casos
+// e o último alerta ficam aqui pra ninguém depender do e-mail chegar.
+router.get('/api/crm/perda', agentAuth, async (req, res) => {
+    try {
+        const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
+        const [casos, alerta] = await Promise.all([
+            pool.query(`
+                SELECT rr.id, rr.created_at, rr.full_name, rr.email, rr.value, rr.product,
+                       rr.funnel_language, rr.transaction_id,
+                       (rr.reason ILIKE '%chargeback%') AS chargeback,
+                       EXISTS (SELECT 1 FROM refund_requests f
+                                WHERE f.source = 'form' AND lower(f.email) = lower(rr.email)
+                                  AND f.created_at < rr.created_at) AS avisou,
+                       (SELECT t.protocol FROM zapspy_tickets t
+                         WHERE lower(t.email) = lower(rr.email)
+                         ORDER BY t.created_at DESC LIMIT 1) AS protocolo
+                  FROM refund_requests rr
+                 WHERE rr.source IN ('perfectpay','monetizze')
+                   AND rr.created_at > now() - ($1 || ' days')::interval
+                 ORDER BY rr.created_at DESC LIMIT 300`, [String(days)]),
+            pool.query(`
+                SELECT created_at, meta FROM support_events
+                 WHERE action = 'alerta_perda' ORDER BY created_at DESC LIMIT 1`).catch(() => ({ rows: [] })),
+        ]);
+        res.json({ ok: true, casos: casos.rows, ultimoAlerta: alerta.rows[0] || null });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ─────────────────────── AGENTES (somente gestor) ───────────────────────────
 
 // is_master = conta semeada pela SUPPORT_MASTER_KEY (env). É a chave-cofre do
