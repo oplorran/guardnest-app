@@ -557,6 +557,8 @@ async function fullCleanupByEmail(email) {
     const contact = await findContactByEmail(email);
     if (!contact) return true; // already gone
 
+    // Faxina nossa, não opt-out do comprador — ver noteSelfRelease.
+    await noteSelfRelease(email);
     await unsubscribeFromAllLists(contact.id);
 
     // Se o AC bloqueou deletes no ciclo, o unsubscribe acima já liberou a cota
@@ -869,6 +871,10 @@ async function unsubscribeStaleFromLists({
             let actedThisPage = 0;
             for (const c of rows) {
                 if (totalUnsubscribed >= max) break;
+                // Varredura de higiene: liberar cota do AC, não opt-out de
+                // ninguém. Sem esta marca o webhook devolve cada um destes como
+                // "descadastrou" e bloqueia o endereço pra sempre.
+                if (c.email) await noteSelfRelease(c.email);
                 const r = await apiRequest('POST', 'contactLists', {
                     contactList: { list: String(listId), contact: String(c.id), status: 2 },
                 });
@@ -996,6 +1002,7 @@ async function deleteStaleFromLists({
         let deleted = 0;
         for (const c of candidates) {
             if (totalDeleted >= max) break;
+            if (c.email) await noteSelfRelease(c.email);
             const ok = await deleteContact(c.id);
             if (ok) {
                 deleted++;
