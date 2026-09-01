@@ -605,39 +605,27 @@ async function callClaude(model, system, user, maxTokens) {
 }
 
 // ── Tradução PT-BR (agente brasileiro lendo tickets EN/ES) ──────────────────
-// Batch pequeno numa chamada (sonnet-5, barato), cache permanente por mensagem.
-// Lote de 6 + max_tokens folgado: lotes grandes estouravam os 700 tokens,
-// o JSON vinha truncado e NENHUMA tradução era salva (e o CRM travava
-// esperando — a abertura do ticket levava até 30s).
+// Uma chamada POR mensagem, em paralelo (sonnet-5, barato), cache permanente.
+// O formato antigo (lote em JSON) quebrava com mensagens multi-linha: o modelo
+// emitia quebras literais dentro da string, o parse falhava e NENHUMA tradução
+// era salva. Texto puro não tem parse pra falhar.
 async function translateMessagesToPt(messages) {
     const pending = messages.filter((m) => !m.pt && String(m.body || '').trim()).slice(0, 6);
     if (!pending.length || !process.env.ANTHROPIC_API_KEY) return;
-    const items = pending.map((m) => ({ id: Number(m.id), t: String(m.body).slice(0, 2000) }));
-    const out = await callClaude(
-        CRM_AI_FALLBACK,
-        'Você é um tradutor. Traduza cada texto para português brasileiro natural, preservando quebras de linha. Responda APENAS com JSON válido: um array de objetos {"id":<id>,"pt":"<tradução>"}. Sem markdown, sem comentários.',
-        JSON.stringify(items),
-        8000,
-    );
-    if (!out.ok) { console.error('🌐 [crm tr] falhou:', out.error); return; }
-    let arr;
-    try {
-        // Tolerante a cercas de código e texto em volta: pega do 1º [ ao último ].
-        const raw = out.text;
-        const a = raw.indexOf('['); const b = raw.lastIndexOf(']');
-        arr = JSON.parse(a >= 0 && b > a ? raw.slice(a, b + 1) : raw);
-    } catch (e) { console.error('🌐 [crm tr] parse falhou:', e.message); return; }
-    if (!Array.isArray(arr)) return;
-    for (const r of arr) {
-        if (!r || !r.id || !r.pt) continue;
-        const msg = pending.find((m) => Number(m.id) === Number(r.id));
-        if (!msg) continue;
-        msg.pt = String(r.pt);
+    await Promise.all(pending.map(async (m) => {
+        const out = await callClaude(
+            CRM_AI_FALLBACK,
+            'Traduza o texto do usuário para português brasileiro natural, preservando quebras de linha e formatação. Responda APENAS com a tradução, sem comentários nem prefixos.',
+            String(m.body).slice(0, 4000),
+            2000,
+        );
+        if (!out.ok) { console.error('🌐 [crm tr] falhou msg', m.id, ':', out.error); return; }
+        m.pt = out.text;
         await pool.query(
             `INSERT INTO support_msg_translations (message_id, pt) VALUES ($1,$2)
              ON CONFLICT (message_id) DO NOTHING`,
-            [msg.id, msg.pt]).catch(() => {});
-    }
+            [m.id, m.pt]).catch(() => {});
+    }));
 }
 
 // Traduções em andamento por ticket — evita chamadas duplicadas quando o
