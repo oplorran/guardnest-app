@@ -309,6 +309,8 @@ function contaErro(req) {
     const e = erros.get(ip);
     if (!e || Date.now() > e.ate) erros.set(ip, { n: 1, ate: Date.now() + ERRO_JANELA_MS });
     else e.n++;
+    console.warn('[crm auth] chave errada de', ip, '— total', erros.get(ip).n, '/', ERRO_MAX,
+        '| xff:', req.headers['x-forwarded-for'] || '(vazio)');
 }
 function limpaErro(req) { erros.delete(ipDe(req)); }
 
