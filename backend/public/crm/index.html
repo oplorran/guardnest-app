@@ -812,18 +812,23 @@ function loadMetrics(days){
     var lbls=pd.map(function(x,i){ return '<span>'+(i%step===0?x.dia:'')+'</span>'; }).join('');
     var fbTot=Number(fb.up||0)+Number(fb.down||0);
     var chart=pd.length?'<div class="mcard"><h3>📈 Tickets por dia · <span style="color:var(--red)">■</span> reembolso · <span style="color:var(--brand)">■</span> outros</h3><div class="chart">'+cols+'</div><div class="chartlbl">'+lbls+'</div></div>':'';
+    var mstat=function(x){ return '<div class="stat '+x.c+'"><div class="l">'+(x.i?x.i+' ':'')+x.l+'</div><div class="v">'+(x.v==null?'—':x.v)+'</div><div class="h">'+x.h+'</div></div>'; };
+    var mgVol=[
+       {i:'🎫',l:'Tickets ('+d.days+'d)',v:f.total,c:'',h:(f.ativos||0)+' ativos agora'},
+       {i:'↩️',l:'Reembolsos',v:f.reembolsos,c:'amber',h:(f.ofertas||0)+' com oferta de retenção'},
+       {i:'🤖',l:'Resolvidos só pela IA',v:d.deflexao||0,c:'green',h:'sem nenhum toque humano'}];
+    var mgRet=[
+       {i:'💚',l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green',h:(f.recusaram_oferta||0)+' recusaram a oferta'},
+       {i:'💰',l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green',h:'reembolsos revertidos'}];
+    var mgPerf=[
+       {i:'⚡',l:'1ª resposta (mediana)',v:(Number(t.respondidos)>0?(t.mediana_h==null?'—':t.mediana_h+'h'):'—'),c:'',h:'humano: '+(t.mediana_humano_h==null?'—':t.mediana_humano_h+'h')+' · '+(t.respondidos||0)+' respondidos'},
+       {i:'📭',l:'Sem resposta (ativos)',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green',h:'abertos aguardando 1ª resposta'},
+       {i:'⭐',l:'CSAT',v:(cs.media!=null?cs.media+' ★':'—'),c:cs.media>=4?'green':'',h:(cs.n||0)+' avaliações de clientes'},
+       {i:'👍',l:'Aproveitamento da IA',v:(fbTot?Math.round(100*Number(fb.up||0)/fbTot)+'%':'—'),c:'',h:(fb.up||0)+' 👍 · '+(fb.down||0)+' 👎 dos agentes'}];
     $('#mbox').innerHTML =
-      '<div class="stats">'+
-      [{l:'Tickets ('+d.days+'d)',v:f.total,c:'',h:(f.ativos||0)+' ativos agora'},
-       {l:'Reembolsos',v:f.reembolsos,c:'amber',h:(f.ofertas||0)+' com oferta de retenção'},
-       {l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green',h:(f.recusaram_oferta||0)+' recusaram a oferta'},
-       {l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green',h:'reembolsos revertidos'},
-       {l:'1ª resposta (mediana)',v:(Number(t.respondidos)>0?(t.mediana_h==null?'—':t.mediana_h+'h'):'—'),c:'',h:'humano: '+(t.mediana_humano_h==null?'—':t.mediana_humano_h+'h')+' · '+(t.respondidos||0)+' respondidos'},
-       {l:'Sem resposta (ativos)',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green',h:'abertos aguardando 1ª resposta'},
-       {l:'Resolvidos só pela IA',v:d.deflexao||0,c:'green',h:'sem nenhum toque humano'},
-       {l:'CSAT',v:(cs.media!=null?cs.media+' ★':'—'),c:cs.media>=4?'green':'',h:(cs.n||0)+' avaliações de clientes'},
-       {l:'Aproveitamento da IA',v:(fbTot?Math.round(100*Number(fb.up||0)/fbTot)+'%':'—'),c:'',h:(fb.up||0)+' 👍 · '+(fb.down||0)+' 👎 dos agentes'}]
-      .map(function(x){ return '<div class="stat '+x.c+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v==null?'—':x.v)+'</div><div class="h">'+x.h+'</div></div>'; }).join('')+'</div>'+
+      '<div class="statgroup">Volume · o que entrou</div><div class="stats">'+mgVol.map(mstat).join('')+'</div>'+
+      '<div class="statgroup">Retenção · receita salva</div><div class="stats">'+mgRet.map(mstat).join('')+'</div>'+
+      '<div class="statgroup">Velocidade · satisfação · IA</div><div class="stats">'+mgPerf.map(mstat).join('')+'</div>'+
       chart+
       '<div class="mcard"><h3>Por agente ('+d.days+'d)</h3><table><tr><th>Agente</th><th>Tickets respondidos</th><th>Respostas</th><th>CSAT</th></tr>'+(ag||'<tr><td colspan="4" class="empty">Sem respostas ainda.</td></tr>')+'</table></div>'+
       '<div class="mcard"><h3>🗂️ Atividade recente (registrada em banco)</h3><div class="feed">'+(feed||'<p class="hint">Sem eventos ainda — as próximas ações de agentes e da IA aparecem aqui.</p>')+'</div></div>';
