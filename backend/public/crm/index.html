@@ -910,6 +910,15 @@ function loadMetrics(days){
     var mgRet=[
        {i:'💚',l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green',h:(f.recusaram_oferta||0)+' recusaram a oferta'},
        {i:'💰',l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green',h:'reembolsos revertidos'}];
+    // Perda real: o dinheiro que já saiu. Fica em grupo próprio porque NÃO é
+    // fila — chargeback não abre chamado, o comprador vai direto ao banco.
+    var pe=d.perda||{}, cbN=Number(pe.cb_n||0), rfN=Number(pe.rf_n||0);
+    var perdaTot=Number(pe.cb_usd||0)+Number(pe.rf_usd||0);
+    var mgPerda=[
+       {i:'💳',l:'Chargebacks',v:cbN,c:cbN>0?'red':'green',h:'US$ '+Number(pe.cb_usd||0)+' · disputa no cartão'},
+       {i:'↩️',l:'Reembolso pela plataforma',v:rfN,c:rfN>0?'amber':'green',h:'US$ '+Number(pe.rf_usd||0)+' · executado fora do suporte'},
+       {i:'🕳️',l:'Saíram sem avisar',v:Number(pe.sem_aviso||0),c:Number(pe.sem_aviso||0)>0?'red':'green',h:'nunca abriram chamado · o suporte não teve chance'},
+       {i:'🔻',l:'Perda total ('+d.days+'d)',v:'$'+perdaTot,c:'red',h:'compare com US$ '+(d.usdSalvo||0)+' salvos'}];
     var mgPerf=[
        {i:'⚡',l:'1ª resposta (mediana)',v:(Number(t.respondidos)>0?(t.mediana_h==null?'—':t.mediana_h+'h'):'—'),c:'',h:'humano: '+(t.mediana_humano_h==null?'—':t.mediana_humano_h+'h')+' · '+(t.respondidos||0)+' respondidos'},
        {i:'📭',l:'Sem resposta (ativos)',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green',h:'abertos aguardando 1ª resposta'},
@@ -918,6 +927,7 @@ function loadMetrics(days){
     $('#mbox').innerHTML =
       '<div class="statgroup">Volume · o que entrou</div><div class="stats">'+mgVol.map(mstat).join('')+'</div>'+
       '<div class="statgroup">Retenção · receita salva</div><div class="stats">'+mgRet.map(mstat).join('')+'</div>'+
+      '<div class="statgroup">Perda real · dinheiro que já saiu (não passa pela fila)</div><div class="stats">'+mgPerda.map(mstat).join('')+'</div>'+
       '<div class="statgroup">Velocidade · satisfação · IA</div><div class="stats">'+mgPerf.map(mstat).join('')+'</div>'+
       chart+
       '<div class="mcard"><h3>Por agente ('+d.days+'d)</h3><table><tr><th>Agente</th><th>Tickets respondidos</th><th>Respostas</th><th>CSAT</th></tr>'+(ag||'<tr><td colspan="4" class="empty">Sem respostas ainda.</td></tr>')+'</table></div>'+

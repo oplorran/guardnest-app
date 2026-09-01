@@ -1279,7 +1279,7 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
 router.get('/api/crm/metrics', agentAuth, async (req, res) => {
     try {
         const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
-        const [funil, porAgente, tempo, deflexao, porDia, csat, iaFb] = await Promise.all([
+        const [funil, porAgente, tempo, deflexao, porDia, csat, iaFb, perda] = await Promise.all([
             pool.query(`
                 SELECT count(*) total,
                        count(*) FILTER (WHERE category='refund') reembolsos,
@@ -1348,6 +1348,24 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
                 FROM support_events
                 WHERE action='ia_feedback' AND created_at > now() - ($1 || ' days')::interval`,
                 [String(days)]).catch(() => ({ rows: [{ up: 0, down: 0 }] })),
+            // PERDA REAL: dinheiro que já saiu. Vem de refund_requests com
+            // origem de plataforma (chargeback/reembolso executado), que de
+            // propósito NÃO viram ticket — não são atendimento. Sem este bloco
+            // o CRM só media quem pede educadamente e ficava cego pra quem
+            // simplesmente tirou o dinheiro no cartão.
+            pool.query(`
+                SELECT count(*) FILTER (WHERE reason ILIKE '%chargeback%') cb_n,
+                       COALESCE(round(sum(value) FILTER (WHERE reason ILIKE '%chargeback%')::numeric, 0), 0) cb_usd,
+                       count(*) FILTER (WHERE reason NOT ILIKE '%chargeback%') rf_n,
+                       COALESCE(round(sum(value) FILTER (WHERE reason NOT ILIKE '%chargeback%')::numeric, 0), 0) rf_usd,
+                       count(*) FILTER (WHERE NOT EXISTS (
+                           SELECT 1 FROM refund_requests f
+                            WHERE f.source = 'form' AND lower(f.email) = lower(rr.email)
+                              AND f.created_at < rr.created_at)) sem_aviso
+                  FROM refund_requests rr
+                 WHERE rr.source IN ('perfectpay','monetizze')
+                   AND rr.created_at > now() - ($1 || ' days')::interval`,
+                [String(days)]).catch(() => ({ rows: [{}] })),
         ]);
         // US$ salvos: convencidos × valor da última compra aprovada do e-mail.
         const salvos = await pool.query(`
@@ -1374,6 +1392,7 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
             porDia: porDia.rows,
             csat: { media: csatAll.n ? Math.round((csatAll.soma / csatAll.n) * 10) / 10 : null, n: csatAll.n, porAgente: csat.rows },
             iaFeedback: iaFb.rows[0] || { up: 0, down: 0 },
+            perda: perda.rows[0] || {},
         });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -2007,7 +2026,84 @@ async function supportInsightTick() {
     return { done, considered: rows.length };
 }
 
+// ───────────────────── ALERTA DIÁRIO DE PERDA REAL ──────────────────────────
+// Chargeback não aparece na fila: o comprador não reclama, ele vai direto ao
+// banco. Sem este aviso o suporte só enxerga quem pede educadamente e a perda
+// mais cara corre invisível. Uma vez por dia, com o número de ontem e a
+// comparação com anteontem.
+// Kill switch: SUPPORT_LOSS_ALERT=0. Destino: SUPPORT_ALERT_TO ou ADMIN_EMAIL.
+const LOSS_ALERT_HOUR = Number(process.env.SUPPORT_LOSS_ALERT_HOUR || 12); // UTC
+
+async function supportLossAlertTick() {
+    if (process.env.SUPPORT_LOSS_ALERT === '0') return { sent: false, skipped: 'disabled' };
+    // ADMIN_EMAIL tem default 'admin@whatspy' no projeto — passaria num teste
+    // ingênuo de '@' e o envio falharia calado. Exige domínio com ponto.
+    const to = (process.env.SUPPORT_ALERT_TO || process.env.ADMIN_EMAIL || '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { sent: false, skipped: 'sem_destino_valido' };
+    if (!resendConfigured()) return { sent: false, skipped: 'sem_resend' };
+    if (new Date().getUTCHours() < LOSS_ALERT_HOUR) return { sent: false, skipped: 'cedo' };
+    await ensureSchema();
+
+    // Só um envio por dia, mesmo com restart do serviço: o próprio log de
+    // eventos é a trava. Reivindica antes de enviar pra não duplicar.
+    const jaFoi = await pool.query(
+        `SELECT 1 FROM support_events
+          WHERE action = 'alerta_perda' AND created_at::date = (now() AT TIME ZONE 'UTC')::date LIMIT 1`);
+    if (jaFoi.rows.length) return { sent: false, skipped: 'ja_enviado_hoje' };
+
+    const { rows } = await pool.query(`
+        SELECT count(*) FILTER (WHERE d = 1) ontem_n,
+               COALESCE(round(sum(value) FILTER (WHERE d = 1)::numeric, 0), 0) ontem_usd,
+               count(*) FILTER (WHERE d = 1 AND reason ILIKE '%chargeback%') ontem_cb,
+               count(*) FILTER (WHERE d = 2) anteontem_n
+          FROM (SELECT value, reason,
+                       (CURRENT_DATE - created_at::date) d
+                  FROM refund_requests
+                 WHERE source IN ('perfectpay','monetizze')
+                   AND created_at > now() - interval '3 days') x`).catch(() => ({ rows: [] }));
+    const r = rows[0];
+    if (!r || Number(r.ontem_n) === 0) return { sent: false, skipped: 'sem_perda_ontem' };
+
+    const n = Number(r.ontem_n), usd = Number(r.ontem_usd), cb = Number(r.ontem_cb);
+    const ant = Number(r.anteontem_n);
+    const delta = ant ? Math.round(((n - ant) / ant) * 100) : null;
+    const tend = delta === null ? 'sem base de comparação'
+        : delta > 0 ? `${delta}% acima de anteontem (${ant})`
+            : delta < 0 ? `${Math.abs(delta)}% abaixo de anteontem (${ant})` : `igual a anteontem (${ant})`;
+
+    const linhas = [
+        `Ontem saíram ${n} reembolsos já executados, somando US$ ${usd}.`,
+        `Destes, ${cb} foram chargeback (disputa no cartão) — ${tend}.`,
+        '',
+        'Chargeback não passa pelo suporte: o comprador não abre chamado, vai direto ao banco.',
+        'Por isso este número não aparece na fila do CRM.',
+    ].join('\n');
+
+    const res2 = await sendResendEmail({
+        to,
+        subject: `[CRM] Perda de ontem: ${n} casos · US$ ${usd}${cb ? ` · ${cb} chargebacks` : ''}`,
+        text: linhas,
+        html: `<!doctype html><html><body style="margin:0;background:#f4f5f7;">
+<div style="max-width:520px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;color:#1a1a2e;">
+<div style="background:#fff;border-radius:12px;padding:28px;border:1px solid #e5e7eb;">
+<p style="margin:0 0 6px;font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;font-weight:bold;">Perda real · ontem</p>
+<p style="margin:0 0 18px;font-size:30px;font-weight:bold;">US$ ${usd}</p>
+<p style="margin:0 0 8px;font-size:14px;line-height:1.7;">${n} reembolsos já executados, sendo <b>${cb} chargebacks</b>.</p>
+<p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#6b7280;">${tend}.</p>
+<p style="margin:0;font-size:13px;line-height:1.7;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:14px;">
+Chargeback não passa pelo suporte — o comprador vai direto ao banco, sem abrir chamado.
+Por isso ele não aparece na fila do CRM.</p>
+</div></div></body></html>`,
+        from: SUPPORT_FROM,
+    });
+    if (res2.sent) {
+        logEvent('sistema', 'alerta_perda', null, { casos: n, usd, chargebacks: cb });
+        console.log(`📉 [crm perda] alerta enviado: ${n} casos / US$ ${usd}`);
+    }
+    return { sent: !!res2.sent, casos: n, usd };
+}
+
 // UI estática: /crm -> public/crm/index.html (servida pelo express.static).
 router.get('/crm', (_req, res) => res.redirect('/crm/'));
 
-module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick, supportAutoCloseTick, supportInsightTick };
+module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick, supportAutoCloseTick, supportInsightTick, supportLossAlertTick };

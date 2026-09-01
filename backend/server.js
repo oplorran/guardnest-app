@@ -1005,6 +1005,16 @@ app.listen(PORT, async () => {
         }, 3 * 60 * 1000);
     }, 90 * 1000);
 
+    // Alerta diário de perda real (chargeback/reembolso executado). Checa de
+    // hora em hora, mas só dispara uma vez por dia — a trava é o próprio log
+    // de eventos, então restart do serviço não gera e-mail repetido.
+    setTimeout(() => {
+        supportCrmRoutes.supportLossAlertTick().catch((e) => console.error('[crm perda]', e.message));
+        setInterval(() => {
+            supportCrmRoutes.supportLossAlertTick().catch((e) => console.error('[crm perda]', e.message));
+        }, 60 * 60 * 1000);
+    }, 5 * 60 * 1000);
+
     // Initialize tracking table
     try {
         await trackingService.ensureTrackingTable();
