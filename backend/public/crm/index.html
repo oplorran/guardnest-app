@@ -121,24 +121,28 @@ a{color:var(--cyan)}
 #drawer .panel{background:var(--bg2);border-left:1px solid var(--line);width:min(1040px,100%);height:100%;overflow-y:auto;padding:20px 22px;display:grid;grid-template-columns:1fr 320px;gap:16px;align-content:start;animation:slidein .18s ease-out}
 @keyframes slidein{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
 @media(max-width:900px){#drawer .panel{grid-template-columns:1fr}}
-.dhead{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:-20px;background:var(--bg2);padding:12px 0;z-index:5;border-bottom:1px solid var(--line)}
+.dhead{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:-20px;background:linear-gradient(180deg,var(--bg2) 70%,rgba(14,17,25,.85));padding:14px 0 12px;z-index:5;border-bottom:1px solid var(--line);box-shadow:0 8px 16px -12px rgba(0,0,0,.6)}
 .dhead h2{font-size:16px;flex:1;min-width:200px}
 .dhead .x{background:var(--elev);border:1px solid var(--line);color:var(--soft);border-radius:10px;padding:7px 14px}
 .dhead .x:hover{color:var(--txt)}
-.thread{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;max-height:50vh;overflow-y:auto}
-.msg{max-width:86%;border-radius:14px;padding:11px 14px;font-size:13px;white-space:pre-wrap;word-break:break-word}
-.msg.user{background:var(--elev);align-self:flex-start;border:1px solid var(--line);border-bottom-left-radius:4px}
-.msg.staff{background:linear-gradient(160deg,#20307a,#1a2560);align-self:flex-end;border-bottom-right-radius:4px}
-.msg.note{background:rgba(245,166,35,.08);align-self:flex-end;border:1px dashed rgba(245,166,35,.55)}
-.msg .meta{font-size:10.5px;color:var(--dim);margin-top:6px}
-.msg .tr{font-size:12px;color:#8be9b0;border-top:1px dashed var(--line2);margin-top:8px;padding-top:6px;font-style:italic;white-space:pre-wrap}
+.thread{background:linear-gradient(180deg,#0f1320,var(--card));border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;max-height:54vh;overflow-y:auto}
+.msg{max-width:84%;border-radius:15px;padding:11px 14px 9px;font-size:13px;white-space:pre-wrap;word-break:break-word;box-shadow:0 2px 8px rgba(0,0,0,.22);position:relative}
+.msg.user{background:var(--elev);align-self:flex-start;border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.staff{background:linear-gradient(160deg,#20307a,#1a2560);align-self:flex-end;border:1px solid #2b3a86;border-bottom-right-radius:5px}
+.msg.ia{background:linear-gradient(160deg,#2a2160,#1d1747);border-color:#3a2f7a}
+.msg.drip{background:linear-gradient(160deg,#15303a,#122630);border-color:#1e4653}
+.msg.note{background:rgba(245,166,35,.08);align-self:flex-end;border:1px dashed rgba(245,166,35,.55);box-shadow:none}
+.msg .meta{font-size:10.5px;color:var(--dim);margin-top:7px;display:flex;align-items:center;gap:5px}
+.msg.staff .meta,.msg.ia .meta,.msg.drip .meta{color:rgba(255,255,255,.5)}
+.msg .tr{font-size:12px;color:#8be9b0;border-top:1px dashed rgba(255,255,255,.18);margin-top:8px;padding-top:6px;font-style:italic;white-space:pre-wrap}
+.msg.user .tr{border-top-color:var(--line2)}
 .msg .tr.wip{color:var(--dim)}
 .msg .att{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .msg .att img{max-height:150px;max-width:210px;border-radius:10px;border:1px solid var(--line2);object-fit:cover;cursor:zoom-in}
-.replybox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px}
-.replybox textarea{width:100%;min-height:96px;resize:vertical;margin-bottom:10px}
+.replybox{background:linear-gradient(180deg,var(--card),#111623);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.replybox textarea{width:100%;min-height:104px;resize:vertical;margin-bottom:10px;line-height:1.55}
 .replybox .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.replybox .send{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;font-weight:800;padding:10px 20px;border-radius:10px}
+.replybox .send{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;font-weight:800;padding:10px 20px;border-radius:10px;box-shadow:0 4px 14px rgba(109,111,251,.32)}
 .sendnow{background:var(--green);color:#04150a;border:none;font-weight:800;padding:8px 14px;border-radius:10px;display:none}
 .aiPt{background:rgba(47,213,117,.06);border:1px solid rgba(47,213,117,.35);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#8be9b0;font-style:italic;margin-top:8px;white-space:pre-wrap;display:none;max-height:160px;overflow-y:auto}
 .aisum{background:rgba(109,111,251,.07);border:1px solid rgba(109,111,251,.35);border-radius:var(--r);padding:11px 14px;font-size:12.5px;margin-bottom:10px;color:var(--txt)}
@@ -164,11 +168,23 @@ a{color:var(--cyan)}
 /* ── dossiê ── */
 .dossier{display:flex;flex-direction:column;gap:10px}
 .dcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
-.dcard h3{font-size:10.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.07em;margin-bottom:9px;font-weight:800}
-.kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3.5px 0}
+.dcard h3{font-size:10.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.07em;margin-bottom:9px;font-weight:800;display:flex;align-items:center;gap:6px}
+.dcard h3 .c{margin-left:auto;font-size:10px;color:var(--dim);background:var(--elev);border:1px solid var(--line);padding:1px 7px;border-radius:999px;letter-spacing:0}
+/* cabeçalho de perfil */
+.dhero{background:linear-gradient(150deg,#1a2036,#121626);border:1px solid var(--line);border-radius:var(--r);padding:15px;display:flex;gap:12px;align-items:center}
+.dhero .av{width:46px;height:46px;flex:0 0 auto;border-radius:14px;background:linear-gradient(135deg,var(--brand),var(--pink));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;text-transform:uppercase}
+.dhero .who{flex:1;min-width:0;padding:0;background:none;border:none;border-radius:0}
+.dhero .nm{font-size:14px;font-weight:800;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhero .em{font-size:11.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhero .spend{text-align:right;flex:0 0 auto}
+.dhero .spend b{display:block;font-size:16px;color:var(--green);font-weight:800;line-height:1.1}
+.dhero .spend small{font-size:10px;color:var(--dim)}
+.vipbadge{font-size:9.5px;font-weight:800;color:#231600;background:linear-gradient(135deg,#f5c451,#f5a623);padding:2px 7px;border-radius:999px;letter-spacing:.03em;margin-top:3px;display:inline-block}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4.5px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.dcard .kv:last-child{border-bottom:none}
 .kv .k{color:var(--soft)}.kv .v{font-weight:600;text-align:right;overflow-wrap:anywhere}
 .plist{font-size:12px;max-height:220px;overflow-y:auto}
-.plist .pi{display:flex;justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}
+.plist .pi{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 .plist .pi:last-child{border-bottom:none}
 .money{color:var(--green);font-weight:700}
 .tag-ok{color:var(--green)}.tag-bad{color:var(--red)}
@@ -506,11 +522,17 @@ function dossierHtml(c){
   var tk=(c.tickets||[]).slice(0,8).map(function(t){
     return '<div class="pi"><span>'+esc(t.protocol||t.id.slice(0,8))+' · '+(CAT[t.category]||t.category)+'</span><span>'+(ST[t.status]||t.status)+'</span></div>';
   }).join('');
-  return '<div class="dcard"><h3>Comprador</h3>'+
-    (c.console&&c.console.name?'<div class="kv"><span class="k">Nome</span><span class="v">'+esc(c.console.name)+'</span></div>':'')+
-    '<div class="kv"><span class="k">E-mail real</span><span class="v">'+esc(c.email)+'</span></div>'+
+  var spend=Number(c.ppApprovedTotal)||0;
+  var nm=(c.console&&c.console.name)?c.console.name:(c.email||'?');
+  var ini=(nm.replace(/[^A-Za-zÀ-ÿ0-9 ]/g,'').trim().split(/\s+/).slice(0,2).map(function(s){return s[0]||'';}).join('')||(c.email||'?')[0]||'?');
+  var hero='<div class="dhero"><div class="av">'+esc(ini)+'</div>'+
+    '<div class="who"><div class="nm">'+esc(nm)+'</div><div class="em">'+esc(c.email||'')+'</div>'+
+    (spend>=100?'<span class="vipbadge">★ VIP</span>':'')+'</div>'+
+    '<div class="spend"><b>$'+spend+'</b><small>'+(c.ppApprovedCount||0)+' compras</small></div></div>';
+  return hero+
+    '<div class="dcard"><h3>Comprador</h3>'+
     (c.emailBumped?'<div class="kv"><span class="k">E-mail no checkout (bump)</span><span class="v">'+esc(c.emailBumped)+'</span></div>':'')+
-    '<div class="kv"><span class="k">Gasto PerfectPay (aprovado)</span><span class="v money">$'+(c.ppApprovedTotal||0)+' · '+(c.ppApprovedCount||0)+' compras</span></div>'+
+    '<div class="kv"><span class="k">Gasto PerfectPay (aprovado)</span><span class="v money">$'+spend+' · '+(c.ppApprovedCount||0)+' compras</span></div>'+
     '<div class="kv"><span class="k">Vendas registradas (funil)</span><span class="v">'+(c.txApprovedCount||0)+' · R$'+(c.txApprovedTotal||0)+'</span></div></div>'+
     '<div class="dcard"><h3>Conta no console</h3>'+
     (u?('<div class="kv"><span class="k">Criada em</span><span class="v">'+fmtD(u.created_at)+'</span></div>'+
@@ -519,8 +541,8 @@ function dossierHtml(c){
         '<div class="kv"><span class="k">Análises</span><span class="v">'+(c.analyses.total||0)+'</span></div>'+
         '<div class="kv"><span class="k">Venda vinculada (token)</span><span class="v">'+esc(u.pp_sale_code||'—')+'</span></div>')
       :'<p class="hint">Sem conta no console (nunca ativou).</p>')+rec+'</div>'+
-    '<div class="dcard"><h3>Todas as ofertas (PerfectPay)</h3><div class="plist">'+(pp||'<p class="hint">Nada encontrado.</p>')+'</div></div>'+
-    '<div class="dcard"><h3>Tickets anteriores</h3><div class="plist">'+(tk||'<p class="hint">Primeiro contato.</p>')+'</div></div>';
+    '<div class="dcard"><h3>Todas as ofertas (PerfectPay)'+((c.perfectpay&&c.perfectpay.length)?'<span class="c">'+c.perfectpay.length+'</span>':'')+'</h3><div class="plist">'+(pp||'<p class="hint">Nada encontrado.</p>')+'</div></div>'+
+    '<div class="dcard"><h3>Tickets anteriores'+((c.tickets&&c.tickets.length)?'<span class="c">'+c.tickets.length+'</span>':'')+'</h3><div class="plist">'+(tk||'<p class="hint">Primeiro contato.</p>')+'</div></div>';
 }
 
 /* ── respostas prontas (inserem no textarea; agente edita antes de enviar) ── */
@@ -559,6 +581,7 @@ function threadFp(d){
 function threadHtml(d){
   var msgs=(d.messages||[]).map(function(m){
     var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
+    var sub = who==='IA'?'ia':who==='Drip'?'drip':'';
     if(who==='IA') who='🤖 IA (resposta automática)';
     if(who==='Drip') who='📨 E-mail automático do processo';
     // Só mostra a tradução se ela difere do original (mensagem já em PT não duplica).
@@ -571,7 +594,7 @@ function threadHtml(d){
           return '<a href="'+src+'" target="_blank" rel="noreferrer"><img src="'+src+'" alt="'+esc(a.name||'anexo')+'" title="'+esc(a.name||'')+'"></a>';
         }).join('')+'</div>'
       : '';
-    return '<div class="msg '+(m.sender==='staff'?'staff':'user')+'">'+fmtBody(m.body)+att+tr+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
+    return '<div class="msg '+(m.sender==='staff'?('staff'+(sub?' '+sub:'')):'user')+'">'+fmtBody(m.body)+att+tr+'<div class="meta">'+esc(who)+' · '+fmtD(m.created_at)+'</div></div>';
   }).join('');
   var notes=(d.notes||[]).map(function(n){
     return '<div class="msg note">'+esc(n.body)+'<div class="meta">🔒 nota interna · '+esc(n.agent||'')+' · '+fmtD(n.created_at)+'</div></div>';
