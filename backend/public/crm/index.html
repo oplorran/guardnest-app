@@ -61,6 +61,22 @@ a{color:var(--cyan)}
    estes tickets já foram contados na linha de cima. */
 .stats.recortes .stat{border-style:dashed}
 .stats.recortes .stat .v{font-size:23px}
+.stat.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+.stat .tag{position:absolute;right:10px;top:11px;font-size:9px;color:var(--dim);opacity:0;transition:.15s}
+.stat:hover .tag{opacity:1}
+.stat.on .tag{opacity:1;color:var(--brand)}
+/* ── atalhos da fila ── */
+/* O filtro que o suporte mais usa ("quem está esperando eu responder?") estava
+   escondido dentro de um <select>. Aqui ele vira botão, com o número junto. */
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+.quick .chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+  color:var(--soft);border-radius:999px;padding:9px 16px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}
+.quick .chip:hover{border-color:var(--brand);color:#fff;transform:translateY(-1px)}
+.quick .chip b{font-variant-numeric:tabular-nums;font-size:14px;color:#fff}
+.quick .chip.on{background:linear-gradient(135deg,var(--brand),var(--brand2));border-color:transparent;color:#fff}
+.quick .chip.urg b{color:var(--red)}
+.quick .chip.urg.on b{color:#fff}
+.quick .lbl{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:800;margin-right:2px}
 @media(max-width:560px){.stats.recortes{grid-template-columns:1fr 1fr}}
 .stat{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:.15s;overflow:hidden}
 .stat:hover{border-color:var(--brand);transform:translateY(-1px)}
@@ -258,9 +274,10 @@ tr:last-child td{border-bottom:none}
 
   <section id="tab-fila">
     <div id="stats"></div>
+    <div class="quick" id="quick"></div>
     <div class="filters">
       <input id="fq" type="search" autocomplete="off" readonly placeholder="Buscar por e-mail, assunto ou protocolo…">
-      <select id="fstatus"><option value="">Status: todos</option><option value="ativos">Ativos (precisam de resposta + aguardando)</option><option value="open">Precisam de resposta</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
+      <select id="fstatus"><option value="">Status: todos</option><option value="ativos">Ativos (precisam de resposta + aguardando)</option><option value="open">Precisam de resposta</option><option value="atrasados">Precisam de resposta há +24h</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
       <select id="fcat"><option value="">Categoria: todas</option><option value="refund">Reembolso</option><option value="technical">Técnico</option><option value="billing">Cobrança</option><option value="analysis">Análise</option><option value="general">Geral</option></select>
       <select id="fass"><option value="">Atribuição: todas</option><option value="me">Meus</option><option value="none">Sem dono</option></select>
       <select id="fsort"><option value="old">⏳ Espera: mais antigo primeiro</option><option value="new">🆕 Mais novo primeiro</option></select>
@@ -432,26 +449,34 @@ function loadQueue(){
   api('/api/crm/tickets?'+p).then(function(d){
     if(!d.ok) return;
     var s=d.stats||{};
-    // Cards clicáveis: filtram a fila com um clique (e limpam a busca — clicar
-    // no card significa "quero ver essa visão inteira"). Dois grupos:
-    // FUNIL = status (mutuamente exclusivos, somam o total) · RECORTES =
-    // filtros que cruzam o funil (o mesmo ticket pode aparecer em Abertos E
-    // em Reembolsos ativos), por isso ficam separados visualmente.
-    var card=function(x){ return '<div class="stat '+x.c+'" data-f="'+x.f+'"><div class="l">'+x.i+' '+x.l+'</div><div class="v">'+(x.v||0)+'</div><div class="h">'+x.h+'</div></div>'; };
+    // Card e atalho carregam o par (status, categoria) que reproduz na fila
+    // exatamente o número que exibem — clicar mostra aquele conjunto, nem mais
+    // nem menos. FILA = status, mutuamente exclusivos. LENTES = recortes que
+    // atravessam a fila (um reembolso também está em "aguardando cliente"),
+    // por isso ficam num grupo separado e tracejado.
     var n=function(v){ return Number(v||0); };
+    // Estado atual dos filtros: usado pra marcar qual card/atalho está ligado,
+    // senão o gestor filtra e não sabe mais o que está olhando.
+    var cs=$('#fstatus').value, cc=$('#fcat').value;
+    var card=function(x){
+      var on = (x.st===cs && x.ct===cc) ? ' on' : '';
+      return '<div class="stat '+x.c+on+'" data-st="'+x.st+'" data-ct="'+x.ct+'" title="Clique para filtrar a fila">'+
+        '<div class="l">'+x.i+' '+x.l+'</div><div class="v">'+(x.v||0)+'</div>'+
+        '<div class="h">'+x.h+'</div><div class="tag">'+(on?'✓ filtrando':'clique p/ filtrar')+'</div></div>';
+    };
     var ativos=n(s.ativos)||(n(s.abertos)+n(s.em_tratamento));
     var funil=[
-      {i:'📬',l:'Precisam de resposta',v:s.abertos,c:n(s.abertos)>0?'amber':'',f:'open',h:'a bola está com você'},
-      {i:'⏸️',l:'Aguardando cliente',v:s.em_tratamento,c:'',f:'pending',h:'você já respondeu · bola com ele'},
-      {i:'✅',l:'Resolvidos',v:s.resolvidos,c:'green',f:'resolved',h:'encerrados'},
+      {i:'📬',l:'Precisam de resposta',v:s.abertos,c:n(s.abertos)>0?'amber':'',st:'open',ct:'',h:'a bola está com você'},
+      {i:'⏸️',l:'Aguardando cliente',v:s.em_tratamento,c:'',st:'pending',ct:'',h:'você já respondeu · bola com ele'},
+      {i:'✅',l:'Resolvidos',v:s.resolvidos,c:'green',st:'resolved',ct:'',h:'encerrados'},
     ];
     // O hint de cada recorte diz de onde ele sai, senão o gestor lê "1 precisa
     // de resposta" ao lado de "82 reembolsos" e acha que um dos dois está errado.
     var rb=n(s.reembolsos_abertos), rp=n(s.reembolsos_pendentes);
     var recortes=[
-      {i:'↩️',l:'Reembolsos em andamento',v:s.reembolsos_ativos,c:n(s.reembolsos_ativos)>0?'red':'',f:'refund',
+      {i:'↩️',l:'Reembolsos em andamento',v:s.reembolsos_ativos,c:n(s.reembolsos_ativos)>0?'red':'',st:'ativos',ct:'refund',
        h:'de '+ativos+' ativos · '+rb+' esperam você, '+rp+' esperam o cliente'},
-      {i:'🚨',l:'Passaram de 24h',v:s.sla_estourado,c:n(s.sla_estourado)>0?'red':'green',f:'open',
+      {i:'🚨',l:'Passaram de 24h',v:s.sla_estourado,c:n(s.sla_estourado)>0?'red':'green',st:'atrasados',ct:'',
        h:'dos '+n(s.abertos)+' que precisam de resposta'},
     ];
     $('#stats').innerHTML =
@@ -459,14 +484,28 @@ function loadQueue(){
       '<div class="stats">'+funil.map(card).join('')+'</div>'+
       '<div class="statgroup">Lentes · os mesmos tickets acima, recortados — não somam</div>'+
       '<div class="stats recortes">'+recortes.map(card).join('')+'</div>';
-    document.querySelectorAll('#stats .stat').forEach(function(el){
-      el.addEventListener('click', function(){
-        var f=el.dataset.f;
-        $('#fq').value='';
-        if(f==='refund'){ $('#fcat').value='refund'; $('#fstatus').value='ativos'; }
-        else { $('#fstatus').value=f; $('#fcat').value=''; }
-        saveFilters(); loadQueue();
-      });
+
+    // Atalhos: mesma ação dos cards, mas sempre à vista e logo acima da fila.
+    var chips=[
+      {l:'🔴 Esperando você',v:s.abertos,st:'open',ct:'',u:1},
+      {l:'⏸️ Aguardando cliente',v:s.em_tratamento,st:'pending',ct:'',u:0},
+      {l:'↩️ Reembolsos',v:s.reembolsos_ativos,st:'ativos',ct:'refund',u:0},
+      {l:'📋 Tudo',v:ativos+n(s.resolvidos)+n(s.fechados),st:'',ct:'',u:0},
+    ];
+    $('#quick').innerHTML = '<span class="lbl">Ver:</span>' + chips.map(function(x){
+      var on = (x.st===cs && x.ct===cc) ? ' on' : '';
+      return '<button class="chip'+(x.u?' urg':'')+on+'" data-st="'+x.st+'" data-ct="'+x.ct+'">'+
+             x.l+' <b>'+n(x.v)+'</b></button>';
+    }).join('');
+
+    var filtrar=function(el){
+      $('#fq').value='';
+      $('#fstatus').value=el.dataset.st;
+      $('#fcat').value=el.dataset.ct;
+      saveFilters(); loadQueue();
+    };
+    document.querySelectorAll('#stats .stat, #quick .chip').forEach(function(el){
+      el.addEventListener('click', function(){ filtrar(el); });
     });
     // Notificação: bip + contador no título quando entra ticket esperando resposta.
     var waitN=(d.tickets||[]).filter(function(t){ return t.last_sender==='user' && (t.status==='open'||t.status==='pending'); }).length;

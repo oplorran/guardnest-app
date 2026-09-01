@@ -333,10 +333,11 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
         await syncLegacyRefunds();
         const { status, category, q, assigned, days } = req.query;
         const cond = []; const params = []; let i = 1;
-        // 'ativos' = aberto + aguardando cliente. Existe pra fila casar com o
-        // card de recorte: ele conta os ativos, então clicar nele não pode
-        // trazer resolvidos e fechados junto.
+        // Status sintéticos: existem pra cada card da tela ter um filtro que
+        // devolve exatamente o número que ele mostra. Sem isso, clicar num card
+        // abre uma lista maior que a contagem e o número perde a credibilidade.
         if (status === 'ativos') cond.push(`t.status IN ('open','pending')`);
+        else if (status === 'atrasados') cond.push(`t.status = 'open' AND t.updated_at < now() - interval '24 hours'`);
         else if (status) { cond.push(`t.status = $${i++}`); params.push(status); }
         if (category) { cond.push(`t.category = $${i++}`); params.push(category); }
         if (assigned === 'me') { cond.push(`t.assigned_to = $${i++}`); params.push(req.agent.name); }
