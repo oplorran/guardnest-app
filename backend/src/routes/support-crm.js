@@ -312,22 +312,39 @@ function contaErro(req) {
 }
 function limpaErro(req) { erros.delete(ipDe(req)); }
 
-// Sem isso o Map cresce sem limite com IP de varredura.
+// O bloqueio é por IP, e time de suporte costuma sair pelo mesmo IP. Sem isso,
+// um único chute errado repetido deixaria todo mundo de fora por 15 minutos.
+// Chave já vista como boa fura o bloqueio; chute continua barrado sem custar
+// consulta ao banco. TTL curto para que desativar um agente valha rápido.
+const VALIDO_TTL_MS = 5 * 60 * 1000;
+const validos = new Map();
+
+function doCache(key) {
+    const v = validos.get(key);
+    if (!v) return null;
+    if (Date.now() > v.ate) { validos.delete(key); return null; }
+    return v.agent;
+}
+function guardaValido(key, agent) { validos.set(key, { agent, ate: Date.now() + VALIDO_TTL_MS }); }
+
+// Sem isso os Maps crescem sem limite com IP de varredura.
 setInterval(() => {
     const agora = Date.now();
     for (const [ip, e] of erros) if (agora > e.ate) erros.delete(ip);
+    for (const [k, v] of validos) if (agora > v.ate) validos.delete(k);
 }, 30 * 60 * 1000).unref?.();
 
 async function agentAuth(req, res, next) {
     try {
         await ensureSchema();
-        if (travado(req)) return res.status(429).json({ error: 'muitas_tentativas' });
         const key = String(req.headers['x-crm-key'] || '').trim();
         if (!key) return res.status(401).json({ error: 'sem_chave' });
+        if (!doCache(key) && travado(req)) return res.status(429).json({ error: 'muitas_tentativas' });
         const { rows } = await pool.query(
             `SELECT id, name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
-        if (!rows.length) { contaErro(req); return res.status(401).json({ error: 'chave_invalida' }); }
+        if (!rows.length) { validos.delete(key); contaErro(req); return res.status(401).json({ error: 'chave_invalida' }); }
         limpaErro(req);
+        guardaValido(key, rows[0]);
         req.agent = rows[0];
         next();
     } catch (e) {
@@ -347,13 +364,14 @@ function logEvent(agent, action, ticketId, meta) {
 router.post('/api/crm/login', async (req, res) => {
     try {
         await ensureSchema();
-        if (travado(req)) return res.status(429).json({ error: 'muitas_tentativas' });
         const key = String(req.body?.key || '').trim();
         if (!key) return res.status(400).json({ error: 'sem_chave' });
+        if (!doCache(key) && travado(req)) return res.status(429).json({ error: 'muitas_tentativas' });
         const { rows } = await pool.query(
-            `SELECT name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
-        if (!rows.length) { contaErro(req); return res.status(401).json({ error: 'chave_invalida' }); }
+            `SELECT id, name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
+        if (!rows.length) { validos.delete(key); contaErro(req); return res.status(401).json({ error: 'chave_invalida' }); }
         limpaErro(req);
+        guardaValido(key, rows[0]);
         logEvent(rows[0].name, 'login', null, null);
         res.json({ ok: true, name: rows[0].name, role: rows[0].role });
     } catch (e) { res.status(500).json({ error: e.message }); }
