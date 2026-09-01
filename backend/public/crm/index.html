@@ -1130,28 +1130,37 @@ function loadMetrics(days){
     // Os cards acima dão o total; esta lista diz QUEM saiu. Sem nome o suporte
     // não reconhece o comprador que volta nem enxerga o padrão do que dói.
     var pcasos=(pl&&pl.casos)||[], pAl=(pl&&pl.ultimoAlerta)||null;
+    // Marcar linha por linha quem "sumiu sem avisar" não ajuda: quase sempre é
+    // todo mundo, e uma coluna toda vermelha não distingue nada. O total vai no
+    // topo e a etiqueta só aparece na exceção — quem chegou a falar com a gente.
+    var pFalaram=pcasos.filter(function(c){ return c.avisou||c.protocolo; }).length;
     var pLinhas=pcasos.slice(0,60).map(function(c){
       var quando=new Date(c.created_at).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
       var quem=esc(c.full_name||'')||'<span class="hint">sem nome</span>';
       var tipo=c.chargeback?'<span class="pill red">chargeback</span>':'<span class="pill amber">reembolso</span>';
-      var aviso=c.avisou
-        ? '<span class="pill green">avisou antes</span>'
-        : '<span class="pill red">sumiu sem avisar</span>';
-      var prot=c.protocolo?'<span class="hint">'+esc(c.protocolo)+'</span>':'<span class="hint">nunca abriu chamado</span>';
+      var contato=c.protocolo
+        ? '<span class="pill green">falou com o suporte</span><br><span class="hint">'+esc(c.protocolo)+'</span>'
+        : (c.avisou?'<span class="pill green">abriu pedido antes</span>':'<span class="hint">—</span>');
       return '<tr><td>'+quando+'</td><td>'+quem+'<br><span class="hint">'+esc(c.email||'')+'</span></td>'+
-             '<td>US$ '+Number(c.value||0)+'</td><td>'+tipo+'</td><td>'+aviso+'<br>'+prot+'</td>'+
+             '<td>US$ '+Number(c.value||0)+'</td><td>'+tipo+'</td><td>'+contato+'</td>'+
              '<td><span class="hint">'+esc(c.product||'—')+'</span></td></tr>';
     }).join('');
     var pAlTxt = pAl
       ? 'Último alerta por e-mail: '+new Date(pAl.created_at).toLocaleString('pt-BR')+
         ' · '+Number((pAl.meta||{}).casos||0)+' casos · US$ '+Number((pAl.meta||{}).usd||0)
-      : 'Nenhum alerta enviado ainda.';
+      : 'Nenhum alerta por e-mail enviado ainda.';
+    var pResumo = pcasos.length
+      ? (pFalaram===0
+          ? 'Nenhum destes '+pcasos.length+' chegou a falar com o suporte — todos foram direto ao banco ou à plataforma.'
+          : pFalaram+' de '+pcasos.length+' passaram pelo suporte antes de sair; os outros '+(pcasos.length-pFalaram)+' foram direto.')
+      : '';
     var cardPerda='<div class="mcard"><h3>🔻 Quem saiu ('+d.days+'d) — '+pcasos.length+' casos</h3>'+
-      '<p class="hint" style="margin:-4px 0 10px">'+esc(pAlTxt)+'</p>'+
+      (pResumo?'<p class="hint" style="margin:-4px 0 2px;color:var(--soft)">'+esc(pResumo)+'</p>':'')+
+      '<p class="hint" style="margin:0 0 10px">'+esc(pAlTxt)+'</p>'+
       (pLinhas
-        ? '<table><tr><th>Data</th><th>Comprador</th><th>Valor</th><th>Tipo</th><th>Avisou?</th><th>Produto</th></tr>'+pLinhas+'</table>'+
+        ? '<table><tr><th>Data</th><th>Comprador</th><th>Valor</th><th>Tipo</th><th>Passou pelo suporte?</th><th>Produto</th></tr>'+pLinhas+'</table>'+
           (pcasos.length>60?'<p class="hint" style="margin-top:8px">Mostrando os 60 mais recentes de '+pcasos.length+'.</p>':'')
-        : '<p class="empty">Nenhuma perda no período. </p>')+'</div>';
+        : '<p class="empty">Nenhuma perda no período.</p>')+'</div>';
     var mgPerf=[
        {i:'⚡',l:'1ª resposta (mediana)',v:(Number(t.respondidos)>0?(t.mediana_h==null?'—':t.mediana_h+'h'):'—'),c:'',h:'humano: '+(t.mediana_humano_h==null?'—':t.mediana_humano_h+'h')+' · '+(t.respondidos||0)+' respondidos'},
        {i:'📭',l:'Sem resposta (ativos)',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green',h:'abertos aguardando 1ª resposta'},
