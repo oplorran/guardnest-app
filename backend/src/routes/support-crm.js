@@ -513,7 +513,10 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
     }
     const thread = messages.slice(-15).map((m) => {
         const who = m.sender === 'staff' ? 'AGENTE' : 'CLIENTE';
-        return `[${who}] ${String(m.body || '').slice(0, 900)}`;
+        // A IA não enxerga a imagem, mas precisa saber que ela EXISTE e que o
+        // agente humano consegue vê-la (senão responde "não recebi o print").
+        const att = Number(m.atts) > 0 ? ` [enviou ${m.atts} imagem(ns) em anexo — o agente consegue visualizar]` : '';
+        return `[${who}] ${String(m.body || '').slice(0, 900)}${att}`;
     }).join('\n---\n');
 
     const system = `Você é um agente de suporte sênior do ZappDetect (console de análise de perfis WhatsApp/Instagram vendido com créditos). Escreva um RASCUNHO de resposta para o agente humano revisar e enviar.
@@ -686,7 +689,9 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
         if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
         const ticket = t.rows[0];
         const msgs = await pool.query(
-            `SELECT sender, body FROM zapspy_ticket_messages WHERE ticket_id = $1 ORDER BY created_at ASC`,
+            `SELECT m.sender, m.body,
+                    (SELECT count(*) FROM zapspy_ticket_attachments a WHERE a.message_id = m.id) atts
+             FROM zapspy_ticket_messages m WHERE m.ticket_id = $1 ORDER BY m.created_at ASC`,
             [ticket.id]);
         const customer = await customer360(ticket.email).catch(() => null);
 
@@ -1020,8 +1025,10 @@ async function supportAiAutoReplyTick() {
     for (const ticket of rows) {
         try {
             const msgs = await pool.query(
-                `SELECT id, sender, body FROM zapspy_ticket_messages
-                 WHERE ticket_id = $1 ORDER BY created_at ASC`, [ticket.id]);
+                `SELECT m.id, m.sender, m.body,
+                        (SELECT count(*) FROM zapspy_ticket_attachments a WHERE a.message_id = m.id) atts
+                 FROM zapspy_ticket_messages m
+                 WHERE m.ticket_id = $1 ORDER BY m.created_at ASC`, [ticket.id]);
             const customer = await customer360(ticket.email).catch(() => null);
             let lang = ticket.language;
             if (!lang && customer?.console?.locale) lang = customer.console.locale;
