@@ -712,6 +712,13 @@ function afiliadosGate(req, res, next) {
 }
 app.use('/afiliados', afiliadosGate);
 
+// Tarja "confira seu e-mail" no topo de toda página de upsell (todos os funis),
+// injetada num único ponto antes de servir os HTML estáticos. Depois do
+// compression() (linha ~95) de propósito: captura o HTML cru e deixa o
+// compression comprimir já com a tarja. Kill switch: UPSELL_INBOX_BAR=0.
+const { upsellInboxBar } = require('./src/middleware/upsell-inbox-bar');
+app.use(upsellInboxBar);
+
 // Admin panel served from backend/public/
 app.use(express.static('public'));
 
