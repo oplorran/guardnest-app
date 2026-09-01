@@ -1462,9 +1462,12 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         });
         
         // ==================== VALIDATE TOKEN ====================
+        // Omitir o campo `token` não pode ser um jeito de pular a validação:
+        // os 3.396 postbacks reais dos últimos 30 dias vieram TODOS com token,
+        // então ausência aqui é POST forjado. Só vale quando a env está setada.
         const perfectPayToken = process.env.PERFECTPAY_WEBHOOK_TOKEN;
-        if (perfectPayToken && webhookToken && webhookToken !== perfectPayToken) {
-            console.warn('🚫 PerfectPay token mismatch - rejecting webhook');
+        if (perfectPayToken && webhookToken !== perfectPayToken) {
+            console.warn(`🚫 PerfectPay webhook rejeitado: token ${webhookToken ? 'diferente' : 'ausente'}`);
             return res.status(403).json({ error: 'Invalid webhook token' });
         }
         
