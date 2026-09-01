@@ -305,8 +305,7 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
             FROM zapspy_tickets t ${where}
             ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'pending' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END,
                      CASE WHEN t.last_sender = 'user' THEN 0 ELSE 1 END,
-                     CASE t.ai_sentiment WHEN 'irritado' THEN 0 WHEN 'frustrado' THEN 1 ELSE 2 END,
-                     t.updated_at DESC
+                     t.updated_at ASC
             LIMIT 400`, params);
         const stats = await pool.query(`
             SELECT count(*) FILTER (WHERE status='open') abertos,
