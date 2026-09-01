@@ -55,7 +55,12 @@ a{color:var(--cyan)}
 /* ── stats ── */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
 .statgroup{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:800;margin:0 0 7px}
-.stats.recortes{grid-template-columns:repeat(2,minmax(150px,240px));justify-content:start}
+.statgroup b{color:var(--soft)}
+.stats.recortes{grid-template-columns:repeat(2,minmax(150px,260px));justify-content:start}
+/* Borda tracejada = "isto é uma lente, não uma gaveta": sinaliza no olho que
+   estes tickets já foram contados na linha de cima. */
+.stats.recortes .stat{border-style:dashed}
+.stats.recortes .stat .v{font-size:23px}
 @media(max-width:560px){.stats.recortes{grid-template-columns:1fr 1fr}}
 .stat{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:.15s;overflow:hidden}
 .stat:hover{border-color:var(--brand);transform:translateY(-1px)}
@@ -255,7 +260,7 @@ tr:last-child td{border-bottom:none}
     <div id="stats"></div>
     <div class="filters">
       <input id="fq" type="search" autocomplete="off" readonly placeholder="Buscar por e-mail, assunto ou protocolo…">
-      <select id="fstatus"><option value="">Status: todos</option><option value="open">Abertos</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
+      <select id="fstatus"><option value="">Status: todos</option><option value="ativos">Ativos (precisam de resposta + aguardando)</option><option value="open">Precisam de resposta</option><option value="pending">Aguardando cliente</option><option value="resolved">Resolvidos</option><option value="closed">Fechados</option></select>
       <select id="fcat"><option value="">Categoria: todas</option><option value="refund">Reembolso</option><option value="technical">Técnico</option><option value="billing">Cobrança</option><option value="analysis">Análise</option><option value="general">Geral</option></select>
       <select id="fass"><option value="">Atribuição: todas</option><option value="me">Meus</option><option value="none">Sem dono</option></select>
       <select id="fsort"><option value="old">⏳ Espera: mais antigo primeiro</option><option value="new">🆕 Mais novo primeiro</option></select>
@@ -339,7 +344,7 @@ function api(path, opts){
 function fmtD(s){ if(!s) return '—'; var d=new Date(s); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
 function ago(s){ if(!s) return '—'; var h=(Date.now()-new Date(s).getTime())/36e5; if(h<1) return Math.round(h*60)+'min'; if(h<48) return Math.round(h)+'h'; return Math.round(h/24)+'d'; }
 var CAT={refund:'Reembolso',general:'Geral',technical:'Técnico',billing:'Cobrança',analysis:'Análise'};
-var ST={open:'Aberto',pending:'Aguardando cliente',resolved:'Resolvido',closed:'Fechado'};
+var ST={open:'Precisa de resposta',pending:'Aguardando cliente',resolved:'Resolvido',closed:'Fechado'};
 var SRC={console:'Console',refund_page:'Página refund',platform_perfectpay:'PerfectPay',platform_monetizze:'Monetizze',platform_form:'Form'};
 
 /* ── anti-autofill da busca ─────────────────────────────────────────────
@@ -433,25 +438,32 @@ function loadQueue(){
     // filtros que cruzam o funil (o mesmo ticket pode aparecer em Abertos E
     // em Reembolsos ativos), por isso ficam separados visualmente.
     var card=function(x){ return '<div class="stat '+x.c+'" data-f="'+x.f+'"><div class="l">'+x.i+' '+x.l+'</div><div class="v">'+(x.v||0)+'</div><div class="h">'+x.h+'</div></div>'; };
+    var n=function(v){ return Number(v||0); };
+    var ativos=n(s.ativos)||(n(s.abertos)+n(s.em_tratamento));
     var funil=[
-      {i:'📬',l:'Abertos',v:s.abertos,c:Number(s.abertos)>0?'amber':'',f:'open',h:'precisam da sua resposta'},
+      {i:'📬',l:'Precisam de resposta',v:s.abertos,c:n(s.abertos)>0?'amber':'',f:'open',h:'a bola está com você'},
       {i:'⏸️',l:'Aguardando cliente',v:s.em_tratamento,c:'',f:'pending',h:'você já respondeu · bola com ele'},
       {i:'✅',l:'Resolvidos',v:s.resolvidos,c:'green',f:'resolved',h:'encerrados'},
     ];
+    // O hint de cada recorte diz de onde ele sai, senão o gestor lê "1 precisa
+    // de resposta" ao lado de "82 reembolsos" e acha que um dos dois está errado.
+    var rb=n(s.reembolsos_abertos), rp=n(s.reembolsos_pendentes);
     var recortes=[
-      {i:'↩️',l:'Reembolsos ativos',v:s.reembolsos_ativos,c:Number(s.reembolsos_ativos)>0?'red':'',f:'refund',h:'abertos + aguardando · retenção em jogo'},
-      {i:'🚨',l:'SLA estourado',v:s.sla_estourado,c:Number(s.sla_estourado)>0?'red':'green',f:'open',h:'abertos há +24h sem resposta'},
+      {i:'↩️',l:'Reembolsos em andamento',v:s.reembolsos_ativos,c:n(s.reembolsos_ativos)>0?'red':'',f:'refund',
+       h:'de '+ativos+' ativos · '+rb+' esperam você, '+rp+' esperam o cliente'},
+      {i:'🚨',l:'Passaram de 24h',v:s.sla_estourado,c:n(s.sla_estourado)>0?'red':'green',f:'open',
+       h:'dos '+n(s.abertos)+' que precisam de resposta'},
     ];
     $('#stats').innerHTML =
-      '<div class="statgroup">Funil · onde cada ticket está</div>'+
+      '<div class="statgroup">Fila · cada ticket está em um só destes <b>('+ativos+' ativos)</b></div>'+
       '<div class="stats">'+funil.map(card).join('')+'</div>'+
-      '<div class="statgroup">Requer atenção · recortes que cruzam o funil</div>'+
+      '<div class="statgroup">Lentes · os mesmos tickets acima, recortados — não somam</div>'+
       '<div class="stats recortes">'+recortes.map(card).join('')+'</div>';
     document.querySelectorAll('#stats .stat').forEach(function(el){
       el.addEventListener('click', function(){
         var f=el.dataset.f;
         $('#fq').value='';
-        if(f==='refund'){ $('#fcat').value='refund'; $('#fstatus').value=''; }
+        if(f==='refund'){ $('#fcat').value='refund'; $('#fstatus').value='ativos'; }
         else { $('#fstatus').value=f; $('#fcat').value=''; }
         saveFilters(); loadQueue();
       });

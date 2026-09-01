@@ -333,7 +333,11 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
         await syncLegacyRefunds();
         const { status, category, q, assigned, days } = req.query;
         const cond = []; const params = []; let i = 1;
-        if (status) { cond.push(`t.status = $${i++}`); params.push(status); }
+        // 'ativos' = aberto + aguardando cliente. Existe pra fila casar com o
+        // card de recorte: ele conta os ativos, então clicar nele não pode
+        // trazer resolvidos e fechados junto.
+        if (status === 'ativos') cond.push(`t.status IN ('open','pending')`);
+        else if (status) { cond.push(`t.status = $${i++}`); params.push(status); }
         if (category) { cond.push(`t.category = $${i++}`); params.push(category); }
         if (assigned === 'me') { cond.push(`t.assigned_to = $${i++}`); params.push(req.agent.name); }
         else if (assigned === 'none') { cond.push(`t.assigned_to IS NULL`); }
@@ -355,12 +359,21 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
                      CASE WHEN t.last_sender = 'user' THEN 0 ELSE 1 END,
                      t.updated_at ${waitDir}
             LIMIT 400`, params);
+        // Dois grupos de números com naturezas diferentes: os de status são uma
+        // PARTIÇÃO (cada ticket cai em um só, somam o total) e os de categoria
+        // são um RECORTE que atravessa a partição. Devolvemos também a quebra
+        // do recorte por status pra tela poder dizer "82 dos 118 ativos: 1
+        // espera você, 81 esperam o cliente" — sem isso o gestor lê 1 aberto ao
+        // lado de 82 reembolsos ativos e acha que os números se contradizem.
         const stats = await pool.query(`
             SELECT count(*) FILTER (WHERE status='open') abertos,
                    count(*) FILTER (WHERE status='pending') em_tratamento,
                    count(*) FILTER (WHERE status='resolved') resolvidos,
                    count(*) FILTER (WHERE status='closed') fechados,
+                   count(*) FILTER (WHERE status IN ('open','pending')) ativos,
                    count(*) FILTER (WHERE category='refund' AND status IN ('open','pending')) reembolsos_ativos,
+                   count(*) FILTER (WHERE category='refund' AND status='open') reembolsos_abertos,
+                   count(*) FILTER (WHERE category='refund' AND status='pending') reembolsos_pendentes,
                    count(*) FILTER (WHERE status='open' AND updated_at < now() - interval '24 hours') sla_estourado
             FROM zapspy_tickets`);
         res.json({ ok: true, tickets: rows, stats: stats.rows[0], agent: req.agent.name });
