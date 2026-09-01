@@ -90,6 +90,12 @@ function ensureSchema() {
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS retention_offer_credits integer NOT NULL DEFAULT 0`,
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS retention_accepted_at timestamptz`,
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS retention_declined_at timestamptz`,
+            // Inteligência da IA por ticket (resumo/sentimento em background) e
+            // gasto do comprador em cache (badge VIP na fila sem query pesada).
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_summary text`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_sentiment text`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_summary_msgs int NOT NULL DEFAULT 0`,
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS customer_usd numeric`,
         ];
         for (const a of alters) await pool.query(a).catch(() => {});
         await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_zapspy_tickets_protocol
@@ -153,6 +159,16 @@ function ensureSchema() {
             )`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_ticket_attachments_ticket
             ON zapspy_ticket_attachments (ticket_id)`).catch(() => {});
+        // CSAT: nota 1-5 que o comprador dá clicando no e-mail pós-resolução.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS support_csat (
+                id serial PRIMARY KEY,
+                ticket_id uuid UNIQUE NOT NULL,
+                email text,
+                agent text,
+                score int NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now()
+            )`);
         // Agentes do CRM (chave individual — revogável, auditável).
         await pool.query(`
             CREATE TABLE IF NOT EXISTS support_agents (
@@ -283,11 +299,13 @@ router.get('/api/crm/tickets', agentAuth, async (req, res) => {
             SELECT t.id, t.protocol, t.email, t.category, t.subject, t.status, t.priority,
                    t.last_sender, t.language, t.source, t.assigned_to, t.created_at, t.updated_at,
                    t.retention_offer_credits, t.retention_accepted_at, t.retention_declined_at,
+                   t.ai_sentiment, t.customer_usd,
                    (SELECT count(*) FROM zapspy_ticket_messages m WHERE m.ticket_id = t.id) AS msgs,
                    EXTRACT(EPOCH FROM (now() - t.updated_at))/3600 AS idle_h
             FROM zapspy_tickets t ${where}
             ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'pending' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END,
                      CASE WHEN t.last_sender = 'user' THEN 0 ELSE 1 END,
+                     CASE t.ai_sentiment WHEN 'irritado' THEN 0 WHEN 'frustrado' THEN 1 ELSE 2 END,
                      t.updated_at DESC
             LIMIT 400`, params);
         const stats = await pool.query(`
@@ -411,8 +429,27 @@ router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
         }
         // light=1: polling da thread (a cada ~10s) — pula o dossiê 360º, que é
         // o trecho caro (7 queries + varredura de postback_logs).
-        const customer = req.query.light ? null : await customer360(t.rows[0].email);
-        res.json({ ok: true, ticket: t.rows[0], messages: msgs.rows, notes: notes.rows, customer });
+        const ticket = t.rows[0];
+        const customer = req.query.light ? null : await customer360(ticket.email);
+        // Resumo TL;DR + sentimento em background (o polling traz quando pronto).
+        scheduleTicketInsight(ticket, msgs.rows);
+        // Cache do gasto do comprador no ticket → badge VIP na fila sem custo.
+        if (customer) {
+            pool.query(`UPDATE zapspy_tickets SET customer_usd=$2 WHERE id=$1`,
+                [ticket.id, Number(customer.ppApprovedTotal) || 0]).catch(() => {});
+        }
+        // Retenção assistida: reembolso, sem oferta na mesa, e o cliente VOLTOU a
+        // falar depois de já termos respondido → hora certa de ofertar. O valor
+        // sugerido escala com o gasto (quem gastou mais recebe oferta maior).
+        let retentionHint = null;
+        if (customer && ticket.category === 'refund' && !ticket.retention_accepted_at
+            && !Number(ticket.retention_offer_credits) && ticket.last_sender === 'user'
+            && msgs.rows.some((m) => m.sender === 'staff' && m.author_email !== 'agent:Drip')) {
+            const spend = Number(customer.ppApprovedTotal) || 0;
+            const credits = spend >= 100 ? 500 : spend >= 50 ? 300 : 150;
+            retentionHint = { credits, spend };
+        }
+        res.json({ ok: true, ticket, messages: msgs.rows, notes: notes.rows, customer, retentionHint });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -505,9 +542,80 @@ router.post('/api/crm/ticket/:id/status', agentAuth, async (req, res) => {
         if (r.rows.length && (status === 'resolved' || status === 'closed')) {
             learnFromTicket(r.rows[0]);
         }
+        // Resolvido por humano → pesquisa de satisfação (1 por ticket).
+        if (r.rows.length && status === 'resolved') sendCsatEmail(r.rows[0]);
         if (r.rows.length) logEvent(req.agent.name, 'status_' + status, r.rows[0].id, { protocolo: r.rows[0].protocol });
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── CSAT: nota 1-5 clicada direto no e-mail pós-resolução ───────────────────
+const SELF_URL = (process.env.SELF_BASE_URL || 'https://go.zappdetect.com').replace(/\/+$/, '');
+const CSAT_COPY = {
+    pt: { s: 'Como foi o atendimento? (1 clique)', q: 'Seu atendimento foi concluído. De 1 a 5, como você avalia a ajuda que recebeu?', th: 'Obrigado pela avaliação!', tb: 'Sua nota foi registrada. Se precisar de qualquer coisa, é só abrir um novo chamado no painel.' },
+    es: { s: '¿Cómo fue la atención? (1 clic)', q: 'Tu caso fue concluido. Del 1 al 5, ¿cómo evalúas la ayuda que recibiste?', th: '¡Gracias por tu evaluación!', tb: 'Tu nota fue registrada. Si necesitas algo más, solo abre un nuevo caso en el panel.' },
+    en: { s: 'How was your support experience? (1 click)', q: 'Your request has been resolved. From 1 to 5, how would you rate the help you received?', th: 'Thanks for your rating!', tb: 'Your rating has been recorded. If you need anything else, just open a new request in your panel.' },
+};
+
+async function sendCsatEmail(ticket) {
+    try {
+        if (!resendConfigured() || !String(ticket.email || '').includes('@')) return;
+        // 1 pesquisa por ticket — não reenviar se o agente resolver de novo.
+        const prev = await pool.query(
+            `SELECT 1 FROM support_events WHERE action='csat_enviado' AND ticket_id=$1 LIMIT 1`,
+            [ticket.id]).catch(() => ({ rows: [] }));
+        if (prev.rows.length) return;
+        let lang = ticket.language;
+        if (!lang) {
+            const u = await pool.query(
+                `SELECT locale FROM zapspy_users WHERE lower(email)=lower($1) LIMIT 1`,
+                [ticket.email]).catch(() => ({ rows: [] }));
+            lang = u.rows[0]?.locale;
+        }
+        lang = narrowLang(lang);
+        const c = CSAT_COPY[lang];
+        const stars = [1, 2, 3, 4, 5].map((n) =>
+            `<a href="${SELF_URL}/api/support/csat?t=${ticket.id}&s=${n}" style="display:inline-block;margin:0 4px;font-size:26px;text-decoration:none;">${'⭐'}<span style="display:block;font-size:12px;color:#666;text-align:center;">${n}</span></a>`).join('');
+        const html = `<!doctype html><html><body style="margin:0;background:#f4f5f7;">
+<div style="max-width:520px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;color:#1a1a2e;">
+<div style="background:#fff;border-radius:12px;padding:28px;border:1px solid #e5e7eb;text-align:center;">
+<p style="font-size:14px;line-height:1.7;margin:0 0 18px;">${c.q}</p>
+<div>${stars}</div>
+<p style="font-size:11px;color:#999;margin:18px 0 0;">${ticket.protocol || ''}</p>
+</div></div></body></html>`;
+        const r = await sendResendEmail({
+            to: ticket.email, subject: c.s, html, text: c.q,
+            from: SUPPORT_FROM, replyTo: replyToFor(ticket),
+        });
+        if (r.sent) logEvent('IA', 'csat_enviado', ticket.id, { protocolo: ticket.protocol });
+    } catch (e) { console.error('⭐ [crm csat] envio falhou:', e.message); }
+}
+
+// Público (link do e-mail): o UUID do ticket é o segredo. Idempotente por
+// ticket — clicar de novo atualiza a nota.
+router.get('/api/support/csat', async (req, res) => {
+    try {
+        await ensureSchema();
+        const tid = String(req.query.t || '');
+        const score = Math.round(Number(req.query.s));
+        if (!/^[0-9a-f-]{36}$/i.test(tid) || !(score >= 1 && score <= 5)) return res.status(400).send('invalid');
+        const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id=$1`, [tid]);
+        if (!t.rows.length) return res.status(404).send('not found');
+        const ticket = t.rows[0];
+        await pool.query(
+            `INSERT INTO support_csat (ticket_id, email, agent, score)
+             VALUES ($1,$2,$3,$4)
+             ON CONFLICT (ticket_id) DO UPDATE SET score=$4, created_at=now()`,
+            [ticket.id, ticket.email, ticket.assigned_to || null, score]);
+        logEvent('Cliente', 'csat_nota', ticket.id, { nota: score, protocolo: ticket.protocol });
+        const c = CSAT_COPY[narrowLang(ticket.language)];
+        res.send(`<!doctype html><html><body style="margin:0;background:#0a0c12;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;">
+<div style="background:#131722;border:1px solid #242b3d;border-radius:16px;padding:40px;max-width:420px;text-align:center;color:#eef0f7;">
+<div style="font-size:42px;margin-bottom:12px;">${score >= 4 ? '🎉' : '🙏'}</div>
+<h1 style="font-size:20px;margin:0 0 8px;">${c.th}</h1>
+<p style="font-size:14px;color:#9aa3ba;margin:0;">${c.tb}</p>
+</div></body></html>`);
+    } catch (e) { res.status(500).send('error'); }
 });
 
 router.post('/api/crm/ticket/:id/assign', agentAuth, async (req, res) => {
@@ -644,6 +752,9 @@ Escreva o rascunho da próxima resposta do AGENTE.`;
     return { system, user };
 }
 
+// `user` pode ser string OU array de blocos de conteúdo (texto + imagens
+// base64) — o Claude tem visão nativa, então os prints do comprador entram
+// direto no prompt de sugestão/auto-resposta.
 async function callClaude(model, system, user, maxTokens) {
     const ctrl = new AbortController();
     const tm = setTimeout(() => ctrl.abort(), 45000);
@@ -729,6 +840,40 @@ async function attachTranslations(ticket, messages) {
     }
 }
 
+// ── Insight do ticket (resumo TL;DR + sentimento) ────────────────────────────
+// Gerado em SEGUNDO PLANO na abertura/polling (mesmo padrão das traduções):
+// nunca bloqueia o drawer. Re-analisa só quando entram mensagens novas.
+const INSIGHT_INFLIGHT = new Set();
+
+function scheduleTicketInsight(ticket, messages) {
+    if (!process.env.ANTHROPIC_API_KEY) return;
+    const userMsgs = messages.filter((m) => m.sender === 'user');
+    if (!userMsgs.length) return;
+    const n = messages.length;
+    if (ticket.ai_summary && Number(ticket.ai_summary_msgs) === n) return;
+    if (INSIGHT_INFLIGHT.has(ticket.id)) return;
+    INSIGHT_INFLIGHT.add(ticket.id);
+    (async () => {
+        const thread = messages.slice(-15)
+            .map((m) => `[${m.sender === 'staff' ? 'AGENTE' : 'CLIENTE'}] ${String(m.body || '').slice(0, 600)}`)
+            .join('\n---\n');
+        const out = await callClaude(
+            CRM_AI_FALLBACK,
+            'Você analisa tickets de suporte. Responda APENAS um JSON em uma única linha, sem markdown: {"resumo":"resumo do caso em português, máx 2 frases curtas: o que o cliente quer e em que pé está","sentimento":"calmo|frustrado|irritado"}. "irritado" = ameaça, caps lock, palavrão, chargeback; "frustrado" = insatisfeito mas educado.',
+            `TICKET (${ticket.category} — ${ticket.subject})\n\n${thread}`,
+            400,
+        );
+        if (!out.ok) { console.error('🧭 [crm insight] falhou:', ticket.id, out.error); return; }
+        const m = out.text.match(/\{[\s\S]*\}/);
+        if (!m) return;
+        let j; try { j = JSON.parse(m[0]); } catch { return; }
+        const sent = ['calmo', 'frustrado', 'irritado'].includes(j.sentimento) ? j.sentimento : 'calmo';
+        await pool.query(
+            `UPDATE zapspy_tickets SET ai_summary=$2, ai_sentiment=$3, ai_summary_msgs=$4 WHERE id=$1`,
+            [ticket.id, String(j.resumo || '').slice(0, 500), sent, n]).catch(() => {});
+    })().catch(() => {}).finally(() => INSIGHT_INFLIGHT.delete(ticket.id));
+}
+
 router.post('/api/crm/translate-text', agentAuth, async (req, res) => {
     try {
         const text = String(req.body?.text || '').trim().slice(0, 4000);
@@ -811,6 +956,54 @@ router.post('/api/crm/ai-kb', agentAuth, managerOnly, async (req, res) => {
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Contexto da IA num lugar só: memória do cliente + KB do gestor + lições dos
+// feedbacks 👎 dos agentes (a IA para de repetir o que já foi apontado como erro).
+async function fetchAiContext(email) {
+    const [mem, rows] = await Promise.all([
+        pool.query(`SELECT content FROM support_ai_memory WHERE kind='customer' AND lower(email)=lower($1)`, [email]).catch(() => ({ rows: [] })),
+        pool.query(`SELECT kind, content FROM support_ai_memory WHERE kind IN ('kb','licoes') AND email IS NULL`).catch(() => ({ rows: [] })),
+    ]);
+    const kb = rows.rows.find((r) => r.kind === 'kb')?.content || '';
+    const licoes = rows.rows.find((r) => r.kind === 'licoes')?.content || '';
+    const kbFull = [kb, licoes ? `LIÇÕES DE FEEDBACK DOS AGENTES (erros já apontados — NÃO repita):\n${licoes}` : '']
+        .filter(Boolean).join('\n\n');
+    return { memory: mem.rows[0]?.content || null, kb: kbFull || null };
+}
+
+// Últimos prints do comprador no ticket → blocos de imagem pro Claude (visão).
+async function fetchTicketImages(ticketId, max) {
+    const { rows } = await pool.query(`
+        SELECT a.mime, a.data FROM zapspy_ticket_attachments a
+        JOIN zapspy_ticket_messages m ON m.id = a.message_id AND m.sender='user'
+        WHERE a.ticket_id = $1 AND a.mime LIKE 'image/%'
+        ORDER BY a.id DESC LIMIT $2`, [ticketId, max || 3]).catch(() => ({ rows: [] }));
+    return rows
+        .filter((r) => r.data && r.data.length < 2_500_000)
+        .map((r) => ({ type: 'image', source: { type: 'base64', media_type: r.mime, data: r.data } }));
+}
+
+const VISION_RULE = '\n- As imagens em anexo são os prints REAIS enviados pelo cliente: analise o que mostram (telas, erros, comprovantes) e use isso na resposta.';
+
+router.post('/api/crm/ai-feedback', agentAuth, async (req, res) => {
+    try {
+        const vote = req.body?.vote === 'up' ? 'up' : 'down';
+        const reason = String(req.body?.reason || '').trim().slice(0, 300);
+        logEvent(req.agent.name, 'ia_feedback', req.body?.ticketId || null, { voto: vote, motivo: reason || undefined });
+        // 👎 com motivo vira lição permanente (janela deslizante de ~4000 chars).
+        if (vote === 'down' && reason) {
+            const cur = await pool.query(
+                `SELECT content FROM support_ai_memory WHERE kind='licoes' AND email IS NULL`).catch(() => ({ rows: [] }));
+            const updated = ((cur.rows[0]?.content || '') + `\n- ${reason}`).trim().slice(-4000);
+            await pool.query(
+                `INSERT INTO support_ai_memory (email, kind, content, updated_at)
+                 VALUES (NULL, 'licoes', $1, now())
+                 ON CONFLICT (kind, COALESCE(lower(email), ''))
+                 DO UPDATE SET content = $1, updated_at = now()`, [updated]).catch(() => {});
+        }
+        res.json({ ok: true });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
     try {
         if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'anthropic_nao_configurado' });
@@ -829,22 +1022,25 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
         if (!lang && customer?.console?.locale) lang = customer.console.locale;
         lang = narrowLang(lang);
 
-        // Memória do cliente + base de conhecimento do gestor entram no prompt.
-        const [mem, kbRow] = await Promise.all([
-            pool.query(`SELECT content FROM support_ai_memory WHERE kind='customer' AND lower(email)=lower($1)`, [ticket.email]).catch(() => ({ rows: [] })),
-            pool.query(`SELECT content FROM support_ai_memory WHERE kind='kb' AND email IS NULL`).catch(() => ({ rows: [] })),
-        ]);
+        // Memória do cliente + KB + lições de feedback entram no prompt.
+        const ctx = await fetchAiContext(ticket.email);
 
-        const { system, user } = buildSuggestPrompt(
-            ticket, msgs.rows, customer, lang,
-            mem.rows[0]?.content || null, kbRow.rows[0]?.content || null);
-        let out = await callClaude(CRM_AI_MODEL, system, user);
+        let { system, user } = buildSuggestPrompt(
+            ticket, msgs.rows, customer, lang, ctx.memory, ctx.kb);
+        // Visão: os prints do comprador entram como imagem — a IA vê o erro real.
+        const images = await fetchTicketImages(ticket.id, 3);
+        let content = user;
+        if (images.length) {
+            system += VISION_RULE;
+            content = [...images, { type: 'text', text: user }];
+        }
+        let out = await callClaude(CRM_AI_MODEL, system, content);
         let primaryErr = null;
         // Modelo indisponível na conta (404/400 de model): tenta o fallback.
         if (!out.ok && /model|not_found/i.test(String(out.error)) && CRM_AI_MODEL !== CRM_AI_FALLBACK) {
             primaryErr = `${CRM_AI_MODEL}: ${out.error}`;
             console.error('🤖 [crm ia] primário falhou:', primaryErr);
-            out = await callClaude(CRM_AI_FALLBACK, system, user);
+            out = await callClaude(CRM_AI_FALLBACK, system, content);
         }
         if (!out.ok) {
             const detail = [primaryErr, `${CRM_AI_FALLBACK}: ${out.error}`].filter(Boolean).join(' | ');
@@ -872,10 +1068,11 @@ router.post('/api/crm/ticket/:id/suggest', agentAuth, async (req, res) => {
 router.get('/api/crm/metrics', agentAuth, async (req, res) => {
     try {
         const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
-        const [funil, porAgente, tempo] = await Promise.all([
+        const [funil, porAgente, tempo, deflexao, porDia, csat, iaFb] = await Promise.all([
             pool.query(`
                 SELECT count(*) total,
                        count(*) FILTER (WHERE category='refund') reembolsos,
+                       count(*) FILTER (WHERE category='refund' AND retention_offer_credits > 0) ofertas,
                        count(*) FILTER (WHERE retention_accepted_at IS NOT NULL) convencidos,
                        count(*) FILTER (WHERE retention_declined_at IS NOT NULL AND retention_accepted_at IS NULL) recusaram_oferta,
                        count(*) FILTER (WHERE status='closed') fechados,
@@ -887,19 +1084,59 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
                        count(*) respostas
                 FROM zapspy_ticket_messages m
                 WHERE m.sender='staff' AND m.author_email LIKE 'agent:%'
+                  AND m.author_email <> 'agent:Drip'
                   AND m.created_at > now() - ($1 || ' days')::interval
                 GROUP BY 1 ORDER BY 2 DESC`, [String(days)]),
+            // 1ª resposta: MEDIANA (a média era dominada pelo backlog antigo) e
+            // split humano vs qualquer (IA conta — o cliente recebeu resposta).
+            // Drip fica fora: é campanha, não resposta individual.
+            // "Sem resposta" = só o ACIONÁVEL: abertos/pending sem resposta real.
             pool.query(`
                 WITH first_reply AS (
-                    SELECT t.id, t.created_at,
+                    SELECT t.id, t.created_at, t.status,
                            (SELECT min(m.created_at) FROM zapspy_ticket_messages m
-                             WHERE m.ticket_id = t.id AND m.sender='staff') first_staff
+                             WHERE m.ticket_id = t.id AND m.sender='staff'
+                               AND COALESCE(m.author_email,'') <> 'agent:Drip') first_any,
+                           (SELECT min(m.created_at) FROM zapspy_ticket_messages m
+                             WHERE m.ticket_id = t.id AND m.sender='staff'
+                               AND COALESCE(m.author_email,'') NOT IN ('agent:IA','agent:Drip')) first_human
                     FROM zapspy_tickets t
                     WHERE t.created_at > now() - ($1 || ' days')::interval)
-                SELECT round(avg(EXTRACT(EPOCH FROM (first_staff - created_at))/3600)::numeric, 1) media_h,
-                       count(first_staff) respondidos,
-                       count(*) FILTER (WHERE first_staff IS NULL) sem_resposta
+                SELECT round((percentile_cont(0.5) WITHIN GROUP
+                           (ORDER BY EXTRACT(EPOCH FROM (first_any - created_at))/3600))::numeric, 1) mediana_h,
+                       round((percentile_cont(0.5) WITHIN GROUP
+                           (ORDER BY EXTRACT(EPOCH FROM (first_human - created_at))/3600))::numeric, 1) mediana_humano_h,
+                       count(first_any) respondidos,
+                       count(*) FILTER (WHERE first_any IS NULL AND status IN ('open','pending')) sem_resposta
                 FROM first_reply`, [String(days)]),
+            // Deflection: resolvidos/fechados onde SÓ a automação (IA/drip) falou.
+            pool.query(`
+                SELECT count(*) n FROM zapspy_tickets t
+                WHERE t.created_at > now() - ($1 || ' days')::interval
+                  AND t.status IN ('resolved','closed')
+                  AND EXISTS (SELECT 1 FROM zapspy_ticket_messages m
+                               WHERE m.ticket_id = t.id AND m.sender='staff')
+                  AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
+                               WHERE m.ticket_id = t.id AND m.sender='staff'
+                                 AND COALESCE(m.author_email,'') NOT IN ('agent:IA','agent:Drip'))`,
+                [String(days)]),
+            pool.query(`
+                SELECT to_char(created_at::date, 'DD/MM') dia,
+                       count(*) FILTER (WHERE category='refund') reembolsos,
+                       count(*) FILTER (WHERE category<>'refund') outros
+                FROM zapspy_tickets
+                WHERE created_at > now() - ($1 || ' days')::interval
+                GROUP BY created_at::date ORDER BY created_at::date`, [String(days)]),
+            pool.query(`
+                SELECT COALESCE(agent,'—') agente, round(avg(score)::numeric,1) media, count(*) n
+                FROM support_csat WHERE created_at > now() - ($1 || ' days')::interval
+                GROUP BY 1 ORDER BY 3 DESC`, [String(days)]).catch(() => ({ rows: [] })),
+            pool.query(`
+                SELECT count(*) FILTER (WHERE meta->>'voto'='up') up,
+                       count(*) FILTER (WHERE meta->>'voto'='down') down
+                FROM support_events
+                WHERE action='ia_feedback' AND created_at > now() - ($1 || ' days')::interval`,
+                [String(days)]).catch(() => ({ rows: [{ up: 0, down: 0 }] })),
         ]);
         // US$ salvos: convencidos × valor da última compra aprovada do e-mail.
         const salvos = await pool.query(`
@@ -917,10 +1154,15 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
                 ORDER BY created_at DESC LIMIT 1`, [emails]).catch(() => ({ rows: [] }));
             usdSalvo += Number(v.rows[0]?.amount) || 0;
         }
+        const csatAll = csat.rows.reduce((a, r) => ({ soma: a.soma + Number(r.media) * Number(r.n), n: a.n + Number(r.n) }), { soma: 0, n: 0 });
         res.json({
             ok: true, days,
             funil: funil.rows[0], porAgente: porAgente.rows, tempo: tempo.rows[0],
             usdSalvo: Math.round(usdSalvo * 100) / 100,
+            deflexao: Number(deflexao.rows[0]?.n) || 0,
+            porDia: porDia.rows,
+            csat: { media: csatAll.n ? Math.round((csatAll.soma / csatAll.n) * 10) / 10 : null, n: csatAll.n, porAgente: csat.rows },
+            iaFeedback: iaFb.rows[0] || { up: 0, down: 0 },
         });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -986,10 +1228,13 @@ router.post('/api/crm/agents/:id/rekey', agentAuth, managerOnly, async (req, res
 router.get('/api/crm/events', agentAuth, async (req, res) => {
     try {
         const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+        // Logins ficam fora do feed (só poluíam) — continuam no banco e alimentam
+        // o "último acesso" da aba Agentes.
         const { rows } = await pool.query(`
             SELECT e.id, e.agent, e.action, e.ticket_id, e.meta, e.created_at, t.protocol, t.subject
             FROM support_events e
             LEFT JOIN zapspy_tickets t ON t.id = e.ticket_id
+            WHERE e.action <> 'login'
             ORDER BY e.created_at DESC LIMIT $1`, [limit]);
         res.json({ ok: true, events: rows });
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -1059,7 +1304,15 @@ async function createRefundTicketFromPage({ protocol, email, name, phone, produc
                 from: SUPPORT_FROM,
                 replyTo: replyToFor({ protocol }),
             }).then((r) => {
-                if (r.sent) pool.query(`UPDATE zapspy_tickets SET drip_last_at=now() WHERE id=$1`, [id]).catch(() => {});
+                if (!r.sent) return;
+                pool.query(`UPDATE zapspy_tickets SET drip_last_at=now() WHERE id=$1`, [id]).catch(() => {});
+                // O D0 também entra na THREAD (author 'agent:Drip'): o comprador vê a
+                // confirmação no console e o agente sabe o que já foi dito por e-mail.
+                // last_sender continua 'user' — a fila e o auto-reply da IA seguem
+                // enxergando o ticket como "precisa de resposta individual".
+                pool.query(
+                    `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+                     VALUES ($1,'staff','agent:Drip',$2)`, [id, c.body(protocol)]).catch(() => {});
             }).catch(() => {});
         }
         console.log(`🎫 [crm] refund page -> ticket ${protocol} (${email})`);
@@ -1156,6 +1409,11 @@ async function supportDripTick() {
                 await pool.query(
                     `UPDATE zapspy_tickets SET drip_stage = drip_stage + 1, drip_last_at = now() WHERE id = $1`,
                     [t.id]);
+                // Espelha na thread (visível pro comprador no console e pro agente
+                // no CRM) sem mexer em last_sender — o drip não é resposta individual.
+                await pool.query(
+                    `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+                     VALUES ($1,'staff','agent:Drip',$2)`, [t.id, c.b(p)]).catch(() => {});
                 sent++;
             } else {
                 // endereço morto/sem envio: pula a etapa pra não travar a fila
@@ -1198,7 +1456,8 @@ async function supportAiAutoReplyTick() {
           AND t.created_at < now() - interval '15 minutes'
           AND t.email LIKE '%@%'
           AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
-                           WHERE m.ticket_id = t.id AND m.sender = 'staff')
+                           WHERE m.ticket_id = t.id AND m.sender = 'staff'
+                             AND COALESCE(m.author_email,'') <> 'agent:Drip')
         ORDER BY t.created_at DESC LIMIT 8`);
     let sent = 0;
     for (const ticket of rows) {
@@ -1212,15 +1471,15 @@ async function supportAiAutoReplyTick() {
             let lang = ticket.language;
             if (!lang && customer?.console?.locale) lang = customer.console.locale;
             lang = narrowLang(lang);
-            const [mem, kbRow] = await Promise.all([
-                pool.query(`SELECT content FROM support_ai_memory WHERE kind='customer' AND lower(email)=lower($1)`, [ticket.email]).catch(() => ({ rows: [] })),
-                pool.query(`SELECT content FROM support_ai_memory WHERE kind='kb' AND email IS NULL`).catch(() => ({ rows: [] })),
-            ]);
+            const ctx = await fetchAiContext(ticket.email);
             const { system, user } = buildSuggestPrompt(
-                ticket, msgs.rows, customer, lang,
-                mem.rows[0]?.content || null, kbRow.rows[0]?.content || null);
+                ticket, msgs.rows, customer, lang, ctx.memory, ctx.kb);
+            // Visão também na auto-resposta: se o cliente mandou print, a IA vê.
+            const images = await fetchTicketImages(ticket.id, 3);
+            const content = images.length ? [...images, { type: 'text', text: user }] : user;
             const isRefund = ticket.category === 'refund' || ticket.source === 'refund_page';
             const autoSystem = system
+                + (images.length ? VISION_RULE : '')
                 + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.`
                 + (isRefund ? `\n- Este é um pedido de REEMBOLSO. Regras extras obrigatórias:
   * NUNCA confirme que o reembolso foi processado, aprovado ou negado — diga apenas que a solicitação está registrada e em análise com a operadora do pagamento.
@@ -1228,8 +1487,8 @@ async function supportAiAutoReplyTick() {
   * Pergunte com empatia o que não atendeu à expectativa — muitas vezes é dúvida de uso que dá pra resolver na hora.
   * Mencione que, se ele quiser dar mais uma chance, o time pode liberar créditos bônus e estender o monitoramento sem custo.
   * Não pressione: se ele reafirmar que quer o reembolso, respeite e diga que o processo segue normalmente.` : '');
-            let out = await callClaude(CRM_AI_MODEL, autoSystem, user);
-            if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, user);
+            let out = await callClaude(CRM_AI_MODEL, autoSystem, content);
+            if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, content);
             if (!out.ok) { console.error('🤖 [crm auto] ia falhou:', ticket.protocol || ticket.id, out.error); continue; }
 
             const r = await sendResendEmail({

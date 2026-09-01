@@ -95,6 +95,9 @@ a{color:var(--cyan)}
 .b.conv{background:rgba(47,213,117,.18);color:#7fe6a8;border:1px solid rgba(47,213,117,.4)}
 .b.wait{background:rgba(245,166,35,.16);color:#ffc75e;border:1px solid rgba(245,166,35,.5)}
 .b.offer{background:rgba(245,166,35,.13);color:#fbc96b}.b.offerno{background:rgba(244,82,106,.14);color:#fb96a8}
+.b.vip{background:linear-gradient(135deg,rgba(245,166,35,.22),rgba(240,107,212,.18));color:#ffd98a;border:1px solid rgba(245,166,35,.5)}
+.b.irritado{background:rgba(244,82,106,.18);color:#fb96a8;border:1px solid rgba(244,82,106,.5)}
+.b.frustrado{background:rgba(245,166,35,.14);color:#fbc96b}
 .empty{color:var(--dim);text-align:center;padding:48px 0;font-size:13.5px}
 .empty .big{font-size:30px;display:block;margin-bottom:10px;opacity:.6}
 
@@ -124,6 +127,21 @@ a{color:var(--cyan)}
 .replybox .send{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;font-weight:800;padding:10px 20px;border-radius:10px}
 .sendnow{background:var(--green);color:#04150a;border:none;font-weight:800;padding:8px 14px;border-radius:10px;display:none}
 .aiPt{background:rgba(47,213,117,.06);border:1px solid rgba(47,213,117,.35);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#8be9b0;font-style:italic;margin-top:8px;white-space:pre-wrap;display:none;max-height:160px;overflow-y:auto}
+.aisum{background:rgba(109,111,251,.07);border:1px solid rgba(109,111,251,.35);border-radius:var(--r);padding:11px 14px;font-size:12.5px;margin-bottom:10px;color:var(--txt)}
+.aisum .t{font-size:10px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em;font-weight:800;margin-bottom:4px}
+.rethint{background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.45);border-radius:var(--r);padding:11px 14px;font-size:12.5px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rethint button{background:var(--amber);color:#231600;border:none;font-weight:800;padding:7px 14px;border-radius:9px}
+.fbrow{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+.fbrow button{background:var(--elev);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:13px}
+.fbrow button:hover{border-color:var(--brand)}
+.fbrow button.done{border-color:var(--green);pointer-events:none}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:8px}
+.chart .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;min-width:6px}
+.chart .col .seg{border-radius:3px 3px 0 0;min-height:2px}
+.chart .col .seg.rf{background:var(--red);opacity:.85}
+.chart .col .seg.ot{background:var(--brand);opacity:.85}
+.chartlbl{display:flex;gap:3px;margin-top:6px}
+.chartlbl span{flex:1;font-size:9px;color:var(--dim);text-align:center;min-width:6px;overflow:hidden;white-space:nowrap}
 .stbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .stbtns button{background:var(--elev);border:1px solid var(--line);color:var(--soft);padding:7px 13px;border-radius:9px;font-size:12px;transition:.15s}
 .stbtns button:hover{color:var(--txt)}
@@ -389,7 +407,11 @@ function loadQueue(){
       var conv = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓</span>' : '';
       // Cronômetro de espera junto do RESPONDER: quem espera há mais tempo salta aos olhos.
       var wait = t.last_sender==='user' && (t.status==='open'||t.status==='pending') ? '<span class="b wait">⏳ RESPONDER · '+ago(t.updated_at)+'</span>' : '';
-      conv = wait + conv;
+      // Sentimento (IA) e VIP (gasto em cache): prioridade visual na fila.
+      var mood = t.ai_sentiment==='irritado' ? '<span class="b irritado">🔴 irritado</span>'
+               : t.ai_sentiment==='frustrado' ? '<span class="b frustrado">🟡 frustrado</span>' : '';
+      var vip = Number(t.customer_usd)>=100 ? '<span class="b vip">💎 VIP $'+Math.round(t.customer_usd)+'</span>' : '';
+      conv = wait + mood + vip + conv;
       var initial=(t.email||'?').charAt(0).toUpperCase();
       var hue=0; for(var ci=0;ci<t.email.length;ci++){ hue=(hue*31+t.email.charCodeAt(ci))%360; }
       return '<div class="trow c-'+esc(t.category)+'" data-id="'+t.id+'">'+
@@ -490,6 +512,7 @@ function threadHtml(d){
   var msgs=(d.messages||[]).map(function(m){
     var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
     if(who==='IA') who='🤖 IA (resposta automática)';
+    if(who==='Drip') who='📨 E-mail automático do processo';
     // Só mostra a tradução se ela difere do original (mensagem já em PT não duplica).
     // Sem tradução ainda = está sendo gerada em segundo plano (chega pelo polling).
     var tr=(m.pt && m.pt.trim()!==String(m.body||'').trim())?'<div class="tr">🇧🇷 '+fmtBody(m.pt)+'</div>'
@@ -545,18 +568,27 @@ function openTicket(id){
     var tplLang = (t.language==='pt'||t.language==='es') ? t.language
                 : (d.customer && d.customer.console && (d.customer.console.locale==='pt'||d.customer.console.locale==='es')) ? d.customer.console.locale : 'en';
     var tplOpts = Object.keys(TPL_LABEL).map(function(k){ return '<option value="'+k+'">'+TPL_LABEL[k]+'</option>'; }).join('');
+    // Resumo TL;DR + sentimento (gerados pela IA em segundo plano).
+    var MOOD={calmo:'🟢 calmo',frustrado:'🟡 frustrado',irritado:'🔴 irritado'};
+    var aiSum = t.ai_summary
+      ? '<div class="aisum"><div class="t">🧭 Resumo da IA'+(MOOD[t.ai_sentiment]?' · '+MOOD[t.ai_sentiment]:'')+'</div>'+esc(t.ai_summary)+'</div>' : '';
+    // Retenção assistida: o backend detecta a hora certa e sugere o valor.
+    var retHint = d.retentionHint
+      ? '<div class="rethint">💡 <b>Retenção assistida:</b> o cliente voltou a responder'+
+        (Number(d.retentionHint.spend)>0?' e já gastou <b>$'+d.retentionHint.spend+'</b>':'')+
+        ' — momento ideal pra ofertar. <button id="rhgo">🎁 Oferecer +'+d.retentionHint.credits+' créditos</button></div>' : '';
     $('#dpanel').innerHTML =
       '<div class="dhead"><h2>'+esc(t.subject)+'</h2>'+
       '<span class="b '+esc(t.category)+'">'+(CAT[t.category]||t.category)+'</span>'+
       '<span class="b '+esc(t.status)+'">'+(ST[t.status]||t.status)+'</span>'+ret+
       (t.protocol?'<span class="b general">'+esc(t.protocol)+'</span>':'')+
       '<button class="x" id="dclose">Fechar ✕</button></div>'+
-      '<div><div class="thread" id="thread">'+threadHtml(d)+'</div>'+
+      '<div>'+aiSum+retHint+'<div class="thread" id="thread">'+threadHtml(d)+'</div>'+
       '<div class="replybox">'+
       '<div class="row" style="margin-bottom:8px"><select id="rtpl"><option value="">📋 Resposta pronta ('+tplLang.toUpperCase()+')…</option>'+tplOpts+'</select>'+
       '<button class="periodbtn" id="rai">✨ Sugerir resposta (IA)</button>'+
-      (tplLang!=='pt'?'<button class="periodbtn" id="rout" title="Escreva em português e converta pro idioma do cliente">🌐 PT → '+tplLang.toUpperCase()+'</button>':'')+
-      (tplLang!=='pt'?'<button class="periodbtn" id="rtr">🇧🇷 Traduzir rascunho</button>':'')+
+      (tplLang!=='pt'?'<button class="periodbtn" id="rout" title="Converte seu rascunho em português pro idioma do cliente (substitui o texto)">🌐 PT → '+tplLang.toUpperCase()+'</button>':'')+
+      (tplLang!=='pt'?'<button class="periodbtn" id="rtr" title="Mostra o que o rascunho diz em português — não altera o texto">🇧🇷 Prévia em PT</button>':'')+
       '<button class="sendnow" id="raigo">📨 Aprovar e enviar</button></div>'+
       '<textarea id="rbody" placeholder="Escreva a resposta… (Ctrl+Enter envia)"></textarea>'+
       '<div class="aiPt" id="aiPt"></div>'+
@@ -583,7 +615,18 @@ function openTicket(id){
         .then(function(r){
           if(r.ok){
             $('#rbody').value=r.draft; $('#rbody').focus();
-            $('#rmsg').textContent='Rascunho da IA ('+(r.model||'')+') — revise ou aprove direto.';
+            // 👍/👎 alimentam a IA: o 👎 com motivo vira lição permanente do prompt.
+            $('#rmsg').innerHTML='Rascunho da IA ('+esc(r.model||'')+') — revise ou aprove. Útil?'+
+              '<span class="fbrow"><button id="fbup" title="Sugestão boa">👍</button><button id="fbdn" title="Sugestão ruim — conte o motivo e a IA aprende">👎</button></span>';
+            $('#fbup').addEventListener('click', function(){
+              this.classList.add('done'); $('#fbdn').style.display='none';
+              api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'up',ticketId:id})}).catch(function(){});
+            });
+            $('#fbdn').addEventListener('click', function(){
+              var why=prompt('O que a IA errou? (opcional — vira lição permanente pras próximas sugestões)')||'';
+              this.classList.add('done'); $('#fbup').style.display='none';
+              api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'down',ticketId:id,reason:why})}).catch(function(){});
+            });
             var pt=$('#aiPt');
             if(r.draftPt){ pt.textContent='🇧🇷 O que você vai enviar: '+r.draftPt; pt.style.display='block'; }
             else pt.style.display='none';
@@ -638,7 +681,15 @@ function openTicket(id){
           var pt=$('#aiPt');
           if(r.ok){ pt.textContent='🇧🇷 O que você vai enviar: '+r.pt; pt.style.display='block'; }
         })
-        .finally(function(){ btn.disabled=false; btn.textContent='🇧🇷 Traduzir rascunho'; });
+        .finally(function(){ btn.disabled=false; btn.textContent='🇧🇷 Prévia em PT'; });
+    });
+    // Retenção assistida: 1 clique aprova a oferta sugerida pela IA.
+    var rhgo=$('#rhgo');
+    if(rhgo) rhgo.addEventListener('click', function(){
+      rhgo.disabled=true; rhgo.textContent='🎁 Enviando…';
+      api('/api/crm/ticket/'+id+'/retention-offer',{method:'POST',body:JSON.stringify({credits:d.retentionHint.credits})})
+        .then(function(r){ if(r.ok){ openTicket(id); } else { alert('Falhou: '+(r.error||'?')); rhgo.disabled=false; } })
+        .catch(function(){ rhgo.disabled=false; });
     });
     $('#rbody').addEventListener('keydown', function(e){
       if((e.ctrlKey||e.metaKey) && e.key==='Enter') $('#rsend').click();
@@ -688,7 +739,9 @@ var EV_LABEL={
   ia_auto_resposta:'🤖 IA respondeu sozinha', kb_editada:'editou a base da IA',
   agente_criado:'criou um agente', agente_desativado:'desativou um agente', agente_reativado:'reativou um agente',
   oferta_retencao:'🎁 enviou oferta de retenção', email_recebido:'📥 respondeu por e-mail',
-  auto_encerrado:'🗃️ encerrado por inatividade (7d+)', chave_regenerada:'🔑 regenerou uma chave de acesso'
+  auto_encerrado:'🗃️ encerrado por inatividade (7d+)', chave_regenerada:'🔑 regenerou uma chave de acesso',
+  ia_feedback:'avaliou sugestão da IA', csat_enviado:'📮 enviou pesquisa de satisfação',
+  csat_nota:'⭐ cliente avaliou o atendimento'
 };
 function loadMetrics(days){
   $('#mbox').innerHTML='<p class="empty">Carregando…</p>';
@@ -696,26 +749,50 @@ function loadMetrics(days){
   .then(function(res){
     var d=res[0], ev=res[1];
     if(!d.ok){ $('#mbox').innerHTML='<p class="empty">Erro.</p>'; return; }
-    var f=d.funil||{}, t=d.tempo||{};
+    var f=d.funil||{}, t=d.tempo||{}, cs=d.csat||{}, fb=d.iaFeedback||{};
     var taxa = Number(f.reembolsos)>0 ? Math.round(100*Number(f.convencidos)/Number(f.reembolsos)) : 0;
+    // CSAT por agente entra como coluna da tabela "Por agente".
+    var csByAgent={};
+    (cs.porAgente||[]).forEach(function(r){ csByAgent[r.agente]=r.media+' ★ ('+r.n+')'; });
     var ag=(d.porAgente||[]).map(function(a){
-      return '<tr><td>'+esc(a.agente)+'</td><td>'+a.tickets_respondidos+'</td><td>'+a.respostas+'</td></tr>';
+      return '<tr><td>'+esc(a.agente)+'</td><td>'+a.tickets_respondidos+'</td><td>'+a.respostas+'</td><td>'+(csByAgent[a.agente]||'—')+'</td></tr>';
     }).join('');
     var feed=(ev.events||[]).map(function(e){
       var what=EV_LABEL[e.action]||e.action;
       var ref=e.protocol?(' · '+esc(e.protocol)):'';
-      var extra=e.meta&&e.meta.para?(' → '+esc(e.meta.para)):'';
+      var extra=e.meta&&e.meta.para?(' → '+esc(e.meta.para))
+        : e.meta&&e.meta.nota?(' → '+e.meta.nota+' ★')
+        : e.meta&&e.meta.voto?(e.meta.voto==='up'?' → 👍':' → 👎'+(e.meta.motivo?' · '+esc(e.meta.motivo):''))
+        : e.meta&&e.meta.creditos?(' → +'+e.meta.creditos+'cr'):'';
       return '<div class="fev"><span class="t">'+fmtD(e.created_at)+'</span><span class="a">'+esc(e.agent||'—')+'</span><span class="d">'+what+ref+extra+'</span></div>';
     }).join('');
+    // Gráfico tickets/dia (barras empilhadas: reembolso × outros).
+    var pd=d.porDia||[];
+    var maxN=1; pd.forEach(function(x){ maxN=Math.max(maxN, Number(x.reembolsos)+Number(x.outros)); });
+    var cols=pd.map(function(x){
+      var r=Number(x.reembolsos), o=Number(x.outros);
+      return '<div class="col" title="'+x.dia+': '+r+' reembolso(s) · '+o+' outro(s)">'+
+        (o?'<div class="seg ot" style="height:'+Math.max(3,Math.round(100*o/maxN))+'%"></div>':'')+
+        (r?'<div class="seg rf" style="height:'+Math.max(3,Math.round(100*r/maxN))+'%"></div>':'')+'</div>';
+    }).join('');
+    var step=pd.length>16?Math.ceil(pd.length/8):1;
+    var lbls=pd.map(function(x,i){ return '<span>'+(i%step===0?x.dia:'')+'</span>'; }).join('');
+    var fbTot=Number(fb.up||0)+Number(fb.down||0);
+    var chart=pd.length?'<div class="mcard"><h3>📈 Tickets por dia · <span style="color:var(--red)">■</span> reembolso · <span style="color:var(--brand)">■</span> outros</h3><div class="chart">'+cols+'</div><div class="chartlbl">'+lbls+'</div></div>':'';
     $('#mbox').innerHTML =
       '<div class="stats">'+
-      [{l:'Tickets ('+d.days+'d)',v:f.total,c:''},{l:'Reembolsos',v:f.reembolsos,c:'amber'},
-       {l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green'},
-       {l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green'},
-       {l:'1ª resposta (média dos respondidos)',v:(Number(t.respondidos)>0?t.media_h+'h · '+t.respondidos+' resp.':'—'),c:''},
-       {l:'Sem resposta',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green'}]
-      .map(function(x){ return '<div class="stat '+x.c+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v==null?'—':x.v)+'</div></div>'; }).join('')+'</div>'+
-      '<div class="mcard"><h3>Por agente ('+d.days+'d)</h3><table><tr><th>Agente</th><th>Tickets respondidos</th><th>Respostas</th></tr>'+(ag||'<tr><td colspan="3" class="empty">Sem respostas ainda.</td></tr>')+'</table></div>'+
+      [{l:'Tickets ('+d.days+'d)',v:f.total,c:'',h:(f.ativos||0)+' ativos agora'},
+       {l:'Reembolsos',v:f.reembolsos,c:'amber',h:(f.ofertas||0)+' com oferta de retenção'},
+       {l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green',h:(f.recusaram_oferta||0)+' recusaram a oferta'},
+       {l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green',h:'reembolsos revertidos'},
+       {l:'1ª resposta (mediana)',v:(Number(t.respondidos)>0?(t.mediana_h==null?'—':t.mediana_h+'h'):'—'),c:'',h:'humano: '+(t.mediana_humano_h==null?'—':t.mediana_humano_h+'h')+' · '+(t.respondidos||0)+' respondidos'},
+       {l:'Sem resposta (ativos)',v:t.sem_resposta,c:Number(t.sem_resposta)>0?'red':'green',h:'abertos aguardando 1ª resposta'},
+       {l:'Resolvidos só pela IA',v:d.deflexao||0,c:'green',h:'sem nenhum toque humano'},
+       {l:'CSAT',v:(cs.media!=null?cs.media+' ★':'—'),c:cs.media>=4?'green':'',h:(cs.n||0)+' avaliações de clientes'},
+       {l:'Aproveitamento da IA',v:(fbTot?Math.round(100*Number(fb.up||0)/fbTot)+'%':'—'),c:'',h:(fb.up||0)+' 👍 · '+(fb.down||0)+' 👎 dos agentes'}]
+      .map(function(x){ return '<div class="stat '+x.c+'"><div class="l">'+x.l+'</div><div class="v">'+(x.v==null?'—':x.v)+'</div><div class="h">'+x.h+'</div></div>'; }).join('')+'</div>'+
+      chart+
+      '<div class="mcard"><h3>Por agente ('+d.days+'d)</h3><table><tr><th>Agente</th><th>Tickets respondidos</th><th>Respostas</th><th>CSAT</th></tr>'+(ag||'<tr><td colspan="4" class="empty">Sem respostas ainda.</td></tr>')+'</table></div>'+
       '<div class="mcard"><h3>🗂️ Atividade recente (registrada em banco)</h3><div class="feed">'+(feed||'<p class="hint">Sem eventos ainda — as próximas ações de agentes e da IA aparecem aqui.</p>')+'</div></div>';
   });
 }
