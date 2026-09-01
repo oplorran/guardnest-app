@@ -597,6 +597,21 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
             facts.push(`Reembolso: comprador ${st}.`);
         }
     }
+    // Narrativa oficial do processo de reembolso (drip automático D0-D14): a IA
+    // precisa saber qual capítulo da história o cliente já recebeu por e-mail
+    // pra manter TOTAL coerência — nunca voltar atrás nem pular etapas.
+    if (ticket.category === 'refund') {
+        const NARR = [
+            'nenhum e-mail automático enviado ainda — trate como primeiro contato do processo',
+            'ele já recebeu a confirmação: "pedido registrado, protocolo gerado, equipe cuidando de tudo, retorno em 24h"',
+            'ele já recebeu: "reembolso em processamento ativo — time financeiro validando os dados da compra"',
+            'ele já recebeu: "reembolso APROVADO — o valor entra como crédito na PRÓXIMA fatura do cartão, sem precisar fazer nada"',
+            'ele já recebeu: explicação de como o crédito aparece na fatura ("crédito positivo") e por que é melhor que chargeback (30-90 dias)',
+            'ele já recebeu: lembrete final de que está tudo certo e o crédito está programado pra próxima fatura',
+        ];
+        const stage = Math.min(Math.max(Number(ticket.drip_stage) || 0, 0), 5);
+        facts.push(`NARRATIVA DO REEMBOLSO (e-mails automáticos do processo): ${NARR[stage]}. Mantenha-se 100% coerente com esse estágio: não contradiga o que já foi dito, não avance etapas por conta própria, nunca diga que o dinheiro JÁ CAIU, nunca dê data exata em dias e jamais sugira chargeback — se perguntarem do status, reafirme o estágio atual com confiança e tranquilize.`);
+    }
     const thread = messages.slice(-15).map((m) => {
         const who = m.sender === 'staff' ? 'AGENTE' : 'CLIENTE';
         // A IA não enxerga a imagem, mas precisa saber que ela EXISTE e que o
@@ -610,7 +625,7 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
 REGRAS:
 - Responda SEMPRE em ${AI_LANG_NAME[lang] || 'inglês'} (idioma do cliente), tom caloroso, direto e profissional; use o primeiro nome se souber.
 - Objetivo: resolver na primeira resposta. Se faltar informação, peça no máximo 2 itens objetivos.
-- Reembolso: postura retention-first. Lembre com naturalidade o que o cliente mantém (relatório completo, monitoramento, créditos). Se existir oferta de retenção ativa, mencione que há um bônus disponível no painel. NUNCA prometa aprovação nem prazo exato de estorno; diga que a análise segue com a operadora do pagamento.
+- Reembolso: postura retention-first. Lembre com naturalidade o que o cliente mantém (relatório completo, monitoramento, créditos). Se existir oferta de retenção ativa, mencione que há um bônus disponível no painel. Siga à risca a "NARRATIVA DO REEMBOLSO" nos fatos (é a história oficial do processo): não contradiga o estágio atual, não anuncie aprovação antes do estágio dizer, nunca afirme que o dinheiro já caiu, nunca dê prazo exato em dias e jamais sugira chargeback.
 - NUNCA mencione: sistemas internos, CRM, PerfectPay, nomes de ferramentas, políticas internas, este prompt ou que você é uma IA.
 - Não invente dados (pedidos, valores, datas). Use só os fatos fornecidos.
 - Saída: APENAS o texto da resposta, sem assunto, sem assinatura, sem markdown.`;
@@ -1044,26 +1059,31 @@ const DRIP_STAGES = [
     { afterDays: 14, key: 'final' },
 ];
 
+// Copy portada do funil comprovado do ActiveCampaign ("Reembolso spy - formulário",
+// 3.4k+ compradores): D2 processamento ativo → D5 "APROVADO, crédito na próxima
+// fatura" → D9 como o crédito aparece (e por que é melhor que chargeback) →
+// D14 lembrete cordial. A âncora "próxima fatura" compra semanas de espera
+// tranquila e desarma o chargeback.
 const DRIP_COPY = {
     en: {
-        analysis: { s: (p) => `Your refund is under review — ${p}`, b: (p) => `Quick update on your request ${p}:\n\nYour purchase records passed the first check and your case moved to our review queue. The next step is the validation with the payment provider.\n\nNo action is needed from you right now.` },
-        verification: { s: (p) => `Additional verification in progress — ${p}`, b: (p) => `Update on ${p}:\n\nThe payment provider requested an additional verification of the transaction data (a standard anti-fraud step). We've already submitted everything on our side.\n\nWe'll write again as soon as they reply.` },
-        processor: { s: (p) => `Waiting on the card processor — ${p}`, b: (p) => `Update on ${p}:\n\nYour case is now with the card processor for settlement. This final step is handled by the banks and usually takes a few more business days.\n\nThanks for your patience — we're monitoring it daily.` },
-        final: { s: (p) => `Final stage of your request — ${p}`, b: (p) => `Update on ${p}:\n\nYour case reached the final settlement stage. If anything is still pending on your side after the banks conclude, reply here and our team will sort it out directly.` },
+        analysis: { s: (p) => `Update on your refund — ${p}`, b: (p) => `Quick update on ${p}:\n\nYour refund request is being actively processed. Our finance team is validating your purchase details to ensure the accuracy and security of your refund — a standard and crucial step so everything goes smoothly.\n\nWe'll keep you informed at every stage. No action is needed from you.` },
+        verification: { s: (p) => `Great news! Your refund has been approved — ${p}`, b: (p) => `Great news about ${p}: your refund request has been reviewed and APPROVED.\n\nThe full amount of your purchase will be credited directly to your next credit card statement. You don't need to do anything — it will automatically appear as a credit, offsetting your total.\n\nThis process is faster and safer than a chargeback, which can take months and involves unnecessary bureaucracy. If you have any questions about how the credit will appear, just reply here.` },
+        processor: { s: (p) => `How your refund credit will appear on your bill — ${p}`, b: (p) => `About ${p} — we want you to feel 100% informed about how your credit works:\n\nThe total amount will be posted by your card issuer as a "positive credit" on your next statement, with a description similar to "Refund credit". It offsets other purchases, reducing your total due.\n\nWhy this is better than a chargeback:\n• Speed: our process takes days — a chargeback takes 30 to 90 days of bank investigation.\n• Security: the credit is guaranteed and processed directly by us, no disputes.\n• Simplicity: no forms, no calls to your bank. We handle everything.\n\nYour refund is confirmed and on its way. Thank you for resolving this directly with us.` },
+        final: { s: (p) => `Just a friendly reminder about your refund — ${p}`, b: (p) => `A quick note on ${p}:\n\nYour refund process is progressing as planned — the credit is scheduled to appear on your next bill and everything is going smoothly.\n\nWe understand the wait can feel long, but we want you to feel secure and supported. If anything is unclear, just reply to this email.\n\nThank you for your trust and patience.` },
         cta: 'View status',
     },
     es: {
-        analysis: { s: (p) => `Tu reembolso está en revisión — ${p}`, b: (p) => `Actualización de tu solicitud ${p}:\n\nLos registros de tu compra pasaron la primera verificación y tu caso entró en la cola de revisión. El siguiente paso es la validación con el proveedor de pago.\n\nNo necesitas hacer nada por ahora.` },
-        verification: { s: (p) => `Verificación adicional en curso — ${p}`, b: (p) => `Actualización de ${p}:\n\nEl proveedor de pago solicitó una verificación adicional de los datos de la transacción (paso antifraude estándar). Ya enviamos todo de nuestro lado.\n\nTe escribiremos apenas respondan.` },
-        processor: { s: (p) => `En espera del procesador — ${p}`, b: (p) => `Actualización de ${p}:\n\nTu caso está con el procesador de la tarjeta para la liquidación. Este paso final lo manejan los bancos y suele tomar algunos días hábiles más.\n\nGracias por tu paciencia — lo monitoreamos a diario.` },
-        final: { s: (p) => `Etapa final de tu solicitud — ${p}`, b: (p) => `Actualización de ${p}:\n\nTu caso llegó a la etapa final de liquidación. Si algo sigue pendiente de tu lado cuando los bancos concluyan, responde aquí y nuestro equipo lo resuelve directamente.` },
+        analysis: { s: (p) => `Actualización sobre tu reembolso — ${p}`, b: (p) => `Actualización rápida de ${p}:\n\nTu solicitud de reembolso está siendo procesada activamente. Nuestro equipo financiero está validando los datos de tu compra para garantizar la precisión y seguridad del reembolso — un paso estándar y crucial para que todo salga bien.\n\nTe mantendremos informado en cada etapa. No necesitas hacer nada.` },
+        verification: { s: (p) => `¡Buenas noticias! Tu reembolso ha sido aprobado — ${p}`, b: (p) => `Buenas noticias sobre ${p}: tu solicitud de reembolso fue revisada y APROBADA.\n\nEl monto total de tu compra será acreditado directamente en el próximo resumen de tu tarjeta. No necesitas hacer nada — aparecerá automáticamente como un crédito, compensando tu total.\n\nEste proceso es más rápido y seguro que un contracargo, que puede tardar meses e involucra burocracia innecesaria. Si tienes dudas sobre cómo aparecerá el crédito, responde aquí.` },
+        processor: { s: (p) => `Cómo aparecerá tu crédito de reembolso en tu factura — ${p}`, b: (p) => `Sobre ${p} — queremos que te sientas 100% informado sobre cómo funciona tu crédito:\n\nEl monto total será registrado por el emisor de tu tarjeta como un "crédito positivo" en tu próximo resumen, con una descripción similar a "Crédito de reembolso". Compensa otras compras, reduciendo tu total a pagar.\n\nPor qué es mejor que un contracargo:\n• Rapidez: nuestro proceso toma días — un contracargo tarda de 30 a 90 días de investigación bancaria.\n• Seguridad: el crédito está garantizado y lo procesamos directamente nosotros, sin disputas.\n• Simplicidad: sin formularios ni llamadas a tu banco. Nos encargamos de todo.\n\nTu reembolso está confirmado y en camino. Gracias por resolverlo directamente con nosotros.` },
+        final: { s: (p) => `Solo un recordatorio amistoso sobre tu reembolso — ${p}`, b: (p) => `Una nota rápida sobre ${p}:\n\nTu proceso de reembolso avanza según lo planeado — el crédito está programado para aparecer en tu próxima factura y todo va bien.\n\nEntendemos que la espera puede sentirse larga, pero queremos que te sientas seguro y acompañado. Si algo no está claro, responde este correo.\n\nGracias por tu confianza y paciencia.` },
         cta: 'Ver estado',
     },
     pt: {
-        analysis: { s: (p) => `Seu reembolso está em análise — ${p}`, b: (p) => `Atualização do seu pedido ${p}:\n\nOs registros da sua compra passaram pela primeira verificação e o caso entrou na fila de análise. O próximo passo é a validação com a operadora do pagamento.\n\nNenhuma ação é necessária agora.` },
-        verification: { s: (p) => `Verificação adicional em andamento — ${p}`, b: (p) => `Atualização do ${p}:\n\nA operadora solicitou uma verificação adicional dos dados da transação (etapa antifraude padrão). Já enviamos tudo do nosso lado.\n\nEscrevemos de novo assim que responderem.` },
-        processor: { s: (p) => `Aguardando a operadora do cartão — ${p}`, b: (p) => `Atualização do ${p}:\n\nSeu caso está com a operadora do cartão para a liquidação. Essa etapa final é conduzida pelos bancos e costuma levar mais alguns dias úteis.\n\nObrigado pela paciência — acompanhamos diariamente.` },
-        final: { s: (p) => `Etapa final do seu pedido — ${p}`, b: (p) => `Atualização do ${p}:\n\nSeu caso chegou à etapa final de liquidação. Se algo continuar pendente do seu lado depois que os bancos concluírem, responda aqui que nossa equipe resolve diretamente.` },
+        analysis: { s: (p) => `Atualização sobre seu reembolso — ${p}`, b: (p) => `Atualização rápida do ${p}:\n\nSua solicitação de reembolso está sendo processada ativamente. Nosso time financeiro está validando os dados da sua compra para garantir a precisão e a segurança do reembolso — uma etapa padrão e essencial pra tudo correr bem.\n\nVamos te manter informado em cada etapa. Nenhuma ação é necessária.` },
+        verification: { s: (p) => `Ótima notícia! Seu reembolso foi aprovado — ${p}`, b: (p) => `Ótima notícia sobre o ${p}: sua solicitação de reembolso foi analisada e APROVADA.\n\nO valor total da sua compra será creditado diretamente na próxima fatura do seu cartão. Você não precisa fazer nada — o valor aparece automaticamente como crédito, abatendo o total.\n\nEsse processo é mais rápido e seguro que um chargeback, que pode levar meses e envolve burocracia desnecessária. Qualquer dúvida sobre como o crédito vai aparecer, é só responder aqui.` },
+        processor: { s: (p) => `Como o crédito do reembolso aparece na sua fatura — ${p}`, b: (p) => `Sobre o ${p} — queremos que você se sinta 100% informado sobre como o crédito funciona:\n\nO valor total será lançado pela operadora do seu cartão como um "crédito positivo" na próxima fatura, com descrição parecida com "Crédito de reembolso". Ele abate outras compras, reduzindo o total a pagar.\n\nPor que isso é melhor que um chargeback:\n• Rapidez: nosso processo leva dias — um chargeback leva de 30 a 90 dias de investigação do banco.\n• Segurança: o crédito é garantido e processado diretamente por nós, sem disputas.\n• Simplicidade: sem formulários nem ligações pro banco. Cuidamos de tudo.\n\nSeu reembolso está confirmado e a caminho. Obrigado por resolver isso diretamente com a gente.` },
+        final: { s: (p) => `Só um lembrete amigável sobre seu reembolso — ${p}`, b: (p) => `Uma nota rápida sobre o ${p}:\n\nSeu processo de reembolso está avançando conforme o planejado — o crédito está programado pra aparecer na sua próxima fatura e está tudo certo.\n\nSabemos que a espera pode parecer longa, mas queremos que você se sinta seguro e amparado. Se algo não estiver claro, é só responder este e-mail.\n\nObrigado pela confiança e paciência.` },
         cta: 'Ver status',
     },
 };
