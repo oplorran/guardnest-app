@@ -38,6 +38,17 @@ const CONSOLE_URL = (process.env.CONSOLE_APP_URL || 'https://app.zappdetect.com'
 // RESEND_FROM) — o comprador distingue "suporte" de "acesso/entrega".
 const SUPPORT_FROM = (process.env.SUPPORT_FROM || '').trim() || undefined;
 
+// Respostas por e-mail caem na thread (Resend Inbound): todo e-mail do suporte
+// sai com Reply-To plus-addressed com o protocolo (suporte+REF-XXX@dominio);
+// o webhook /api/crm/inbound-email casa a resposta de volta ao ticket.
+const INBOUND_ADDR = (process.env.SUPPORT_INBOUND_ADDR || 'suporte@xaimonitor.com').trim();
+function replyToFor(ticket) {
+    const [user, domain] = INBOUND_ADDR.split('@');
+    if (!user || !domain) return undefined;
+    const tag = String(ticket?.protocol || ticket?.id || '').replace(/[^A-Za-z0-9-]/g, '');
+    return tag ? `${user}+${tag}@${domain}` : INBOUND_ADDR;
+}
+
 // ─────────────────────────── SCHEMA (idempotente) ───────────────────────────
 
 let schemaReady = null;
@@ -464,7 +475,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
 <p style="text-align:center;margin:24px 0 8px;"><a href="${CONSOLE_URL}/tickets" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:8px;">${lang === 'pt' ? 'Responder no painel' : lang === 'es' ? 'Responder en el panel' : 'Reply in your panel'}</a></p>
 <p style="font-size:11px;color:#999;margin:16px 0 0;">${ticket.protocol || ''}</p>
 </div></div></body></html>`;
-            const r = await sendResendEmail({ to: ticket.email, subject, html, text: body, from: SUPPORT_FROM });
+            const r = await sendResendEmail({ to: ticket.email, subject, html, text: body, from: SUPPORT_FROM, replyTo: replyToFor(ticket) });
             sent = r.sent; detail = r.reason || null;
         }
         if (!sent) return res.status(500).json({ error: 'falha_envio', detail });
@@ -505,6 +516,55 @@ router.post('/api/crm/ticket/:id/assign', agentAuth, async (req, res) => {
         await pool.query(`UPDATE zapspy_tickets SET assigned_to=$2, updated_at=now() WHERE id=$1`, [req.params.id, agent]);
         logEvent(req.agent.name, 'atribuicao', req.params.id, { para: agent });
         res.json({ ok: true, assigned_to: agent });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── Oferta de retenção manual (1 clique do agente) ──────────────────────────
+// Grava a oferta no ticket — o console já mostra o card de aceitar/recusar pro
+// comprador (mesmo mecanismo da oferta automática) — e avisa na thread + e-mail.
+// Re-ofertar após recusa é permitido (limpa a recusa; agente pode subir o valor).
+const OFFER_MSG = {
+    pt: (cr) => `**Oferta especial pra você ficar:** podemos liberar **+${cr} créditos bônus** agora, sem custo nenhum, e estender seu monitoramento. É só aceitar no cartão da oferta aqui no painel — ou, se preferir, seu reembolso segue normalmente.`,
+    es: (cr) => `**Oferta especial para que te quedes:** podemos liberar **+${cr} créditos de bonificación** ahora, sin costo alguno, y extender tu monitoreo. Solo acéptala en la tarjeta de la oferta aquí en el panel — o, si prefieres, tu reembolso sigue normalmente.`,
+    en: (cr) => `**A special offer to stay:** we can unlock **+${cr} bonus credits** right now, free of charge, and extend your monitoring. Just accept it on the offer card here in your panel — or, if you prefer, your refund continues normally.`,
+};
+
+router.post('/api/crm/ticket/:id/retention-offer', agentAuth, async (req, res) => {
+    try {
+        const credits = Math.max(10, Math.min(2000, Math.round(Number(req.body?.credits) || 150)));
+        const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id = $1`, [req.params.id]);
+        if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
+        const ticket = t.rows[0];
+        if (ticket.category !== 'refund') return res.status(400).json({ error: 'somente_reembolso' });
+        if (ticket.retention_accepted_at) return res.status(400).json({ error: 'ja_aceitou' });
+        await pool.query(
+            `UPDATE zapspy_tickets SET retention_offer_credits=$2, retention_declined_at=NULL,
+                    status='pending', last_sender='staff', updated_at=now(),
+                    assigned_to = COALESCE(assigned_to, $3)
+             WHERE id=$1`, [ticket.id, credits, req.agent.name]);
+        let lang = ticket.language;
+        if (!lang) {
+            const u = await pool.query(
+                `SELECT locale FROM zapspy_users WHERE lower(email)=lower($1) LIMIT 1`,
+                [ticket.email]).catch(() => ({ rows: [] }));
+            lang = u.rows[0]?.locale || 'en';
+        }
+        lang = narrowLang(lang);
+        const body = OFFER_MSG[lang](credits);
+        await pool.query(
+            `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+             VALUES ($1,'staff',$2,$3)`, [ticket.id, 'agent:' + req.agent.name, body]);
+        const plain = body.replace(/\*\*/g, '');
+        const mail = await sendResendEmail({
+            to: ticket.email,
+            subject: REPLY_SUBJ[lang](ticket.protocol),
+            html: dripEmailHtml(lang, plain, AUTOREPLY_CTA[lang]),
+            text: plain,
+            from: SUPPORT_FROM,
+            replyTo: replyToFor(ticket),
+        }).catch(() => ({ sent: false }));
+        logEvent(req.agent.name, 'oferta_retencao', ticket.id, { creditos: credits, protocolo: ticket.protocol });
+        res.json({ ok: true, credits, emailed: !!mail.sent });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -665,6 +725,24 @@ router.post('/api/crm/translate-text', agentAuth, async (req, res) => {
         );
         if (!out.ok) return res.status(502).json({ error: 'ia_falhou', detail: String(out.error).slice(0, 200) });
         res.json({ ok: true, pt: out.text });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Agente escreve em PT → converte pro idioma do cliente antes de enviar.
+const LANG_NAME = { en: 'inglês', es: 'espanhol', fr: 'francês', it: 'italiano', de: 'alemão' };
+router.post('/api/crm/translate-out', agentAuth, async (req, res) => {
+    try {
+        const text = String(req.body?.text || '').trim().slice(0, 4000);
+        if (!text) return res.status(400).json({ error: 'sem_texto' });
+        const langName = LANG_NAME[String(req.body?.lang || 'en').toLowerCase()] || 'inglês';
+        const out = await callClaude(
+            CRM_AI_FALLBACK,
+            `Traduza a mensagem de suporte para ${langName} natural, cordial e nativo, preservando quebras de linha e marcações **negrito**. Responda APENAS com a tradução, sem comentários.`,
+            text,
+            2000,
+        );
+        if (!out.ok) return res.status(502).json({ error: 'ia_falhou', detail: String(out.error).slice(0, 200) });
+        res.json({ ok: true, out: out.text });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -939,6 +1017,7 @@ async function createRefundTicketFromPage({ protocol, email, name, phone, produc
                 html: dripEmailHtml(lang, c.body(protocol), c.cta),
                 text: c.body(protocol),
                 from: SUPPORT_FROM,
+                replyTo: replyToFor({ protocol }),
             }).then((r) => {
                 if (r.sent) pool.query(`UPDATE zapspy_tickets SET drip_last_at=now() WHERE id=$1`, [id]).catch(() => {});
             }).catch(() => {});
@@ -1026,6 +1105,7 @@ async function supportDripTick() {
                 html: dripEmailHtml(lang, c.b(p), DRIP_COPY[lang].cta),
                 text: c.b(p),
                 from: SUPPORT_FROM,
+                replyTo: replyToFor(t),
             });
             if (r.sent) {
                 await pool.query(
@@ -1047,9 +1127,11 @@ async function supportDripTick() {
 // Ataca o backlog "sem resposta": tickets que ficaram 15+ min sem NENHUMA
 // resposta humana ganham uma primeira resposta da IA (mesmo prompt do copiloto,
 // que já proíbe promessas de reembolso/prazo e dados inventados).
-// Guardrails: 1 por ticket (existência de msg staff corta), fora tickets da
-// página de refund (o drip D0-D14 já cobre a narrativa), cap por rodada.
-// Desligável: SUPPORT_AI_AUTOREPLY=0.
+// Reembolsos TAMBÉM entram (eram a maior fatia sem resposta — 63/89 no 30d),
+// com guardrails extras de retenção: nunca confirmar/negar estorno, lembrar
+// que o acesso segue ativo e abrir porta pra retenção.
+// Guardrails gerais: 1 por ticket (existência de msg staff corta), cap por
+// rodada. Desligável: SUPPORT_AI_AUTOREPLY=0.
 
 function aiAutoReplyEnabled() {
     const v = String(process.env.SUPPORT_AI_AUTOREPLY ?? '1').trim().toLowerCase();
@@ -1067,7 +1149,6 @@ async function supportAiAutoReplyTick() {
         SELECT t.* FROM zapspy_tickets t
         WHERE t.status = 'open'
           AND t.last_sender = 'user'
-          AND COALESCE(t.source, 'console') <> 'refund_page'
           AND t.created_at > now() - interval '30 days'
           AND t.created_at < now() - interval '15 minutes'
           AND t.email LIKE '%@%'
@@ -1093,7 +1174,15 @@ async function supportAiAutoReplyTick() {
             const { system, user } = buildSuggestPrompt(
                 ticket, msgs.rows, customer, lang,
                 mem.rows[0]?.content || null, kbRow.rows[0]?.content || null);
-            const autoSystem = system + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.`;
+            const isRefund = ticket.category === 'refund' || ticket.source === 'refund_page';
+            const autoSystem = system
+                + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.`
+                + (isRefund ? `\n- Este é um pedido de REEMBOLSO. Regras extras obrigatórias:
+  * NUNCA confirme que o reembolso foi processado, aprovado ou negado — diga apenas que a solicitação está registrada e em análise com a operadora do pagamento.
+  * Lembre que o acesso do cliente segue 100% ativo enquanto isso (relatório completo, monitoramento e alertas).
+  * Pergunte com empatia o que não atendeu à expectativa — muitas vezes é dúvida de uso que dá pra resolver na hora.
+  * Mencione que, se ele quiser dar mais uma chance, o time pode liberar créditos bônus e estender o monitoramento sem custo.
+  * Não pressione: se ele reafirmar que quer o reembolso, respeite e diga que o processo segue normalmente.` : '');
             let out = await callClaude(CRM_AI_MODEL, autoSystem, user);
             if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, user);
             if (!out.ok) { console.error('🤖 [crm auto] ia falhou:', ticket.protocol || ticket.id, out.error); continue; }
@@ -1104,6 +1193,7 @@ async function supportAiAutoReplyTick() {
                 html: dripEmailHtml(lang, out.text, AUTOREPLY_CTA[lang]),
                 text: out.text,
                 from: SUPPORT_FROM,
+                replyTo: replyToFor(ticket),
             });
             if (!r.sent) {
                 // endereço morto: marca como respondido pra fila não travar nele
@@ -1125,7 +1215,145 @@ async function supportAiAutoReplyTick() {
     return { sent, considered: rows.length };
 }
 
+// ──────────────── Inbound: resposta por e-mail cai na thread ────────────────
+// Webhook do Resend Inbound (email.received). O payload traz só metadados —
+// o corpo vem de GET /emails/receiving/:id. Casamos o ticket pelo plus-address
+// do Reply-To (suporte+REF-XXX@...), pelo protocolo no assunto, ou pelo e-mail
+// do remetente (ticket aberto mais recente). Protegido por token na URL.
+
+/** Corta a cadeia citada ("On ... wrote:", "> ...") — só a resposta nova entra. */
+function stripQuotedReply(text) {
+    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    for (const ln of lines) {
+        if (/^\s*(>|On .{4,80} wrote:|Em .{4,80} escreveu:|El .{4,80} escribi|Le .{4,80} a écrit|-{3,}\s*Original Message|From:\s.+@)/i.test(ln)) break;
+        out.push(ln);
+    }
+    return out.join('\n').trim();
+}
+
+router.post('/api/crm/inbound-email', async (req, res) => {
+    // Sempre 200 pro Resend não re-tentar em loop; erros ficam no log.
+    const done = (note) => { if (note) console.log('📥 [crm inbound]', note); res.json({ ok: true }); };
+    try {
+        const token = process.env.SUPPORT_INBOUND_TOKEN || '';
+        if (!token || req.query.token !== token) return res.status(401).json({ error: 'token' });
+        const ev = req.body || {};
+        if (ev.type !== 'email.received' || !ev.data?.email_id) return done();
+        const meta = ev.data;
+        const fromEmail = String(meta.from || '').toLowerCase().replace(/^.*</, '').replace(/>.*$/, '').trim();
+        if (!fromEmail.includes('@')) return done('sem remetente');
+
+        // 1) protocolo no plus-address destino  2) protocolo no assunto  3) remetente
+        let ticket = null;
+        const addrs = [].concat(meta.to || [], meta.received_for || []).join(' ');
+        const tagM = addrs.match(/\+([A-Za-z0-9-]{6,})@/);
+        const subjM = String(meta.subject || '').match(/\b((?:TK|REF)-[A-Z0-9-]{6,})\b/i);
+        const tag = (tagM && tagM[1]) || (subjM && subjM[1]) || null;
+        if (tag) {
+            const r = await pool.query(
+                `SELECT * FROM zapspy_tickets WHERE upper(protocol) = upper($1) OR id::text = $1 LIMIT 1`,
+                [tag]).catch(() => ({ rows: [] }));
+            ticket = r.rows[0] || null;
+        }
+        if (!ticket) {
+            const r = await pool.query(
+                `SELECT * FROM zapspy_tickets WHERE lower(email) = $1 AND status IN ('open','pending')
+                 ORDER BY updated_at DESC LIMIT 1`, [fromEmail]).catch(() => ({ rows: [] }));
+            ticket = r.rows[0] || null;
+        }
+        if (!ticket) return done('sem ticket p/ ' + fromEmail);
+
+        // Corpo via API do Resend (webhook não traz).
+        const er = await fetch(`https://api.resend.com/emails/receiving/${meta.email_id}`, {
+            headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+        });
+        const em = await er.json().catch(() => ({}));
+        if (!er.ok) return done('fetch corpo falhou http_' + er.status);
+        let body = String(em.text || '').trim();
+        if (!body && em.html) body = String(em.html).replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s{3,}/g, '\n').trim();
+        body = stripQuotedReply(body).slice(0, 6000);
+        if (!body) return done('corpo vazio');
+
+        // Idempotência: mesmo message_id não duplica (retries do Resend).
+        if (meta.message_id) {
+            const dup = await pool.query(
+                `SELECT 1 FROM zapspy_ticket_messages WHERE ticket_id=$1 AND author_email=$2 AND body=$3 LIMIT 1`,
+                [ticket.id, 'email:' + fromEmail, body]).catch(() => ({ rows: [] }));
+            if (dup.rows.length) return done('duplicado');
+        }
+        await pool.query(
+            `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+             VALUES ($1,'user',$2,$3)`, [ticket.id, 'email:' + fromEmail, body]);
+        await pool.query(
+            `UPDATE zapspy_tickets SET status='open', last_sender='user', updated_at=now() WHERE id=$1`,
+            [ticket.id]);
+        logEvent('Cliente', 'email_recebido', ticket.id, { de: fromEmail, protocolo: ticket.protocol });
+        return done('resposta de ' + fromEmail + ' → ' + (ticket.protocol || ticket.id));
+    } catch (e) {
+        console.error('📥 [crm inbound] erro:', e.message);
+        return done();
+    }
+});
+
+// ──────────────── Auto-encerramento por inatividade ─────────────────────────
+// "Aguardando cliente" há 7+ dias sem resposta → encerra com despedida cordial
+// (reabre sozinho se o cliente responder — console ou e-mail). Reembolsos
+// ficam FORA: o drip D0-D14 é quem conduz a narrativa deles.
+const CLOSE_MSG = {
+    pt: 'Como não tivemos seu retorno nos últimos dias, estou encerrando este atendimento por enquanto. Se precisar de qualquer coisa, é só responder esta mensagem — o chamado reabre na hora e seguimos daqui. 😉',
+    es: 'Como no tuvimos tu respuesta en los últimos días, estoy cerrando este caso por ahora. Si necesitas cualquier cosa, solo responde este mensaje — el caso se reabre al instante y seguimos desde aquí. 😉',
+    en: 'Since we have not heard back from you in the last few days, I am closing this request for now. If you need anything, just reply to this message — it reopens instantly and we pick up right where we left off. 😉',
+};
+
+async function supportAutoCloseTick() {
+    await ensureSchema();
+    const { rows } = await pool.query(`
+        SELECT * FROM zapspy_tickets
+        WHERE status = 'pending' AND last_sender = 'staff'
+          AND category <> 'refund'
+          AND updated_at < now() - interval '7 days'
+          AND created_at > now() - interval '90 days'
+        ORDER BY updated_at ASC LIMIT 30`);
+    let closed = 0;
+    for (const ticket of rows) {
+        try {
+            let lang = ticket.language;
+            if (!lang) {
+                const u = await pool.query(
+                    `SELECT locale FROM zapspy_users WHERE lower(email)=lower($1) LIMIT 1`,
+                    [ticket.email]).catch(() => ({ rows: [] }));
+                lang = u.rows[0]?.locale || 'en';
+            }
+            lang = narrowLang(lang);
+            const body = CLOSE_MSG[lang];
+            await pool.query(
+                `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body)
+                 VALUES ($1,'staff','agent:IA',$2)`, [ticket.id, body]);
+            await pool.query(
+                `UPDATE zapspy_tickets SET status='resolved', last_sender='staff', updated_at=now() WHERE id=$1`,
+                [ticket.id]);
+            if (resendConfigured()) {
+                await sendResendEmail({
+                    to: ticket.email,
+                    subject: REPLY_SUBJ[lang](ticket.protocol),
+                    html: dripEmailHtml(lang, body, AUTOREPLY_CTA[lang]),
+                    text: body,
+                    from: SUPPORT_FROM,
+                    replyTo: replyToFor(ticket),
+                }).catch(() => {});
+            }
+            logEvent('IA', 'auto_encerrado', ticket.id, { protocolo: ticket.protocol });
+            learnFromTicket(ticket);
+            closed++;
+        } catch (e) { console.error('[crm autoclose]', ticket.id, e.message); }
+        await new Promise((r2) => setTimeout(r2, 150));
+    }
+    if (closed) console.log(`🗃️ [crm autoclose] ${closed} tickets encerrados por inatividade`);
+    return { closed, considered: rows.length };
+}
+
 // UI estática: /crm -> public/crm/index.html (servida pelo express.static).
 router.get('/crm', (_req, res) => res.redirect('/crm/'));
 
-module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick };
+module.exports = { router, createRefundTicketFromPage, supportDripTick, supportAiAutoReplyTick, supportAutoCloseTick };

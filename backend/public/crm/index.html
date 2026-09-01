@@ -553,6 +553,7 @@ function openTicket(id){
       '<div class="replybox">'+
       '<div class="row" style="margin-bottom:8px"><select id="rtpl"><option value="">📋 Resposta pronta ('+tplLang.toUpperCase()+')…</option>'+tplOpts+'</select>'+
       '<button class="periodbtn" id="rai">✨ Sugerir resposta (IA)</button>'+
+      (tplLang!=='pt'?'<button class="periodbtn" id="rout" title="Escreva em português e converta pro idioma do cliente">🌐 PT → '+tplLang.toUpperCase()+'</button>':'')+
       (tplLang!=='pt'?'<button class="periodbtn" id="rtr">🇧🇷 Traduzir rascunho</button>':'')+
       '<button class="sendnow" id="raigo">📨 Aprovar e enviar</button></div>'+
       '<textarea id="rbody" placeholder="Escreva a resposta… (Ctrl+Enter envia)"></textarea>'+
@@ -561,7 +562,9 @@ function openTicket(id){
       '<button class="send" id="rsend">Enviar</button><span id="rmsg" class="hint"></span></div></div>'+
       '<div class="stbtns">'+['open','pending','resolved','closed'].map(function(s){
         return '<button data-st="'+s+'" class="'+(t.status===s?'on':'')+'">'+ST[s]+'</button>';
-      }).join('')+'<button id="dassign">👤 Atribuir a mim</button></div></div>'+
+      }).join('')+'<button id="dassign">👤 Atribuir a mim</button>'+
+      (t.category==='refund' && !t.retention_accepted_at ? '<button id="doffer" style="border-color:var(--amber);color:#fbc96b">🎁 Oferta de retenção</button>' : '')+
+      '</div></div>'+
       '<div class="dossier">'+dossierHtml(d.customer)+'</div>';
     $('#drawer').classList.add('on');
     var th=$('#thread'); th.scrollTop=th.scrollHeight;
@@ -589,6 +592,40 @@ function openTicket(id){
         })
         .catch(function(){ $('#rmsg').textContent='IA indisponível.'; })
         .finally(function(){ btn.disabled=false; btn.textContent='✨ Sugerir resposta (IA)'; });
+    });
+    // Escreve em PT → converte pro idioma do cliente (revisa e envia normal).
+    var rout=$('#rout');
+    if(rout) rout.addEventListener('click', function(){
+      var txt=$('#rbody').value.trim(); if(!txt) return;
+      var btn=this; btn.disabled=true; btn.textContent='🌐 Convertendo…';
+      api('/api/crm/translate-out',{method:'POST',body:JSON.stringify({text:txt,lang:tplLang})})
+        .then(function(r){
+          if(r.ok){
+            $('#rbody').value=r.out;
+            var pt=$('#aiPt');
+            pt.textContent='🇧🇷 Seu original em PT: '+txt;
+            pt.style.display='block';
+            $('#rmsg').textContent='Convertido pra '+tplLang.toUpperCase()+' — revise e envie.';
+          } else { $('#rmsg').textContent='Falhou: '+(r.detail||r.error||'?'); }
+        })
+        .catch(function(){ $('#rmsg').textContent='Conversão indisponível.'; })
+        .finally(function(){ btn.disabled=false; btn.textContent='🌐 PT → '+tplLang.toUpperCase(); });
+    });
+    // Oferta de retenção 1-clique (só reembolso, enquanto não aceitou).
+    var doffer=$('#doffer');
+    if(doffer) doffer.addEventListener('click', function(){
+      var cur=Number(t.retention_offer_credits)||150;
+      var v=prompt('Quantos créditos bônus oferecer? (o comprador aceita no painel dele)', String(cur));
+      if(v==null) return;
+      var credits=Math.round(Number(v));
+      if(!credits || credits<10){ alert('Valor inválido (mínimo 10).'); return; }
+      doffer.disabled=true; doffer.textContent='🎁 Enviando…';
+      api('/api/crm/ticket/'+id+'/retention-offer',{method:'POST',body:JSON.stringify({credits:credits})})
+        .then(function(r){
+          if(r.ok){ openTicket(id); }
+          else { alert('Falhou: '+(r.error||'?')); doffer.disabled=false; doffer.textContent='🎁 Oferta de retenção'; }
+        })
+        .catch(function(){ doffer.disabled=false; doffer.textContent='🎁 Oferta de retenção'; });
     });
     var rtr=$('#rtr');
     if(rtr) rtr.addEventListener('click', function(){
@@ -647,7 +684,9 @@ var EV_LABEL={
   status_open:'reabriu o ticket', status_pending:'marcou "aguardando cliente"', status_resolved:'resolveu o ticket',
   status_closed:'fechou o ticket', atribuicao:'atribuiu o ticket', ia_sugestao:'pediu sugestão à IA',
   ia_auto_resposta:'🤖 IA respondeu sozinha', kb_editada:'editou a base da IA',
-  agente_criado:'criou um agente', agente_desativado:'desativou um agente', agente_reativado:'reativou um agente'
+  agente_criado:'criou um agente', agente_desativado:'desativou um agente', agente_reativado:'reativou um agente',
+  oferta_retencao:'🎁 enviou oferta de retenção', email_recebido:'📥 respondeu por e-mail',
+  auto_encerrado:'🗃️ encerrado por inatividade (7d+)'
 };
 function loadMetrics(days){
   $('#mbox').innerHTML='<p class="empty">Carregando…</p>';

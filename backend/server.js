@@ -979,6 +979,15 @@ app.listen(PORT, async () => {
         }, 15 * 60 * 1000);
     }, 3 * 60 * 1000);
 
+    // Auto-encerra tickets "aguardando cliente" parados 7+ dias (fora reembolso;
+    // reabrem sozinhos se o cliente responder). Checagem de hora em hora.
+    setTimeout(() => {
+        supportCrmRoutes.supportAutoCloseTick().catch((e) => console.error('[crm autoclose]', e.message));
+        setInterval(() => {
+            supportCrmRoutes.supportAutoCloseTick().catch((e) => console.error('[crm autoclose]', e.message));
+        }, 60 * 60 * 1000);
+    }, 4 * 60 * 1000);
+
     // Initialize tracking table
     try {
         await trackingService.ensureTrackingTable();
