@@ -96,6 +96,13 @@ function ensureSchema() {
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_sentiment text`,
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_summary_msgs int NOT NULL DEFAULT 0`,
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS customer_usd numeric`,
+            // Claim da auto-resposta: sem ele, duas rodadas do cron que se
+            // sobrepõem mandam DOIS e-mails pro mesmo cliente. Expira sozinho
+            // em 10 min pra um crasch no meio não travar o ticket pra sempre.
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_reply_claimed_at timestamptz`,
+            // Tentativas falhas do drip: em vez de pular a etapa no 1º erro de
+            // envio (cliente perdia o e-mail de "aprovado"), tenta de novo.
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS drip_fails int NOT NULL DEFAULT 0`,
         ];
         for (const a of alters) await pool.query(a).catch(() => {});
         await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_zapspy_tickets_protocol
@@ -256,11 +263,33 @@ async function syncLegacyRefunds() {
 
 // ───────────────────────────── AUTH de agente ───────────────────────────────
 
+// Anexos são carregados por <img src>, que não manda header. Antes a chave do
+// agente ia na query — e vazava em log de proxy, histórico e Referer. Agora o
+// thread devolve uma URL assinada, válida por 6h e amarrada ao id do anexo.
+const ATT_SECRET = (process.env.SUPPORT_ATTACHMENT_SECRET
+    || process.env.SUPPORT_MASTER_KEY
+    || crypto.randomBytes(32).toString('hex'));
+const ATT_TTL_MS = 6 * 60 * 60 * 1000;
+
+function attSign(id, exp) {
+    return crypto.createHmac('sha256', ATT_SECRET).update(String(id) + '.' + exp).digest('base64url');
+}
+function attachmentToken(id) {
+    const exp = Date.now() + ATT_TTL_MS;
+    return exp + '.' + attSign(id, exp);
+}
+function attachmentTokenOk(id, tok) {
+    const [exp, sig] = String(tok || '').split('.');
+    if (!exp || !sig || !(Number(exp) > Date.now())) return false;
+    const good = attSign(id, exp);
+    if (sig.length !== good.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good));
+}
+
 async function agentAuth(req, res, next) {
     try {
         await ensureSchema();
-        // ?key= é usado por <img src> (anexos), que não consegue setar header.
-        const key = String(req.headers['x-crm-key'] || req.query.key || '').trim();
+        const key = String(req.headers['x-crm-key'] || '').trim();
         if (!key) return res.status(401).json({ error: 'sem_chave' });
         const { rows } = await pool.query(
             `SELECT id, name, role FROM support_agents WHERE akey = $1 AND active = true LIMIT 1`, [key]);
@@ -440,7 +469,8 @@ router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
         for (const m of msgs.rows) {
             m.attachments = atts.rows
                 .filter((a) => Number(a.message_id) === Number(m.id))
-                .map((a) => ({ id: Number(a.id), name: a.name, mime: a.mime }));
+                .map((a) => ({ id: Number(a.id), name: a.name, mime: a.mime,
+                    url: `/api/crm/attachment/${a.id}?t=${attachmentToken(a.id)}` }));
         }
         // light=1: polling da thread (a cada ~10s) — pula o dossiê 360º, que é
         // o trecho caro (7 queries + varredura de postback_logs).
@@ -469,7 +499,13 @@ router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
 });
 
 // Binário do anexo (o thread só carrega metadados). Cache forte: imutável.
-router.get('/api/crm/attachment/:id', agentAuth, async (req, res) => {
+// Aceita a URL assinada (<img src>) ou o header normal de agente.
+const attachmentAuth = (req, res, next) =>
+    (req.query.t && attachmentTokenOk(req.params.id, req.query.t))
+        ? next()
+        : agentAuth(req, res, next);
+
+router.get('/api/crm/attachment/:id', attachmentAuth, async (req, res) => {
     try {
         const { rows } = await pool.query(
             `SELECT mime, data FROM zapspy_ticket_attachments WHERE id = $1`, [req.params.id]);
@@ -484,8 +520,14 @@ const REPLY_SUBJ = {
     en: (p) => `Update on your request ${p ? `(${p})` : ''} — Support`,
     es: (p) => `Actualización de tu solicitud ${p ? `(${p})` : ''} — Soporte`,
     pt: (p) => `Atualização do seu atendimento ${p ? `(${p})` : ''} — Suporte`,
+    fr: (p) => `Mise à jour de votre demande ${p ? `(${p})` : ''} — Support`,
+    it: (p) => `Aggiornamento sulla tua richiesta ${p ? `(${p})` : ''} — Assistenza`,
 };
-function narrowLang(l) { return l === 'es' || l === 'pt' ? l : 'en'; }
+// Idiomas com copy própria no suporte. FR entrou porque é o 2º maior em receita
+// de recarga (atrás só de EN) e IT por completar a Europa; DE não tem conta no
+// console, então cliente alemão continua caindo no inglês.
+const SUPPORT_LANGS = ['pt', 'es', 'en', 'fr', 'it'];
+function narrowLang(l) { return SUPPORT_LANGS.includes(l) ? l : 'en'; }
 
 router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
     try {
@@ -524,7 +566,7 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
 <div style="max-width:520px;margin:0 auto;padding:28px 20px;font-family:Arial,sans-serif;color:#1a1a2e;">
 <div style="background:#fff;border-radius:12px;padding:28px;border:1px solid #e5e7eb;">
 <p style="font-size:14px;line-height:1.7;white-space:pre-wrap;margin:0 0 20px;">${body.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>
-<p style="text-align:center;margin:24px 0 8px;"><a href="${CONSOLE_URL}/tickets" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:8px;">${lang === 'pt' ? 'Responder no painel' : lang === 'es' ? 'Responder en el panel' : 'Reply in your panel'}</a></p>
+<p style="text-align:center;margin:24px 0 8px;"><a href="${CONSOLE_URL}/tickets" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;font-size:14px;font-weight:bold;padding:12px 24px;border-radius:8px;">${AUTOREPLY_CTA[lang] || AUTOREPLY_CTA.en}</a></p>
 <p style="font-size:11px;color:#999;margin:16px 0 0;">${ticket.protocol || ''}</p>
 </div></div></body></html>`;
             const r = await sendResendEmail({ to: ticket.email, subject, html, text: body, from: SUPPORT_FROM, replyTo: replyToFor(ticket) });
@@ -570,6 +612,8 @@ const CSAT_COPY = {
     pt: { s: 'Como foi o atendimento? (1 clique)', q: 'Seu atendimento foi concluído. De 1 a 5, como você avalia a ajuda que recebeu?', th: 'Obrigado pela avaliação!', tb: 'Sua nota foi registrada. Se precisar de qualquer coisa, é só abrir um novo chamado no painel.' },
     es: { s: '¿Cómo fue la atención? (1 clic)', q: 'Tu caso fue concluido. Del 1 al 5, ¿cómo evalúas la ayuda que recibiste?', th: '¡Gracias por tu evaluación!', tb: 'Tu nota fue registrada. Si necesitas algo más, solo abre un nuevo caso en el panel.' },
     en: { s: 'How was your support experience? (1 click)', q: 'Your request has been resolved. From 1 to 5, how would you rate the help you received?', th: 'Thanks for your rating!', tb: 'Your rating has been recorded. If you need anything else, just open a new request in your panel.' },
+    fr: { s: 'Comment s\'est passée votre assistance ? (1 clic)', q: 'Votre demande a été traitée. De 1 à 5, comment évaluez-vous l\'aide reçue ?', th: 'Merci pour votre évaluation !', tb: 'Votre note a bien été enregistrée. Si vous avez besoin d\'autre chose, ouvrez simplement une nouvelle demande depuis votre espace.' },
+    it: { s: 'Com\'è andata l\'assistenza? (1 clic)', q: 'La tua richiesta è stata risolta. Da 1 a 5, come valuti l\'aiuto ricevuto?', th: 'Grazie per la tua valutazione!', tb: 'Il tuo voto è stato registrato. Se ti serve altro, apri semplicemente una nuova richiesta dal tuo pannello.' },
 };
 
 async function sendCsatEmail(ticket) {
@@ -650,6 +694,8 @@ const OFFER_MSG = {
     pt: (cr) => `**Oferta especial pra você ficar:** podemos liberar **+${cr} créditos bônus** agora, sem custo nenhum, e estender seu monitoramento. É só aceitar no cartão da oferta aqui no painel — ou, se preferir, seu reembolso segue normalmente.`,
     es: (cr) => `**Oferta especial para que te quedes:** podemos liberar **+${cr} créditos de bonificación** ahora, sin costo alguno, y extender tu monitoreo. Solo acéptala en la tarjeta de la oferta aquí en el panel — o, si prefieres, tu reembolso sigue normalmente.`,
     en: (cr) => `**A special offer to stay:** we can unlock **+${cr} bonus credits** right now, free of charge, and extend your monitoring. Just accept it on the offer card here in your panel — or, if you prefer, your refund continues normally.`,
+    fr: (cr) => `**Une offre spéciale pour rester :** nous pouvons débloquer **+${cr} crédits bonus** dès maintenant, gratuitement, et prolonger votre surveillance. Il suffit de l'accepter sur la carte d'offre ici dans votre espace — ou, si vous préférez, votre remboursement suit son cours normalement.`,
+    it: (cr) => `**Un'offerta speciale per restare:** possiamo sbloccare **+${cr} crediti bonus** subito, senza alcun costo, ed estendere il tuo monitoraggio. Basta accettarla sulla scheda dell'offerta qui nel tuo pannello — oppure, se preferisci, il tuo rimborso prosegue normalmente.`,
 };
 
 router.post('/api/crm/ticket/:id/retention-offer', agentAuth, async (req, res) => {
@@ -701,7 +747,7 @@ const CRM_AI_MODEL = process.env.CRM_AI_MODEL || 'claude-opus-4-8';
 // Fallback de geração atual (o snapshot opus-4-1 de 2025 foi aposentado).
 const CRM_AI_FALLBACK = process.env.CRM_AI_FALLBACK || 'claude-sonnet-5';
 
-const AI_LANG_NAME = { pt: 'português brasileiro', es: 'espanhol', en: 'inglês' };
+const AI_LANG_NAME = { pt: 'português brasileiro', es: 'espanhol', en: 'inglês', fr: 'francês', it: 'italiano' };
 
 function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
     const facts = [];
@@ -1409,6 +1455,16 @@ const D0_COPY = {
         body: (p) => `Recebemos seu pedido de reembolso.\n\nProtocolo: ${p}\n\nNossa equipe iniciou a verificação dos registros da sua compra. Esse processo envolve a operadora do pagamento e pode levar alguns dias úteis — vamos te manter informado em cada etapa.\n\nVocê pode acompanhar o status no seu painel quando quiser.`,
         cta: 'Acompanhar meu pedido',
     },
+    fr: {
+        subject: (p) => `Demande de remboursement reçue — dossier ${p}`,
+        body: (p) => `Nous avons bien reçu votre demande de remboursement.\n\nDossier : ${p}\n\nNotre équipe a lancé la vérification des informations de votre achat. Cette procédure passe par votre prestataire de paiement et peut prendre quelques jours ouvrés — nous vous tiendrons informé à chaque étape.\n\nVous pouvez suivre l'avancement à tout moment depuis votre espace.`,
+        cta: 'Suivre ma demande',
+    },
+    it: {
+        subject: (p) => `Richiesta di rimborso ricevuta — pratica ${p}`,
+        body: (p) => `Abbiamo ricevuto la tua richiesta di rimborso.\n\nPratica: ${p}\n\nIl nostro team ha avviato la verifica dei dati del tuo acquisto. Questa procedura coinvolge il tuo fornitore di pagamento e può richiedere alcuni giorni lavorativi — ti terremo aggiornato a ogni passaggio.\n\nPuoi seguire lo stato quando vuoi dal tuo pannello.`,
+        cta: 'Segui la mia richiesta',
+    },
 };
 
 function dripEmailHtml(lang, bodyText, cta) {
@@ -1484,6 +1540,8 @@ const DRIP_STAGES = [
     { afterDays: 9, key: 'processor' },
     { afterDays: 14, key: 'final' },
 ];
+// Quantas falhas de envio até desistir de uma etapa (endereço morto de verdade).
+const DRIP_MAX_FAILS = 3;
 
 // Copy portada do funil comprovado do ActiveCampaign ("Reembolso spy - formulário",
 // 3.4k+ compradores): D2 processamento ativo → D5 "APROVADO, crédito na próxima
@@ -1512,6 +1570,20 @@ const DRIP_COPY = {
         final: { s: (p) => `Só um lembrete amigável sobre seu reembolso — ${p}`, b: (p) => `Uma nota rápida sobre o ${p}:\n\nSeu processo de reembolso está avançando conforme o planejado — o crédito está programado pra aparecer na sua próxima fatura e está tudo certo.\n\nSabemos que a espera pode parecer longa, mas queremos que você se sinta seguro e amparado. Se algo não estiver claro, é só responder este e-mail.\n\nObrigado pela confiança e paciência.` },
         cta: 'Ver status',
     },
+    fr: {
+        analysis: { s: (p) => `Mise à jour concernant votre remboursement — ${p}`, b: (p) => `Point rapide sur ${p} :\n\nVotre demande de remboursement est en cours de traitement. Notre service financier vérifie les informations de votre achat afin de garantir l'exactitude et la sécurité du remboursement — une étape standard et indispensable pour que tout se passe bien.\n\nNous vous tiendrons informé à chaque étape. Aucune action n'est requise de votre part.` },
+        verification: { s: (p) => `Bonne nouvelle ! Votre remboursement est approuvé — ${p}`, b: (p) => `Bonne nouvelle concernant ${p} : votre demande de remboursement a été examinée et APPROUVÉE.\n\nLe montant total de votre achat sera crédité directement sur votre prochain relevé de carte bancaire. Vous n'avez rien à faire — il apparaîtra automatiquement comme un crédit, venant réduire votre total.\n\nCette procédure est plus rapide et plus sûre qu'une opposition bancaire, qui peut prendre des mois et implique des démarches inutiles. Si vous avez la moindre question sur la façon dont le crédit apparaîtra, répondez simplement à ce message.` },
+        processor: { s: (p) => `Comment votre crédit de remboursement apparaîtra sur votre relevé — ${p}`, b: (p) => `Au sujet de ${p} — nous voulons que vous soyez parfaitement informé du fonctionnement de votre crédit :\n\nLe montant total sera enregistré par votre émetteur de carte comme un « crédit » sur votre prochain relevé, avec un libellé du type « Crédit de remboursement ». Il vient compenser vos autres achats et réduit le total à payer.\n\nPourquoi c'est mieux qu'une opposition bancaire :\n• Rapidité : notre procédure prend quelques jours — une opposition prend 30 à 90 jours d'enquête bancaire.\n• Sécurité : le crédit est garanti et traité directement par nos soins, sans litige.\n• Simplicité : aucun formulaire, aucun appel à votre banque. Nous nous occupons de tout.\n\nVotre remboursement est confirmé et en cours. Merci d'avoir réglé cela directement avec nous.` },
+        final: { s: (p) => `Un petit rappel au sujet de votre remboursement — ${p}`, b: (p) => `Un mot rapide sur ${p} :\n\nVotre remboursement avance comme prévu — le crédit est programmé pour apparaître sur votre prochain relevé et tout se déroule normalement.\n\nNous savons que l'attente peut sembler longue, mais nous voulons que vous vous sentiez en confiance et accompagné. Si quelque chose n'est pas clair, répondez simplement à cet e-mail.\n\nMerci pour votre confiance et votre patience.` },
+        cta: 'Voir le statut',
+    },
+    it: {
+        analysis: { s: (p) => `Aggiornamento sul tuo rimborso — ${p}`, b: (p) => `Aggiornamento rapido su ${p}:\n\nLa tua richiesta di rimborso è in fase di elaborazione. Il nostro team amministrativo sta verificando i dati del tuo acquisto per garantire la correttezza e la sicurezza del rimborso — un passaggio standard e fondamentale perché tutto vada a buon fine.\n\nTi terremo aggiornato a ogni fase. Non devi fare nulla.` },
+        verification: { s: (p) => `Ottima notizia! Il tuo rimborso è stato approvato — ${p}`, b: (p) => `Ottima notizia su ${p}: la tua richiesta di rimborso è stata esaminata e APPROVATA.\n\nL'intero importo del tuo acquisto sarà accreditato direttamente sul prossimo estratto conto della tua carta. Non devi fare nulla — comparirà automaticamente come credito, riducendo il totale.\n\nQuesta procedura è più rapida e sicura di un chargeback, che può richiedere mesi e comporta burocrazia inutile. Per qualsiasi dubbio su come apparirà il credito, rispondi pure a questo messaggio.` },
+        processor: { s: (p) => `Come apparirà il credito del rimborso sul tuo estratto conto — ${p}`, b: (p) => `A proposito di ${p} — vogliamo che tu sia informato al 100% su come funziona il credito:\n\nL'importo totale sarà registrato dall'emittente della tua carta come "credito" sul prossimo estratto conto, con una dicitura simile a "Credito di rimborso". Compensa gli altri acquisti, riducendo il totale da pagare.\n\nPerché è meglio di un chargeback:\n• Velocità: la nostra procedura richiede giorni — un chargeback richiede dai 30 ai 90 giorni di verifica bancaria.\n• Sicurezza: il credito è garantito ed elaborato direttamente da noi, senza contestazioni.\n• Semplicità: nessun modulo, nessuna telefonata alla banca. Pensiamo a tutto noi.\n\nIl tuo rimborso è confermato ed è in arrivo. Grazie per aver risolto direttamente con noi.` },
+        final: { s: (p) => `Solo un promemoria gentile sul tuo rimborso — ${p}`, b: (p) => `Una nota veloce su ${p}:\n\nIl processo di rimborso sta procedendo come previsto — il credito è programmato per comparire sul tuo prossimo estratto conto e va tutto bene.\n\nSappiamo che l'attesa può sembrare lunga, ma vogliamo che tu ti senta sicuro e seguito. Se qualcosa non è chiaro, rispondi pure a questa e-mail.\n\nGrazie per la fiducia e la pazienza.` },
+        cta: 'Vedi lo stato',
+    },
 };
 
 function dripEnabled() {
@@ -1525,7 +1597,7 @@ async function supportDripTick() {
     // drip_stage: 0=nada enviado, 1=D0 enviado, 2..5=etapas. Próxima etapa =
     // DRIP_STAGES[drip_stage-1]; devida quando created_at + afterDays passou.
     const { rows } = await pool.query(`
-        SELECT id, email, protocol, language, drip_stage, created_at
+        SELECT id, email, protocol, language, drip_stage, drip_fails, created_at
         FROM zapspy_tickets
         WHERE category = 'refund'
           AND status IN ('open','pending')
@@ -1544,6 +1616,29 @@ async function supportDripTick() {
         const stage = DRIP_STAGES[t.drip_stage - 1];
         const c = DRIP_COPY[lang][stage.key];
         const p = t.protocol || '';
+        // Claim atômico da etapa: duas rodadas sobrepostas não mandam o mesmo
+        // e-mail duas vezes. Só marca a tentativa — a etapa só avança se enviar.
+        const claim = await pool.query(
+            `UPDATE zapspy_tickets SET drip_last_at = now()
+              WHERE id = $1 AND drip_stage = $2
+                AND (drip_last_at IS NULL OR drip_last_at < now() - interval '20 hours')
+              RETURNING id`, [t.id, t.drip_stage]);
+        if (!claim.rows.length) continue;
+        // Falha de envio não pode queimar a etapa: o cliente perderia justamente
+        // o e-mail de "aprovado". Tenta de novo em ~1h e só desiste no 3º erro.
+        const falhou = async (motivo) => {
+            const n = Number(t.drip_fails || 0) + 1;
+            if (n >= DRIP_MAX_FAILS) {
+                console.error('[crm drip] desistindo da etapa', t.drip_stage, 'de', t.protocol, 'após', n, 'tentativas:', motivo);
+                await pool.query(
+                    `UPDATE zapspy_tickets SET drip_stage = drip_stage + 1, drip_fails = 0
+                      WHERE id = $1 AND drip_stage = $2`, [t.id, t.drip_stage]).catch(() => {});
+            } else {
+                await pool.query(
+                    `UPDATE zapspy_tickets SET drip_fails = $3, drip_last_at = now() - interval '19 hours'
+                      WHERE id = $1 AND drip_stage = $2`, [t.id, t.drip_stage, n]).catch(() => {});
+            }
+        };
         try {
             const r = await sendResendEmail({
                 to: t.email,
@@ -1555,8 +1650,8 @@ async function supportDripTick() {
             });
             if (r.sent) {
                 await pool.query(
-                    `UPDATE zapspy_tickets SET drip_stage = drip_stage + 1, drip_last_at = now() WHERE id = $1`,
-                    [t.id]);
+                    `UPDATE zapspy_tickets SET drip_stage = drip_stage + 1, drip_fails = 0
+                      WHERE id = $1 AND drip_stage = $2`, [t.id, t.drip_stage]);
                 // Espelha na thread (visível pro comprador no console e pro agente
                 // no CRM) sem mexer em last_sender — o drip não é resposta individual.
                 await pool.query(
@@ -1564,10 +1659,12 @@ async function supportDripTick() {
                      VALUES ($1,'staff','agent:Drip',$2)`, [t.id, c.b(p)]).catch(() => {});
                 sent++;
             } else {
-                // endereço morto/sem envio: pula a etapa pra não travar a fila
-                await pool.query(`UPDATE zapspy_tickets SET drip_stage = drip_stage + 1, drip_last_at = now() WHERE id = $1`, [t.id]);
+                await falhou(r.error || 'resend nao enviou');
             }
-        } catch (e) { console.error('[crm drip]', t.protocol, e.message); }
+        } catch (e) {
+            console.error('[crm drip]', t.protocol, e.message);
+            await falhou(e.message);
+        }
         await new Promise((r2) => setTimeout(r2, 150));
     }
     if (sent) console.log(`📨 [crm drip] ${sent} atualizações de reembolso enviadas`);
@@ -1589,7 +1686,10 @@ function aiAutoReplyEnabled() {
     return !(v === '0' || v === 'false' || v === 'off');
 }
 
-const AUTOREPLY_CTA = { pt: 'Responder no painel', es: 'Responder en el panel', en: 'Reply in your panel' };
+const AUTOREPLY_CTA = {
+    pt: 'Responder no painel', es: 'Responder en el panel', en: 'Reply in your panel',
+    fr: 'Répondre depuis mon espace', it: 'Rispondi dal pannello',
+};
 
 async function supportAiAutoReplyTick() {
     if (!aiAutoReplyEnabled() || !resendConfigured() || !process.env.ANTHROPIC_API_KEY) {
@@ -1610,6 +1710,18 @@ async function supportAiAutoReplyTick() {
     let sent = 0;
     for (const ticket of rows) {
         try {
+            // Claim atômico: só UMA rodada ganha o ticket. Revalida na mesma
+            // query que ninguém respondeu no meio do caminho.
+            const claim = await pool.query(`
+                UPDATE zapspy_tickets t SET ai_reply_claimed_at = now()
+                 WHERE t.id = $1
+                   AND (t.ai_reply_claimed_at IS NULL OR t.ai_reply_claimed_at < now() - interval '10 minutes')
+                   AND t.last_sender = 'user'
+                   AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
+                                    WHERE m.ticket_id = t.id AND m.sender = 'staff'
+                                      AND COALESCE(m.author_email,'') <> 'agent:Drip')
+                 RETURNING t.id`, [ticket.id]);
+            if (!claim.rows.length) continue;
             const msgs = await pool.query(
                 `SELECT m.id, m.sender, m.body,
                         (SELECT count(*) FROM zapspy_ticket_attachments a WHERE a.message_id = m.id) atts
@@ -1756,6 +1868,8 @@ const CLOSE_MSG = {
     pt: 'Como não tivemos seu retorno nos últimos dias, estou encerrando este atendimento por enquanto. Se precisar de qualquer coisa, é só responder esta mensagem — o chamado reabre na hora e seguimos daqui. 😉',
     es: 'Como no tuvimos tu respuesta en los últimos días, estoy cerrando este caso por ahora. Si necesitas cualquier cosa, solo responde este mensaje — el caso se reabre al instante y seguimos desde aquí. 😉',
     en: 'Since we have not heard back from you in the last few days, I am closing this request for now. If you need anything, just reply to this message — it reopens instantly and we pick up right where we left off. 😉',
+    fr: 'Sans nouvelles de votre part ces derniers jours, je clôture cette demande pour le moment. Si vous avez besoin de quoi que ce soit, répondez simplement à ce message — la demande se rouvre aussitôt et nous reprenons là où nous nous étions arrêtés. 😉',
+    it: 'Non avendo ricevuto una tua risposta in questi giorni, chiudo per ora questa richiesta. Se ti serve qualsiasi cosa, rispondi semplicemente a questo messaggio — la richiesta si riapre subito e riprendiamo da dove eravamo. 😉',
 };
 
 async function supportAutoCloseTick() {

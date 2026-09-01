@@ -590,7 +590,7 @@ function threadHtml(d){
          :(!m.pt && d.ticket && d.ticket.language!=='pt')?'<div class="tr wip">🇧🇷 traduzindo…</div>':'';
     var att=(m.attachments&&m.attachments.length)
       ? '<div class="att">'+m.attachments.map(function(a){
-          var src='/api/crm/attachment/'+a.id+'?key='+encodeURIComponent(KEY);
+          var src=a.url||('/api/crm/attachment/'+a.id);
           return '<a href="'+src+'" target="_blank" rel="noreferrer"><img src="'+src+'" alt="'+esc(a.name||'anexo')+'" title="'+esc(a.name||'')+'"></a>';
         }).join('')+'</div>'
       : '';
