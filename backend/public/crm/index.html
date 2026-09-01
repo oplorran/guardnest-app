@@ -115,6 +115,7 @@ a{color:var(--cyan)}
 .msg.note{background:rgba(245,166,35,.08);align-self:flex-end;border:1px dashed rgba(245,166,35,.55)}
 .msg .meta{font-size:10.5px;color:var(--dim);margin-top:6px}
 .msg .tr{font-size:12px;color:#8be9b0;border-top:1px dashed var(--line2);margin-top:8px;padding-top:6px;font-style:italic;white-space:pre-wrap}
+.msg .tr.wip{color:var(--dim)}
 .msg .att{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .msg .att img{max-height:150px;max-width:210px;border-radius:10px;border:1px solid var(--line2);object-fit:cover;cursor:zoom-in}
 .replybox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px}
@@ -474,12 +475,23 @@ var TPL={
 var TPL_LABEL={ack:'👋 Saudação / estamos verificando',info:'❓ Pedir mais detalhes',refund:'↩️ Reembolso em análise',solved:'✅ Resolvido / encerramento'};
 
 /* ── drawer do ticket ── */
-var CUR=null, POLL=null, LASTN=0;
+var CUR=null, POLL=null, LASTFP='';
+// Assinatura da thread: nº de mensagens/notas + nº de traduções prontas.
+// Assim o polling re-renderiza também quando uma tradução 🇧🇷 fica pronta
+// (elas agora são geradas em segundo plano — abertura instantânea).
+function threadFp(d){
+  var n=(d.messages||[]).length+(d.notes||[]).length;
+  var pt=(d.messages||[]).filter(function(m){return m.pt;}).length;
+  return n+':'+pt;
+}
 function threadHtml(d){
   var msgs=(d.messages||[]).map(function(m){
     var who=m.sender==='staff'?(m.author_email&&m.author_email.indexOf('agent:')===0?m.author_email.slice(6):'Equipe'):'Cliente';
+    if(who==='IA') who='🤖 IA (resposta automática)';
     // Só mostra a tradução se ela difere do original (mensagem já em PT não duplica).
-    var tr=(m.pt && m.pt.trim()!==String(m.body||'').trim())?'<div class="tr">🇧🇷 '+fmtBody(m.pt)+'</div>':'';
+    // Sem tradução ainda = está sendo gerada em segundo plano (chega pelo polling).
+    var tr=(m.pt && m.pt.trim()!==String(m.body||'').trim())?'<div class="tr">🇧🇷 '+fmtBody(m.pt)+'</div>'
+         :(!m.pt && d.ticket && d.ticket.language!=='pt')?'<div class="tr wip">🇧🇷 traduzindo…</div>':'';
     var att=(m.attachments&&m.attachments.length)
       ? '<div class="att">'+m.attachments.map(function(a){
           var src='/api/crm/attachment/'+a.id+'?key='+encodeURIComponent(KEY);
@@ -503,14 +515,15 @@ function startPoll(id){
     if(!$('#drawer').classList.contains('on')){ stopPoll(); return; }
     api('/api/crm/ticket/'+id+'?light=1').then(function(d){
       if(!d.ok) return;
-      var n=(d.messages||[]).length+(d.notes||[]).length;
-      if(n!==LASTN){
-        LASTN=n;
+      var fp=threadFp(d);
+      if(fp!==LASTFP){
+        var grew=Number(fp.split(':')[0])>Number((LASTFP||'0:0').split(':')[0]);
+        LASTFP=fp;
         var th=$('#thread'); if(!th) return;
         th.innerHTML=threadHtml(d);
-        th.scrollTop=th.scrollHeight;
+        if(grew) th.scrollTop=th.scrollHeight;
         var last=(d.messages||[]).slice(-1)[0];
-        if(last && last.sender==='user') beep();
+        if(grew && last && last.sender==='user') beep();
       }
     }).catch(function(){});
   },10000);
@@ -520,7 +533,7 @@ function openTicket(id){
     if(!d.ok) return;
     CUR=d.ticket;
     var t=d.ticket;
-    LASTN=(d.messages||[]).length+(d.notes||[]).length;
+    LASTFP=threadFp(d);
     var ret='';
     if (Number(t.retention_offer_credits)>0){
       ret = t.retention_accepted_at ? '<span class="b conv">RETIDO ✓ +'+t.retention_offer_credits+'cr</span>'

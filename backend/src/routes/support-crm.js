@@ -569,9 +569,9 @@ Escreva o rascunho da próxima resposta do AGENTE.`;
     return { system, user };
 }
 
-async function callClaude(model, system, user) {
+async function callClaude(model, system, user, maxTokens) {
     const ctrl = new AbortController();
-    const tm = setTimeout(() => ctrl.abort(), 30000);
+    const tm = setTimeout(() => ctrl.abort(), 45000);
     try {
         const r = await fetch(ANTHROPIC_URL, {
             method: 'POST',
@@ -584,7 +584,7 @@ async function callClaude(model, system, user) {
             // rejeitam o parâmetro como deprecated.
             body: JSON.stringify({
                 model,
-                max_tokens: 700,
+                max_tokens: maxTokens || 700,
                 system,
                 messages: [{ role: 'user', content: user }],
             }),
@@ -605,19 +605,28 @@ async function callClaude(model, system, user) {
 }
 
 // ── Tradução PT-BR (agente brasileiro lendo tickets EN/ES) ──────────────────
-// Batch numa única chamada (sonnet-5, barato) e cache permanente por mensagem.
+// Batch pequeno numa chamada (sonnet-5, barato), cache permanente por mensagem.
+// Lote de 6 + max_tokens folgado: lotes grandes estouravam os 700 tokens,
+// o JSON vinha truncado e NENHUMA tradução era salva (e o CRM travava
+// esperando — a abertura do ticket levava até 30s).
 async function translateMessagesToPt(messages) {
-    const pending = messages.filter((m) => !m.pt && String(m.body || '').trim()).slice(0, 20);
+    const pending = messages.filter((m) => !m.pt && String(m.body || '').trim()).slice(0, 6);
     if (!pending.length || !process.env.ANTHROPIC_API_KEY) return;
-    const items = pending.map((m) => ({ id: Number(m.id), t: String(m.body).slice(0, 1500) }));
+    const items = pending.map((m) => ({ id: Number(m.id), t: String(m.body).slice(0, 2000) }));
     const out = await callClaude(
         CRM_AI_FALLBACK,
-        'Você é um tradutor. Traduza cada texto para português brasileiro natural. Responda APENAS com JSON válido: um array de objetos {"id":<id>,"pt":"<tradução>"}. Sem markdown, sem comentários.',
+        'Você é um tradutor. Traduza cada texto para português brasileiro natural, preservando quebras de linha. Responda APENAS com JSON válido: um array de objetos {"id":<id>,"pt":"<tradução>"}. Sem markdown, sem comentários.',
         JSON.stringify(items),
+        8000,
     );
     if (!out.ok) { console.error('🌐 [crm tr] falhou:', out.error); return; }
     let arr;
-    try { arr = JSON.parse(out.text.replace(/^```(json)?/m, '').replace(/```\s*$/m, '').trim()); } catch { return; }
+    try {
+        // Tolerante a cercas de código e texto em volta: pega do 1º [ ao último ].
+        const raw = out.text;
+        const a = raw.indexOf('['); const b = raw.lastIndexOf(']');
+        arr = JSON.parse(a >= 0 && b > a ? raw.slice(a, b + 1) : raw);
+    } catch (e) { console.error('🌐 [crm tr] parse falhou:', e.message); return; }
     if (!Array.isArray(arr)) return;
     for (const r of arr) {
         if (!r || !r.id || !r.pt) continue;
@@ -631,6 +640,10 @@ async function translateMessagesToPt(messages) {
     }
 }
 
+// Traduções em andamento por ticket — evita chamadas duplicadas quando o
+// polling de 10s bate enquanto o Claude ainda está traduzindo.
+const TR_INFLIGHT = new Set();
+
 async function attachTranslations(ticket, messages) {
     if (!messages.length) return;
     // Se o ticket é PT não há o que traduzir.
@@ -641,7 +654,16 @@ async function attachTranslations(ticket, messages) {
         [messages.map((m) => Number(m.id))]).catch(() => ({ rows: [] }));
     const byId = new Map(cached.rows.map((r) => [Number(r.message_id), r.pt]));
     for (const m of messages) m.pt = byId.get(Number(m.id)) || null;
-    await translateMessagesToPt(messages).catch(() => {});
+    // O que falta traduz em SEGUNDO PLANO: a abertura do ticket responde na
+    // hora com o que há em cache e o polling (10s) traz o resto assim que fica
+    // pronto. Nunca mais bloqueia o drawer esperando o Claude.
+    if (messages.some((m) => !m.pt) && !TR_INFLIGHT.has(ticket.id)) {
+        TR_INFLIGHT.add(ticket.id);
+        const snapshot = messages.map((m) => ({ id: m.id, body: m.body, pt: m.pt }));
+        translateMessagesToPt(snapshot)
+            .catch(() => {})
+            .finally(() => TR_INFLIGHT.delete(ticket.id));
+    }
 }
 
 router.post('/api/crm/translate-text', agentAuth, async (req, res) => {
