@@ -310,7 +310,9 @@ function contaErro(req) {
     if (!e || Date.now() > e.ate) erros.set(ip, { n: 1, ate: Date.now() + ERRO_JANELA_MS });
     else e.n++;
     console.warn('[crm auth] chave errada de', ip, '— total', erros.get(ip).n, '/', ERRO_MAX,
-        '| xff:', req.headers['x-forwarded-for'] || '(vazio)');
+        '| xff:', req.headers['x-forwarded-for'] || '(vazio)',
+        '| cf:', req.headers['cf-connecting-ip'] || '(vazio)',
+        '| real:', req.headers['x-real-ip'] || '(vazio)');
 }
 function limpaErro(req) { erros.delete(ipDe(req)); }
 
