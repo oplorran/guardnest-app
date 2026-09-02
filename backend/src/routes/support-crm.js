@@ -668,7 +668,10 @@ router.post('/api/crm/ticket/:id/reply', agentAuth, async (req, res) => {
                     assigned_to = COALESCE(assigned_to, $2)
              WHERE id = $1`, [ticket.id, req.agent.name]);
         logEvent(req.agent.name, 'resposta_email', ticket.id, { protocolo: ticket.protocol, para: ticket.email });
-        res.json({ ok: true, channel, sent });
+        // Primeira resposta humana num reembolso sem oferta: o card da oferta
+        // aparece no painel junto com a mensagem (gasto já cacheado em customer_usd).
+        if (channel === 'email') await ensureRetentionOffer(ticket, ticket.customer_usd, req.agent.name);
+        res.json({ ok: true, channel, sent, retention_offer_credits: Number(ticket.retention_offer_credits) || 0 });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -852,6 +855,25 @@ function offerCreditsFor(spendUsd) {
 
 const RECHARGE_URL = `${CONSOLE_URL}/dashboard?recharge=1&src=support`;
 
+// A oferta de retenção nasce junto com a PRIMEIRA resposta nossa num reembolso
+// (IA automática, rascunho do copiloto ou envio do humano) — nunca antes, num
+// card frio (92% recusavam), e nunca "nunca" (94 de 95 tickets da página de
+// refund não tinham oferta). Escalonada pelo gasto real. Muta `ticket` pra
+// quem chamou já enxergar o número. Idempotente.
+async function ensureRetentionOffer(ticket, spendUsd, por) {
+    const isRefund = ticket.category === 'refund' || ticket.source === 'refund_page';
+    if (!isRefund || Number(ticket.retention_offer_credits) > 0 || ticket.retention_accepted_at) return false;
+    const credits = offerCreditsFor(spendUsd ?? ticket.customer_usd);
+    const up = await pool.query(
+        `UPDATE zapspy_tickets SET retention_offer_credits=$2, retention_declined_at=NULL
+          WHERE id=$1 AND COALESCE(retention_offer_credits,0)=0 AND retention_accepted_at IS NULL
+          RETURNING id`, [ticket.id, credits]).catch(() => ({ rows: [] }));
+    if (!up.rows.length) return false;
+    ticket.retention_offer_credits = credits;
+    logEvent(por, 'oferta_retencao', ticket.id, { creditos: credits, protocolo: ticket.protocol, auto: true });
+    return true;
+}
+
 function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRaw) {
     const facts = [];
     // Venda de crédito: só faz sentido fora do reembolso e com a pessoa calma.
@@ -877,7 +899,9 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
         if (Number(ticket.retention_offer_credits) > 0) {
             const st = ticket.retention_accepted_at ? 'ACEITOU a oferta de retenção'
                 : ticket.retention_declined_at ? 'RECUSOU a oferta de retenção'
-                : `tem oferta de retenção ATIVA de +${ticket.retention_offer_credits} créditos`;
+                : `tem oferta de retenção ATIVA de +${ticket.retention_offer_credits} créditos bônus + 30 dias de monitoramento, sem custo${customer.console
+                    ? ' (ele aceita no card da oferta no painel)'
+                    : ' (ele NÃO tem conta no painel: ofereça ativar o acesso completo já com o bônus dentro — basta responder "sim" aqui que o time libera e manda o link de acesso)'}`;
             facts.push(`Reembolso: comprador ${st}.`);
         }
     }
@@ -1347,6 +1371,9 @@ async function generateSuggestion(ticket, agentName) {
         if (!lang && customer?.console?.locale) lang = customer.console.locale;
         const langRaw = lang;
         lang = narrowLang(lang);
+        // Copiloto num reembolso sem oferta: cria a oferta agora, pro rascunho
+        // já citar o número certo e o card estar no painel quando o humano enviar.
+        await ensureRetentionOffer(ticket, customer?.ppApprovedTotal, agentName);
 
         // Memória do cliente + KB + lições de feedback entram no prompt.
         const ctx = await fetchAiContext(ticket.email);
@@ -2007,6 +2034,7 @@ async function supportAiAutoReplyTick() {
     const { rows } = await pool.query(`
         WITH t AS (
             SELECT t.*,
+                   t.updated_at::text AS upd_txt,
                    EXISTS (SELECT 1 FROM zapspy_ticket_messages m
                             WHERE m.ticket_id = t.id AND m.sender = 'staff'
                               AND COALESCE(m.author_email,'') <> 'agent:Drip') AS ja_respondido,
@@ -2026,14 +2054,16 @@ async function supportAiAutoReplyTick() {
         try {
             const seguimento = !!ticket.ja_respondido;
             // Claim atômico: só UMA rodada ganha o ticket. `updated_at` igual ao
-            // lido garante que ninguém (humano ou cliente) mexeu no meio.
+            // lido garante que ninguém (humano ou cliente) mexeu no meio. A
+            // comparação é por TEXTO: o Postgres guarda microssegundos e o Date
+            // do JS só milissegundos — comparar timestamp com Date nunca fecha.
             const claim = await pool.query(`
                 UPDATE zapspy_tickets t SET ai_reply_claimed_at = now()
                  WHERE t.id = $1
                    AND (t.ai_reply_claimed_at IS NULL OR t.ai_reply_claimed_at < now() - interval '10 minutes')
                    AND t.last_sender = 'user'
-                   AND t.updated_at = $2
-                 RETURNING t.id`, [ticket.id, ticket.updated_at]);
+                   AND t.updated_at::text = $2
+                 RETURNING t.id`, [ticket.id, ticket.upd_txt]);
             if (!claim.rows.length) continue;
             const msgs = await pool.query(
                 `SELECT m.id, m.sender, m.body,
@@ -2049,20 +2079,7 @@ async function supportAiAutoReplyTick() {
             const langRaw = lang;
             lang = narrowLang(lang);
             const isRefund = ticket.category === 'refund' || ticket.source === 'refund_page';
-            // Retenção: a oferta nasce JUNTO com a primeira resposta, escalonada
-            // pelo gasto, pra IA citar o número real e o card aparecer no painel
-            // na mesma hora. Antes só o ticket aberto pelo console tinha oferta —
-            // 94 de 95 pedidos vindos da página de refund ficavam sem nenhuma.
-            if (isRefund && !(Number(ticket.retention_offer_credits) > 0) && !ticket.retention_accepted_at) {
-                const credits = offerCreditsFor(customer?.ppApprovedTotal);
-                const up = await pool.query(
-                    `UPDATE zapspy_tickets SET retention_offer_credits=$2, retention_declined_at=NULL
-                      WHERE id=$1 AND COALESCE(retention_offer_credits,0)=0 RETURNING id`, [ticket.id, credits]).catch(() => ({ rows: [] }));
-                if (up.rows.length) {
-                    ticket.retention_offer_credits = credits;
-                    logEvent('IA', 'oferta_retencao', ticket.id, { creditos: credits, protocolo: ticket.protocol, auto: true });
-                }
-            }
+            await ensureRetentionOffer(ticket, customer?.ppApprovedTotal, 'IA');
             const ctx = await fetchAiContext(ticket.email);
             const { system, user } = buildSuggestPrompt(
                 ticket, msgs.rows, customer, lang, ctx.memory, ctx.kb, langRaw);
@@ -2094,7 +2111,7 @@ async function supportAiAutoReplyTick() {
             // contradizer, que é o pior cenário possível.
             const aindaVale = await pool.query(`
                 SELECT 1 FROM zapspy_tickets t
-                 WHERE t.id = $1 AND t.last_sender = 'user' AND t.updated_at = $2`, [ticket.id, ticket.updated_at]);
+                 WHERE t.id = $1 AND t.last_sender = 'user' AND t.updated_at::text = $2`, [ticket.id, ticket.upd_txt]);
             if (!aindaVale.rows.length) {
                 console.log('🤖 [crm auto] conversa mudou durante a geração, descartando:', ticket.protocol || ticket.id);
                 continue;
@@ -2103,8 +2120,10 @@ async function supportAiAutoReplyTick() {
             const r = await sendResendEmail({
                 to: ticket.email,
                 subject: REPLY_SUBJ[lang](ticket.protocol),
-                html: dripEmailHtml(lang, out.text, AUTOREPLY_CTA[lang]),
-                text: out.text,
+                // O modelo às vezes destaca a oferta com **negrito**; no e-mail
+                // em texto isso vira asterisco literal. Na thread do console fica.
+                html: dripEmailHtml(lang, out.text.replace(/\*\*/g, ''), AUTOREPLY_CTA[lang]),
+                text: out.text.replace(/\*\*/g, ''),
                 from: SUPPORT_FROM,
                 replyTo: replyToFor(ticket),
             });
