@@ -34,9 +34,6 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
       na lista fria. Deve subir agora que só vai pra quem não recebeu.
 - [ ] **Pablo decide:** copy nova só Insta ou Zap também? Sem isso a sequência
       nova não sai.
-- [ ] **Pablo → PerfectPay:** (1) status da conta nos programas VDMP/ECP; (2) o
-      que é `charged_back - ethoca` — alerta pendente ou disputa liquidada? A
-      resposta decide se o índice real é 4,6% ou 15,5%.
 - [ ] **Pablo:** rotacionar a chave da Render (490 cópias em disco).
 
 ### Sex 4/set — construir a sequência nova e dois consertos rápidos
@@ -77,11 +74,12 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
 - [ ] Commitar `historico/` (o hook atualiza o arquivo; só o push leva pro
       GitHub).
 
-### Sem data — depende de resposta externa
+### Fora da minha lista
 
-- Chargeback 12–20%: o plano de ação depende do que a PerfectPay responder.
-  Independente disso, as duas alavancas nossas são o cloaking do upsell e o
-  e-mail bump (comprador sem recibo). Ver seção URGENTE.
+- **Chargeback.** O Pablo cuida direto com os donos da PerfectPay (decisão de
+  2/set: "esquece, não precisa se preocupar"). Não trazer de volta pra agenda
+  nem pros relatórios diários. Os números ficam registrados abaixo só como
+  referência histórica.
 
 ---
 
@@ -166,7 +164,10 @@ redigida (ver `historico/`), mas nos arquivos originais em disco está viva.
 
 ---
 
-## URGENTE — risco existencial
+## Chargeback — com o Pablo, fora da minha lista (referência histórica)
+
+> Decisão de 2/set: o Pablo trata direto com a PerfectPay. Não é pendência
+> minha. Registro mantido só pelos números.
 
 ### Chargeback em 12–20% há seis meses (o limite das bandeiras é ~1%)
 
