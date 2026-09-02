@@ -38,6 +38,8 @@ const RAMP_CRASH_PCT = parseFloat(process.env.RESEND_WARMUP_CRASH_PCT || '2'); /
 // (Apple MPP), então nunca subimos o teto com bounce alto, seja qual for a abertura.
 const BOUNCE_HOLD_PCT = parseFloat(process.env.RESEND_WARMUP_BOUNCE_HOLD || '4');   // ≥ isto: segura (não sobe)
 const BOUNCE_CRASH_PCT = parseFloat(process.env.RESEND_WARMUP_BOUNCE_CRASH || '8'); // ≥ isto: volta pro piso
+// Adiamento (bounce Transient) não derruba o teto, só impede subir: ver maybeRampDomains.
+const SOFT_HOLD_PCT = parseFloat(process.env.RESEND_WARMUP_SOFT_HOLD || '10');
 
 let _tableReady = false;
 async function ensureTable() {
@@ -103,7 +105,9 @@ async function domainEngagement(days = 3) {
                ) AS frm,
                count(*) FILTER (WHERE event_type IN ('email.sent','email.delivered'))::int AS sent,
                count(*) FILTER (WHERE event_type = 'email.opened')::int AS opened,
-               count(*) FILTER (WHERE event_type = 'email.bounced')::int AS bounced
+               count(*) FILTER (WHERE event_type = 'email.bounced')::int AS bounced,
+               count(*) FILTER (WHERE event_type = 'email.bounced'
+                    AND raw->'data'->'bounce'->>'type' = 'Permanent')::int AS bounced_hard
         FROM resend_events
         WHERE created_at >= now() - ($1 || ' days')::interval
           AND raw->'data'->>'from' IS NOT NULL
@@ -128,6 +132,7 @@ async function listDomains() {
         const e = eng[d.from_email.toLowerCase()] || {};
         const openPct = e.sent ? +(100 * e.opened / e.sent).toFixed(1) : null;
         const bouncePct = e.sent ? +(100 * e.bounced / e.sent).toFixed(1) : null;
+        const hardPct = e.sent ? +(100 * (e.bounced_hard || 0) / e.sent).toFixed(1) : null;
         const ageDays = Math.floor((Date.now() - new Date(d.added_at).getTime()) / 86400000);
         return {
             from_email: d.from_email,
@@ -141,15 +146,30 @@ async function listDomains() {
             remaining_today: Math.max(0, cap - sentToday),
             open_pct: openPct,
             bounce_pct: bouncePct,
+            hard_bounce_pct: hardPct,
+            maturo: d.warmup_day >= WARMUP_STEPS.length - 1,
             last_note: d.last_note || null,
         };
     });
 }
 
+// Endereço CONFIRMADO: o validador respondeu `valid`. A regra padrão do
+// email-validation-store também deixa passar catch-all e unknown, o que serve
+// pra domínio já estabelecido mas é veneno em domínio novo — medido no
+// myperfil: 0,8% de bounce nos `valid` contra 5,8% nos `unknown`, 7x pior.
+// Por isso só domínio maduro recebe endereço não confirmado (ver pickDomain).
+async function isConfirmed(email) {
+    const r = await pool.query(
+        `SELECT 1 FROM email_validation WHERE email = lower($1) AND status = 'valid' LIMIT 1`, [email]
+    ).catch(() => ({ rows: [] }));
+    return r.rows.length > 0;
+}
+
 // Escolhe o próximo domínio com orçamento (maior sobra primeiro). null = sem budget.
-async function pickDomain(domainsState) {
+// `maduroApenas` exclui os domínios ainda em aquecimento.
+async function pickDomain(domainsState, { maduroApenas = false } = {}) {
     const list = (domainsState || await listDomains())
-        .filter((d) => d.active && d.remaining_today > 0)
+        .filter((d) => d.active && d.remaining_today > 0 && (!maduroApenas || d.maturo))
         .sort((a, b) => b.remaining_today - a.remaining_today);
     return list[0] || null;
 }
@@ -171,12 +191,16 @@ async function sendBlast({ to, subject, html, text, language = null, emailNum = 
     if (!key) return { sent: false, reason: 'not_configured' };
     if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
 
+    // Endereço não confirmado só sai por domínio maduro — ver isConfirmed.
+    const confirmado = await isConfirmed(to);
+
     // forceDomain: o chamador já escolheu o domínio (controle de teto local, sem
     // corrida). Precisa ter { from_email, from_name }. Senão, escolha automática.
     const dom = (forceDomain && forceDomain.from_email)
         ? forceDomain
-        : await pickDomain(domainsState);
-    if (!dom) return { sent: false, reason: 'no_domain_budget' };
+        : await pickDomain(domainsState, { maduroApenas: !confirmado });
+    if (!dom) return { sent: false, reason: confirmado ? 'no_domain_budget' : 'sem_dominio_maduro' };
+    if (!confirmado && dom.maturo === false) return { sent: false, reason: 'aquecimento_exige_confirmado' };
 
     let httpOk = false, id = null, detail = null;
     try {
@@ -238,7 +262,15 @@ async function maybeRampDomains() {
             const e = eng[d.from_email.toLowerCase()] || {};
             const sent = e.sent || 0;
             const openPct = sent ? (100 * e.opened / sent) : 0;
-            const bouncePct = sent ? (100 * (e.bounced || 0) / sent) : 0;
+            // Bounce DEFINITIVO (Permanent) é o que machuca reputação: endereço
+            // que não existe. O adiamento (Transient) é o provedor dizendo "tenta
+            // depois" — típico da Microsoft com domínio novo, e some sozinho com
+            // histórico de envio. Somar os dois derruba o teto pra 50/dia e o
+            // domínio nunca constrói histórico: foi o que travou o agenciagram no
+            // dia 0 com "22% de bounce" sendo 41 de 42 apenas adiamentos, 38 deles
+            // de hotmail/outlook, em endereços que o validador aprovou.
+            const bouncePct = sent ? (100 * (e.bounced_hard || 0) / sent) : 0;
+            const adiadoPct = sent ? (100 * ((e.bounced || 0) - (e.bounced_hard || 0)) / sent) : 0;
 
             let day = d.warmup_day;
             let reason;
@@ -255,6 +287,8 @@ async function maybeRampDomains() {
             } else if (bouncePct >= BOUNCE_HOLD_PCT) {
                 if (day > 0) day = day - 1;
                 reason = `bounce ${bouncePct.toFixed(1)}% ≥ ${BOUNCE_HOLD_PCT}% — recua/segura`;
+            } else if (adiadoPct >= SOFT_HOLD_PCT) {
+                reason = `adiamento ${adiadoPct.toFixed(1)}% ≥ ${SOFT_HOLD_PCT}% — mantém teto (provedor pedindo calma, não é lista ruim)`;
             } else if (openPct < RAMP_CRASH_PCT && day > 0) {
                 day = 0; reason = `abertura ${openPct.toFixed(1)}% < ${RAMP_CRASH_PCT}% (colapso) — piso`;
             } else if (openPct >= RAMP_UP_PCT && day < maxIdx) {
@@ -264,7 +298,7 @@ async function maybeRampDomains() {
             } else {
                 reason = `abertura ${openPct.toFixed(1)}% na faixa — mantém`;
             }
-            const note = `[${todayStr}] env=${sent} abriu=${e.opened || 0} (${openPct.toFixed(1)}%) bounce=${(e.bounced || 0)} (${bouncePct.toFixed(1)}%). ${reason}. dia ${d.warmup_day}->${day} (teto ${capForDay(day)})`;
+            const note = `[${todayStr}] env=${sent} abriu=${e.opened || 0} (${openPct.toFixed(1)}%) bounce=${(e.bounced_hard || 0)} (${bouncePct.toFixed(1)}%) adiado=${(e.bounced || 0) - (e.bounced_hard || 0)} (${adiadoPct.toFixed(1)}%). ${reason}. dia ${d.warmup_day}->${day} (teto ${capForDay(day)})`;
             await pool.query(
                 `UPDATE resend_blast_domains SET warmup_day=$2, last_ramp_eval=$3, last_note=$4 WHERE from_email=$1`,
                 [d.from_email, day, todayStr, note]
@@ -297,7 +331,7 @@ async function setDomainActive(from_email, active) {
 
 module.exports = {
     CATEGORY, WARMUP_STEPS,
-    ensureTable, isConfigured, listDomains, pickDomain, sendBlast,
+    ensureTable, isConfigured, listDomains, pickDomain, sendBlast, isConfirmed,
     totalRemainingToday, maybeRampDomains, addDomain, setDomainActive,
     capForDay,
 };

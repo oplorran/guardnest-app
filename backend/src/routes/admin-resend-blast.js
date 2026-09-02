@@ -49,10 +49,17 @@ function langVariants(language) {
 // deixa e-mails ainda-não-validados passarem — na base fria recuperada do AC a
 // maioria não foi validada, e enviar pra ela queima a reputação nova. Só sai
 // e-mail que o MillionVerifier confirmou como enviável.
-async function getAudience(language, limit) {
+//
+// `estrito` aperta mais um grau: exige status `valid`, deixando de fora
+// catch-all e unknown. Vale enquanto nenhum domínio terminou o aquecimento —
+// nos novos, o unknown dá 5,8% de bounce contra 0,8% do valid.
+async function getAudience(language, limit, { estrito = false } = {}) {
     const variants = langVariants(language);
     const ph = variants.map((_, i) => `$${i + 1}`).join(', ');
     const lim = Number.isFinite(+limit) && +limit > 0 ? `LIMIT ${Math.min(+limit, 200000)}` : '';
+    const higiene = estrito
+        ? `EXISTS (SELECT 1 FROM email_validation ev WHERE ev.email = p.email AND ev.status = 'valid')`
+        : `EXISTS (SELECT 1 FROM email_validation ev WHERE ev.email = p.email AND ev.sendable = true)`;
     const sql = `
         WITH pool AS (
             SELECT DISTINCT LOWER(l.email) AS email
@@ -63,12 +70,20 @@ async function getAudience(language, limit) {
         FROM pool p
         WHERE NOT EXISTS (SELECT 1 FROM transactions t WHERE LOWER(t.email) = p.email AND t.status = 'approved')
           AND NOT EXISTS (SELECT 1 FROM resend_suppressions s WHERE s.email = p.email)
-          AND EXISTS (SELECT 1 FROM email_validation ev WHERE ev.email = p.email AND ev.sendable = true)
+          AND ${higiene}
           AND ${guard.globalBlockClause('p.email')}
           AND ${guard.freqCapClause('p.email')}
         ${lim}`;
     const r = await pool.queryRetry(sql, variants);
     return r.rows.map((x) => x.email);
+}
+
+// Enquanto NENHUM domínio ativo terminou o aquecimento, a audiência inteira sai
+// no modo rigoroso. Quando um domínio amadurecer, o pool volta a incluir
+// catch-all/unknown e o sendBlast roteia esses só pelo maduro.
+async function modoEstrito() {
+    const doms = await rb.listDomains().catch(() => []);
+    return !doms.some((d) => d.active && d.maturo && d.remaining_today > 0);
 }
 
 const TZ = process.env.APP_TZ || 'America/Sao_Paulo';
@@ -212,8 +227,9 @@ router.get('/api/admin/resend-blast/audience-count', authenticateToken, async (r
     try {
         const language = req.query.language;
         if (!['en', 'es'].includes(language)) return res.status(400).json({ error: 'language must be en or es' });
-        const rows = await getAudience(language, req.query.limit || null);
-        res.json({ success: true, language, audience: rows.length });
+        const estrito = await modoEstrito();
+        const rows = await getAudience(language, req.query.limit || null, { estrito });
+        res.json({ success: true, language, audience: rows.length, estrito });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });
     }
@@ -229,7 +245,7 @@ router.post('/api/admin/resend-blast/start', authenticateToken, express.json(), 
             return res.status(412).json({ error: 'Resend blast não configurado: falta API key e/ou domínio ativo.' });
         }
 
-        const audience = await getAudience(language, limit);
+        const audience = await getAudience(language, limit, { estrito: await modoEstrito() });
         if (!audience.length) return res.json({ success: true, message: 'sem audiência', audience: 0 });
 
         const batchId = `rblast_e${emailNum}_${Date.now()}_${language}`;
@@ -280,7 +296,9 @@ async function runResendBlast(language, audience, emailNum, batchId, dryRun) {
     const domainsState = await rb.listDomains();
     const budget = domainsState
         .filter((d) => d.active && d.remaining_today > 0)
-        .map((d) => ({ from_email: d.from_email, from_name: d.from_name, left: d.remaining_today }));
+        // `maturo` viaja junto: o sendBlast recusa endereço não confirmado em
+        // domínio ainda em aquecimento, e sem esse campo ele não teria como saber.
+        .map((d) => ({ from_email: d.from_email, from_name: d.from_name, left: d.remaining_today, maturo: d.maturo }));
 
     // Escolhe o domínio com mais sobra e reserva 1 (decrementa). null = acabou.
     function reserveDomain() {
@@ -351,7 +369,7 @@ async function autoDriveResendBlast() {
     for (const language of ['en', 'es']) {
         if (st[language].running) continue;
         if ((await rb.totalRemainingToday()) <= 0) break;
-        const audience = await getAudience(language, null);
+        const audience = await getAudience(language, null, { estrito: await modoEstrito() });
         if (!audience.length) continue;
         const batchId = `rblast_auto_e1_${Date.now()}_${language}`;
         st[language] = {
