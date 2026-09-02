@@ -213,6 +213,19 @@ Vários drivers rodam a cada ~5min quando ligados por env (default de vários é
 
 1. Clone os dois repos (seção 0) e abra no Cursor.
 2. Num chat novo, diga: *"Leia o HANDOFF.md do zapspy-funnel-backend e continue de onde paramos"*.
-3. Eu leio este documento + o código e retomo o contexto (decisões, envs, sistemas). O histórico literal de bolhas de chat não migra entre máquinas (limitação do Cursor em planos individuais), mas este documento + os commits preservam o estado real do trabalho.
+3. Eu leio este documento + o código e retomo o contexto (decisões, envs, sistemas).
+
+**Onde está a memória do projeto** (três camadas, da mais curta pra mais longa):
+
+- **`PENDENCIAS-EMAIL.md`** (raiz) — o que está em espera na frente de e-mail,
+  com o limiar de decisão de cada item. É o arquivo pra abrir "no dia seguinte".
+  Roda `cd backend && node _scripts/checagem-diaria.js` (~8s) e ele mede quase
+  toda a lista sozinho.
+- **`historico/`** — as conversas inteiras com o agente, em Markdown. Antes isto
+  vivia só em `~/.cursor/` e sumia na troca de máquina; agora é gerado por
+  `backend/_scripts/historico-export.js` e versionado. Um hook em
+  `.cursor/hooks.json` roda o export ao fim de cada resposta, então não depende
+  de ninguém lembrar. As credenciais são redigidas na exportação.
+- **Este documento** — arquitetura e decisões estruturais, escrito à mão.
 
 **Idioma de trabalho:** responder sempre em **português**.

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "stop": [
+      {
+        "command": "node backend/_scripts/historico-export.js --silencioso",
+        "timeout": 60
+      }
+    ]
+  }
+}
