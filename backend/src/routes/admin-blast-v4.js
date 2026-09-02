@@ -574,7 +574,10 @@ const DRIP_GAP_HOURS = {
     6: parseInt(process.env.BLAST_V4_DRIP_GAP_6 || '48', 10),
 };
 
-async function getBlastAudience(language, emailNum, limit = null) {
+// `soAbridores` restringe o follow-up a quem abriu algum e-mail nosso. O piloto
+// automático liga isso; o disparo manual não, pra continuar dando pra alcançar
+// a fila inteira quando alguém quiser. Ver o comentário em openJoin.
+async function getBlastAudience(language, emailNum, limit = null, { soAbridores = false } = {}) {
     const cap = Math.max(parseInt(limit || '20000', 10), 1);
     const variants = getLanguageVariants(language);
     const placeholders = variants.map((_, i) => `$${i + 1}`).join(', ');
@@ -610,13 +613,20 @@ async function getBlastAudience(language, emailNum, limit = null) {
     const freqJoin = FREQ_CAP > 0 ? `LEFT JOIN freqcap fc ON fc.email = l.email` : '';
     const freqWhere = FREQ_CAP > 0 ? `AND fc.email IS NULL` : '';
 
-    const suppCte = SUPPRESS_MIN > 0 ? `,
+    // Quem abriu algum e-mail nosso na janela. Serve pra DOIS usos — cortar peso
+    // morto e ordenar o follow-up —, então fica definido uma vez só, pra não
+    // varrer as tabelas de rastreio duas vezes no mesmo tick.
+    const precisaOpens = SUPPRESS_MIN > 0 || emailNum > 1;
+    const opensCte = precisaOpens ? `,
         v4opens AS (
             SELECT DISTINCT LOWER(t.email) AS email
             FROM email_tracking_events e
             JOIN email_tracking t ON t.track_id = e.track_id
             WHERE e.event_type = 'open' AND e.created_at > NOW() - INTERVAL '${SUPPRESS_DAYS} days'
-        ), v4hits AS (
+        )` : '';
+
+    const suppCte = SUPPRESS_MIN > 0 ? `,
+        v4hits AS (
             SELECT LOWER(email) AS email, COUNT(*) AS n
             FROM email_dispatch_log
             WHERE category = $${catIdx} AND status = 'sent' AND sent_at > NOW() - INTERVAL '${SUPPRESS_DAYS} days'
@@ -628,6 +638,21 @@ async function getBlastAudience(language, emailNum, limit = null) {
         )` : '';
     const suppJoin = SUPPRESS_MIN > 0 ? `LEFT JOIN deadweight dw ON dw.email = l.email` : '';
     const suppWhere = SUPPRESS_MIN > 0 ? `AND dw.email IS NULL` : '';
+
+    // O follow-up vale MUITO mais pra quem abriu o e-mail anterior: medido no #2,
+    // 0,135% de conversão contra 0,010% de quem não abriu — 13x de diferença, e
+    // 81% do volume estava indo pro lado errado (9.801 envios, 1 venda). Aqui a
+    // fila é ordenada por isso. Não excluímos o não-abridor de propósito: o pixel
+    // não enxerga quem bloqueia imagem, e como o estoque do #1 é grande ele
+    // raramente chega a ser alcançado de qualquer forma.
+    // Só ordenar não bastaria: a fila do #2 tem 16.120 pessoas e apenas 1.692
+    // abriram, então depois de servir os abridores o lote voltaria a cair no
+    // não-abridor. Por isso o piloto automático corta a fila nos abridores
+    // (soAbridores) e volta a puxar lead novo pro #1, que rende 15x mais.
+    const openJoin = emailNum > 1
+        ? `${soAbridores ? 'JOIN' : 'LEFT JOIN'} v4opens op ON op.email = l.email`
+        : '';
+    const openOrder = emailNum > 1 && !soAbridores ? `BOOL_OR(op.email IS NOT NULL) DESC,` : '';
 
     // Anti-join + LIMIT — sem UNION da tabela de transações e sem agrupar
     // 100k+ leads 6 vezes por tick (isso estourava statement_timeout=20s e
@@ -643,7 +668,7 @@ async function getBlastAudience(language, emailNum, limit = null) {
             WHERE category IN ($${catIdx}, $${fpCatIdx}, $${sbCatIdx}) AND language = $${langIdx} AND email_num = $${numIdx}
               AND status IN ${TERMINAL_STATUSES}
             GROUP BY 1
-        )${prevCte}${freqCte}${suppCte}
+        )${prevCte}${freqCte}${opensCte}${suppCte}
         SELECT l.email, MAX(l.name) AS name, MAX(l.phone) AS phone
         FROM (
             SELECT LOWER(le.email) AS email, le.name, le.whatsapp AS phone, le.created_at
@@ -656,10 +681,11 @@ async function getBlastAudience(language, emailNum, limit = null) {
         ${prevJoin}
         ${freqJoin}
         ${suppJoin}
+        ${openJoin}
         WHERE b.email IS NULL AND a.email IS NULL ${freqWhere} ${suppWhere}
           AND ${blastGuard.hygieneClause('l.email')}
         GROUP BY l.email
-        ORDER BY MAX(l.created_at) DESC NULLS LAST
+        ORDER BY ${openOrder} MAX(l.created_at) DESC NULLS LAST
         LIMIT ${cap}
     `;
     const r = await pool.queryRetry(sql, params);
@@ -1239,7 +1265,7 @@ async function autoDriveBlastsV4() {
                         await loadAssetsFromDb();
                     }
                     if (!BLAST_ASSETS[lang]?.[n]?.campaignId) { cnt[n] = 0; continue; }
-                    const probe = await getBlastAudience(lang, n, residual + 1);
+                    const probe = await getBlastAudience(lang, n, residual + 1, { soAbridores: true });
                     cnt[n] = probe.length;
                     if (cnt[n] > residual) { target = n; break; }
                 }
@@ -1254,7 +1280,7 @@ async function autoDriveBlastsV4() {
                 }
                 if (!target) continue;
 
-                const audience = await getBlastAudience(lang, target, batchLimit);
+                const audience = await getBlastAudience(lang, target, batchLimit, { soAbridores: true });
                 if (!audience.length) continue;
 
                 const batchId = `auto_blast_v4_email${target}_${Date.now()}_${lang}`;
