@@ -13,7 +13,75 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-02.
+> Última revisão: 2026-09-02, 20h.
+
+---
+
+## Agenda — o que fazer em cada dia
+
+Datas são proposta minha, por ordem de dinheiro e risco. O que é "Pablo" só
+você pode fazer; o resto eu executo quando você abrir a sessão. Quando um item
+for feito, riscar aqui e mover pra "Verificado e fechado".
+
+### Qui 3/set — medir o que mudou ontem e destravar decisões
+
+- [ ] `checagem-diaria.js`: confirmar que vendas com `utm_source=ActiveCampaign`
+      aparecem etiquetadas (fix `55c11339`, no ar desde 2/set 18:08). Se ainda
+      caírem em `perfectpay`, o regex não pegou algum caso.
+- [ ] Supressões novas/dia (bloco `7`): ontem 1.000–1.500. Com o v4 sem repetir
+      o #1 desde 2/set 18:40, tem que cair. Se não cair, a causa era outra.
+- [ ] Conversão do v4 (US$ por mil enviados, `_email-onde.js`): ontem US$53/mil
+      na lista fria. Deve subir agora que só vai pra quem não recebeu.
+- [ ] **Pablo decide:** copy nova só Insta ou Zap também? Sem isso a sequência
+      nova não sai.
+- [ ] **Pablo → PerfectPay:** (1) status da conta nos programas VDMP/ECP; (2) o
+      que é `charged_back - ethoca` — alerta pendente ou disputa liquidada? A
+      resposta decide se o índice real é 4,6% ou 15,5%.
+- [ ] **Pablo:** rotacionar a chave da Render (490 cópias em disco).
+
+### Sex 4/set — construir a sequência nova e dois consertos rápidos
+
+- [ ] Sequência nova (categoria `insta_launch_v2` ou equivalente): copy nova,
+      audiência em 3 faixas na ordem 108k nunca contactados → abridores e
+      clicadores das antigas → quem recebeu tudo e nunca abriu. Teto 25k/dia.
+      Primeiro dia com faixa 1 só, pra medir coorte no sábado.
+- [ ] Ligar o webhook do Resend na chave do blast (`RESEND_BLAST_API_KEY`):
+      hoje só vemos 1.500 entregas/dia de 14–31k. Sem isso, "clicador" e
+      "abridor" são amostra, não população. 30 min de trabalho.
+- [ ] E-mail específico de cartão recusado pro front/upsell: mover a chamada de
+      `sendCreditRefusalRecovery` pra fora do `if (creditRecharge)`, com o
+      link apontando pra página de oferta do funil (não pro checkout direto —
+      evita mandar pro preço errado). Incluir `statusEnum 6`. US$52k/mês
+      recusados, 88% somem.
+
+### Sáb 5 e Dom 6/set — deixar rodar e medir
+
+- [ ] Coorte D+1 da sequência nova: abertura, clique, venda por mil. Decidir se
+      abre a faixa 2 ou ajusta copy.
+- [ ] Abertura por coorte do Resend (bloco `3`): se cair de 5% com volume alto,
+      recuar `blast_daily_max`.
+- [ ] `agenciagram`: se ainda travado no dia 0, forçar um dia de aquecimento na
+      mão.
+
+### Semana de 8/set — produto e estrutura
+
+- [ ] Tela de recarga: 575 pessoas/semana abrem e não escolhem pacote. Testar
+      tirar p4/p5 da primeira tela (convertem 3x menos e poluem a decisão).
+- [ ] Nudge pra 47.245 créditos parados em 314 contas sumidas há 3–7 dias
+      (antes que vire disputa).
+- [ ] Ativação: 28% das contas novas nunca rodam nada — medir o nudge D1 que já
+      existe e ver se o teto dele está drenando.
+- [ ] Migração pro Resend: começar pelas esteiras transacionais
+      (`funnel_abandon`, `sale_cancelled`, `checkout_abandon`).
+- [ ] Reembolso do ZeroBounce (pedir no suporte deles).
+- [ ] Commitar `historico/` (o hook atualiza o arquivo; só o push leva pro
+      GitHub).
+
+### Sem data — depende de resposta externa
+
+- Chargeback 12–20%: o plano de ação depende do que a PerfectPay responder.
+  Independente disso, as duas alavancas nossas são o cloaking do upsell e o
+  e-mail bump (comprador sem recibo). Ver seção URGENTE.
 
 ---
 
@@ -208,35 +276,16 @@ deles — alerta pendente ou disputa já liquidada.
 
 ---
 
-## URGENTE — estamos disparando pra quem descadastrou
+## RESOLVIDO em 2/set — a migração apagou a lista de opt-out
 
-### A migração apagou a lista de opt-out e ninguém percebeu
-
-Achado em 2/set, enquanto eu procurava como reconstruir a memória de envio.
-`global_blocks` — a tabela de quem pediu pra **nunca mais** receber e-mail —
-está com **ZERO linhas**. Ela é consultada na cláusula de higiene de todos os
-motores de blast, então hoje ela não bloqueia ninguém.
-
-No ActiveCampaign, que sobreviveu intacto, o estado real é este
-(`_scripts/_optout.js`):
-
-| | contatos |
-|---|---|
-| total no AC | 616.503 |
-| **descadastrados (status=2)** | **202.967** |
-| ativos (status=1) | 2.964 |
-
-Numa amostra de 100 descadastrados puxados do AC: **95 existem em `leads`**
-(nossa base de disparo) e o grupo já recebeu **118 envios nossos depois de
-28/ago**. Com 25 mil e-mails/dia saindo, isso roda desde a migração.
-
-Isso provavelmente explica de uma vez três coisas que estavam soltas na lista:
-a abertura caindo conforme o volume sobe, a "queima de lista" do v4, e as
-1.000-1.500 supressões novas por dia.
-
-**Correção:** puxar os 202.967 descadastrados do AC via API e repovoar
-`global_blocks`. É o mesmo caminho já necessário pra reconstruir o
-`email_dispatch_log`, e deve vir **antes** de religar qualquer motor.
+`global_blocks` (quem pediu pra **nunca mais** receber) estava com **zero
+linhas** desde a migração, e é a tabela que todos os motores checam. Primeira
+leitura assustou: o AC tem 202.967 contatos "descadastrados". **Era falso
+alarme** — 99% é a nossa própria liberação pós-envio, não gente pedindo pra
+sair (detalhe na seção "Falso alarme registrado", abaixo). O descadastro real
+recuperável eram **2.023 pessoas**, já de volta na tabela. O que de fato
+explicava a "queima de lista" era outra perda da migração: a memória de quem já
+recebeu cada e-mail (ver "O bloqueio pra religar", abaixo — também resolvido).
 
 ### O que a migração levou junto (inventário)
 
