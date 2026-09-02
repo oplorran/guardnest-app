@@ -1119,6 +1119,11 @@ function loadMetrics(days){
     var mgRet=[
        {i:'💚',l:'Convencidos (retenção)',v:f.convencidos+' · '+taxa+'%',c:'green',h:(f.recusaram_oferta||0)+' recusaram a oferta'},
        {i:'💰',l:'US$ salvos',v:'$'+(d.usdSalvo||0),c:'green',h:'reembolsos revertidos'}];
+    // Dinheiro GERADO pelo atendimento (não só defendido): quem abriu chamado
+    // sem ser reembolso e recarregou crédito em até 7 dias da nossa resposta.
+    var vd=d.venda||{}, vAt=Number(vd.atendidos||0), vRec=Number(vd.recarregaram||0);
+    mgRet.push({i:'🛒',l:'Recarregaram após o suporte',v:vRec+(vAt?' · '+Math.round(100*vRec/vAt)+'%':''),c:vRec>0?'green':'',
+       h:'US$ '+Number(vd.usd||0)+' em recargas · de '+vAt+' atendidos fora de reembolso (7d)'});
     // Perda real: o dinheiro que já saiu. Fica em grupo próprio porque NÃO é
     // fila — chargeback não abre chamado, o comprador vai direto ao banco.
     var pe=d.perda||{}, cbN=Number(pe.cb_n||0), rfN=Number(pe.rf_n||0);

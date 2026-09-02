@@ -576,8 +576,7 @@ router.get('/api/crm/ticket/:id', agentAuth, async (req, res) => {
             && !Number(ticket.retention_offer_credits) && ticket.last_sender === 'user'
             && msgs.rows.some((m) => m.sender === 'staff' && m.author_email !== 'agent:Drip')) {
             const spend = Number(customer.ppApprovedTotal) || 0;
-            const credits = spend >= 100 ? 500 : spend >= 50 ? 300 : 150;
-            retentionHint = { credits, spend };
+            retentionHint = { credits: offerCreditsFor(spend), spend };
         }
         res.json({ ok: true, ticket, messages: msgs.rows, notes: notes.rows, customer, retentionHint });
     } catch (e) { res.status(500).json({ error: e.message }); }
@@ -785,10 +784,10 @@ const OFFER_MSG = {
 
 router.post('/api/crm/ticket/:id/retention-offer', agentAuth, async (req, res) => {
     try {
-        const credits = Math.max(10, Math.min(2000, Math.round(Number(req.body?.credits) || 150)));
         const t = await pool.query(`SELECT * FROM zapspy_tickets WHERE id = $1`, [req.params.id]);
         if (!t.rows.length) return res.status(404).json({ error: 'nao_encontrado' });
         const ticket = t.rows[0];
+        const credits = Math.max(10, Math.min(2000, Math.round(Number(req.body?.credits) || offerCreditsFor(ticket.customer_usd))));
         if (ticket.category !== 'refund') return res.status(400).json({ error: 'somente_reembolso' });
         if (ticket.retention_accepted_at) return res.status(400).json({ error: 'ja_aceitou' });
         await pool.query(
@@ -832,10 +831,31 @@ const CRM_AI_MODEL = process.env.CRM_AI_MODEL || 'claude-opus-4-8';
 // Fallback de geração atual (o snapshot opus-4-1 de 2025 foi aposentado).
 const CRM_AI_FALLBACK = process.env.CRM_AI_FALLBACK || 'claude-sonnet-5';
 
-const AI_LANG_NAME = { pt: 'português brasileiro', es: 'espanhol', en: 'inglês', fr: 'francês', it: 'italiano' };
+// Nomes pro prompt. Os 5 primeiros têm template próprio (SUPPORT_LANGS); os
+// demais só existem pra IA responder no idioma certo — o assunto/CTA do e-mail
+// cai no inglês, mas o corpo, que é o que importa, sai na língua do cliente.
+const AI_LANG_NAME = {
+    pt: 'português brasileiro', es: 'espanhol', en: 'inglês', fr: 'francês', it: 'italiano',
+    de: 'alemão', nl: 'holandês', pl: 'polonês', tr: 'turco', ro: 'romeno', ru: 'russo',
+    sv: 'sueco', no: 'noruegês', da: 'dinamarquês', fi: 'finlandês', hu: 'húngaro', el: 'grego',
+    cs: 'tcheco', ar: 'árabe', he: 'hebraico', hi: 'hindi', id: 'indonésio', tl: 'filipino',
+    vi: 'vietnamita', th: 'tailandês', ja: 'japonês', ko: 'coreano', zh: 'chinês',
+};
 
-function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
+// Oferta de retenção escalonada pelo que o comprador já pagou. Crédito bônus
+// custa quase nada e o reembolso custa a venda inteira — ser generoso aqui é
+// a troca mais barata que existe. (150 fixos convertiam 8%; 92% recusavam.)
+function offerCreditsFor(spendUsd) {
+    const s = Number(spendUsd) || 0;
+    return s >= 100 ? 800 : s >= 50 ? 500 : 300;
+}
+
+const RECHARGE_URL = `${CONSOLE_URL}/dashboard?recharge=1&src=support`;
+
+function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRaw) {
     const facts = [];
+    // Venda de crédito: só faz sentido fora do reembolso e com a pessoa calma.
+    let podeVender = false;
     if (customer) {
         if (customer.console?.name) facts.push(`Nome: ${customer.console.name}`);
         facts.push(`Compras aprovadas na plataforma: ${customer.ppApprovedCount || 0} (total US$ ${customer.ppApprovedTotal || 0})`);
@@ -843,6 +863,16 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
             facts.push(`Tem conta no console; créditos atuais: ${customer.console.credits ?? '?'}; análises feitas: ${customer.analyses?.total ?? 0}`);
         } else {
             facts.push('Nunca criou conta no console (nunca ativou o produto).');
+        }
+        const pagas = (customer.recharges || []).find((r) => String(r.status) === 'paid');
+        if (pagas && Number(pagas.qtd) > 0) {
+            facts.push(`Recargas de crédito já compradas: ${pagas.qtd} (US$ ${pagas.usd || 0}) — sabe o que é recarga e já pagou por ela.`);
+        } else {
+            facts.push('NUNCA comprou recarga de créditos — só tem os créditos que vieram com a compra.');
+        }
+        if (ticket.category !== 'refund' && ticket.ai_sentiment !== 'irritado') {
+            podeVender = true;
+            facts.push(`Link de recarga (abre a vitrine de pacotes dentro do painel dele, pagamento instantâneo): ${RECHARGE_URL}`);
         }
         if (Number(ticket.retention_offer_credits) > 0) {
             const st = ticket.retention_accepted_at ? 'ACEITOU a oferta de retenção'
@@ -887,14 +917,21 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb) {
         return `[${who}] ${String(m.body || '').slice(0, 900)}${att}`;
     }).join('\n---\n');
 
+    // Idioma: o gravado no ticket vale como padrão, mas metade dos tickets
+    // nasce sem idioma e caía no inglês — cliente alemão recebia resposta em
+    // inglês. A regra agora é o idioma em que ELE escreveu; o gravado é
+    // desempate.
+    const langName = AI_LANG_NAME[langRaw] || AI_LANG_NAME[lang] || 'inglês';
+    const VENDA = podeVender ? `
+- VENDA DE CRÉDITO (obrigatório quando cabe): este cliente NÃO está pedindo reembolso. Depois de resolver a dúvida dele, conduza pra recarga de créditos de forma natural e persuasiva — amarre ao objetivo que ELE mesmo descreveu ("pra desbloquear X do perfil / rodar a análise completa / manter o monitoramento, você precisa de N créditos"). Se ele nunca comprou recarga, apresente como o passo óbvio pra ter o resultado completo, não como upsell. Use o saldo real dele (créditos atuais) pra criar urgência honesta ("com ${customer?.console?.credits ?? 'poucos'} créditos você ainda consegue ..., mas não ..."). Inclua o link de recarga dos fatos UMA vez, em linha própria, no fim. UMA oferta por resposta, sem insistir se ele já recusou na conversa. Nunca venda pra quem está irritado ou pra quem já tem crédito de sobra pro que pediu.` : '';
     const system = `Você é um agente de suporte sênior do ZappDetect (console de análise de perfis WhatsApp/Instagram vendido com créditos). Escreva um RASCUNHO de resposta para o agente humano revisar e enviar.
 
 REGRAS:
-- Responda SEMPRE em ${AI_LANG_NAME[lang] || 'inglês'} (idioma do cliente), tom caloroso, direto e profissional; use o primeiro nome se souber.
+- IDIOMA: responda SEMPRE no idioma em que o CLIENTE escreveu a última mensagem dele (identifique pelo texto — pode ser alemão, holandês, turco, qualquer um). Só se o texto não permitir identificar, use ${langName}. Tom caloroso, direto e profissional; use o primeiro nome se souber.${VENDA}
 - ENTENDA ANTES DE ESCREVER: identifique a intenção real do cliente (o que ele pede, por quê) e o estado emocional. Responda exatamente o que ele perguntou — não fuja da pergunta nem responda com texto genérico. Se a mensagem tiver várias perguntas, cubra todas.
 - SOE HUMANO: escreva como um atendente sênior de verdade, caloroso e seguro — nunca robótico nem "call-center". VARIE as aberturas (não comece toda mensagem igual, ex.: evite repetir "entendo sua frustração"), evite clichês e jargão. Seja CONCISO: 2 a 4 parágrafos curtos, sem encher linguiça. Profissional na medida certa, sem gírias nem informalidade excessiva.
 - Objetivo (dúvidas/problemas em geral): resolver logo na primeira resposta, pedindo no máximo 2 itens objetivos. EXCEÇÃO: reembolso segue o bloco REEMBOLSO abaixo — ali a meta é ESTENDER com processo real, não resolver rápido.
-- SEJA PERSUASIVO (sempre): além de resolver, conduza. Baixe a ansiedade do cliente, reforce com confiança o VALOR do que ele já tem, e termine apontando o PRÓXIMO passo positivo (rodar uma nova análise, usar os créditos, aceitar a oferta, aguardar tranquilo o processo). Transmita segurança e controle — quem conduz a conversa é você, não o problema.
+- SEJA PERSUASIVO (sempre): além de resolver, conduza. Baixe a ansiedade do cliente, reforce com confiança o VALOR do que ele já tem, e termine apontando o PRÓXIMO passo positivo (rodar uma nova análise, usar os créditos, recarregar pra ver o resultado completo, aceitar a oferta, aguardar tranquilo o processo). Transmita segurança e controle — quem conduz a conversa é você, não o problema.
 - POSICIONAMENTO DO PRODUTO (regra INEGOCIÁVEL): NUNCA fale mal do ZappDetect nem o diminua. É PROIBIDO dizer que ele "não funciona", "não acessa", "não recupera", "não mostra", que entrega dados "superficiais/limitados", ou qualquer variação. NÃO liste o que o produto NÃO faz e NÃO escreva "disclaimers" de transparência que esvaziam a venda (ex.: "não acessamos mensagens privadas, conversas apagadas, áudios"). Sempre reforce o VALOR entregue com confiança: relatório completo do perfil, sinais de atividade, foto/status, monitoramento contínuo e alertas. Se o cliente pedir algo fora do escopo ou disser que "só veio informação superficial", NÃO confirme limitação nem critique a ferramenta — reconheça o objetivo dele, reafirme com entusiasmo o que o relatório entrega e ofereça guiá-lo na próxima análise pra ele extrair o máximo. Fale sempre como quem acredita no produto.
 - REEMBOLSO — arte de conduzir e ESTENDER (retention-first, ganhar o máximo de tempo com processo legítimo):
   1. Primeiro valide o sentimento e responda a dúvida real do cliente. Cliente que se sente ouvido e no controle não abre chargeback — prioridade nº 1.
@@ -1028,7 +1065,7 @@ async function generateTicketInsight(ticket, messages) {
         .join('\n---\n');
     const out = await callClaude(
         CRM_AI_FALLBACK,
-        'Você analisa tickets de suporte. Responda APENAS um JSON em uma única linha, sem markdown: {"resumo":"resumo do caso em português, máx 2 frases curtas: o que o cliente quer e em que pé está","sentimento":"calmo|frustrado|irritado"}. "irritado" = ameaça, caps lock, palavrão, chargeback; "frustrado" = insatisfeito mas educado.',
+        'Você analisa tickets de suporte. Responda APENAS um JSON em uma única linha, sem markdown: {"resumo":"resumo do caso em português, máx 2 frases curtas: o que o cliente quer e em que pé está","sentimento":"calmo|frustrado|irritado","idioma":"código ISO 639-1 de 2 letras do idioma em que o CLIENTE escreve (ex.: en, es, pt, fr, it, de) — ignore rótulos de formulário como Nome:/Motivo: e olhe o texto livre dele"}. "irritado" = ameaça, caps lock, palavrão, chargeback; "frustrado" = insatisfeito mas educado.',
         `TICKET (${ticket.category} — ${ticket.subject})\n\n${thread}`,
         400,
     );
@@ -1037,9 +1074,20 @@ async function generateTicketInsight(ticket, messages) {
     if (!m) return false;
     let j; try { j = JSON.parse(m[0]); } catch { return false; }
     const sent = ['calmo', 'frustrado', 'irritado'].includes(j.sentimento) ? j.sentimento : 'calmo';
+    // Idioma detectado pelo texto do cliente. Ticket do console nasce sem
+    // idioma (112 de 112) e caía no inglês; ticket da página de refund nasce
+    // com o idioma do FUNIL (94 de 95 'en'), que é chute — o texto que a
+    // pessoa escreveu vale mais. Console: preenche o vazio. Refund page: o
+    // detectado manda.
+    const idioma = /^[a-z]{2}$/.test(String(j.idioma || '').toLowerCase()) ? String(j.idioma).toLowerCase() : null;
     await pool.query(
-        `UPDATE zapspy_tickets SET ai_summary=$2, ai_sentiment=$3, ai_summary_msgs=$4 WHERE id=$1`,
-        [ticket.id, String(j.resumo || '').slice(0, 500), sent, n]).catch(() => {});
+        `UPDATE zapspy_tickets SET ai_summary=$2, ai_sentiment=$3, ai_summary_msgs=$4,
+                language = CASE WHEN source='refund_page' THEN COALESCE($5, language) ELSE COALESCE(language, $5) END
+          WHERE id=$1`,
+        [ticket.id, String(j.resumo || '').slice(0, 500), sent, n, idioma]).catch(() => {});
+    if (idioma && (!ticket.language || ticket.source === 'refund_page')) ticket.language = idioma;
+    ticket.ai_sentiment = sent;
+    ticket.ai_summary_msgs = n;
     return true;
 }
 
@@ -1297,13 +1345,14 @@ async function generateSuggestion(ticket, agentName) {
 
         let lang = ticket.language;
         if (!lang && customer?.console?.locale) lang = customer.console.locale;
+        const langRaw = lang;
         lang = narrowLang(lang);
 
         // Memória do cliente + KB + lições de feedback entram no prompt.
         const ctx = await fetchAiContext(ticket.email);
 
         let { system, user } = buildSuggestPrompt(
-            ticket, msgs.rows, customer, lang, ctx.memory, ctx.kb);
+            ticket, msgs.rows, customer, lang, ctx.memory, ctx.kb, langRaw);
         // Visão: os prints do comprador entram como imagem — a IA vê o erro real.
         const images = await fetchTicketImages(ticket.id, 3);
         let content = user;
@@ -1491,6 +1540,29 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
                    AND rr.created_at > now() - ($1 || ' days')::interval`,
                 [String(days)]).catch(() => ({ rows: [{}] })),
         ]);
+        // DINHEIRO GERADO pelo atendimento: recargas pagas até 7 dias depois da
+        // primeira resposta nossa, em tickets que NÃO eram reembolso. É o que
+        // mede se a IA/o agente está vendendo crédito, e não só apagando fogo.
+        const venda = await pool.query(`
+            WITH t AS (
+                SELECT t.id, t.email,
+                       (SELECT min(m.created_at) FROM zapspy_ticket_messages m
+                         WHERE m.ticket_id = t.id AND m.sender='staff'
+                           AND COALESCE(m.author_email,'') <> 'agent:Drip') primeira
+                  FROM zapspy_tickets t
+                 WHERE t.category <> 'refund'
+                   AND t.created_at > now() - ($1 || ' days')::interval),
+            rec AS (
+                SELECT DISTINCT ON (t.id) t.id, r.amount_cents
+                  FROM t JOIN zapspy_recharges r
+                    ON lower(r.email) = lower(t.email) AND r.status = 'paid'
+                   AND r.created_at BETWEEN t.primeira AND t.primeira + interval '7 days'
+                 WHERE t.primeira IS NOT NULL
+                 ORDER BY t.id, r.created_at)
+            SELECT (SELECT count(*) FROM t WHERE primeira IS NOT NULL)::int atendidos,
+                   count(*)::int recarregaram,
+                   COALESCE(round(sum(amount_cents)/100.0, 0), 0) usd
+              FROM rec`, [String(days)]).catch(() => ({ rows: [{ atendidos: 0, recarregaram: 0, usd: 0 }] }));
         // US$ salvos: convencidos × valor da última compra aprovada do e-mail.
         const salvos = await pool.query(`
             SELECT t.email FROM zapspy_tickets t
@@ -1517,6 +1589,7 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
             csat: { media: csatAll.n ? Math.round((csatAll.soma / csatAll.n) * 10) / 10 : null, n: csatAll.n, porAgente: csat.rows },
             iaFeedback: iaFb.rows[0] || { up: 0, down: 0 },
             perda: perda.rows[0] || {},
+            venda: venda.rows[0] || { atendidos: 0, recarregaram: 0, usd: 0 },
         });
     } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -1631,27 +1704,27 @@ router.get('/api/crm/events', agentAuth, async (req, res) => {
 
 const D0_COPY = {
     en: {
-        subject: (p) => `Refund request received — protocol ${p}`,
+        subject: (p) => `Your refund request ${p} — here's what happens next`,
         body: (p) => `We received your refund request.\n\nProtocol: ${p}\n\nOur team has started the verification of your purchase records. This process involves your payment provider and can take a few business days — we'll keep you posted at every step.\n\nYou can follow the status anytime in your panel.`,
         cta: 'Track my request',
     },
     es: {
-        subject: (p) => `Solicitud de reembolso recibida — protocolo ${p}`,
+        subject: (p) => `Tu solicitud de reembolso ${p} — esto es lo que pasa ahora`,
         body: (p) => `Recibimos tu solicitud de reembolso.\n\nProtocolo: ${p}\n\nNuestro equipo inició la verificación de los registros de tu compra. Este proceso involucra a tu proveedor de pago y puede tomar algunos días hábiles — te mantendremos informado en cada paso.\n\nPuedes seguir el estado en tu panel cuando quieras.`,
         cta: 'Seguir mi solicitud',
     },
     pt: {
-        subject: (p) => `Pedido de reembolso recebido — protocolo ${p}`,
+        subject: (p) => `Seu pedido de reembolso ${p} — o que acontece agora`,
         body: (p) => `Recebemos seu pedido de reembolso.\n\nProtocolo: ${p}\n\nNossa equipe iniciou a verificação dos registros da sua compra. Esse processo envolve a operadora do pagamento e pode levar alguns dias úteis — vamos te manter informado em cada etapa.\n\nVocê pode acompanhar o status no seu painel quando quiser.`,
         cta: 'Acompanhar meu pedido',
     },
     fr: {
-        subject: (p) => `Demande de remboursement reçue — dossier ${p}`,
+        subject: (p) => `Votre demande de remboursement ${p} — les prochaines étapes`,
         body: (p) => `Nous avons bien reçu votre demande de remboursement.\n\nDossier : ${p}\n\nNotre équipe a lancé la vérification des informations de votre achat. Cette procédure passe par votre prestataire de paiement et peut prendre quelques jours ouvrés — nous vous tiendrons informé à chaque étape.\n\nVous pouvez suivre l'avancement à tout moment depuis votre espace.`,
         cta: 'Suivre ma demande',
     },
     it: {
-        subject: (p) => `Richiesta di rimborso ricevuta — pratica ${p}`,
+        subject: (p) => `La tua richiesta di rimborso ${p} — cosa succede ora`,
         body: (p) => `Abbiamo ricevuto la tua richiesta di rimborso.\n\nPratica: ${p}\n\nIl nostro team ha avviato la verifica dei dati del tuo acquisto. Questa procedura coinvolge il tuo fornitore di pagamento e può richiedere alcuni giorni lavorativi — ti terremo aggiornato a ogni passaggio.\n\nPuoi seguire lo stato quando vuoi dal tuo pannello.`,
         cta: 'Segui la mia richiesta',
     },
@@ -1917,36 +1990,50 @@ const AUTOREPLY_CTA = {
     fr: 'Répondre depuis mon espace', it: 'Rispondi dal pannello',
 };
 
+// Continuação automática: a primeira resposta a IA sempre dava, mas quando o
+// cliente VOLTAVA a falar só o humano respondia — e o p90 da espera chegou a 64h.
+// Num reembolso isso mata a estratégia: a escada de micro-passos precisa de
+// ciclos, e ciclo parado é cliente indo pro banco. Agora, se nenhum humano
+// responder em SUPPORT_AI_FOLLOWUP_MIN minutos (padrão 120; 0 desliga), a IA
+// continua a conversa, até AI_MAX_PER_TICKET vezes por ticket.
+const AI_FOLLOWUP_MIN = Math.max(0, Number(process.env.SUPPORT_AI_FOLLOWUP_MIN ?? 120) || 0);
+const AI_MAX_PER_TICKET = Math.max(1, Number(process.env.SUPPORT_AI_MAX_PER_TICKET ?? 4) || 4);
+
 async function supportAiAutoReplyTick() {
     if (!aiAutoReplyEnabled() || !resendConfigured() || !process.env.ANTHROPIC_API_KEY) {
         return { sent: 0, skipped: 'disabled_or_unconfigured' };
     }
     await ensureSchema();
     const { rows } = await pool.query(`
-        SELECT t.* FROM zapspy_tickets t
-        WHERE t.status = 'open'
-          AND t.last_sender = 'user'
-          AND t.created_at > now() - interval '30 days'
-          AND t.created_at < now() - interval '15 minutes'
-          AND t.email LIKE '%@%'
-          AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
-                           WHERE m.ticket_id = t.id AND m.sender = 'staff'
-                             AND COALESCE(m.author_email,'') <> 'agent:Drip')
-        ORDER BY t.created_at DESC LIMIT 8`);
+        WITH t AS (
+            SELECT t.*,
+                   EXISTS (SELECT 1 FROM zapspy_ticket_messages m
+                            WHERE m.ticket_id = t.id AND m.sender = 'staff'
+                              AND COALESCE(m.author_email,'') <> 'agent:Drip') AS ja_respondido,
+                   (SELECT count(*) FROM zapspy_ticket_messages m
+                     WHERE m.ticket_id = t.id AND m.author_email = 'agent:IA') AS ia_n
+              FROM zapspy_tickets t
+             WHERE t.status IN ('open','pending')
+               AND t.last_sender = 'user'
+               AND t.created_at > now() - interval '30 days'
+               AND t.email LIKE '%@%')
+        SELECT * FROM t
+         WHERE (NOT ja_respondido AND created_at < now() - interval '15 minutes')
+            OR (ja_respondido AND $1::int > 0 AND updated_at < now() - ($1::int || ' minutes')::interval AND ia_n < $2::int)
+         ORDER BY ja_respondido ASC, updated_at ASC LIMIT 8`, [AI_FOLLOWUP_MIN, AI_MAX_PER_TICKET]);
     let sent = 0;
     for (const ticket of rows) {
         try {
-            // Claim atômico: só UMA rodada ganha o ticket. Revalida na mesma
-            // query que ninguém respondeu no meio do caminho.
+            const seguimento = !!ticket.ja_respondido;
+            // Claim atômico: só UMA rodada ganha o ticket. `updated_at` igual ao
+            // lido garante que ninguém (humano ou cliente) mexeu no meio.
             const claim = await pool.query(`
                 UPDATE zapspy_tickets t SET ai_reply_claimed_at = now()
                  WHERE t.id = $1
                    AND (t.ai_reply_claimed_at IS NULL OR t.ai_reply_claimed_at < now() - interval '10 minutes')
                    AND t.last_sender = 'user'
-                   AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
-                                    WHERE m.ticket_id = t.id AND m.sender = 'staff'
-                                      AND COALESCE(m.author_email,'') <> 'agent:Drip')
-                 RETURNING t.id`, [ticket.id]);
+                   AND t.updated_at = $2
+                 RETURNING t.id`, [ticket.id, ticket.updated_at]);
             if (!claim.rows.length) continue;
             const msgs = await pool.query(
                 `SELECT m.id, m.sender, m.body,
@@ -1954,41 +2041,62 @@ async function supportAiAutoReplyTick() {
                  FROM zapspy_ticket_messages m
                  WHERE m.ticket_id = $1 ORDER BY m.created_at ASC`, [ticket.id]);
             const customer = await customer360(ticket.email).catch(() => null);
+            // Insight antes da resposta: detecta idioma (pra responder/assuntar
+            // certo) e sentimento (irritado não recebe oferta de crédito).
+            await generateTicketInsight(ticket, msgs.rows).catch(() => {});
             let lang = ticket.language;
             if (!lang && customer?.console?.locale) lang = customer.console.locale;
+            const langRaw = lang;
             lang = narrowLang(lang);
+            const isRefund = ticket.category === 'refund' || ticket.source === 'refund_page';
+            // Retenção: a oferta nasce JUNTO com a primeira resposta, escalonada
+            // pelo gasto, pra IA citar o número real e o card aparecer no painel
+            // na mesma hora. Antes só o ticket aberto pelo console tinha oferta —
+            // 94 de 95 pedidos vindos da página de refund ficavam sem nenhuma.
+            if (isRefund && !(Number(ticket.retention_offer_credits) > 0) && !ticket.retention_accepted_at) {
+                const credits = offerCreditsFor(customer?.ppApprovedTotal);
+                const up = await pool.query(
+                    `UPDATE zapspy_tickets SET retention_offer_credits=$2, retention_declined_at=NULL
+                      WHERE id=$1 AND COALESCE(retention_offer_credits,0)=0 RETURNING id`, [ticket.id, credits]).catch(() => ({ rows: [] }));
+                if (up.rows.length) {
+                    ticket.retention_offer_credits = credits;
+                    logEvent('IA', 'oferta_retencao', ticket.id, { creditos: credits, protocolo: ticket.protocol, auto: true });
+                }
+            }
             const ctx = await fetchAiContext(ticket.email);
             const { system, user } = buildSuggestPrompt(
-                ticket, msgs.rows, customer, lang, ctx.memory, ctx.kb);
+                ticket, msgs.rows, customer, lang, ctx.memory, ctx.kb, langRaw);
             // Visão também na auto-resposta: se o cliente mandou print, a IA vê.
             const images = await fetchTicketImages(ticket.id, 3);
             const content = images.length ? [...images, { type: 'text', text: user }] : user;
-            const isRefund = ticket.category === 'refund' || ticket.source === 'refund_page';
             const autoSystem = system
                 + (images.length ? VISION_RULE : '')
                 + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.`
+                + (seguimento ? `\n- Esta é uma CONTINUAÇÃO: já houve respostas nossas nesta conversa (algumas de um agente humano). Leia a conversa inteira, mantenha coerência total com o que já foi dito e prometido, não se reapresente e não repita perguntas já respondidas. Responda ao que o cliente acabou de dizer.` : '')
                 + (isRefund ? `\n- Este é um pedido de REEMBOLSO. Regras extras obrigatórias:
   * Siga o ESTÁGIO da NARRATIVA e a JOGADA RECOMENDADA dos fatos: avance só um capítulo. Se o cliente ainda NÃO recebeu o e-mail de aprovação, trate como "solicitação registrada e em análise junto à operadora do pagamento"; se JÁ recebeu, mantenha a coerência (aprovado → crédito na próxima fatura). Nunca diga que o dinheiro "já caiu na conta".
   * Lembre que o acesso do cliente segue 100% ativo enquanto isso (relatório completo, monitoramento e alertas).
   * Pergunte com empatia o que não atendeu à expectativa — muitas vezes é dúvida de uso que dá pra resolver na hora.
-  * Mencione que, se ele quiser dar mais uma chance, o time pode liberar créditos bônus e estender o monitoramento sem custo.
+  * ${Number(ticket.retention_offer_credits) > 0 && !ticket.retention_declined_at
+        ? `Há uma oferta de retenção ATIVA de +${ticket.retention_offer_credits} créditos bônus + 30 dias de monitoramento, sem custo. Apresente-a como alternativa concreta e imediata ao reembolso ("posso liberar agora"), com o número exato. ${customer?.console
+            ? 'Diga que basta aceitar no card da oferta no painel dele.'
+            : 'Ele NUNCA ativou o acesso (não tem conta no painel): ofereça ativar o acesso completo dele agora COM o bônus já dentro — basta ele responder "sim" aqui que o time libera e manda o link de acesso. Boa parte dos pedidos de reembolso é de quem comprou e nem chegou a entrar.'} Uma vez, sem insistir.`
+        : `Se ele quiser dar mais uma chance, o time pode liberar créditos bônus e estender o monitoramento sem custo.`}
   * Não pressione: se ele reafirmar que quer o reembolso, respeite e diga que o processo segue normalmente.` : '');
             let out = await callClaude(CRM_AI_MODEL, autoSystem, content);
             if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, content);
             if (!out.ok) { console.error('🤖 [crm auto] ia falhou:', ticket.protocol || ticket.id, out.error); continue; }
 
             // O claim foi feito ANTES da chamada ao Claude, que leva até ~45s.
-            // Nesse intervalo um agente pode ter respondido pela tela. Sem esta
-            // revalidação o cliente recebe duas respostas — e num reembolso elas
-            // costumam se contradizer, que é o pior cenário possível.
+            // Nesse intervalo um agente pode ter respondido pela tela (ou o
+            // cliente mandado outra mensagem). Sem esta revalidação o cliente
+            // recebe duas respostas — e num reembolso elas costumam se
+            // contradizer, que é o pior cenário possível.
             const aindaVale = await pool.query(`
                 SELECT 1 FROM zapspy_tickets t
-                 WHERE t.id = $1 AND t.last_sender = 'user'
-                   AND NOT EXISTS (SELECT 1 FROM zapspy_ticket_messages m
-                                    WHERE m.ticket_id = t.id AND m.sender = 'staff'
-                                      AND COALESCE(m.author_email,'') <> 'agent:Drip')`, [ticket.id]);
+                 WHERE t.id = $1 AND t.last_sender = 'user' AND t.updated_at = $2`, [ticket.id, ticket.updated_at]);
             if (!aindaVale.rows.length) {
-                console.log('🤖 [crm auto] humano respondeu durante a geração, descartando:', ticket.protocol || ticket.id);
+                console.log('🤖 [crm auto] conversa mudou durante a geração, descartando:', ticket.protocol || ticket.id);
                 continue;
             }
 
