@@ -1,6 +1,6 @@
 # Subagentes — 2026-09-02
 
-> Investigações delegadas durante a sessão `e1c3bbbe`. 26 no total.
+> Investigações delegadas durante a sessão `e1c3bbbe`. 27 no total.
 
 ---
 
@@ -12781,5 +12781,576 @@ Corrida “pagar uma análise duas vezes com um saldo” → **não funciona**. 
 ---
 
 **Síntese:** Um achado domina tudo — **login/registro sem prova de posse do e-mail**. Todo o resto do painel (créditos, tickets, análises) assume sessão honesta; os controles de IDOR e atomicidade de créditos **funcionam**, mas ficam irrelevantes se qualquer um entra com o e-mail alheio. Prioridade #1: magic link; #2: corrigir auth do webhook (`token` obrigatório).
+
+[REDACTED]
+
+
+## 126b1f42
+
+**Tarefa:**
+
+Projeto: C:\dev\zapspy-funnel (backend Node/Express, Postgres).
+
+Preciso de um mapeamento MUITO preciso (nível "medium/thorough") de como cada motor de disparo de e-mail escolhe sua audiência, para eu decidir se posso religar dois motores desligados sem gerar envio DUPLICADO para as mesmas pessoas.
+
+Arquivos relevantes (backend/src/routes/):
+- admin-blast-v3.js       (motor via ActiveCampaign, ligado por BLAST_AUTO — hoje =0, DESLIGADO)
+- admin-blast-insta.js    (motor via ActiveCampaign, ligado por BLAST_INSTA_LAUNCH_AUTO — hoje =0, DESLIGADO)
+- admin-blast-v4.js       (motor via Resend, ligado por BLAST_V4_AUTO — hoje =1, LIGADO)
+- admin-blast-insta-recovery.js (ligado por BLAST_INSTA_RECOVERY_AUTO — hoje =1, LIGADO)
+- admin-resend-blast.js   (ligado por RESEND_BLAST_AUTO — hoje =1, LIGADO)
+
+Para CADA um desses cinco motores, responda:
+
+1. Qual função monta a audiência (nome + número da linha) e qual é a QUERY SQL completa que ela executa (cole a SQL, mesmo que montada por concatenação — reconstrua o texto final).
+2. De qual(is) TABELA(S) ele puxa (ex.: leads, insta_stalker_leads, zapspy_users…) e com quais FILTROS (idioma, validação MillionVerifier, compradores excluídos, global_blocks, supressão, janela de dias, etc.).
+3. Como ele evita reenviar para quem já recebeu — qual tabela/coluna de deduplicação usa (ex.: email_dispatch_log com category=X, ou uma coluna de estado no próprio lead). Diga o valor EXATO de `category` gravado por cada motor no email_dispatch_log.
+4. Se ele respeita um teto diário compartilhado (ex.: blast-guard.js / blastGuard.budgetFor / BLAST_DAILY_MAX / app_settings.blast_daily_max) — e se o teto é COMPARTILHADO entre os motores ou independente por motor.
+5. Qual utm_source / campo `src` ele coloca no link de checkout (isso vira funnel_source na venda).
+
+Ao final, me diga de forma direta e conclusiva:
+(A) Se eu religar BLAST_AUTO=1 (v3/AC), ele vai disparar para as MESMAS pessoas que o v4/Resend já cobre hoje? A deduplicação entre os dois motores existe ou cada um tem seu próprio registro isolado? Cite o código que prova.
+(B) Mesma pergunta para BLAST_INSTA_LAUNCH_AUTO=1 (admin-blast-insta.js) versus admin-blast-insta-recovery.js que já está ligado.
+(C) Existe algum teto/guard global que impediria os motores de somarem volume além do limite diário, ou eles somariam?
+
+Não altere nenhum arquivo. Apenas leia e relate, citando caminhos e números de linha.
+
+Vou mapear cada motor de disparo lendo os cinco arquivos de rota e dependências como `blast-guard.js`.
+
+[REDACTED]
+
+_→ UpdateCurrentStep_
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\routes\admin-blast-v3.js`_
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\routes\admin-blast-insta.js`_
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\routes\admin-blast-v4.js`_
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\routes\admin-blast-insta-recovery.js`_
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\routes\admin-resend-blast.js`_
+
+_→ Grep: `c:\dev\zapspy-funnel\backend`_
+
+Lendo `blast-guard.js` e como o Resend grava `category` e UTM nos links.
+
+[REDACTED]
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\services\blast-guard.js`_
+
+_→ Grep: `c:\dev\zapspy-funnel\backend\src\services\resend-blast.js`_
+
+_→ Grep: `c:\dev\zapspy-funnel\backend\src\routes\admin-blast.js`_
+
+[REDACTED]
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\services\resend-blast.js`_
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\routes\admin-blast.js`_
+
+_→ Grep: `c:\dev\zapspy-funnel\backend`_
+
+[REDACTED]
+
+_→ Read: `c:\dev\zapspy-funnel\backend\src\services\resend-blast.js`_
+
+_→ Grep: `c:\dev\zapspy-funnel\backend\src\routes\admin-blast.js`_
+
+[REDACTED]
+
+_→ UpdateCurrentStep_
+
+# Mapeamento de audiência — 5 motores de blast
+
+**Correção importante:** `admin-blast-v4.js` dispara via **ActiveCampaign** (`BLAST_V4_AUTO`), não via Resend. O motor Resend é `admin-resend-blast.js` (`RESEND_BLAST_AUTO`).
+
+---
+
+## 1. `admin-blast-v3.js` — BLAST_AUTO (AC, hoje =0)
+
+### 1. Função + SQL
+**Função:** `getBlastAudience` — linhas **652–709**
+
+SQL reconstruída (exemplo EN, `emailNum=1`, `FREQ_CAP=4`, `FREQ_WINDOW_HOURS=24`):
+
+```sql
+WITH non_buyers AS (
+    SELECT LOWER(l.email) AS email,
+           MAX(l.name) AS name, MAX(l.whatsapp) AS phone,
+           MAX(l.created_at) AS last_seen
+    FROM leads l
+    WHERE l.email IS NOT NULL AND l.email <> ''
+      AND l.funnel_language IN ('en', 'ingles', 'english', 'mtz-en')
+    GROUP BY LOWER(l.email)
+    UNION ALL
+    SELECT LOWER(t.email) AS email,
+           MAX(t.name) AS name, MAX(t.phone) AS phone,
+           MAX(t.created_at) AS last_seen
+    FROM transactions t
+    WHERE t.email IS NOT NULL AND t.email <> ''
+      AND t.funnel_language IN ('en', 'ingles', 'english', 'mtz-en')
+      AND t.status IN ('refunded','cancelled','chargeback','pending_payment','abandoned_checkout')
+    GROUP BY LOWER(t.email)
+), buyers AS (
+    SELECT DISTINCT LOWER(email) AS email
+    FROM transactions
+    WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+), already AS (
+    SELECT LOWER(email) AS email
+    FROM email_dispatch_log
+    WHERE category = 'blast_recovery_v3'
+      AND language = 'en'
+      AND email_num = $5
+      AND status IN ('sent','invalid','skipped','error')
+    GROUP BY 1
+), freqcap AS (
+    SELECT LOWER(email) AS email
+    FROM email_dispatch_log
+    WHERE status = 'sent' AND sent_at > NOW() - INTERVAL '24 hours'
+    GROUP BY 1
+    HAVING COUNT(*) >= 4
+)
+SELECT nb.email, MAX(nb.name) AS name, MAX(nb.phone) AS phone
+FROM non_buyers nb
+LEFT JOIN buyers b ON b.email = nb.email
+LEFT JOIN already a ON a.email = nb.email
+LEFT JOIN freqcap fc ON fc.email = nb.email
+WHERE b.email IS NULL AND a.email IS NULL AND fc.email IS NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM email_validation ev
+      WHERE ev.email = nb.email AND ev.sendable = false
+  ) AND NOT EXISTS (
+      SELECT 1 FROM global_blocks gb
+      WHERE gb.active = true AND gb.email IS NOT NULL
+        AND LOWER(gb.email) = nb.email
+  )
+GROUP BY nb.email
+ORDER BY MAX(nb.last_seen) DESC NULLS LAST
+LIMIT {batchLimit}
+```
+
+### 2. Tabelas e filtros
+| Tabela | Uso |
+|--------|-----|
+| `leads` | Não-compradores por `funnel_language` (variantes EN/ES) |
+| `transactions` | Union: status não-aprovado + anti-join compradores `approved` |
+| `email_validation` | Exclui `sendable = false` (via `hygieneClause`) |
+| `global_blocks` | Exclui bloqueados ativos |
+| `email_dispatch_log` | Dedup por categoria + freq-cap global |
+
+**Não usa:** `insta_stalker_leads`, MillionVerifier positivo obrigatório, `resend_suppressions`.
+
+### 3. Deduplicação
+- **Tabela:** `email_dispatch_log`
+- **`category` exato:** `'blast_recovery_v3'`
+- **Chave:** `(email, category, language, email_num)` — linhas **1033–1038**
+- **Propósito explícito:** reenviar quem já recebeu v1/v2 — linhas **4–7**
+
+### 4. Teto diário
+- **Sim, compartilhado:** `blastGuard.budgetFor(..., 'v3')` — linha **1160**
+- Conta `email_dispatch_log` com `category LIKE 'blast_%'` (exceto `blast_app_console%`) nas últimas 24h — `blast-guard.js` **41–45**
+- Teto: `app_settings.blast_daily_max` > `BLAST_DAILY_MAX` > 60000
+
+### 5. UTM / `src`
+- `utm_source`: `email_blast_{language}` (ex.: `email_blast_en`)
+- `utm_campaign`: `blast_recovery_v3`
+- **`src`: `'ac_blast'`** — linhas **142–148**
+
+---
+
+## 2. `admin-blast-insta.js` — BLAST_INSTA_LAUNCH_AUTO (AC, hoje =0)
+
+### 1. Função + SQL
+**Função:** `getBlastAudience` — linhas **336–402**
+
+SQL reconstruída (EN, `emailNum=1`):
+
+```sql
+WITH aud AS (
+    SELECT LOWER(l.email) AS email, MAX(l.name) AS name, MAX(l.whatsapp) AS phone, MAX(l.created_at) AS last_seen
+    FROM leads l
+    WHERE l.email IS NOT NULL AND l.email <> '' AND l.funnel_language IN ('en', 'ingles', 'english', 'mtz-en')
+    GROUP BY 1
+    UNION ALL
+    SELECT LOWER(t.email), MAX(t.name), MAX(t.phone), MAX(t.created_at)
+    FROM transactions t
+    WHERE t.email IS NOT NULL AND t.email <> '' AND t.funnel_language IN ('en', 'ingles', 'english', 'mtz-en')
+    GROUP BY 1
+), insta_buyers AS (
+    SELECT DISTINCT LOWER(email) AS email FROM transactions
+    WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+      AND (product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')
+      AND NOT (product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%')
+), zap_buyers AS (
+    SELECT DISTINCT LOWER(email) AS email FROM transactions
+    WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+      AND NOT (product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')
+      AND NOT (product ILIKE '%credit%' OR ...)
+), already AS (
+    SELECT LOWER(email) AS email FROM email_dispatch_log
+    WHERE category = 'blast_insta_v1' AND language = 'en' AND email_num = 1
+      AND status IN ('sent','invalid','skipped','error')
+    GROUP BY 1
+), freqcap AS ( ... mesma lógica global ... )
+SELECT aud.email, MAX(aud.name) AS name, MAX(aud.phone) AS phone
+FROM aud
+LEFT JOIN insta_buyers ib ON ib.email = aud.email
+LEFT JOIN zap_buyers zb ON zb.email = aud.email
+LEFT JOIN already a ON a.email = aud.email
+LEFT JOIN freqcap fc ON fc.email = aud.email
+WHERE ib.email IS NULL AND a.email IS NULL AND fc.email IS NULL
+  AND {hygieneClause}
+GROUP BY aud.email
+ORDER BY MAX(CASE WHEN zb.email IS NOT NULL THEN 0 ELSE 1 END), MAX(aud.last_seen) DESC NULLS LAST
+LIMIT {batchLimit}
+```
+
+Para `emailNum > 1`: CTE `prev` exige `#N-1` com `status='sent'` há ≥ `DRIP_GAP_HOURS[N]` (24h/48h) — linhas **346–352**.
+
+### 2. Tabelas e filtros
+| Tabela | Uso |
+|--------|-----|
+| `leads` | Base ZapSpy por idioma |
+| `transactions` | **Todos** os e-mails do idioma (compradores + não-compradores) |
+| `transactions` (CTEs) | Exclui compradores Gram Detect; prioriza compradores ZapSpy |
+| `email_validation` / `global_blocks` | Higiene |
+| `email_dispatch_log` | Dedup + freq-cap |
+
+**Audiência = base ZapSpy inteira** (compradores Zap incluídos), exceto quem já comprou Gram Detect — linhas **5–6** do cabeçalho.
+
+### 3. Deduplicação
+- **`category` exato:** `'blast_insta_v1'` — linha **22**
+- Por `(email, category, language, email_num)` — linhas **623–627**
+
+### 4. Teto diário
+- **Sim, compartilhado:** `blastGuard.budgetFor(..., 'insta-launch')` — linha **711**
+
+### 5. UTM / `src`
+- `utm_source`: `'email_blast_insta'`
+- `utm_campaign`: `'insta_launch'`
+- **`src`: `'ac_blast_insta'`** — linhas **103–109**
+
+---
+
+## 3. `admin-blast-v4.js` — BLAST_V4_AUTO (AC, hoje =1)
+
+### 1. Função + SQL
+**Função:** `getBlastAudience` — linhas **595–714**
+
+SQL reconstruída (EN, `emailNum=1`, auto-driver com `soAbridores`):
+
+```sql
+WITH buyers AS (
+    SELECT DISTINCT LOWER(email) AS email
+    FROM transactions
+    WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+), already AS (
+    SELECT LOWER(email) AS email
+    FROM email_dispatch_log
+    WHERE category IN ('blast_recovery_v4', 'blast_recovery_v4_fp', 'blast_recovery_v4_sb')
+      AND language = 'en' AND email_num = 1
+      AND status IN ('sent','invalid','skipped','error')
+    GROUP BY 1
+), freqcap AS ( ... global, COUNT >= FREQ_CAP ... ),
+v4opens AS (
+    SELECT DISTINCT LOWER(t.email) AS email
+    FROM email_tracking_events e
+    JOIN email_tracking t ON t.track_id = e.track_id
+    WHERE e.event_type = 'open' AND e.created_at > NOW() - INTERVAL '14 days'
+),
+v4hits AS (
+    SELECT LOWER(email) AS email, COUNT(*) AS n
+    FROM email_dispatch_log
+    WHERE category = 'blast_recovery_v4' AND status = 'sent'
+      AND sent_at > NOW() - INTERVAL '14 days'
+    GROUP BY 1
+),
+deadweight AS (
+    SELECT v.email FROM v4hits v
+    LEFT JOIN v4opens o ON o.email = v.email
+    WHERE v.n >= 6 AND o.email IS NULL
+)
+SELECT l.email, MAX(l.name) AS name, MAX(l.phone) AS phone
+FROM (
+    SELECT LOWER(le.email) AS email, le.name, le.whatsapp AS phone, le.created_at
+    FROM leads le
+    WHERE le.email IS NOT NULL AND le.email <> ''
+      AND le.funnel_language IN ('en', 'ingles', 'english', 'mtz-en')
+) l
+LEFT JOIN buyers b ON b.email = l.email
+LEFT JOIN already a ON a.email = l.email
+LEFT JOIN freqcap fc ON fc.email = l.email
+LEFT JOIN deadweight dw ON dw.email = l.email
+LEFT JOIN resend_suppressions_devolvidos dv ON dv.email = l.email
+WHERE b.email IS NULL AND a.email IS NULL
+  AND fc.email IS NULL AND dw.email IS NULL
+  AND {hygieneClause}
+GROUP BY l.email
+ORDER BY BOOL_OR(dv.email IS NOT NULL) ASC, MAX(l.created_at) DESC NULLS LAST
+LIMIT {cap}
+```
+
+Para `emailNum > 1`: CTE `prev` + `JOIN`/`soAbridores` com `v4opens` — linhas **611–670**.
+
+**Diferença vs v3:** v4 usa **só `leads`**, não faz UNION com `transactions` não-aprovadas.
+
+### 2. Tabelas e filtros
+| Tabela | Uso |
+|--------|-----|
+| `leads` | Não-compradores por idioma |
+| `transactions` | Só CTE `buyers` (approved) |
+| `email_dispatch_log` | Dedup (3 categorias) + freq-cap + supressão deadweight |
+| `email_tracking_events` + `email_tracking` | Opens para supressão e follow-up |
+| `resend_suppressions_devolvidos` | Deprioriza "devolvidos" |
+| `email_validation` / `global_blocks` | Higiene |
+
+### 3. Deduplicação
+- **Categorias gravadas:**
+  - `'blast_recovery_v4'` (controle/desconto) — linha **24**
+  - `'blast_recovery_v4_fp'` (A/B preço cheio, só #1) — linha **34**
+  - `'blast_recovery_v4_sb'` (A/B assunto, só #1) — linha **58**
+- Dedup em `already` considera **as três** — linhas **688–689**
+- Comentário linhas **4–5:** independente de v1/v2/v3 — quem já recebeu volta a receber
+
+### 4. Teto diário
+- **Sim, compartilhado:** `blastGuard.budgetFor(rawBatch, 'v4')` — linha **1259**
+
+### 5. UTM / `src`
+- `utm_source`: `email_blast_v4_{language}`
+- **`src`:** `'ac_blast_v4'` (desconto) ou `'ac_blast_v4_fp'` (preço cheio) — linhas **178–219**
+
+---
+
+## 4. `admin-blast-insta-recovery.js` — BLAST_INSTA_RECOVERY_AUTO (AC, hoje =1)
+
+### 1. Função + SQL
+**Função:** `getBlastAudience` — linhas **533–585**
+
+```sql
+WITH ie AS (
+    SELECT LOWER(email) AS email,
+           MAX(name) AS name, MAX(phone) AS phone,
+           MAX(username_searched) AS username_searched,
+           MAX(created_at) AS last_seen
+    FROM insta_stalker_leads
+    WHERE email IS NOT NULL AND email <> '' AND language = $1
+    GROUP BY 1
+), converted AS (
+    SELECT DISTINCT LOWER(email) AS email
+    FROM insta_stalker_leads
+    WHERE converted = true AND email IS NOT NULL AND email <> ''
+), buyers AS (
+    SELECT DISTINCT LOWER(email) AS email
+    FROM transactions
+    WHERE status = 'approved' AND email IS NOT NULL AND email <> ''
+), already AS (
+    SELECT LOWER(email) AS email
+    FROM email_dispatch_log
+    WHERE category = 'blast_insta_recovery_v1' AND language = $3 AND email_num = $4
+      AND status IN ('sent','invalid','skipped','error')
+    GROUP BY 1
+)
+-- + CTE prev se emailNum > 1 (drip 24h/48h)
+SELECT ie.email, ie.name, ie.phone, ie.username_searched
+FROM ie
+LEFT JOIN converted c ON c.email = ie.email
+LEFT JOIN buyers b ON b.email = ie.email
+LEFT JOIN already a ON a.email = ie.email
+[JOIN prev p ON p.email = ie.email]
+WHERE c.email IS NULL AND b.email IS NULL AND a.email IS NULL
+  AND {hygieneClause}
+ORDER BY ie.last_seen DESC NULLS LAST
+LIMIT {batchLimit}
+```
+
+Params: `[language, 'blast_insta_recovery_v1', language, emailNum]`
+
+### 2. Tabelas e filtros
+| Tabela | Uso |
+|--------|-----|
+| **`insta_stalker_leads`** | Audiência principal (`language`, dedup email) |
+| `insta_stalker_leads` (converted) | Exclui `converted = true` |
+| `transactions` | Exclui qualquer comprador `approved` |
+| `email_validation` / `global_blocks` | Higiene |
+
+**Não usa:** `leads`, freq-cap global, MillionVerifier positivo.
+
+Isolamento explícito — linhas **9–12** do cabeçalho.
+
+### 3. Deduplicação
+- **`category` exato:** `'blast_insta_recovery_v1'` — linha **42**
+
+### 4. Teto diário
+- **Sim, compartilhado:** `blastGuard.budgetFor(..., 'insta-recovery')` — linha **830**
+
+### 5. UTM / `src`
+- `utm_source`: `'email_blast_insta_recovery'`
+- `utm_campaign`: `'insta_recovery'`
+- **`src`: `'ac_blast_insta_recovery'`** — linhas **109–116**
+
+---
+
+## 5. `admin-resend-blast.js` — RESEND_BLAST_AUTO (Resend, hoje =1)
+
+### 1. Função + SQL
+**Função:** `getAudience` — linhas **56–79**
+
+```sql
+WITH pool AS (
+    SELECT DISTINCT LOWER(l.email) AS email
+    FROM leads l
+    WHERE l.email IS NOT NULL AND l.email <> ''
+      AND l.funnel_language IN ('en', 'en-US', 'en-us', 'english', '')  -- ou variantes ES
+)
+SELECT p.email
+FROM pool p
+WHERE NOT EXISTS (
+    SELECT 1 FROM transactions t
+    WHERE LOWER(t.email) = p.email AND t.status = 'approved'
+)
+AND NOT EXISTS (
+    SELECT 1 FROM resend_suppressions s WHERE s.email = p.email
+)
+AND EXISTS (
+    SELECT 1 FROM email_validation ev
+    WHERE ev.email = p.email AND ev.sendable = true   -- ou status='valid' se estrito
+)
+AND NOT EXISTS (
+    SELECT 1 FROM global_blocks gb
+    WHERE gb.active = true AND gb.email IS NOT NULL AND LOWER(gb.email) = p.email
+)
+AND NOT EXISTS (
+    SELECT 1 FROM email_dispatch_log fc
+    WHERE LOWER(fc.email) = p.email
+      AND fc.status='sent'
+      AND fc.sent_at > NOW() - INTERVAL '24 hours'
+    GROUP BY LOWER(fc.email)
+    HAVING COUNT(*) >= {FREQ_CAP}
+)
+LIMIT {limit}
+```
+
+**Gap crítico:** a query **não exclui** quem já recebeu `blast_resend`. O comentário na linha **45** promete dedup por caminho, mas a SQL não implementa isso.
+
+### 2. Tabelas e filtros
+| Tabela | Uso |
+|--------|-----|
+| `leads` | Pool não-compradores |
+| `transactions` | Exclui `approved` |
+| **`email_validation`** | **Exige** `sendable = true` (ou `status = 'valid'` em modo estrito) |
+| `resend_suppressions` | Supressão Resend |
+| `global_blocks` | Blocklist |
+| `email_dispatch_log` | Só freq-cap global (qualquer categoria) |
+
+### 3. Deduplicação
+- **Gravado no envio:** `'blast_resend'` — `resend-blast.js` linha **25**, INSERT linhas **248–253**
+- **Na seleção de audiência:** **não há** filtro por `category = 'blast_resend'`
+- Reenvios físicos são possíveis em runs subsequentes (após sair da janela do freq-cap)
+
+### 4. Teto diário
+- **`budgetFor`:** **NÃO** chamado no auto-driver — linhas **291–295** de `admin-resend-blast.js`
+- Limitador: **warmup por domínio** (`resend_blast_domains`, `rb.capForDay`)
+- **`blast_resend` entra na contagem global** de `sentLast24h()` — `blast-guard.js` **41–45** e `resend-blast.js` **25**
+- Ou seja: soma no contador global, mas **não é cortado** pelo `budgetFor` dos motores AC
+
+### 5. UTM / `src`
+Reutiliza templates de `admin-blast.js` (`BLAST_CATEGORY = 'blast_recovery_v2'`):
+- `utm_source`: `email_blast_{language}`
+- `utm_campaign`: `blast_recovery_v2`
+- **`src`: `'ac_blast'`** — `admin-blast.js` linhas **83–90**
+
+---
+
+## Conclusões diretas
+
+### (A) Religar BLAST_AUTO=1 (v3/AC) vs v4/Resend que já roda hoje?
+
+**Sim, haverá overlap massivo de pessoas** — especialmente v3 vs **v4 AC** (não Resend).
+
+| Aspecto | v3 | v4 AC |
+|---------|----|-------|
+| Base | `leads` + `transactions` não-aprovadas | Só `leads` |
+| População | Não-compradores ZapSpy | Não-compradores ZapSpy (subconjunto) |
+
+**Deduplicação entre motores: NÃO existe.** Cada motor usa `category` própria:
+
+```4:7:c:\dev\zapspy-funnel\backend\src\routes\admin-blast-v3.js
+ * Categoria propria
+ * `blast_recovery_v3` na email_dispatch_log para que TODOS os
+ * nao-compradores recebam novamente, mesmo que ja tenham recebido
+ * blast_recovery_v1 ou v2.
+```
+
+```4:5:c:\dev\zapspy-funnel\backend\src\routes\admin-blast-v4.js
+ * Independente de v1/v2/v3: categoria `blast_recovery_v4` na email_dispatch_log.
+ * Quem já recebeu as ondas anteriores VOLTA a receber — e-mail diferente.
+```
+
+Quem recebeu v4 (`blast_recovery_v4`) **não** entra no CTE `already` do v3 (`blast_recovery_v3`) — linhas v3 **681–688** vs v4 **685–690**.
+
+**Freio parcial compartilhado:** freq-cap global (`BLAST_FREQ_CAP` / `BLAST_FREQ_WINDOW_HOURS`) conta **todos** os `status='sent'` em `email_dispatch_log`, independente de categoria — v3 linhas **689–695**, v4 linhas **621–628**, Resend via `freqCapClause` — `blast-guard.js` **90–98**.
+
+Se `FREQ_CAP=4` e janela 24h, quem já recebeu 4 e-mails de qualquer motor fica de fora — mas **não impede** 1 e-mail v3 + 1 v4 + 1 resend no mesmo dia se estiver abaixo do cap.
+
+**Resend vs v3:** overlap em `leads` não-compradores, mas Resend exige `email_validation.sendable = true` (pool menor). Mesma ausência de dedup cross-category; Resend nem filtra `blast_resend` na audiência.
+
+---
+
+### (B) BLAST_INSTA_LAUNCH_AUTO=1 vs insta-recovery ligado?
+
+**Overlap de e-mail é possível, mas audiências são de funis diferentes.**
+
+| | Launch (`blast_insta_v1`) | Recovery (`blast_insta_recovery_v1`) |
+|--|---------------------------|--------------------------------------|
+| Tabela | `leads` + `transactions` | **`insta_stalker_leads`** |
+| Quem entra | Base ZapSpy (inclui compradores Zap) | Quem buscou @ no funil Insta e não converteu |
+| Exclusões | Compradores Gram Detect | `converted=true` + qualquer `approved` |
+
+Isolamento declarado — `admin-blast-insta-recovery.js` linhas **9–12**:
+
+```9:12:c:\dev\zapspy-funnel\backend\src\routes\admin-blast-insta-recovery.js
+ *   - Audiência = insta_stalker_leads (converted=false, language=X), dedup email.
+ *   - Categoria própria `blast_insta_recovery_v1` na email_dispatch_log — não
+ *     colide com blast_insta_v1 (lançamento) nem blast_recovery_v3 (WhatsApp).
+```
+
+**Deduplicação cross-motor: NÃO.** Categorias distintas (`blast_insta_v1` vs `blast_insta_recovery_v1`).
+
+**Risco de duplicata:** se o mesmo e-mail está em `leads`/`transactions` **e** em `insta_stalker_leads`, pode receber **os dois** no mesmo dia — recovery **não tem freq-cap** na query (launch tem — linhas **354–362** de `admin-blast-insta.js`).
+
+---
+
+### (C) Teto/guard global — motores somam além do limite?
+
+**Parcialmente protegido; Resend pode furar o teto operacional.**
+
+1. **`blast-guard.budgetFor`** — teto **compartilhado** entre v3, v4, insta-launch e insta-recovery:
+   - Contagem: `category LIKE 'blast_%'` AND NOT `blast_app_console%`, rolling 24h
+   - Reserva in-memory `_reserved` evita corrida entre drivers — `blast-guard.js` **28–33**, **55–68**
+
+2. **Resend NÃO usa `budgetFor`** no auto-driver — só warmup por domínio — `admin-resend-blast.js` **381–404**, comentário **291–295**
+
+3. **`blast_resend` conta em `sentLast24h()`** mas não é limitado por `budgetFor` → volume AC + Resend **pode somar acima** de `blast_daily_max`
+
+4. **Freq-cap por pessoa** (`BLAST_FREQ_CAP`, default 4 nos motores AC vs default **1** em `blast-guard.freqCap()` usado pelo Resend) — protege spam intradiário, não volume total
+
+5. **Auto-ramp** ajusta `app_settings.blast_daily_max` pela abertura — `blast-guard.js` **125–211**
+
+**Resumo:** religar v3 + v4 + insta-recovery + resend **somam volume**. Os motores AC competem pelo mesmo `budgetFor`; Resend adiciona volume extra via caps de domínio. Não há guard único que garanta `Σ motores ≤ blast_daily_max` incluindo Resend.
+
+---
+
+## Tabela-resumo
+
+| Motor | Env | `category` | Base principal | Dedup cross-motor | `budgetFor` | `src` |
+|-------|-----|------------|----------------|-------------------|-------------|-------|
+| v3 | BLAST_AUTO | `blast_recovery_v3` | leads + tx não-aprovadas | Não | Sim (`v3`) | `ac_blast` |
+| insta launch | BLAST_INSTA_LAUNCH_AUTO | `blast_insta_v1` | leads + transactions | Não | Sim | `ac_blast_insta` |
+| v4 | BLAST_V4_AUTO | `blast_recovery_v4` (+fp/sb) | leads | Não | Sim (`v4`) | `ac_blast_v4` |
+| insta recovery | BLAST_INSTA_RECOVERY_AUTO | `blast_insta_recovery_v1` | insta_stalker_leads | Não | Sim | `ac_blast_insta_recovery` |
+| resend | RESEND_BLAST_AUTO | `blast_resend` | leads (validados MV) | Não | **Não** | `ac_blast` (template v2) |
+
+**Recomendação operacional:** religar v3 com v4 ligado **vai reenviar** para a mesma base de não-compradores (copy diferente, categorias isoladas). O único freio automático compartilhado é o freq-cap global e, para os motores AC, o `budgetFor`. Para insta launch + recovery, o overlap só ocorre se o e-mail existir nas duas bases — sem dedup entre categorias.
 
 [REDACTED]

@@ -46,6 +46,15 @@ fácil repetir o erro:
 6. **`transactions` não tem venda de crédito desde 30/ago.** Ver a seção abaixo.
    Qualquer relatório de faturamento que leia só essa tabela está ~25% baixo.
 
+5. **Matar o script local não cancela a consulta no Postgres.** Em 2/set duas
+   consultas de diagnóstico com `LATERAL` sobre `email_dispatch_log` ×
+   `postback_logs` ficaram órfãs rodando no banco (0,5 CPU) por mais de uma
+   hora. Produção começou a logar `Query read timeout`, e o deploy `55c11339`
+   falhou no `start:migrate`. Regra: todo script de diagnóstico abre UMA conexão
+   e roda `SET statement_timeout = '60s'` antes de qualquer coisa; nada de
+   cruzamento por pessoa em tabela grande sem tabela temporária. Checar com
+   `node _scripts/_pg-ativas.js` (e `--matar <pid>` se precisar).
+
 ### O faturamento não caiu como parecia — 25% dele saiu do relatório
 
 Em 29/ago o `postbacks.js` passou a **encerrar a recarga de crédito antes de
@@ -199,6 +208,58 @@ deles — alerta pendente ou disputa já liquidada.
 
 ---
 
+## URGENTE — estamos disparando pra quem descadastrou
+
+### A migração apagou a lista de opt-out e ninguém percebeu
+
+Achado em 2/set, enquanto eu procurava como reconstruir a memória de envio.
+`global_blocks` — a tabela de quem pediu pra **nunca mais** receber e-mail —
+está com **ZERO linhas**. Ela é consultada na cláusula de higiene de todos os
+motores de blast, então hoje ela não bloqueia ninguém.
+
+No ActiveCampaign, que sobreviveu intacto, o estado real é este
+(`_scripts/_optout.js`):
+
+| | contatos |
+|---|---|
+| total no AC | 616.503 |
+| **descadastrados (status=2)** | **202.967** |
+| ativos (status=1) | 2.964 |
+
+Numa amostra de 100 descadastrados puxados do AC: **95 existem em `leads`**
+(nossa base de disparo) e o grupo já recebeu **118 envios nossos depois de
+28/ago**. Com 25 mil e-mails/dia saindo, isso roda desde a migração.
+
+Isso provavelmente explica de uma vez três coisas que estavam soltas na lista:
+a abertura caindo conforme o volume sobe, a "queima de lista" do v4, e as
+1.000-1.500 supressões novas por dia.
+
+**Correção:** puxar os 202.967 descadastrados do AC via API e repovoar
+`global_blocks`. É o mesmo caminho já necessário pra reconstruir o
+`email_dispatch_log`, e deve vir **antes** de religar qualquer motor.
+
+### O que a migração levou junto (inventário)
+
+`_scripts/_sobreviveu.js`, comparando o começo do histórico de cada tabela:
+
+| tabela | linhas | histórico desde |
+|---|---|---|
+| `transactions` | 61.084 | **1º/mar** (restaurada) |
+| `leads` | 171.331 | 8/ago |
+| `email_dispatch_log` | 88.571 | 28/ago |
+| `email_tracking` | 18.444 | 28/ago |
+| `postback_logs` | 5.023 | 28/ago |
+| `insta_stalker_leads` | 5.895 | 28/ago |
+| `resend_suppressions` | 4.732 | 28/ago |
+| **`global_blocks`** | **0** | — |
+| **`blast_assets`** | **0** | — |
+| **`blast_assets_app`** | **0** | — |
+
+`blast_assets` vazia também importa: é de lá que os motores v3/insta-launch leem
+os ids de lista e campanha no AC. Vazia, eles reprovisionam do zero.
+
+---
+
 ## Dinheiro parado, com número em cima
 
 ### A venda por e-mail caiu ~47%, e metade do "sumiço" era cegueira
@@ -269,9 +330,68 @@ se nenhuma jamais tivesse recebido — e o v3, pra **130.034**. Boa parte já le
 exatamente esses e-mails antes de 28/ago. Isso é reclamação de spam em massa e
 reputação de domínio queimada.
 
-**Caminho pra destravar:** o AC sabe quem recebeu cada campanha. Dá pra
-reconstruir o `email_dispatch_log` puxando os destinatários das campanhas pela
-API do AC antes de religar. É o pré-requisito.
+**E é pior que "religar": o v4, que está LIGADO, também perdeu a memória.** As
+listas do AC (`_scripts/_ac-listas.js`) mostram quem já passou por cada motor:
+
+| lista AC | pessoas que já receberam | o log sabia de |
+|---|---|---|
+| Recovery Blast v4 EN+ES (pré-migração, 109/110) | **129.550** | 29.352 |
+| Insta Launch EN+ES (95/111) | **143.014** | 0 |
+| Recovery Blast v3 EN+ES (93/94) | 118.523 | 0 |
+| Insta Recovery (97/116/117) | 12.809 | 1.365 |
+
+Ou seja, desde 28/ago o v4 vem reenviando o e-mail #1 pra gente que já o
+recebeu. Boa parte da "queima de lista" e das 1.000–1.500 supressões novas por
+dia é isso.
+
+**CONCLUÍDO (2/set, 19:31): 383.981 linhas restauradas**, cada lista batendo
+exatamente com o total do AC — v4 109.733 (o motor parou de repetir o #1 às
+18:40), insta launch 143.014, v3 118.523, insta recovery 12.711.
+`global_blocks` restaurado com **2.023 opt-outs reais** (252 reclamações de
+spam), `created_by='reconstrucao-ac'`. Conferir com
+`node _scripts/_verifica-reconstrucao.js`.
+
+**Próximo passo (decisão do Pablo, 2/set):** em vez de religar o insta launch
+com a copy antiga, fazer **sequência nova com copy nova**, cadastrada como
+categoria nova (ex.: `insta_launch_v2`), pra base inteira — agora que a memória
+diz quem é quem. Ordem: 108k nunca contactados → abridores/clicadores das
+antigas → quem recebeu tudo e nunca abriu. Teto 25k/dia = ~7 dias; medir por
+coorte antes de gastar a base. Falta o Pablo definir: copy nova só Insta ou Zap
+também.
+
+**Como foi feito:**
+`backend/_scripts/reconstruir-dispatch-ac.js --gravar`. Para cada lista do AC,
+grava `(email, category, language, email_num=1, status='sent')` com
+`batch_id='reconstruido-ac-list<ID>'` e `sent_at` travado em 27/ago.
+`ON CONFLICT DO NOTHING` — nunca pisa em linha real. Reversível com
+`DELETE FROM email_dispatch_log WHERE batch_id LIKE 'reconstruido-ac-%'`.
+Ordem: v4 (para o dano em curso) → insta launch → v3 → insta recovery.
+Checkpoint em `%TEMP%\reconstruir-dispatch-ac.json`; se cair, rodar de novo
+retoma de onde parou.
+
+Limitação assumida: a lista só diz "recebeu ao menos um", então tudo entra como
+`#1`. Pro v4 isso basta, porque o follow-up do auto-driver só mira quem abriu
+depois da migração (`v4opens`). Pro insta launch, quem já levou #1..#3 vai
+receber a partir do #2 — repetido, mas não do zero.
+
+### Falso alarme registrado: `global_blocks` vazia NÃO significa 200k opt-outs
+
+A migração também zerou `global_blocks` (0 linhas). Fui checar no AC e ele tem
+**203.081 contatos com status=2** (unsubscribed) — 99,8% da nossa base. Antes de
+restaurar isso (o que mataria o e-mail inteiro), abri o motivo por lista
+(`_scripts/_optout-motivo.js`): `sdate` e `udate` a 1 segundo de distância,
+`sourceid=4` (API), motivo vazio em 143 de 153. **É a nossa própria liberação
+pós-envio** (`releaseAfterSend`, pra não pagar contato ativo no AC). Só 1 em 153
+era descadastro real.
+
+O número honesto de descadastro real vem dos relatórios de campanha do AC
+(`_scripts/reconstruir-optout-ac.js`, API v1 `campaign_report_unsubscription_list`,
+filtrando `unsubreason` "by automation"): as campanhas declaram 19.234
+descadastros, mas o relatório só devolve contatos que ainda existem no AC —
+5.192 lidos, 2.990 eram nossa automação, **2.023 reais distintos**, gravados em
+`global_blocks` (todos os motores do AC checam essa tabela via `hygieneClause`).
+Os ~14k restantes são de campanhas de 2024 de outro produto, contatos já
+apagados do AC: irrecuperáveis e provavelmente nem estão na base atual.
 
 **Segundo bloqueio:** o teto diário já está saturado — 25.929 enviados nas
 últimas 24h contra teto de 25.000 (`app_settings.blast_daily_max`). Os motores
