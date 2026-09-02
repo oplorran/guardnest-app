@@ -3,8 +3,15 @@
 > Lista viva do que está **em espera**, pra retomar noutro dia sem reconstruir o
 > contexto. Complementa o `HANDOFF.md` (arquitetura e decisões estruturais).
 >
-> **Como retomar:** `cd backend && node _scripts/checagem-diaria.js` (~8s, só
-> leitura) responde quase toda a parte de e-mail sozinho.
+> **Como retomar:** dois scripts, ambos só leitura:
+> - `cd backend && node _scripts/checagem-diaria.js` (~9s) — vendas e e-mail.
+> - `cd backend && node _scripts/checagem-produto.js` (~7s) — conta criada,
+>   crédito comprado/consumido, uso de ferramenta, ativação, recarga.
+>
+> Se der `ECONNREFUSED`, o shell perdeu as variáveis. Repor com:
+> `$env:RENDER_API_KEY=<chave>` e depois
+> `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
+> interna e só resolve dentro da Render).
 >
 > Última revisão: 2026-09-02.
 
@@ -26,6 +33,45 @@ fácil repetir o erro:
    pra sempre, mesmo se a pessoa comprar depois por outro caminho. Somar
    `status='pending'` sem excluir quem aprovou em seguida inflou o backlog de
    carrinho em ~40%.
+4. **`sale_amount` mistura moedas — não é tudo dólar.** 84% dos postbacks vêm
+   com `currency_enum_key='USD'`, mas o resto traz o valor na moeda local em
+   `currency_paid`: NGN (mediana 100.964), INR (3.964), PHP (2.585), MXN (708),
+   além de EUR/GBP/CAD/AUD. Somar a coluna crua produz totais fantasiosos (US$
+   7,6 milhões em 30 dias). Todo valor em dólar nesta lista deve ser lido com
+   ±10% de folga.
+5. **`postback_logs` tem `sale_status_enum=12` sem `enum_key`.** Aí `bool_or(...)`
+   vira NULL e a linha não entra nem como aprovada nem como recusada. Isso me fez
+   quase reportar um "despencar de aprovação acima de US$120" que era só esse
+   buraco — a faixa alta é justamente onde caem os valores em moeda local.
+6. **`transactions` não tem venda de crédito desde 30/ago.** Ver a seção abaixo.
+   Qualquer relatório de faturamento que leia só essa tabela está ~25% baixo.
+
+### O faturamento não caiu como parecia — 25% dele saiu do relatório
+
+Em 29/ago o `postbacks.js` passou a **encerrar a recarga de crédito antes de
+gravar em `transactions`** (`if (creditRecharge) { … return }`, com o comentário
+"crédito não é aquisição"). A decisão é correta e proposital: era pra impedir que
+compra de crédito virasse evento de Purchase e enviesasse a otimização das
+campanhas. O efeito colateral não intencional é que **a receita de crédito sumiu
+da tabela que alimenta todo relatório de faturamento.**
+
+Reconstruído do postback cru (só USD):
+
+| dia | visível | crédito oculto | total real | % oculto |
+|---|---|---|---|---|
+| 30/ago | 15.571 | 2.772 | 18.343 | 15,1% |
+| 31/ago | 15.203 | 5.141 | 20.344 | 25,3% |
+| 1º/set | 16.780 | 5.114 | **21.894** | 23,4% |
+| 2/set (parcial) | 11.270 | 4.017 | 15.287 | 26,3% |
+
+Comparando com 27/ago (US$ 22.119, quando o crédito ainda entrava na tabela),
+1º/set fechou em US$ 21.894 — **praticamente o mesmo**. A queda de faturamento
+que vínhamos perseguindo era, em boa parte, mudança de medição.
+
+Corrigido no bloco 1 do `checagem-diaria.js`, que agora soma as duas fontes.
+Ressalva: em 28–29/ago o crédito entrava nas duas, então o TOTAL desses dois dias
+conta em dobro. De 30/ago em diante está limpo.
+Diagnóstico em `backend/_scripts/_cred-invisivel.js` e `_cred-buraco.js`.
 
 ---
 
@@ -43,7 +89,335 @@ redigida (ver `historico/`), mas nos arquivos originais em disco está viva.
 
 ---
 
+## URGENTE — risco existencial
+
+### Chargeback em 12–20% há seis meses (o limite das bandeiras é ~1%)
+
+Achado em 2/set. **4.155 chargebacks desde março**, contra 27.397 vendas
+aprovadas — **15,2% no acumulado**, sem um único mês saudável:
+
+| mês | aprovadas | chargebacks | taxa |
+|---|---|---|---|
+| mar | 2.787 | 453 | 16,3% |
+| abr | 2.056 | 353 | 17,2% |
+| mai | 3.772 | 692 | 18,3% |
+| jun | 3.843 | 779 | **20,3%** |
+| jul | 4.723 | 722 | 15,3% |
+| ago | 9.714 | 1.150 | 11,8% |
+
+Referência: a Visa abre monitoramento (VDMP) em **0,9%** ou 100 disputas/mês; a
+Mastercard (ECP) em **1,5%**. Estamos entre **10x e 20x acima**, e em agosto
+foram 1.150 disputas num mês — 11x o gatilho de contagem absoluta. O desfecho
+normal desse quadro é multa por disputa e **encerramento da conta do gateway**.
+Isso não derruba um funil: derruba o faturamento inteiro.
+
+**Onde se concentra — são os upsells, não o front:**
+
+| produto | aprovadas | CB | taxa |
+|---|---|---|---|
+| X Ai — Multi-Device | 16 | 6 | 37,5% |
+| X Ai — Instant Access | 56 | 19 | 33,9% |
+| X Ai — Live Room & Camera | 21 | 7 | 33,3% |
+| Gram Detect — Message Vault | 105 | 30 | 28,6% |
+| X Ai — 360° Tracker | 100 | 27 | 27,0% |
+| **ZapSpy.ai (front)** | 430 | 40 | **9,3%** |
+| **Spy App Credits** | 147 | 6 | **4,1%** |
+
+O front tem 9,3% e o crédito 4,1%; os upsells vão a 3–4x isso. O crédito, que é
+comprado dentro do console por quem já conhece a marca, é o mais limpo de todos.
+
+**Hipótese que o padrão sustenta** (correlação forte, causa não provada): a
+disputa nasce de **cobrança não reconhecida**, que é a causa nº 1 de chargeback
+no mercado. Dois pontos do nosso fluxo alimentam exatamente isso:
+
+1. **Cloaking no upsell** — preço e botão de recusa escondidos. A pessoa aprova
+   em 1 clique sem registrar quanto e do quê. Justamente onde a taxa é 3–4x.
+2. **E-mail bump (`emailLookalike`)** — mandamos pra PerfectPay um endereço
+   propositalmente errado, pra reduzir pedido de reembolso. O efeito colateral é
+   que **o comprador nunca recebe recibo nem nome do cobrador**. Sem recibo, o
+   caminho que sobra pra contestar é o banco — e reembolso vira chargeback.
+
+A troca é ruim: reembolso custa o valor da venda; chargeback custa o valor **+
+taxa + índice**, e o índice é o que fecha a conta.
+
+**Custo medido:** **US$ 204.648 em chargeback nos 6 meses**, contra US$ 109.378
+em reembolso. Só agosto foram US$ 65.505. Sobre ~US$ 1,31 mi aprovados no
+período, é **15,6% do faturamento**. E isso ignora a taxa por disputa que o
+gateway cobra (mercado: US$ 15–25 cada), que em 4.155 disputas somaria mais uns
+US$ 80 mil.
+
+**O sinal mais forte de todos — a proporção está invertida:**
+
+| mês | reembolsos | chargebacks | CB por reembolso |
+|---|---|---|---|
+| mar | 279 | 453 | 1,6x |
+| abr | 153 | 353 | 2,3x |
+| mai | 387 | 692 | 1,8x |
+| jun | 317 | 779 | 2,5x |
+| jul | 526 | 722 | 1,4x |
+| ago | 692 | 1.150 | 1,7x |
+
+Em negócio saudável o reembolso supera o chargeback com folga: quem quer o
+dinheiro de volta pede pra loja, porque é mais rápido. Aqui **o cliente vai
+direto ao banco todo mês, sem exceção**. Isso é exatamente o que se espera de
+quem não tem recibo, não reconhece o nome na fatura e não sabe a quem pedir — que
+é o efeito colateral do `emailLookalike`.
+
+### Ethoca: o alerta chega, e o código ignora (investigado em 2/set)
+
+Levantamento em `backend/_scripts/_ethoca.js` e `_ethoca2.js`:
+
+- **O alerta é ao vivo.** Os 202 alertas Ethoca pingam ao longo de todas as horas
+  de todos os dias, alguns por hora. Não é lote.
+- **O chargeback consumado é lote diário**, sempre entre 05h e 06h (arquivo de
+  liquidação). São dois fluxos distintos.
+- **Os dois conjuntos não se cruzam:** 202 só-Ethoca e 80 só-chargeback, zero
+  em comum.
+- **Só 3 dos 202 foram reembolsados depois do alerta.** Os outros 199 não tiveram
+  desfecho registrado.
+- **Janela venda → alerta:** 3–7 dias em 84 casos, 7–30 dias em 67.
+- **A palavra `ethoca` não existe no backend.** O alerta cai no mesmo caminho do
+  chargeback consumado: vira `chargeback` em `refund_requests`, debita crédito no
+  console, manda Refund pro CAPI e marca o lead como perdido.
+
+**A pergunta que o banco de dados não responde — e que decide tudo:** a
+PerfectPay já resolve o alerta sozinha (reembolsando por nós, e aí a disputa
+nunca conta no índice), ou está só repassando o aviso e esperando ação nossa?
+
+- Se **já resolve**: o índice que a bandeira enxerga é ~80/1.753 = **4,6%**.
+  Ainda 3–5x acima do limite, mas não é emergência de encerramento.
+- Se **não resolve**: é **15,5%**, e a conta está em risco real.
+
+**Ação:** perguntar à PerfectPay (1) em que status a conta está hoje nos programas
+VDMP/ECP, e (2) o que exatamente significa `charged_back - ethoca` no postback
+deles — alerta pendente ou disputa já liquidada.
+
+- Medição em `backend/_scripts/_chargeback.js` e `_cb-contexto.js`.
+- Ressalva: `postback_logs` só tem dado desde 28/ago (perda do Railway); a série
+  de 6 meses vem de `transactions`. 262 dos 282 chargebacks recentes são de
+  vendas de até 30 dias, então a defasagem é curta e a razão do mês vale.
+
+---
+
 ## Dinheiro parado, com número em cima
+
+### A venda por e-mail caiu ~47%, e metade do "sumiço" era cegueira
+
+Achado em 2/set, investigando "quase não sai mais venda de e-mail". Caiu de
+verdade — mas menos do que o painel sugeria, e por motivos diferentes dos que
+eu supus nas primeiras duas rodadas. **Leia as correções abaixo antes de agir.**
+
+**Correção 1 — "AC vs Resend" era rótulo errado.** Quatro dos cinco motores
+disparam pelo ActiveCampaign, inclusive o v4. Só `admin-resend-blast.js` usa
+Resend. Dividir `funnel_source` por prefixo `ac_*` vs `email_blast*` não separa
+provedor nenhum.
+
+**Correção 2 — as campanhas do AC não morreram; ficaram invisíveis.** As
+automações nativas do AC (Funnel Abandon, Sale Cancelled, Checkout Abandon)
+seguem vendendo: **9 aprovadas em 2/set, US$1.795 em 5 dias**. Elas só sumiram
+de `transactions` porque o filtro de restauração não casava com
+`utm_source=ActiveCampaign`. Era bug de etiqueta, não de motor.
+
+**O número correto**, medido por `postback_logs` (só USD, não passa pelo bug —
+`_scripts/_ac-vivo-quanto.js`):
+
+| dia | vendas por e-mail | US$ |
+|---|---|---|
+| 29/ago | 38 | 1.526 |
+| 30/ago | 33 | 1.465 |
+| 31/ago | 30 | 1.178 |
+| 01/set | 38 | **1.600** |
+
+Hoje o e-mail faz **~US$1.440/dia**, não os US$927 que `transactions` mostrava.
+No pico (20-27/ago) fazia ~US$2.710/dia. Queda real de **~47%**, algo perto de
+**US$38 mil/mês** — e não os US$55 mil que estimei na primeira rodada.
+
+**O que de fato está desligado e valia dinheiro** (`_scripts/_motor-conta.js`,
+média US$/dia no pico vs agora):
+
+| motor | interruptor | pico | agora |
+|---|---|---|---|
+| v4 | `BLAST_V4_AUTO=1` (ligado) | 807 | 551 |
+| **insta launch** | **`BLAST_INSTA_LAUNCH_AUTO=0`** | **662** | **84** |
+| campanhas AC | (nativas do AC, vivas) | 659 | ~359 |
+| v3 + resend | `BLAST_AUTO=0` | 150 | 52 |
+
+Sobra um culpado só, com nome: **o motor de lançamento do Insta**, desligado
+desde 28/ago, que fazia US$662/dia.
+
+**A conta do AC está viva e cheia** (`_scripts/_ac-saude.js`): HTTP 200,
+**616.481 contatos**, 20 listas, nudges de carrinho ainda saindo.
+
+### O bloqueio pra religar: a migração apagou a memória de quem já recebeu
+
+`email_dispatch_log` **começa em 28/ago** — a migração emergencial pra Render
+(commit `f5140042`) criou banco novo e o histórico de envio não veio junto.
+`transactions` foi restaurada (tem 6 meses), `email_dispatch_log` e
+`postback_logs` não.
+
+Consequência prática, e é séria: a deduplicação de cada motor é uma consulta a
+`email_dispatch_log` filtrando pela `category` dele. Hoje:
+
+| category | e-mails registrados |
+|---|---|
+| `blast_insta_v1` (insta launch) | **0** |
+| `blast_recovery_v3` (v3) | **0** |
+| `blast_recovery_v4*` (v4, ligado) | 43.533 |
+
+Religar `BLAST_INSTA_LAUNCH_AUTO=1` hoje dispararia pra **168.770** pessoas como
+se nenhuma jamais tivesse recebido — e o v3, pra **130.034**. Boa parte já levou
+exatamente esses e-mails antes de 28/ago. Isso é reclamação de spam em massa e
+reputação de domínio queimada.
+
+**Caminho pra destravar:** o AC sabe quem recebeu cada campanha. Dá pra
+reconstruir o `email_dispatch_log` puxando os destinatários das campanhas pela
+API do AC antes de religar. É o pré-requisito.
+
+**Segundo bloqueio:** o teto diário já está saturado — 25.929 enviados nas
+últimas 24h contra teto de 25.000 (`app_settings.blast_daily_max`). Os motores
+do AC dividem esse mesmo orçamento (`blastGuard.budgetFor`). Religar mais um
+motor **não soma volume, redistribui** — tiraria do v4, que hoje é o que mais
+rende.
+
+### O outro pedaço da queda: o v4 também caiu, por queima de lista
+
+O v4 saiu de US$807/dia (20-27/ago) pra US$551/dia. E o volume **subiu** no
+período (4.908 envios em 28/ago → 31.546 em 1º/set). Mandando 6x mais e vendendo
+menos — curva clássica de queima de lista: o v4 estreou em agosto e pegou os
+melhores leads primeiro.
+
+Conversão por segmento, mesma janela de 7 dias (`_scripts/_email-onde.js`):
+
+| segmento | enviados | vendas | US$ por mil enviados |
+|---|---|---|---|
+| clicadores | 763 | 17 | **623,85** |
+| insta | 2.536 | 20 | 433,56 |
+| cross-sell | 1.837 | 8 | 213,88 |
+| lista fria v4 | 55.111 | 72 | **53,42** |
+| abridores | 5.567 | 5 | 33,41 |
+
+Clicador rende **12x** mais por envio que lista fria. **Mas a fila é curta:**
+só 467 clicadores em 90 dias, 422 ainda sem receber o e-mail de clicador. A
+US$624/mil isso dá ~US$263 — vale ligar, mas não tapa o buraco.
+
+**Ressalva importante sobre esses dois números:** `resend_events` só captura
+~1.500 entregas/dia enquanto mandamos 14-31k/dia. O webhook está ligado em uma
+chave só (a transacional), não na do blast (`RESEND_BLAST_API_KEY`). Então
+"467 clicadores" é o que a gente **enxerga**, não o que existe. Consertar esse
+webhook é pré-requisito pra segmentar direito.
+
+### A atribuição NÃO quebrou — eu li errado (registro pra ninguém repetir)
+
+Cheguei a concluir que a atribuição tinha quebrado em 29/ago, porque 85-91% das
+vendas passaram a gravar `funnel_source='perfectpay'` (era 0% até 27/ago).
+Cruzando o postback com a transação (`_scripts/_atr-cruza.js`), a conclusão cai:
+
+| origem | vendas | viraram genérico |
+|---|---|---|
+| venda de afiliado (`src=PPA…`) | 684 | 681 (**99,6%**) |
+| tráfego próprio | 439 | 26 (**5,9%**) |
+
+O balde `perfectpay` é **venda de afiliado**, e o código pula afiliado de
+propósito (a contabilidade deles sai do array de comissão, não do
+`funnel_source`). O tráfego próprio continua sendo etiquetado normalmente.
+
+Os dois "sumiços" também têm explicação banal:
+- **`main` zerou** porque `main` era o handler do **Monetizze**, removido em
+  28/ago (commit `552a550d`, "remove mtz").
+- **`FB` caiu** porque a maior parte do `utm_source=FB` vem acompanhada de
+  `src=PPA…`: é o afiliado rodando tráfego de Facebook, não nós.
+
+**O que era bug de verdade, e foi corrigido:** o filtro de restauração
+(`/^(email|blast|nudge|remarket|fb|main)/i`) não casava com `ActiveCampaign` nem
+com `ac_blast_insta*`. Toda venda vinda do AC caía no balde genérico — justo o
+canal que precisamos medir pra saber se vale religar. Padrão ampliado em
+`postbacks.js` para incluir `activecampaign`, `ac_blast`, `ig` e `tiktok`.
+
+### 108.880 leads nunca receberam um único e-mail — a fila é o gargalo
+
+Achado em 2/set, a partir da pergunta certa do Pablo ("por que a gente não
+dispara pra toda a base?"). Base total: **172.285** endereços. Receberam algo nos
+últimos 30 dias: **47.699 (27,7%)**. **Nunca receberam nada em toda a vida:
+108.945.**
+
+E não é filtro nem bug de cobertura — é só vazão:
+
+- **108.880 são `en`/`es`**, exatamente os idiomas que a fila do disparo aceita.
+  Zero ficaram de fora por idioma não coberto.
+- **101.009 já passaram no MillionVerifier como `valid`** (a melhor faixa), mais
+  7.869 sendable. Só 2 não foram validados.
+- Não são compradores, não estão em `global_blocks`, nem suprimidos no Resend.
+
+Ou seja: estão prontos, elegíveis e parados **só porque o teto diário não deu
+conta**. O teto está em **25.000/dia** (`app_settings.blast_daily_max`), passo 3
+de 5 do `RAMP_STEPS` (6k → 12k → 25k → 40k → 60k).
+
+A boa notícia é que a fila **está drenando** e acelerando: 4.894 pessoas em
+28/ago → 8.140 → 13.334 → 13.183 → **27.313 em 1º/set**. Nesse ritmo os 108k
+seriam cobertos em ~4 dias.
+
+**A tensão real:** abertura cai conforme o volume sobe (46,5% com 288 envios/dia
+→ 9,3% com 1.211/dia, coorte Resend). O auto-ramp existe justamente pra arbitrar
+isso e recuar sozinho se a abertura despencar. Acelerar à força troca alcance por
+reputação de domínio — e os domínios novos ainda estão em aquecimento.
+
+- **Decisão pendente:** deixar o ramp subir sozinho (seguro) ou forçar passo.
+- Medição em `backend/_scripts/_nunca-tocados.js` e `_teto-fila.js`.
+
+### Recarga: 575 pessoas por semana olham os pacotes e vão embora
+
+Funil medido por pessoa, 7 dias (`backend/_scripts/_funil-recarga.js`):
+
+| degrau | pessoas | perda |
+|---|---|---|
+| bateu no paywall | 987 | — |
+| abriu a tela de recarga | 951 | −4% |
+| **criou uma tentativa** | **407** | **−57%** |
+| pagou | 180 | −56% |
+
+O degrau que sangra não é o cartão: é **entre ver os pacotes e escolher um**.
+575 pessoas por semana abrem a tela e não chegam a tentar. Elas já bateram no
+paywall, já demonstraram intenção, e param na vitrine.
+
+**Preço pesa, e o dado é limpo:**
+
+| pacote | preço | tentativas | conversão |
+|---|---|---|---|
+| p1 | US$ 10,28 | 158 | 29,7% |
+| p2 | US$ 25,10 | 554 | 27,8% |
+| p3 | US$ 49,90 | 99 | 22,2% |
+| p4 | US$ 99,90 | 59 | 10,2% |
+| p5 | US$ 169,90 | 14 | 7,1% |
+
+p1 e p2 convertem praticamente igual (29,7% x 27,8%), mas o p2 tem 3,5x o volume
+e 2,4x o ticket — a escolha de deixar o p2 como padrão está certa. Já p4 e p5
+cobram 4x e 7x mais pra converter 3x menos; valem quase nada em receita e podem
+estar poluindo a decisão de quem chega na tela.
+
+**Ressalva importante de leitura:** em `zapspy_recharges`, 648 tentativas estão
+sem `sale_code` e só 6 com `sale_code` não pagaram. Isso *parece* dizer que
+ninguém é recusado no cartão da recarga — mas os postbacks mostram recusa de
+crédito acontecendo. A hipótese mais provável é que o `sale_code` só é gravado na
+aprovação. **Não usar essa coluna pra separar "desistiu" de "recusado"** até
+confirmar como ela é preenchida.
+
+### Paywall: pressão alta, e o dado não prova que ela converte
+
+164 pessoas viram o paywall **mais de 50 vezes** em 7 dias (17.077 bloqueios só
+nesse grupo). No total, 30.353 bloqueios para 987 pessoas.
+
+A compra sobe junto com o bloqueio — 3,5% (até 5 bloqueios), 17,4% (6–20), 24,7%
+(21–50), 29,3% (50+). **Mas isso não prova que o paywall converte:** quem usa
+mais o produto naturalmente bate em mais paywall *e* compra mais. A causa pode
+ser o engajamento, não a pressão. Pra saber, só testando — segurar o paywall num
+grupo e comparar.
+
+### Crédito parado em quem já sumiu
+
+203.050 créditos em 1.201 contas. Desses, **47.245 estão em 314 contas que não
+aparecem há 3–7 dias**. Valor pago e não entregue é combustível de disputa — e a
+gente já tem um problema de disputa. Vale um empurrão de volta antes que vire
+chargeback.
 
 ### Follow-up de e-mail passando fome
 
@@ -54,21 +428,41 @@ O corte `soAbridores` funcionou (o #2 parou de queimar quem nunca abriu), mas o
 piloto automático quase nunca escolhe a sequência: o estoque do #1 é
 praticamente infinito e ganha a disputa. Sobra fila quente e não sobra cota.
 
-- **Ação:** subir `FOLLOWUP_PCT` na Render (`node _scripts/_env-set.js`).
+> **Rebaixado em 2/set — não vale a prioridade que eu dei.** O #1 converte
+> **0,117%** e o #2 converte 0,033% no agregado. Medindo só os abridores, o #2
+> dá 0,135%. Ou seja: mandar o #2 pro abridor rende praticamente o mesmo que
+> mandar o #1 pra um lead novo (0,135% x 0,117%). O "13x" que eu citei era #2
+> entre abridor e não-abridor, **não** contra o #1. Remanejar cota troca valor
+> equivalente. Os 2.762 abridores continuam parados, mas isso não é dinheiro
+> deixado na mesa — é a mesma moeda em outro bolso.
+
+- **Ação (se um dia valer):** subir `FOLLOWUP_PCT` na Render (`_env-set.js`).
 - **Onde:** `backend/src/routes/admin-blast-v4.js`.
 - **Checar:** bloco `5b` do `checagem-diaria.js`.
-- **Prêmio:** 2.752 × 0,135% ≈ **4 vendas**. Modesto, mas é audiência que já
-  levantou a mão e está parada.
 
-### Recusa de cartão no front/upsell não tem recuperação nenhuma
+### Recusa de cartão no front/upsell não tem e-mail ESPECÍFICO
 
-**US$ 52.080 recusados em 30 dias, 877 pessoas, e nenhuma recebe um e-mail.**
+> **Correção (2/set).** A versão anterior desta seção dizia que essas 877 pessoas
+> "não recebem e-mail nenhum". **Está errado e foi medido.** Elas recebem: 716
+> das 877 (82%) levaram algum e-mail nos últimos 30 dias. Das 158 que não
+> levaram, **155 já tinham comprado depois** (exclusão proposital), 1 estava
+> suprimida e 2 ainda não tinham chegado na vez. Cobertura de contato é
+> praticamente total. O que falta não é contato — é a **copy certa na hora
+> certa**. Medição em `backend/_scripts/_base-cobertura.js`.
 
-O serviço `credit-refusal-recovery.js` já existe, funciona e manda o e-mail de
-"tente outro cartão" em segundos. Só que a chamada dele em `postbacks.js` está
-**dentro do bloco `if (creditRecharge)`** — ou seja, cobre apenas os produtos de
-crédito, que são o pedaço menor (US$ 11.061 / 201 pessoas). O front e os upsells,
-4,7x maiores, passam batido.
+**US$ 52.080 recusados em 30 dias, 877 pessoas.** Todas já entram no remarketing
+normal, mas nenhuma recebe o e-mail de "seu cartão foi recusado, tente outro" com
+link direto de volta pro mesmo checkout.
+
+O serviço `credit-refusal-recovery.js` já existe, funciona e manda esse e-mail em
+segundos. Só que a chamada dele em `postbacks.js` está **dentro do bloco
+`if (creditRecharge)`** — ou seja, cobre apenas os produtos de crédito
+(US$ 11.061 / 201 pessoas). O front e os upsells passam batido e caem só no
+disparo genérico, dias depois.
+
+**O prêmio é o incremental** (imediatismo + copy específica + link certo) em cima
+de um contato que já existe — não os US$ 52k inteiros. Dimensionar antes de
+construir.
 
 - **Alcançável:** 871 dos 877 (99,3%, US$ 51.865) resolvem pro e-mail real via
   `checkout_email_pairs`. Isso importa porque o endereço que a PerfectPay tem é

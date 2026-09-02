@@ -1823,9 +1823,12 @@ router.all('/api/postback/perfectpay', async (req, res) => {
         // OUR owned sources, tag the real source. Affiliate sales (src=PPA…) are
         // intentionally left untouched (their accounting is keyed off the
         // commission array, not funnel_source), so we skip them explicitly.
+        // Os motores do ActiveCampaign mandam utm_source=ActiveCampaign e
+        // ac_blast_insta*, que não casavam com nenhum dos dois padrões e caíam no
+        // balde genérico — justamente o canal cuja receita precisamos medir.
         if (funnelSource === 'perfectpay' && utmSource && !isAffiliateCode) {
             const us = String(utmSource).trim();
-            if (/^(email|blast|nudge|remarket|fb|main)/i.test(us) ||
+            if (/^(email|blast|nudge|remarket|fb|main|ig|tiktok|ac_blast|activecampaign)/i.test(us) ||
                 /email_blast|blast_v4|_nudge|remarket/i.test(us)) {
                 funnelSource = us.slice(0, 60);
                 console.log(`🎯 PerfectPay: owned-campaign source restored → ${funnelSource}`);
