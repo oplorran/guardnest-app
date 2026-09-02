@@ -46,6 +46,20 @@ async function ensureTables() {
 // Eventos do AC que significam "não mande mais e-mail pra essa pessoa".
 const SUPPRESS_TYPES = new Set(['unsubscribe', 'bounce', 'hard_bounce', 'spam', 'spamcomplaint']);
 
+// O aviso do AC às vezes chega ANTES da marca da nossa faxina estar gravada:
+// medido, 40 de 20.312 desligamentos vazaram com a marca aparecendo 2–3s depois
+// da supressão. Como o 2xx já foi respondido antes de processar, dá pra esperar
+// e reconferir. Descadastro de gente de verdade nunca tem marca, então a espera
+// não engole opt-out legítimo — só custa alguns segundos pra decidir.
+const MARCA_RECHECK_MS = parseInt(process.env.AC_SELF_RELEASE_RECHECK_MS || '8000', 10);
+
+async function ehFaxinaNossa(email) {
+    if (await acService.wasSelfRelease(email)) return true;
+    if (MARCA_RECHECK_MS <= 0) return false;
+    await new Promise((r) => setTimeout(r, MARCA_RECHECK_MS));
+    return acService.wasSelfRelease(email);
+}
+
 async function handler(req, res) {
     // Verificação por token na query (?key=...), se configurado.
     const token = process.env.AC_WEBHOOK_TOKEN;
@@ -74,7 +88,7 @@ async function handler(req, res) {
             // Tratar essa limpeza como opt-out queimava ~9 mil endereços por
             // dia e impedia a sequência 2–6 de existir. Só o unsubscribe entra
             // nessa checagem: bounce e spam suprimem sempre.
-            if (type === 'unsubscribe' && await acService.wasSelfRelease(email)) {
+            if (type === 'unsubscribe' && await ehFaxinaNossa(email)) {
                 console.log(`↩️ AC webhook: unsubscribe é limpeza nossa, mantendo ${email} na base`);
             } else {
                 await pool.query(
