@@ -35,6 +35,15 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
 - [ ] **Pablo decide:** copy nova só Insta ou Zap também? Sem isso a sequência
       nova não sai.
 - [ ] **Pablo:** rotacionar a chave da Render (490 cópias em disco).
+- [ ] CRM (mudou 2/set 23:33, ver seção "CRM — o que mudou"): conferir no
+      painel › Métricas o card **"Recarregaram após o suporte"** (ontem 0 de 77
+      atendidos fora de reembolso — esse é o baseline) e em `support_events`
+      quantos `ia_auto_resposta` e `oferta_retencao` (agent IA) saíram. Se a
+      IA não respondeu nada em 24h com fila parada >15 min, olhar os logs
+      (`_scripts/_crm-logs.js 1440`).
+- [ ] CRM: ler 3 respostas da IA em reembolso da página de refund e conferir
+      que (a) saíram no idioma do texto do cliente, (b) citam o número da
+      oferta, (c) não prometem data. Aceites em `retention_accepted_at`.
 
 ### Sex 4/set — construir a sequência nova e dois consertos rápidos
 
@@ -71,6 +80,12 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
 - [ ] Migração pro Resend: começar pelas esteiras transacionais
       (`funnel_abandon`, `sale_cancelled`, `checkout_abandon`).
 - [ ] Reembolso do ZeroBounce (pedir no suporte deles).
+- [ ] Console (repo `zapspy-app`, `src/lib/tickets.ts`): o ticket de reembolso
+      aberto pelo console ainda cria a oferta de 150 créditos NA HORA, com card
+      de aceitar/recusar antes de qualquer conversa — 33 de 36 recusaram (92%).
+      Trocar pra `offer = 0` na criação e tirar a mensagem automática
+      `RETENTION_OFFER_MSG`; o CRM já cria a oferta escalonada (300/500/800)
+      junto com a primeira resposta. Precisa de deploy do console.
 - [ ] Commitar `historico/` (o hook atualiza o arquivo; só o push leva pro
       GitHub).
 
@@ -80,6 +95,53 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
   2/set: "esquece, não precisa se preocupar"). Não trazer de volta pra agenda
   nem pros relatórios diários. Os números ficam registrados abaixo só como
   referência histórica.
+
+---
+
+## CRM — o que mudou em 2/set (23:15 e 23:33 UTC)
+
+Diagnóstico que motivou: a IA respondia SEMPRE em inglês quando o ticket não
+tinha idioma (112 de 112 tickets do console nascem sem idioma; os 95 da página
+de refund nascem com o idioma do FUNIL, chute); a oferta de retenção só existia
+pra ticket aberto pelo console (94 de 95 da página de refund sem oferta) e,
+onde existia, era um card frio de 150 créditos antes de qualquer conversa (92%
+recusavam); a IA só dava a PRIMEIRA resposta — quando o cliente voltava, só o
+humano respondia (p90 de 64h de espera); e a IA não oferecia recarga a ninguém.
+
+O que está no ar (`backend/src/routes/support-crm.js`):
+
+- **Idioma.** O insight (sonnet) detecta o idioma do texto do cliente e grava em
+  `zapspy_tickets.language` (preenche o vazio no console; sobrescreve o chute
+  do funil na página de refund). O prompt manda responder no idioma da última
+  mensagem do cliente. Validado: alemão → alemão; refund page `en` com texto em
+  espanhol → espanhol e `language='es'`.
+- **Oferta de retenção** nasce junto com a PRIMEIRA resposta nossa num
+  reembolso, por qualquer caminho (IA automática, rascunho do copiloto, envio
+  humano) — `ensureRetentionOffer()`. Escalonada pelo gasto:
+  `offerCreditsFor()` = 300 (<US$50) / 500 (US$50–99) / 800 (≥US$100). A IA
+  cita o número. Quem não tem conta no painel (32 dos 95) recebe a oferta como
+  "ativo seu acesso já com o bônus, responda sim".
+- **Continuação automática.** Cliente voltou a falar e nenhum humano respondeu
+  em `SUPPORT_AI_FOLLOWUP_MIN` minutos (padrão 120; 0 desliga) → a IA continua
+  a conversa, até `SUPPORT_AI_MAX_PER_TICKET` (padrão 4) respostas de IA por
+  ticket. Fence: `updated_at::text` igual ao lido (comparar timestamp com Date
+  do JS NUNCA fecha — Postgres tem microssegundos; foi o bug dos 18 min).
+- **Venda de crédito.** Fora de reembolso e sem cliente irritado, os fatos
+  trazem recargas pagas (ou "NUNCA comprou recarga"), saldo real e o link
+  `app.zappdetect.com/dashboard?recharge=1&src=support`; a regra manda amarrar
+  a oferta ao objetivo que o cliente descreveu, uma vez por resposta.
+- **Métrica nova** em Métricas › Retenção: "Recarregaram após o suporte" =
+  tickets fora de reembolso com recarga paga até 7 dias após a 1ª resposta.
+  Baseline 2/set: 0 de 77.
+- Assunto do D0 mais convidativo ("Your refund request REF-… — here's what
+  happens next"); e-mail da IA sem `**` literal.
+
+Testes: `c:/dev/_e2e-crm/run-tick-local.js` (roda o cron localmente com o
+ambiente da Render: 16/16), `qa-crm.js` (painel, 49/49), `qa-comprador.js`
+(console como cliente, 16/16), `test-round10.js` (copiloto/idioma/venda).
+Cuidado: ticket de teste aparece na fila real — o davy respondeu 4 deles em
+minutos enquanto estava online. Rodar bateria com fila visível só fora do
+horário do suporte, ou usar `run-tick-local.js` (responde e apaga em ~1 min).
 
 ---
 
