@@ -41,6 +41,20 @@ const BOUNCE_CRASH_PCT = parseFloat(process.env.RESEND_WARMUP_BOUNCE_CRASH || '8
 // Adiamento (bounce Transient) não derruba o teto, só impede subir: ver maybeRampDomains.
 const SOFT_HOLD_PCT = parseFloat(process.env.RESEND_WARMUP_SOFT_HOLD || '10');
 
+// A Microsoft adia quase tudo que vem de domínio remetente sem histórico, e o
+// adiamento não cede sozinho enquanto o volume é baixo: o agenciagram levou 38
+// adiamentos de hotmail/outlook em 238 envios e ficou preso em 50/dia. Nos
+// primeiros dias o domínio aquece só no resto da base (o Gmail é 76% dela) e a
+// Microsoft entra depois, quando já há reputação. Dia 0 = solta desde o começo.
+const MS_RE = /@(hotmail|outlook|live|msn|passport|windowslive)\./i;
+const MS_MIN_DAY = parseInt(process.env.RESEND_WARMUP_MS_MIN_DAY || '3', 10);
+function isMicrosoft(email) { return MS_RE.test(String(email || '')); }
+function aceitaMicrosoft(dom) {
+    if (!dom) return false;
+    if (dom.maturo) return true;
+    return (Number.isFinite(dom.warmup_day) ? dom.warmup_day : 99) >= MS_MIN_DAY;
+}
+
 let _tableReady = false;
 async function ensureTable() {
     if (_tableReady) return;
@@ -166,10 +180,13 @@ async function isConfirmed(email) {
 }
 
 // Escolhe o próximo domínio com orçamento (maior sobra primeiro). null = sem budget.
-// `maduroApenas` exclui os domínios ainda em aquecimento.
-async function pickDomain(domainsState, { maduroApenas = false } = {}) {
+// `maduroApenas` exclui os que ainda estão em aquecimento; `microsoft` exclui os
+// jovens demais pra encarar hotmail/outlook.
+async function pickDomain(domainsState, { maduroApenas = false, microsoft = false } = {}) {
     const list = (domainsState || await listDomains())
-        .filter((d) => d.active && d.remaining_today > 0 && (!maduroApenas || d.maturo))
+        .filter((d) => d.active && d.remaining_today > 0
+            && (!maduroApenas || d.maturo)
+            && (!microsoft || aceitaMicrosoft(d)))
         .sort((a, b) => b.remaining_today - a.remaining_today);
     return list[0] || null;
 }
@@ -193,14 +210,16 @@ async function sendBlast({ to, subject, html, text, language = null, emailNum = 
 
     // Endereço não confirmado só sai por domínio maduro — ver isConfirmed.
     const confirmado = await isConfirmed(to);
+    const ms = isMicrosoft(to);
 
     // forceDomain: o chamador já escolheu o domínio (controle de teto local, sem
     // corrida). Precisa ter { from_email, from_name }. Senão, escolha automática.
     const dom = (forceDomain && forceDomain.from_email)
         ? forceDomain
-        : await pickDomain(domainsState, { maduroApenas: !confirmado });
+        : await pickDomain(domainsState, { maduroApenas: !confirmado, microsoft: ms });
     if (!dom) return { sent: false, reason: confirmado ? 'no_domain_budget' : 'sem_dominio_maduro' };
     if (!confirmado && dom.maturo === false) return { sent: false, reason: 'aquecimento_exige_confirmado' };
+    if (ms && !aceitaMicrosoft(dom)) return { sent: false, reason: 'aquecimento_sem_microsoft' };
 
     let httpOk = false, id = null, detail = null;
     try {
@@ -332,6 +351,7 @@ async function setDomainActive(from_email, active) {
 module.exports = {
     CATEGORY, WARMUP_STEPS,
     ensureTable, isConfigured, listDomains, pickDomain, sendBlast, isConfirmed,
+    isMicrosoft, aceitaMicrosoft,
     totalRemainingToday, maybeRampDomains, addDomain, setDomainActive,
     capForDay,
 };

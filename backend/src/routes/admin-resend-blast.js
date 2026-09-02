@@ -296,14 +296,25 @@ async function runResendBlast(language, audience, emailNum, batchId, dryRun) {
     const domainsState = await rb.listDomains();
     const budget = domainsState
         .filter((d) => d.active && d.remaining_today > 0)
-        // `maturo` viaja junto: o sendBlast recusa endereço não confirmado em
-        // domínio ainda em aquecimento, e sem esse campo ele não teria como saber.
-        .map((d) => ({ from_email: d.from_email, from_name: d.from_name, left: d.remaining_today, maturo: d.maturo }));
+        // `maturo` e `warmup_day` viajam junto: o sendBlast recusa endereço não
+        // confirmado em domínio aquecendo, e hotmail/outlook em domínio jovem
+        // demais. Sem esses campos ele não teria como saber.
+        .map((d) => ({
+            from_email: d.from_email, from_name: d.from_name, left: d.remaining_today,
+            maturo: d.maturo, warmup_day: d.warmup_day,
+        }));
 
-    // Escolhe o domínio com mais sobra e reserva 1 (decrementa). null = acabou.
-    function reserveDomain() {
+    // Escolhe o domínio com mais sobra que POSSA receber este endereço e reserva
+    // 1 (decrementa). Filtrar aqui, e não depois, evita queimar a tentativa num
+    // domínio que o sendBlast ia recusar. null = ninguém pode receber.
+    function reserveDomain(email) {
+        const ms = rb.isMicrosoft(email);
         let best = null;
-        for (const d of budget) if (d.left > 0 && (!best || d.left > best.left)) best = d;
+        for (const d of budget) {
+            if (d.left <= 0) continue;
+            if (ms && !rb.aceitaMicrosoft(d)) continue;
+            if (!best || d.left > best.left) best = d;
+        }
         if (!best) return null;
         best.left -= 1;
         return best;
@@ -312,8 +323,14 @@ async function runResendBlast(language, audience, emailNum, batchId, dryRun) {
     async function worker() {
         while (status.running && i < audience.length) {
             const email = audience[i++];
-            const dom = dryRun ? { from_email: 'dry@run', from_name: 'ZapSpy.ai' } : reserveDomain();
-            if (!dom) { status.running = false; status.errors.push('domínios sem orçamento hoje'); break; }
+            const dom = dryRun ? { from_email: 'dry@run', from_name: 'ZapSpy.ai' } : reserveDomain(email);
+            if (!dom) {
+                // Se ainda sobra teto em algum domínio, foi só ESTE endereço que
+                // não coube (hotmail num domínio jovem): pula e segue. Parar aqui
+                // jogaria fora o resto do orçamento do dia.
+                if (budget.some((d) => d.left > 0)) { status.skipped++; status.processed++; continue; }
+                status.running = false; status.errors.push('domínios sem orçamento hoje'); break;
+            }
             try {
                 if (dryRun) {
                     await new Promise((r) => setTimeout(r, 30));
