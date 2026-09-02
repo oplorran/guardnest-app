@@ -60,14 +60,47 @@ praticamente infinito e ganha a disputa. Sobra fila quente e não sobra cota.
 - **Prêmio:** 2.752 × 0,135% ≈ **4 vendas**. Modesto, mas é audiência que já
   levantou a mão e está parada.
 
-### Abandono no checkout de recarga — nunca atacado
+### Recusa de cartão no front/upsell não tem recuperação nenhuma
 
-Cerca de **46% desistem entre abrir o checkout e pagar**. É a maior alavanca de
-recarga que existe e nunca foi investigada. Hipóteses levantadas e não testadas:
-atrito do redirect pra fora do app, cartão recusado, 3DS, método de pagamento.
+**US$ 52.080 recusados em 30 dias, 877 pessoas, e nenhuma recebe um e-mail.**
 
-O caminho estrutural (checkout in-app / 1-clique / cartão salvo) mora no repo do
-console (`zapspy-app`), não aqui.
+O serviço `credit-refusal-recovery.js` já existe, funciona e manda o e-mail de
+"tente outro cartão" em segundos. Só que a chamada dele em `postbacks.js` está
+**dentro do bloco `if (creditRecharge)`** — ou seja, cobre apenas os produtos de
+crédito, que são o pedaço menor (US$ 11.061 / 201 pessoas). O front e os upsells,
+4,7x maiores, passam batido.
+
+- **Alcançável:** 871 dos 877 (99,3%, US$ 51.865) resolvem pro e-mail real via
+  `checkout_email_pairs`. Isso importa porque o endereço que a PerfectPay tem é
+  de propósito um look-alike que o comprador não monitora (estratégia
+  anti-reembolso) — mandar pro endereço do webhook seria falar com caixa vazia.
+  O `resolveRealEmail` já roda antes da chamada, então a base está pronta.
+- **Só 11,6% voltam sozinhos** em 14 dias. Os outros ~775 somem.
+- **Onde estão:** ZapSpy.ai (355 recusas, US$ 17.823), X Ai Message Vault (180,
+  US$ 8.820), Gram Detect (157, US$ 7.140).
+- **Gap menor no mesmo lugar:** o gatilho é `statusEnum === '5'`, mas o enum `6`
+  traz exatamente a mesma recusa de cartão ("Blocked card...") — 28 casos em 30
+  dias ficam de fora.
+
+**O que trava:** o link do botão. Pro crédito existe o mapa `UPSELL_CHECKOUT`
+(PPP→PPU); pro front/upsell seria preciso um mapa produto→checkout por idioma e
+funil, e errar isso manda a pessoa pro produto ou preço errado. Alternativa mais
+segura: apontar pra página de oferta do próprio funil, que regenera o checkout
+correto sozinha.
+
+Diagnóstico em `backend/_scripts/_recusa-fora-credito.js` e `_recusa-alcancavel.js`.
+
+### Abandono no checkout de recarga — dimensionado
+
+De quem clica em "recarregar" e não paga (45d): **156 pessoas (US$ 5.514) nunca
+chegaram na PerfectPay** (desistiram antes do cartão), **112 (US$ 4.139)
+tentaram e o cartão recusou**, e 67 acabaram pagando. Os dois grupos já têm
+cobertura (e-mail de carrinho e e-mail de recusa), então não há buraco aberto —
+o que falta é o caminho estrutural de checkout in-app / 1-clique / cartão salvo,
+que mora no repo do console (`zapspy-app`).
+
+Taxa de recusa: **38,9% na recarga, 46,9% no resto do negócio.**
+Diagnóstico em `backend/_scripts/_checkout-recarga.js`.
 
 ---
 
