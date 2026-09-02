@@ -577,7 +577,23 @@ const DRIP_GAP_HOURS = {
 // `soAbridores` restringe o follow-up a quem abriu algum e-mail nosso. O piloto
 // automático liga isso; o disparo manual não, pra continuar dando pra alcançar
 // a fila inteira quando alguém quiser. Ver o comentário em openJoin.
+// Os endereços que devolvemos pra base em 1º/set não eram descadastro de
+// verdade (era a nossa própria faxina do AC bloqueando quem recebia), mas são
+// leads antigos que já viram a oferta muitas vezes: medido no blast frio,
+// 0,021% de conversão contra 0,108% do resto — 5x pior, ocupando 66% do envio.
+// Continuam elegíveis; só vão pro fim da fila. A tabela é garantida vazia se não
+// existir pra consulta nunca quebrar por causa disto.
+let devolvidosProntos = false;
+async function ensureDevolvidos() {
+    if (devolvidosProntos) return;
+    await pool.query(`CREATE TABLE IF NOT EXISTS resend_suppressions_devolvidos (
+        email TEXT PRIMARY KEY
+    )`).catch(() => {});
+    devolvidosProntos = true;
+}
+
 async function getBlastAudience(language, emailNum, limit = null, { soAbridores = false } = {}) {
+    await ensureDevolvidos();
     const cap = Math.max(parseInt(limit || '20000', 10), 1);
     const variants = getLanguageVariants(language);
     const placeholders = variants.map((_, i) => `$${i + 1}`).join(', ');
@@ -654,6 +670,10 @@ async function getBlastAudience(language, emailNum, limit = null, { soAbridores 
         : '';
     const openOrder = emailNum > 1 && !soAbridores ? `BOOL_OR(op.email IS NOT NULL) DESC,` : '';
 
+    // Devolvido por último — ver ensureDevolvidos.
+    const devJoin = `LEFT JOIN resend_suppressions_devolvidos dv ON dv.email = l.email`;
+    const devOrder = `BOOL_OR(dv.email IS NOT NULL) ASC,`;
+
     // Anti-join + LIMIT — sem UNION da tabela de transações e sem agrupar
     // 100k+ leads 6 vezes por tick (isso estourava statement_timeout=20s e
     // atrasava postback de venda).
@@ -682,10 +702,11 @@ async function getBlastAudience(language, emailNum, limit = null, { soAbridores 
         ${freqJoin}
         ${suppJoin}
         ${openJoin}
+        ${devJoin}
         WHERE b.email IS NULL AND a.email IS NULL ${freqWhere} ${suppWhere}
           AND ${blastGuard.hygieneClause('l.email')}
         GROUP BY l.email
-        ORDER BY ${openOrder} MAX(l.created_at) DESC NULLS LAST
+        ORDER BY ${openOrder} ${devOrder} MAX(l.created_at) DESC NULLS LAST
         LIMIT ${cap}
     `;
     const r = await pool.queryRetry(sql, params);
