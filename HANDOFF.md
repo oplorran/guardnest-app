@@ -217,10 +217,10 @@ Vários drivers rodam a cada ~5min quando ligados por env (default de vários é
 
 **Onde está a memória do projeto** (três camadas, da mais curta pra mais longa):
 
-- **`PENDENCIAS-EMAIL.md`** (raiz) — o que está em espera na frente de e-mail,
-  com o limiar de decisão de cada item. É o arquivo pra abrir "no dia seguinte".
-  Roda `cd backend && node _scripts/checagem-diaria.js` (~8s) e ele mede quase
-  toda a lista sozinho.
+- **`PENDENCIAS.md`** (raiz) — o que está em espera, com o limiar de decisão de
+  cada item e o que já foi verificado e fechado. É o arquivo pra abrir "no dia
+  seguinte". Roda `cd backend && node _scripts/checagem-diaria.js` (~8s) e ele
+  mede quase toda a parte de e-mail sozinho.
 - **`historico/`** — as conversas inteiras com o agente, em Markdown. Antes isto
   vivia só em `~/.cursor/` e sumia na troca de máquina; agora é gerado por
   `backend/_scripts/historico-export.js` e versionado. Um hook em
