@@ -13,8 +13,10 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-03, 19h45. Números medidos nesse horário estão na seção
-> "Números de 3/set às 19h30".
+> Última revisão: 2026-09-03, 20h35 — rodada completa dos três scripts
+> (`checagem-diaria`, `checagem-produto`, `_estado-disparo`). A foto das 19h30
+> está na seção "Números de 3/set às 19h30"; o que mudou desde então está
+> marcado item por item na agenda de hoje.
 >
 > **Se você é o agente de um chat novo:** leia a seção "Máquina — o Cursor estava
 > ocupando 145 GB" antes de estranhar a falta de histórico na barra lateral. O
@@ -42,33 +44,70 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
       caso do ramp cair pro piso); depois de `BLAST_MASS_RECLAIM_HOUR` (21h) a
       massa recupera o que sobrou, pra cota parada não virar receita jogada fora.
       Visível em `/admin` › `blast_ramp.warmReserve`. Rollback: `BLAST_WARM_RESERVE=0`.
-      **Conferir 4/set:** insta-recovery e clickers passaram de 1.166 e 85 envios/dia?
-      A v4 caiu perto de 21k? Rodar `_scripts/_estado-disparo.js` (bloco 2).
-      **Ressalva:** a reserva garante COTA, mas a audiência do quente segue pequena
-      porque a gente é cega — ver o item do webhook do blast na sexta. É ele que
-      transforma a reserva em volume de verdade.
+      **Primeira leitura (3/set 20h30, 7h30 depois do deploy): a cota foi
+      liberada, mas foi pro motor errado.** A v4 caiu de 22.188 pra **17.502**
+      (9.332 + 8.170 do `_sb`) e os motores não pararam mais ao meio-dia — a
+      mecânica funciona. Só que quem absorveu a sobra foram os **openers**, que
+      são os piores pagadores da lista inteira: `blast_openers_3` **nasceu hoje
+      com 1.051 envios e US$0**, e `blast_openers_2` mandou 973 rendendo
+      **US$5,83/mil**. Juntos são ~2.000 envios/dia a rendimento praticamente
+      zero. Os dois que pagam mal absorveram: clickers subiu de 85 pra **373**
+      (4,4x, mais 310 do `clickers_2`), mas **insta-recovery caiu de 1.166 pra
+      1.078** — não cresceu.
+      **E a diluição já apareceu:** com mais volume, insta-recovery caiu de
+      US$823 pra **US$722/mil** e clickers de US$448 pra **US$332/mil**. É a
+      ressalva se confirmando na primeira medição — a reserva garante COTA, mas
+      a audiência do quente é rasa porque a gente é cega. O webhook do blast
+      (sexta) é o que transforma reserva em volume de verdade.
+      **Ação tomada em 3/set 20h45: openers_2 e openers_3 desligados.** Os quatro
+      toques de follow-up dividiam um gate só (`BLAST_FOLLOWUPS_AUTO`), então
+      desligar pelo comum levaria o `clickers_2` junto — e ele paga US$86,87/mil.
+      Dei interruptor próprio aos toques de opener em `admin-blast-extra.js`
+      (`BLAST_OPENERS_FOLLOWUP_AUTO`) e gravei `=0` na Render. Os ~2.000
+      envios/dia voltam pra disputa e devem cair no v4 #1 (US$190/mil) e no
+      clickers. Rollback: apagar a env ou pôr `=1`. O `blast_openers_v1` (o
+      toque 1, US$154/mil) **continua ligado** — só os toques 2 e 3 saíram.
+      **Conferir 4/set:** `blast_openers_2` e `_3` em 0 envios/24h no bloco 2 do
+      `_estado-disparo.js`, `clickers_2` vivo, e pra onde os 2.000 foram.
 - [x] ~~Conversão do v4 (US$ por mil enviados)~~ — medido em `_estado-disparo.js`
       (bloco 5, por pessoa alcançada em 60d): insta-recovery **US$823**, clickers
       **US$448**, v4 #1 **US$171**, openers US$167, cross-sell/resend ~US$39,
       openers#2 US$8. Ordem igual à de 1º/set, com o v4 melhor que os US$53 de
       então (o corte de "não repetir o #1" pegou).
-- [ ] **A/B de assunto da v4 — decidir se encerra.** Comparação justa (só #1,
-      janela desde 30/ago 19:15, receita em 7d por pessoa): **Assunto A** 22.622
-      enviados → 25 compras (0,111%) e US$3.866 = **US$171/mil**; **Assunto B**
-      22.592 → 28 compras (0,124%) e US$2.523 = **US$112/mil**. B traz MAIS
-      compradores e MENOS receita (ticket US$90 contra US$155). Com n=25/28 uma
-      venda alta vira o resultado, então não mexi. Se em 4-5/set A seguir na
-      frente em receita, zerar `BLAST_V4_SUBJECT_B_PCT`. Endpoint próprio:
-      `/api/admin/dispatch/blast4/ab-subject`.
-- [ ] `checagem-diaria.js`: confirmar que vendas com `utm_source=ActiveCampaign`
-      aparecem etiquetadas (fix `55c11339`, no ar desde 2/set 18:08). Se ainda
-      caírem em `perfectpay`, o regex não pegou algum caso.
-- [ ] Supressões novas/dia (bloco `7`): ontem 1.000–1.500. Com o v4 sem repetir
-      o #1 desde 2/set 18:40, tem que cair. Se não cair, a causa era outra.
-- [ ] Conversão do v4 (US$ por mil enviados, `_email-onde.js`): ontem US$53/mil
-      na lista fria. Deve subir agora que só vai pra quem não recebeu.
-- [ ] **Pablo decide:** copy nova só Insta ou Zap também? Sem isso a sequência
-      nova não sai.
+- [x] ~~**A/B de assunto da v4 — ENCERRADO em 3/set 20h45.**~~ Comparação
+      justa (só #1, janela desde 30/ago 19:15, receita em 7d por pessoa), medida
+      às 20h30 de 3/set: **Assunto A** 22.742 enviados → 27 compras (0,119%) e
+      US$4.329 = **US$190/mil**; **Assunto B** 22.720 → 28 compras (0,123%) e
+      US$2.553 = **US$112/mil**. B traz MAIS compradores e MENOS receita (ticket
+      US$91 contra US$160). **A vantagem do A abriu nas últimas 45 min** da
+      leitura de 19h45: A ganhou 2 vendas e US$463, B ganhou 0 vendas e US$30 —
+      A saiu de US$171/mil pra US$190/mil e B ficou parado. Quatro dias na
+      frente em receita, com a distância aumentando.
+      **Decisão do Pablo em 3/set: encerrar.** `BLAST_V4_SUBJECT_B_PCT` foi de
+      **50 pra 0** na Render (assunto A em 100%). Rollback: voltar pra `50`.
+      Endpoint pra reler: `/api/admin/dispatch/blast4/ab-subject`.
+      **Conferir 5/set:** com 100% no A, o v4 #1 tem que sair dos US$190/mil na
+      direção dos US$275/mil que a v4 inteira mede — se ficar parado em ~150,
+      parte do ganho do A era ruído de amostra.
+- [x] ~~`checagem-diaria.js`: vendas com `utm_source=ActiveCampaign` etiquetadas~~
+      — o fix `55c11339` **funcionou**: desde 2/set 18:08 há 7 vendas gravadas
+      como `funnel_source='ActiveCampaign'`, nenhuma caindo em `perfectpay` (os
+      248 de `perfectpay` na janela são venda de afiliado, que é o comportamento
+      correto). **Mas o script escondia isso:** o bloco 2 filtrava
+      `funnel_source ILIKE '%email%'`, que não casa com `ActiveCampaign` nem com
+      `ac_*` — ou seja, as automações nativas do AC (Funnel Abandon, Sale
+      Cancelled, Checkout Abandon) nunca entraram na conta de "vendas por
+      e-mail". Corrigido com a constante `EMAIL_SRC`. Efeito na leitura: 3/set
+      passou de 23 pra 27 vendas (US$1.151 → US$1.336) e 27/ago de 12 pra 37
+      (US$473 → US$2.098) — o pico de agosto também estava subcontado.
+- [x] ~~Supressões novas/dia (bloco `7`)~~ — o conserto segurou: **31.694
+      desligamentos nossos em 24h geraram 63 bloqueios**, contra os 1.000–1.500
+      de antes. A causa era mesmo o v4 repetindo o #1.
+- [x] ~~Conversão do v4 (US$ por mil enviados)~~ — subiu como esperado:
+      **US$275,58/mil** (bloco 5 do `_estado-disparo.js`) contra os US$53/mil de
+      quando ia pra quem já tinha recebido. **5,2x.**
+- [x] ~~**Pablo decide:** copy nova só Insta ou Zap também?~~ — decidido em
+      3/set: **Insta e Zap** (registrado na seção de 4/set). Item duplicado.
 - [ ] **Pablo:** rotacionar a chave da Render (490 cópias em disco).
 - [ ] CRM (mudou 2/set 23:33, ver seção "CRM — o que mudou"): conferir no
       painel › Métricas o card **"Recarregaram após o suporte"** (ontem 0 de 77
@@ -275,6 +314,15 @@ melhorou muito depois do conserto de 2/9 18h40: o #2 saiu com 88% de devolvidos 
 
 ### Sex 4/set — construir a sequência nova e dois consertos rápidos
 
+- [ ] **🆕 A lista fria do v4 está secando — achado na rodada de 3/set 20h30.**
+      No bloco 4 do `checagem-diaria.js`, **46% dos envios do e-mail #1 de hoje
+      foram pra endereços da lista de despriorização** (2/set foi 5%, 1º/set 66%).
+      O #3 e o #4 estão em 71% e 67%. Traduzindo: o motor não acha mais gente
+      nova e volta a raspar o fundo — que é exatamente o que a mudança de 1º/set
+      (devolvido vai pro fim da fila) deveria evitar quando há fila. Isso sobe a
+      prioridade da sequência nova: não é só copy nova, é **falta de audiência
+      fresca**. Confirmar se é o pool esgotado ou regressão do ordenamento antes
+      de mexer.
 - [ ] **Ligar "Opens" e "Clicks" no webhook do AC.** Era o item de 3/set que
       ficou pra trás quando o diagnóstico de disco tomou a sessão. O lado que
       recebe já está no ar: `webhooks-activecampaign.js` grava abertura e clique
@@ -326,8 +374,10 @@ melhorou muito depois do conserto de 2/9 18h40: o #2 saiu com 88% de devolvidos 
 
 - [ ] Tela de recarga: 575 pessoas/semana abrem e não escolhem pacote. Testar
       tirar p4/p5 da primeira tela (convertem 3x menos e poluem a decisão).
-- [ ] Nudge pra 47.245 créditos parados em 314 contas sumidas há 3–7 dias
-      (antes que vire disputa).
+- [ ] Nudge pros créditos parados em contas sumidas há 3–7 dias (antes que vire
+      disputa). **Medido 3/set 20h30: 85.950 créditos em 545 contas** — quase o
+      dobro dos 47.245/314 anotados originalmente, e subindo. Há mais 133.755 em
+      914 contas ainda ativas (essas não são risco).
 - [ ] Ativação: 28% das contas novas nunca rodam nada — medir o nudge D1 que já
       existe e ver se o teto dele está drenando.
 - [ ] Migração pro Resend: começar pelas esteiras transacionais
@@ -714,6 +764,15 @@ nova, revoga a atual (`rnd_ir5S…`), e me passa a nova.
 Subiu de prioridade: a varredura de 2/set encontrou **490 ocorrências dessa
 chave** nos transcripts gravados em `~/.cursor/`. No repositório ela está
 redigida (ver `historico/`), mas nos arquivos originais em disco está viva.
+
+**Revisado em 3/set 20h30 — dois ajustes na leitura acima.** (a) A exposição caiu
+muito: hoje há **17 ocorrências**, não 490. A limpeza do `state.vscdb` levou os
+transcripts da conversa gigante junto, e era ali que estava o grosso das cópias.
+Continua valendo rotacionar, mas não é mais uma chave espalhada em centenas de
+arquivos. (b) **O prefixo anotado está errado.** A chave viva em disco (e que
+autentica na API da Render agora) começa com `rnd_LCOGiR8f`, não `rnd_ir5S`. Se
+existir uma `rnd_ir5S` de verdade, ela não está em nenhum arquivo local — então,
+ao revogar no painel, revogue a `rnd_LCOG…`, que é a que os scripts usam.
 
 ---
 
@@ -1222,6 +1281,15 @@ Diagnóstico em `backend/_scripts/_checkout-recarga.js`.
 ---
 
 ## Em observação — não exigem ação hoje
+
+### A env `BLAST_DAILY_MAX` está desencontrada do teto real (achado 3/set 20h40)
+
+Na Render ela vale **12.000**, mas o teto que vale é o `app_settings.blast_daily_max`
+= **25.000**, porque `dailyMax()` em `blast-guard.js` dá precedência ao
+`app_settings` (é lá que o auto-ramp escreve, pra mudar o teto sem redeploy).
+Hoje é inofensivo. O risco é de armadilha: se alguém limpar a linha do
+`app_settings`, o teto cai **pela metade em silêncio** e vai parecer queda de
+entregabilidade. Alinhar a env em 25.000 quando sobrar mão.
 
 ### Abertura caindo conforme o volume sobe
 

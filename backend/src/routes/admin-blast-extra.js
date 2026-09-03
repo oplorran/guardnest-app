@@ -832,13 +832,17 @@ async function autoDriveOpeners() {
     await autoDriveSpec(OPEN, 'BLAST_OPENERS_AUTO', audienceOpeners, openersHtml, (l) => `ZapSpy - Openers ${l.toUpperCase()}`);
 }
 
-// Toques 2 e 3 de openers e clickers. Um só interruptor (BLAST_FOLLOWUPS_AUTO).
+// Toques 2 e 3 de openers e clickers. BLAST_FOLLOWUPS_AUTO=0 derruba os quatro.
+// Os toques de opener têm interruptor próprio (BLAST_OPENERS_FOLLOWUP_AUTO=0)
+// porque medem muito pior que os de clicker e disputam o mesmo teto diário: em
+// 3/set o openers_2 rendeu US$5,83/mil e o openers_3 US$0, contra US$86,87/mil
+// do clickers_2 — desligar pelo gate comum levaria o clicker junto.
 // Rodam em sequência: 2 antes de 3 pra o gate do 3 enxergar o 2 recém-enviado.
 async function autoDriveFollowups() {
     if (process.env.BLAST_FOLLOWUPS_AUTO === '0') return;
-    await autoDriveSpec(OPEN2, 'BLAST_FOLLOWUPS_AUTO', audOpen2, followupHtml(OPEN2, openPage), (l) => `ZapSpy - Openers 2 ${l.toUpperCase()}`);
+    await autoDriveSpec(OPEN2, 'BLAST_OPENERS_FOLLOWUP_AUTO', audOpen2, followupHtml(OPEN2, openPage), (l) => `ZapSpy - Openers 2 ${l.toUpperCase()}`);
     await autoDriveSpec(CLICK2, 'BLAST_FOLLOWUPS_AUTO', audClick2, followupHtml(CLICK2, clickPage), (l) => `ZapSpy - Clickers 2 ${l.toUpperCase()}`);
-    await autoDriveSpec(OPEN3, 'BLAST_FOLLOWUPS_AUTO', audOpen3, followupHtml(OPEN3, openPage), (l) => `ZapSpy - Openers 3 ${l.toUpperCase()}`);
+    await autoDriveSpec(OPEN3, 'BLAST_OPENERS_FOLLOWUP_AUTO', audOpen3, followupHtml(OPEN3, openPage), (l) => `ZapSpy - Openers 3 ${l.toUpperCase()}`);
     await autoDriveSpec(CLICK3, 'BLAST_FOLLOWUPS_AUTO', audClick3, followupHtml(CLICK3, clickPage), (l) => `ZapSpy - Clickers 3 ${l.toUpperCase()}`);
 }
 

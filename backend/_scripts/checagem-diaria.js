@@ -15,6 +15,9 @@ const t = (s) => console.log('\n' + '═'.repeat(78) + '\n ' + s + '\n' + '═'.
 const TZ = 'America/Sao_Paulo';
 const OK = `lower(status) IN ('approved','paid','completed')`;
 const VAL = `coalesce(nullif(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0)`;
+// As automações nativas do AC gravam funnel_source='ActiveCampaign' e os
+// motores do AC gravam 'ac_*' — nenhum dos dois casa com '%email%'.
+const EMAIL_SRC = `(funnel_source ILIKE '%email%' OR funnel_source ILIKE '%activecampaign%' OR funnel_source ILIKE 'ac\\_%')`;
 
 (async () => {
     t('1) VENDAS — o número que manda');
@@ -27,10 +30,12 @@ const VAL = `coalesce(nullif(regexp_replace(value,'[^0-9.]','','g'),'')::numeric
             '   receita=US$ ' + String(r.receita).padStart(7));
 
     t('2) VENDAS POR E-MAIL — o efeito das mudanças');
+    console.log('   Inclui os nossos motores (email_blast*) E as automações nativas do');
+    console.log('   AC (ActiveCampaign, ac_*), que só passaram a ser etiquetadas em 2/set.');
     for (const r of await q(`
         SELECT (created_at AT TIME ZONE $1)::date dia, count(*)::int vendas,
                round(sum(${VAL}))::int receita
-          FROM transactions WHERE ${OK} AND funnel_source ILIKE '%email%'
+          FROM transactions WHERE ${OK} AND ${EMAIL_SRC}
            AND created_at > now() - interval '8 days'
          GROUP BY 1 ORDER BY 1 DESC`, [TZ]))
         console.log('   ' + r.dia.toISOString().slice(0, 10) + '   vendas=' + String(r.vendas).padStart(3) +
