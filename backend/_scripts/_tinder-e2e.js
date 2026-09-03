@@ -177,6 +177,18 @@ async function shot(page, nome) {
     await page.waitForSelector('#deckWrap .swcard', { timeout: 15000 });
     await page.waitForTimeout(1000);
     checa(await page.isVisible('.spybar'), 'faixa LIVE presente no app');
+    // Pronomes: a casca do app segue o gênero, mas o diálogo gerado NÃO pode
+    // ser tocado — nele o "they" é da pessoa traída, não do dono da conta.
+    const pron = await page.evaluate(() => ({
+        casca: document.querySelector('.spybar').textContent,
+        likes: (document.querySelector('#scLikes') || { textContent: '' }).textContent,
+    }));
+    checa(/\bhis\b/.test(pron.casca) || !/\btheir\b/.test(pron.casca),
+        `casca do app segue o gênero ("${pron.casca.replace(/\s+/g, ' ').trim().slice(0, 60)}")`);
+    checa(!/\btheir\b/.test(pron.likes), 'aba de likes sem pronome genérico');
+    const deckTxt = await page.textContent('#deckWrap');
+    checa(!/\bThey\b/.test(deckTxt),
+        'rótulos do deck seguem o gênero ("He Super Liked", não "They Super Liked")');
     checa(await page.evaluate(() => !!localStorage.getItem('tinder_app_deadline')),
         'prazo invisível do grátis armado (tinder_app_deadline)');
     checa(await page.evaluate(() => typeof window.TinderWidgets === 'object'),
@@ -236,6 +248,7 @@ async function shot(page, nome) {
         const body = document.getElementById('chatBody');
         return {
             stamps,
+            falas: bolhas.map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
             totalBolhas: bolhas.length,
             reveladas: bolhas.filter((b) => b.classList.contains('free')).map((b) => b.textContent.trim()),
             ultimaEhRevelada: bolhas.length ? bolhas[bolhas.length - 1].classList.contains('free') : false,
@@ -261,6 +274,12 @@ async function shot(page, nome) {
     checa(chat.noFim, 'o chat abre na última mensagem, como app de verdade');
     checa(chat.reveladas[0] === previewLista,
         `prévia da lista e bolha revelada são a MESMA frase ("${previewLista}")`);
+    // Os arcos são escritos sem pronome gendrado. Se aparecer "he/his/她...",
+    // a troca vazou pro diálogo — e ali o "they" é da pessoa traída, não do
+    // dono da conta, então trocar inverteria o sentido da cena.
+    const dialogo = chat.falas.join(' ');
+    checa(!/\b(he|his|him|she|her)\b/i.test(dialogo),
+        'a troca de pronomes NÃO vaza pro diálogo gerado (data-pn-skip funcionando)');
     checa(chat.apagadas > 0 && chat.temBarraApagadas,
         `mensagens apagadas aparecem dentro da conversa (${chat.apagadas})`);
     checa(chat.divisorias.includes('YESTERDAY') && chat.divisorias.includes('TODAY'),
@@ -317,6 +336,11 @@ async function shot(page, nome) {
     await page.goto(BASE + '/cta.html?ig=jdoe');
     await page.waitForTimeout(2500);
     if (page.url().includes('cta.html')) {
+        // O CTA tinha 20 pronomes genéricos — é a página onde a frieza custa mais.
+        const ctaTxt = (await page.textContent('body')).replace(/\s+/g, ' ');
+        const sobraram = (ctaTxt.match(/\b(their|them|they)\b/gi) || []).length;
+        checa(sobraram === 0 && /\bhis\b/.test(ctaTxt),
+            `CTA escrito no gênero do alvo (${sobraram} pronomes genéricos restantes)`);
         checa(await page.isVisible('#tinderWipedModal.on'),
             'CTA abre no estado apagado quando o prazo já estourou (a ameaça é cumprida)');
         checa((await page.textContent('.urgency')).includes('wiped'), 'barra de urgência assume "Report wiped"');

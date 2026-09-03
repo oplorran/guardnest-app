@@ -315,6 +315,47 @@
                     ? v.charAt(0).toUpperCase() + v.slice(1) : v;
             }
         });
+        varreBlocos(alvo, p);
+    }
+
+    /**
+     * Troca os pronomes em blocos inteiros marcados com [data-pn].
+     * Marcar cada palavra num container com 20 ocorrências é inviável; aqui a
+     * troca percorre só NÓS DE TEXTO, então tag e atributo nunca são tocados.
+     *
+     * Subárvore com [data-pn-skip] fica de fora: o diálogo gerado dos chats
+     * também diz "they/them", mas ali o pronome é de OUTRA pessoa ("they're out
+     * late tonight" = o parceiro traído), e trocar estragaria a cena.
+     */
+    function varreBlocos(alvo, p) {
+        var blocos = alvo.querySelectorAll('[data-pn]');
+        if (!blocos.length) return;
+        var regras = [
+            [/\btheir\b/g, p.poss], [/\bTheir\b/g, cap(p.poss)],
+            [/\bthem\b/g, p.obj], [/\bThem\b/g, cap(p.obj)],
+            // "they're" antes de "they", senão sobra um "he're".
+            [/\bthey[\u2019']re\b/g, p.pron + p.contr], [/\bThey[\u2019']re\b/g, cap(p.pron) + p.contr],
+            [/\bthey are\b/g, p.pron + ' ' + p.be], [/\bThey are\b/g, cap(p.pron) + ' ' + p.be],
+            [/\bthey\b/g, p.pron], [/\bThey\b/g, cap(p.pron)]
+        ];
+        function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+        var filtro = {
+            acceptNode: function (no) {
+                var pai = no.parentElement;
+                return (pai && pai.closest('[data-pn-skip]'))
+                    ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+            }
+        };
+        for (var b = 0; b < blocos.length; b++) {
+            var walker = document.createTreeWalker(blocos[b], NodeFilter.SHOW_TEXT, filtro);
+            var no;
+            while ((no = walker.nextNode())) {
+                var t = no.nodeValue;
+                if (!/\bthey|\btheir|\bthem/i.test(t)) continue;
+                for (var r = 0; r < regras.length; r++) t = t.replace(regras[r][0], regras[r][1]);
+                no.nodeValue = t;
+            }
+        }
     }
 
     // ───────────────────────── mídia recuperada (fotos) ─────────────────────────

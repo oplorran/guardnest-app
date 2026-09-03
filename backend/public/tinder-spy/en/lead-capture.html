@@ -20,7 +20,7 @@
     }
 </style>
 </head>
-<body>
+<body data-pn>
 
 <div class="urgency">⏳ Report held for <b data-tinder-timer>10:00</b></div>
 
@@ -96,6 +96,8 @@
 
     var D = C.dossier();
     C.track.init();
+    // Pronomes seguem o genero declarado no passo 1 da entrada.
+    C.applyPronouns();
     C.track.step('lead_capture');
     C.track.fire('ViewContent', { content_name: 'lead_capture' });
 

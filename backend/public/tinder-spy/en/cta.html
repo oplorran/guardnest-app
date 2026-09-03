@@ -74,7 +74,10 @@
     }
 </style>
 </head>
-<body class="pad-cta">
+<!-- data-pn: a copy fixa desta página fala do ALVO, então os pronomes seguem o
+     gênero informado no passo 1. Nada aqui é diálogo gerado, por isso o bloco
+     pode ser a página inteira. -->
+<body class="pad-cta" data-pn>
 
 <div class="urgency">🔥 Report expires in <b data-tinder-timer>10:00</b> — then it's wiped</div>
 
@@ -398,6 +401,7 @@
     var D = C.dossier();
     var resolved = C.api.resolved();
     var pers = C.persona();
+    C.applyPronouns();
     var plan = 'complete';
     var prices = { basic: 37, complete: 67 };
     var currency = 'USD';

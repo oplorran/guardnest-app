@@ -7,7 +7,10 @@
 <title>Their Tinder — live</title>
 <link rel="stylesheet" href="/tinder-spy/shared/css/tinder-app.css">
 </head>
-<body>
+<!-- data-pn: a copy fixa do app fala do alvo e segue o gênero do passo 1.
+     A lista de conversas e o chat ficam de fora (data-pn-skip): ali o "they"
+     é da pessoa traída dentro do diálogo, não do dono da conta. -->
+<body data-pn>
 
 <div class="phone">
 
@@ -92,7 +95,7 @@
         </div>
         <div class="msgs">
             <div class="lbl">Messages</div>
-            <div id="msgList"></div>
+            <div id="msgList" data-pn-skip></div>
         </div>
     </div>
 
@@ -104,7 +107,7 @@
             <div class="nm"><span id="chatName">Match</span></div>
             <div class="opt" onclick="openSheet('Chat options locked','Unlock the full report to see everything in this conversation.')">&#8943;</div>
         </div>
-        <div class="chatBody" id="chatBody"></div>
+        <div class="chatBody" id="chatBody" data-pn-skip></div>
         <div class="chatInput">
             <div class="gif">GIF</div>
             <div class="fake">Type a message&#8230;</div>
@@ -270,6 +273,8 @@
 
     var D = C.dossier();
     var pers = C.persona();
+    // Pronomes seguem o genero declarado no passo 1 da entrada.
+    C.applyPronouns();
     var profile = C.targetProfile();
     var $ = function (id) { return document.getElementById(id); };
     var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -530,11 +535,14 @@
     // O que o ALVO fez com este perfil. É a informação que vende: não interessa
     // quem é a pessoa do card, interessa que ele deu like/super like/já conversou.
     // Sem isso o deck parecia só um Tinder genérico com fotos borradas.
+    // Estes rótulos nascem depois de applyPronouns(), então não passam pela
+    // varredura: o pronome tem que vir do persona aqui mesmo.
     function acaoDoAlvo(p, i) {
-        if (p.superLike) return { cls: 'sup', txt: '\u2b50 They Super Liked ' + p.name };
+        var ELE = cap(pers.pron);
+        if (p.superLike) return { cls: 'sup', txt: '\u2b50 ' + ELE + ' Super Liked ' + p.name };
         if (p.matched) return { cls: 'match', txt: '\uD83D\uDCAC Matched \u00b7 ' + p.msgs + ' messages exchanged' };
-        if (p.liked) return { cls: 'like', txt: '\u2764\uFE0F They liked ' + p.name + ' \u00b7 ' + p.ago };
-        return { cls: 'nope', txt: '\u2716 They passed on ' + p.name };
+        if (p.liked) return { cls: 'like', txt: '\u2764\uFE0F ' + ELE + ' liked ' + p.name + ' \u00b7 ' + p.ago };
+        return { cls: 'nope', txt: '\u2716 ' + ELE + ' passed on ' + p.name };
     }
 
     function buildCard(p, i) {

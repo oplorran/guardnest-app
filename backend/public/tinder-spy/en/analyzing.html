@@ -100,7 +100,7 @@
     .tp-info .a { font-weight: 500; }
 </style>
 </head>
-<body>
+<body data-pn>
 
 <div class="tinder-topbar">
     <div class="tinder-logo"><span class="flame">🔥</span> Tinder<span class="hl">Detect</span></div>
@@ -194,6 +194,8 @@
 
     document.getElementById('tgt').textContent = '@' + handle;
     C.track.init();
+    // Pronomes seguem o genero declarado no passo 1 da entrada.
+    C.applyPronouns();
     C.track.step('analyzing', { profile_found: true });
     C.track.fire('ViewContent', { content_name: 'analyzing' });
 
