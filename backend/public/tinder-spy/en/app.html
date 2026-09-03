@@ -584,7 +584,7 @@
 
     // ============================ MATCHES / MESSAGES ============================
     function renderMatches() {
-        var matchList = C.matches(8);
+        var matchList = C.matches(12);
         matchOtherSrc = (matchList[0] || {}).avatar || '';
         var nm = $('newMatches'); nm.innerHTML = '';
         matchList.slice(0, 6).forEach(function (m) {

@@ -326,7 +326,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .mrow .nm .blurtxt { filter: blur(5px); }
 .mrow .tm { font-size: 12px; color: var(--ink-4); flex-shrink: 0; }
 .mrow .pv { font-size: 13.5px; color: var(--ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mrow .pv .blurtxt { filter: blur(4px); }
+.mrow .pv .blurtxt { filter: blur(2.4px); }
 .mrow .unread { background: var(--t-red); color: #fff; font-size: 11px; font-weight: 800; min-width: 19px; height: 19px; border-radius: 999px; display: grid; place-items: center; padding: 0 5px; }
 .mrow .newpill { background: var(--t-red); color: #fff; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 4px; letter-spacing: .05em; }
 

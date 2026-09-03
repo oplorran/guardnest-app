@@ -199,13 +199,16 @@
 
     // Foto real (IG/WhatsApp) no centro do radar — âncora visual do alvo.
     var acands = (resolved && resolved.photoCandidates && resolved.photoCandidates.length) ? resolved.photoCandidates : (resolved && resolved.photo ? [resolved.photo] : []);
-    if (acands.length) {
+    function pintaAvatar(cands, nome) {
+        if (!cands || !cands.length) return;
+        acands = cands;
         var coreEl = document.getElementById('core');
         coreEl.innerHTML = '';
         var ci = document.createElement('img');
         coreEl.appendChild(ci);
-        C.applyPhoto(ci, acands, (resolved && resolved.name) || handle);
+        C.applyPhoto(ci, cands, nome || handle);
     }
+    if (acands.length) pintaAvatar(acands, (resolved && resolved.name) || handle);
 
     function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
@@ -294,12 +297,27 @@
 
     // Fase 2b — fotos REAIS do alvo (posts públicos do IG) "sincronizando" do
     // perfil do Tinder dele. É o momento em que o comprador reconhece a foto.
-    // Só aparece quando existem; conta privada pula direto pras fotos de match.
-    // Pré-carrega e DESCARTA o que o CDN recusar: o card só entra com foto que
-    // carregou de verdade. Antes, foto recusada virava quadrado com a inicial do
-    // nome ("L") — quatro placeholders sob "4 photos synced" entregavam a
-    // encenação no exato momento em que a tela precisa ser convincente.
-    var fotosPrometidas = C.preloadPhotos((resolved && resolved.realPhotos) || [], 4);
+    //
+    // Resolve ANTES de filtrar: esta página costuma abrir com cache vazio (deep
+    // link, troca de alvo, ou o index ainda não terminou o resolve). Pedir
+    // preloadPhotos no cache vazio devolvia [] e o card simplesmente não
+    // aparecia — mesmo com fotos reais no IG. O CDN recusa parte; o filtro
+    // descarta o que falhar, então o card só entra com foto que carregou.
+    function fotosDoAlvo() {
+        var ja = C.api.resolved();
+        if (ja && ja.realPhotos && ja.realPhotos.length) {
+            resolved = ja;
+            return C.preloadPhotos(ja.realPhotos, 4);
+        }
+        return C.api.resolve(handle, C.phone()).then(function (r) {
+            if (!r) return [];
+            resolved = r;
+            var cands = (r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r.photo ? [r.photo] : []);
+            pintaAvatar(cands, r.name || handle);
+            return C.preloadPhotos(r.realPhotos || [], 4);
+        }).catch(function () { return []; });
+    }
+    var fotosPrometidas = fotosDoAlvo();
 
     at(6200, function () {
         fotosPrometidas.then(function (fotos) {
