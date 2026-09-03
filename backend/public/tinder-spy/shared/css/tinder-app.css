@@ -352,6 +352,16 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .bub.match { align-self: flex-start; background: #2a2a30; color: #fff; border-bottom-left-radius: 5px; }
 .bub.locked { user-select: none; position: relative; overflow: hidden; padding-right: 30px; }
 .bub.locked > span:first-child { filter: blur(5px); opacity: .9; display: inline-block; }
+/* Sobre o gradiente cheio o texto borrado sumia e a bolha do alvo virava uma
+   barra chapada, com cara de placeholder vazio. Bloqueada ela usa um rosa
+   escurecido: a mancha branca do texto aparece, e o gradiente forte fica
+   reservado pra bolha revelada, que assim salta na tela. */
+.bub.them.locked { background: linear-gradient(90deg, #7c1c3e, #85332f); }
+.bub.them.locked > span:first-child { filter: blur(4px); }
+
+/* Nada no chat pode encolher. Em coluna flex, uma bolha de midia com altura
+   fixa e imagem que nao carregou colapsava pra 0 e sobrava so o horario. */
+.chatBody > * { flex: 0 0 auto; }
 .bub.locked .lk { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); font-size: 12px; color: rgba(255,255,255,.95); }
 .bub.media { padding: 0; overflow: hidden; width: 150px; height: 190px; }
 .bub.media img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px); }
@@ -368,6 +378,19 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .tstamp.them { align-self: flex-end; }
 .tstamp.match { align-self: flex-start; }
 .freeflag { align-self: center; background: rgba(34,197,94,.16); color: #4ade80; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; margin: 6px 0; }
+
+/* Bolha revelada de graça: destacada, porque e a unica prova legivel do app. */
+.bub.free { box-shadow: 0 0 0 1.5px rgba(74,222,128,.55), 0 6px 18px rgba(0,0,0,.45); }
+
+/* "Apagada e recuperada" no rodape da bolha — a promessa central da oferta
+   precisa aparecer dentro da conversa, nao so na pagina de vendas. */
+.tstamp .delmark { color: #ff8f6b; font-weight: 700; }
+.delbar {
+    align-self: stretch; margin: 10px 0 4px; padding: 9px 12px;
+    background: rgba(255,88,100,.1); border: 1px solid rgba(255,88,100,.3);
+    border-radius: 11px; font-size: 11.5px; color: var(--ink-3); text-align: center;
+}
+.delbar b { color: #ff5864; font-weight: 800; }
 .chatInput { display: flex; align-items: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0)); border-top: 1px solid var(--line); background: var(--bg); }
 .chatInput .gif { width: 34px; height: 26px; border-radius: 6px; border: 1.5px solid var(--ink-4); color: var(--ink-3); font-size: 10px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
 .chatInput .fake { flex: 1; background: var(--bg-2); border-radius: 999px; padding: 11px 16px; color: var(--ink-4); font-size: 14px; }

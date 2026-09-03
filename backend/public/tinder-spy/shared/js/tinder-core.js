@@ -340,6 +340,15 @@
         var nomes = NAMES[g].slice();
         var usados = {};
         var out = [];
+        // Arco de conversa por linha, distribuído SEM repetir: sorteando o arco
+        // pelo nome, duas conversas caíam no mesmo diálogo e quem abrisse as
+        // duas via texto idêntico. Assim as primeiras conversas são todas
+        // diferentes, e a repetição só começa depois de esgotar o repertório.
+        var arcos = CHAT_ARCS.map(function (_, k) { return k; });
+        for (var a = arcos.length - 1; a > 0; a--) {
+            var ja = Math.floor(rng() * (a + 1));
+            var tmp = arcos[a]; arcos[a] = arcos[ja]; arcos[ja] = tmp;
+        }
         for (var i = 0; i < n; i++) {
             var s = i < sus.length ? sus[i] : null;
             var name = s ? s.name : sorteiaNome(nomes, rng, g, i);
@@ -348,6 +357,7 @@
             var superLike = rng() < 0.18;
             out.push({
                 name: name,
+                arcIdx: arcos[i % arcos.length],
                 real: !!s,
                 verified: s ? s.verified : false,
                 age: ri(rng, 21, 34),
@@ -563,31 +573,160 @@
     }
 
     // ───────────────────────── conversas (chat de um match) ────────────────
-    // Bolhas determinísticas de uma conversa. A maioria borrada; UMA revelada de
-    // graça (prova). Inclui bolhas de mídia (foto borrada) pra vender o vault.
-    // Falas do ALVO (dono da conta) e do match. Pool grande de propósito: com
-    // 12 conversas abertas na tela, um repertório curto fazia a mesma frase
-    // aparecer em 3 conversas diferentes.
-    var CHAT_THEM = [
-        'hey stranger 😏', 'you up?', 'cant stop thinking about earlier',
-        'when am i seeing you again?', 'my place or yours 😉', 'delete this after',
-        'you looked so good today', 'send me another one 🔥', 'nobody has to know',
-        'youre trouble you know that?', 'still awake?', 'come over',
-        'im free thursday night', 'dont text the other number', 'i told them im working late',
-        'wear that thing again 😮\u200d💨', 'call me when youre alone', 'stop making me wait',
-        'youre gonna get me in trouble', 'this stays between us', 'same place, 11?',
-        'im outside', 'cant talk right now, later', 'i deleted it dont worry'
+    // Antes as bolhas eram frases sorteadas de dois sacos, com horário aleatório
+    // por bolha — a conversa não respondia a si mesma e o relógio andava pra
+    // trás (03:46 → 02:26 → 01:13). Agora cada conversa é um ARCO escrito:
+    // abertura, escalada, logística e desfecho, com pergunta e resposta que
+    // encaixam. O relógio é monotônico e o `kicker` (última fala do alvo, a mais
+    // incriminadora) é a bolha revelada de graça.
+    //
+    // Beat: ['them'|'match', texto] — '@media' e '@audio' viram bolha bloqueada.
+    // 'them' = o dono da conta (o alvo). 'match' = a pessoa do outro lado.
+    var CHAT_ARCS = [
+        {
+            beats: [
+                ['them', 'you up?'],
+                ['match', 'barely 😴 whats up'],
+                ['them', 'cant sleep. keep thinking about friday'],
+                ['match', 'you were trouble on friday'],
+                ['them', 'says the person who texted me first'],
+                ['match', 'ok fair 🙈'],
+                ['them', 'theyre out late tonight'],
+                ['match', 'how late'],
+                ['them', 'late enough'],
+                ['match', 'give me 20'],
+                ['them', '@media'],
+                ['match', 'delete that. i mean it'],
+            ],
+            kicker: 'nobody will know. just dont text me tomorrow',
+        },
+        {
+            beats: [
+                ['match', 'you never answer in the morning'],
+                ['them', 'mornings are complicated right now'],
+                ['match', 'complicated as in someone else complicated?'],
+                ['them', 'complicated as in dont worry about it'],
+                ['match', 'wow ok 😅'],
+                ['them', 'dont be like that'],
+                ['them', 'you know how i feel about you'],
+                ['match', 'prove it'],
+                ['them', '@audio'],
+                ['match', 'ok that helped 🙊'],
+                ['match', 'same place at 11?'],
+            ],
+            kicker: 'im leaving my phone at home. see you at 11',
+        },
+        {
+            beats: [
+                ['them', 'last night was a lot'],
+                ['match', 'good a lot or bad a lot'],
+                ['them', 'you know exactly which one'],
+                ['match', '😏'],
+                ['match', '@media'],
+                ['them', 'youre going to get me caught'],
+                ['match', 'then stop answering'],
+                ['them', 'cant'],
+                ['match', 'thought so'],
+                ['them', 'im deleting this thread by the way'],
+                ['match', 'you always say that'],
+            ],
+            kicker: 'theyre asleep. im coming over',
+        },
+        {
+            beats: [
+                ['them', 'still on for thursday?'],
+                ['match', 'depends. are you actually free or are you going to cancel again'],
+                ['them', 'i didnt cancel, something came up at home'],
+                ['match', 'mhm'],
+                ['them', 'ill make it up to you'],
+                ['match', 'how'],
+                ['them', '@audio'],
+                ['match', 'okay okay 😂 thursday'],
+                ['them', 'same hotel? the one by the airport'],
+                ['match', 'book it under your name this time'],
+            ],
+            kicker: 'already did. thursday, same room, dont post anything',
+        },
+        {
+            beats: [
+                ['match', 'who was that in your story'],
+                ['them', 'nobody'],
+                ['match', 'nobody had their arm around you'],
+                ['them', 'its not what it looks like'],
+                ['match', 'it never is with you'],
+                ['them', 'dont do this tonight'],
+                ['match', 'im just saying im not the only one am i'],
+                ['them', 'youre the only one that matters'],
+                ['match', '@media'],
+                ['match', 'then act like it'],
+            ],
+            kicker: 'ill call you when im alone. they dont matter',
+        },
+        {
+            beats: [
+                ['them', 'hey stranger 😏'],
+                ['match', 'hey yourself'],
+                ['them', 'your pictures dont do you justice'],
+                ['match', 'thats a line'],
+                ['them', 'it worked though'],
+                ['match', 'a little 🙈'],
+                ['them', 'what are you doing later'],
+                ['match', 'nothing planned'],
+                ['them', 'lets fix that'],
+                ['match', 'youre fast'],
+                ['them', 'im efficient'],
+                ['match', '@audio'],
+            ],
+            kicker: 'my place then. theyre away till sunday',
+        },
+        {
+            beats: [
+                ['match', 'can i ask you something'],
+                ['them', 'go'],
+                ['match', 'do they know about me'],
+                ['them', 'no'],
+                ['match', 'are they going to'],
+                ['them', 'not if we keep this here'],
+                ['match', 'and if i want more than this'],
+                ['them', 'lets not do that tonight'],
+                ['match', 'right. of course'],
+                ['them', 'come over and we talk about it'],
+                ['match', 'thats not talking'],
+            ],
+            kicker: 'they will never find out. i promise you that',
+        },
+        {
+            beats: [
+                ['them', 'same time this week?'],
+                ['match', 'you dont even ask anymore lol'],
+                ['them', 'do i need to?'],
+                ['match', 'no 🙄'],
+                ['them', 'thats what i thought'],
+                ['match', 'wear the grey one'],
+                ['them', '@media'],
+                ['match', 'perfect'],
+                ['them', 'delete this chat when youre done. i mean it'],
+                ['match', 'youre so paranoid'],
+            ],
+            kicker: 'im careful. leave the door unlocked, im on my way',
+        },
     ];
-    var CHAT_MATCH = [
-        'haha you\u2019re bad', 'maybe if you\u2019re lucky 😘', 'same time as last week?',
-        'send me a pic first', 'i had fun the other night', 'you know i can\u2019t say no to you',
-        'don\u2019t tell anyone 🙊', 'i\u2019m free after 11', 'my roommate\u2019s gone this weekend',
-        'are you actually single or 👀', 'you never answer in the morning',
-        'i\u2019m still up if you are', 'dont ghost me again', 'you owe me a night out',
-        'my phone was with someone, sorry', 'come alone this time', 'that was a lot 😳',
-        'youre lucky youre cute', 'ok but you have to leave early', 'dont screenshot that',
-        'i\u2019ll be at the same bar', 'texting you from the bathroom lol'
-    ];
+
+    /** Nome do match, aceitando o objeto da lista ou só a string. */
+    function nomeDe(m) { return (m && typeof m === 'object' ? m.name : m) || ''; }
+
+    /**
+     * Arco de um match. Se vier o objeto da lista, usa o arco que `matches()`
+     * reservou pra ele (garante conversas distintas entre as linhas); com só o
+     * nome, sorteia — determinístico, mas pode colidir.
+     */
+    function chatArc(m) {
+        if (m && typeof m === 'object' && typeof m.arcIdx === 'number') {
+            return CHAT_ARCS[m.arcIdx % CHAT_ARCS.length];
+        }
+        var rng = mulberry(hash('arc|' + nomeDe(m) + '|' + target()));
+        return CHAT_ARCS[Math.floor(rng() * CHAT_ARCS.length)];
+    }
     // Prévias da LISTA de conversas (o que se lê antes de abrir o chat).
     var PREVIEWS = [
         'hey, i saw your profile and\u2026', 'you never replied to my\u2026',
@@ -602,56 +741,78 @@
         '\u2b50 they super liked you \u2026', '\u2b50 super like \u00b7 wants to meet\u2026',
         '\u2b50 super like \u00b7 replied instantly\u2026'
     ];
-    // Frase revelada de graça (incriminadora, sem citar gênero/pessoa).
-    var FREE_REVEAL = [
-        'can\u2019t stop thinking about last night 😈 don\u2019t tell anyone',
-        'they\u2019re out late tonight, come over? nobody will know',
-        'same spot as last time? just don\u2019t screenshot this',
-        'delete this chat when you\u2019re done \u2014 i mean it'
-    ];
-
-    function freeReveal() {
-        var rng = mulberry(hash('freemsg|' + target()));
-        return FREE_REVEAL[Math.floor(rng() * FREE_REVEAL.length)];
+    /**
+     * Fala revelada de graça = o `kicker` do arco daquele match. Assim a prévia
+     * na lista de conversas e a bolha revelada dentro do chat são a MESMA
+     * frase; antes eram sorteadas em pools diferentes e se contradiziam.
+     */
+    function freeReveal(m) {
+        return chatArc(m).kicker;
     }
 
-    function chatMessages(matchName, revealFirst) {
-        var rng = mulberry(hash('chat|' + (matchName || '') + '|' + target()));
+    /** Data do match: semanas atrás, não "hoje" — sustenta o "talking for N days". */
+    function chatMeta(m) {
+        var rng = mulberry(hash('meta|' + nomeDe(m) + '|' + target()));
+        var dias = ri(rng, 12, 74);
+        var d = new Date(Date.now() - dias * 86400000);
+        return { days: dias, matchedOn: (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() };
+    }
+
+    function hhmm(min) {
+        var m = ((min % 1440) + 1440) % 1440;
+        return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    }
+
+    /**
+     * Bolhas de uma conversa. Tudo determinístico pelo nome do match.
+     * O relógio só ANDA PRA FRENTE, atravessando a meia-noite (é conversa de
+     * madrugada), e o corte de dia vira divisória na tela.
+     */
+    function chatMessages(m, revealKicker) {
+        var arc = chatArc(m);
+        var rng = mulberry(hash('chat|' + nomeDe(m) + '|' + target()));
         var mediaPool = shuffledPool('chatmedia');
-        var count = ri(rng, 8, 13);
         var out = [];
-        // Sacolas por lado: cada frase sai UMA vez por conversa. Sorteio com
-        // reposição fazia a mesma linha aparecer duas vezes no mesmo diálogo.
-        var sacolas = { them: CHAT_THEM.slice(), match: CHAT_MATCH.slice() };
-        for (var i = 0; i < count; i++) {
-            var mine = i % 2 === 0; // "them" = o alvo (dono da conta)
-            var roll = rng();
-            var isMedia = roll < 0.18;
-            var isAudio = !isMedia && roll < 0.30; // ~12% notas de voz (bloqueadas)
-            var lado = mine ? 'them' : 'match';
-            var sacola = sacolas[lado];
-            var secs = 7 + Math.floor(rng() * 46);
-            var texto = null;
-            if (!isMedia && !isAudio) {
-                if (!sacola.length) sacola = sacolas[lado] = (mine ? CHAT_THEM : CHAT_MATCH).slice();
-                texto = sacola.splice(Math.floor(rng() * sacola.length), 1)[0];
+
+        // Começa entre 22:10 e 23:40: o arco cruza a meia-noite no meio.
+        var t = 22 * 60 + 10 + Math.floor(rng() * 90);
+        var passouMeiaNoite = false;
+        var mediaIdx = 0;
+
+        var beats = arc.beats.slice();
+        if (revealKicker) beats.push(['them', arc.kicker]);
+
+        for (var i = 0; i < beats.length; i++) {
+            if (i > 0) {
+                // Resposta rápida na maioria; de vez em quando a pessoa some um
+                // pouco — é o intervalo irregular que faz parecer gente.
+                t += (rng() < 0.18) ? ri(rng, 14, 52) : ri(rng, 1, 7);
             }
+            var lado = beats[i][0];
+            var texto = beats[i][1];
+            var isMedia = texto === '@media';
+            var isAudio = texto === '@audio';
+            var secs = ri(rng, 7, 52);
+            var cruzou = !passouMeiaNoite && t >= 1440;
+            if (cruzou) passouMeiaNoite = true;
+            var ultima = i === beats.length - 1;
+
             out.push({
                 from: lado,
                 media: isMedia,
                 audio: isAudio,
-                mediaSrc: isMedia ? MEDIA_BASE + mediaPool[i % mediaPool.length] : null,
+                mediaSrc: isMedia ? MEDIA_BASE + mediaPool[(mediaIdx++) % mediaPool.length] : null,
                 dur: isAudio ? ('0:' + (secs < 10 ? '0' + secs : secs)) : null,
-                text: texto,
-                time: lateNightClock(rng),
-                blurred: true
+                text: (isMedia || isAudio) ? null : texto,
+                time: hhmm(t),
+                dayBreak: cruzou,
+                // "Deleted conversations recovered" é a promessa central da
+                // oferta — precisa estar VISÍVEL dentro do app, não só no CTA.
+                deleted: !isMedia && !ultima && rng() < 0.22,
+                // O kicker é a prova grátis: única bolha legível.
+                blurred: !(revealKicker && ultima),
+                read: ultima,
             });
-        }
-        // Revela UMA bolha de texto de graça (a mais "quente") se pedido.
-        if (revealFirst) {
-            for (var j = 0; j < out.length; j++) {
-                if (!out[j].media && !out[j].audio) { out[j].blurred = false; out[j].text = freeReveal(); break; }
-            }
         }
         return out;
     }
@@ -1103,6 +1264,7 @@
         targetProfile: targetProfile,
         likesYou: likesYou,
         chatMessages: chatMessages,
+        chatMeta: chatMeta,
         freeReveal: freeReveal,
         fallbackAvatar: fallbackAvatar,
         applyPhoto: applyPhoto,

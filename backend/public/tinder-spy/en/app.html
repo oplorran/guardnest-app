@@ -723,8 +723,11 @@
         matchList.forEach(function (m, i) {
             var el = document.createElement('div');
             el.className = 'mrow';
+            // A prévia da primeira conversa é o MESMO kicker que aparece
+            // revelado dentro do chat. Sem passar o nome, a lista mostrava uma
+            // frase e o chat outra.
             var preview = i === 0
-                ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal() + '</span>'
+                ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal(m) + '</span>'
                 : '<span class="blurtxt">' + (m.preview || 'hey, i saw your profile and\u2026') + '</span>';
             el.innerHTML =
                 '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
@@ -746,14 +749,25 @@
         C.applyPhoto($('chatAv'), C.photoList(m.avatar), m.name);
         $('chatName').textContent = m.name + ', ' + m.age;
         var body = $('chatBody');
-        var now = new Date();
-        var dstr = (now.getMonth() + 1) + '/' + now.getDate() + '/' + now.getFullYear();
-        body.innerHTML = '<div class="matchline">You matched with <b>' + m.name + '</b> on ' + dstr + '</div>' +
-            '<div class="matchline"><b>' + m.name + '</b> liked ' + pers.poss + ' photo &#183; Double tap to &#10084;&#65039;</div>' +
-            '<div class="daydiv">TODAY</div>';
-        var msgs = C.chatMessages(m.name, !!freeSample);
-        var revealed = false;
+        // O match é de semanas atrás, não de hoje: "matched today" batia de
+        // frente com o "talking for N days" que a oferta promete.
+        var meta = C.chatMeta(m);
+        body.innerHTML = '<div class="matchline">You matched with <b>' + m.name + '</b> on ' + meta.matchedOn + '</div>' +
+            '<div class="matchline"><b>' + meta.days + ' days</b> of conversation recovered &#183; ' + pers.pron + ' never deleted the account</div>' +
+            '<div class="daydiv">YESTERDAY</div>';
+
+        var msgs = C.chatMessages(m, !!freeSample);
+        var apagadas = 0;
+
         msgs.forEach(function (msg) {
+            // Passou da meia-noite: a conversa entra no dia seguinte.
+            if (msg.dayBreak) {
+                var dv = document.createElement('div');
+                dv.className = 'daydiv';
+                dv.textContent = 'TODAY';
+                body.appendChild(dv);
+            }
+
             var b = document.createElement('div');
             var side = msg.from === 'them' ? 'them' : 'match';
             if (msg.media) {
@@ -767,28 +781,46 @@
                 b.className = 'bub ' + side + ' audio';
                 b.innerHTML = '<span class="play">\u25B6</span><span class="wave">' + wave + '</span><span class="adur">' + msg.dur + '</span><span class="lk">\uD83D\uDD12</span>';
                 b.addEventListener('click', function () { openSheet('Voice message locked', 'Recovered voice notes from this chat are unlocked in the full report.'); });
-            } else if (!msg.blurred && !revealed) {
-                revealed = true;
-                b.className = 'bub ' + side;
+            } else if (!msg.blurred) {
+                b.className = 'bub ' + side + ' free';
                 b.textContent = msg.text;
             } else {
                 b.className = 'bub ' + side + ' locked';
-                b.innerHTML = '<span>' + (msg.text || 'xxxxxxxxxxxx') + '</span><span class="lk">\uD83D\uDD12</span>';
+                b.innerHTML = '<span>' + msg.text + '</span><span class="lk">\uD83D\uDD12</span>';
                 b.addEventListener('click', function () { openSheet('Message locked', 'Unlock to read every message in this conversation.'); });
             }
             body.appendChild(b);
+
+            // Rodapé da bolha: horário + "apagada e recuperada" + confirmação de
+            // leitura. É a prova visual do que a oferta vende.
             var t = document.createElement('div');
             t.className = 'tstamp ' + side;
-            t.textContent = msg.time;
+            var extras = msg.time;
+            if (msg.deleted) { apagadas++; extras += ' \u00b7 <span class="delmark">\uD83D\uDDD1 deleted \u00b7 recovered</span>'; }
+            else if (msg.read && side === 'them') { extras += ' \u00b7 Read'; }
+            t.innerHTML = extras;
             body.appendChild(t);
         });
+
         if (freeSample) {
             var flag = document.createElement('div');
             flag.className = 'freeflag';
-            flag.textContent = '\u2713 1 message revealed free — the rest is locked';
-            body.insertBefore(flag, body.children[2] || null);
+            flag.textContent = '\u2713 1 message revealed free \u2014 the rest is locked';
+            body.appendChild(flag);
         }
+        if (apagadas) {
+            var rec = document.createElement('div');
+            rec.className = 'delbar';
+            rec.innerHTML = '\uD83D\uDDD1 <b>' + apagadas + '</b> message' + (apagadas > 1 ? 's' : '')
+                + ' in this chat were deleted after being read \u2014 recovered';
+            body.appendChild(rec);
+        }
+
         setTab('chat');
+        // App de mensagem abre na última mensagem, não na primeira. Além de ser
+        // o comportamento real, é o que coloca a bolha revelada na altura do
+        // olho assim que a conversa abre.
+        requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
         C.track.fire('ViewContent', { content_name: 'chat_thread' });
     };
 

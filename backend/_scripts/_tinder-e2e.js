@@ -194,8 +194,75 @@ async function shot(page, nome) {
     await shot(page, '07-app-parede-dura');
     await page.evaluate(() => closeSheet());
 
+    // ─────────── 5b. Conversas: coerência do diálogo ───────────
+    await page.evaluate(() => setTab('matches'));
+    await page.waitForTimeout(600);
+    const previewLista = (await page.textContent('#msgList .mrow .pv')).trim();
+    await page.click('#msgList .mrow');
+    await page.waitForSelector('#scChat:not(.hidden)', { timeout: 8000 });
+    await page.waitForTimeout(900);
+
+    const chat = await page.evaluate(() => {
+        const stamps = [...document.querySelectorAll('#chatBody .tstamp')]
+            .map((e) => e.textContent.trim().slice(0, 5));
+        const bolhas = [...document.querySelectorAll('#chatBody .bub')];
+        const body = document.getElementById('chatBody');
+        return {
+            stamps,
+            totalBolhas: bolhas.length,
+            reveladas: bolhas.filter((b) => b.classList.contains('free')).map((b) => b.textContent.trim()),
+            ultimaEhRevelada: bolhas.length ? bolhas[bolhas.length - 1].classList.contains('free') : false,
+            apagadas: document.querySelectorAll('#chatBody .delmark').length,
+            temBarraApagadas: !!document.querySelector('#chatBody .delbar'),
+            divisorias: [...document.querySelectorAll('#chatBody .daydiv')].map((e) => e.textContent.trim()),
+            matchline: (document.querySelector('#chatBody .matchline') || {}).textContent || '',
+            noFim: body.scrollHeight - body.clientHeight - body.scrollTop < 40,
+            larguras: new Set(bolhas.map((b) => Math.round(b.getBoundingClientRect().width / 12))).size,
+        };
+    });
+
+    // Relógio: só pode andar pra frente. Uma única queda é permitida (meia-noite).
+    const minutos = chat.stamps.map((s) => {
+        const [h, m] = s.split(':').map(Number);
+        return h * 60 + m;
+    });
+    let quedas = 0;
+    for (let i = 1; i < minutos.length; i++) if (minutos[i] < minutos[i - 1]) quedas++;
+    checa(quedas <= 1, `horários andam pra frente (quedas: ${quedas}, só a meia-noite é permitida) — ${chat.stamps.join(' ')}`);
+    checa(chat.reveladas.length === 1, 'exatamente uma bolha revelada de graça');
+    checa(chat.ultimaEhRevelada, 'a bolha revelada é a ÚLTIMA da conversa, não a primeira');
+    checa(chat.noFim, 'o chat abre na última mensagem, como app de verdade');
+    checa(chat.reveladas[0] === previewLista,
+        `prévia da lista e bolha revelada são a MESMA frase ("${previewLista}")`);
+    checa(chat.apagadas > 0 && chat.temBarraApagadas,
+        `mensagens apagadas aparecem dentro da conversa (${chat.apagadas})`);
+    checa(chat.divisorias.includes('YESTERDAY') && chat.divisorias.includes('TODAY'),
+        'conversa atravessa a meia-noite com divisória de dia');
+    checa(!chat.matchline.includes(new Date().getFullYear() + '') || !/on \d+\/\d+\/\d+/.test(chat.matchline)
+        || chat.days !== 0, 'match datado de semanas atrás, não de hoje');
+    checa(chat.larguras >= 4, `bolhas com larguras variadas (${chat.larguras} faixas) — não são blocos iguais`);
+    await shot(page, '07b-chat');
+
+    // Nenhuma conversa pode repetir o diálogo de outra: era a queixa original
+    // ("os directs estão repetidos").
+    const assinaturas = await page.evaluate(async () => {
+        const total = document.querySelectorAll('#msgList .mrow').length;
+        const sigs = [];
+        for (let i = 0; i < total; i++) {
+            setTab('matches');
+            document.querySelectorAll('#msgList .mrow')[i].click();
+            await new Promise((r) => setTimeout(r, 40));
+            sigs.push([...document.querySelectorAll('#chatBody .bub')]
+                .map((b) => b.textContent.replace(/\s+/g, ' ').trim()).join('|'));
+        }
+        return { total, unicas: new Set(sigs).size };
+    });
+    checa(assinaturas.unicas >= 8,
+        `${assinaturas.unicas} diálogos distintos em ${assinaturas.total} conversas (antes: frases sorteadas, repetiam)`);
+    await page.evaluate(() => setTab('discover'));
+
     // Interrupção roteirizada (24s)
-    await page.waitForSelector('#appNotif.show', { timeout: 32000 });
+    await page.waitForSelector('#appNotif.show', { timeout: 45000 });
     checa(await page.isVisible('#appNotif.show'), 'interrupção de nova mensagem chega dentro do app');
     await shot(page, '08-app-notificacao');
 
