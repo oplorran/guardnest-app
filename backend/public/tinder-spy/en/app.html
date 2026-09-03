@@ -741,20 +741,33 @@
     // Grade de fotos: as publicadas pelo alvo (reais, nítidas — "as fotos que
     // ele usa no Tinder") e depois as recuperadas (borradas, bloqueadas).
     var pp = $('profPhotos');
-    (profile.realPhotos || []).forEach(function (src) {
-        var el = document.createElement('div');
-        el.className = 'pp real';
-        el.innerHTML = imgTag(src, profile.name, '') + '<div class="lk" style="background:rgba(34,214,123,.85)">\u2714</div>';
-        el.addEventListener('click', function () { openSheet('Profile photo', 'This photo is live on ' + (profile.hasPhoto ? profile.name + "'s" : pers.poss) + ' Tinder profile right now.'); });
-        pp.appendChild(el);
-    });
-    profile.extraPhotos.forEach(function (src) {
-        var el = document.createElement('div');
-        el.className = 'pp';
-        el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk">\uD83D\uDD12</div>';
-        el.addEventListener('click', function () { openSheet('More photos locked', 'The rest of their profile photos are recovered in the report.'); });
-        pp.appendChild(el);
-    });
+    // As "recuperadas" (acervo, borradas) entram na hora — são nossas, sempre
+    // carregam. As REAIS entram depois, e só as que o CDN entregou de fato:
+    // foto real quebrada virava um quadrado com a inicial do nome, o que é pior
+    // que não ter foto nenhuma justo na tela que prova a identidade.
+    function pintaExtras() {
+        (profile.extraPhotos || []).forEach(function (src) {
+            var el = document.createElement('div');
+            el.className = 'pp';
+            el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk">\uD83D\uDD12</div>';
+            el.addEventListener('click', function () { openSheet('More photos locked', 'The rest of their profile photos are recovered in the report.'); });
+            pp.appendChild(el);
+        });
+    }
+    function pintaReais() {
+        return C.preloadPhotos(profile.realPhotos || [], 4).then(function (fotos) {
+            fotos.slice().reverse().forEach(function (src) {
+                var el = document.createElement('div');
+                el.className = 'pp real';
+                el.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt=""><div class="lk" style="background:rgba(34,214,123,.85)">\u2714</div>';
+                el.addEventListener('click', function () { openSheet('Profile photo', 'This photo is live on ' + (profile.hasPhoto ? profile.name + "'s" : pers.poss) + ' Tinder profile right now.'); });
+                pp.insertBefore(el, pp.firstChild);
+            });
+            return fotos.length;
+        });
+    }
+    pintaExtras();
+    pintaReais();
 
     // Atualiza a foto/nome do alvo em todos os lugares (card, perfil, match).
     function applyIdentity() {
@@ -779,6 +792,11 @@
             if ($('profVerified')) $('profVerified').style.display = profile.verified ? 'inline' : 'none';
             applyIdentity();
             renderPeople();
+            // Fotos reais chegaram agora: repinta a grade do perfil (só as que
+            // o CDN entregar) sem duplicar as que já estão lá.
+            pp.innerHTML = '';
+            pintaExtras();
+            pintaReais();
         });
     }
 
@@ -789,9 +807,6 @@
             var city = (g && ((g.geo && g.geo.city) ||
                 (g.locations && g.locations[0] && (g.locations[0].city || g.locations[0].name)))) || '';
             if (!city) return;
-            var act = profile.online ? 'Active now' : 'Active ' + profile.lastActiveMin + 'm ago';
-            var loc = $('deckTargetLoc');
-            if (loc) loc.textContent = act + ' \u00b7 ' + city;
             var pb = document.querySelector('#profBasics .pbasic');
             if (pb) pb.innerHTML = '<span class="bi">\uD83D\uDCCD</span> ' + profile.distance + ' mi away \u00b7 ' + city;
         });

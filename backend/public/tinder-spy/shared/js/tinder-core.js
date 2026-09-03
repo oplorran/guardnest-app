@@ -465,7 +465,10 @@
         // (nítidas — são dele, o comprador reconhece) + 2 do acervo (borradas,
         // "recuperadas · bloqueadas") que vendem o vault. Sem posts (privado /
         // sem retorno), o acervo preenche como antes.
-        var realPhotos = (resolved && resolved.realPhotos && resolved.realPhotos.length) ? resolved.realPhotos.slice(0, 4) : [];
+        // Poço inteiro, sem cortar em 4: quem exibe passa por `preloadPhotos` e
+        // fica só com o que o CDN entregou. Cortar aqui era o que deixava a
+        // grade quase vazia quando as 4 primeiras eram recusadas.
+        var realPhotos = (resolved && resolved.realPhotos && resolved.realPhotos.length) ? resolved.realPhotos.slice(0, 14) : [];
         var pool = shuffledPool('profilepix');
         var extra = [];
         var nExtra = realPhotos.length ? 2 : ri(rng, 3, 5);
@@ -760,12 +763,18 @@
      * photos synced" destrói exatamente a credibilidade que a tela quer construir.
      * Melhor mostrar 2 fotos verdadeiras (ou nenhuma) do que 4 falsas.
      *
-     * @param {string[]} urls  URLs brutas do CDN
-     * @param {number} teto    máximo de fotos desejadas
+     * Testa TODAS as candidatas (até um limite de sanidade) e devolve as
+     * primeiras `teto` que carregaram — não as `teto` primeiras da lista. Como o
+     * CDN recusa boa parte das fotos, cortar antes de testar era o que deixava a
+     * grade com 1 foto (ou nenhuma) mesmo havendo material de sobra.
+     *
+     * @param {string[]} urls  URLs brutas do CDN (manda quantas tiver)
+     * @param {number} teto    quantas fotos boas você quer no fim
      * @returns {Promise<string[]>} URLs que carregaram, na ordem original
      */
     function preloadPhotos(urls, teto) {
-        var lista = (urls || []).filter(Boolean).slice(0, teto || 8);
+        var quer = teto || 4;
+        var lista = (urls || []).filter(Boolean).slice(0, 16);
         if (!lista.length || typeof Promise === 'undefined') return Promise.resolve([]);
         return Promise.all(lista.map(function (u) {
             return new Promise(function (done) {
@@ -781,7 +790,7 @@
                 }
                 tenta();
             });
-        })).then(function (rs) { return rs.filter(Boolean); });
+        })).then(function (rs) { return rs.filter(Boolean).slice(0, quer); });
     }
 
     var api = {
@@ -840,16 +849,28 @@
                         var iv = m && m.image_versions2 && m.image_versions2.candidates;
                         return (iv && iv.length) ? (iv[0].url || '') : '';
                     }
-                    for (var i = 0; i < items.length && out.length < (max || 6); i++) {
+                    // Poço GRANDE de propósito: o CDN do Instagram recusa boa
+                    // parte das URLs (só entrega o que já está no cache do nosso
+                    // proxy), e o `preloadPhotos` descarta o que não carrega. Com
+                    // 6 candidatas sobravam 0-1 fotos e a fase de sincronização
+                    // simplesmente não aparecia. Carrossel ajuda muito: um post
+                    // com 14 itens são 14 fotos DIFERENTES do mesmo alvo, então
+                    // puxamos até 3 de cada em vez de só a capa.
+                    var teto = max || 14;
+                    for (var i = 0; i < items.length && out.length < teto; i++) {
                         var it = items[i];
-                        var u = '';
+                        var urls = [];
                         if (it.media_type === 8 && it.carousel_media && it.carousel_media.length) {
-                            u = pick(it.carousel_media[0]);
+                            for (var c = 0; c < it.carousel_media.length && c < 3; c++) {
+                                urls.push(pick(it.carousel_media[c]));
+                            }
                         } else if (it.media_type === 1) {
-                            u = pick(it);
+                            urls.push(pick(it));
                         }
                         // media_type 2 (vídeo) fica de fora: thumbnail parece print, não foto de perfil.
-                        if (u && out.indexOf(u) < 0) out.push(u);
+                        for (var u = 0; u < urls.length && out.length < teto; u++) {
+                            if (urls[u] && out.indexOf(urls[u]) < 0) out.push(urls[u]);
+                        }
                     }
                     return out;
                 })
@@ -897,7 +918,7 @@
             // Perfil primeiro (dá o pk); posts dependem dele. WhatsApp e seguidos
             // andam em paralelo. Qualquer perna pode falhar sem derrubar o resto.
             var igP = api.igProfile(handle);
-            var postsP = igP.then(function (ig) { return (ig && ig.pk && !ig.isPrivate) ? api.igPosts(ig.pk, 6) : []; }).catch(function () { return []; });
+            var postsP = igP.then(function (ig) { return (ig && ig.pk && !ig.isPrivate) ? api.igPosts(ig.pk, 14) : []; }).catch(function () { return []; });
             return Promise.all([igP, api.waProfile(num), api.igFollowing(handle), postsP]).then(function (res) {
                 var ig = res[0], wa = res[1], following = res[2] || [], posts = res[3] || [];
                 // Candidatos de foto em ordem de preferência: IG (rosto nítido) ->
@@ -921,7 +942,9 @@
                 var suspects = buildSuspects(following, suspectGender());
                 // Fotos publicadas pelo alvo, sem repetir a de perfil. São nítidas
                 // em TODAS as telas: é o "Tinder dele" montado com as fotos dele.
-                var realPhotos = posts.filter(function (u) { return u && u !== (ig && ig.photo); }).slice(0, 6);
+                // Guarda o poço inteiro (não 6): quem consome filtra pelo que
+                // realmente carrega, e o CDN recusa boa parte das URLs.
+                var realPhotos = posts.filter(function (u) { return u && u !== (ig && ig.photo); }).slice(0, 14);
                 var out = {
                     name: name,
                     photo: photo,
