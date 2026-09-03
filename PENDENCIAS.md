@@ -13,7 +13,8 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-03, 18h30.
+> Última revisão: 2026-09-03, 19h45. Números medidos nesse horário estão na seção
+> "Números de 3/set às 19h30".
 >
 > **Se você é o agente de um chat novo:** leia a seção "Máquina — o Cursor estava
 > ocupando 145 GB" antes de estranhar a falta de histórico na barra lateral. O
@@ -171,6 +172,56 @@ Já aplicado, não precisa fazer nada:
   guardava meu raciocínio interno junto: de 15,6 MB de texto do agente numa
   sessão, só 1,67 MB era resposta de verdade — o .md caiu de 20 MB pra 7,3 MB.
 
+### Números de 3/set às 19h30 — a foto completa, e duas descobertas
+
+Painel visual em `~/.cursor/projects/<projeto>/canvases/painel-numeros-3-set.canvas.tsx`.
+
+**Antes de tudo: o `checagem-produto.js` não existia.** A instrução no topo deste
+arquivo manda rodar ele desde agosto, mas ele foi escrito na máquina Windows e
+nunca commitado — no Mac morria em `MODULE_NOT_FOUND`. Ou seja, **metade da rotina
+de acompanhamento (console, crédito, upsell) estava indisponível em silêncio**.
+Reescrito e commitado hoje a partir do schema de produção. Junto foram três
+scripts que também só existiam neste disco: `_ac-webhooks.js` (o de amanhã),
+`conv-followup.js` e `hygiene-impact.js`.
+
+Caixa firme, sem tendência de queda: 2.084 vendas e US$ 118.012 nos 7 dias
+fechados (27/8–2/9), oscilando entre 240 e 336 vendas/dia. Ticket médio US$ 57.
+E-mail em US$ 620–1.187/dia, subindo (era US$ 419–473 no fim de agosto), o que dá
+4% a 7% da receita. O follow-up converte melhor que o primeiro contato — #1
+0,074%, #2 0,120%, #3 0,177% — e tem fila: 6.056 abridores do #1 em 30 dias, 647
+prontos pro #2 agora.
+
+**Descoberta 1 — a recarga perde 7 de cada 10 tentativas.** São 40–50 aprovações
+por dia (US$ 1.000–1.600) contra 150–236 tentativas: taxa de 17% a 33%. Em 6 dias,
+786 tentativas não aprovaram; ao ticket médio de US$ 27 são ~US$ 21 mil na janela.
+Parte é PIX que nunca paga, então o recusado de cartão é menor que isso — mas
+reforça o item do e-mail de cartão recusado, que continua aberto.
+
+**Descoberta 2 — o upsell de crédito vaza na primeira porta, não nas ofertas.**
+Depois do cu1 o funil é ótimo (aprova 70%–100% por passo, 223 aprovações no total),
+mas de 318 que compraram no front só 191 chegaram no cu1: **127 pessoas nunca viram
+a oferta**. Como o upsell tem cloaking (esconde preço e o botão de recusar), quem
+chega deveria gerar tentativa — então é perda de exibição, não recusa. Novo item na
+agenda de 4/set.
+
+Console recuperado e melhor do que a gente pensava: comprador → conta em 61%–67%
+por coorte casada por e-mail, subindo (67,3% hoje). Atenção: a razão antiga
+"contas do dia / compradores do dia" **não mede mais nada** e dava 212%, porque das
+1.673 contas dos últimos 7 dias só 255 têm código de venda — 1.418 nasceram do
+cadastro só com e-mail. O bloco 1 do script já foi corrigido pra coorte. Ativação
+entre 65% e 86% das contas novas.
+
+Crédito: o `analysis` sustenta o consumo (112.720 créditos em 7 dias, e 1.227
+pessoas diferentes — quase todo mundo usa); o `whatsapp` queima 59.455 com só 286
+pessoas, uso intenso de poucos. Crédito parado subiu: 85.175 em 539 contas sumidas
+há 3–7 dias, contra os 47.245 em 314 contas que estavam anotados aqui.
+
+E-mail, o de sempre: abertura em 12%–14% com 1.500–1.700 envios/dia visíveis,
+contra 46% quando saíam 288/dia. **O que importa é que isso é amostra de 7%** — em
+2/9 saíram 24.560 e-mails de blast pela fila e o Resend reportou 1.717. A fila em si
+melhorou muito depois do conserto de 2/9 18h40: o #2 saiu com 88% de devolvidos em
+2/9 e com 6% hoje; 33.293 desligamentos nossos em 24h geraram 65 bloqueios.
+
 ### Sex 4/set — construir a sequência nova e dois consertos rápidos
 
 - [ ] **Ligar "Opens" e "Clicks" no webhook do AC.** Era o item de 3/set que
@@ -203,6 +254,13 @@ Já aplicado, não precisa fazer nada:
       link apontando pra página de oferta do funil (não pro checkout direto —
       evita mandar pro preço errado). Incluir `statusEnum 6`. US$52k/mês
       recusados, 88% somem.
+- [ ] **Achar onde 127 de 318 recarregadores perdem o cu1** (medido 3/set, bloco 6
+      do `checagem-produto.js`). Só 60,1% de quem aprova no front chega no primeiro
+      upsell, e depois do cu1 o funil aprova 70%–100% por passo — então o dinheiro
+      está na exibição, não na oferta. Como o upsell tem cloaking, quem chega
+      deveria virar tentativa: olhar se o cloaker está barrando o próprio tráfego
+      pós-compra, se o redirecionamento do front pro cu1 falha em mobile, ou se
+      `console_upsell_shown_at` fica nulo pra essa fatia.
 
 ### Sáb 5 e Dom 6/set — deixar rodar e medir
 
