@@ -27,7 +27,18 @@
 set -uo pipefail
 
 EXECUTAR=0
-[[ "${1:-}" == "--executar" ]] && EXECUTAR=1
+MATAR=0
+for arg in "$@"; do
+    case "$arg" in
+        --executar) EXECUTAR=1 ;;
+        --matar-restos) MATAR=1 ;;
+        *)
+            echo "ERRO: argumento desconhecido: $arg"
+            echo "      uso: bash $0 [--executar] [--matar-restos]"
+            exit 1
+            ;;
+    esac
+done
 
 BASE="$HOME/Library/Application Support/Cursor"
 G="$BASE/User/globalStorage"
@@ -66,9 +77,38 @@ if lsof -- "$DB" >/dev/null 2>&1; then
     echo "      SQLite com o app escrevendo nele corrompe o banco."
     exit 1
 fi
-if pgrep -f /Applications/Cursor.app >/dev/null 2>&1; then
-    echo "ERRO: o Cursor ainda tem processos vivos ($(pgrep -f /Applications/Cursor.app | wc -l | tr -d ' '))."
+# Rede de segurança secundária: processo do Cursor vivo mesmo com o banco já
+# fechado. Dois deles ficam de fora da conta porque são ÓRFÃOS (ppid 1) que o
+# Cmd+Q não derruba e que nunca abrem o banco: o `chrome_crashpad_handler`
+# (relator de crash) e o `cursorsandbox --run-proxy` (proxy dos comandos em
+# sandbox). Eram exatamente esses dois que travavam a limpeza num loop sem
+# saída em 3/set: o script dizia "2 processos vivos" sem dizer QUAIS, o Cmd+Q
+# não os matava, e não havia como seguir. Por isso agora a mensagem lista pid e
+# comando, e existe o `--matar-restos`.
+restos() {
+    ps ax -o pid,command 2>/dev/null \
+        | grep -F '/Applications/Cursor.app' \
+        | grep -v ' grep ' \
+        | grep -vE 'chrome_crashpad_handler|cursorsandbox'
+}
+R=$(restos)
+if [[ -n "$R" && $MATAR -eq 1 ]]; then
+    echo "Derrubando os processos que sobraram..."
+    for sinal in -TERM -KILL; do
+        while read -r pid _; do
+            [[ -n "$pid" ]] && kill "$sinal" "$pid" 2>/dev/null
+        done <<< "$R"
+        sleep 3
+        R=$(restos)
+        [[ -z "$R" ]] && break
+    done
+fi
+if [[ -n "$R" ]]; then
+    echo "ERRO: o Cursor ainda tem processos vivos:"
+    echo "$R" | awk '{ printf "        pid %-7s %s\n", $1, substr($0, index($0, $2)) }' | cut -c1-108
+    echo ""
     echo "      Feche por completo com Cmd+Q (fechar a janela não basta) e rode de novo."
+    echo "      Se o Cmd+Q não derrubar, rode com --matar-restos que eu mato."
     exit 1
 fi
 command -v sqlite3 >/dev/null || { echo "ERRO: sqlite3 não encontrado"; exit 1; }

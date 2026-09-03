@@ -138,6 +138,16 @@ conseguir commitar) e um `git commit` levando 4 minutos.
     bash backend/_scripts/_limpa-cursor.sh              # só mede, não muda nada
     bash backend/_scripts/_limpa-cursor.sh --executar   # limpa
 
+**Se ele disser "o Cursor ainda tem processos vivos", era um bug meu — corrigido
+em 3/set 19h55.** Dois processos do Cursor têm `ppid 1` e sobrevivem ao Cmd+Q sem
+nunca abrir o banco: o `chrome_crashpad_handler` (relator de crash) e o
+`cursorsandbox --run-proxy` (proxy dos comandos em sandbox). A guarda secundária
+os contava, e como a mensagem só mostrava o número "2" sem dizer quais, o Cmd+Q
+não resolvia e não havia saída. Agora eles ficam fora da conta, a mensagem lista
+pid e comando de quem realmente sobrou, e existe `--matar-restos` pro caso do
+Cmd+Q não derrubar. A guarda que importa continua sendo o `lsof` no arquivo do
+banco, que é o que de fato corromperia o SQLite.
+
 Recupera ~160 GB (145 do banco + 19 do `state.vscdb.backup` + snapshots velhos).
 O script escreve um banco NOVO com o que fica — 912.501 chaves de 8.249.470,
 filtro já validado em leitura —, confere integridade antes de trocar e
