@@ -1,0 +1,8 @@
+# Fora do INDICE, mas ainda legivel pelo agente.
+#
+# Diferenca em relacao ao .cursorignore: la o arquivo fica invisivel tambem pra
+# leitura. O historico existe pra dar continuidade entre maquinas, entao o agente
+# precisa poder abrir quando for procurar uma decisao antiga. O que nao faz
+# sentido e indexar: sao ~10 MB de transcricao de conversa, que nao e codigo e so
+# polui a busca semantica.
+historico/
