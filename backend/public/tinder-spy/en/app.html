@@ -430,7 +430,11 @@
         el.className = 'swcard target';
         el.setAttribute('data-target', '1');
         var actTxt = profile.online ? 'Active now' : 'Active ' + profile.lastActiveMin + 'm ago';
-        var photos = [{ real: true }].concat((profile.extraPhotos || []).slice(0, 4).map(function (s) { return { src: s }; }));
+        // Ordem: foto de perfil (real) -> fotos publicadas pelo alvo (reais,
+        // nítidas) -> "recuperadas" do acervo (borradas, bloqueadas).
+        var photos = [{ real: true }]
+            .concat((profile.realPhotos || []).slice(0, 4).map(function (s) { return { src: s, clear: true }; }))
+            .concat((profile.extraPhotos || []).slice(0, profile.realPhotos && profile.realPhotos.length ? 2 : 4).map(function (s) { return { src: s }; }));
         var bars = '';
         for (var b = 0; b < photos.length; b++) bars += '<i' + (b === 0 ? ' class="on"' : '') + '></i>';
         var mprefs = (profile.matchedPrefs || []);
@@ -454,6 +458,10 @@
             var lockTag = el.querySelector('#tgtLockTag');
             if (photos[idx].real) {
                 C.applyPhoto(img, photoCands, profile.name);
+                img.classList.remove('blur');
+                lockTag.style.display = 'none';
+            } else if (photos[idx].clear) {
+                C.applyPhoto(img, C.photoList(photos[idx].src), profile.name);
                 img.classList.remove('blur');
                 lockTag.style.display = 'none';
             } else {
@@ -701,7 +709,15 @@
     $('piMatches').textContent = D.matches;
     $('piLikes').textContent = D.likesSent;
     $('piActive').textContent = profile.online ? 'now' : profile.lastActiveMin + 'm';
-    $('profBio').textContent = profile.bio;
+    // Bio real do Instagram = "é ele mesmo"; a frase sugestiva vai embaixo, como
+    // a linha de abertura que ele "usa no Tinder". Sem bio real, só a sugestiva.
+    if (profile.bioIsReal) {
+        $('profBio').innerHTML = '<div>' + String(profile.bio).replace(/[<>&]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]; }) + '</div>' +
+            '<div style="margin-top:8px;color:var(--hl,#ff4b6e);font-weight:600">\u201C' + profile.hookLine + '\u201D</div>' +
+            '<div class="tiny" style="margin-top:6px;opacity:.7">Bio matches their Instagram \u00b7 identity confirmed</div>';
+    } else {
+        $('profBio').textContent = profile.bio;
+    }
     $('profJob').textContent = profile.job;
     if (profile.school) { $('profSchoolWrap').style.display = 'inline'; $('profSchool').textContent = profile.school; }
     if (profile.gold) $('profGold').style.display = 'flex';
@@ -749,8 +765,16 @@
     // Dots do carrossel
     var dots = $('profDots');
     for (var i = 0; i < profile.photoCount; i++) { var d = document.createElement('i'); if (i === 0) d.className = 'on'; dots.appendChild(d); }
-    // Fotos extras (bloqueadas)
+    // Grade de fotos: as publicadas pelo alvo (reais, nítidas — "as fotos que
+    // ele usa no Tinder") e depois as recuperadas (borradas, bloqueadas).
     var pp = $('profPhotos');
+    (profile.realPhotos || []).forEach(function (src) {
+        var el = document.createElement('div');
+        el.className = 'pp real';
+        el.innerHTML = imgTag(src, profile.name, '') + '<div class="lk" style="background:rgba(34,214,123,.85)">\u2714</div>';
+        el.addEventListener('click', function () { openSheet('Profile photo', 'This photo is live on ' + (profile.hasPhoto ? profile.name + "'s" : pers.poss) + ' Tinder profile right now.'); });
+        pp.appendChild(el);
+    });
     profile.extraPhotos.forEach(function (src) {
         var el = document.createElement('div');
         el.className = 'pp';

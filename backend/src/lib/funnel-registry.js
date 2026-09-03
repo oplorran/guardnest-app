@@ -16,6 +16,8 @@
 // Instagram: produto "Gram Detect" (EN), "Gram Espia/Espía" (ES), "Gram Espion"
 // (FR), "Gram Espião" (PT). Casa por nome (o `product` guarda o nome, não o código).
 const INSTA_TX = `(product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')`;
+// Tinder: produto "Tinder Detect". Casa por nome (o `product` guarda o nome).
+const TINDER_TX = `(product ILIKE '%tinder%')`;
 // Créditos do console: nomes com cr[eé]dit. Nunca contam como venda de funil.
 const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%')`;
 
@@ -59,7 +61,7 @@ for (const L of LANGS) {
     channel: 'whatsapp',
     lang: L.lang,
     currency: L.currency,
-    txWhere: `funnel_language = '${L.lang}' AND NOT ${INSTA_TX} AND NOT ${CREDITS_TX}`,
+    txWhere: `funnel_language = '${L.lang}' AND NOT ${INSTA_TX} AND NOT ${TINDER_TX} AND NOT ${CREDITS_TX}`,
     // Em funnel_events: coluna `funnel` composta (whatsapp-en) OU URL efetiva
     // (page_url do tracker novo OU metadata.url do antigo) pelos prefixos do
     // idioma, excluindo explicitamente as páginas de Instagram.
@@ -80,11 +82,24 @@ for (const L of LANGS) {
   });
 }
 
+// Tinder (só EN por enquanto). Nome do produto "Tinder Detect"; eventos casam
+// pela coluna `funnel` ('tinder') ou pela URL /tinder-en/.
+FUNNELS.push({
+  key: 'tinder-en',
+  label: 'Tinder — Inglês',
+  channel: 'tinder',
+  lang: 'en',
+  currency: 'USD',
+  txWhere: `${TINDER_TX} AND NOT ${CREDITS_TX}`,
+  evWhere: `((funnel = 'tinder') OR (funnel = 'tinder-en') OR ${EFF_URL} ILIKE '%/tinder-en/%')`,
+});
+
 const BY_KEY = new Map(FUNNELS.map((f) => [f.key, f]));
 
 module.exports = {
   CAT_SQL,
   INSTA_TX,
+  TINDER_TX,
   CREDITS_TX,
   /** Lista pública dos funis (sem os predicados SQL). */
   list() {

@@ -17,7 +17,11 @@ const { signAccessToken } = require('../lib/access-token');
 const BACKEND_DELIVERY = new Set([
     'spy:en', 'spy:es', 'spy:fr', 'spy:de', 'spy:pt', 'spy:it',
     'gram:en', 'gram:es', 'gram:fr', 'gram:it', 'gram:de', 'gram:pt',
+    'tinder:en',
 ]);
+
+const PRODUCT_NAME = { gram: 'Gram Detect', tinder: 'Tinder Detect', spy: 'X Ai Monitor' };
+function productNameFor(funnel) { return PRODUCT_NAME[funnel] || PRODUCT_NAME.spy; }
 const AC_AUTOMATION_DELIVERY = new Set(['spy:en', 'spy:es', 'spy:fr']);
 const SUPPORT_EMAIL = 'suportwhatsdetect@gmail.com';
 const WA_URL = 'https://wa.me/5527998330675';
@@ -116,7 +120,7 @@ function personalize(html, email, name) {
 }
 
 function renderForSend({ funnel, lang, email, name, saleCode }) {
-    const product = funnel === 'gram' ? 'Gram Detect' : 'X Ai Monitor';
+    const product = productNameFor(funnel);
     const locale = DELIVERY_STR[lang] ? lang : 'en';
     const s = renderDeliveryStrings(DELIVERY_STR[locale], product);
     const ctx = deliveryCtx({ funnel, lang: locale, product }, s);

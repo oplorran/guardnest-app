@@ -43,6 +43,15 @@
         font-size: 8px; font-weight: 800; color: #fff;
         background: rgba(255,88,100,.9); padding: 1px 4px; border-radius: 4px;
     }
+    /* Fotos REAIS do alvo sincronizadas: nítidas, com check verde. */
+    .mcell4.real img { filter: none; }
+    .mcell4.real .tag { background: rgba(34,214,123,.95); }
+    .bio-line {
+        margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+        background: rgba(34,214,123,.08); border: 1px solid rgba(34,214,123,.25);
+        font-size: 12.5px; color: var(--text); display: none;
+    }
+    .bio-line.on { display: block; }
 
     .reveal {
         display: flex; align-items: center; gap: 11px;
@@ -120,6 +129,17 @@
             <span class="chip chip-warn" id="bfCount">0 / 512</span>
         </div>
         <div class="keys mono" id="keys"></div>
+    </div>
+
+    <!-- Fotos REAIS do perfil do alvo (posts do IG) sendo "sincronizadas" -->
+    <div class="card" id="ppCard" style="display:none">
+        <div class="flex between aic mb10">
+            <b style="font-size:14px">📸 Syncing their profile photos</b>
+            <span class="chip chip-ok"><span id="ppCount">0</span> synced</span>
+        </div>
+        <div class="mgrid4" id="ppgrid"></div>
+        <div class="tiny mt10">Live photos on their Tinder profile — same face, same account.</div>
+        <div class="bio-line" id="bioLine"></div>
     </div>
 
     <!-- Fotos de match recuperadas -->
@@ -270,6 +290,47 @@
             while (keysEl.children.length > 3) keysEl.removeChild(keysEl.lastChild);
             document.getElementById('bfCount').textContent = cnt + ' / ' + total;
         }, 190);
+    }
+
+    // Fase 2b — fotos REAIS do alvo (posts públicos do IG) "sincronizando" do
+    // perfil do Tinder dele. É o momento em que o comprador reconhece a foto.
+    // Só aparece quando existem; conta privada pula direto pras fotos de match.
+    var realPhotos = (resolved && resolved.realPhotos) ? resolved.realPhotos.slice(0, 4) : [];
+    if (realPhotos.length) {
+        at(6200, function () {
+            setPhase('Syncing their profile photos…', 52);
+            document.getElementById('ppCard').style.display = 'block';
+            log('sync --profile-photos --source=tinder', 'yl');
+            var grid = document.getElementById('ppgrid');
+            realPhotos.forEach(function (u) {
+                var d = document.createElement('div');
+                d.className = 'mcell4 real';
+                var im = document.createElement('img');
+                im.alt = '';
+                d.appendChild(im);
+                var tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = '✓ LIVE';
+                d.appendChild(tg);
+                grid.appendChild(d);
+                C.applyPhoto(im, C.photoList(u), (resolved && resolved.name) || handle);
+            });
+            var cells = grid.children, k = 0;
+            var iv = setInterval(function () {
+                if (k >= cells.length) {
+                    clearInterval(iv);
+                    log('[OK] ' + cells.length + ' profile photos synced from their account', 'ok');
+                    if (resolved && resolved.bio) {
+                        var bl = document.getElementById('bioLine');
+                        bl.textContent = 'Bio matched: “' + resolved.bio.slice(0, 90) + (resolved.bio.length > 90 ? '…' : '') + '”';
+                        bl.classList.add('on');
+                        log('[OK] bio matched with Instagram', 'ok');
+                    }
+                    return;
+                }
+                cells[k].classList.add('on'); k++;
+                document.getElementById('ppCount').textContent = k;
+                vibrate(12);
+            }, 650);
+        });
     }
 
     // Fase 3 — fotos de match

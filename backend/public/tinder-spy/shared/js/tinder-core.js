@@ -418,11 +418,18 @@
         var photo = (resolved && resolved.photo) || '';
         var photoCandidates = (resolved && resolved.photoCandidates && resolved.photoCandidates.length)
             ? resolved.photoCandidates.slice() : (photo ? [photo] : []);
-        // Fotos extras do perfil: a real (nítida) + do acervo (borradas/bloqueadas).
+        // Fotos do perfil: a de perfil (nítida) + as PUBLICADAS pelo alvo no IG
+        // (nítidas — são dele, o comprador reconhece) + 2 do acervo (borradas,
+        // "recuperadas · bloqueadas") que vendem o vault. Sem posts (privado /
+        // sem retorno), o acervo preenche como antes.
+        var realPhotos = (resolved && resolved.realPhotos && resolved.realPhotos.length) ? resolved.realPhotos.slice(0, 4) : [];
         var pool = shuffledPool('profilepix');
         var extra = [];
-        var nExtra = ri(rng, 3, 5);
+        var nExtra = realPhotos.length ? 2 : ri(rng, 3, 5);
         for (var i = 0; i < nExtra; i++) extra.push(MEDIA_BASE + pool[i % pool.length]);
+        // Bio: a real do IG dá o "é ele mesmo"; a sugestiva entra como "Looking
+        // for" (campo separado no Tinder), então as duas convivem sem se anular.
+        var realBio = (resolved && resolved.bio) ? String(resolved.bio) : '';
         // Cidades do Passport (se ativo) — determinísticas.
         var CITIES = ['Miami, FL', 'Las Vegas, NV', 'Los Angeles, CA', 'New York, NY', 'Austin, TX', 'Chicago, IL', 'Atlanta, GA', 'Denver, CO', 'Nashville, TN', 'Scottsdale, AZ'];
         var pc = [];
@@ -458,13 +465,17 @@
             distanceUnit: d.distanceUnit,
             lastActiveMin: d.lastActiveMin,
             online: d.lastActiveMin <= 15,
-            bio: BIOS[Math.floor(rng() * BIOS.length)],
+            bio: realBio || BIOS[Math.floor(rng() * BIOS.length)],
+            bioIsReal: !!realBio,
+            hookLine: BIOS[Math.floor(rng() * BIOS.length)],
+            about: (resolved && resolved.about) || '',
             job: JOBS[Math.floor(rng() * JOBS.length)],
             school: SCHOOLS[Math.floor(rng() * SCHOOLS.length)],
             gold: d.goldMember,
             passport: d.passport,
             passportCities: pc,
-            photoCount: nExtra + (photo ? 1 : 0),
+            photoCount: realPhotos.length + nExtra + (photo ? 1 : 0),
+            realPhotos: realPhotos,
             extraPhotos: extra,
             completeness: ri(rng, 78, 100),
             lookingFor: LOOKING[Math.floor(rng() * LOOKING.length)],
@@ -657,15 +668,52 @@
                     return {
                         source: 'instagram',
                         handle: h,
+                        pk: String(u.pk || u.id || u.pk_id || ''),
                         name: u.full_name || '',
                         photo: pic || '',
                         photoProxy: pic ? proxyImg(pic) : '',
                         verified: !!u.is_verified,
                         isPrivate: !!u.is_private,
-                        followers: u.follower_count || 0
+                        followers: u.follower_count || 0,
+                        bio: String(u.biography || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+                        postCount: u.media_count || 0
                     };
                 })
                 .catch(function () { return null; });
+        },
+        /**
+         * Fotos REAIS publicadas pelo alvo (posts do IG). São elas que viram as
+         * fotos "do perfil do Tinder" dele — o comprador reconhece a foto e a
+         * ficha cai. Pula vídeos; abre carrosséis; ignora conta privada.
+         * @returns {Promise<string[]>} URLs brutas do CDN (o <img> usa photoList)
+         */
+        igPosts: function (pk, max) {
+            if (!pk) return Promise.resolve([]);
+            return fetch(INSTA_API + '/userposts?userid=' + encodeURIComponent(pk))
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (j) {
+                    if (!j) return [];
+                    var d = j.data || j;
+                    var items = d.items || j.items || [];
+                    var out = [];
+                    function pick(m) {
+                        var iv = m && m.image_versions2 && m.image_versions2.candidates;
+                        return (iv && iv.length) ? (iv[0].url || '') : '';
+                    }
+                    for (var i = 0; i < items.length && out.length < (max || 6); i++) {
+                        var it = items[i];
+                        var u = '';
+                        if (it.media_type === 8 && it.carousel_media && it.carousel_media.length) {
+                            u = pick(it.carousel_media[0]);
+                        } else if (it.media_type === 1) {
+                            u = pick(it);
+                        }
+                        // media_type 2 (vídeo) fica de fora: thumbnail parece print, não foto de perfil.
+                        if (u && out.indexOf(u) < 0) out.push(u);
+                    }
+                    return out;
+                })
+                .catch(function () { return []; });
         },
         /** Perfil real do WhatsApp por número (nome, foto). */
         waProfile: function (num) {
@@ -706,8 +754,12 @@
          * @returns {Promise<{name,photo,verified,ig,wa,suspects,crossMatch,found}>}
          */
         resolve: function (handle, num) {
-            return Promise.all([api.igProfile(handle), api.waProfile(num), api.igFollowing(handle)]).then(function (res) {
-                var ig = res[0], wa = res[1], following = res[2] || [];
+            // Perfil primeiro (dá o pk); posts dependem dele. WhatsApp e seguidos
+            // andam em paralelo. Qualquer perna pode falhar sem derrubar o resto.
+            var igP = api.igProfile(handle);
+            var postsP = igP.then(function (ig) { return (ig && ig.pk && !ig.isPrivate) ? api.igPosts(ig.pk, 6) : []; }).catch(function () { return []; });
+            return Promise.all([igP, api.waProfile(num), api.igFollowing(handle), postsP]).then(function (res) {
+                var ig = res[0], wa = res[1], following = res[2] || [], posts = res[3] || [];
                 // Candidatos de foto em ordem de preferência: IG (rosto nítido) ->
                 // WhatsApp (avatar próprio, confiável) -> proxy do IG (último recurso).
                 // O <img> tenta em cascata (onerror) até uma carregar.
@@ -727,12 +779,18 @@
                 // Suspeitos reais: seguidos do gênero oposto (rostos/nomes que a
                 // lead pode RECONHECER). Vazio se IG privado/sem retorno.
                 var suspects = buildSuspects(following, suspectGender());
+                // Fotos publicadas pelo alvo, sem repetir a de perfil. São nítidas
+                // em TODAS as telas: é o "Tinder dele" montado com as fotos dele.
+                var realPhotos = posts.filter(function (u) { return u && u !== (ig && ig.photo); }).slice(0, 6);
                 var out = {
                     name: name,
                     photo: photo,
                     photoCandidates: photoCandidates,
                     verified: verified,
                     ig: ig, wa: wa,
+                    bio: (ig && ig.bio) || '',
+                    about: (wa && wa.about) || '',
+                    realPhotos: realPhotos,
                     suspects: suspects,
                     crossMatch: igOk && waOk,
                     found: igOk || waOk

@@ -146,7 +146,7 @@ async function sendDeliveryEmail({ email, funnelType, language, productType, nam
       if (await blocks.isEmailBlocked(email)) return { sent: false, reason: 'blocked' };
     } catch (_e) { /* fail-open */ }
 
-    const funnel = funnelType === 'gram' ? 'gram' : 'spy';
+    const funnel = funnelType === 'gram' ? 'gram' : (funnelType === 'tinder' ? 'tinder' : 'spy');
     const lang = String(language || 'en').toLowerCase();
     const via = deliveryVia();
 

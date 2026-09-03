@@ -409,6 +409,9 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .pphotos .pp { position: relative; aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; background: #26262d; }
 .pphotos .pp img { width: 100%; height: 100%; object-fit: cover; filter: blur(14px); }
 .pphotos .pp .lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: #fff; background: rgba(0,0,0,.25); }
+/* Fotos reais do alvo: nítidas, com selo pequeno no canto em vez do cadeado. */
+.pphotos .pp.real img { filter: none; }
+.pphotos .pp.real .lk { inset: auto 6px 6px auto; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; }
 .pheadlbl { padding: 4px 16px 8px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--ink-3); }
 
 /* =========================== UNLOCK CTA (sheet) ========================= */

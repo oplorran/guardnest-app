@@ -37,6 +37,26 @@ function isInstaProduct(productName, productCode) {
     return name.includes('gram detect') || name.includes('gram esp') || INSTA_PRODUCT_CODES.includes(code);
 }
 
+// Produtos do funil do Tinder ("Tinder Detect"). Os códigos PPP/PPL saem da
+// PerfectPay quando o Pablo cria os produtos — entram por env pra não depender
+// de deploy: TINDER_PRODUCT_CODES="PPPXXXX1,PPPXXXX2,...". O nome já resolve
+// enquanto os códigos não estão colados.
+const TINDER_PRODUCT_CODES = String(process.env.TINDER_PRODUCT_CODES || '')
+    .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+function isTinderProduct(productName, productCode) {
+    if (isCreditProduct(productName, productCode)) return false;
+    const name = (productName || '').toLowerCase();
+    const code = String(productCode || '').toUpperCase();
+    return name.includes('tinder') || TINDER_PRODUCT_CODES.includes(code);
+}
+
+/** 'tinder' | 'gram' | 'spy' — decide entrega, lista de comprador e pixel. */
+function detectFunnelType(productName, productCode) {
+    if (isTinderProduct(productName, productCode)) return 'tinder';
+    if (isInstaProduct(productName, productCode)) return 'gram';
+    return 'spy';
+}
+
 // ─────────────────────── PONTE DE CRÉDITOS (console) ───────────────────────
 // Os produtos de CRÉDITO ("Gram Detect credits") são vendidos pelo modal de
 // recarga do console, mas o postback do PerfectPay chega AQUI (no funil), não
@@ -1269,7 +1289,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                             phone: buyerPhone || '',
                             productName: productName || '',
                             transactionValue: transactionValue || '0'
-                        }, { funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy' });
+                        }, { funnelType: detectFunnelType(productName, productCode) });
                         console.log(`📧 ActiveCampaign: ${acEvent} event sent for ${finalEmail} (${funnelLanguage})`);
                     }
                 } catch (acError) {
@@ -1285,7 +1305,7 @@ router.all('/api/postback/monetizze', async (req, res) => {
                 try {
                     const r = await deliveryService.sendDeliveryEmail({
                         email: finalEmail,
-                        funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy',
+                        funnelType: detectFunnelType(productName, productCode),
                         language: funnelLanguage,
                         productType,
                         name: buyerName || '',
@@ -1975,6 +1995,30 @@ router.all('/api/postback/perfectpay', async (req, res) => {
             }
         }
 
+        // ==================== TINDER FUNNEL: mark converted ====================
+        // Produto Tinder Detect aprovado -> marca o lead do funil do Tinder como
+        // convertido (tira da fila de recuperação e alimenta o funil do admin).
+        // Casa por e-mail (lead-capture) ou visitor_id (cta manda `vid`).
+        if (mappedStatus === 'approved' && isTinderProduct(productName, productCode)) {
+            try {
+                const upd = await pool.query(`
+                    UPDATE tinder_spy_leads
+                       SET converted = true, converted_at = COALESCE(converted_at, NOW())
+                     WHERE id = (
+                        SELECT id FROM tinder_spy_leads
+                         WHERE (email IS NOT NULL AND LOWER(email) = LOWER($1))
+                            OR ($2 <> '' AND visitor_id = $2)
+                         ORDER BY created_at DESC LIMIT 1
+                     )
+                `, [buyerEmail || '', postbackVid || '']);
+                console.log(upd.rowCount > 0
+                    ? `🔥 Tinder lead marked CONVERTED (${buyerEmail || postbackVid})`
+                    : `🔥 Tinder sale without matching lead (${buyerEmail || postbackVid || 'n/a'})`);
+            } catch (e) {
+                console.error('Tinder converted mark error (non-blocking):', e.message);
+            }
+        }
+
         // ==================== INSTA FUNNEL: mark converted ====================
         // Produto Gram Detect aprovado -> marca o lead do funil de Instagram como
         // convertido (dashboard/funil e metricas de blast dependem disso).
@@ -2285,7 +2329,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                             phone: buyerPhone || '',
                             productName: productName || '',
                             transactionValue: saleAmount || '0'
-                        }, { funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy' });
+                        }, { funnelType: detectFunnelType(productName, productCode) });
                         console.log(`📧 ActiveCampaign: ${acEvent} event sent for ${buyerEmail} (${funnelLanguage}) [PerfectPay]`);
                     }
                 } catch (acError) {
@@ -2300,7 +2344,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 try {
                     const r = await deliveryService.sendDeliveryEmail({
                         email: buyerEmail,
-                        funnelType: isInstaProduct(productName, productCode) ? 'gram' : 'spy',
+                        funnelType: detectFunnelType(productName, productCode),
                         language: funnelLanguage,
                         productType,
                         name: buyerName || '',

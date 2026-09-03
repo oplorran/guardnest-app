@@ -340,7 +340,7 @@ async function getListIdCI(listName) {
  * funnelType: 'spy' (WhatsApp) | 'gram' (Instagram).
  */
 function buyerListName(funnelType, language) {
-    const base = funnelType === 'gram' ? 'comprou gram' : 'comprou spy';
+    const base = funnelType === 'gram' ? 'comprou gram' : (funnelType === 'tinder' ? 'comprou tinder' : 'comprou spy');
     const word = LANG_WORD[String(language || 'en').toLowerCase()] || 'ingles';
     return `${base} ${word}`;
 }
@@ -658,7 +658,7 @@ async function processEvent(eventType, language, contactInfo, options = {}) {
             return { success: false, reason: 'Failed to sync contact', queuedForRetry: !options._fromRetry };
         }
 
-        const funnelType = options.funnelType === 'gram' ? 'gram' : 'spy';
+        const funnelType = ['gram', 'tinder'].includes(options.funnelType) ? options.funnelType : 'spy';
         const fullLang = String(language || 'en').toLowerCase();
         const skipDeliveryAutomation = eventType === 'sale_approved'
             && AC_AUTOMATION_DELIVERY.has(`${funnelType}:${fullLang}`);
@@ -684,7 +684,8 @@ async function processEvent(eventType, language, contactInfo, options = {}) {
         if (eventType === 'sale_approved') {
             if (!skipDeliveryAutomation) {
                 const listName = buyerListName(funnelType, language);
-                const listId = await getListIdCI(listName);
+                // Listas spy/gram já existem no AC; a do Tinder nasce aqui na 1ª venda.
+                const listId = funnelType === 'tinder' ? await getOrCreateList(listName) : await getListIdCI(listName);
                 if (listId) {
                     await subscribeToList(contactId, listId);
                     console.log(`📧 AC: comprador inscrito em "${listName}" (id ${listId}) para ${email}`);

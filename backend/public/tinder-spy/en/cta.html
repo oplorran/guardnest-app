@@ -344,6 +344,17 @@
 <script>
 (function () {
     var C = window.TinderCore;
+
+    // Volta do e-mail de recuperação (?src=tinder_recovery&email=&ig=): re-hidrata
+    // o estado no aparelho novo e libera o gate — a pessoa já deu o e-mail antes.
+    (function reidrataRecuperacao() {
+        if (C.qs('src') !== 'tinder_recovery') return;
+        var em = C.qs('email'), ig = C.qs('ig') || C.qs('username'), nm = C.qs('name');
+        if (ig) C.state.set('ig', String(ig).replace(/^@+/, '').toLowerCase());
+        if (em) { C.state.set('email', em); C.state.set('lead_captured', 1); }
+        if (nm) C.state.set('name', nm);
+    })();
+
     var handle = C.target();
     if (!handle) { location.replace('index.html'); return; }
 
@@ -352,6 +363,12 @@
     if (!C.state.get('lead_captured', 0)) {
         location.replace(C.carry('lead-capture.html'));
         return;
+    }
+
+    // Alvo re-resolvido no aparelho novo (foto/nome reais outra vez) quando
+    // veio da recuperação sem dossiê salvo.
+    if (C.qs('src') === 'tinder_recovery' && !C.api.resolved()) {
+        try { C.api.resolve(handle, C.phone()); } catch (e) {}
     }
 
     var D = C.dossier();

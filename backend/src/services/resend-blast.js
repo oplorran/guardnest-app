@@ -203,7 +203,7 @@ async function isSuppressed(email) {
  * Envia UM e-mail de blast por um domínio em aquecimento.
  * Retorna { sent, via?, id?, from?, reason? }. Não lança — falha vira reason.
  */
-async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain }) {
+async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain, category = CATEGORY }) {
     const key = apiKey();
     if (!key) return { sent: false, reason: 'not_configured' };
     if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
@@ -250,7 +250,7 @@ async function sendBlast({ to, subject, html, text, language = null, emailNum = 
         VALUES (lower($1), $2, $3, $4, 'sent', $5, NOW(), NOW())
         ON CONFLICT (email, category, language, email_num)
         DO UPDATE SET status='sent', sender=$5, sent_at=NOW()
-    `, [to, CATEGORY, language, emailNum, dom.from_email]).catch(() => {});
+    `, [to, category, language, emailNum, dom.from_email]).catch(() => {});
 
     return { sent: true, via: 'resend_blast', id, from: dom.from_email };
 }

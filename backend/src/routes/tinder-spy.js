@@ -75,23 +75,37 @@ router.get('/geo-locations', async (req, res) => {
 // ══════════════════════════════════════════════════════════════
 // GET /api/tinder/config — pixel + checkout + preços (público, sem token)
 // ══════════════════════════════════════════════════════════════
+// Checkout da PerfectPay: mesmo host dos outros funis. Aceita o CÓDIGO do
+// plano (TINDER_PPU_EN_BASIC=PPU38CQXXXX) ou a URL completa (TINDER_CHECKOUT_
+// URL_EN_BASIC). Código é o caminho normal — é o que sai do painel da PerfectPay.
+const PP_CHECKOUT_HOST = (process.env.PERFECTPAY_CHECKOUT_HOST || 'https://go.centerpag.com').replace(/\/+$/, '');
+function ppUrl(urlEnv, codeEnv, extraQuery) {
+    const url = String(process.env[urlEnv] || '').trim();
+    if (url) return url;
+    const code = String(process.env[codeEnv] || '').trim().toUpperCase();
+    if (!/^PP[A-Z0-9]{6,14}$/.test(code)) return '';
+    return `${PP_CHECKOUT_HOST}/${code}${extraQuery ? '?' + extraQuery : ''}`;
+}
+
 router.get('/config', (req, res) => {
     // Sem fallback de checkout de propósito: vazio => o CTA mostra estado
-    // "checkout não configurado". Basta criar os produtos e setar as env vars.
+    // "checkout não configurado". Basta criar os produtos e colar os códigos.
+    const basic = ppUrl('TINDER_CHECKOUT_URL_EN_BASIC', 'TINDER_PPU_EN_BASIC');
+    const complete = ppUrl('TINDER_CHECKOUT_URL_EN_COMPLETE', 'TINDER_PPU_EN_COMPLETE');
     res.json({
         // Pixel: usa o dedicado quando existir; senão reaproveita o do funil
         // Instagram para o tracking já funcionar no dia 1.
         pixel_id_en: process.env.TINDER_PIXEL_ID_EN || process.env.INSTA_PIXEL_ID_EN || (INSTA_PIXELS.en || {}).id || 'YOUR_PIXEL_ID_EN',
 
-        checkout_url_en_basic: process.env.TINDER_CHECKOUT_URL_EN_BASIC || '',
-        checkout_url_en_complete: process.env.TINDER_CHECKOUT_URL_EN_COMPLETE || '',
-        checkout_url_en: process.env.TINDER_CHECKOUT_URL_EN_COMPLETE || '',
+        checkout_url_en_basic: basic,
+        checkout_url_en_complete: complete,
+        checkout_url_en: complete,
 
         price_basic: parseFloat(process.env.TINDER_PRICE_BASIC || '37'),
         price_complete: parseFloat(process.env.TINDER_PRICE_COMPLETE || '67'),
         currency: process.env.TINDER_CURRENCY || 'USD',
 
-        checkout_configured: !!process.env.TINDER_CHECKOUT_URL_EN_COMPLETE,
+        checkout_configured: !!complete,
         capi_enabled: (process.env.TINDER_CAPI_ENABLED || 'true') !== 'false',
 
         // Upsells 1..7 (1-click PerfectPay). Vêm daqui em vez de hardcoded no
@@ -100,11 +114,12 @@ router.get('/config', (req, res) => {
     });
 });
 
-/** Monta a lista de upsells a partir de TINDER_UPSELL_URL_N / TINDER_UPSELL_PRICE_N. */
+/** Upsells a partir de TINDER_UPSELL_URL_N ou TINDER_PPU_UP_N (+ TINDER_UPSELL_PRICE_N). */
 function upsellConfig() {
     const out = [];
     for (let i = 1; i <= 7; i++) {
-        const url = process.env[`TINDER_UPSELL_URL_${i}`] || '';
+        // `upsell=true` é o que os outros funis mandam pro 1-click da PerfectPay.
+        const url = ppUrl(`TINDER_UPSELL_URL_${i}`, `TINDER_PPU_UP_${i}`, 'upsell=true');
         out.push({
             n: i,
             url,
