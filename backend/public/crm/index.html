@@ -220,6 +220,11 @@ a{color:var(--cyan)}
 .fbrow button{background:var(--elev);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:13px}
 .fbrow button:hover{border-color:var(--brand)}
 .fbrow button.done{border-color:var(--green);pointer-events:none}
+#licao{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:min(760px,94vw);background:var(--elev);border:1px solid var(--amber);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13px}
+#licao small{color:var(--muted)}
+#licao input{flex:1;min-width:220px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:inherit;font-size:13px}
+#licao button{border-radius:8px;padding:6px 12px;font-size:13px}
+#licao button.ghost{background:transparent;border:1px solid var(--line)}
 .chart{display:flex;gap:3px;height:120px;padding-top:8px}
 .chart .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;min-width:6px}
 .chart .col .seg{border-radius:3px 3px 0 0;min-height:2px}
@@ -385,6 +390,13 @@ tr:last-child td{border-bottom:none}
 
 <div id="drawer"><div class="panel" id="dpanel"></div></div>
 <div id="bulk"><div class="wrap" id="bulkwrap"></div></div>
+<!-- Lição pra IA: aparece quando o agente reescreveu bastante a sugestão antes
+     de enviar. Não bloqueia nada; some sozinho. -->
+<div id="licao" hidden>
+  <span>✏️ Você mudou bastante a sugestão da IA. O que ela errou? <small>(vira regra permanente)</small></span>
+  <input id="licaotxt" placeholder="ex.: prometeu prazo; não respondeu a pergunta; muito longa…" maxlength="300">
+  <button id="licaook">Ensinar</button><button id="licaono" class="ghost">Ignorar</button>
+</div>
 
 <script>
 (function(){
@@ -937,22 +949,26 @@ function openTicket(id){
       box.value = (box.value ? box.value+'\n\n' : '') + (TPL[tplLang]||TPL.en)[k];
       box.focus(); this.value='';
     });
+    // Rascunho da IA em uso neste ticket + se o agente já votou nele. No envio,
+    // vira voto implícito: enviou igual → 👍 sozinho; reescreveu → pede a lição.
+    var aiDraft=null, aiVoted=false;
     $('#rai').addEventListener('click', function(){
       var btn=this; btn.disabled=true; btn.textContent='✨ Gerando…';
       api('/api/crm/ticket/'+id+'/suggest',{method:'POST',body:'{}'})
         .then(function(r){
           if(r.ok){
+            aiDraft=r.draft; aiVoted=false;
             $('#rbody').value=r.draft; $('#rbody').focus();
             // 👍/👎 alimentam a IA: o 👎 com motivo vira lição permanente do prompt.
             $('#rmsg').innerHTML='Rascunho da IA ('+esc(r.model||'')+') — revise ou aprove. Útil?'+
               '<span class="fbrow"><button id="fbup" title="Sugestão boa">👍</button><button id="fbdn" title="Sugestão ruim — conte o motivo e a IA aprende">👎</button></span>';
             $('#fbup').addEventListener('click', function(){
-              this.classList.add('done'); $('#fbdn').style.display='none';
+              this.classList.add('done'); $('#fbdn').style.display='none'; aiVoted=true;
               api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'up',ticketId:id,draft:r.draft})}).catch(function(){});
             });
             $('#fbdn').addEventListener('click', function(){
               var why=prompt('O que a IA errou? (opcional — vira lição permanente pras próximas sugestões)')||'';
-              this.classList.add('done'); $('#fbup').style.display='none';
+              this.classList.add('done'); $('#fbup').style.display='none'; aiVoted=true;
               api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'down',ticketId:id,reason:why})}).catch(function(){});
             });
             var pt=$('#aiPt');
@@ -1027,8 +1043,14 @@ function openTicket(id){
     $('#rsend').addEventListener('click', function(){
       var body=$('#rbody').value.trim(); if(!body) return;
       $('#rmsg').textContent='Enviando…';
+      var draft=aiDraft, voted=aiVoted;
       api('/api/crm/ticket/'+id+'/reply',{method:'POST',body:JSON.stringify({body:body,channel:$('#rchan').value})})
-        .then(function(r){ if(r.ok){ openTicket(id); } else { $('#rmsg').textContent='Erro: '+(r.error||'?')+(r.detail?' · '+r.detail:''); } });
+        .then(function(r){
+          if(r.ok){
+            if(draft && !voted) feedbackImplicito(id, draft, body);
+            openTicket(id);
+          } else { $('#rmsg').textContent='Erro: '+(r.error||'?')+(r.detail?' · '+r.detail:''); }
+        });
     });
     document.querySelectorAll('.stbtns button[data-st]').forEach(function(b){
       b.addEventListener('click', function(){
@@ -1041,6 +1063,36 @@ function openTicket(id){
   });
 }
 $('#drawer').addEventListener('click', function(e){ if(e.target.id==='drawer'){ stopPoll(); $('#drawer').classList.remove('on'); loadQueue(); } });
+
+// Voto implícito: o agente enviou a sugestão da IA sem votar. Se mandou (quase)
+// igual, isso É aprovação → 👍 com o texto enviado. Se reescreveu mais de um
+// terço, pergunta o que estava errado — sem isso o loop de aprendizado ficava
+// vazio (0 votos em toda a história do painel).
+function feedbackImplicito(ticketId, draft, sent){
+  function toks(s){ return String(s||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean); }
+  var a=toks(draft), b=toks(sent), set={}, comum=0;
+  a.forEach(function(w){ set[w]=(set[w]||0)+1; });
+  b.forEach(function(w){ if(set[w]>0){ comum++; set[w]--; } });
+  var sim = comum/Math.max(a.length,b.length,1);
+  if(sim>=0.66){
+    api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'up',ticketId:ticketId,draft:sent,implicit:true})}).catch(function(){});
+    return;
+  }
+  var box=$('#licao'), inp=$('#licaotxt'); inp.value=''; box.hidden=false; inp.focus();
+  var timer=setTimeout(fecha, 45000);
+  function fecha(){ box.hidden=true; clearTimeout(timer); ok.onclick=null; no.onclick=null; inp.onkeydown=null; }
+  var ok=$('#licaook'), no=$('#licaono');
+  ok.onclick=function(){
+    var why=inp.value.trim();
+    api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'down',ticketId:ticketId,reason:why,draft:draft,sent:sent})}).catch(function(){});
+    fecha();
+  };
+  no.onclick=function(){
+    api('/api/crm/ai-feedback',{method:'POST',body:JSON.stringify({vote:'down',ticketId:ticketId,implicit:true})}).catch(function(){});
+    fecha();
+  };
+  inp.onkeydown=function(e){ if(e.key==='Enter') ok.onclick(); if(e.key==='Escape') no.onclick(); };
+}
 
 // Fila auto-atualiza a cada 45s (só com a aba Fila visível e o drawer fechado).
 setInterval(function(){
@@ -1205,7 +1257,7 @@ function loadBrain(){
     }).join('') : '<p class="hint">Ainda não calculado. '+(isM?'Clique em “Recalcular” pra a IA agrupar as reclamações mais frequentes dos últimos tickets.':'Peça ao gestor pra calcular.')+'</p>';
     var wins=(d.wins||[]);
     var winHtml = wins.length ? wins.map(function(w){
-      var src = w.source==='retido'?'💚 reteve o cliente':(w.source==='csat'?'⭐ bem avaliado':'👍 aprovado pelo agente');
+      var src = w.source==='retido'?'💚 reteve o cliente':(w.source==='csat'?'⭐ bem avaliado':(w.source==='humano'?'✏️ reescrita do agente (no lugar da IA)':'👍 aprovado pelo agente'));
       return '<div class="braincard"><div class="bt"><span class="b '+esc(w.category||'general')+'">'+brainCat(w.category)+'</span> <span class="bsrc">'+src+'</span> <span class="bwhen">'+ago(w.created_at)+' atrás'+(isM?' <button class="winx" data-id="'+w.id+'" title="Remover da memória">✕</button>':'')+'</span></div><div class="bans">'+esc(w.answer||'')+'</div></div>';
     }).join('') : '<p class="hint">Nenhuma ainda. Quando um agente aprova (👍) uma sugestão da IA ou um cliente é retido, a resposta vencedora entra aqui e vira referência de persuasão pras próximas.</p>';
     var cats=(d.topCats||[]).map(function(c){ return '<span class="b '+esc(c.category||'general')+'">'+brainCat(c.category)+' · '+c.n+'</span>'; }).join(' ');

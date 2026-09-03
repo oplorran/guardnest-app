@@ -165,6 +165,52 @@ O que está no ar (`backend/src/routes/support-crm.js`):
   do ticket vai pra thread e por e-mail. Eventos `retencao_aceita_auto`
   (meta.via) e `retencao_recusa_msg`. Humano e cron não creditam duas vezes.
 
+- **IA menos robô, mais memória (3/set ~02:30 UTC).** Diagnóstico em 59
+  respostas reais: tom humano, mas TODAS com o mesmo esqueleto ("thanks for
+  reaching out → good news → send me two things → I'm right here"), média de
+  1.029 caracteres, "análises levam até 15 min" em quase todas (vinha da KB),
+  e invenções de comportamento do produto ("vou restaurar seu progresso").
+  Memória: 1 cliente com memória em 212 tickets/7d (só gravava no
+  "resolvido", que quase não acontece); 0 votos 👍/👎 dos agentes desde sempre;
+  KB com 3 linhas. Mudanças em `support-crm.js`:
+  - Prompt: lista explícita de bordões proibidos, abertura direta, UM dado só
+    quando necessário, sem frase-padrão de fechamento, teto de 110/150
+    palavras, "não repita a forma da resposta anterior"; KB é referência e só
+    entra quando o assunto pede; regra dura "VERDADE SOBRE O PRODUTO": sobre
+    como o produto se comporta, só o que está em PRODUTO/KB/FATOS — se não
+    sabe, verifica, não afirma.
+  - `encurtaSePreciso()`: auto-resposta acima de 140/180 palavras
+    (`SUPPORT_AI_MAX_WORDS[_REFUND]`) passa por condensação (sonnet, mesmo
+    idioma, mesmos fatos). Evento `ia_auto_resposta` grava `palavras` e
+    `encurtada`.
+  - `learnFromTicket()` roda após CADA resposta automática e no aceite da
+    oferta por mensagem (antes só no resolved/closed).
+  - `fetchAiContext(email, ticketId)` injeta os últimos 5 OUTROS tickets do
+    mesmo e-mail (data, categoria, status, o que pediu, nossa última resposta,
+    aceitou/recusou oferta) — com aviso de que ofertas/protocolos de lá não
+    valem aqui. Memória e KB vêm rotuladas "nota interna em português — não é
+    o idioma do cliente" (na 1ª rodada de teste a IA respondeu em PT a um
+    cliente inglês por causa disso).
+  - Painel: voto implícito. Agente enviou a sugestão da IA (≥66% das
+    palavras iguais) sem votar → 👍 automático com o texto enviado. Reescreveu
+    → barra "o que a IA errou?" (não bloqueia, some em 45s); a reescrita do
+    humano vira "resposta que funcionou" (`source='humano'`) mesmo sem
+    motivo; o motivo, quando dado, vira lição permanente.
+  - **KB do produto** (`PRODUCT_FACTS`, fixo no prompt): extraído do código do
+    console — custos em créditos (análise 80, acelerar 120, camadas 25–120,
+    Lia 15, revelar alerta 30), pacotes (100/US$9,90 · 700/24,90 · 1.800/49,90
+    · 6.000/99,90), check-in +10/dia, contador "Dia X de Y" avança pelo
+    calendário e não zera, monitoramento 30 dias com alerta por e-mail,
+    garantia exibida "7 dias", login só e-mail. A KB editável do painel foi
+    reescrita (a linha "análises levam até 15 minutos" estava ERRADA — não
+    existe no produto; o real é "minutos a horas"; fila 30 min).
+  - **Inconsistências do produto achadas na varredura (decisão do Pablo):**
+    (a) a oferta de retenção promete "+30 dias de monitoramento", mas
+    `acceptRetention` só credita — não estende monitor nenhum; (b) UI do
+    monitoramento diz "1× por semana", backend varre a cada 24h; (c) produto
+    exibe garantia de 7 dias, e-mail de entrega fala em 30 dias; (d) welcome
+    credits: código 200, mas conta de teste nasceu com 120 (A/B ou env).
+
 Testes: `c:/dev/_e2e-crm/run-tick-local.js` (roda o cron localmente com o
 ambiente da Render: 16/16), `run-retention-local.js` (aceite por mensagem,
 20/20 — inclui cadastro REAL pelo link assinado: saldo 120 + 300 = 420),
