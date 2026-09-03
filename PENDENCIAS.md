@@ -114,6 +114,19 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
       mesmo processo (a "jogada de tempo" continua funcionando sem mentir).
       Unificar em 7 mexe nos CTAs que convertem (en/es/pt/de) — decisão sua:
       (a) 7 em tudo, (b) 30 em tudo (bate com os termos), (c) deixar assim.
+- [ ] **Medir 10/set — A/B dos créditos de boas-vindas (120 vs 200).** Está
+      ligado na Render do console: `CREDITS_WELCOME_AB_PCT=50`,
+      `CREDITS_WELCOME_B=120` (metade das contas novas nasce com 120, metade
+      com 200). Leitura de 3/set, contas com 2+ dias: **120** → 191 contas,
+      15,7% recarregaram, 6,3% pediram reembolso, 70% rodaram análise;
+      **200** → 775 contas, 12,5% recarregaram, 5,5% reembolso, 67% análise.
+      Menos crédito de entrada bate no paywall antes e gera mais recarga sem
+      piorar reembolso nem ativação — mas 191 é amostra pequena. Decisão de
+      3/set: deixar mais uma semana. Em 10/set rodar de novo a mesma
+      comparação (`zapspy_users` por créditos de boas-vindas no ledger ×
+      `zapspy_recharges approved` × `refund_requests`); se 120 seguir na
+      frente, virar 100% pra 120 (`CREDITS_WELCOME_AB_PCT=100` ou trocar o
+      padrão) e apagar este item.
 - [ ] Commitar `historico/` (o hook atualiza o arquivo; só o push leva pro
       GitHub).
 
@@ -224,12 +237,15 @@ O que está no ar (`backend/src/routes/support-crm.js`):
     garantia exibida "7 dias", login só e-mail. A KB editável do painel foi
     reescrita (a linha "análises levam até 15 minutos" estava ERRADA — não
     existe no produto; o real é "minutos a horas"; fila 30 min).
-  - **Inconsistências do produto achadas na varredura (decisão do Pablo):**
-    (a) a oferta de retenção promete "+30 dias de monitoramento", mas
-    `acceptRetention` só credita — não estende monitor nenhum; (b) UI do
-    monitoramento diz "1× por semana", backend varre a cada 24h; (c) produto
-    exibe garantia de 7 dias, e-mail de entrega fala em 30 dias; (d) welcome
-    credits: código 200, mas conta de teste nasceu com 120 (A/B ou env).
+  - **Inconsistências do produto achadas na varredura — estado em 3/set
+    02:40 UTC:** (a) RESOLVIDO: a oferta promete "+30 dias de monitoramento"
+    e agora o aceite (card do console e "sim" por mensagem) liga o monitor na
+    última análise; (b) RESOLVIDO: UI do monitoramento dizia "1× por semana",
+    agora "diária (a cada 24h)" nos 5 idiomas; (c) EM ABERTO (decisão do
+    Pablo, ver agenda): garantia aparece como 7, 30 ou 60 dias conforme a
+    página — a IA foi instruída a não citar número; (d) EXPLICADO: welcome
+    credits 120 é o braço B de um A/B ligado por env (ver agenda, medir
+    10/set).
 
 Testes: `c:/dev/_e2e-crm/run-tick-local.js` (roda o cron localmente com o
 ambiente da Render: 16/16), `run-retention-local.js` (aceite por mensagem,
