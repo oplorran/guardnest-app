@@ -96,14 +96,14 @@
     <div id="hero" class="center" style="display:none">
         <div class="flame-hero">🔥</div>
         <div class="hero-badge">⚡ 1 free scan per device</div>
-        <h1>Enter their Instagram.<br><span class="hl-grad">We'll find their Tinder.</span></h1>
+        <h1>Enter <span class="pn-poss">their</span> Instagram.<br><span class="hl-grad">We'll find <span class="pn-poss">their</span> Tinder.</span></h1>
         <p style="font-size:15.5px;max-width:400px;margin:0 auto 20px">
-            One @ is enough. We recover their hidden Tinder profile, active matches,
-            swipe history and the messages they deleted —
-            <b style="color:var(--text)">without them ever knowing</b>.
+            One @ is enough. We recover <span class="pn-poss">their</span> hidden Tinder profile, active matches,
+            swipe history and the messages <span class="pn-pron">they</span> deleted —
+            <b style="color:var(--text)">without <span class="pn-obj">them</span> ever knowing</b>.
         </p>
 
-        <div class="field-label" style="text-align:left">Their Instagram username</div>
+        <div class="field-label" style="text-align:left"><span class="pn-poss pn-cap">Their</span> Instagram username</div>
         <div class="field mb10">
             <span class="at">@</span>
             <input id="ig" type="text" inputmode="latin" autocapitalize="none"
@@ -113,15 +113,15 @@
         <div id="uerr" class="tiny hl-danger mb10" style="display:none">Enter a valid Instagram username.</div>
 
         <button class="btn btn-primary btn-pulse" id="findBtn" onclick="findAccount()">
-            <span id="findLabel">🔍 Find their Tinder</span>
+            <span id="findLabel">🔍 Find <span class="pn-poss">their</span> Tinder</span>
         </button>
-        <div class="tiny mt10">🔒 100% anonymous · they are never notified</div>
+        <div class="tiny mt10">🔒 100% anonymous · <span class="pn-pron">they</span> <span class="pn-be">are</span> never notified</div>
 
         <div class="card card-flat mt20" style="text-align:left">
-            <div class="proof">🔥 <span><b>Hidden Tinder profile</b> — their real photos &amp; bio</span></div>
-            <div class="proof">💘 <span><b>Active matches</b> — who they're talking to right now</span></div>
-            <div class="proof">👉 <span><b>Swipe history</b> — everyone they liked &amp; passed</span></div>
-            <div class="proof">💬 <span><b>Recovered chats &amp; photos</b> they thought were private</span></div>
+            <div class="proof">🔥 <span><b>Hidden Tinder profile</b> — <span class="pn-poss">their</span> real photos &amp; bio</span></div>
+            <div class="proof">💘 <span><b>Active matches</b> — who <span class="pn-pron">they</span><span class="pn-contr">’re</span> talking to right now</span></div>
+            <div class="proof">👉 <span><b>Swipe history</b> — everyone <span class="pn-pron">they</span> liked &amp; passed</span></div>
+            <div class="proof">💬 <span><b>Recovered chats &amp; photos</b> <span class="pn-pron">they</span> thought were private</span></div>
         </div>
     </div>
 
@@ -132,6 +132,19 @@
          o alvo com o padrão (feminino) e podia montar o Tinder inteiro com o
          gênero errado. ══════════════════════════════════════════════════════ -->
     <div id="quiz">
+        <!-- Gancho curto antes das perguntas: quem chega do anúncio caía direto
+             num "male or female?" sem saber o que é isto. O funil de Instagram
+             abre o quiz por cima da página, então a promessa fica visível. -->
+        <div class="center mb16">
+            <div class="flame-hero">🔥</div>
+            <div class="hero-badge">⚡ 1 free scan per device</div>
+            <h1 style="font-size:26px;margin-bottom:6px">Find <span class="hl-grad">their hidden Tinder</span></h1>
+            <p class="tiny" style="max-width:360px;margin:0 auto">
+                Their secret profile, active matches and the messages they deleted —
+                <b style="color:var(--text)">without them ever knowing</b>.
+            </p>
+        </div>
+
         <div class="center mb14">
             <span class="chip chip-danger">⚙️ SETTING UP THE SCAN</span>
             <div class="tiny mt6">3 taps and we start tracing their Tinder.</div>
@@ -248,9 +261,9 @@
         <div class="card card-flat" id="waBoost">
             <div class="flex aic gap8 mb6">
                 <span style="font-size:17px">💬</span>
-                <b style="font-size:14px">Lock the match with their WhatsApp <span style="color:var(--muted);font-weight:400">(optional)</span></b>
+                <b style="font-size:14px">Lock the match with <span class="pn-poss">their</span> WhatsApp <span style="color:var(--muted);font-weight:400">(optional)</span></b>
             </div>
-            <div class="tiny mb10">Adding their number lets us cross-check the same face on two platforms — it makes the recovered chats and photos more accurate.</div>
+            <div class="tiny mb10">Adding <span class="pn-poss">their</span> number lets us cross-check the same face on two platforms — it makes the recovered chats and photos more accurate.</div>
             <div class="field mb10" style="margin-bottom:8px">
                 <span class="at">＋</span>
                 <input id="phone" type="tel" inputmode="tel" autocomplete="off"
@@ -276,12 +289,12 @@
                 <b style="font-size:14.5px">🔥 Hidden Tinder profile detected</b>
                 <span class="chip chip-danger">LIVE</span>
             </div>
-            <div class="tiny" id="lockDesc">This identity has an active Tinder account that doesn't show up in their public profiles. The match photo, swipe history and conversations are stored behind Tinder's private layer.</div>
+            <div class="tiny" id="lockDesc">This identity has an active Tinder account that doesn't show up in <span class="pn-poss">their</span> public profiles. The match photo, swipe history and conversations are stored behind Tinder's private layer.</div>
         </div>
 
         <div class="card card-flat">
             <div class="tiny mb10" style="font-weight:800;letter-spacing:.06em;color:var(--muted)">WHAT WE CAN RECOVER</div>
-            <div class="proof">🔥 <span>Their Tinder profile &amp; photos <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
+            <div class="proof">🔥 <span><span class="pn-poss pn-cap">Their</span> Tinder profile &amp; photos <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
             <div class="proof">💘 <span>Active matches &amp; conversations <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
             <div class="proof">👉 <span>Full swipe (like/pass) history <span class="chip chip-ok" style="margin-left:4px">READY</span></span></div>
             <div class="proof">💬 <span>Recovered chats &amp; private photos <span class="chip chip-warn" style="margin-left:4px">ENCRYPTED</span></span></div>
@@ -295,7 +308,7 @@
         </div>
 
         <button class="btn btn-danger btn-pulse" onclick="runScan()">
-            🔥 Yes — open their Tinder
+            🔥 Yes — open <span class="pn-poss">their</span> Tinder
         </button>
         <button class="btn btn-ghost mt10" onclick="backToSearch()">That's not them — search again</button>
 
@@ -356,6 +369,9 @@
         document.getElementById('quiz').style.display = 'none';
         document.getElementById('hero').style.display = 'block';
         document.getElementById('footer').style.display = 'block';
+        // O gênero já está na mão: a copy deixa de falar "their/they" e passa a
+        // falar "his/he" ou "her/she". É o motivo de perguntar antes.
+        C.applyPronouns();
         window.scrollTo(0, 0);
         document.getElementById('ig').focus({ preventScroll: true });
     };
@@ -436,7 +452,9 @@
         C.api.resolve(ig, C.phone()).then(function (r) {
             resolved = r || { found: false };
             btn.disabled = false;
-            document.getElementById('findLabel').textContent = '🔍 Find their Tinder';
+            // Volta ao rótulo original respeitando o gênero — escrever a frase
+            // fixa aqui reintroduzia "their" depois de a copy já falar "his".
+            document.getElementById('findLabel').textContent = '🔍 Find ' + C.persona().poss + ' Tinder';
             renderConfirm(resolved, ig);
             document.getElementById('hero').style.display = 'none';
             document.getElementById('footer').style.display = 'none';
@@ -577,6 +595,9 @@
         if (preIg) findAccount();
     } else {
         buscaPendente = !!preIg;
+        // O "how it works" embaixo do quiz rouba atenção dos 3 toques; volta
+        // junto com a busca.
+        document.getElementById('footer').style.display = 'none';
         setDots();
     }
 })();

@@ -314,9 +314,9 @@
         }
     }
 
-    // Nome/pronomes na narrativa
-    // Pronomes gramaticais: sujeito (they), objeto (them), possessivo (their).
-    var OBJ = 'them';
+    // Nome/pronomes na narrativa. Sujeito/objeto/possessivo vêm do gênero
+    // declarado no passo 1 — "him"/"her" pesa mais que o "them" genérico.
+    var OBJ = pers.obj;
     $('spyName').textContent = profile.hasPhoto ? profile.name + "'s" : pers.poss;
     $('likesWho').textContent = OBJ;      // "...like them"
     $('likesWho2').textContent = pers.poss; // "...on their profile"
@@ -401,7 +401,7 @@
             el.className = 'expCard';
             el.innerHTML = '<div class="bgc" style="background:linear-gradient(135deg,' + c.g + ')"></div>' +
                 '<span class="cnt">\uD83D\uDC65 ' + c.n + '</span><div class="lbl">' + c.t + '</div>';
-            el.addEventListener('click', function () { openSheet('Explore is locked', 'Unlock to see which communities ' + pers.pron + ' is active in right now.'); });
+            el.addEventListener('click', function () { openSheet('Explore is locked', 'Unlock to see which communities ' + pers.pron + ' ' + pers.be + ' active in right now.'); });
             eg.appendChild(el);
         });
     })();
@@ -679,7 +679,7 @@
         vibrate([15, 60, 15, 60, 25]);
         C.applyPhoto($('matchOther'), C.photoList(matchOtherSrc), 'match');
         $('matchOther').classList.add('blur');
-        $('matchSub').textContent = cap(pers.pron) + ' liked each other with someone new';
+        $('matchSub').textContent = cap(pers.pron) + ' just matched with someone new';
         $('matchOv').classList.add('show');
         C.track.fire('ViewContent', { content_name: 'match_overlay' });
     };

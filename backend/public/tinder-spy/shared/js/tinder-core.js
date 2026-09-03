@@ -271,15 +271,50 @@
     }
 
     var PERSONA = {
-        partner: { rel: 'your partner', poss: 'their', mode: 'romantic', pron: 'they' },
-        spouse: { rel: 'your spouse', poss: 'their', mode: 'romantic', pron: 'they' },
-        dating: { rel: 'the person you\'re seeing', poss: 'their', mode: 'romantic', pron: 'they' },
-        ex: { rel: 'your ex', poss: 'their', mode: 'romantic', pron: 'they' }
+        partner: { rel: 'your partner', mode: 'romantic' },
+        spouse: { rel: 'your spouse', mode: 'romantic' },
+        dating: { rel: 'the person you\'re seeing', mode: 'romantic' },
+        ex: { rel: 'your ex', mode: 'romantic' }
+    };
+    // Pronomes seguem o gênero DECLARADO do alvo. O funil perguntava o gênero
+    // no passo 1 e depois escrevia tudo com "they/their": além de mais frio que
+    // "he/his", quebrava concordância nas frases no presente ("they is active").
+    // `be` existe pra que a frase feche nos três casos.
+    var PRONOMES = {
+        male: { pron: 'he', poss: 'his', obj: 'him', be: 'is', contr: '\u2019s' },
+        female: { pron: 'she', poss: 'her', obj: 'her', be: 'is', contr: '\u2019s' },
+        unknown: { pron: 'they', poss: 'their', obj: 'them', be: 'are', contr: '\u2019re' }
     };
     function persona() {
         var q = S.get('quiz', {}) || {};
         var p = PERSONA[q.who] || PERSONA.partner;
-        return { who: q.who || 'partner', rel: p.rel, poss: p.poss, pron: p.pron, mode: p.mode, isSafety: false };
+        var g = S.get('target_gender', '');
+        var pr = PRONOMES[g] || PRONOMES.unknown;
+        return {
+            who: q.who || 'partner', rel: p.rel, mode: p.mode, isSafety: false,
+            pron: pr.pron, poss: pr.poss, obj: pr.obj, be: pr.be, contr: pr.contr
+        };
+    }
+
+    /**
+     * Preenche os marcadores de pronome do HTML com o gênero declarado.
+     * A copy fixa dizia "their/they" mesmo depois da pessoa informar o gênero;
+     * marcar no HTML (em vez de trocar texto por regex) evita estragar tags.
+     *   <span class="pn-poss">their</span>  ·  pn-pron, pn-obj, pn-be, pn-contr
+     *   junte `pn-cap` para inicial maiúscula.
+     */
+    function applyPronouns(root) {
+        var p = persona();
+        var mapa = { 'pn-pron': p.pron, 'pn-poss': p.poss, 'pn-obj': p.obj, 'pn-be': p.be, 'pn-contr': p.contr };
+        var alvo = root || document;
+        Object.keys(mapa).forEach(function (cls) {
+            var els = alvo.querySelectorAll('.' + cls);
+            for (var i = 0; i < els.length; i++) {
+                var v = mapa[cls];
+                els[i].textContent = els[i].classList.contains('pn-cap')
+                    ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+            }
+        });
     }
 
     // ───────────────────────── mídia recuperada (fotos) ─────────────────────────
@@ -1269,6 +1304,7 @@
         swipeFeed: swipeFeed,
         suspectGender: suspectGender,
         persona: persona,
+        applyPronouns: applyPronouns,
         media: media,
         targetProfile: targetProfile,
         likesYou: likesYou,

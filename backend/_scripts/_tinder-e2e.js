@@ -126,7 +126,14 @@ async function shot(page, nome) {
     await page.waitForTimeout(700);
 
     checa(await page.isVisible('#hero #ig'), 'terminado o quiz, a busca aparece');
-    checa((await page.textContent('h1')).includes('Enter their Instagram'), 'headline concreto no hero');
+    const heroTxt = (await page.textContent('#hero')).replace(/\s+/g, ' ');
+    checa(heroTxt.includes('Enter his Instagram'),
+        'a copy passa a falar "his" — o gênero declarado alimenta o texto');
+    checa(heroTxt.includes('he is never notified'),
+        'concordância fecha no singular ("he is", não "he are")');
+    checa(heroTxt.includes('who he\u2019s talking to'),
+        'contração acompanha o gênero ("he\u2019s", não "they\u2019re")');
+    checa(!/\btheir\b|\bthem\b/.test(heroTxt), 'nenhum pronome genérico sobrou no hero');
     await shot(page, '01b-hero');
 
     // ─────────── 2. Busca com o @ apenas ───────────
@@ -160,7 +167,8 @@ async function shot(page, nome) {
         `alvo homem → perfis femininos (dossiê usou "${generoDossie.usado}")`);
     checa(generoDossie.nomes.length === 6, `matches gerados: ${generoDossie.nomes.join(', ')}`);
 
-    await page.click('button:has-text("open their Tinder")');
+    // O rótulo acompanha o gênero ("open his Tinder"), então casa pelo trecho fixo.
+    await page.click('button:has-text("Yes — open")');
     await page.waitForURL('**/analyzing.html*', { timeout: 8000 });
     checa(page.url().includes('analyzing.html'), 'confirmar o alvo leva direto ao analyzing');
 
