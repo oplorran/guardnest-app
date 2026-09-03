@@ -143,10 +143,32 @@
         }, 1500);
     };
 
+    // Estado de prazo estourado, INLINE. Mandar pro CTA daqui daria loop: o CTA
+    // exige lead_captured e devolve pra cá. E perder o e-mail é pior que perder
+    // a urgência — então o formulário continua vivo, agora como restauração.
+    function prazoEstourado() {
+        var bar = document.querySelector('.urgency');
+        if (bar) {
+            bar.classList.add('wiped');
+            bar.innerHTML = '\uD83D\uDDD1\uFE0F Hold expired \u00b7 <b>1 restore available</b>';
+        }
+        var h = document.querySelector('h1');
+        if (h) h.textContent = 'Their report was archived';
+        var p = h && h.nextElementSibling;
+        if (p) {
+            p.innerHTML = 'The hold on <b class="hl">' + document.getElementById('tgt').textContent
+                + '</b> ran out, but we kept one encrypted copy. Tell us where to send it and we restore it now.';
+        }
+        var lbl = document.getElementById('goLabel');
+        if (lbl) lbl.textContent = '\u267B\uFE0F Restore my report \u2192';
+    }
+
     TinderWidgets.init({
         toasts: true, viewers: false,
-        urgency: { minutes: 10, onExpire: function () {} }
+        // O prazo é compartilhado com o CTA ("report held for 10:00").
+        urgency: { minutes: 10, onExpire: prazoEstourado }
     });
+    if (TinderWidgets.freeExpired()) prazoEstourado();
 })();
 </script>
 </body>

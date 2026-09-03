@@ -205,7 +205,14 @@ async function shot(page, nome) {
     await page.waitForTimeout(1500);
     checa(page.url().includes('lead-capture.html'),
         'com o prazo estourado o app não reabre e joga na captura');
-    await shot(page, '09-grátis-fechado');
+    await page.waitForTimeout(1200);
+    checa(page.url().includes('lead-capture.html'),
+        'lead-capture expirado NÃO entra em loop de redirecionamento com o CTA');
+    checa((await page.textContent('.urgency')).includes('expired'),
+        'lead-capture expirado assume "Hold expired · 1 restore available"');
+    checa((await page.textContent('#goLabel')).includes('Restore'),
+        'formulário segue vivo como restauração (perder o e-mail seria pior)');
+    await shot(page, '09-gratis-fechado');
 
     // ─────────── 7. CTA assume o estado "apagado" ───────────
     await page.evaluate(() => {
