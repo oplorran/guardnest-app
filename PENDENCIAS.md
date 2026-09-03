@@ -135,7 +135,6 @@ conseguir commitar) e um `git commit` levando 4 minutos.
 **Como limpar** — no Terminal.app, com o Cursor fechado (Cmd+Q):
 
     cd ~/Desktop/zapspy-funnel-backend
-    cd ~/Desktop/zapspy-funnel-backend
     bash backend/_scripts/_limpa-cursor.sh
 
 A linha acima só mede, não muda nada. Se a medição fizer sentido, a de baixo
