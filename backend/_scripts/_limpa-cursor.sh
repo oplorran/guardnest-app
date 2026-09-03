@@ -48,13 +48,27 @@ tam() { # tamanho em disco de um caminho, 0 se não existir
 # --------------------------------------------------------------------------
 # 0) Guardas. Mexer no SQLite com o Cursor aberto corrompe o banco.
 # --------------------------------------------------------------------------
-if pgrep -x Cursor >/dev/null 2>&1 || pgrep -f 'Cursor.app/Contents/MacOS/Cursor' >/dev/null 2>&1; then
-    echo "ERRO: o Cursor está aberto. Feche ele por completo (Cmd+Q) e rode de novo."
-    echo "      Mexer no SQLite com o app escrevendo nele corrompe o banco."
-    exit 1
-fi
 if [[ ! -f "$DB" ]]; then
     echo "ERRO: não achei $DB"
+    exit 1
+fi
+
+# A checagem é `lsof` no próprio arquivo, não o nome do processo. Duas razões:
+# ela testa exatamente o que importa (alguém tem o banco aberto?) e o nome não é
+# confiável — no macOS o processo principal do Cursor aparece com o caminho
+# inteiro em `comm`, então `pgrep -x Cursor` NÃO acha, e `pgrep -f` com barras no
+# padrão também falhou no teste. O `pgrep` fica só como rede de segurança.
+if lsof -- "$DB" >/dev/null 2>&1; then
+    echo "ERRO: alguém está com o banco aberto:"
+    lsof -- "$DB" 2>/dev/null | awk 'NR>1 { printf "        %s (pid %s)\n", $1, $2 }' | sort -u
+    echo ""
+    echo "      Feche o Cursor por completo (Cmd+Q) e rode de novo. Mexer no"
+    echo "      SQLite com o app escrevendo nele corrompe o banco."
+    exit 1
+fi
+if pgrep -f /Applications/Cursor.app >/dev/null 2>&1; then
+    echo "ERRO: o Cursor ainda tem processos vivos ($(pgrep -f /Applications/Cursor.app | wc -l | tr -d ' '))."
+    echo "      Feche por completo com Cmd+Q (fechar a janela não basta) e rode de novo."
     exit 1
 fi
 command -v sqlite3 >/dev/null || { echo "ERRO: sqlite3 não encontrado"; exit 1; }
