@@ -142,6 +142,18 @@ limpa:
 
     bash backend/_scripts/_limpa-cursor.sh --executar
 
+**Se ele parar com `unable to open database file (14)` no bloco 1** (aconteceu em
+3/set 20h04): o script agora dobra o WAL no banco antes de ler, cai pra leitura
+normal se o read-only não abrir, e — se nem isso funcionar — imprime um
+diagnóstico dizendo se o macOS está negando ler o arquivo ou escrever na pasta. A
+causa mais provável é o **Terminal.app sem Acesso Total ao Disco**: ele consegue
+ver os tamanhos (o `du` só lê metadados, e por isso o bloco "ESTADO ATUAL" aparece
+normal) mas não consegue abrir arquivo dentro da pasta de outro aplicativo. Se o
+diagnóstico disser NEGADO, libere em Ajustes do Sistema › Privacidade e Segurança
+› Acesso Total ao Disco, reabra o Terminal e rode de novo. Não consegui reproduzir
+o erro do lado do agente porque os comandos dele rodam como filhos do Cursor.app,
+que tem as permissões que o Terminal não tem.
+
 **Se ele disser "o Cursor ainda tem processos vivos", era um bug meu — corrigido
 em 3/set 19h55.** Dois processos do Cursor têm `ppid 1` e sobrevivem ao Cmd+Q sem
 nunca abrir o banco: o `chrome_crashpad_handler` (relator de crash) e o

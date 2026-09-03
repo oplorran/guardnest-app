@@ -128,11 +128,91 @@ printf '  state.vscdb.backup  : %s\n' "$(gb "$(tam "$DB.backup")")"
 printf '  snapshots           : %s\n' "$(gb "$(tam "$SNAPS")")"
 
 # --------------------------------------------------------------------------
+# 0.5) Dobra o WAL dentro do banco e confirma que dá pra ler em read-only.
+#
+# O Cursor não fecha limpo: ele crasha. Sobra um `state.vscdb-wal` com páginas
+# pendentes (59 MB aqui) e, sem o processo vivo, some o `-shm` que fica ao lado.
+# Abrir um banco em modo WAL com `mode=ro` exige criar/escrever esse `-shm`, o
+# que em read-only é impossível — o SQLite devolve "unable to open database
+# file (14)" já no prepare. Foi o que barrou a limpeza em 3/set: as leituras
+# funcionavam com o Cursor ABERTO (o `-shm` existia) e falhavam justamente com
+# ele fechado, que é a única situação em que o script pode rodar.
+#
+# O conserto é fazer o checkpoint numa conexão de escrita — exatamente o que o
+# Cursor faria na próxima abertura — e só depois seguir em read-only pra
+# varredura dos 145 GB. `immutable=1` calaria o erro, mas ignorando o WAL: a
+# leitura sairia de uma foto velha do banco.
+# --------------------------------------------------------------------------
+diagnostico_acesso() {
+    echo ""
+    echo "  Diagnóstico do acesso, pra separar problema de banco de problema de permissão:"
+    printf '    permissões do arquivo : %s\n' "$(ls -l "$DB" 2>/dev/null | awk '{print $1, $3, $4}')"
+    if head -c 16 "$DB" >/dev/null 2>&1; then
+        echo "    ler o conteúdo        : OK"
+    else
+        echo "    ler o conteúdo        : NEGADO   <<< é isto"
+    fi
+    if touch "$G/.teste-limpa-cursor" 2>/dev/null; then
+        echo "    escrever na pasta     : OK"
+        rm -f "$G/.teste-limpa-cursor"
+    else
+        echo "    escrever na pasta     : NEGADO   <<< é isto"
+    fi
+    echo ""
+    echo "  Se apareceu NEGADO, quem está barrando é o macOS, não o SQLite: o"
+    echo "  Terminal.app não tem permissão pra abrir arquivos dentro da pasta de"
+    echo "  outro aplicativo. Repare que o 'du' do bloco acima funcionou — ele só"
+    echo "  lê metadados, e por isso os tamanhos apareceram antes do erro."
+    echo ""
+    echo "  Conserto: Ajustes do Sistema › Privacidade e Segurança › Acesso Total ao"
+    echo "  Disco › adicione o Terminal (ou o terminal que você usa), feche e reabra"
+    echo "  o Terminal por completo, e rode este script de novo."
+}
+
+WAL="$DB-wal"
+if [[ -s "$WAL" ]]; then
+    titulo "0) DOBRANDO O WAL NO BANCO ($(gb "$(tam "$WAL")") pendentes)"
+    # O Cursor não fecha limpo, ele crasha: sobra um `-wal` com páginas pendentes.
+    # Dobrar isso no banco antes de ler é o que o próprio Cursor faria na abertura
+    # seguinte. Não é fatal se falhar — dá pra ler o banco do jeito que ele está,
+    # e uma falha aqui costuma ser permissão de escrita, que a sonda abaixo apura.
+    if SAIDA=$(sqlite3 "$DB" "PRAGMA wal_checkpoint(TRUNCATE);" 2>&1); then
+        printf '  checkpoint            : %s\n' "${SAIDA:-ok}"
+        printf '  WAL agora             : %s\n' "$(gb "$(tam "$WAL")")"
+    else
+        printf '  checkpoint            : falhou (%s)\n' "$SAIDA"
+        echo   '  seguindo sem dobrar o WAL'
+    fi
+fi
+
+# Sonda barata: descobre AGORA se dá pra ler, em vez de descobrir depois de
+# anunciar uma varredura de 30s — foi assim que a rodada de 3/set morreu num
+# "unable to open database file (14)" seco, sem dizer o motivo.
+#
+# Tenta read-only primeiro (é o modo seguro pra varrer 145 GB) e cai pra leitura
+# normal se preciso: a guarda do `lsof` já provou que ninguém mais está no banco,
+# e esta etapa não escreve nada. Se nenhum dos dois abrir, o problema não é o
+# modo — é acesso, e aí o diagnóstico acima diz qual.
+titulo "0b) CONFERINDO QUE DÁ PRA LER O BANCO"
+ORIGEM="file:$DB?mode=ro"
+if sqlite3 "$ORIGEM" "SELECT 1;" >/dev/null 2>&1; then
+    echo "  leitura               : OK em read-only"
+elif sqlite3 "$DB" "SELECT 1;" >/dev/null 2>&1; then
+    ORIGEM="$DB"
+    echo "  leitura               : read-only indisponível, seguindo em modo normal"
+else
+    echo "ERRO: não consigo abrir o banco em nenhum dos dois modos."
+    echo "      Mensagem do SQLite: $(sqlite3 "$DB" "SELECT 1;" 2>&1 | head -1)"
+    diagnostico_acesso
+    exit 1
+fi
+
+# --------------------------------------------------------------------------
 # 1) Descobre a conversa mais pesada. Não fica fixo no id de setembro/2026
 #    porque o problema volta se um chat novo ficar aberto meses.
 # --------------------------------------------------------------------------
 titulo "1) CONVERSA MAIS PESADA (varredura só do índice de chaves, ~30s)"
-LEITURA=$(sqlite3 "file:$DB?mode=ro" "
+LEITURA=$(sqlite3 "$ORIGEM" "
 CREATE TEMP TABLE b AS SELECT substr(key,10,36) AS cid FROM cursorDiskKV WHERE key LIKE 'bubbleId:%';
 SELECT cid || '|' || n || '|' || (SELECT count(*) FROM b) FROM (
   SELECT cid, count(*) AS n FROM b GROUP BY cid ORDER BY n DESC LIMIT 1);
@@ -198,7 +278,7 @@ if [[ $RECONSTRUIR -eq 1 ]]; then
     sqlite3 "$NOVO" "
 PRAGMA journal_mode = OFF;
 PRAGMA synchronous  = OFF;
-ATTACH DATABASE 'file:$DB?mode=ro' AS velho;
+ATTACH DATABASE '$ORIGEM' AS velho;
 
 CREATE TABLE ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);
 CREATE TABLE cursorDiskKV (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);
@@ -235,7 +315,7 @@ PRAGMA journal_mode = WAL;
     OK=$(sqlite3 "$NOVO" "PRAGMA quick_check;" 2>&1)
     CONVERSAS=$(sqlite3 "$NOVO" "SELECT count(*) FROM composerHeaders;" 2>&1)
     CHAVES=$(sqlite3 "$NOVO" "SELECT count(*) FROM cursorDiskKV;" 2>&1)
-    ORIG_CONVERSAS=$(sqlite3 "file:$DB?mode=ro" "SELECT count(*) FROM composerHeaders;" 2>&1)
+    ORIG_CONVERSAS=$(sqlite3 "$ORIGEM" "SELECT count(*) FROM composerHeaders;" 2>&1)
 
     printf '  integridade         : %s\n' "$OK"
     printf '  conversas           : %s (antes: %s)\n' "$CONVERSAS" "$ORIG_CONVERSAS"
