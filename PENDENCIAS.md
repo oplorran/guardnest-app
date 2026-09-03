@@ -139,6 +139,100 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
 
 ---
 
+## Funil Tinder ("Tinder Detect") — pronto no código, falta o Pablo criar os produtos
+
+> Novo funil, só **inglês** por enquanto. Estrutura igual a Insta/Zap: lead dá
+> **@ do Instagram + WhatsApp**, o front puxa **fotos e bio REAIS** (posts do IG)
+> e monta o "Tinder do alvo". Backend já roteia entrega ("Tinder Detect"), lista
+> AC "comprou tinder", pixel, atribuição e recuperação. **No ar** (deploy
+> `24da99ea`, 3/set 03:07). O CTA mostra "checkout não configurado" até vincular
+> os produtos — nenhum tráfego converte antes disso.
+>
+> URL do funil: `https://go.zappdetect.com/tinder-en/`
+
+### 1) Pablo cria 9 produtos na PerfectPay (API é só leitura — tem que ser no painel)
+
+Mesmos preços dos funis Insta/Zap. Entrega pelo console (igual aos outros).
+
+| # | Produto | Preço | Papel |
+|---|---------|-------|-------|
+| 1 | Tinder Detect — Basic | US$ 37 | Front (plano básico) |
+| 2 | Tinder Detect — Complete | US$ 67 | Front (plano completo) |
+| 3 | Tinder Detect — Upsell 1 | US$ 47 | 1-click pós-compra |
+| 4 | Tinder Detect — Upsell 2 | US$ 47 | 1-click |
+| 5 | Tinder Detect — Upsell 3 | US$ 47 | 1-click |
+| 6 | Tinder Detect — Upsell 4 | US$ 47 | 1-click |
+| 7 | Tinder Detect — Upsell 5 | US$ 47 | 1-click |
+| 8 | Tinder Detect — Upsell 6 | US$ 47 | 1-click |
+| 9 | Tinder Detect — Upsell 7 | US$ 47 | 1-click |
+
+- **O nome precisa conter "Tinder"** — é assim que o postback classifica a venda
+  como funil Tinder (entrega certa, lista AC certa, separação no painel). Se por
+  algum motivo o nome não puder ter "Tinder", me avisa que eu ligo pelo código
+  via `TINDER_PRODUCT_CODES` (lista de códigos separados por vírgula).
+- Postback: mesma URL dos outros funis (PerfectPay já aponta pra cá).
+
+### 2) Colar as envs na Render (serviço `zapspy-funnel`) — depois **Save/redeploy**
+
+Duas formas de configurar o checkout: **código PPU** (o normal, sai do painel) ou
+URL completa. Basta uma. Códigos no formato `PP` + 6–14 letras/números.
+
+```
+# Front — basta o código PPU de cada plano
+TINDER_PPU_EN_BASIC=PPXXXXXXXX
+TINDER_PPU_EN_COMPLETE=PPXXXXXXXX
+
+# Upsells 1..7 (1-click)
+TINDER_PPU_UP_1=PPXXXXXXXX
+TINDER_PPU_UP_2=PPXXXXXXXX
+TINDER_PPU_UP_3=PPXXXXXXXX
+TINDER_PPU_UP_4=PPXXXXXXXX
+TINDER_PPU_UP_5=PPXXXXXXXX
+TINDER_PPU_UP_6=PPXXXXXXXX
+TINDER_PPU_UP_7=PPXXXXXXXX
+
+# (opcional) se o nome do produto NÃO tiver "Tinder", classificar por código:
+# TINDER_PRODUCT_CODES=CODIGO1,CODIGO2,...
+
+# (opcional) pixel dedicado; sem isto reaproveita o do Insta EN:
+# TINDER_PIXEL_ID_EN=...
+# TINDER_PIXEL_TOKEN_EN=...        # para o CAPI server-side
+
+# Recuperação por e-mail (Resend) — LIGAR só quando quiser começar a mandar:
+# TINDER_RECOVERY_AUTO=1
+```
+
+Alternativa por URL (em vez do PPU): `TINDER_CHECKOUT_URL_EN_BASIC`,
+`TINDER_CHECKOUT_URL_EN_COMPLETE`, `TINDER_UPSELL_URL_1..7`.
+Preços já vêm certos por padrão (37/67/47); só mexer com `TINDER_PRICE_BASIC`,
+`TINDER_PRICE_COMPLETE`, `TINDER_UPSELL_PRICE_N` se mudar a oferta.
+
+### 3) O que conferir depois de vincular (2 min)
+
+- [ ] `curl https://go.zappdetect.com/api/tinder/config` → `checkout_configured:true`
+      e as URLs de checkout/upsells preenchidas.
+- [ ] Abrir `https://go.zappdetect.com/tinder-en/` num celular, ir até o CTA:
+      o botão deve levar ao checkout PerfectPay (não mais "checkout pending").
+- [ ] Fazer 1 compra de teste → confirmar: e-mail de entrega "Tinder Detect"
+      chega, conta/console libera, e a venda aparece **separada** no painel ›
+      Métricas como funil **Tinder — Inglês** (`checagem-diaria.js`).
+- [ ] Só então ligar `TINDER_RECOVERY_AUTO=1` para a recuperação (3 e-mails via
+      Resend: #1 imediato após 45min, #2 +24h, #3 +48h; link volta pro CTA sem
+      pedir e-mail de novo).
+
+### Já validado por mim em produção (3/set, deploy `24da99ea`)
+
+- `/api/tinder/config` responde certo (pixel, preços, 7 upsells, `checkout_configured:false`).
+- Resolve real: puxou **6 fotos reais** + **bio oficial** do alvo de teste; o
+  card, a tela de "analyzing" (sincronizando as fotos) e o app mostram material real.
+- Link de recuperação (`?src=tinder_recovery`) **re-hidrata o estado e pula o
+  gate** — abre o CTA direto com o dossiê.
+- `funnel-registry` separa `tinder-en` de WhatsApp/Insta no painel.
+- **Observação menor:** alvos cujo IG não tem `full_name` (ex.: leomessi) caem
+  no @ como nome ("Leomessi"). É quirk do provedor de dados, com fallback ok.
+
+---
+
 ## CRM — o que mudou em 2/set (23:15 e 23:33 UTC)
 
 Diagnóstico que motivou: a IA respondia SEMPRE em inglês quando o ticket não
@@ -326,6 +420,11 @@ Diagnóstico em `backend/_scripts/_cred-invisivel.js` e `_cred-buraco.js`.
 ---
 
 ## Só você pode fazer
+
+### Criar os 9 produtos do Tinder na PerfectPay + colar as envs
+
+Único bloqueio pra ligar o funil Tinder (todo o resto está no ar). Passo a passo,
+tabela de produtos e envs prontas pra colar na seção **"Funil Tinder"** acima.
 
 ### Rotacionar a chave da Render
 
