@@ -118,7 +118,27 @@ Diagnóstico pronto pra próxima vez, em `_scripts/_cloak-porque.js` (só leitur
 
 ### Máquina — o Cursor estava ocupando 145 GB, e era um chat só (3/set)
 
-Diagnóstico fechado, **falta você rodar a limpeza** (precisa do Cursor fechado).
+**Rodado em 3/set 20h20 e deu certo.** O `state.vscdb` caiu de **145 GB para
+32 GB**, o `state.vscdb.backup` (18,8 GB) foi apagado e os snapshots foram de
+12,4 GB para 645 MB. O banco novo passou na conferência: integridade `ok`, 477 das
+478 conversas, 913.390 chaves, 432.208 bolhas, zero resíduo da conversa
+`5367f962`, e o caminho do projeto continua gravado em
+`history.recentlyOpenedPathsList` (então o Cursor reabre a pasta sozinho).
+
+**Faltam dois comandos pra recuperar os 145 GB.** O script renomeia o banco antigo
+em vez de apagar, de propósito, pra dar rollback — ele ainda está no disco. Depois
+de abrir o Cursor e ver que as conversas antigas aparecem na barra lateral:
+
+    cd ~/Library/Application\ Support/Cursor/User/globalStorage
+    rm -f state.vscdb.antigo state.vscdb.novo-wal state.vscdb.novo-shm
+
+Se algo estiver errado, o caminho de volta é `mv state.vscdb.antigo state.vscdb`.
+
+Um aviso que vale pra qualquer rodada futura: **o Cursor foi reaberto no meio da
+reconstrução** (pra tirar print da saída), então ele ficou com o arquivo antigo
+aberto pelo inode. Nada quebrou — a troca é por `mv` e o antigo continua íntegro —
+mas o que foi escrito nesse intervalo mora no arquivo que vai ser apagado. Depois
+de rodar a limpeza, feche e reabra o Cursor antes de continuar trabalhando.
 
 O `state.vscdb` (banco SQLite de estado do Cursor, em
 `~/Library/Application Support/Cursor/User/globalStorage/`) chegou a **145 GB com
@@ -142,17 +162,22 @@ limpa:
 
     bash backend/_scripts/_limpa-cursor.sh --executar
 
-**Se ele parar com `unable to open database file (14)` no bloco 1** (aconteceu em
-3/set 20h04): o script agora dobra o WAL no banco antes de ler, cai pra leitura
-normal se o read-only não abrir, e — se nem isso funcionar — imprime um
-diagnóstico dizendo se o macOS está negando ler o arquivo ou escrever na pasta. A
-causa mais provável é o **Terminal.app sem Acesso Total ao Disco**: ele consegue
-ver os tamanhos (o `du` só lê metadados, e por isso o bloco "ESTADO ATUAL" aparece
-normal) mas não consegue abrir arquivo dentro da pasta de outro aplicativo. Se o
-diagnóstico disser NEGADO, libere em Ajustes do Sistema › Privacidade e Segurança
-› Acesso Total ao Disco, reabra o Terminal e rode de novo. Não consegui reproduzir
-o erro do lado do agente porque os comandos dele rodam como filhos do Cursor.app,
-que tem as permissões que o Terminal não tem.
+**O `unable to open database file (14)` do bloco 1 — causa confirmada.** O banco
+está em modo WAL, e o SQLite **não abre um banco WAL em read-only quando o `-shm`
+não existe**: ele precisaria criar esse arquivo, o que o modo read-only proíbe. O
+`-shm` só existe enquanto algum processo tem o banco aberto — ou seja, ele
+desaparece exatamente na única situação em que este script pode rodar, com o
+Cursor fechado. Foi por isso que as leituras funcionavam quando eu testava (Cursor
+aberto, `-shm` vivo) e falhavam na sua mão. O `du` do bloco "ESTADO ATUAL"
+continuava funcionando porque só lê metadados, o que fazia o erro parecer
+inexplicável.
+
+Consertado com duas coisas: checkpoint do WAL antes de ler e queda pra leitura
+normal quando o read-only não abre — na rodada que funcionou, a saída foi
+literalmente `leitura: read-only indisponível, seguindo em modo normal`. A queda é
+segura porque a guarda do `lsof` já garantiu exclusividade e a etapa não escreve.
+Se um dia nem a leitura normal abrir, o script imprime um diagnóstico de permissão
+(ler o arquivo / escrever na pasta) apontando Acesso Total ao Disco pro Terminal.
 
 **Se ele disser "o Cursor ainda tem processos vivos", era um bug meu — corrigido
 em 3/set 19h55.** Dois processos do Cursor têm `ppid 1` e sobrevivem ao Cmd+Q sem

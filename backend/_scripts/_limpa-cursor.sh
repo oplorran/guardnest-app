@@ -336,7 +336,11 @@ PRAGMA journal_mode = WAL;
     # ---------------------------------------------------------------------
     titulo "4) TROCANDO"
     mv "$DB" "$ANTIGO" && mv "$NOVO" "$DB"
-    rm -f "$DB-wal" "$DB-shm"
+    # Os `-wal`/`-shm` dos dois nomes. O `mv` renomeia só o arquivo principal,
+    # então na rodada de 3/set sobraram um `state.vscdb.novo-shm` e um
+    # `state.vscdb.novo-wal` órfãos ao lado do banco — inofensivos, mas confundem
+    # quem for olhar a pasta depois.
+    rm -f "$DB-wal" "$DB-shm" "$NOVO-wal" "$NOVO-shm"
     echo "  banco novo no lugar; o antigo virou state.vscdb.antigo"
 fi
 
