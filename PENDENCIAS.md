@@ -13,7 +13,12 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-03, 13h.
+> Última revisão: 2026-09-03, 18h30.
+>
+> **Se você é o agente de um chat novo:** leia a seção "Máquina — o Cursor estava
+> ocupando 145 GB" antes de estranhar a falta de histórico na barra lateral. O
+> chat anterior foi apagado de propósito (ocupava 85 GB); o conteúdo dele está em
+> `historico/2026-09-03-5367f962.md`.
 
 ---
 
@@ -74,8 +79,74 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
       que (a) saíram no idioma do texto do cliente, (b) citam o número da
       oferta, (c) não prometem data. Aceites em `retention_accepted_at`.
 
+### Máquina — o Cursor estava ocupando 145 GB, e era um chat só (3/set)
+
+Diagnóstico fechado, **falta você rodar a limpeza** (precisa do Cursor fechado).
+
+O `state.vscdb` (banco SQLite de estado do Cursor, em
+`~/Library/Application Support/Cursor/User/globalStorage/`) chegou a **145 GB com
+100% de dado vivo** — freelist de 28 MB, então `VACUUM` não devolveria nada. São
+7,76 milhões de linhas `bubbleId:` (uma por bolha de mensagem) e **93% delas
+pertenciam a uma conversa aberta desde 16/mai**. Duas amostras independentes de
+1/16 das bolhas concordaram no peso: ~85 GB de payload num único chat.
+
+Era a causa dos travamentos, não um sintoma ao lado: leitura do banco a
+**24 MB/s** num SSD, `git status` do worker do Cursor pendurado 11 minutos,
+`index.lock` órfão (precisei matar 3 processos git e remover o lock na mão pra
+conseguir commitar) e um `git commit` levando 4 minutos.
+
+**Como limpar** — no Terminal.app, com o Cursor fechado (Cmd+Q):
+
+    cd ~/Desktop/zapspy-funnel-backend
+    bash backend/_scripts/_limpa-cursor.sh              # só mede, não muda nada
+    bash backend/_scripts/_limpa-cursor.sh --executar   # limpa
+
+Recupera ~160 GB (145 do banco + 19 do `state.vscdb.backup` + snapshots velhos).
+O script escreve um banco NOVO com o que fica — 912.501 chaves de 8.249.470,
+filtro já validado em leitura —, confere integridade antes de trocar e
+**renomeia** o antigo em vez de apagar, pra dar rollback. Ele não fixa o id da
+conversa: descobre a mais pesada na hora e, se ela tiver menos de 50% das bolhas,
+roda só as limpezas seguras. O caminho óbvio (`DELETE` + `VACUUM`) não serve:
+`VACUUM` exige espaço livre do tamanho do banco, e sobravam 51 GB pra 145 GB.
+
+**Nada de contexto se perde:** código no git, `HANDOFF.md`, `PENDENCIAS.md`,
+`historico/*.md` e os transcripts crus em
+`~/.cursor/projects/<projeto>/agent-transcripts/*.jsonl` ficam todos FORA do
+`state.vscdb`. O que some é a conversa na barra lateral do Cursor.
+
+**Regra pra não repetir:** não deixar um chat aberto por meses. Aquele tinha 3,5
+meses e 7,2 milhões de bolhas — um chat normal tem alguns milhares.
+
+Já aplicado, não precisa fazer nada:
+
+- `settings.json`: `files.watcherExclude` e `search.exclude` cobrindo
+  `historico/`, `perfectpay/`, `node_modules` e saídas de build; teto de 2 GB no
+  servidor de TypeScript.
+- `.cursorindexingignore` novo com `historico/` — tira da indexação mas mantém
+  legível. No `.cursorignore` o agente perderia o acesso, que é o oposto do
+  objetivo da pasta.
+- `git config core.fsmonitor true` + `core.untrackedCache true`: o git passa a
+  ouvir os eventos do macOS em vez de varrer o disco a cada `status`.
+- `historico-export.js` consertado (commit `fcbd12e2`): **o hook estava morto no
+  Mac.** A origem estava fixa no nome da pasta do Windows
+  (`c-dev-zapspy-funnel`), que não existe aqui — ele saía com exit 0 sem gravar
+  nada, e o histórico do dia era perdido em silêncio, justo na troca de máquina
+  que ele existe pra cobrir. Agora o nome é derivado do caminho do repo. Também
+  guardava meu raciocínio interno junto: de 15,6 MB de texto do agente numa
+  sessão, só 1,67 MB era resposta de verdade — o .md caiu de 20 MB pra 7,3 MB.
+
 ### Sex 4/set — construir a sequência nova e dois consertos rápidos
 
+- [ ] **Ligar "Opens" e "Clicks" no webhook do AC.** Era o item de 3/set que
+      ficou pra trás quando o diagnóstico de disco tomou a sessão. O lado que
+      recebe já está no ar: `webhooks-activecampaign.js` grava abertura e clique
+      em `email_tracking_events` via `email-tracking.js`, com `batchId`
+      `ac-webhook` pra separar do pixel. Falta (a) marcar os dois eventos no
+      webhook do AC — `node _scripts/_ac-webhooks.js --ligar-engajamento` faz
+      pela API, sem entrar no painel, mas o script **ainda não foi commitado nem
+      rodado** — e (b) `AC_ENGAGEMENT_INGEST=1` na Render. É isto que tira a
+      cegueira: o AC leva a maior parte do volume frio, e hoje o sinal de
+      abridor/clicador vem só do Resend (1,5k de 14–31k entregas).
 - [ ] Sequência nova (categoria `insta_launch_v2` ou equivalente): copy nova,
       audiência em 3 faixas na ordem nunca contactados → abridores e
       clicadores das antigas → quem recebeu tudo e nunca abriu. Teto 25k/dia.
