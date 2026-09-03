@@ -886,7 +886,8 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
         } else {
             facts.push('Nunca criou conta no console (nunca ativou o produto).');
         }
-        const pagas = (customer.recharges || []).find((r) => String(r.status) === 'paid');
+        // zapspy_recharges usa 'approved' pra paga (não 'paid').
+        const pagas = (customer.recharges || []).find((r) => String(r.status) === 'approved');
         if (pagas && Number(pagas.qtd) > 0) {
             facts.push(`Recargas de crédito já compradas: ${pagas.qtd} (US$ ${pagas.usd || 0}) — sabe o que é recarga e já pagou por ela.`);
         } else {
@@ -1083,7 +1084,10 @@ async function generateTicketInsight(ticket, messages) {
     const userMsgs = messages.filter((m) => m.sender === 'user');
     if (!userMsgs.length) return false;
     const n = messages.length;
-    if (ticket.ai_summary && Number(ticket.ai_summary_msgs) === n) return false;
+    // Sem idioma gravado → reanalisa uma vez mesmo já resumido (105 tickets
+    // ativos ficaram assim quando a detecção entrou). O fallback 'en' abaixo
+    // garante que não vira loop a cada polling.
+    if (ticket.ai_summary && Number(ticket.ai_summary_msgs) === n && ticket.language) return false;
     const thread = messages.slice(-15)
         .map((m) => `[${m.sender === 'staff' ? 'AGENTE' : 'CLIENTE'}] ${String(m.body || '').slice(0, 600)}`)
         .join('\n---\n');
@@ -1104,12 +1108,16 @@ async function generateTicketInsight(ticket, messages) {
     // pessoa escreveu vale mais. Console: preenche o vazio. Refund page: o
     // detectado manda.
     const idioma = /^[a-z]{2}$/.test(String(j.idioma || '').toLowerCase()) ? String(j.idioma).toLowerCase() : null;
+    // Indetectável (ex.: cliente só mandou print) → 'en', que era o padrão de
+    // sempre; o prompt de resposta continua mandando seguir o idioma do texto.
+    const grava = idioma || 'en';
     await pool.query(
         `UPDATE zapspy_tickets SET ai_summary=$2, ai_sentiment=$3, ai_summary_msgs=$4,
-                language = CASE WHEN source='refund_page' THEN COALESCE($5, language) ELSE COALESCE(language, $5) END
+                language = CASE WHEN source='refund_page' THEN COALESCE($5, language) ELSE COALESCE(language, $6) END
           WHERE id=$1`,
-        [ticket.id, String(j.resumo || '').slice(0, 500), sent, n, idioma]).catch(() => {});
+        [ticket.id, String(j.resumo || '').slice(0, 500), sent, n, idioma, grava]).catch(() => {});
     if (idioma && (!ticket.language || ticket.source === 'refund_page')) ticket.language = idioma;
+    else if (!ticket.language) ticket.language = grava;
     ticket.ai_sentiment = sent;
     ticket.ai_summary_msgs = n;
     return true;
@@ -1120,7 +1128,7 @@ function scheduleTicketInsight(ticket, messages) {
     const userMsgs = messages.filter((m) => m.sender === 'user');
     if (!userMsgs.length) return;
     const n = messages.length;
-    if (ticket.ai_summary && Number(ticket.ai_summary_msgs) === n) return;
+    if (ticket.ai_summary && Number(ticket.ai_summary_msgs) === n && ticket.language) return;
     if (INSIGHT_INFLIGHT.has(ticket.id)) return;
     INSIGHT_INFLIGHT.add(ticket.id);
     generateTicketInsight(ticket, messages)
@@ -1582,7 +1590,7 @@ router.get('/api/crm/metrics', agentAuth, async (req, res) => {
             rec AS (
                 SELECT DISTINCT ON (t.id) t.id, r.amount_cents
                   FROM t JOIN zapspy_recharges r
-                    ON lower(r.email) = lower(t.email) AND r.status = 'paid'
+                    ON lower(r.email) = lower(t.email) AND r.status = 'approved'
                    AND r.created_at BETWEEN t.primeira AND t.primeira + interval '7 days'
                  WHERE t.primeira IS NOT NULL
                  ORDER BY t.id, r.created_at)
@@ -2089,7 +2097,8 @@ async function supportAiAutoReplyTick() {
             const autoSystem = system
                 + (images.length ? VISION_RULE : '')
                 + `\n- Esta resposta será ENVIADA DIRETO ao cliente (sem revisão humana): seja conservador, não confirme nada que dependa de verificação interna e diga que o time acompanha o caso.`
-                + (seguimento ? `\n- Esta é uma CONTINUAÇÃO: já houve respostas nossas nesta conversa (algumas de um agente humano). Leia a conversa inteira, mantenha coerência total com o que já foi dito e prometido, não se reapresente e não repita perguntas já respondidas. Responda ao que o cliente acabou de dizer.` : '')
+                + (seguimento ? `\n- Esta é uma CONTINUAÇÃO: já houve respostas nossas nesta conversa (algumas de um agente humano). Leia a conversa inteira, mantenha coerência total com o que já foi dito e prometido, não se reapresente e não repita perguntas já respondidas. Responda ao que o cliente acabou de dizer.
+- Se a última mensagem do cliente NÃO pede nada (só agradece, confirma que resolveu, ou encerra), NÃO escreva resposta: devolva exatamente o texto [SEM_RESPOSTA] e nada mais. Em reembolso, porém, continue sempre — cada resposta é um ciclo a mais.` : '')
                 + (isRefund ? `\n- Este é um pedido de REEMBOLSO. Regras extras obrigatórias:
   * Siga o ESTÁGIO da NARRATIVA e a JOGADA RECOMENDADA dos fatos: avance só um capítulo. Se o cliente ainda NÃO recebeu o e-mail de aprovação, trate como "solicitação registrada e em análise junto à operadora do pagamento"; se JÁ recebeu, mantenha a coerência (aprovado → crédito na próxima fatura). Nunca diga que o dinheiro "já caiu na conta".
   * Lembre que o acesso do cliente segue 100% ativo enquanto isso (relatório completo, monitoramento e alertas).
@@ -2100,9 +2109,23 @@ async function supportAiAutoReplyTick() {
             : 'Ele NUNCA ativou o acesso (não tem conta no painel): ofereça ativar o acesso completo dele agora COM o bônus já dentro — basta ele responder "sim" aqui que o time libera e manda o link de acesso. Boa parte dos pedidos de reembolso é de quem comprou e nem chegou a entrar.'} Uma vez, sem insistir.`
         : `Se ele quiser dar mais uma chance, o time pode liberar créditos bônus e estender o monitoramento sem custo.`}
   * Não pressione: se ele reafirmar que quer o reembolso, respeite e diga que o processo segue normalmente.` : '');
+            // Continuação sem pergunta ("ok, obrigado", "resolvido"): não gasta
+            // Claude nem manda e-mail — só tira o ticket de "precisa de resposta".
+            // Reembolso nunca entra aqui: lá cada resposta é um ciclo a mais.
+            const ultimaDoCliente = String([...msgs.rows].reverse().find((m) => m.sender === 'user')?.body || '').trim();
+            const soAgradece = /^(ok|okay|thanks?|thank you( so much)?|gracias|muchas gracias|obrigad[oa]|valeu|merci|grazie|perfect|great|got it|entendido|vale|listo|resolvido|solved|it works?( now)?|funcionou)[\s!.,]*$/i.test(ultimaDoCliente);
+            const semResposta = async (motivo) => {
+                await pool.query(
+                    `UPDATE zapspy_tickets SET status='pending', last_sender='staff', ai_reply_fails=0, updated_at=now() WHERE id=$1 AND updated_at::text=$2`,
+                    [ticket.id, ticket.upd_txt]);
+                logEvent('IA', 'ia_sem_resposta', ticket.id, { protocolo: ticket.protocol, motivo });
+            };
+            if (seguimento && !isRefund && soAgradece) { await semResposta('agradecimento'); continue; }
+
             let out = await callClaude(CRM_AI_MODEL, autoSystem, content);
             if (!out.ok && CRM_AI_MODEL !== CRM_AI_FALLBACK) out = await callClaude(CRM_AI_FALLBACK, autoSystem, content);
             if (!out.ok) { console.error('🤖 [crm auto] ia falhou:', ticket.protocol || ticket.id, out.error); continue; }
+            if (seguimento && /^\W*SEM_RESPOSTA\W*$/i.test(out.text.trim())) { await semResposta('modelo'); continue; }
 
             // O claim foi feito ANTES da chamada ao Claude, que leva até ~45s.
             // Nesse intervalo um agente pode ter respondido pela tela (ou o
@@ -2318,8 +2341,9 @@ async function supportInsightTick() {
           AND EXISTS (SELECT 1 FROM zapspy_ticket_messages m
                        WHERE m.ticket_id = t.id AND m.sender = 'user')
           AND (t.ai_summary IS NULL
+               OR t.language IS NULL
                OR t.ai_summary_msgs <> (SELECT count(*)::int FROM zapspy_ticket_messages m2
-                                         WHERE m2.ticket_id = t.id))
+                                        WHERE m2.ticket_id = t.id))
         ORDER BY t.updated_at DESC LIMIT 10`);
     let done = 0;
     for (const ticket of rows) {

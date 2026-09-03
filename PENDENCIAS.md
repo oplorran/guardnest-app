@@ -135,6 +135,13 @@ O que está no ar (`backend/src/routes/support-crm.js`):
   Baseline 2/set: 0 de 77.
 - Assunto do D0 mais convidativo ("Your refund request REF-… — here's what
   happens next"); e-mail da IA sem `**` literal.
+- Consertos da 2ª rodada de teste (2/set ~01:00 UTC): recarga paga em
+  `zapspy_recharges` é `status='approved'` (não `paid`) — antes a IA dizia
+  "nunca comprou recarga" pra todo mundo e a métrica nova contaria zero;
+  insight reanalisa uma vez quem está sem idioma (105 tickets ativos), com
+  fallback `en`; continuação NÃO responde a "obrigado/resolvido" (regex +
+  sentinela `[SEM_RESPOSTA]` do modelo; evento `ia_sem_resposta`), exceto em
+  reembolso, onde cada resposta é um ciclo.
 
 Testes: `c:/dev/_e2e-crm/run-tick-local.js` (roda o cron localmente com o
 ambiente da Render: 16/16), `qa-crm.js` (painel, 49/49), `qa-comprador.js`
