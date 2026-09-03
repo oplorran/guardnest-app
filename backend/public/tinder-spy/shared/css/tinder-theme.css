@@ -317,6 +317,9 @@ p { margin: 0 0 12px; line-height: 1.55; color: var(--muted); font-size: 15px; }
     padding: 8px 12px; text-align: center;
 }
 .urgency b { font-family: var(--mono); font-size: 13.5px; }
+/* Estado pós-prazo: a barra deixa de contar e assume que o apagamento ocorreu. */
+.urgency.wiped { background: #2a2a33; color: rgba(255,255,255,.78); }
+.urgency.wiped b { color: var(--warn); font-family: inherit; }
 
 /* ── Sticky CTA ── */
 .sticky-cta {

@@ -474,6 +474,41 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .sheet .panel .close { margin-top: 12px; color: var(--ink-4); font-weight: 700; font-size: 14px; }
 .lockmini { color: var(--ink-4); }
 
+/* Números recuperados na parede: entram só a partir da 3ª batida, quando a
+   recusa já se repetiu e a oferta precisa de peso em vez de mais promessa. */
+.sheetstats { display: flex; gap: 8px; margin: 0 0 18px; }
+.sheetstats .ss {
+    flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,88,100,.28);
+    border-radius: 12px; padding: 10px 6px;
+}
+.sheetstats .ss b { display: block; font-size: 20px; font-weight: 800; color: #ff5864; letter-spacing: -.02em; }
+.sheetstats .ss span { font-size: 10.5px; color: var(--ink-4); font-weight: 600; }
+
+/* ── Notificação de interrupção (escada de tensão) ── */
+.appnotif {
+    position: absolute; top: calc(var(--spyH) + 6px); left: 10px; right: 10px; z-index: 80;
+    display: flex; align-items: center; gap: 10px;
+    background: #1c1c22; border: 1px solid rgba(255,88,100,.45);
+    border-radius: 14px; padding: 10px 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.6);
+    transform: translateY(calc(-100% - 40px)); opacity: 0;
+    transition: transform .4s cubic-bezier(.2,.9,.2,1), opacity .3s;
+    pointer-events: none;
+}
+.appnotif.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+.appnotif .nav { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #2a2a32; }
+.appnotif .nav img { width: 100%; height: 100%; object-fit: cover; filter: blur(4px); }
+.appnotif .nbd { flex: 1; min-width: 0; }
+.appnotif .nt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.appnotif .nt b { font-size: 13.5px; color: #fff; font-weight: 700; }
+.appnotif .nt span { font-size: 10.5px; color: var(--ink-4); flex-shrink: 0; }
+.appnotif .npv {
+    font-size: 12.5px; color: var(--ink-3); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    filter: blur(3.2px); user-select: none;
+}
+.appnotif .nlk { font-size: 14px; flex-shrink: 0; }
+
 .tinybar { padding: 12px 16px 4px; text-align: center; font-size: 12px; color: var(--ink-4); }
 
 /* No desktop: vira uma "moldura de celular" centralizada (não estica). */

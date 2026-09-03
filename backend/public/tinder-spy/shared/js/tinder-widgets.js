@@ -163,12 +163,76 @@
             for (var i = 0; i < els.length; i++) els[i].textContent = txt;
             if (left <= 0) {
                 clearInterval(iv);
+                // A copy promete que o relatório é apagado. Quando o contador
+                // zera o grátis fecha de verdade: sem isso, quem esperava
+                // descobria o blefe e a urgência perdia força na sessão toda.
+                markFreeExpired();
                 if (typeof opts.onExpire === 'function') opts.onExpire();
             }
         }
         tick();
         var iv = setInterval(tick, 1000);
         return { stop: function () { clearInterval(iv); } };
+    }
+
+    // ───────────────────────── prazo do conteúdo grátis ─────────────────────────
+    // Espelha o que o funil de Instagram faz e que converte: o preview grátis
+    // tem um prazo INVISÍVEL (nenhum contador na tela, pra não quebrar a
+    // ilusão do app) e, quando ele estoura, o grátis fecha DE VERDADE — a flag
+    // fica no localStorage e as telas grátis passam a jogar direto na oferta.
+    var FREE_FLAG = 'tinder_free_expired';
+
+    /** O preview grátis já foi encerrado neste aparelho? */
+    function freeExpired() {
+        try { return localStorage.getItem(FREE_FLAG) === '1'; } catch (e) { return false; }
+    }
+
+    function markFreeExpired() {
+        try { localStorage.setItem(FREE_FLAG, '1'); } catch (e) {}
+    }
+
+    /**
+     * Prazo silencioso do preview grátis.
+     * @param {{key?:string, minutes?:number, onExpire:Function}} opts
+     */
+    function startFreeBackstop(opts) {
+        opts = opts || {};
+        var key = opts.key || 'tinder_app_deadline';
+        var minutes = opts.minutes || 10;
+        var deadline;
+        try {
+            deadline = parseInt(localStorage.getItem(key) || '0', 10);
+            if (!deadline || isNaN(deadline)) {
+                deadline = Date.now() + minutes * 60000;
+                localStorage.setItem(key, String(deadline));
+            }
+        } catch (e) { deadline = Date.now() + minutes * 60000; }
+
+        var done = false;
+        function tick() {
+            if (done) return;
+            if (deadline - Date.now() > 0) return;
+            done = true;
+            clearInterval(iv);
+            markFreeExpired();
+            if (typeof opts.onExpire === 'function') opts.onExpire();
+        }
+        tick();
+        var iv = setInterval(tick, 1000);
+    }
+
+    /**
+     * Trava do botão voltar: em vez de deixar sair do funil, empurra pra frente.
+     * @param {string|Function} dest URL (ou função) pra onde mandar no voltar.
+     */
+    function startBackTrap(dest) {
+        try {
+            history.pushState({ tinderTrap: 1 }, '', w.location.href);
+            w.addEventListener('popstate', function () {
+                if (typeof dest === 'function') dest();
+                else w.location.href = dest;
+            });
+        } catch (e) {}
     }
 
     // ───────────────────────── exit-intent ─────────────────────────
@@ -220,6 +284,8 @@
         if (cfg.viewers !== false) startViewers(cfg.viewersEl);
         if (cfg.liveActivity) startLiveActivity(typeof cfg.liveActivity === 'object' ? cfg.liveActivity : {});
         if (cfg.urgency) startUrgency(cfg.urgency);
+        if (cfg.freeBackstop) startFreeBackstop(cfg.freeBackstop);
+        if (cfg.backTrap) startBackTrap(cfg.backTrap);
         if (cfg.exit) startExitIntent(cfg.exit);
     }
 
@@ -229,6 +295,10 @@
         viewers: startViewers,
         liveActivity: startLiveActivity,
         urgency: startUrgency,
-        exitIntent: startExitIntent
+        exitIntent: startExitIntent,
+        freeExpired: freeExpired,
+        markFreeExpired: markFreeExpired,
+        freeBackstop: startFreeBackstop,
+        backTrap: startBackTrap
     };
 })(window);

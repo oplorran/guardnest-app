@@ -230,19 +230,43 @@
             <div class="em">&#128274;</div>
             <h3 id="sheetTitle">Unlock the full report</h3>
             <p id="sheetMsg">Faces, names, every conversation and the recovered photos are one step away.</p>
-            <button class="btn pulse" onclick="goUnlock('sheet')">Reveal everything now</button>
+            <div class="sheetstats hidden" id="sheetStats">
+                <div class="ss"><b id="ssMatches">0</b><span>matches</span></div>
+                <div class="ss"><b id="ssChats">0</b><span>deleted chats</span></div>
+                <div class="ss"><b id="ssMedia">0</b><span>private photos</span></div>
+            </div>
+            <button class="btn pulse" onclick="goUnlock('sheet')"><span id="sheetCta">Reveal everything now</span></button>
             <div class="close" onclick="closeSheet()">Not now</div>
         </div>
+    </div>
+
+    <!-- Notificação de interrupção: o alvo recebendo atividade AGORA.
+         O app era um sandbox sem escalada — a pessoa deslizava à vontade e
+         saía. Estas interrupções empurram pra parede em vez de deixar vagar. -->
+    <div class="appnotif" id="appNotif" onclick="notifTap()">
+        <div class="nav"><img id="anAv" referrerpolicy="no-referrer" alt=""></div>
+        <div class="nbd">
+            <div class="nt"><b id="anName">Match</b><span id="anWhen">now</span></div>
+            <div class="npv" id="anMsg"></div>
+        </div>
+        <span class="nlk">&#128274;</span>
     </div>
 
 </div>
 
 <script src="/tinder-spy/shared/js/tinder-core.js"></script>
+<script src="/tinder-spy/shared/js/tinder-widgets.js"></script>
 <script>
 (function () {
     var C = window.TinderCore;
+    var W = window.TinderWidgets;
     var handle = C.target();
     if (!handle) { location.replace('index.html'); return; }
+
+    // A janela do grátis já fechou neste aparelho: o app não abre mais. Mesma
+    // regra do funil de Instagram, onde feed/direct/chats passam a redirecionar
+    // pro CTA depois que o prazo estoura.
+    if (W && W.freeExpired()) { location.replace(C.carry('lead-capture.html?ig=' + encodeURIComponent(handle))); return; }
 
     var D = C.dossier();
     var pers = C.persona();
@@ -387,12 +411,104 @@
         C.track.fire('InitiateCheckout', { content_name: 'unlock_' + (reason || 'app') });
         location.href = C.carry('lead-capture.html?ig=' + encodeURIComponent(handle));
     };
+
+    // ═════════════════ Máquina de pressão (espelha o funil de Insta) ═════════════════
+    // O app era um sandbox infinito: sem prazo, sem trava de voltar, sem
+    // narrativa ao vivo. A pessoa matava a curiosidade deslizando e ia embora.
+    // Nada de toasts de prova social aqui — o feed falso do Insta também não
+    // tem, justamente pra não quebrar a ilusão de estar dentro da conta.
+    if (W) {
+        W.init({
+            toasts: false,
+            viewers: false,
+            // Pings de atividade do ALVO (não de outros compradores): reforça
+            // que a sessão é ao vivo e mantém a tensão subindo.
+            liveActivity: { firstDelay: 5000, interval: 13000 },
+            // Prazo invisível: nenhum contador na tela. Quando estoura, o
+            // grátis fecha de verdade e a pessoa cai na oferta.
+            freeBackstop: {
+                key: 'tinder_app_deadline',
+                minutes: 10,
+                onExpire: function () { goUnlock('session_expired'); }
+            },
+            // Voltar não sai do funil: joga pra aba de mensagens, que é a de
+            // maior desejo (nomes e conversas borrados).
+            backTrap: function () { setTab('matches'); }
+        });
+    }
+    // Cada batida na parede conta. A partir da terceira a bandeja para de
+    // prometer e passa a mostrar o que já está recuperado — repetir a mesma
+    // frase genérica em toda recusa só ensinava a pessoa a ignorá-la.
+    var wallHits = 0;
     window.openSheet = function (title, msg) {
-        if (title) $('sheetTitle').textContent = title;
-        if (msg) $('sheetMsg').textContent = msg;
+        wallHits++;
+        var hard = wallHits >= 3;
+        if (hard) {
+            $('sheetTitle').textContent = 'You\u2019ve seen 12% of what we recovered';
+            $('sheetMsg').textContent = 'Every face, name, message and photo is already sitting in '
+                + pers.poss + ' report. Every door in this app leads to the same place.';
+            $('sheetStats').classList.remove('hidden');
+            $('ssMatches').textContent = D.matches;
+            $('ssChats').textContent = D.deletedChats;
+            $('ssMedia').textContent = D.intimateMedia;
+            $('sheetCta').textContent = '\uD83D\uDD13 Open the full report';
+        } else {
+            if (title) $('sheetTitle').textContent = title;
+            if (msg) $('sheetMsg').textContent = msg;
+        }
         $('sheet').classList.add('show');
+        C.track.fire('ViewContent', { content_name: 'wall_' + wallHits });
     };
     window.closeSheet = function () { $('sheet').classList.remove('show'); };
+
+    // ═════════════════ Interrupções: o alvo recebendo atividade agora ═════════════════
+    var notifEl = $('appNotif');
+    var notifTimer = null;
+    var notifMatch = null;
+
+    window.notifTap = function () {
+        hideNotif();
+        if (notifMatch) openChat(notifMatch);
+        else setTab('matches');
+    };
+    function hideNotif() {
+        notifEl.classList.remove('show');
+        if (notifTimer) { clearTimeout(notifTimer); notifTimer = null; }
+    }
+    function showNotif(m, text, when) {
+        notifMatch = m;
+        C.applyPhoto($('anAv'), C.photoList(m.avatar), m.name);
+        $('anName').textContent = m.name + ' \u00b7 new message';
+        $('anWhen').textContent = when || 'now';
+        $('anMsg').textContent = text;
+        notifEl.classList.add('show');
+        try { if (navigator.vibrate) navigator.vibrate([18, 70, 18]); } catch (e) {}
+        $('tabRedDot').style.display = 'block';
+        C.track.fire('ViewContent', { content_name: 'live_notif' });
+        notifTimer = setTimeout(hideNotif, 7000);
+    }
+
+    // Duas interrupções roteirizadas. A primeira chega quando a pessoa ainda
+    // está deslizando (curiosidade alta), a segunda quando o interesse começa
+    // a cair — é o momento em que ela ia embora.
+    (function agendaInterrupcoes() {
+        var pool = C.matches(12);
+        var LINHAS = [
+            'are you free tonight?',
+            'don\u2019t text me here, use the other app',
+            'i deleted the last ones, don\u2019t worry',
+            'when are they out of the house?',
+            'same place as last time?'
+        ];
+        [[24000, 0], [62000, 1]].forEach(function (par, idx) {
+            setTimeout(function () {
+                if (W && W.freeExpired()) return;
+                var m = pool[par[1] % pool.length];
+                if (!m) return;
+                showNotif(m, LINHAS[(idx * 2) % LINHAS.length], idx === 0 ? 'now' : '1m ago');
+            }, par[0]);
+        });
+    })();
 
     // ============================ DISCOVER: card stack ============================
     var deckWrap = $('deckWrap');
@@ -471,6 +587,7 @@
 
     var topCard = null, dragging = false, sx = 0, sy = 0, dx = 0, dy = 0;
     var THRESH = 105;
+    var swipes = 0;
 
     function bindTop() {
         var cards = deckWrap.querySelectorAll('.swcard');
@@ -536,10 +653,14 @@
         card.style.transform = 'translate(' + tx + 'px,' + ty + 'px) rotate(' + (tx / 12) + 'deg)';
         card.style.opacity = '0';
         var liked = (dir === 'right' || dir === 'up');
+        swipes++;
         setTimeout(function () {
             card.remove();
             bindTop();
-            if (liked && Math.random() < 0.55) showMatch();
+            // O match era sorteado (55% depois de um like), então dava pra
+            // atravessar o deck inteiro sem nunca bater na parede. Agora o
+            // terceiro swipe força o momento de maior tensão do app.
+            if (swipes === 3 || (liked && Math.random() < 0.55)) showMatch();
         }, 300);
         if (dir === 'up') C.track.fire('AddToWishlist', { content_name: 'superlike' });
     }

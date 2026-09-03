@@ -323,6 +323,22 @@
     </div>
 </div>
 
+<!-- ═══ Relatório apagado (o cronômetro zerou de verdade) ═══ -->
+<div class="modal" id="tinderWipedModal">
+    <div class="modal-box">
+        <div class="modal-grip"></div>
+        <div class="center">
+            <div style="font-size:40px">🗑️</div>
+            <h3>The timer ran out</h3>
+            <p>Their report was wiped from our servers as promised. We kept
+            <b style="color:var(--text)">one encrypted copy</b> in cold storage —
+            it can be restored once, right now, at the same price.</p>
+        </div>
+        <button class="btn btn-danger" onclick="restoreReport()">♻️ Restore my report — $<span class="payToday">67</span></button>
+        <div class="tiny center mt10">After you leave this page the copy is destroyed for good.</div>
+    </div>
+</div>
+
 <!-- ═══ Exit intent ═══ -->
 <div class="modal" id="tinderExitModal">
     <div class="modal-box">
@@ -353,6 +369,14 @@
         if (ig) C.state.set('ig', String(ig).replace(/^@+/, '').toLowerCase());
         if (em) { C.state.set('email', em); C.state.set('lead_captured', 1); }
         if (nm) C.state.set('name', nm);
+        // O e-mail de recuperação promete que o relatório ainda está lá. Abrir
+        // no estado "apagado" contradiria a própria mensagem, então o clique no
+        // e-mail reabre a janela: prazo zerado e contador rodando de novo.
+        try {
+            localStorage.removeItem('tinder_free_expired');
+            localStorage.removeItem('tinder_deadline');
+            localStorage.removeItem('tinder_app_deadline');
+        } catch (e) {}
     })();
 
     var handle = C.target();
@@ -532,9 +556,32 @@
     TinderWidgets.init({
         toasts: true,
         viewers: true,
-        urgency: { minutes: 10, onExpire: function () {} },
+        // A ameaça agora é cumprida: o preview grátis fecha (o app não reabre)
+        // e a página assume o estado "apagado", com uma única restauração.
+        // Antes o onExpire era função vazia — quem esperava via o blefe.
+        urgency: { minutes: 10, onExpire: reportWiped },
         exit: { modalId: 'tinderExitModal', idleSeconds: 80 }
     });
+
+    function reportWiped() {
+        var bar = document.querySelector('.urgency');
+        if (bar) {
+            bar.classList.add('wiped');
+            bar.innerHTML = '\uD83D\uDDD1\uFE0F Report wiped \u00b7 <b>1 restore available</b>';
+        }
+        var m = document.getElementById('tinderWipedModal');
+        if (m) m.classList.add('on');
+        C.track.fire('ViewContent', { content_name: 'report_wiped' });
+    }
+    // Recarregou depois de estourar: a página já abre no estado apagado.
+    if (TinderWidgets.freeExpired()) reportWiped();
+
+    window.restoreReport = function () {
+        var m = document.getElementById('tinderWipedModal');
+        if (m) m.classList.remove('on');
+        C.track.fire('ViewContent', { content_name: 'report_restored' });
+        checkout();
+    };
 })();
 </script>
 </body>

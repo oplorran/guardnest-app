@@ -220,6 +220,32 @@ Preços já vêm certos por padrão (37/67/47); só mexer com `TINDER_PRICE_BASI
       Resend: #1 imediato após 45min, #2 +24h, #3 +48h; link volta pro CTA sem
       pedir e-mail de novo).
 
+### 4) Reforma de conversão do funil (3/set) — alinhado ao Insta/Zap
+
+Comparando o Tinder com o Insta/Zap lado a lado, a diferença não era copy: era
+estrutura. Corrigido:
+
+| Antes | Agora | Por quê |
+|-------|-------|---------|
+| 7 ações até o `analyzing` (hero → 3 do quiz → @ → telefone → confirmar) | **1 ação**: o campo do @ está no hero, igual ao Insta | O Insta pede 1 dado e converte muito; exigir WhatsApp com código do país de tráfego frio era o maior ponto de queda |
+| Telefone obrigatório na entrada | **Opcional**, na tela de confirmação, como reforço de precisão | A pessoa já viu a foto real do alvo — aí o pedido soa como precisão, não como pedágio |
+| Quiz de 3 passos barrando a entrada | Quiz **depois** da confirmação, enquadrado como "calibrating the scan" | Mantém o compromisso declarado e a pré-venda do plano Complete, sem travar a porta |
+| `app.html` era sandbox infinito: sem prazo, sem trava de voltar, sem escalada | Prazo **invisível** de 10 min que fecha o grátis de verdade, trava do botão voltar, pings de atividade do alvo | Espelha o backstop de `insta-stalker/en/feed.html` + `cta_timer_expired` |
+| Match sorteado (55% após um like) | **3º swipe força** o match | Dava pra atravessar o deck sem nunca bater na parede |
+| Toda parede repetia a mesma frase genérica | A partir da **3ª** parede a bandeja mostra os números recuperados | Repetir promessa ensina a ignorar; número pesa |
+| `onExpire: function () {}` — o contador zerava e nada acontecia | Zera → grátis fecha, CTA assume "Report wiped" e oferece **1 restauração** | A copy prometia "then it's wiped"; quem esperava via o blefe |
+| "penetrate their Tinder" | "open their Tinder" / "scan the Tinder network" | Risco de reprovação na revisão do Meta e de afastar público feminino |
+| Headline "Is their heart really off the market?" | "Enter their Instagram. We'll find their Tinder." | Metáfora exige interpretação; tráfego frio não interpreta |
+
+Validado com navegador real (`_scripts/_tinder-e2e.js`, 27 asserções, 0 erro de
+JS). O e-mail de recuperação reabre a janela (limpa a flag de expirado) pra não
+contradizer a própria mensagem.
+
+**Ainda sem número nenhum pra comparar** — o funil não tem tráfego porque o
+checkout não está vinculado. Depois de ligar os produtos, rodar
+`_scripts/_funil-compara.js 30` (precisa de `DATABASE_URL`) pra ver a queda
+etapa-a-etapa do Tinder contra a do Insta e confirmar se a reforma pegou.
+
 ### Já validado por mim em produção (3/set, deploy `24da99ea`)
 
 - `/api/tinder/config` responde certo (pixel, preços, 7 upsells, `checkout_configured:false`).

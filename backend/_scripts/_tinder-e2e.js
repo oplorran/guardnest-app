@@ -1,0 +1,244 @@
+/**
+ * Teste real de navegador do funil Tinder (sem depender do backend em pé).
+ * Sobe um servidor estático em cima de backend/public e stuba as APIs.
+ *
+ * node _scripts/_tinder-e2e.js
+ * Screenshots em backend/_scripts/_shots-tinder/
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', 'public');
+// Fora do repo de propósito: *.png está no .cursorignore, e screenshot dentro
+// do projeto fica invisível pra revisão.
+const SHOTS = path.join(require('os').tmpdir(), 'tinder-shots');
+const PORT = 4599;
+const BASE = `http://127.0.0.1:${PORT}/tinder-spy/en`;
+
+const MIME = {
+    '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
+    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+    '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json',
+};
+
+function servidor() {
+    return new Promise((resolve) => {
+        const s = http.createServer((req, res) => {
+            const rel = decodeURIComponent(req.url.split('?')[0]);
+            const full = path.join(ROOT, rel);
+            if (!full.startsWith(ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+                res.writeHead(404); return res.end('nao encontrado');
+            }
+            res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' });
+            fs.createReadStream(full).pipe(res);
+        });
+        s.listen(PORT, '127.0.0.1', () => resolve(s));
+    });
+}
+
+// Foto que sempre carrega (1x1 vermelho) — evita depender do CDN do Instagram.
+const PX = 'data:image/svg+xml;base64,' + Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#c2415a"/><text x="200" y="220" font-size="120" text-anchor="middle" fill="#fff">JD</text></svg>'
+).toString('base64');
+
+// No Playwright a rota registrada por ÚLTIMO tem precedência, então os
+// catch-alls entram primeiro e as rotas específicas depois.
+async function stub(page) {
+    await page.route('**/api/**', (r) => r.fulfill({ json: {} }));
+    await page.route('**/api/tinder/**', (r) => r.fulfill({ json: { success: true } }));
+    await page.route('**/api/insta/userinfo-username*', (r) => r.fulfill({
+        json: {
+            user: {
+                pk: '999', username: 'jdoe', full_name: '', page_name: 'Jordan Doe',
+                profile_pic_url: PX, is_private: false, is_verified: true,
+                biography: 'coffee, gym, bad decisions', follower_count: 4200,
+            },
+        },
+    }));
+    await page.route('**/api/insta/userposts*', (r) => r.fulfill({
+        json: {
+            data: {
+                items: Array.from({ length: 6 }, () => ({
+                    media_type: 1, image_versions2: { candidates: [{ url: PX }] },
+                })),
+            },
+        },
+    }));
+    await page.route('**/api/insta/following*', (r) => r.fulfill({ json: { data: { items: [] } } }));
+    await page.route('**/api/whatsapp-check/**', (r) => r.fulfill({
+        json: { name: 'Jordan D.', picture: PX, about: 'busy', registered: true },
+    }));
+    await page.route('**/api/tinder/config*', (r) => r.fulfill({
+        json: {
+            checkout_configured: true,
+            checkout_url_en_basic: 'https://example.com/basic',
+            checkout_url_en_complete: 'https://example.com/complete',
+            upsells: [],
+        },
+    }));
+}
+
+const erros = [];
+
+async function shot(page, nome) {
+    await page.screenshot({ path: path.join(SHOTS, nome + '.png'), fullPage: false });
+}
+
+(async () => {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    const srv = await servidor();
+    const browser = await chromium.launch();
+    const ctx = await browser.newContext({
+        viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => erros.push('pageerror: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') erros.push('console: ' + m.text()); });
+    await stub(page);
+
+    const ok = [];
+    const falhou = [];
+    const checa = (cond, msg) => (cond ? ok : falhou).push(msg);
+
+    // ─────────── 1. Entrada: um campo só, input visível no hero ───────────
+    await page.goto(BASE + '/index.html');
+    await page.waitForSelector('#hero #ig', { timeout: 8000 });
+    checa(await page.isVisible('#hero #ig'), 'input do @ visível já no hero (1 ação até a busca)');
+    checa(!(await page.isVisible('#phone')), 'telefone NÃO aparece na entrada');
+    checa(!(await page.isVisible('#quiz')), 'quiz não bloqueia a entrada');
+    checa((await page.textContent('h1')).includes('Enter their Instagram'), 'headline concreto no hero');
+    await shot(page, '01-hero');
+
+    // ─────────── 2. Busca com o @ apenas ───────────
+    await page.fill('#hero #ig', 'jdoe');
+    await page.click('#findBtn');
+    await page.waitForSelector('#confirm', { state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(1200);
+    checa(await page.isVisible('#confirm'), 'confirmação abre só com o @');
+    checa((await page.textContent('#cName')).includes('Jordan'), 'nome real do alvo na confirmação');
+    checa(await page.isVisible('#waBoost'), 'card de WhatsApp opcional aparece na confirmação');
+    checa((await page.textContent('#srcWa')).includes('optional'), 'lado do WhatsApp marcado como opcional, não como falha');
+    await shot(page, '02-confirmacao');
+
+    // ─────────── 3. Cruzamento opcional do WhatsApp ───────────
+    await page.fill('#phone', '15551234567');
+    await page.click('#waBtn');
+    await page.waitForTimeout(2500);
+    checa(!(await page.isVisible('#waBoost')), 'card do WhatsApp desaparece após cruzar');
+    checa((await page.textContent('#foundChip')).includes('CONFIRMED'), 'chip vira IDENTITY CONFIRMED após o cruzamento');
+    await shot(page, '03-crossmatch');
+
+    // ─────────── 4. Quiz roda DEPOIS da confirmação ───────────
+    await page.click('button:has-text("open their Tinder")');
+    await page.waitForSelector('#quiz', { state: 'visible', timeout: 5000 });
+    checa(await page.isVisible('#quiz'), 'quiz abre só depois de confirmar o alvo');
+    checa((await page.textContent('#quiz')).includes('CALIBRATING'), 'quiz enquadrado como calibração do scan');
+    await shot(page, '04-quiz-pos-confirmacao');
+
+    await page.click('.opt[data-q="goal"][data-v="all"]');
+    await page.waitForTimeout(500);
+    await page.click('.opt[data-q="who"][data-v="partner"]');
+    await page.waitForTimeout(500);
+    await page.click('.opt[data-q="gender"][data-v="female"]');
+    await page.waitForURL('**/analyzing.html*', { timeout: 8000 });
+    checa(page.url().includes('analyzing.html'), 'último toque do quiz leva direto ao analyzing');
+
+    // ─────────── 5. App: pressão, escada e interrupções ───────────
+    await page.goto(BASE + '/app.html?ig=jdoe');
+    await page.waitForSelector('#deckWrap .swcard', { timeout: 15000 });
+    await page.waitForTimeout(1000);
+    checa(await page.isVisible('.spybar'), 'faixa LIVE presente no app');
+    checa(await page.evaluate(() => !!localStorage.getItem('tinder_app_deadline')),
+        'prazo invisível do grátis armado (tinder_app_deadline)');
+    checa(await page.evaluate(() => typeof window.TinderWidgets === 'object'),
+        'widgets carregados no app (antes o app não tinha nenhum)');
+    checa(!(await page.isVisible('#tinderToasts')), 'sem toasts de prova social no app (mantém a ilusão)');
+    await shot(page, '05-app-discover');
+
+    // Trava do voltar: não sai do funil, cai na aba de maior desejo
+    await page.goBack();
+    await page.waitForTimeout(900);
+    checa(page.url().includes('app.html'), 'botão voltar não tira a pessoa do app (trava ativa)');
+    checa(await page.isVisible('#scMatches'), 'voltar joga na aba de mensagens (nomes e conversas borrados)');
+    await shot(page, '05b-trava-voltar');
+
+    // Escada: o 3º swipe força o match. Math.random travado em 0.9 desliga o
+    // sorteio de 55%, então só a regra determinística pode disparar.
+    await page.addInitScript(() => { Math.random = () => 0.9; });
+    await page.goto(`http://127.0.0.1:${PORT}/tinder-spy/en/app.html?ig=jdoe`);
+    await page.waitForSelector('#deckWrap .swcard', { timeout: 15000 });
+    await page.waitForTimeout(800);
+    const quandoAbriu = [];
+    for (let i = 1; i <= 3; i++) {
+        await page.click('#actions .act.like');
+        await page.waitForTimeout(700);
+        if (await page.evaluate(() => document.getElementById('matchOv').classList.contains('show'))) {
+            quandoAbriu.push(i);
+            if (i < 3) await page.evaluate(() => closeMatch());
+        }
+    }
+    checa(quandoAbriu.includes(3), 'terceiro swipe força o overlay de match');
+    checa(quandoAbriu.length === 1 && quandoAbriu[0] === 3,
+        'o match não abre antes do 3º swipe (sem o sorteio, a escada é determinística)');
+    await shot(page, '06-app-match-forcado');
+    await page.evaluate(() => closeMatch());
+
+    // Escada: a 3ª parede endurece e mostra os números
+    await page.evaluate(() => { openSheet('a', 'a'); closeSheet(); openSheet('b', 'b'); closeSheet(); openSheet('c', 'c'); });
+    await page.waitForTimeout(600);
+    checa(!(await page.isVisible('#sheetStats.hidden')) && await page.isVisible('#sheetStats'),
+        'terceira parede mostra os números recuperados');
+    checa((await page.textContent('#sheetTitle')).includes('12%'), 'terceira parede troca a promessa por "você viu 12%"');
+    await shot(page, '07-app-parede-dura');
+    await page.evaluate(() => closeSheet());
+
+    // Interrupção roteirizada (24s)
+    await page.waitForSelector('#appNotif.show', { timeout: 32000 });
+    checa(await page.isVisible('#appNotif.show'), 'interrupção de nova mensagem chega dentro do app');
+    await shot(page, '08-app-notificacao');
+
+    // ─────────── 6. Prazo estourado fecha o grátis ───────────
+    await page.evaluate(() => localStorage.setItem('tinder_free_expired', '1'));
+    await page.goto(BASE + '/app.html?ig=jdoe');
+    await page.waitForTimeout(1500);
+    checa(page.url().includes('lead-capture.html'),
+        'com o prazo estourado o app não reabre e joga na captura');
+    await shot(page, '09-grátis-fechado');
+
+    // ─────────── 7. CTA assume o estado "apagado" ───────────
+    await page.evaluate(() => {
+        localStorage.setItem('tinder_lead_captured', '1');
+        localStorage.setItem('tinder_email', JSON.stringify('qa@example.com'));
+        localStorage.setItem('tinder_ig', JSON.stringify('jdoe'));
+    });
+    await page.goto(BASE + '/cta.html?ig=jdoe');
+    await page.waitForTimeout(2500);
+    if (page.url().includes('cta.html')) {
+        checa(await page.isVisible('#tinderWipedModal.on'),
+            'CTA abre no estado apagado quando o prazo já estourou (a ameaça é cumprida)');
+        checa((await page.textContent('.urgency')).includes('wiped'), 'barra de urgência assume "Report wiped"');
+        await shot(page, '10-cta-apagado');
+    } else {
+        falhou.push('CTA redirecionou (gate de e-mail) — chave de estado do localStorage não confere: ' + page.url());
+        await shot(page, '10-cta-redirecionou');
+    }
+
+    await browser.close();
+    srv.close();
+
+    console.log('\n═══════════ PASSOU ═══════════');
+    ok.forEach((m) => console.log('  ✓ ' + m));
+    if (falhou.length) {
+        console.log('\n═══════════ FALHOU ═══════════');
+        falhou.forEach((m) => console.log('  ✗ ' + m));
+    }
+    if (erros.length) {
+        console.log('\n═══════════ ERROS DE JS ═══════════');
+        [...new Set(erros)].slice(0, 25).forEach((m) => console.log('  ! ' + m));
+    }
+    console.log(`\n${ok.length} ok · ${falhou.length} falhas · ${new Set(erros).size} erros de js`);
+    console.log('screenshots: ' + SHOTS);
+    process.exit(falhou.length ? 1 : 0);
+})();
