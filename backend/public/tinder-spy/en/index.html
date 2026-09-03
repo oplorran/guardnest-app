@@ -88,8 +88,12 @@
 
 <div class="wrap" style="padding-top:26px;padding-bottom:40px">
 
-    <!-- ═══════════ HERO + BUSCA (um único campo) ═══════════ -->
-    <div id="hero" class="center">
+    <!-- ═══════════ HERO + BUSCA (um único campo) ═══════════
+         Fica escondido até o quiz terminar: o gênero do alvo PRECISA estar
+         definido antes da busca, porque é ele que decide de que lado do feed
+         saem os perfis, os nomes e — o que mais pesa — quais seguidos reais
+         viram "suspeitos". ═══════════════════════════════════════════════ -->
+    <div id="hero" class="center" style="display:none">
         <div class="flame-hero">🔥</div>
         <div class="hero-badge">⚡ 1 free scan per device</div>
         <h1>Enter their Instagram.<br><span class="hl-grad">We'll find their Tinder.</span></h1>
@@ -121,16 +125,42 @@
         </div>
     </div>
 
-    <!-- ═══════════ QUIZ (roda DEPOIS da confirmação: calibra o scan) ═══════════ -->
-    <div id="quiz" style="display:none">
+    <!-- ═══════════ QUIZ (roda ANTES da busca, igual ao funil de Instagram) ═══
+         O gênero é o PASSO 1 porque não é pergunta de aquecimento: a engine usa
+         ele pra escolher o lado do feed, o rol de nomes, o poço de fotos e os
+         seguidos reais que viram suspeitos. Perguntar depois da busca resolvia
+         o alvo com o padrão (feminino) e podia montar o Tinder inteiro com o
+         gênero errado. ══════════════════════════════════════════════════════ -->
+    <div id="quiz">
         <div class="center mb14">
-            <span class="chip chip-danger">⚙️ CALIBRATING THE SCAN</span>
-            <div class="tiny mt6">3 taps and we breach <b style="color:var(--text)" id="qName">their</b> account.</div>
+            <span class="chip chip-danger">⚙️ SETTING UP THE SCAN</span>
+            <div class="tiny mt6">3 taps and we start tracing their Tinder.</div>
         </div>
         <div class="dots"><i id="d1"></i><i id="d2"></i><i id="d3"></i></div>
 
-        <!-- Passo 1 -->
+        <!-- Passo 1 — GÊNERO. Primeiro de propósito: define todo o resto. -->
         <div class="step on" id="s1">
+            <h2>Is the person you're checking male or female?</h2>
+            <p>Tinder splits the swipe feed by gender — we need the right side.</p>
+            <div class="opt" data-q="gender" data-v="male">
+                <span class="ico">👨</span>
+                <span class="txt"><b>Male</b><span>Pull the men's side of the feed</span></span>
+                <span class="rad"></span>
+            </div>
+            <div class="opt" data-q="gender" data-v="female">
+                <span class="ico">👩</span>
+                <span class="txt"><b>Female</b><span>Pull the women's side of the feed</span></span>
+                <span class="rad"></span>
+            </div>
+
+            <div class="card card-flame mt20" style="margin-bottom:0">
+                <div class="flex aic gap8 mb6"><span>🔎</span><b style="font-size:14px">Why this comes first</b></div>
+                <div class="tiny">Every profile, match and recovered chat we pull depends on this. Get it wrong and the engine reads the opposite side of their account.</div>
+            </div>
+        </div>
+
+        <!-- Passo 2 -->
+        <div class="step" id="s2">
             <h2>What do you want to uncover first?</h2>
             <p>This sets the priority of the scan.</p>
             <div class="opt" data-q="goal" data-v="active">
@@ -155,8 +185,8 @@
             </div>
         </div>
 
-        <!-- Passo 2 -->
-        <div class="step" id="s2">
+        <!-- Passo 3 -->
+        <div class="step" id="s3">
             <h2>Who are you checking on?</h2>
             <p>Only scan people you have the right to monitor.</p>
             <div class="opt" data-q="who" data-v="partner">
@@ -179,26 +209,10 @@
                 <span class="txt"><b>My ex</b><span>I need closure</span></span>
                 <span class="rad"></span>
             </div>
-        </div>
-
-        <!-- Passo 3 -->
-        <div class="step" id="s3">
-            <h2>Is the person male or female?</h2>
-            <p>So we know which side of the swipe feed to pull.</p>
-            <div class="opt" data-q="gender" data-v="male">
-                <span class="ico">👨</span>
-                <span class="txt"><b>Male</b></span>
-                <span class="rad"></span>
-            </div>
-            <div class="opt" data-q="gender" data-v="female">
-                <span class="ico">👩</span>
-                <span class="txt"><b>Female</b></span>
-                <span class="rad"></span>
-            </div>
 
             <div class="card card-flame mt20" style="margin-bottom:0">
-                <div class="flex aic gap8 mb6"><span>🔎</span><b style="font-size:14px">Last tap before the breach</b></div>
-                <div class="tiny">Their swipe feed is split by gender — this tells the engine which side to pull, so the matches we recover are the real ones.</div>
+                <div class="flex aic gap8 mb6"><span>🔎</span><b style="font-size:14px">Last tap before the trace</b></div>
+                <div class="tiny">The engine is calibrated. Next screen you hand us the @ and we go looking for their account.</div>
             </div>
         </div>
     </div>
@@ -331,21 +345,19 @@
     C.track.init();
     TinderWidgets.init({ toasts: true, viewers: true });
 
-    // ── Quiz: calibração, roda DEPOIS da confirmação ──
-    // Antes ele ficava entre o hero e a busca, ou seja: 3 toques de gate antes
-    // de o visitante ver qualquer valor. O funil de Insta (que converte) pede
-    // um campo e pronto. Aqui o quiz virou "calibração" pós-confirmação: a
-    // pessoa já viu a foto real do alvo, então declarar quem é e o que quer
-    // reforça o compromisso em vez de barrar a entrada.
-    window.startQuiz = function () {
-        document.getElementById('confirm').style.display = 'none';
-        document.getElementById('hero').style.display = 'none';
-        document.getElementById('footer').style.display = 'none';
-        document.getElementById('quiz').style.display = 'block';
-        var nm = resolved && resolved.name ? String(resolved.name).split(' ')[0] : null;
-        document.getElementById('qName').textContent = nm ? nm + "'s" : 'their';
-        setDots();
+    // ── Quiz ANTES da busca, com o gênero no passo 1 ──
+    // O funil de Instagram, que converte, abre com um quiz de 3 passos e só
+    // depois pede o @; o de WhatsApp pergunta o gênero antes do telefone
+    // (GENDER_FIRST_V1). Aqui, além do padrão, existe uma razão funcional: o
+    // gênero alimenta `suspectGender()`, e `api.resolve()` congela os suspeitos
+    // (seguidos reais do gênero oposto) dentro do dossiê em cache. Buscando
+    // antes de perguntar, o dossiê saía sempre com o padrão feminino.
+    window.showHero = function () {
+        document.getElementById('quiz').style.display = 'none';
+        document.getElementById('hero').style.display = 'block';
+        document.getElementById('footer').style.display = 'block';
         window.scrollTo(0, 0);
+        document.getElementById('ig').focus({ preventScroll: true });
     };
 
     function setDots() {
@@ -373,7 +385,10 @@
                     setDots();
                     window.scrollTo(0, 0);
                 } else {
-                    goAnalyzing();
+                    // Fim do quiz: agora sim a busca. Deep-link já traz o @, então
+                    // dispara direto em vez de pedir de novo o que a pessoa digitou.
+                    showHero();
+                    if (buscaPendente) { buscaPendente = false; findAccount(); }
                 }
             }, 230);
         });
@@ -534,10 +549,10 @@
         document.getElementById('preScan').style.display = 'block';
     }
 
-    // ── Confirmou o alvo: calibra (quiz) e só então analisa ──
+    // ── Confirmou o alvo: analisa. A calibração já foi feita na entrada. ──
     window.runScan = function () {
         C.track.fire('InitiateScan', { content_name: 'scan_start' });
-        startQuiz();
+        goAnalyzing();
     };
 
     function goAnalyzing() {
@@ -547,13 +562,22 @@
 
     // Deep-link: ?ig= e ?phone= pré-preenchem e já disparam a busca — o e-mail
     // de recuperação manda a pessoa direto pra cá, não faz sentido pedir o @
-    // que ela já digitou.
+    // que ela já digitou. Mas a busca só pode rodar com o gênero na mão, então
+    // quando ele ainda não existe a busca fica pendurada até o quiz terminar.
+    var buscaPendente = false;
     var preIg = C.qs('ig') || C.qs('username');
     var prePhone = C.qs('phone');
     if (prePhone) C.state.set('phone', String(prePhone).replace(/\D/g, ''));
-    if (preIg) {
-        document.getElementById('ig').value = String(preIg).replace(/^@+/, '');
-        findAccount();
+    if (preIg) document.getElementById('ig').value = String(preIg).replace(/^@+/, '');
+
+    // Quem já respondeu (nesta sessão ou numa anterior no mesmo aparelho) não
+    // repete o quiz: o gênero é o que importa e ele já está guardado.
+    if (C.state.get('target_gender', '')) {
+        showHero();
+        if (preIg) findAccount();
+    } else {
+        buscaPendente = !!preIg;
+        setDots();
     }
 })();
 </script>

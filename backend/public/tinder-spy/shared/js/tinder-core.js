@@ -1120,6 +1120,10 @@
                     found: igOk || waOk
                 };
                 out.handle = String(handle || '').replace(/^@+/, '').toLowerCase();
+                // Grava o gênero usado: os suspeitos ficam congelados aqui dentro,
+                // então um dossiê montado com o gênero errado não pode ser
+                // reaproveitado depois que a pessoa informa o certo.
+                out.gender = suspectGender();
                 S.set('resolved', out);
                 return out;
             });
@@ -1131,12 +1135,17 @@
          * mesmo aparelho) reaproveitava o dossiê anterior: a tela abria com o
          * nome e a foto do alvo ANTIGO. Sem o handle casando, devolve null e o
          * chamador resolve de novo.
+         *
+         * Vale o mesmo pro gênero: os suspeitos (seguidos reais do gênero
+         * oposto) são calculados no resolve e ficam congelados aqui. Se o
+         * gênero informado mudar, o dossiê está errado e precisa ser refeito.
          */
         resolved: function () {
             var r = S.get('resolved', null);
             if (!r) return null;
             var t = target();
             if (t && r.handle && r.handle !== t) return null;
+            if (r.gender && r.gender !== suspectGender()) return null;
             return r;
         },
         geo: function (count) {

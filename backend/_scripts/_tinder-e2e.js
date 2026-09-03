@@ -102,14 +102,32 @@ async function shot(page, nome) {
     const falhou = [];
     const checa = (cond, msg) => (cond ? ok : falhou).push(msg);
 
-    // ─────────── 1. Entrada: um campo só, input visível no hero ───────────
+    // ─────────── 1. Entrada: gênero ANTES da busca ───────────
+    // O gênero alimenta suspectGender(), e api.resolve() congela os suspeitos
+    // no dossiê. Buscar antes de perguntar montava o Tinder com o padrão
+    // feminino, mesmo pra alvo homem.
     await page.goto(BASE + '/index.html');
-    await page.waitForSelector('#hero #ig', { timeout: 8000 });
-    checa(await page.isVisible('#hero #ig'), 'input do @ visível já no hero (1 ação até a busca)');
+    await page.waitForSelector('#quiz .step.on', { timeout: 8000 });
+    checa(await page.isVisible('#quiz'), 'quiz abre primeiro, como no funil de Instagram');
+    checa(!(await page.isVisible('#hero #ig')), 'busca do @ só libera depois da calibração');
+    checa(await page.isVisible('.opt[data-q="gender"]'),
+        'GÊNERO é o passo 1 — é ele que decide o lado do feed, nomes e suspeitos');
     checa(!(await page.isVisible('#phone')), 'telefone NÃO aparece na entrada');
-    checa(!(await page.isVisible('#quiz')), 'quiz não bloqueia a entrada');
+    await shot(page, '01-quiz-genero');
+
+    await page.click('.opt[data-q="gender"][data-v="male"]');
+    await page.waitForTimeout(500);
+    checa(await page.evaluate(() => localStorage.getItem('tinder_target_gender') !== null
+        || JSON.stringify(localStorage).includes('target_gender')),
+        'gênero gravado no estado antes de qualquer chamada de API');
+    await page.click('.opt[data-q="goal"][data-v="all"]');
+    await page.waitForTimeout(500);
+    await page.click('.opt[data-q="who"][data-v="partner"]');
+    await page.waitForTimeout(700);
+
+    checa(await page.isVisible('#hero #ig'), 'terminado o quiz, a busca aparece');
     checa((await page.textContent('h1')).includes('Enter their Instagram'), 'headline concreto no hero');
-    await shot(page, '01-hero');
+    await shot(page, '01b-hero');
 
     // ─────────── 2. Busca com o @ apenas ───────────
     await page.fill('#hero #ig', 'jdoe');
@@ -130,20 +148,21 @@ async function shot(page, nome) {
     checa((await page.textContent('#foundChip')).includes('CONFIRMED'), 'chip vira IDENTITY CONFIRMED após o cruzamento');
     await shot(page, '03-crossmatch');
 
-    // ─────────── 4. Quiz roda DEPOIS da confirmação ───────────
-    await page.click('button:has-text("open their Tinder")');
-    await page.waitForSelector('#quiz', { state: 'visible', timeout: 5000 });
-    checa(await page.isVisible('#quiz'), 'quiz abre só depois de confirmar o alvo');
-    checa((await page.textContent('#quiz')).includes('CALIBRATING'), 'quiz enquadrado como calibração do scan');
-    await shot(page, '04-quiz-pos-confirmacao');
+    // ─────────── 4. Confirmar leva direto ao analyzing (quiz já foi) ───────────
+    // O gênero escolhido no passo 1 tem que ter chegado no dossiê: alvo homem
+    // significa suspeitos/matches femininos.
+    const generoDossie = await page.evaluate(() => ({
+        usado: (window.TinderCore.api.resolved() || {}).gender,
+        suspeito: window.TinderCore.suspectGender(),
+        nomes: window.TinderCore.matches(6).map((m) => m.name),
+    }));
+    checa(generoDossie.usado === 'female' && generoDossie.suspeito === 'female',
+        `alvo homem → perfis femininos (dossiê usou "${generoDossie.usado}")`);
+    checa(generoDossie.nomes.length === 6, `matches gerados: ${generoDossie.nomes.join(', ')}`);
 
-    await page.click('.opt[data-q="goal"][data-v="all"]');
-    await page.waitForTimeout(500);
-    await page.click('.opt[data-q="who"][data-v="partner"]');
-    await page.waitForTimeout(500);
-    await page.click('.opt[data-q="gender"][data-v="female"]');
+    await page.click('button:has-text("open their Tinder")');
     await page.waitForURL('**/analyzing.html*', { timeout: 8000 });
-    checa(page.url().includes('analyzing.html'), 'último toque do quiz leva direto ao analyzing');
+    checa(page.url().includes('analyzing.html'), 'confirmar o alvo leva direto ao analyzing');
 
     // ─────────── 5. App: pressão, escada e interrupções ───────────
     await page.goto(BASE + '/app.html?ig=jdoe');
