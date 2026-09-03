@@ -80,12 +80,20 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
 - [ ] Migração pro Resend: começar pelas esteiras transacionais
       (`funnel_abandon`, `sale_cancelled`, `checkout_abandon`).
 - [ ] Reembolso do ZeroBounce (pedir no suporte deles).
-- [ ] Console (repo `zapspy-app`, `src/lib/tickets.ts`): o ticket de reembolso
-      aberto pelo console ainda cria a oferta de 150 créditos NA HORA, com card
-      de aceitar/recusar antes de qualquer conversa — 33 de 36 recusaram (92%).
-      Trocar pra `offer = 0` na criação e tirar a mensagem automática
-      `RETENTION_OFFER_MSG`; o CRM já cria a oferta escalonada (300/500/800)
-      junto com a primeira resposta. Precisa de deploy do console.
+- [x] ~~Console: card frio de 150 créditos na abertura do reembolso (92%
+      recusavam)~~ — feito 3/set 01:30 UTC em `zapspy-app/src/lib/tickets.ts`:
+      `retentionOfferCredits()` agora devolve 0 por padrão (env
+      `TICKET_RETENTION_CREDITS` religa). O ticket nasce sem oferta e com
+      `last_sender='user'`; a IA do CRM responde em ≤15 min já com a oferta
+      escalonada (300/500/800). **Conferir 4/set:** `support_events` com
+      `oferta_retencao` pra tickets `source` do console, e que nenhum ticket
+      novo do console nasce com `retention_offer_credits=150`.
+- [ ] **Conferir 4/set — aceite por mensagem ("sim").** Ver em `support_events`
+      `retencao_aceita_auto` (meta.via = `conta` | `sem_conta`) e
+      `retencao_recusa_msg`. Pra cada `sem_conta`: a linha em
+      `zapspy_owed_credits` (`sale_code='retention:<ticket>'`) ganhou
+      `claimed_at` (cliente entrou pelo link)? Se ninguém entrou em 48h, pensar
+      num lembrete do link.
 - [ ] Commitar `historico/` (o hook atualiza o arquivo; só o push leva pro
       GitHub).
 
@@ -142,9 +150,25 @@ O que está no ar (`backend/src/routes/support-crm.js`):
   fallback `en`; continuação NÃO responde a "obrigado/resolvido" (regex +
   sentinela `[SEM_RESPOSTA]` do modelo; evento `ia_sem_resposta`), exceto em
   reembolso, onde cada resposta é um ciclo.
+- **Aceite por mensagem (3/set 01:30 UTC).** A promessa "responda sim e libero"
+  se cumpre sozinha: a cada rodada do cron (15 min), `retentionAcceptPass()`
+  classifica a última mensagem do cliente em reembolso com oferta ativa (regex
+  curta pra sim/no; sonnet pro resto → ACEITA/RECUSA/OUTRO; grava
+  `retention_checked_msg_id` pra não reclassificar). ACEITA →
+  `grantRetentionByReply()`: claim atômico do ticket (`retention_accepted_at`,
+  `status='resolved'` — o drip para), e então (a) COM conta: `zapspy_users.credits
+  += N` + linha em `zapspy_credit_ledger` (`admin/retention`, ref
+  `retention:<ticket>`), mesmo formato do console; (b) SEM conta: linha em
+  `zapspy_owed_credits` (`sale_code='retention:<ticket>'`, `package_id='retention'`)
+  + link `/register?tok=…&src=retention` assinado com `CLAIM_TOKEN_SECRET` — o
+  cadastro reclama o crédito sozinho (`claimOwedCredits`). Mensagem no idioma
+  do ticket vai pra thread e por e-mail. Eventos `retencao_aceita_auto`
+  (meta.via) e `retencao_recusa_msg`. Humano e cron não creditam duas vezes.
 
 Testes: `c:/dev/_e2e-crm/run-tick-local.js` (roda o cron localmente com o
-ambiente da Render: 16/16), `qa-crm.js` (painel, 49/49), `qa-comprador.js`
+ambiente da Render: 16/16), `run-retention-local.js` (aceite por mensagem,
+20/20 — inclui cadastro REAL pelo link assinado: saldo 120 + 300 = 420),
+`qa-crm.js` (painel, 49/49), `qa-comprador.js`
 (console como cliente, 16/16), `test-round10.js` (copiloto/idioma/venda).
 Cuidado: ticket de teste aparece na fila real — o davy respondeu 4 deles em
 minutos enquanto estava online. Rodar bateria com fila visível só fora do

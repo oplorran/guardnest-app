@@ -31,6 +31,7 @@ const router = express.Router();
 const pool = require('../database');
 const { sendResendEmail, isConfigured: resendConfigured } = require('../services/resend-mailer');
 const { emailLookalike, resolveRealEmail } = require('../lib/email-lookalike');
+const { signAccessToken } = require('../lib/access-token');
 
 const CONSOLE_URL = (process.env.CONSOLE_APP_URL || 'https://app.zappdetect.com').replace(/\/+$/, '');
 
@@ -100,6 +101,9 @@ function ensureSchema() {
             // sobrepõem mandam DOIS e-mails pro mesmo cliente. Expira sozinho
             // em 10 min pra um crasch no meio não travar o ticket pra sempre.
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS ai_reply_claimed_at timestamptz`,
+            // Aceite da oferta de retenção por mensagem ("sim"): última mensagem
+            // do cliente já classificada — não gasta IA de novo a cada rodada.
+            `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS retention_checked_msg_id bigint`,
             // Tentativas falhas do drip: em vez de pular a etapa no 1º erro de
             // envio (cliente perdia o e-mail de "aprovado"), tenta de novo.
             `ALTER TABLE zapspy_tickets ADD COLUMN IF NOT EXISTS drip_fails int NOT NULL DEFAULT 0`,
@@ -902,7 +906,7 @@ function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRa
                 : ticket.retention_declined_at ? 'RECUSOU a oferta de retenção'
                 : `tem oferta de retenção ATIVA de +${ticket.retention_offer_credits} créditos bônus + 30 dias de monitoramento, sem custo${customer.console
                     ? ' (ele aceita no card da oferta no painel)'
-                    : ' (ele NÃO tem conta no painel: ofereça ativar o acesso completo já com o bônus dentro — basta responder "sim" aqui que o time libera e manda o link de acesso)'}`;
+                    : ' (ele NÃO tem conta no painel: ofereça ativar o acesso completo já com o bônus dentro — basta ele responder "sim" aqui que a liberação é automática e o link de acesso chega na hora)'}`;
             facts.push(`Reembolso: comprador ${st}.`);
         }
     }
@@ -2025,6 +2029,146 @@ const AUTOREPLY_CTA = {
     fr: 'Répondre depuis mon espace', it: 'Rispondi dal pannello',
 };
 
+// ──────────── Aceite da oferta de retenção por MENSAGEM ("sim") ─────────────
+// O card do painel só existe pra quem tem conta; 32 dos 95 que pedem reembolso
+// pela página nunca entraram. A IA oferece "responda sim e libero" — e aqui a
+// promessa se cumpre sozinha: a cada rodada do cron, a última mensagem do
+// cliente num reembolso com oferta ativa é classificada (regex curta ou
+// sonnet). ACEITA → crédito na hora (mesmo caminho do console: users +
+// ledger) ou, sem conta, crédito "devido" em zapspy_owed_credits que o
+// cadastro reclama sozinho (claimOwedCredits) + link de acesso assinado.
+// Tudo com claim atômico: humano e cron não creditam duas vezes.
+
+const ACCEPT_RX = /^\W*(s[ií]+|sim|yes+|yeah|yep|yup|sure|ok(ay)?|oui|ja|acepto|aceito|accept(ed)?|i accept|va bene|s[ií],? acepto|quiero|me interesa|let'?s do (it|that)|go ahead|please do|deal|sounds good|claro( que s[ií])?|vale|dale|yes,? please|d'accord|j'accepte|accetto)\W*$/i;
+const DECLINE_RX = /^\W*(no+|n[aã]o|non|nein|nope|no,? (thanks|gracias|obrigad[oa])|quiero (mi|el) reembolso|i want (my|the|a) refund|quero (o|meu) reembolso|refund please|reembolso,? por favor)\W*$/i;
+
+async function classifyAcceptance(ticket, body) {
+    const txt = String(body || '').trim();
+    if (!txt) return 'OUTRO';
+    if (ACCEPT_RX.test(txt)) return 'ACEITA';
+    if (DECLINE_RX.test(txt)) return 'RECUSA';
+    if (!process.env.ANTHROPIC_API_KEY) return 'OUTRO';
+    const out = await callClaude(
+        CRM_AI_FALLBACK,
+        `Um cliente pediu reembolso de um produto digital e recebeu esta contraproposta: ficar com o produto e ganhar +${ticket.retention_offer_credits} créditos bônus + 30 dias de monitoramento grátis, em vez do reembolso. Classifique a ÚLTIMA mensagem dele. Responda APENAS uma palavra: ACEITA (ele quer o bônus / topa ficar / diz sim à proposta), RECUSA (insiste no reembolso / não quer a proposta) ou OUTRO (pergunta, dúvida, dado pedido pelo suporte, sem decisão clara). Na dúvida, OUTRO.`,
+        txt.slice(0, 1500),
+        10,
+    );
+    const w = String(out.ok ? out.text : '').trim().toUpperCase();
+    return w.startsWith('ACEITA') ? 'ACEITA' : w.startsWith('RECUSA') ? 'RECUSA' : 'OUTRO';
+}
+
+const ACCEPTED_MSG = {
+    pt: { conta: (n, l) => `Combinado! Já liberei **+${n} créditos bônus** na sua conta e estendi seu monitoramento por 30 dias. Seu pedido de reembolso foi encerrado. É só entrar no painel e continuar:\n${l}`,
+          semConta: (n, l, e) => `Combinado! Seu acesso está liberado com **+${n} créditos bônus** já dentro. Entre por este link com o e-mail ${e} — sem senha, os créditos aparecem assim que você entrar:\n${l}\n\nSeu pedido de reembolso foi encerrado. Qualquer dúvida, é só responder aqui.` },
+    es: { conta: (n, l) => `¡Hecho! Ya liberé **+${n} créditos bonus** en tu cuenta y extendí tu monitoreo 30 días. Tu solicitud de reembolso quedó cerrada. Solo entra al panel y continúa:\n${l}`,
+          semConta: (n, l, e) => `¡Hecho! Tu acceso está liberado con **+${n} créditos bonus** ya incluidos. Entra por este enlace con el e-mail ${e} — sin contraseña, los créditos aparecen en cuanto entres:\n${l}\n\nTu solicitud de reembolso quedó cerrada. Cualquier duda, respóndeme aquí.` },
+    en: { conta: (n, l) => `Done! I've unlocked **+${n} bonus credits** on your account and extended your monitoring by 30 days. Your refund request is now closed. Just open your panel and carry on:\n${l}`,
+          semConta: (n, l, e) => `Done! Your access is unlocked with **+${n} bonus credits** already inside. Open this link with the e-mail ${e} — no password needed, the credits show up the moment you're in:\n${l}\n\nYour refund request is now closed. Any question, just reply here.` },
+    fr: { conta: (n, l) => `C'est fait ! J'ai débloqué **+${n} crédits bonus** sur votre compte et prolongé votre surveillance de 30 jours. Votre demande de remboursement est clôturée. Il suffit d'ouvrir votre espace :\n${l}`,
+          semConta: (n, l, e) => `C'est fait ! Votre accès est débloqué avec **+${n} crédits bonus** déjà inclus. Ouvrez ce lien avec l'e-mail ${e} — sans mot de passe, les crédits apparaissent dès votre connexion :\n${l}\n\nVotre demande de remboursement est clôturée. Une question ? Répondez ici.` },
+    it: { conta: (n, l) => `Fatto! Ho sbloccato **+${n} crediti bonus** sul tuo account ed esteso il monitoraggio di 30 giorni. La tua richiesta di rimborso è chiusa. Apri il pannello e continua:\n${l}`,
+          semConta: (n, l, e) => `Fatto! Il tuo accesso è sbloccato con **+${n} crediti bonus** già inclusi. Apri questo link con l'e-mail ${e} — senza password, i crediti compaiono appena entri:\n${l}\n\nLa tua richiesta di rimborso è chiusa. Per qualsiasi dubbio, rispondi qui.` },
+};
+
+function retentionAccessLink(email, lang) {
+    const p = new URLSearchParams({ email, src: 'retention' });
+    if (lang) p.set('lang', lang);
+    const tok = signAccessToken({ email, lang });
+    if (tok) p.set('tok', tok);
+    return `${CONSOLE_URL}/register?${p.toString()}`;
+}
+
+/** Credita a oferta aceita por mensagem. Retorna { ok, via:'conta'|'sem_conta', credits } */
+async function grantRetentionByReply(ticket, lang, por) {
+    const claim = await pool.query(`
+        UPDATE zapspy_tickets
+           SET retention_accepted_at = now(), status = 'resolved', last_sender = 'staff', updated_at = now()
+         WHERE id = $1 AND category = 'refund' AND retention_offer_credits > 0
+           AND retention_accepted_at IS NULL AND retention_declined_at IS NULL
+         RETURNING retention_offer_credits`, [ticket.id]);
+    if (!claim.rows.length) return { ok: false, motivo: 'sem_oferta_ou_ja_aceita' };
+    const credits = Number(claim.rows[0].retention_offer_credits);
+    const real = (await resolveRealEmail(pool, ticket.email).catch(() => null)) || ticket.email;
+    const emails = [...new Set([real.toLowerCase(), (emailLookalike(real) || real).toLowerCase()])];
+    const desfaz = () => pool.query(
+        `UPDATE zapspy_tickets SET retention_accepted_at = NULL, status = 'pending' WHERE id = $1`, [ticket.id]).catch(() => {});
+    const c = await pool.connect();
+    let via, link, userEmail = real;
+    try {
+        await c.query('BEGIN');
+        const u = await c.query(
+            `UPDATE zapspy_users SET credits = credits + $2 WHERE lower(email) = ANY($1) RETURNING id, email, credits`, [emails, credits]);
+        if (u.rows.length) {
+            via = 'conta'; userEmail = u.rows[0].email;
+            await c.query(
+                `INSERT INTO zapspy_credit_ledger (user_id, email, delta, balance_after, reason, service, ref)
+                 VALUES ($1,$2,$3,$4,'admin','retention',$5)`,
+                [u.rows[0].id, u.rows[0].email, credits, u.rows[0].credits, `retention:${ticket.id}`]);
+            link = `${CONSOLE_URL}/dashboard`;
+        } else {
+            // Sem conta: o cadastro com este e-mail reclama o crédito sozinho
+            // (claimOwedCredits). package_id 'retention' separa de recarga paga.
+            via = 'sem_conta';
+            await c.query(
+                `INSERT INTO zapspy_owed_credits (sale_code, email, package_id, credits)
+                 VALUES ($1,$2,'retention',$3) ON CONFLICT (sale_code) DO NOTHING`,
+                [`retention:${ticket.id}`, real, credits]);
+            link = retentionAccessLink(real, narrowLang(lang));
+        }
+        await c.query('COMMIT');
+    } catch (e) {
+        try { await c.query('ROLLBACK'); } catch (_) { /* noop */ }
+        await desfaz();
+        console.error('[crm retencao] falhou ao creditar', ticket.protocol || ticket.id, e.message);
+        return { ok: false, motivo: e.message };
+    } finally { c.release(); }
+    // Fora da transação: a coluna é do funil e pode não existir — não pode
+    // derrubar o crédito que já foi.
+    if (via === 'conta') {
+        pool.query(`UPDATE zapspy_users SET refund_requested_at = NULL WHERE lower(email) = ANY($1)`, [emails]).catch(() => {});
+    }
+
+    const L = narrowLang(lang);
+    const plain = (via === 'conta' ? ACCEPTED_MSG[L].conta(credits, link) : ACCEPTED_MSG[L].semConta(credits, link, userEmail)).replace(/\*\*/g, '');
+    await pool.query(
+        `INSERT INTO zapspy_ticket_messages (ticket_id, sender, author_email, body) VALUES ($1,'staff',$2,$3)`,
+        [ticket.id, 'agent:' + por, plain]).catch(() => {});
+    const mail = await sendResendEmail({
+        to: ticket.email, subject: REPLY_SUBJ[L](ticket.protocol),
+        html: dripEmailHtml(L, plain, AUTOREPLY_CTA[L]), text: plain,
+        from: SUPPORT_FROM, replyTo: replyToFor(ticket),
+    }).catch(() => ({ sent: false }));
+    logEvent(por, 'retencao_aceita_auto', ticket.id, { creditos: credits, via, protocolo: ticket.protocol, emailed: !!mail.sent });
+    console.log(`💚 [crm retencao] ${ticket.protocol || ticket.id} aceitou por mensagem: +${credits} (${via})`);
+    return { ok: true, via, credits, link };
+}
+
+// Passada do cron: reembolsos com oferta ativa onde o cliente falou por último.
+async function retentionAcceptPass() {
+    const { rows } = await pool.query(`
+        SELECT t.*, m.id AS last_msg_id, m.body AS last_body
+          FROM zapspy_tickets t
+          JOIN LATERAL (SELECT id, body FROM zapspy_ticket_messages
+                         WHERE ticket_id = t.id AND sender = 'user' ORDER BY created_at DESC LIMIT 1) m ON true
+         WHERE t.category = 'refund' AND t.status IN ('open','pending')
+           AND t.retention_offer_credits > 0 AND t.retention_accepted_at IS NULL AND t.retention_declined_at IS NULL
+           AND t.last_sender = 'user' AND t.updated_at > now() - interval '14 days'
+           AND (t.retention_checked_msg_id IS NULL OR t.retention_checked_msg_id <> m.id)
+         ORDER BY t.updated_at DESC LIMIT 20`);
+    let aceitos = 0;
+    for (const t of rows) {
+        try {
+            const v = await classifyAcceptance(t, t.last_body);
+            await pool.query(`UPDATE zapspy_tickets SET retention_checked_msg_id = $2 WHERE id = $1`, [t.id, t.last_msg_id]);
+            if (v !== 'ACEITA') { if (v === 'RECUSA') logEvent('IA', 'retencao_recusa_msg', t.id, { protocolo: t.protocol }); continue; }
+            const r = await grantRetentionByReply(t, t.language, 'IA');
+            if (r.ok) aceitos++;
+        } catch (e) { console.error('[crm retencao]', t.id, e.message); }
+    }
+    return { considered: rows.length, aceitos };
+}
+
 // Continuação automática: a primeira resposta a IA sempre dava, mas quando o
 // cliente VOLTAVA a falar só o humano respondia — e o p90 da espera chegou a 64h.
 // Num reembolso isso mata a estratégia: a escada de micro-passos precisa de
@@ -2039,6 +2183,9 @@ async function supportAiAutoReplyTick() {
         return { sent: 0, skipped: 'disabled_or_unconfigured' };
     }
     await ensureSchema();
+    // Antes de responder: quem disse "sim" à oferta recebe o crédito e sai da
+    // fila (o ticket vira resolved e não entra na seleção abaixo).
+    const aceite = await retentionAcceptPass().catch((e) => { console.error('[crm retencao]', e.message); return { aceitos: 0 }; });
     const { rows } = await pool.query(`
         WITH t AS (
             SELECT t.*,
@@ -2105,8 +2252,8 @@ async function supportAiAutoReplyTick() {
   * Pergunte com empatia o que não atendeu à expectativa — muitas vezes é dúvida de uso que dá pra resolver na hora.
   * ${Number(ticket.retention_offer_credits) > 0 && !ticket.retention_declined_at
         ? `Há uma oferta de retenção ATIVA de +${ticket.retention_offer_credits} créditos bônus + 30 dias de monitoramento, sem custo. Apresente-a como alternativa concreta e imediata ao reembolso ("posso liberar agora"), com o número exato. ${customer?.console
-            ? 'Diga que basta aceitar no card da oferta no painel dele.'
-            : 'Ele NUNCA ativou o acesso (não tem conta no painel): ofereça ativar o acesso completo dele agora COM o bônus já dentro — basta ele responder "sim" aqui que o time libera e manda o link de acesso. Boa parte dos pedidos de reembolso é de quem comprou e nem chegou a entrar.'} Uma vez, sem insistir.`
+            ? 'Diga que basta aceitar no card da oferta no painel dele — ou responder "sim" aqui, que a liberação é automática.'
+            : 'Ele NUNCA ativou o acesso (não tem conta no painel): ofereça ativar o acesso completo dele agora COM o bônus já dentro — basta ele responder "sim" aqui que a liberação é automática e o link de acesso chega na hora. Boa parte dos pedidos de reembolso é de quem comprou e nem chegou a entrar.'} Uma vez, sem insistir.`
         : `Se ele quiser dar mais uma chance, o time pode liberar créditos bônus e estender o monitoramento sem custo.`}
   * Não pressione: se ele reafirmar que quer o reembolso, respeite e diga que o processo segue normalmente.` : '');
             // Continuação sem pergunta ("ok, obrigado", "resolvido"): não gasta
@@ -2181,8 +2328,8 @@ async function supportAiAutoReplyTick() {
         } catch (e) { console.error('[crm auto]', ticket.id, e.message); }
         await new Promise((r2) => setTimeout(r2, 400));
     }
-    if (sent) console.log(`🤖 [crm auto] ${sent} primeiras respostas enviadas pela IA`);
-    return { sent, considered: rows.length };
+    if (sent) console.log(`🤖 [crm auto] ${sent} respostas enviadas pela IA`);
+    return { sent, considered: rows.length, retencaoAceita: aceite.aceitos || 0 };
 }
 
 // ──────────────── Inbound: resposta por e-mail cai na thread ────────────────
