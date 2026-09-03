@@ -4,7 +4,15 @@
 > (ex.: migração Mac → Windows) sem perder o contexto das conversas anteriores.
 > O **código** viaja pelo Git; este documento carrega o **contexto e as decisões**.
 >
-> Última atualização: 2026-09-03.
+> Última atualização: 2026-09-03, 18h30.
+>
+> **Se a barra lateral do Cursor está vazia, é de propósito.** Em 3/set o banco de
+> estado do Cursor (`state.vscdb`) chegou a 145 GB, e 93% disso era UMA conversa
+> aberta desde 16/mai — ~85 GB num chat só. Era o que travava a máquina inteira
+> (leitura a 24 MB/s, `git status` pendurado 11 min, crashes pedindo reopen). O
+> chat foi apagado e o conteúdo dele está em `historico/2026-09-03-5367f962.md`.
+> Detalhes, script de limpeza e a regra pra não repetir: seção "Máquina — o Cursor
+> estava ocupando 145 GB" no `PENDENCIAS.md`.
 
 ---
 
