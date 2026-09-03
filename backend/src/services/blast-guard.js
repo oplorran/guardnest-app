@@ -50,6 +50,48 @@ async function sentLast24h() {
     return _cache.n;
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// PRIORIDADE DA COTA — a massa não pode comer o dia inteiro.
+//
+// O teto diário é disputado por todos os motores e quem chama budgetFor
+// primeiro na janela de 60s leva o lote — ou seja, a ordem é o offset de boot,
+// não o retorno. Na prática a v4 (massa) esgota o dia até meio da manhã: em
+// 03/09, dos 25.193 e-mails do dia 22.188 foram da v4 e TODOS os motores
+// pararam juntos às 09:52, cota zerada. O problema é que o e-mail quente paga
+// muito mais: medido em 60 dias, insta-recovery US$823 e clickers US$448 por
+// mil pessoas alcançadas, contra US$171 do #1 da v4. Então guardamos uma fatia
+// que a massa não encosta enquanto o dia corre.
+//
+// Depois de MASS_RECLAIM_HOUR a massa recupera o que sobrou — o quente já teve
+// o dia todo pra pegar o que precisava e cota parada é receita jogada fora.
+const MASS_LABELS = (process.env.BLAST_MASS_LABELS || 'v3,v4,insta-launch')
+    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const MASS_RECLAIM_HOUR = (() => {
+    const n = parseInt(process.env.BLAST_MASS_RECLAIM_HOUR ?? '21', 10);
+    return Number.isFinite(n) && n >= 0 && n <= 23 ? n : 21;
+})();
+
+function isMass(label) {
+    return MASS_LABELS.includes(String(label || '').toLowerCase());
+}
+
+// Reserva absoluta, limitada a 25% do teto: se o auto-ramp derrubar o teto pro
+// piso (6k), uma reserva fixa de 4k travaria a massa quase inteira.
+function warmReserve(cap) {
+    const n = parseInt(process.env.BLAST_WARM_RESERVE ?? '4000', 10);
+    const want = Number.isFinite(n) && n >= 0 ? n : 4000;
+    return Math.min(want, Math.floor(cap * 0.25));
+}
+
+function inReclaimWindow() {
+    // `% 24` porque hour12:false devolve "24" à meia-noite em parte das versões
+    // do ICU — sem isto a janela abriria entre 00h e 01h, fora da intenção.
+    const raw = parseInt(new Date().toLocaleString('en-US',
+        { timeZone: TZ, hour: 'numeric', hour12: false }), 10);
+    if (!Number.isFinite(raw)) return false;
+    return (raw % 24) >= MASS_RECLAIM_HOUR;
+}
+
 // Quantos e-mails o driver pode pegar neste tick. 0 = pausa até o teto liberar.
 // Falha de leitura libera o lote: um soluço de banco não deve parar a receita.
 async function budgetFor(batch, label = 'blast') {
@@ -57,9 +99,14 @@ async function budgetFor(batch, label = 'blast') {
         // used = contagem do banco (cache 60s) + o que já foi concedido nesta
         // janela mas ainda não refletido no banco. É o que impede a corrida.
         const used = (await sentLast24h()) + _reserved;
-        const left = dailyMax() - used;
+        const cap = dailyMax();
+        const reserve = isMass(label) && !inReclaimWindow() ? warmReserve(cap) : 0;
+        const left = cap - reserve - used;
         if (left <= 0) {
-            console.log(`[blast-guard] ${label} PAUSADO: ${used}/${dailyMax()} (24h=${_cache.n} + reservado=${_reserved})`);
+            const motivo = reserve > 0 && used < cap
+                ? `reserva do quente (${reserve})`
+                : `teto do dia`;
+            console.log(`[blast-guard] ${label} PAUSADO por ${motivo}: ${used}/${cap - reserve} (24h=${_cache.n} + reservado=${_reserved})`);
             return 0;
         }
         const grant = Math.min(batch, left);
@@ -210,4 +257,4 @@ async function maybeAutoRamp() {
     }
 }
 
-module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, globalBlockClause, maybeAutoRamp };
+module.exports = { budgetFor, sentLast24h, dailyMax, freqCap, freqWindowHours, freqCapClause, hygieneClause, globalBlockClause, maybeAutoRamp, warmReserve, inReclaimWindow, MASS_LABELS, MASS_RECLAIM_HOUR };

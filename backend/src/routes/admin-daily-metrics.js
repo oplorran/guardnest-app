@@ -286,6 +286,14 @@ async function buildDailyMetrics() {
             lastNote: kv['blast_ramp_last_note'] || null,
             sent24h: u.rows[0].sent_24h,
             sentToday: u.rows[0].sent_today,
+            // Reserva de cota dos motores quentes: quanto do teto a massa (v3/v4/
+            // insta-launch) não encosta antes da hora de recuperação. Sem isto a
+            // v4 esgotava o dia até meio da manhã e o e-mail que paga mais ficava
+            // sem cota — ver blast-guard.
+            warmReserve: blastGuard.warmReserve(blastGuard.dailyMax()),
+            massLabels: blastGuard.MASS_LABELS,
+            massReclaimHour: blastGuard.MASS_RECLAIM_HOUR,
+            massReclaiming: blastGuard.inReclaimWindow(),
         };
     } catch (e) {
         out.blast_ramp = { error: e.message };

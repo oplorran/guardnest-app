@@ -84,5 +84,75 @@ const t = (s) => console.log('\n' + '='.repeat(78) + '\n ' + s + '\n' + '='.repe
     const b = await q(`SELECT count(*)::int n FROM global_blocks WHERE active = true`);
     console.log('   global_blocks ativos:   ' + b[0].n);
 
+    t('5) QUAL MOTOR PAGA MELHOR O E-MAIL — todos disputam o MESMO teto');
+    console.log('   Venda atribuida = compra do mesmo e-mail em ate 3 dias do envio.');
+    console.log('   Exclui as linhas da reconstrucao (sent_at falso 27/ago).\n');
+    const VAL = `coalesce(nullif(regexp_replace(x.value,'[^0-9.]','','g'),'')::numeric,0)`;
+    for (const r of await q(`
+        SELECT d.category,
+               count(DISTINCT d.email)::int receberam,
+               count(DISTINCT x.email)::int compraram,
+               round(sum(${VAL}))::int receita
+          FROM email_dispatch_log d
+          LEFT JOIN transactions x
+                 ON lower(x.email) = d.email
+                AND lower(x.status) IN ('approved','paid','completed')
+                AND x.created_at BETWEEN d.sent_at AND d.sent_at + interval '3 days'
+         WHERE d.status = 'sent'
+           AND d.category LIKE 'blast%'
+           AND coalesce(d.batch_id,'') NOT LIKE 'reconstruido-ac-%'
+           AND d.sent_at > now() - interval '60 days'
+         GROUP BY 1 HAVING count(DISTINCT d.email) > 500
+         ORDER BY 4 DESC NULLS LAST`)) {
+        const pct = r.receberam ? (100 * r.compraram / r.receberam).toFixed(3) : '0';
+        const rpm = r.receberam ? (1000 * r.receita / r.receberam).toFixed(2) : '0';
+        console.log('   ' + r.category.padEnd(26) + 'receberam=' + String(r.receberam).padStart(7) +
+            '  compraram=' + String(r.compraram).padStart(4) + ' (' + pct + '%)' +
+            '  receita=US$' + String(r.receita).padStart(6) + '  US$/1k enviados=' + rpm);
+    }
+
+    t('6) A/B DE ASSUNTO NA V4 (#1) — comparacao JUSTA');
+    console.log('   O bloco 5 compara mal: a v4 inteira soma 6 toques em 60d contra a');
+    console.log('   variante B que so existe no #1 e ha poucos dias. Aqui e a mesma regra');
+    console.log('   do endpoint /blast4/ab-subject: so email_num=1, so a janela desde o');
+    console.log('   1o envio da B, receita em 7 dias por pessoa.\n');
+    for (const r of await q(`
+        WITH launch AS (
+            SELECT min(sent_at) AS since FROM email_dispatch_log
+             WHERE category = 'blast_recovery_v4_sb' AND status = 'sent'
+        ), s AS (
+            SELECT d.category, lower(d.email) AS email, min(d.sent_at) AS t
+              FROM email_dispatch_log d, launch
+             WHERE d.email_num = 1 AND d.status = 'sent'
+               AND d.category IN ('blast_recovery_v4', 'blast_recovery_v4_sb')
+               AND d.sent_at >= COALESCE(launch.since, now())
+             GROUP BY 1, 2
+        )
+        SELECT s.category,
+               count(*)::int enviados,
+               count(*) FILTER (WHERE EXISTS (
+                   SELECT 1 FROM transactions tx
+                    WHERE lower(tx.email) = s.email
+                      AND lower(tx.status) IN ('approved','paid','completed')
+                      AND tx.created_at BETWEEN s.t AND s.t + interval '7 days'))::int compraram,
+               round(coalesce(sum((
+                   SELECT coalesce(sum(coalesce(nullif(regexp_replace(tx.value,'[^0-9.]','','g'),'')::numeric,0)),0)
+                     FROM transactions tx
+                    WHERE lower(tx.email) = s.email
+                      AND lower(tx.status) IN ('approved','paid','completed')
+                      AND tx.created_at BETWEEN s.t AND s.t + interval '7 days')),0))::int receita
+          FROM s GROUP BY 1 ORDER BY 1`)) {
+        const conv = r.enviados ? (100 * r.compraram / r.enviados).toFixed(3) : '0';
+        const rpm = r.enviados ? (1000 * r.receita / r.enviados).toFixed(2) : '0';
+        console.log('   ' + r.category.padEnd(24) + 'enviados=' + String(r.enviados).padStart(6) +
+            '  compraram=' + String(r.compraram).padStart(4) + ' (' + conv + '%)' +
+            '  receita=US$' + String(r.receita).padStart(6) + '  US$/1k=' + rpm);
+    }
+    const sb = await q(
+        `SELECT min(sent_at) AS since FROM email_dispatch_log
+          WHERE category='blast_recovery_v4_sb' AND status='sent'`);
+    if (sb[0]?.since) console.log('\n   variante B no ar desde: ' +
+        new Date(sb[0].since).toLocaleString('sv-SE', { timeZone: TZ }).slice(0, 16));
+
     await pool.end();
 })().catch(e => { console.error('FATAL', e.message); process.exit(1); });
