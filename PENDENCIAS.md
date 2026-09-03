@@ -135,8 +135,13 @@ conseguir commitar) e um `git commit` levando 4 minutos.
 **Como limpar** — no Terminal.app, com o Cursor fechado (Cmd+Q):
 
     cd ~/Desktop/zapspy-funnel-backend
-    bash backend/_scripts/_limpa-cursor.sh              # só mede, não muda nada
-    bash backend/_scripts/_limpa-cursor.sh --executar   # limpa
+    cd ~/Desktop/zapspy-funnel-backend
+    bash backend/_scripts/_limpa-cursor.sh
+
+A linha acima só mede, não muda nada. Se a medição fizer sentido, a de baixo
+limpa:
+
+    bash backend/_scripts/_limpa-cursor.sh --executar
 
 **Se ele disser "o Cursor ainda tem processos vivos", era um bug meu — corrigido
 em 3/set 19h55.** Dois processos do Cursor têm `ppid 1` e sobrevivem ao Cmd+Q sem

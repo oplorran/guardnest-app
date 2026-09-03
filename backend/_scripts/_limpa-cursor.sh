@@ -32,6 +32,13 @@ for arg in "$@"; do
     case "$arg" in
         --executar) EXECUTAR=1 ;;
         --matar-restos) MATAR=1 ;;
+        # Para de ler no '#'. O zsh interativo do macOS vem com
+        # `interactive_comments` DESLIGADO, então quem copia a linha de uso com o
+        # comentário ao lado ("... --executar   # limpa") entrega '#', 'limpa' e
+        # companhia como argumentos de verdade. Aconteceu em 3/set: a validação
+        # estrita que eu tinha acabado de escrever transformou um copiar-e-colar
+        # do próprio README num erro. Aqui o script faz o que o shell deveria.
+        '#'*) break ;;
         *)
             echo "ERRO: argumento desconhecido: $arg"
             echo "      uso: bash $0 [--executar] [--matar-restos]"
