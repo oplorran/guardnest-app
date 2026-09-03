@@ -78,10 +78,43 @@ function url(p) {
         console.log('widgets no app  :', widgets ? 'carregados' : 'AUSENTES');
         await page.screenshot({ path: path.join(SHOTS, '04-prod-app.png') });
 
+        // Conversa: o diálogo tem que responder a si mesmo e o relógio andar
+        // pra frente. Era o que estava quebrado.
+        await page.evaluate(() => setTab('matches'));
+        await page.waitForTimeout(1200);
+        await page.evaluate(() => document.querySelectorAll('#msgList .mrow')[0].click());
+        await page.waitForTimeout(1500);
+        const chat = await page.evaluate(() => {
+            const body = document.getElementById('chatBody');
+            const bolhas = [...document.querySelectorAll('#chatBody .bub')];
+            return {
+                stamps: [...document.querySelectorAll('#chatBody .tstamp')].map((e) => e.textContent.trim().slice(0, 5)),
+                falas: bolhas.map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
+                revelada: (bolhas.filter((b) => b.classList.contains('free'))[0] || {}).textContent,
+                ultimaEhRevelada: bolhas.length && bolhas[bolhas.length - 1].classList.contains('free'),
+                apagadas: document.querySelectorAll('#chatBody .delmark').length,
+                noFim: body.scrollHeight - body.clientHeight - body.scrollTop < 40,
+                colapsadas: bolhas.filter((b) => b.getBoundingClientRect().height < 6).length,
+            };
+        });
+        const mins = chat.stamps.map((s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; });
+        let quedas = 0;
+        for (let i = 1; i < mins.length; i++) if (mins[i] < mins[i - 1]) quedas++;
+        console.log('horários chat   :', chat.stamps.join(' '));
+        console.log('  andam p/frente:', quedas <= 1 ? 'sim' : `NÃO (${quedas} quedas)`);
+        console.log('  revelada no fim:', chat.ultimaEhRevelada ? 'sim' : 'NÃO');
+        console.log('  abre no fim    :', chat.noFim ? 'sim' : 'NÃO');
+        console.log('  apagadas       :', chat.apagadas);
+        console.log('  bolhas vazias  :', chat.colapsadas);
+        console.log('  revelada       :', (chat.revelada || '').trim());
+        console.log('  diálogo        :\n' + chat.falas.map((f, i) => `     ${i + 1}. ${f}`).join('\n'));
+        await page.screenshot({ path: path.join(SHOTS, '05-prod-chat.png') });
+
+        await page.evaluate(() => setTab('discover'));
         await page.waitForSelector('#appNotif.show', { timeout: 40000 }).catch(() => {});
         const notif = await page.isVisible('#appNotif.show');
         console.log('interrupção     :', notif ? 'chegou' : 'não chegou em 40s');
-        if (notif) await page.screenshot({ path: path.join(SHOTS, '05-prod-notificacao.png') });
+        if (notif) await page.screenshot({ path: path.join(SHOTS, '06-prod-notificacao.png') });
     }
 
     console.log('\nerros de js     :', erros.length ? [...new Set(erros)].slice(0, 10) : 'nenhum');
