@@ -18,6 +18,7 @@
 
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
 const pool = require('../database');
 const { getDetailedGeoFromIP } = require('../services/geolocation');
 const { authenticateToken } = require('../middleware');
@@ -254,6 +255,7 @@ const TINDER_STEP_RANKS = {
     // "app_matches"/"app_chat" = engajou com matches/conversas (rank 4).
     app: 3,
     app_discover: 3,
+    app_explore: 3,
     app_likes: 3,
     app_profile: 3,
     app_matches: 4,
@@ -299,6 +301,88 @@ router.post('/step', async (req, res) => {
     } catch (error) {
         console.error('[tinder] step error:', error.message);
         res.status(500).json({ error: error.message });
+    }
+});
+
+// ══════════════════════════════════════════════════════════════
+// Descadastro dos e-mails de recuperação do Tinder
+// ══════════════════════════════════════════════════════════════
+// O link vai ASSINADO (HMAC do e-mail) pra ninguém descadastrar terceiros
+// varrendo a URL. Grava em `resend_suppressions`, a MESMA tabela que o
+// `resend-blast` consulta antes de cada envio — então o opt-out vale pra
+// qualquer disparo nosso, não só pro Tinder.
+//
+// GET  = clique no link do rodapé (devolve página de confirmação).
+// POST = "List-Unsubscribe-Post" (opt-out de 1 clique que Gmail/Yahoo exigem);
+//        o provedor chama sozinho, sem passar pelo navegador.
+const UNSUB_SECRET = process.env.UNSUB_SECRET
+    || process.env.SUPPORT_MASTER_KEY
+    || process.env.RESEND_API_KEY
+    || 'tinder-unsub-dev';
+
+function unsubSign(email) {
+    return crypto.createHmac('sha256', UNSUB_SECRET)
+        .update(String(email || '').trim().toLowerCase())
+        .digest('base64url').slice(0, 24);
+}
+
+/** URL absoluta e assinada pro rodapé do e-mail. */
+function unsubUrl(email, baseUrl) {
+    const base = String(baseUrl || process.env.PUBLIC_BASE_URL || 'https://go.zappdetect.com').replace(/\/+$/, '');
+    const e = String(email || '').trim().toLowerCase();
+    return `${base}/api/tinder/unsub?e=${encodeURIComponent(e)}&s=${unsubSign(e)}`;
+}
+
+async function aplicarUnsub(email) {
+    const e = String(email || '').trim().toLowerCase();
+    if (!e || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) return false;
+    await pool.query(`CREATE TABLE IF NOT EXISTS resend_suppressions (
+        email TEXT PRIMARY KEY, reason TEXT, created_at TIMESTAMPTZ DEFAULT now()
+    )`).catch(() => {});
+    await pool.query(
+        `INSERT INTO resend_suppressions (email, reason) VALUES (lower($1), $2)
+         ON CONFLICT (email) DO NOTHING`,
+        [e, 'unsub_tinder'],
+    );
+    return true;
+}
+
+const PAGINA_UNSUB = (titulo, msg) => `<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo}</title></head>
+<body style="margin:0;background:#0f0f12;color:#e9e9ee;font-family:Arial,Helvetica,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center">
+<div style="max-width:440px;padding:32px;text-align:center">
+<div style="font-size:22px;font-weight:800;margin-bottom:14px;background:linear-gradient(90deg,#FD297B,#FF655B);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Tinder Detect</div>
+<h1 style="font-size:19px;margin:0 0 12px">${titulo}</h1>
+<p style="font-size:14px;line-height:1.6;color:#c8c8d2;margin:0">${msg}</p>
+</div></body></html>`;
+
+router.get('/unsub', async (req, res) => {
+    const email = String(req.query.e || '').trim().toLowerCase();
+    const sig = String(req.query.s || '');
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    if (!email || sig !== unsubSign(email)) {
+        return res.status(400).send(PAGINA_UNSUB('Link inválido', 'Este link de descadastro expirou ou foi alterado. Responda ao e-mail que você recebeu e nós tiramos você da lista na hora.'));
+    }
+    try {
+        await aplicarUnsub(email);
+        return res.send(PAGINA_UNSUB('You are unsubscribed', `We removed <b>${email.replace(/[<>&]/g, '')}</b> from our list. You will not receive these e-mails again.`));
+    } catch (e) {
+        console.error('[tinder] unsub error:', e.message);
+        return res.status(500).send(PAGINA_UNSUB('Something went wrong', 'Try again in a minute, or just reply to the e-mail and we will remove you manually.'));
+    }
+});
+
+// Opt-out de 1 clique (RFC 8058). Só 2xx conta como sucesso pro provedor.
+router.post('/unsub', async (req, res) => {
+    const email = String(req.query.e || (req.body && req.body.e) || '').trim().toLowerCase();
+    const sig = String(req.query.s || (req.body && req.body.s) || '');
+    if (!email || sig !== unsubSign(email)) return res.status(400).json({ error: 'invalid' });
+    try {
+        await aplicarUnsub(email);
+        res.json({ success: true });
+    } catch (e) {
+        console.error('[tinder] unsub post error:', e.message);
+        res.status(500).json({ error: 'failed' });
     }
 });
 
@@ -415,3 +499,5 @@ router.get('/stats', authenticateToken, async (req, res) => {
 });
 
 module.exports = router;
+// `unsubUrl` é reusado pelo serviço de recuperação pra montar o rodapé assinado.
+module.exports.unsubUrl = unsubUrl;

@@ -24,6 +24,7 @@
 const pool = require('../database');
 const resendBlast = require('./resend-blast');
 const globalBlocks = require('../lib/global-blocks');
+const { unsubUrl } = require('../routes/tinder-spy');
 
 const CATEGORY = 'tinder_recovery';
 const LANG = 'en';
@@ -81,12 +82,16 @@ function buildEmail(lead, emailNum) {
     const h = lead.ig_handle || 'their profile';
     const first = firstName(lead);
     const url = ctaUrl(lead, emailNum);
+    // Descadastro REAL (rota assinada que grava em resend_suppressions), não um
+    // link decorativo: é exigência de compliance e o que Gmail/Yahoo cobram pra
+    // não jogar envio em massa no spam.
+    const unsub = unsubUrl(lead.email, BASE_URL);
     const subject = c.subject(h);
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0f0f12;font-family:Arial,Helvetica,sans-serif;color:#e9e9ee">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0f0f12;padding:24px 0"><tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#17171c;border-radius:16px;overflow:hidden">
-<tr><td style="padding:22px 28px;font-size:20px;font-weight:800;color:#fff;background:linear-gradient(90deg,#FD297B,#FF655B)">🔥 Tinder<span style="opacity:.85">Detect</span></td></tr>
+<tr><td style="padding:22px 28px;font-size:20px;font-weight:800;color:#fff;background:linear-gradient(90deg,#FD297B,#FF655B)">🔥 Tinder <span style="opacity:.85">Detect</span></td></tr>
 <tr><td style="padding:30px 28px 8px">
 <h1 style="font-size:22px;line-height:1.3;margin:0 0 14px;color:#fff">${c.title()}</h1>
 <p style="font-size:15px;line-height:1.65;margin:0 0 18px;color:#c8c8d2">${c.lead(h, first)}</p>
@@ -96,10 +101,14 @@ function buildEmail(lead, emailNum) {
 </td></tr>
 <tr><td style="background:#101014;padding:16px 28px;text-align:center;font-size:11px;color:#66666f">
 <p style="margin:0 0 6px">Tinder Detect is an independent tool, not affiliated with Tinder or Match Group.</p>
-<p style="margin:0"><a href="${esc(url)}&unsub=1" style="color:#66666f">Unsubscribe</a></p>
+<p style="margin:0"><a href="${esc(unsub)}" style="color:#66666f">Unsubscribe</a></p>
 </td></tr></table></td></tr></table></body></html>`;
-    const text = `${c.title()}\n\n${c.lead(h, first).replace(/<[^>]+>/g, '')}\n\n${c.kick}\n${url}\n\n100% anonymous — they are never notified.`;
-    return { subject, html, text };
+    const text = `${c.title()}\n\n${c.lead(h, first).replace(/<[^>]+>/g, '')}\n\n${c.kick}\n${url}\n\n100% anonymous — they are never notified.\n\nUnsubscribe: ${unsub}`;
+    const headers = {
+        'List-Unsubscribe': `<${unsub}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    };
+    return { subject, html, text, headers };
 }
 
 /** Um lead está "coberto" no número N se já existe log sent daquele número. */
@@ -180,8 +189,8 @@ async function autoDriveTinderRecovery() {
             const due = nextDue(nums, last);
             if (!due) continue;
 
-            const { subject, html, text } = buildEmail(lead, due);
-            const r = await resendBlast.sendBlast({ to: email, subject, html, text, language: LANG, emailNum: due, category: CATEGORY, domainsState });
+            const { subject, html, text, headers } = buildEmail(lead, due);
+            const r = await resendBlast.sendBlast({ to: email, subject, html, text, headers, language: LANG, emailNum: due, category: CATEGORY, domainsState });
             if (r.sent) { sent++; console.log(`🔥 tinder-recovery #${due} → ${email} (via ${r.from})`); }
         } catch (e) {
             console.error('[tinder-recovery] lead error:', e.message);

@@ -332,12 +332,20 @@
         var pool = shuffledPool('matchav');
         var sus = suspectsShuffled('matches');
         var g = suspectGender();
-        var names = NAMES[g].slice();
         var rng = mulberry(hash('matches|' + target()));
+        // Nome único por linha: os suspeitos REAIS entram no máximo uma vez cada
+        // (antes `sus[i % sus.length]` dava a volta e repetia nome E foto — a
+        // lista aparecia com "Anna C." e "Fernanda P." duplicadas, o que denuncia
+        // que a tela é gerada). Esgotados os reais, sorteia nomes sem repor.
+        var nomes = NAMES[g].slice();
+        var usados = {};
         var out = [];
         for (var i = 0; i < n; i++) {
-            var s = sus.length ? sus[i % sus.length] : null;
-            var name = s ? s.name : (names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length]);
+            var s = i < sus.length ? sus[i] : null;
+            var name = s ? s.name : sorteiaNome(nomes, rng, g, i);
+            if (usados[name.toLowerCase()]) name = sorteiaNome(nomes, rng, g, i + 7);
+            usados[name.toLowerCase()] = 1;
+            var superLike = rng() < 0.18;
             out.push({
                 name: name,
                 real: !!s,
@@ -348,12 +356,24 @@
                 lastMsg: lateNightClock(rng),
                 unread: rng() < 0.5 ? ri(rng, 1, 6) : 0,
                 liked: true,
-                superLike: rng() < 0.18,
+                superLike: superLike,
                 active: i < 4 || rng() < 0.3,
-                nightMsgs: ri(rng, 0, 40)
+                nightMsgs: ri(rng, 0, 40),
+                // Prévia da conversa na lista. Vem daqui (e não fixa na tela) pra
+                // cada linha ter um tom próprio: quem puxou assunto, quem mandou
+                // mídia, quem só respondeu. Uma lista com 6 prévias idênticas era
+                // o detalhe que mais entregava a encenação.
+                preview: superLike ? PREVIEWS_SUPER[Math.floor(rng() * PREVIEWS_SUPER.length)]
+                    : PREVIEWS[Math.floor(rng() * PREVIEWS.length)]
             });
         }
         return out;
+    }
+
+    /** Tira um nome da sacola sem repor; se acabar, cai no rol fixo por índice. */
+    function sorteiaNome(sacola, rng, g, i) {
+        if (sacola.length) return sacola.splice(Math.floor(rng() * sacola.length), 1)[0];
+        return NAMES[g][i % NAMES[g].length];
     }
 
     // ───────────────────────── swipe feed (replay do que curtiu) ─────────────
@@ -363,22 +383,45 @@
         var pool = shuffledPool('swipe');
         var sus = suspectsShuffled('swipe');
         var g = suspectGender();
-        var names = NAMES[g].slice();
         var rng = mulberry(hash('swipe|' + target()));
+        // Igual a matches(): suspeito real no máximo uma vez, nome sem repetir.
+        var nomes = NAMES[g].slice();
+        var usados = {};
         var out = [];
         for (var i = 0; i < n; i++) {
-            var s = sus.length ? sus[i % sus.length] : null;
-            var name = s ? s.name : (names.length ? names.splice(Math.floor(rng() * names.length), 1)[0] : NAMES[g][i % NAMES[g].length]);
+            var s = i < sus.length ? sus[i] : null;
+            var name = s ? s.name : sorteiaNome(nomes, rng, g, i);
+            if (usados[name.toLowerCase()]) name = sorteiaNome(nomes, rng, g, i + 5);
+            usados[name.toLowerCase()] = 1;
+            // Ação do alvo sobre este perfil — é o que o card anuncia. Os
+            // primeiros da pilha carregam as ações mais fortes (super like /
+            // conversa em andamento), porque são os que o comprador vê primeiro.
+            var liked = i < 2 ? true : rng() < 0.62;
+            var superLike = liked && (i === 0 || rng() < 0.14);
+            var matched = liked && !superLike && (i === 1 || rng() < 0.3);
             out.push({
                 name: name,
                 real: !!s,
                 verified: s ? s.verified : false,
                 age: ri(rng, 20, 33),
                 avatar: s ? s.photo : MEDIA_BASE + pool[i % pool.length],
-                liked: rng() < 0.62
+                distance: ri(rng, 1, 12),
+                liked: liked,
+                superLike: superLike,
+                matched: matched,
+                msgs: matched ? ri(rng, 4, 38) : 0,
+                ago: horasAtras(rng)
             });
         }
         return out;
+    }
+
+    /** "2h ago" / "yesterday" / "3d ago" — tempo curto e crível pra ação recente. */
+    function horasAtras(rng) {
+        var h = ri(rng, 1, 72);
+        if (h < 24) return h + 'h ago';
+        if (h < 48) return 'yesterday';
+        return Math.floor(h / 24) + 'd ago';
     }
 
     // ───────────────────────── perfil do PRÓPRIO alvo (conta do Tinder) ─────
@@ -519,16 +562,42 @@
     // ───────────────────────── conversas (chat de um match) ────────────────
     // Bolhas determinísticas de uma conversa. A maioria borrada; UMA revelada de
     // graça (prova). Inclui bolhas de mídia (foto borrada) pra vender o vault.
+    // Falas do ALVO (dono da conta) e do match. Pool grande de propósito: com
+    // 12 conversas abertas na tela, um repertório curto fazia a mesma frase
+    // aparecer em 3 conversas diferentes.
     var CHAT_THEM = [
         'hey stranger 😏', 'you up?', 'cant stop thinking about earlier',
         'when am i seeing you again?', 'my place or yours 😉', 'delete this after',
         'you looked so good today', 'send me another one 🔥', 'nobody has to know',
-        'youre trouble you know that?', 'still awake?', 'come over'
+        'youre trouble you know that?', 'still awake?', 'come over',
+        'im free thursday night', 'dont text the other number', 'i told them im working late',
+        'wear that thing again 😮\u200d💨', 'call me when youre alone', 'stop making me wait',
+        'youre gonna get me in trouble', 'this stays between us', 'same place, 11?',
+        'im outside', 'cant talk right now, later', 'i deleted it dont worry'
     ];
     var CHAT_MATCH = [
         'haha you\u2019re bad', 'maybe if you\u2019re lucky 😘', 'same time as last week?',
         'send me a pic first', 'i had fun the other night', 'you know i can\u2019t say no to you',
-        'don\u2019t tell anyone 🙊', 'i\u2019m free after 11', 'my roommate\u2019s gone this weekend'
+        'don\u2019t tell anyone 🙊', 'i\u2019m free after 11', 'my roommate\u2019s gone this weekend',
+        'are you actually single or 👀', 'you never answer in the morning',
+        'i\u2019m still up if you are', 'dont ghost me again', 'you owe me a night out',
+        'my phone was with someone, sorry', 'come alone this time', 'that was a lot 😳',
+        'youre lucky youre cute', 'ok but you have to leave early', 'dont screenshot that',
+        'i\u2019ll be at the same bar', 'texting you from the bathroom lol'
+    ];
+    // Prévias da LISTA de conversas (o que se lê antes de abrir o chat).
+    var PREVIEWS = [
+        'hey, i saw your profile and\u2026', 'you never replied to my\u2026',
+        'so are we doing this or\u2026', 'sent you a photo', 'voice message',
+        'cant tonight, but tomorrow\u2026', 'you free later? i was thinking\u2026',
+        'dont leave me on read again\u2026', 'still thinking about what you\u2026',
+        'my friend saw us at the\u2026', 'was that really your\u2026',
+        'ok fine, same place as\u2026', 'youre impossible you know\u2026',
+        'i deleted the other ones like you\u2026'
+    ];
+    var PREVIEWS_SUPER = [
+        '\u2b50 they super liked you \u2026', '\u2b50 super like \u00b7 wants to meet\u2026',
+        '\u2b50 super like \u00b7 replied instantly\u2026'
     ];
     // Frase revelada de graça (incriminadora, sem citar gênero/pessoa).
     var FREE_REVEAL = [
@@ -548,20 +617,29 @@
         var mediaPool = shuffledPool('chatmedia');
         var count = ri(rng, 8, 13);
         var out = [];
+        // Sacolas por lado: cada frase sai UMA vez por conversa. Sorteio com
+        // reposição fazia a mesma linha aparecer duas vezes no mesmo diálogo.
+        var sacolas = { them: CHAT_THEM.slice(), match: CHAT_MATCH.slice() };
         for (var i = 0; i < count; i++) {
             var mine = i % 2 === 0; // "them" = o alvo (dono da conta)
             var roll = rng();
             var isMedia = roll < 0.18;
             var isAudio = !isMedia && roll < 0.30; // ~12% notas de voz (bloqueadas)
-            var pool = mine ? CHAT_THEM : CHAT_MATCH;
+            var lado = mine ? 'them' : 'match';
+            var sacola = sacolas[lado];
             var secs = 7 + Math.floor(rng() * 46);
+            var texto = null;
+            if (!isMedia && !isAudio) {
+                if (!sacola.length) sacola = sacolas[lado] = (mine ? CHAT_THEM : CHAT_MATCH).slice();
+                texto = sacola.splice(Math.floor(rng() * sacola.length), 1)[0];
+            }
             out.push({
-                from: mine ? 'them' : 'match',
+                from: lado,
                 media: isMedia,
                 audio: isAudio,
                 mediaSrc: isMedia ? MEDIA_BASE + mediaPool[i % mediaPool.length] : null,
                 dur: isAudio ? ('0:' + (secs < 10 ? '0' + secs : secs)) : null,
-                text: (isMedia || isAudio) ? null : pool[Math.floor(rng() * pool.length)],
+                text: texto,
                 time: lateNightClock(rng),
                 blurred: true
             });
@@ -624,6 +702,21 @@
     }
 
     // Avatar de fallback com a INICIAL do nome (gradiente chama).
+    // Nome real do alvo. O provedor devolve `full_name` VAZIO em praticamente
+    // todo perfil (medido: 8/8), mas o mesmo payload traz `page_name` com o nome
+    // de verdade ("oplorran" -> "Lorran"). Sem isto o funil chamava o alvo de
+    // "@handle" — muito menos crível no momento "achamos ele". Alguns perfis
+    // profissionais trazem placeholder da Meta no lugar do nome; esses caem fora.
+    var NOME_LIXO = /^(ig ads identity|instagram|facebook|meta|business|page|null|undefined)$/i;
+    function nomeReal(u) {
+        var cands = [u && u.full_name, u && u.page_name, u && u.ads_page_name];
+        for (var i = 0; i < cands.length; i++) {
+            var n = String(cands[i] || '').replace(/\s+/g, ' ').trim();
+            if (n && n.length <= 40 && !NOME_LIXO.test(n)) return n;
+        }
+        return '';
+    }
+
     function fallbackAvatar(name) {
         var L = String(name || '?').replace(/^@+/, '').charAt(0).toUpperCase() || '?';
         return 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -632,16 +725,63 @@
 
     // Aplica uma lista de candidatos de foto num <img>, em cascata: tenta o
     // próximo no onerror até um carregar; se todos falharem, usa a inicial.
-    function applyPhoto(img, candidates, name) {
+    //
+    // `cb(ok)` avisa o fim da cascata (true = carregou foto real). A cascata leva
+    // ~1-3s quando os primeiros candidatos falham, então quem chama pode deixar um
+    // estado neutro no ar e só trocar no callback — em vez de exibir um <img>
+    // quebrado nesse meio-tempo.
+    function applyPhoto(img, candidates, name, cb) {
         if (!img) return;
         var list = (candidates || []).filter(Boolean);
         var i = 0;
         img.referrerPolicy = 'no-referrer';
         function attempt() {
-            if (i < list.length) { var u = list[i++]; img.onerror = attempt; img.src = u; }
-            else { img.onerror = null; img.src = fallbackAvatar(name); }
+            if (i < list.length) {
+                var u = list[i++];
+                img.onerror = attempt;
+                img.onload = function () { img.onerror = null; if (cb) cb(true); };
+                img.src = u;
+            } else {
+                img.onerror = null; img.onload = null;
+                img.src = fallbackAvatar(name);
+                if (cb) cb(false);
+            }
         }
         attempt();
+    }
+
+    /**
+     * Filtra uma lista de fotos, devolvendo só as que REALMENTE carregam (já com
+     * a URL do candidato que venceu a cascata).
+     *
+     * Existe porque o CDN do Instagram recusa parte das fotos: quem chamava
+     * `applyPhoto` direto num grid acabava com quadrados coloridos e a inicial do
+     * nome no lugar da foto do alvo — e quatro "L" rosas em cima de "4 profile
+     * photos synced" destrói exatamente a credibilidade que a tela quer construir.
+     * Melhor mostrar 2 fotos verdadeiras (ou nenhuma) do que 4 falsas.
+     *
+     * @param {string[]} urls  URLs brutas do CDN
+     * @param {number} teto    máximo de fotos desejadas
+     * @returns {Promise<string[]>} URLs que carregaram, na ordem original
+     */
+    function preloadPhotos(urls, teto) {
+        var lista = (urls || []).filter(Boolean).slice(0, teto || 8);
+        if (!lista.length || typeof Promise === 'undefined') return Promise.resolve([]);
+        return Promise.all(lista.map(function (u) {
+            return new Promise(function (done) {
+                var cands = photoList(u), i = 0, img = new Image();
+                img.referrerPolicy = 'no-referrer';
+                var fim = setTimeout(function () { img.onerror = img.onload = null; done(null); }, 12000);
+                function tenta() {
+                    if (i >= cands.length) { clearTimeout(fim); return done(null); }
+                    var c = cands[i++];
+                    img.onerror = tenta;
+                    img.onload = function () { clearTimeout(fim); done(c); };
+                    img.src = c;
+                }
+                tenta();
+            });
+        })).then(function (rs) { return rs.filter(Boolean); });
     }
 
     var api = {
@@ -669,7 +809,7 @@
                         source: 'instagram',
                         handle: h,
                         pk: String(u.pk || u.id || u.pk_id || ''),
-                        name: u.full_name || '',
+                        name: nomeReal(u),
                         photo: pic || '',
                         photoProxy: pic ? proxyImg(pic) : '',
                         verified: !!u.is_verified,
@@ -795,11 +935,26 @@
                     crossMatch: igOk && waOk,
                     found: igOk || waOk
                 };
+                out.handle = String(handle || '').replace(/^@+/, '').toLowerCase();
                 S.set('resolved', out);
                 return out;
             });
         },
-        resolved: function () { return S.get('resolved', null); },
+        /**
+         * Dossiê em cache — SÓ se for do alvo atual.
+         *
+         * O cache não guardava de quem era, então trocar de alvo (novo `?ig=`,
+         * mesmo aparelho) reaproveitava o dossiê anterior: a tela abria com o
+         * nome e a foto do alvo ANTIGO. Sem o handle casando, devolve null e o
+         * chamador resolve de novo.
+         */
+        resolved: function () {
+            var r = S.get('resolved', null);
+            if (!r) return null;
+            var t = target();
+            if (t && r.handle && r.handle !== t) return null;
+            return r;
+        },
         geo: function (count) {
             return fetch(API + '/geo-locations?target=' + encodeURIComponent(target()) +
                 '&lang=' + LANG + '&count=' + (count || 6))
@@ -928,6 +1083,7 @@
         freeReveal: freeReveal,
         fallbackAvatar: fallbackAvatar,
         applyPhoto: applyPhoto,
+        preloadPhotos: preloadPhotos,
         proxyImg: proxyImg,
         photoList: photoList,
         api: api,

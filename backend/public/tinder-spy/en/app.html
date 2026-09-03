@@ -12,8 +12,14 @@
 <div class="phone">
 
     <!-- Faixa spy (narrativa do funil) -->
+    <!-- A foto real do alvo mora AQUI: fica visível em todas as abas como prova
+         de que a sessão é da conta dele. Antes essa prova era o card dele no
+         topo do deck, o que não fazia sentido (ninguém aparece como match de si
+         mesmo) — agora o deck mostra só quem ELE está vendo. -->
     <div class="spybar">
-        <span class="dot"></span> LIVE — inside <b id="spyName">their</b> account · 100% anonymous
+        <span class="dot"></span> LIVE — inside
+        <img id="spyFace" class="spyface" referrerpolicy="no-referrer" alt="" style="display:none">
+        <b id="spyName">their</b> account · 100% anonymous
     </div>
 
     <!-- Header do app -->
@@ -273,7 +279,15 @@
     // Candidatos de foto do alvo (IG -> WhatsApp -> proxy) com cascata em <img>.
     var photoCands = (profile.photoCandidates && profile.photoCandidates.length) ? profile.photoCandidates.slice() : [];
     function paintTargetPhotos() {
-        ['deckTargetImg', 'profPhoto', 'matchMe'].forEach(function (id) { C.applyPhoto($(id), photoCands, profile.name); });
+        ['profPhoto', 'matchMe'].forEach(function (id) { C.applyPhoto($(id), photoCands, profile.name); });
+        // Rosto na faixa LIVE: só aparece se a foto REAL carregar. Sem foto, a
+        // faixa fica só com o texto — melhor que um avatar genérico ali.
+        var face = $('spyFace');
+        if (face && photoCands.length) {
+            C.applyPhoto(face, photoCands, profile.name, function (ok) {
+                face.style.display = ok ? '' : 'none';
+            });
+        }
     }
 
     // Nome/pronomes na narrativa
@@ -397,7 +411,17 @@
     function prefPill(label) {
         return '<span class="prefpill"><span class="ic">' + prefIcon(label) + '</span> ' + label + ' <span class="ck">\u2713</span></span>';
     }
-    function buildCard(p) {
+    // O que o ALVO fez com este perfil. É a informação que vende: não interessa
+    // quem é a pessoa do card, interessa que ele deu like/super like/já conversou.
+    // Sem isso o deck parecia só um Tinder genérico com fotos borradas.
+    function acaoDoAlvo(p, i) {
+        if (p.superLike) return { cls: 'sup', txt: '\u2b50 They Super Liked ' + p.name };
+        if (p.matched) return { cls: 'match', txt: '\uD83D\uDCAC Matched \u00b7 ' + p.msgs + ' messages exchanged' };
+        if (p.liked) return { cls: 'like', txt: '\u2764\uFE0F They liked ' + p.name + ' \u00b7 ' + p.ago };
+        return { cls: 'nope', txt: '\u2716 They passed on ' + p.name };
+    }
+
+    function buildCard(p, i) {
         var el = document.createElement('div');
         el.className = 'swcard';
         var np = 1 + Math.floor(Math.random() * 2);
@@ -407,88 +431,39 @@
             var pr = used.splice(Math.floor(Math.random() * used.length), 1)[0];
             pills += prefPill(pr);
         }
+        var act = acaoDoAlvo(p, i);
         el.innerHTML =
             imgTag(p.avatar, p.name, 'photo blur') +
             '<div class="shade"></div>' +
+            '<span class="actflag ' + act.cls + '">' + act.txt + '</span>' +
             '<span class="locktag">\uD83D\uDD12 Recovered \u00b7 face locked</span>' +
             '<span class="stamp like">LIKE</span>' +
             '<span class="stamp nope">NOPE</span>' +
             '<span class="stamp sup">SUPER</span>' +
             '<div class="cinfo">' +
-            '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> Nearby</div>' +
+            '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> ' + p.distance + ' mi from ' + profile.name + '</div>' +
             '<div class="nm">' + p.name + ' <span class="ag">' + p.age + '</span></div>' +
             '<div class="prefline">\u21C4 Matched on ' + np + ' preference' + (np > 1 ? 's' : '') + '</div>' +
             '<div class="prefrow">' + pills + '</div></div>';
         return el;
     }
 
-    // Card do PRÓPRIO alvo (foto real nítida) — fica no TOPO da pilha, é a
-    // primeira coisa que aparece. Carrossel: foto 0 = real; demais = fotos
-    // "recuperadas" borradas/bloqueadas. Tap dir/esq troca; swipe abre o feed.
-    function buildTargetCard() {
-        var el = document.createElement('div');
-        el.className = 'swcard target';
-        el.setAttribute('data-target', '1');
-        var actTxt = profile.online ? 'Active now' : 'Active ' + profile.lastActiveMin + 'm ago';
-        // Ordem: foto de perfil (real) -> fotos publicadas pelo alvo (reais,
-        // nítidas) -> "recuperadas" do acervo (borradas, bloqueadas).
-        var photos = [{ real: true }]
-            .concat((profile.realPhotos || []).slice(0, 4).map(function (s) { return { src: s, clear: true }; }))
-            .concat((profile.extraPhotos || []).slice(0, profile.realPhotos && profile.realPhotos.length ? 2 : 4).map(function (s) { return { src: s }; }));
-        var bars = '';
-        for (var b = 0; b < photos.length; b++) bars += '<i' + (b === 0 ? ' class="on"' : '') + '></i>';
-        var mprefs = (profile.matchedPrefs || []);
-        var mpills = mprefs.map(function (p) { return prefPill(p.replace(' \u2713', '')); }).join('');
-        el.innerHTML =
-            '<div class="cbars">' + bars + '</div>' +
-            '<img class="photo" id="deckTargetImg" referrerpolicy="no-referrer" alt="">' +
-            '<div class="shade"></div>' +
-            '<span class="locktag" id="tgtLockTag" style="display:none">\uD83D\uDD12 Recovered photo \u00b7 locked</span>' +
-            '<div class="cinfo">' +
-            '<div class="locpill"><svg class="locpin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> <span id="deckTargetLoc">' + actTxt + ' \u00b7 ' + profile.distance + ' mi away</span></div>' +
-            '<div class="nm" id="deckTargetName">' + profile.name + ' <span class="ag">' + profile.age + '</span>' +
-            (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '') + '</div>' +
-            (mpills ? '<div class="prefline">\u21C4 Matched on ' + mprefs.length + ' preference' + (mprefs.length > 1 ? 's' : '') + '</div><div class="prefrow">' + mpills + '</div>' : '') +
-            '</div>';
-
-        var idx = 0;
-        function showPhoto(i) {
-            idx = Math.max(0, Math.min(photos.length - 1, i));
-            var img = el.querySelector('#deckTargetImg');
-            var lockTag = el.querySelector('#tgtLockTag');
-            if (photos[idx].real) {
-                C.applyPhoto(img, photoCands, profile.name);
-                img.classList.remove('blur');
-                lockTag.style.display = 'none';
-            } else if (photos[idx].clear) {
-                C.applyPhoto(img, C.photoList(photos[idx].src), profile.name);
-                img.classList.remove('blur');
-                lockTag.style.display = 'none';
-            } else {
-                img.onerror = null; img.referrerPolicy = 'no-referrer'; img.src = photos[idx].src;
-                img.classList.add('blur');
-                lockTag.style.display = '';
-            }
-            var segs = el.querySelectorAll('.cbars i');
-            for (var s = 0; s < segs.length; s++) segs[s].classList.toggle('on', s === idx);
-        }
-        el.__carousel = function (dir) {
-            var ni = idx + dir;
-            if (ni < 0) return;
-            if (ni >= photos.length) { openSheet('More photos locked', 'See every recovered photo from ' + (profile.hasPhoto ? profile.name + "'s" : pers.poss) + ' Tinder profile.'); return; }
-            showPhoto(ni);
-        };
-        showPhoto(0);
-        return el;
-    }
-
-    // (Re)constrói a pilha: cards do feed (fundo) + card do alvo (topo).
+    // (Re)constrói a pilha com os perfis que o ALVO está vendo/curtindo.
+    //
+    // O card do próprio alvo saiu daqui de propósito: a sessão é dentro da conta
+    // DELE, então ele aparecer como primeiro match era contraditório — ninguém vê
+    // o próprio perfil no feed. A prova de identidade ficou onde é natural: o
+    // rosto dele na faixa LIVE (sempre visível) e o perfil completo na aba
+    // Profile. Aqui, o valor é a AÇÃO dele sobre cada perfil.
+    //
     // Recriável para trocar suspeitos sintéticos pelos follows REAIS quando o
     // resolve (IG + WhatsApp) terminar.
     function buildDeck() {
         deckWrap.innerHTML = '';
-        C.swipeFeed(8).slice().reverse().forEach(function (p) { deckWrap.appendChild(buildCard(p)); });
-        deckWrap.appendChild(buildTargetCard());
+        var feed = C.swipeFeed(8);
+        // Append de trás pra frente: o índice 0 é o último a entrar e fica no
+        // topo da pilha (é o card com a ação mais forte).
+        for (var i = feed.length - 1; i >= 0; i--) deckWrap.appendChild(buildCard(feed[i], i));
         $('deckEmpty').style.display = 'none';
         $('actions').style.display = '';
         bindTop();
@@ -539,11 +514,10 @@
         if (up) return fling('up');
         if (dx > THRESH) return fling('right');
         if (dx < -THRESH) return fling('left');
-        // Toque (sem arrastar) no card do alvo -> troca de foto (carrossel).
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && topCard.__carousel) {
-            var rect = topCard.getBoundingClientRect();
-            var relx = ((e && e.clientX != null) ? e.clientX : sx) - rect.left;
-            topCard.__carousel(relx < rect.width * 0.34 ? -1 : 1);
+        // Toque (sem arrastar) num card: a foto do match é material bloqueado —
+        // abre a bandeja de upsell em vez de trocar foto.
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+            openSheet('Photo locked', 'Their matches\u2019 photos are unblurred in the full report \u2014 along with every message they exchanged.');
         }
         // volta ao centro
         topCard.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)';
@@ -562,11 +536,10 @@
         card.style.transform = 'translate(' + tx + 'px,' + ty + 'px) rotate(' + (tx / 12) + 'deg)';
         card.style.opacity = '0';
         var liked = (dir === 'right' || dir === 'up');
-        var isTarget = card.getAttribute('data-target') === '1';
         setTimeout(function () {
             card.remove();
             bindTop();
-            if (liked && !isTarget && Math.random() < 0.55) showMatch();
+            if (liked && Math.random() < 0.55) showMatch();
         }, 300);
         if (dir === 'up') C.track.fire('AddToWishlist', { content_name: 'superlike' });
     }
@@ -631,7 +604,7 @@
             el.className = 'mrow';
             var preview = i === 0
                 ? '<span class="vis" style="color:var(--ink-2)">' + C.freeReveal() + '</span>'
-                : '<span class="blurtxt">' + (m.superLike ? '\u2b50 they super liked you \u2026' : 'hey, i saw your profile and\u2026') + '</span>';
+                : '<span class="blurtxt">' + (m.preview || 'hey, i saw your profile and\u2026') + '</span>';
             el.innerHTML =
                 '<div class="av">' + imgTag(m.avatar, m.name, '') + (m.active ? '<span class="on"></span>' : '') + '</div>' +
                 '<div class="bd"><div class="t1"><span class="nm">' + m.name + (m.verified ? ' <span style="color:#1f9cf0">\u2714</span>' : '') + '</span>' +
@@ -788,9 +761,6 @@
         paintTargetPhotos();
         $('profName').textContent = profile.name;
         $('spyName').textContent = profile.hasPhoto ? profile.name + "'s" : pers.poss;
-        var dn = $('deckTargetName');
-        if (dn) dn.innerHTML = profile.name + ' <span class="ag">' + profile.age + '</span>' +
-            (profile.verified ? ' <span style="color:#1f9cf0;font-size:20px">\u2714</span>' : '');
     }
 
     // Pinta as fotos do alvo (cascata IG -> WhatsApp -> inicial) já no load.

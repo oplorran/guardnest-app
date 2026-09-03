@@ -203,7 +203,7 @@ async function isSuppressed(email) {
  * Envia UM e-mail de blast por um domínio em aquecimento.
  * Retorna { sent, via?, id?, from?, reason? }. Não lança — falha vira reason.
  */
-async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain, category = CATEGORY }) {
+async function sendBlast({ to, subject, html, text, language = null, emailNum = 1, replyTo, domainsState, forceDomain, category = CATEGORY, headers }) {
     const key = apiKey();
     if (!key) return { sent: false, reason: 'not_configured' };
     if (await isSuppressed(to)) return { sent: false, reason: 'suppressed' };
@@ -233,6 +233,9 @@ async function sendBlast({ to, subject, html, text, language = null, emailNum = 
                 html,
                 text: text || undefined,
                 reply_to: replyTo || 'suportwhatsdetect@gmail.com',
+                // Cabeçalhos extras (ex.: List-Unsubscribe / -Post pro opt-out
+                // de 1 clique que Gmail e Yahoo exigem em envio em massa).
+                headers: (headers && Object.keys(headers).length) ? headers : undefined,
             }),
         });
         const body = await r.json().catch(() => ({}));

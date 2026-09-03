@@ -295,29 +295,31 @@
     // Fase 2b — fotos REAIS do alvo (posts públicos do IG) "sincronizando" do
     // perfil do Tinder dele. É o momento em que o comprador reconhece a foto.
     // Só aparece quando existem; conta privada pula direto pras fotos de match.
-    var realPhotos = (resolved && resolved.realPhotos) ? resolved.realPhotos.slice(0, 4) : [];
-    if (realPhotos.length) {
-        at(6200, function () {
+    // Pré-carrega e DESCARTA o que o CDN recusar: o card só entra com foto que
+    // carregou de verdade. Antes, foto recusada virava quadrado com a inicial do
+    // nome ("L") — quatro placeholders sob "4 photos synced" entregavam a
+    // encenação no exato momento em que a tela precisa ser convincente.
+    var fotosPrometidas = C.preloadPhotos((resolved && resolved.realPhotos) || [], 4);
+
+    at(6200, function () {
+        fotosPrometidas.then(function (fotos) {
+            if (!fotos.length) return; // conta privada / CDN bloqueou: pula a fase
             setPhase('Syncing their profile photos…', 52);
             document.getElementById('ppCard').style.display = 'block';
             log('sync --profile-photos --source=tinder', 'yl');
             var grid = document.getElementById('ppgrid');
-            realPhotos.forEach(function (u) {
+            fotos.forEach(function (src) {
                 var d = document.createElement('div');
                 d.className = 'mcell4 real';
-                var im = document.createElement('img');
-                im.alt = '';
-                d.appendChild(im);
-                var tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = '✓ LIVE';
-                d.appendChild(tg);
+                d.innerHTML = '<img src="' + src + '" referrerpolicy="no-referrer" alt="">' +
+                    '<span class="tag">✓ LIVE</span>';
                 grid.appendChild(d);
-                C.applyPhoto(im, C.photoList(u), (resolved && resolved.name) || handle);
             });
             var cells = grid.children, k = 0;
             var iv = setInterval(function () {
                 if (k >= cells.length) {
                     clearInterval(iv);
-                    log('[OK] ' + cells.length + ' profile photos synced from their account', 'ok');
+                    log('[OK] ' + cells.length + ' profile photo' + (cells.length > 1 ? 's' : '') + ' synced from their account', 'ok');
                     if (resolved && resolved.bio) {
                         var bl = document.getElementById('bioLine');
                         bl.textContent = 'Bio matched: “' + resolved.bio.slice(0, 90) + (resolved.bio.length > 90 ? '…' : '') + '”';
@@ -331,7 +333,7 @@
                 vibrate(12);
             }, 650);
         });
-    }
+    });
 
     // Fase 3 — fotos de match
     at(10500, function () {

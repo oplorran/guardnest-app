@@ -70,6 +70,12 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 }
 .spybar .dot { width: 6px; height: 6px; border-radius: 50%; background: #22d67b; box-shadow: 0 0 0 0 rgba(34,214,123,.7); animation: spul 1.6s infinite; }
 .spybar b { color: rgba(255, 120, 110, .85); font-weight: 700; }
+/* Rosto real do alvo na faixa LIVE — prova de sessão em toda aba. */
+.spybar .spyface {
+    width: 16px; height: 16px; border-radius: 50%;
+    object-fit: cover; flex-shrink: 0;
+    border: 1px solid rgba(255, 120, 110, .6);
+}
 @keyframes spul { 0% { box-shadow: 0 0 0 0 rgba(34,214,123,.6); } 70% { box-shadow: 0 0 0 7px rgba(34,214,123,0); } 100% { box-shadow: 0 0 0 0 rgba(34,214,123,0); } }
 
 /* ── Header do app ── */
@@ -171,8 +177,25 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .prefpill { background: rgba(0,0,0,.55); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,.14); color: #fff; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; }
 .prefpill .ic { font-size: 13px; line-height: 1; }
 .prefpill .ck { color: #f5b642; margin-left: 3px; font-weight: 800; }
+/* Selo da AÇÃO do alvo sobre o perfil do card. É a informação que vende (não
+   quem a pessoa é, mas o que ele fez), então fica no topo, à frente da tarja de
+   "foto bloqueada" — que desceu pra não competir. */
+.swcard .actflag {
+    position: absolute; top: 12px; left: 12px; right: 12px;
+    background: rgba(0,0,0,.62); backdrop-filter: blur(6px);
+    color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: .01em;
+    padding: 7px 11px; border-radius: 10px;
+    display: flex; align-items: center; gap: 6px;
+    border-left: 3px solid rgba(255,255,255,.5);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.swcard .actflag.sup   { border-left-color: #1f9cf0; }
+.swcard .actflag.match { border-left-color: #22d67b; }
+.swcard .actflag.like  { border-left-color: #FD297B; }
+.swcard .actflag.nope  { border-left-color: rgba(255,255,255,.35); color: rgba(255,255,255,.72); }
+
 .swcard .locktag {
-    position: absolute; top: 12px; left: 12px;
+    position: absolute; top: 50px; left: 12px;
     background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
     color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em;
     padding: 5px 10px; border-radius: 999px; display: flex; align-items: center; gap: 5px;

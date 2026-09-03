@@ -450,9 +450,17 @@
         var avShield = document.getElementById('avShield');
         var cands = (r && r.photoCandidates && r.photoCandidates.length) ? r.photoCandidates : (r && r.photo ? [r.photo] : []);
         if (cands.length) {
-            C.applyPhoto(avImg, cands, r.name || ig);
-            avWrap.style.display = 'block';
-            avShield.style.display = 'none';
+            // Escudo no ar enquanto a cascata roda (leva 1-3s se o CDN recusar os
+            // primeiros candidatos). Só troca pela foto quando ela REALMENTE
+            // carrega; se nenhuma carregar, o escudo fica — mais crível que a
+            // inicial genérica, e a página nunca mostra um círculo vazio.
+            avWrap.style.display = 'none';
+            avShield.style.display = 'block';
+            C.applyPhoto(avImg, cands, r.name || ig, function (ok) {
+                if (!ok) return;
+                avWrap.style.display = 'block';
+                avShield.style.display = 'none';
+            });
         } else {
             avImg.removeAttribute('src');
             avWrap.style.display = 'none';
