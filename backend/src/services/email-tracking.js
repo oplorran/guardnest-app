@@ -99,8 +99,15 @@ async function recordOpen(trackId, ipAddress, userAgent) {
 /**
  * Record an open event by email + category + language + emailNum.
  * Used when tracking via AC personalization tags (%EMAIL%).
+ *
+ * `batchId` só é usado quando o registro é criado aqui na hora. Serve pra
+ * marcar a ORIGEM: o webhook do AC passa 'ac-webhook', e assim dá pra separar
+ * o que veio do provedor do que veio do nosso pixel. Importa porque a linha
+ * nasce junto com a abertura — ou seja, esta tabela NÃO é denominador honesto
+ * de envio (é o viés que faz o "92% de abertura" aparecer). Pra taxa de
+ * abertura, usar `resend_events`; esta tabela serve pra SEGMENTAR quem abriu.
  */
-async function recordOpenByEmail(email, category, language, emailNum, ipAddress, userAgent) {
+async function recordOpenByEmail(email, category, language, emailNum, ipAddress, userAgent, batchId) {
   try {
     const check = await pool.queryRetry(
       `SELECT track_id FROM email_tracking WHERE email = $1 AND category = $2 AND language = $3 AND email_num = $4 LIMIT 1`,
@@ -110,7 +117,7 @@ async function recordOpenByEmail(email, category, language, emailNum, ipAddress,
     let trackId;
     if (check.rows.length === 0) {
       // Auto-create tracking record if it doesn't exist yet
-      trackId = await createTrackingRecord(email, category, language, emailNum, null);
+      trackId = await createTrackingRecord(email, category, language, emailNum, batchId || null);
     } else {
       trackId = check.rows[0].track_id;
     }
@@ -152,8 +159,9 @@ async function recordClick(trackId, url, ipAddress, userAgent) {
 /**
  * Record a click event by email + category + language + emailNum.
  * Used when tracking via AC personalization tags (%EMAIL%).
+ * `batchId` marca a origem quando o registro é criado aqui — ver recordOpenByEmail.
  */
-async function recordClickByEmail(email, category, language, emailNum, url, ipAddress, userAgent) {
+async function recordClickByEmail(email, category, language, emailNum, url, ipAddress, userAgent, batchId) {
   try {
     const check = await pool.queryRetry(
       `SELECT track_id FROM email_tracking WHERE email = $1 AND category = $2 AND language = $3 AND email_num = $4 LIMIT 1`,
@@ -162,7 +170,7 @@ async function recordClickByEmail(email, category, language, emailNum, url, ipAd
     
     let trackId;
     if (check.rows.length === 0) {
-      trackId = await createTrackingRecord(email, category, language, emailNum, null);
+      trackId = await createTrackingRecord(email, category, language, emailNum, batchId || null);
     } else {
       trackId = check.rows[0].track_id;
     }

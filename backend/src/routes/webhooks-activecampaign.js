@@ -20,6 +20,7 @@
 
 const pool = require('../database');
 const acService = require('../services/activecampaign');
+const emailTracking = require('../services/email-tracking');
 
 let tableReady = false;
 async function ensureTables() {
@@ -45,6 +46,61 @@ async function ensureTables() {
 
 // Eventos do AC que significam "não mande mais e-mail pra essa pessoa".
 const SUPPRESS_TYPES = new Set(['unsubscribe', 'bounce', 'hard_bounce', 'spam', 'spamcomplaint']);
+
+// ─────────────────────────────────────────────────────────────────────────
+// ENGAJAMENTO (abertura e clique) — o que faltava.
+//
+// Quase todo o disparo frio sai pelo AC: 90.157 envios em 7 dias contra 2.620
+// pelo Resend. Só que deste webhook a gente só recebia descadastro e bounce, e
+// o único sinal de abertura/clique vinha do NOSSO pixel, que cobre uma fração
+// (7.402 linhas de rastreio contra ~80 mil envios da v4 na mesma semana). Com
+// isso "abridor" e "clicador" eram amostra, não população — e justamente os dois
+// motores que mais rendem por e-mail (clickers US$448 e insta-recovery US$823
+// por mil pessoas, contra US$171 do #1 da v4) ficavam sem fila pra trabalhar.
+//
+// Aqui o evento do AC é gravado nas MESMAS tabelas que os segmentos já leem
+// (`email_tracking` / `email_tracking_events`), então nenhuma query de audiência
+// precisa mudar — a fila de abridor/clicador simplesmente passa a existir.
+//
+// Pré-requisito no painel do AC: marcar "Opens" e "Clicks" no mesmo webhook que
+// já manda unsubscribe/bounce (hoje só esses dois chegam).
+// Kill-switch: AC_ENGAGEMENT_INGEST=0.
+const ENGAGE_TYPES = new Set(['open', 'click']);
+
+// A qual e-mail nosso o evento pertence. O AC manda `campaignid`/`messageid`,
+// mas traduzir isso exigiria unir as 6 tabelas de asset (que podem não existir
+// ainda em banco novo). O último envio registrado pra essa pessoa acerta o caso
+// normal — a pessoa abre o que acabou de receber — e nunca quebra.
+async function envioMaisRecente(email) {
+    const r = await pool.query(
+        `SELECT category, language, email_num
+           FROM email_dispatch_log
+          WHERE lower(email) = lower($1) AND status = 'sent'
+            AND sent_at > now() - interval '30 days'
+          ORDER BY sent_at DESC
+          LIMIT 1`,
+        [email],
+    );
+    return r.rows[0] || null;
+}
+
+async function gravaEngajamento(type, email, body) {
+    const envio = await envioMaisRecente(email);
+    // Sem envio nosso nos últimos 30 dias não há a que atribuir (pode ser
+    // automação nativa do AC, que não passa pelo email_dispatch_log).
+    if (!envio) return false;
+    const alvo = String(email).trim().toLowerCase();
+    const num = Number(envio.email_num) || 1;
+    if (type === 'open') {
+        await emailTracking.recordOpenByEmail(
+            alvo, envio.category, envio.language, num, null, 'ac-webhook', 'ac-webhook');
+    } else {
+        const url = body.link || body.url || body['link'] || null;
+        await emailTracking.recordClickByEmail(
+            alvo, envio.category, envio.language, num, url, null, 'ac-webhook', 'ac-webhook');
+    }
+    return true;
+}
 
 // O aviso do AC às vezes chega ANTES da marca da nossa faxina estar gravada:
 // medido, 40 de 20.312 desligamentos vazaram com a marca aparecendo 2–3s depois
@@ -77,10 +133,20 @@ async function handler(req, res) {
     res.json({ ok: true });
     try {
         await ensureTables();
-        await pool.query(
-            `INSERT INTO ac_events (event_type, contact_email, list_id, raw) VALUES ($1,$2,$3,$4)`,
-            [type || null, email || null, listId ? String(listId) : null, body],
-        ).catch(() => {});
+
+        // Abertura/clique vão SÓ pras tabelas de rastreio. Guardar o cru aqui
+        // também somaria ~10-15 mil linhas de JSONB por dia numa tabela que já
+        // tem 195 mil — e não acrescentaria nada que o rastreio não tenha.
+        const engajamento = ENGAGE_TYPES.has(type) && process.env.AC_ENGAGEMENT_INGEST !== '0';
+        if (!engajamento) {
+            await pool.query(
+                `INSERT INTO ac_events (event_type, contact_email, list_id, raw) VALUES ($1,$2,$3,$4)`,
+                [type || null, email || null, listId ? String(listId) : null, body],
+            ).catch(() => {});
+        } else if (email) {
+            await gravaEngajamento(type, email, body)
+                .catch((e) => console.error(`ac webhook ${type} store error:`, e.message));
+        }
 
         if (email && SUPPRESS_TYPES.has(type)) {
             // O ciclo do blast desinscreve o contato logo após enviar, só pra
