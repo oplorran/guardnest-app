@@ -4,7 +4,7 @@
 > (ex.: migração Mac → Windows) sem perder o contexto das conversas anteriores.
 > O **código** viaja pelo Git; este documento carrega o **contexto e as decisões**.
 >
-> Última atualização: 2026-08-23.
+> Última atualização: 2026-09-03.
 
 ---
 
@@ -32,7 +32,9 @@ Tudo está no GitHub. Não precisa copiar pastas manualmente.
    ```
 4. Abrir a pasta no Cursor e continuar. Num chat novo, aponte para este `HANDOFF.md`.
 
-**Fluxo de trabalho diário:** editar → `git commit` → `git push` → o **Railway faz o deploy sozinho**. Não é preciso rodar a stack completa localmente (Postgres/Redis/envios vivem no Railway).
+**Fluxo de trabalho diário:** editar → `git commit` → `git push` → o **Render faz o deploy sozinho** (via `render.yaml`). Não é preciso rodar a stack completa localmente (Postgres/envios vivem no Render).
+
+> ⚠️ **Trabalhando em 2 máquinas (Mac + Windows):** sempre `git pull` **antes** de começar e `git push` ao terminar, em qualquer uma. O histórico de chat não sincroniza sozinho — por isso existe a pasta `historico/` (ver §10).
 
 ---
 
@@ -79,14 +81,24 @@ Domínio do console em produção: **https://stalker.xaimonitor.com**
 
 ---
 
-## 3. Deploy (Railway)
+## 3. Deploy (Render)
 
-- **Dois serviços separados** no Railway: um para `backend/`, outro para `zapspy-app/`.
+> **Migrou de Railway → Render em 2026-08-28.** A migração **perdeu tabelas
+> antigas**, incluindo a "memória de disparo" (quem já recebeu cada e-mail).
+> Isso fez os motores de e-mail reenviarem para quem já tinha recebido (queima
+> de reputação). A memória foi **reconstruída a partir do ActiveCampaign** em
+> 2026-09-02 (ver §7). Se algo de e-mail parecer "reenviando pra todo mundo",
+> suspeite dessa memória.
+
+- **Dois serviços** no Render (via `render.yaml` na raiz): `backend/` e `zapspy-app/`.
 - **Git push → deploy automático.** `main` de cada repo dispara o build.
-- Segredos e configs ficam em **Variáveis de Ambiente do Railway** (NÃO no Git — `.env`/`.env.local` são ignorados).
-- Backend em produção (exemplo de domínio interno): `zapspy-funnel-production.up.railway.app`.
-
-Para puxar variáveis para rodar local (opcional): `railway link` → `railway variables`.
+- Segredos e configs ficam em **Environment do Render** (NÃO no Git — `.env`/`.env.local` são ignorados).
+- Acesso via API: `RENDER_API_KEY`. O `DATABASE_URL` interno só resolve dentro do Render;
+  para rodar scripts localmente contra o banco, use `backend/_scripts/_db-ext.js --url`
+  (URL externa). Ver o cabeçalho do `PENDENCIAS.md` para o passo exato.
+- Observação: o código ainda lê algumas envs herdadas do Railway
+  (`RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_STATIC_URL`) só para montar CORS/origens —
+  inofensivas se ausentes no Render.
 
 ---
 
@@ -138,9 +150,9 @@ Vários drivers rodam a cada ~5min quando ligados por env (default de vários é
 
 ---
 
-## 6. Variáveis de ambiente (nomes — valores ficam no Railway)
+## 6. Variáveis de ambiente (nomes — valores ficam no Render)
 
-> Lista dos nomes mais relevantes. **Nunca commitar valores.** Copie do Railway.
+> Lista dos nomes mais relevantes. **Nunca commitar valores.** Copie do Environment do Render.
 
 **Infra/core:** `PORT`, `DATABASE_URL`, `NODE_ENV`, `FRONTEND_URL`, `FRONT_DOMAINS`, `RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_STATIC_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_ALERT_WEBHOOK`.
 
@@ -186,11 +198,19 @@ Vários drivers rodam a cada ~5min quando ligados por env (default de vários é
   - `cron/recharge-nudge/route.ts`: identifica 1ª recarga (`has_approved`) e passa `firstBonusPct`/`isFirstRecharge` ao e-mail.
 - **Mailer verificado funcionando:** envios via Resend com timestamps fresquíssimos (`low_balance_emailed_at`/`recovery_emailed_at` marcados minutos atrás), self-scheduler rodando. **Atenção:** o count diário de "recovery" conta *linhas* (o cron marca todas as linhas pendentes do comprador por envio) — superestima os e-mails reais; o número real é de compradores distintos.
 
+### Sessão 2026-08-28 a 09-03 (Render + reconstrução de e-mail + Tinder + CRM)
+
+- **Migração Railway → Render (28/ago):** perdeu tabelas antigas → memória de disparo sumiu (ver §3).
+- **Reconstrução da memória de disparo (02/set):** a partir do ActiveCampaign, via `backend/_scripts/reconstruir-dispatch-ac.js`. Recompôs quem já passou por cada lista (v3 118k, v4 ~110k, insta launch 143k, insta recovery 12,7k) e restaurou 2.023 opt-outs no `global_blocks`. Objetivo: parar de reenviar o mesmo e-mail e poder religar o insta launch (o motor que mais vendia) com segurança. **Plano em aberto:** sequência nova `insta_launch_v2` com copy nova, base inteira (171k válidos/Million) uma vez, ordem 108k nunca-contactados → abridores/clicadores → nunca-abriram, teto 25k/dia. *Decisão do Pablo:* copy nova só Insta ou Zap também.
+- **🆕 Funil Tinder (Tinder Spy):** funil completo novo — entrega, checkout PerfectPay (9 produtos/PPU), fotos reais do alvo, recuperação, conversas como diálogo real, e o **gênero declarado pelo lead dirige a copy** (app, "analyzing", CTA). Rota `admin`/entrega em `tinder-spy.js`. Última sessão de código: 03/set 11:05.
+- **🆕 CRM com IA (atendimento/retenção):** oferta de retenção escalonada (300/500/800), **aceite por "sim" na mensagem credita sozinho**, monitor liga no aceite, IA responde ≤15 min **sem citar prazo de garantia** e sem contestar o cliente. Card frio de retenção no console foi desligado por padrão (`TICKET_RETENTION_CREDITS`). Eventos em `support_events`; aceites em `retention_accepted_at`/`zapspy_owed_credits`.
+- **Scripts de diagnóstico (só leitura):** `backend/_scripts/checagem-diaria.js` (vendas + e-mail) e `checagem-produto.js` (conta/crédito/uso/ativação/recarga). Precisam de `RENDER_API_KEY` e `DATABASE_URL` (externo via `_db-ext.js --url`).
+
 ---
 
 ## 8. Pendências / próximos passos em aberto
 
-- **ZeroBounce:** ❌ **descontinuado** (08-23) — falta só **pedir reembolso** no painel/suporte do ZeroBounce (créditos nunca liberados). **Já estava 100% off:** `ZEROBOUNCE_API_KEY` **não está configurada** no serviço `zapspy-funnel` do Railway (só `MILLIONVERIFIER_API_KEY`), então `isConfigured()=false` e 0 registros no `email_validation`. Nada a remover no Railway nem no código. **MillionVerifier assumiu 100%** (validou ~27k, **94,3% sendable**: valid 89,1% + unknown/catch-all; 5,7% barrados como inválidos).
+- **ZeroBounce:** ❌ **descontinuado** (08-23) — falta só **pedir reembolso** no painel/suporte do ZeroBounce (créditos nunca liberados). **Já estava 100% off:** `ZEROBOUNCE_API_KEY` **não está configurada** no serviço `zapspy-funnel` (só `MILLIONVERIFIER_API_KEY`), então `isConfigured()=false` e 0 registros no `email_validation`. Nada a remover no Render nem no código. **MillionVerifier assumiu 100%** (validou ~27k, **94,3% sendable**: valid 89,1% + unknown/catch-all; 5,7% barrados como inválidos).
 - **Monitorar** conversão comprador→cadastro após: domínio novo (Resend) + redução de volume. ✅ *Resolvido:* card no `/admin` (ver §7, sessão 08-23) acompanha isso ao vivo.
 - **Comportamento pós-cadastro:** analisar se quem cria conta compra crédito/usa a ferramenta/recompra. 🔄 *Em andamento:* recarga diagnosticada em 08-23; funil dentro do console já existe (`getConversionFunnel`).
 - **Medir efeito das melhorias de oferta (08-23):** acompanhar no card `/admin` e no funil 30d se **abrir→pagar** (hoje 54%) e a **recarga das coortes recentes** sobem. Maior efeito esperado no público **EN** (90% dos latentes).
