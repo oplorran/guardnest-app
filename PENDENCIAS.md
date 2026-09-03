@@ -94,6 +94,26 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
       `zapspy_owed_credits` (`sale_code='retention:<ticket>'`) ganhou
       `claimed_at` (cliente entrou pelo link)? Se ninguém entrou em 48h, pensar
       num lembrete do link.
+- [ ] **Conferir 4/set — monitor ligado no aceite.** Desde 3/set ~02:40 UTC a
+      oferta aceita (card do console OU "sim" por mensagem, caso com conta)
+      liga o monitor na última análise do cliente (`zapspy_monitor_jobs`,
+      `enabled=true`, 24h). Checar: pra cada `retencao_aceita_auto` com
+      `via=conta` e cada `retention_accepted_at` do console, existe job ligado
+      pro e-mail? Se o cliente não tem análise, não tem o que monitorar (ok).
+      Texto do console corrigido: cadência "diária (a cada 24h)" nos 5 idiomas
+      (dizia "1× por semana"; o backend sempre varreu a cada 24h).
+- [ ] **Pablo decide — a promessa de garantia está espalhada em 3 números.**
+      Levantamento de 3/set: páginas de venda mostram **7 dias** (Insta
+      pt/de/fr/it; Zap fr/it), **60 dias** (Insta en; Zap en/es/pt/de — o
+      "60-Day Money Back"/"60 dias de reembolso" do CTA principal), **30 dias**
+      (todas as páginas de remarketing + `terms.html` de todos os idiomas). O
+      console diz 7. O e-mail de entrega já NÃO fala em garantia (as strings
+      de "30 dias" eram código morto, removidas em 3/set). Enquanto não
+      unificar, a IA foi instruída a **nunca citar número de dias** e nunca
+      contestar o prazo que o cliente diz ter visto — todo pedido segue o
+      mesmo processo (a "jogada de tempo" continua funcionando sem mentir).
+      Unificar em 7 mexe nos CTAs que convertem (en/es/pt/de) — decisão sua:
+      (a) 7 em tudo, (b) 30 em tudo (bate com os termos), (c) deixar assim.
 - [ ] Commitar `historico/` (o hook atualiza o arquivo; só o push leva pro
       GitHub).
 

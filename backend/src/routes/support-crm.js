@@ -891,7 +891,7 @@ const PRODUCT_FACTS = `PRODUTO — o que é verdade e pode ser afirmado (fonte: 
 - Check-in diário: +10 créditos por dia (uma vez por dia, horário UTC); pular um dia zera só a SEQUÊNCIA do check-in. O contador "Dia X de Y · extração profunda" (Y entre 12 e 20) avança pelo calendário, um dia a cada 24h desde a criação da análise, e NÃO zera por falta de login. Módulos já desbloqueados ficam na conta (não dependem do aparelho nem do navegador).
 - Monitoramento: ativado dentro da análise (camada de 120 créditos, período de 30 dias); varre o perfil todo dia e avisa por e-mail quando algo público muda (foto, bio, redes vinculadas). Não há aviso por push/SMS.
 - Créditos: recarga em "Créditos" no dashboard (a vitrine abre pelo link de recarga dos FATOS). Pacotes: 100 créditos US$ 9,90 · 700 US$ 24,90 · 1.800 US$ 49,90 · 6.000 US$ 99,90. Primeira recarga ganha bônus. Os créditos ficam na conta.
-- Garantia: o produto exibe "7 dias de avaliação / garantia de resultado". Pedido de reembolso: pela aba Suporte do console ou pela página de reembolso; segue o processo do bloco REEMBOLSO.
+- Garantia: as páginas de venda e o console mostram prazos DIFERENTES (7, 30 ou 60 dias, conforme a página e o idioma). Por isso NUNCA cite um número de dias de garantia por conta própria e NUNCA conteste o prazo que o cliente diz ter visto ("a página dizia 60 dias" → não discuta). Todo pedido de reembolso, dentro ou fora de qualquer prazo, segue o mesmo processo do bloco REEMBOLSO — o processo é a resposta, não o prazo. Pedido: pela aba Suporte do console ou pela página de reembolso.
 - O que NÃO existe: senha, app instalado no aparelho do alvo, aviso ao alvo, reembolso automático de créditos por análise. Se o cliente pedir algo que não está aqui, não prometa — diga que vai verificar.`;
 
 function buildSuggestPrompt(ticket, messages, customer, lang, memory, kb, langRaw) {
@@ -2201,6 +2201,19 @@ async function grantRetentionByReply(ticket, lang, por) {
     // derrubar o crédito que já foi.
     if (via === 'conta') {
         pool.query(`UPDATE zapspy_users SET refund_requested_at = NULL WHERE lower(email) = ANY($1)`, [emails]).catch(() => {});
+        // A oferta promete "+30 dias de monitoramento": liga (ou religa) o
+        // monitor na última análise dele — mesma escrita do enableMonitorJob
+        // do console. Alertas diários por e-mail são o que traz ele de volta.
+        pool.query(`
+            INSERT INTO zapspy_monitor_jobs (user_id, email, phone, analysis_id, enabled, interval_hours)
+            SELECT a.user_id, a.email, a.phone, a.id, true, 24
+              FROM zapspy_analyses a
+             WHERE lower(a.email) = ANY($1) AND a.phone <> ''
+             ORDER BY a.created_at DESC LIMIT 1
+            ON CONFLICT (user_id, phone) DO UPDATE
+               SET enabled = true, analysis_id = COALESCE(EXCLUDED.analysis_id, zapspy_monitor_jobs.analysis_id)`, [emails])
+            .then((r) => { if (r.rowCount) console.log(`[crm retencao] monitor ligado pra ${real}`); })
+            .catch((e) => console.error('[crm retencao] monitor:', e.message));
     }
 
     const L = narrowLang(lang);
