@@ -24,19 +24,36 @@ const CHAVES = [
     'CLOAKING_WHITE_URLS', 'CLOAKING_FILTER_HEADERS', 'CLOAKING_GEOIP_LOCAL',
 ];
 
+// Falha ALTO em erro de HTTP. A versao anterior devolvia o corpo do erro e o
+// norm() abaixo o transformava em lista vazia — entao um 400 da API era lido
+// como "nenhuma variavel definida", e o script afirmava com confianca que o
+// CLOAKING_BYPASS_TOKEN nao existia quando ele estava lá. Diagnostico errado é
+// pior que diagnostico nenhum: mandaria a gente mexer em producao sem motivo.
 function pedir(host, caminho, headers) {
     return new Promise((ok, erro) => {
         https.get({ host, path: caminho, headers }, (r) => {
             let b = '';
             r.on('data', (d) => (b += d));
             r.on('end', () => {
-                try { ok(JSON.parse(b)); } catch { erro(new Error(`resposta invalida de ${caminho}: ${b.slice(0, 120)}`)); }
+                let j;
+                try { j = JSON.parse(b); } catch {
+                    return erro(new Error(`resposta invalida de ${caminho} (HTTP ${r.statusCode}): ${b.slice(0, 120)}`));
+                }
+                if (r.statusCode < 200 || r.statusCode >= 300) {
+                    return erro(new Error(`API da Render devolveu HTTP ${r.statusCode} em ${caminho}: ${j.message || b.slice(0, 120)}`));
+                }
+                ok(j);
             });
         }).on('error', erro);
     });
 }
 
-const norm = (x) => (Array.isArray(x) ? x : (x && (x.items || x.data)) || []);
+function norm(x, caminho) {
+    if (Array.isArray(x)) return x;
+    const arr = x && (x.items || x.data);
+    if (Array.isArray(arr)) return arr;
+    throw new Error(`nao entendi a resposta de ${caminho}: ${JSON.stringify(x).slice(0, 120)}`);
+}
 const mascara = (v) => (!v ? '(vazio)' : v.length <= 8 ? '***' : `${v.slice(0, 4)}…${v.slice(-4)} (${v.length} ch)`);
 
 (async () => {
@@ -44,13 +61,18 @@ const mascara = (v) => (!v ? '(vazio)' : v.length <= 8 ? '***' : `${v.slice(0, 4
     if (!rk) throw new Error('RENDER_API_KEY ausente — exporte antes de rodar');
     const h = { Authorization: 'Bearer ' + rk, Accept: 'application/json' };
 
-    const svcs = norm(await pedir('api.render.com', '/v1/services?limit=50', h))
+    const rotaSvcs = '/v1/services?limit=50';
+    const svcs = norm(await pedir('api.render.com', rotaSvcs, h), rotaSvcs)
         .map((x) => x.service || x).filter(Boolean);
     const s = svcs.find((x) => x.name === SERVICO);
     if (!s) throw new Error(`servico "${SERVICO}" nao encontrado`);
 
-    const vars = norm(await pedir('api.render.com', `/v1/services/${s.id}/env-vars?limit=200`, h))
+    // limit=100 é o teto da API. Com 200 ela responde 400 "invalid limit: too
+    // large" — foi o que fez este script reportar tudo como ausente.
+    const rotaEnv = `/v1/services/${s.id}/env-vars?limit=100`;
+    const vars = norm(await pedir('api.render.com', rotaEnv, h), rotaEnv)
         .map((x) => x.envVar || x).filter(Boolean);
+    if (vars.length === 0) throw new Error('a API nao devolveu nenhuma variavel — nao vou adivinhar');
     const env = {};
     for (const k of CHAVES) {
         const hit = vars.find((v) => v.key === k);
