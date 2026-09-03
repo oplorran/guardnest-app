@@ -13,7 +13,7 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-02, 20h.
+> Última revisão: 2026-09-03, 13h.
 
 ---
 
@@ -25,6 +25,35 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
 
 ### Qui 3/set — medir o que mudou ontem e destravar decisões
 
+- [x] ~~**Reconstrução da memória conferida em produção**~~ — `_verifica-reconstrucao.js`
+      bate com o AC: v3 118.523, insta launch 143.014, v4 109.733, insta recovery
+      10.630 reconstruídos, 2.023 opt-outs. Fechado.
+- [x] ~~**Reserva de cota pros motores quentes**~~ — deploy `6639f0f3`, 3/set 12:56.
+      O `budgetFor` era ordem de chegada (offset de boot), então a v4 esgotava o
+      dia de manhã: em 3/set, de 25.193 e-mails do dia 22.188 foram da v4 e TODOS
+      os motores pararam juntos às **09:52**, cota zerada. Agora `v3/v4/insta-launch`
+      não encostam em `BLAST_WARM_RESERVE` (4k de 25k, limitado a 25% do teto pro
+      caso do ramp cair pro piso); depois de `BLAST_MASS_RECLAIM_HOUR` (21h) a
+      massa recupera o que sobrou, pra cota parada não virar receita jogada fora.
+      Visível em `/admin` › `blast_ramp.warmReserve`. Rollback: `BLAST_WARM_RESERVE=0`.
+      **Conferir 4/set:** insta-recovery e clickers passaram de 1.166 e 85 envios/dia?
+      A v4 caiu perto de 21k? Rodar `_scripts/_estado-disparo.js` (bloco 2).
+      **Ressalva:** a reserva garante COTA, mas a audiência do quente segue pequena
+      porque a gente é cega — ver o item do webhook do blast na sexta. É ele que
+      transforma a reserva em volume de verdade.
+- [x] ~~Conversão do v4 (US$ por mil enviados)~~ — medido em `_estado-disparo.js`
+      (bloco 5, por pessoa alcançada em 60d): insta-recovery **US$823**, clickers
+      **US$448**, v4 #1 **US$171**, openers US$167, cross-sell/resend ~US$39,
+      openers#2 US$8. Ordem igual à de 1º/set, com o v4 melhor que os US$53 de
+      então (o corte de "não repetir o #1" pegou).
+- [ ] **A/B de assunto da v4 — decidir se encerra.** Comparação justa (só #1,
+      janela desde 30/ago 19:15, receita em 7d por pessoa): **Assunto A** 22.622
+      enviados → 25 compras (0,111%) e US$3.866 = **US$171/mil**; **Assunto B**
+      22.592 → 28 compras (0,124%) e US$2.523 = **US$112/mil**. B traz MAIS
+      compradores e MENOS receita (ticket US$90 contra US$155). Com n=25/28 uma
+      venda alta vira o resultado, então não mexi. Se em 4-5/set A seguir na
+      frente em receita, zerar `BLAST_V4_SUBJECT_B_PCT`. Endpoint próprio:
+      `/api/admin/dispatch/blast4/ab-subject`.
 - [ ] `checagem-diaria.js`: confirmar que vendas com `utm_source=ActiveCampaign`
       aparecem etiquetadas (fix `55c11339`, no ar desde 2/set 18:08). Se ainda
       caírem em `perfectpay`, o regex não pegou algum caso.
@@ -48,9 +77,17 @@ for feito, riscar aqui e mover pra "Verificado e fechado".
 ### Sex 4/set — construir a sequência nova e dois consertos rápidos
 
 - [ ] Sequência nova (categoria `insta_launch_v2` ou equivalente): copy nova,
-      audiência em 3 faixas na ordem 108k nunca contactados → abridores e
+      audiência em 3 faixas na ordem nunca contactados → abridores e
       clicadores das antigas → quem recebeu tudo e nunca abriu. Teto 25k/dia.
       Primeiro dia com faixa 1 só, pra medir coorte no sábado.
+      **Números corrigidos (3/set, `_estado-disparo.js` bloco 3 — o "108k nunca
+      contactados" era de ANTES da reconstrução terminar):** 160.464 elegíveis
+      (133.020 EN + 27.444 ES), mas só **27.189 nunca viram o e-mail do Insta**
+      (26.329 EN + 860 ES). Pros outros 133.275 a copy nova é reapresentação, não
+      estreia — a faixa 1 dura ~1 dia de teto, não 4. E **o ES está queimado**:
+      62% dos elegíveis ES estão na lista de devolvidos (17.124 de 27.444) contra
+      12% no EN → nascer só em EN. Decisão do Pablo em 3/set: copy nova no Insta
+      **e** no Zap.
 - [ ] Ligar o webhook do Resend na chave do blast (`RESEND_BLAST_API_KEY`):
       hoje só vemos 1.500 entregas/dia de 14–31k. Sem isso, "clicador" e
       "abridor" são amostra, não população. 30 min de trabalho.
