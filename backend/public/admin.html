@@ -9289,7 +9289,6 @@ s0.parentNode.insertBefore(s1,s0);
             const meta = {
                 page_load:            { icon: '🚪', color: '#60a5fa', label: 'Entrou no checkout' },
                 field_blur:           { icon: '⌨️', color: '#93c5fd', label: 'Preencheu campo' },
-                payment_method_select:{ icon: '💳', color: '#a78bfa', label: 'Escolheu método' },
                 order_bump_toggle:    { icon: '🧩', color: '#34d399', label: 'Order bump' },
                 coupon_entered:       { icon: '🎟️', color: '#fbbf24', label: 'Digitou cupom' },
                 coupon_apply_click:   { icon: '🎟️', color: '#fbbf24', label: 'Aplicou cupom' },
@@ -9335,8 +9334,6 @@ s0.parentNode.insertBefore(s1,s0);
                     if (d.pasteCount) bits.push('colado');
                     if (d.valid === false) { bits.push('inválido'); color = '#f87171'; }
                     sub = bits.join(' · ');
-                } else if (e.event_type === 'payment_method_select') {
-                    sub = d.method || '';
                 } else if (e.event_type === 'payment_response') {
                     const r = caRefuseLabel(d.errorCode, d.errorMessage) || d.declineClass;
                     if (r) { sub = r; color = '#f87171'; }
@@ -19374,7 +19371,6 @@ s0.parentNode.insertBefore(s1,s0);
             'page_view_cta': 'Página CTA (legado)',
             'email_captured': 'Email Capturado (legado)',
             'checkout_clicked': 'Checkout Clicado (legado)',
-            'checkout_50off_clicked': 'Checkout 50% OFF',
             'upsell_1_view': 'Upsell 1 - Visualizou',
             'upsell_1_accepted': 'Upsell 1 - Aceitou ✅',
             'upsell_1_declined': 'Upsell 1 - Recusou ❌',
@@ -19454,7 +19450,7 @@ s0.parentNode.insertBefore(s1,s0);
             const shortLabels = { 
                 'page_view_landing': 'Landing', 'gender_selected': 'Gênero', 'page_view_phone': 'Phone', 
                 'phone_submitted': 'Tel.', 'page_view_conversas': 'Conversas', 'page_view_cta': 'CTA', 
-                'email_captured': 'Email', 'checkout_clicked': 'Checkout', 'checkout_50off_clicked': '50%OFF',
+                'email_captured': 'Email', 'checkout_clicked': 'Checkout',
                 'upsell_1_view': 'Up1 👁️', 'upsell_1_accepted': 'Up1 ✅', 'upsell_1_declined': 'Up1 ❌',
                 'upsell_2_view': 'Up2 👁️', 'upsell_2_accepted': 'Up2 ✅', 'upsell_2_declined': 'Up2 ❌',
                 'upsell_3_view': 'Up3 👁️', 'upsell_3_accepted': 'Up3 ✅', 'upsell_3_declined': 'Up3 ❌',

@@ -34,7 +34,7 @@
   // window.Tawk_Disabled=true também pare a coleta.
   if (window.Tawk_Disabled) return;
 
-  var VERSION = 15;
+  var VERSION = 16;
   var ENDPOINT = (window.ZS_ANALYTICS && window.ZS_ANALYTICS.endpoint) ||
     'https://go.zappdetect.com/api/w/metrics';
   var BATCH_INTERVAL = 5000;
@@ -1254,20 +1254,31 @@
     flushAllPending();
   }
 
+  // Registra a TRANSIÇÃO para inválido, não cada mutação de classe. O observer
+  // vigia qualquer mudança de `class` na subárvore do formulário, e a interface
+  // troca classe o tempo todo (foco, máscara, animação): sem lembrar o que já
+  // foi registrado, um único campo inválido virava 21,6 eventos por sessão em
+  // média e 852 no pior caso — 26,9% de toda a tabela checkout_analytics.
+  // O campo só volta a registrar depois de ficar válido de novo, que é o sinal
+  // que interessa: quantas vezes a pessoa errou, não quantas vezes o CSS piscou.
+  var camposInvalidos = new WeakSet();
+
   function trackFormValidationErrors() {
     var observer = new MutationObserver(function (mutations) {
       mutations.forEach(function (mutation) {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-          var el = mutation.target;
-          if (el.classList.contains('is-invalid') || el.classList.contains('error')) {
-            var name = getFieldName(el);
-            queueEvent('validation_error', {
-              field: name,
-              type: getFieldType(el),
-              message: el.validationMessage || null
-            });
-          }
+        if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') return;
+        var el = mutation.target;
+        if (!(el.classList.contains('is-invalid') || el.classList.contains('error'))) {
+          camposInvalidos.delete(el);
+          return;
         }
+        if (camposInvalidos.has(el)) return;
+        camposInvalidos.add(el);
+        queueEvent('validation_error', {
+          field: getFieldName(el),
+          type: getFieldType(el),
+          message: el.validationMessage || null
+        });
       });
     });
 
