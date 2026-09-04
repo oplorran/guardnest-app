@@ -92,8 +92,9 @@ Eles passavam porque o `apiLimiter` geral permite 100/15min (400/h), e o bot mai
 agressivo fazia ~39/h na média. O ritmo real deles é em **rajada**: mediana de 112
 chamadas numa hora, pico de 363, concentradas em 1–2 horas.
 
-**Conserto (`waCheckLimiter`)**: teto por IP só neste endpoint, 15/hora,
-configurável em `WA_CHECK_IP_HOURLY_MAX`. Escolhido medindo os dois lados:
+**Conserto 1 — teto por IP (`waCheckLimiter`, `cda7ba60`)**: 15/hora só neste
+endpoint, configurável em `WA_CHECK_IP_HOURLY_MAX`. Escolhido medindo os dois
+lados:
 
 | teto/hora | corta do bot | prejudica usuário real |
 |---|---|---|
@@ -105,7 +106,45 @@ Usuário real faz 1 checagem/hora em 85% dos casos, 3 no p99 e 7 no p99,9 — o 
 fica ~2x acima disso. Ao barrar, devolve o mesmo formato que o front já trata
 quando a resposta não vem OK, então a página degrada para "sem foto" em vez de
 quebrar. Testado: 15º pedido passa, 16º recebe 429, e IP novo não pega carona no
-bloqueio do bot.
+bloqueio do bot. Verificado em produção: os 30 IPs saíram de 79,3% da cota
+para **0%**.
+
+O teto sozinho não bastava: o enxame **troca de IP** (apareceram `3.82.199.33` e
+`34.228.229.63` logo depois), e cada IP novo ganha 15 chamadas. Foi investigando
+por que uma checagem repetida custa cota — se temos cache — que apareceram os
+dois bugs abaixo, que são a causa mais profunda.
+
+**Conserto 2 — o cache negativo estava desligado (`67de37f9`)**
+
+Dois defeitos somados:
+
+- **TTL cego ao motivo** (`wa-error-classify.js`): `rate_limited` não casava com o
+  regex de erro transitório (`/503|timeout|circuit/`), então caía no TTL cheio de
+  4h. Quando a cota estourava e a pergunta **nem chegava** ao provedor, gravávamos
+  "esse alvo não tem foto" por 4 horas. **Este é o mecanismo por trás do "às vezes
+  aparece"**: cache negativo escrito em cima de uma pergunta que falhou. Agora
+  `rate_limited` e `http_429` dão 10min.
+- **Cache gateado por provedor morto** (`public.js`): a entrada só era servida com
+  `scraperChecked` verdadeiro, que dependia de `scraperResult.attempted`. Com a
+  assinatura do scraper caída, o serviço devolve `attempted: false` — então
+  **nenhuma** entrada era completa e todo número sem foto era reverificado nos 3
+  provedores a cada pedido. Era isso que fazia o bot conseguir 14 checagens do
+  mesmo número em 2min. O que importa não é "o scraper rodou", é "já fizemos tudo
+  o que dava".
+
+**Conserto 3 — cache jogado no lixo a cada deploy (`e6b30512`)**
+
+`_loadNegativeCacheFromDb` não restaurava `scraperChecked` (o campo nunca era
+persistido), então toda entrada voltava do banco sem a marca de completa e caía no
+BYPASS. E recalculava a validade como **4h fixas**, ignorando o `expires_at`
+gravado — o que anulava o Conserto 2 (10min virava 4h; 24h encurtava para 4h).
+Agora `scraper_checked` é coluna e o prazo gravado é respeitado.
+
+Limpei 43 entradas ainda válidas que diziam "sem foto" sem nunca ter perguntado.
+
+Testado com 19 casos, incluindo as bordas que precisavam continuar iguais: 404
+definitivo segue com 24h mesmo com o scraper barrado, e retry que alcança 404
+também.
 
 Por que o WhatsApp resiste melhor que o Insta: **salvamos os BYTES da foto** em
 `profile_picture_cache.picture_data` (4.297 de 4.312 registros, 402 MB). A morte
