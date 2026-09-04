@@ -124,6 +124,24 @@ const INSTA_FUNNEL_STEPS = [
     { id: 'purchase',     name: '7. Compra aprovada',     col: null,                      order: 7, block: 'engagement' }
 ];
 
+// Conta PESSOAS, não linhas. `insta_stalker_leads` tem uma linha por (visitante,
+// perfil pesquisado), então quem pesquisa três perfis gera três linhas — isso é
+// legítimo, não é duplicata. Mas contar linha inflava o funil de forma DESIGUAL,
+// o que é pior que inflar por igual: medido em 30 dias, o topo vinha +36,1% e o
+// CTA +18,2%, enquanto o checkout vinha só +2,1%. Ou seja, a conversão aparecia
+// bem pior do que é de verdade.
+//
+// O DISTINCT resolve um segundo problema de graça: a jornada é carimbada só na
+// linha mais recente do visitante, então ela fica espalhada entre as linhas dele
+// (579 visitantes têm e-mail em umas linhas e não em outras; 391, o CTA). Como
+// aqui a pessoa entra na conta se QUALQUER linha dela tiver a etapa, o percurso
+// volta a ser lido inteiro, sem precisar consolidar linha nenhuma.
+//
+// O COALESCE cobre as 70 linhas sem `visitor_id`: sem ele o DISTINCT jogaria
+// essas pessoas fora; com ele, cada uma conta como uma.
+const PESSOAS_INSTA = (col) =>
+    `COUNT(DISTINCT COALESCE(visitor_id, 'linha_' || id)) FILTER (WHERE ${col} IS NOT NULL)::int`;
+
 // Combined funnel steps for general queries
 const FUNNEL_STEPS = WHATSAPP_FUNNEL_STEPS;
 
@@ -553,7 +571,7 @@ async function overviewInstagram(f, days, meta) {
     const janela = `created_at >= now() - interval '${days} days'`;
 
     const totais = await pool.query(`
-        SELECT ${passos.map((s) => `COUNT(${s.col})::int AS ${s.id}`).join(',\n               ')}
+        SELECT ${passos.map((s) => `${PESSOAS_INSTA(s.col)} AS ${s.id}`).join(',\n               ')}
         FROM insta_stalker_leads
         WHERE language = $1 AND ${janela}
     `, [f.lang]);
@@ -570,7 +588,7 @@ async function overviewInstagram(f, days, meta) {
 
     const diario = await pool.query(`
         SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
-               ${passos.map((s) => `COUNT(${s.col})::int AS ${s.id}`).join(',\n               ')}
+               ${passos.map((s) => `${PESSOAS_INSTA(s.col)} AS ${s.id}`).join(',\n               ')}
         FROM insta_stalker_leads
         WHERE language = $1 AND ${janela}
         GROUP BY 1 ORDER BY 1
