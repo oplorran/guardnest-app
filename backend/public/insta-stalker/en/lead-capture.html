@@ -358,13 +358,37 @@
             location.href = carry('cta.html');
         }
 
-        // Save lead to our DB (separate insta_stalker_leads table).
+        // Grava o lead no nosso banco (tabela insta_stalker_leads).
+        //
+        // Antes isso era "dispare e esqueça": o erro morria num .catch vazio e a
+        // página avançava em 650 ms sem esperar resposta. Resultado medido em 30
+        // dias: 1.631 das 4.455 pessoas que chegaram à oferta não tinham e-mail
+        // no banco — e nenhuma delas pulou a captura, todas digitaram um e-mail
+        // válido (o portão da cta.html só abre com insta_lead_captured). O dado
+        // se perdia no caminho, num 4G ruim ou no navegador embutido do
+        // Instagram, que é de onde vem o tráfego.
+        //
+        // Agora o payload fica pendente no localStorage e só sai de lá quando o
+        // servidor confirmar com r.ok. Se esta tentativa morrer junto com a
+        // navegação, a cta.html reenvia — e lá não existe mais corrida contra o
+        // unload.
+        //
+        // De propósito NÃO usamos sendBeacon aqui: ele não informa sucesso, então
+        // a pendência nunca seria limpa e todo lead sairia duas vezes. O endpoint
+        // é idempotente por visitor_id (UPDATE com COALESCE), mas duas chamadas
+        // simultâneas de um visitante ainda sem linha cairiam as duas no INSERT,
+        // criando a duplicata que estamos justamente tentando não piorar.
+        var corpoLead = JSON.stringify(payload);
+        setLs('insta_lead_pendente', corpoLead);
+
         try {
             fetch('/api/insta/lead', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 keepalive: true,
-                body: JSON.stringify(payload)
+                body: corpoLead
+            }).then(function (r) {
+                if (r && r.ok) { try { localStorage.removeItem('insta_lead_pendente'); } catch (e) {} }
             }).catch(function () {});
         } catch (e) {}
 

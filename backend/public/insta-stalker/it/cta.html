@@ -41,6 +41,22 @@
         try {
           if (!localStorage.getItem('insta_lead_captured')) {
             location.replace('lead-capture.html' + (location.search || ''));
+            return;
+          }
+          // Rede de segurança: se o envio do lead na tela anterior não foi
+          // confirmado pelo servidor, ele ficou pendente aqui. Reenvia agora,
+          // que a navegação já terminou e não há mais corrida contra o unload.
+          // Era essa perda que deixava 1.631 pessoas por mês sem e-mail no
+          // banco, mesmo tendo digitado um e-mail válido.
+          var pendente = localStorage.getItem('insta_lead_pendente');
+          if (pendente) {
+            fetch('/api/insta/lead', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: pendente
+            }).then(function (r) {
+              if (r && r.ok) { try { localStorage.removeItem('insta_lead_pendente'); } catch (e) {} }
+            }).catch(function () {});
           }
         } catch (e) {}
       })();
