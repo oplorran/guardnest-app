@@ -174,6 +174,15 @@ async function seedRecoveryFunnels() {
 }
 
 // Get recovery segments summary
+// Nomes exatos dos eventos de upsell recusado, em vez de LIKE '%_declined'.
+// Curinga à esquerda não usa índice: a consulta varria as 527 mil linhas de
+// `funnel_events` pra devolver 64, levava 18,4s e derrubava o endpoint inteiro
+// com HTTP 500 (teto de 20s). Com lista exata cai pra 0,5s — 37x — e o
+// resultado é idêntico. Tentei `LIKE 'upsell%'` pra ser à prova de upsells
+// novos, mas segue em 16,7s: btree só atende prefixo com `text_pattern_ops`.
+// Daí a faixa generosa: hoje existem de 1 a 7, os outros só não casam com nada.
+const UPSELL_DECLINED_EVENTS = Array.from({ length: 12 }, (_, i) => `'upsell_${i + 1}_declined'`).join(',');
+
 router.get('/api/admin/recovery/segments', authenticateToken, async (req, res) => {
     try {
         const { language, startDate, endDate } = req.query;
@@ -297,7 +306,7 @@ router.get('/api/admin/recovery/segments', authenticateToken, async (req, res) =
             SELECT COUNT(DISTINCT fe.visitor_id) as count
             FROM funnel_events fe
             INNER JOIN leads l ON fe.visitor_id = l.visitor_id
-            WHERE fe.event LIKE '%_declined'
+            WHERE fe.event IN (${UPSELL_DECLINED_EVENTS})
             ${ud.langFilter}
             AND EXISTS (
                 SELECT 1 FROM transactions t 

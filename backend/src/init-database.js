@@ -149,11 +149,13 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS utm_content VARCHAR(255);`);
         await pool.query(`ALTER TABLE funnel_events ADD COLUMN IF NOT EXISTS utm_term VARCHAR(255);`);
         
-        // Create indexes for funnel analytics queries
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_created_at ON funnel_events(created_at);`);
+        // Índices do funil. Este bloco tinha três gêmeos do bloco mais abaixo
+        // (idx_funnel_visitor / idx_funnel_event / idx_funnel_created), o que
+        // custava ~39 MB e três escritas de índice em CADA evento gravado. Medido
+        // em pg_stat_user_indexes: os gêmeos daqui tiveram ZERO scan, contra
+        // 606.708 e 16.266 dos que ficaram. O de created_at ASC também saiu —
+        // btree é lido nas duas direções, então o DESC de baixo já atende.
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_funnel ON funnel_events(funnel);`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_event_type ON funnel_events(event_type);`);
-        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_visitor_id ON funnel_events(visitor_id);`);
         
         // Create postback_logs table for debugging
         await pool.query(`
