@@ -25,6 +25,18 @@ const EVENT_ALIAS_SQL = eventoCanonicoSQL();
 // Valor monetário das transactions vem como texto — limpa e converte.
 const TX_VALUE = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0)`;
 
+// Conta COMPRADORES, nao linhas de transacao. Cada upsell aceito e uma linha
+// propria, entao quem pega o produto de entrada mais tres upsells virava quatro
+// "compras" -- por isso o passo final do funil do Insta aparecia com 2.878
+// compras contra 1.197 cliques no checkout, uma conversao impossivel de 240%.
+// Dos 2.878, so 1.264 eram produto de entrada; o resto era Message Vault, 360
+// Tracker, VIP Priority e companhia.
+//
+// A receita continua somando TODAS as linhas (ali o upsell conta mesmo); o que
+// muda e so a contagem de gente. O COALESCE cobre transacao sem e-mail, que
+// senao sairia da conta.
+const COMPRADORES = `count(DISTINCT COALESCE(lower(email), 'tx_' || id))::int`;
+
 // cache curto por (funil+dias): as queries varrem funnel_events/transactions.
 const _ovCache = new Map();
 // Eram 15s, o que não servia pra nada: as 7 consultas deste card rodam em fila e
@@ -578,7 +590,7 @@ async function overviewInstagram(f, days, meta) {
     const porPasso = totais.rows[0] || {};
 
     const rev = await pool.query(`
-        SELECT count(*)::int AS purchases,
+        SELECT ${COMPRADORES} AS purchases,
                round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
         FROM transactions
         WHERE (${f.txWhere}) AND ${APPROVED_TX} AND ${janela}
@@ -595,7 +607,7 @@ async function overviewInstagram(f, days, meta) {
     `, [f.lang]);
     const txDiario = await pool.query(`
         SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
-               count(*)::int AS purchases,
+               ${COMPRADORES} AS purchases,
                round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
         FROM transactions
         WHERE (${f.txWhere}) AND ${APPROVED_TX} AND ${janela}
@@ -708,7 +720,7 @@ async function overviewWhatsapp(f, days, meta, key) {
             WHERE visitor_id IN (SELECT visitor_id FROM cohort)
             GROUP BY step`),
             () => pool.queryRetry(`
-            SELECT count(*)::int AS purchases,
+            SELECT ${COMPRADORES} AS purchases,
                          round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
             FROM transactions
             WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'`),
@@ -730,7 +742,7 @@ async function overviewWhatsapp(f, days, meta, key) {
             FROM ev GROUP BY day ORDER BY day`),
             () => pool.queryRetry(`
             SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
-                         count(*)::int AS purchases,
+                         ${COMPRADORES} AS purchases,
                          round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
             FROM transactions
             WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'

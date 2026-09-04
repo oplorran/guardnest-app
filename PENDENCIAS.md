@@ -435,6 +435,28 @@ visitantes do funil. Não vale por ~$1/mês de armazenamento: a tabela agora tem
 ~1,7 GB livres por dentro, e com o corte de 73% esse espaço guarda ~4× mais
 entradas que antes. Ela para de crescer sozinha.
 
+### Resolvido: o painel mostrava o dobro de compradores
+
+Achado ao conferir o card do Insta em produção depois da correção acima: o passo
+final aparecia com **2.878 compras contra 1.197 cliques no checkout**, uma
+conversão impossível de 240,4%.
+
+Causa: `count(*)` sobre `transactions`, e cada upsell aceito é uma linha
+própria. Quem pegava o produto de entrada mais três upsells virava quatro
+"compras". Dos 2.878, só 1.264 eram produto de entrada — o resto era Message
+Vault (668), 360° Tracker (364), VIP Priority (199) e mais quatro.
+
+Trocado por `count(DISTINCT lower(email))` nos quatro lugares (os dois funis, no
+total e no diário). A receita continua somando todas as linhas, que ali é o
+certo; muda só a contagem de gente. Efeito em 30 dias:
+
+| funil | linhas | compradores | estava inflado |
+|---|---|---|---|
+| insta-en | 2.878 | **1.351** | +113% |
+| whatsapp-en | 4.948 | **2.373** | +109% |
+
+Isso também conserta o `aov` e o `overall_cvr`, que se apoiavam nesse número.
+
 ### Ainda em aberto
 
 - **O teto do cache é por número de linhas (50.000), não por tamanho.** É o que
