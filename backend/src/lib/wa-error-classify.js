@@ -30,6 +30,24 @@ function negativeCacheTtlMs(rapidErr, scraperErr, rapidHadServerError, scraperHa
         return 24 * 60 * 60 * 1000;
     }
 
+    // "Não conseguimos perguntar" é diferente de "não existe foto". `rate_limited`
+    // significa que a cota da RapidAPI estourou e a pergunta nem chegou ao provedor.
+    // Antes esse caso caía no TTL cheio de 4h, então gravávamos "esse alvo não tem
+    // foto" sem nunca ter perguntado — e o alvo ficava sem foto por 4h para um
+    // cliente que não tinha culpa nenhuma.
+    //
+    // Foi assim que um enxame de bot em datacenter (4/set: 30 IPs, 79% da cota do
+    // dia, zero leads) envenenou o cache dos clientes reais. Este é o mecanismo
+    // por trás do "a foto aparece às vezes": não era privacidade do alvo, era cache
+    // negativo gravado em cima de uma pergunta que falhou.
+    //
+    // `circuit_breaker_open` já caía em 10min via rapidHadServerError (casa com
+    // /circuit/), mas fica explícito aqui para os dois andarem juntos.
+    const naoConseguimosPerguntar = /rate_limited|http_429|circuit/.test(r);
+    if (naoConseguimosPerguntar) {
+        return 10 * 60 * 1000;
+    }
+
     if (rapidHadServerError && scraperHadError) {
         return 5 * 60 * 1000;
     }

@@ -755,12 +755,26 @@ router.get('/api/whatsapp-check/:phone', apiLimiter, waCheckLimiter, async (req,
                 rapidHadServerError,
                 scraperHadError
             );
+            // `scraperChecked` nasceu para invalidar entradas gravadas ANTES de o
+            // scraper existir: entrada incompleta não deve ser servida. Mas a
+            // assinatura do scraper no RapidAPI caiu, e nesse estado o serviço
+            // devolve `attempted: false` — então nenhuma entrada era considerada
+            // completa e o cache negativo virou enfeite: todo número sem foto era
+            // reverificado nos 3 provedores a CADA pedido. Foi o que permitiu um
+            // bot checar o mesmo número 14x em 2min queimando cota paga.
+            //
+            // O que importa não é "o scraper rodou", é "já fizemos tudo o que dava".
+            // Sem assinatura ou sem chave ele não tem nada a acrescentar, então a
+            // entrada já está tão completa quanto vai ficar.
+            const scraperNadaAAcrescentar = !scraperResult
+                || scraperResult.error === 'no_subscription'
+                || scraperResult.error === 'no_key';
             const negEntry = {
                 checkedAt: Date.now(),
                 expiresAt: Date.now() + cacheTtl,
                 name, about: rapidResult.about, isBusiness: rapidResult.isBusiness,
                 face: rapidResult.face, osint: rapidResult.osint,
-                scraperChecked: !!(scraperResult && scraperResult.attempted)
+                scraperChecked: !!(scraperResult && scraperResult.attempted) || scraperNadaAAcrescentar
             };
             if (cacheTtl < NEGATIVE_CACHE_TTL_MS) {
                 console.log(`📱 Short negative cache (${cacheTtl / 60000}min) for ${phone} — API errors, will re-check sooner`);
