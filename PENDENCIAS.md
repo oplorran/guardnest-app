@@ -13,9 +13,14 @@
 > `$env:DATABASE_URL = node _scripts/_db-ext.js --url` (a URL do `_db-url.js` é
 > interna e só resolve dentro da Render).
 >
-> Última revisão: 2026-09-04, 09h20 — deploy `698dddae`. Insta visível no
+> Última revisão: 2026-09-04, 11h30 — deploy `f8af87bf`. Rodada de análise dos
+> vazamentos do funil: dois dos três alvos caíram por falta de causa real, e
+> apareceu um problema estrutural de identidade. Ver "Vazamentos do funil —
+> o que a medição derrubou (4/set, manhã)" logo abaixo.
+>
+> Revisão anterior: 2026-09-04, 09h20 — deploy `698dddae`. Insta visível no
 > painel, três cards que davam HTTP 500 consertados, 335 linhas mortas fora.
-> Ver "Painel — rodada de 4/set (manhã)" logo abaixo.
+> Ver "Painel — rodada de 4/set (manhã)".
 >
 > Revisão anterior: 2026-09-04, 01h15 — deploy `9bef07d8`, funil e painel.
 > Ver "Funil e painel — o que foi consertado em 4/set".
@@ -24,6 +29,78 @@
 > (`checagem-diaria`, `checagem-produto`, `_estado-disparo`). A foto das 19h30
 > está na seção "Números de 3/set às 19h30"; o que mudou desde então está
 > marcado item por item na agenda de hoje.
+
+---
+
+## Vazamentos do funil — o que a medição derrubou (4/set, manhã)
+
+Fui atrás dos três maiores vazamentos do funil pra decidir onde mexer. **Dois
+dos três não têm conserto no código** — a medição derrubou a hipótese. E no
+caminho apareceu um problema estrutural que ninguém tinha visto.
+
+### Gênero na spy page (-43%): é rejeição, não usabilidade — NÃO mexer
+
+Era o maior vazamento em número absoluto, e a suspeita era botão escondido ou
+página confusa. Não é. Em 7 dias, inglês:
+
+| grupo | pessoas | eventos por pessoa | tiveram UM evento só |
+|---|---|---|---|
+| clicou no gênero | 11.708 | 11,7 | 0% |
+| **não clicou** | 9.844 | 1,4 | **87,8%** |
+
+Quem não clica dispara `phone_view` e some — não rola, não toca em nada. Isso é
+tráfego frio rejeitando a oferta na primeira tela, não gente travada na
+interface. Redesenhar o seletor não recupera essa gente; a alavanca é o
+casamento anúncio↔promessa, fora do código. **Fechado como "não acionável".**
+
+### Tela de preço (só 15,8% escolhem plano): é preço, não mecânica
+
+Perfil oposto ao anterior: 13,1 eventos por pessoa, gente investida (deu
+telefone, criou conta, viu conversas, clicou desbloquear, entregou e-mail).
+Em 14 dias, 16.515 chegam na tela de preço:
+
+| comportamento | pessoas | % |
+|---|---|---|
+| rolaram metade da página | 8.304 | 50,3% |
+| rolaram a página inteira | 7.535 | 45,6% |
+| **escolheram plano** | 2.617 | **15,8%** |
+| não rolaram nem escolheram | 6.631 | 40,2% |
+
+Quem lê a página inteira também não escolhe. Não é plano escondido abaixo da
+dobra — é reação ao preço. **Decisão de oferta, não de engenharia.**
+
+Duas hipóteses de apoio também caíram: **remarketing já cobre 99,9%** desse
+grupo (5.724 de 5.732 receberam e-mail em 14 dias), e **velocidade está boa**
+(1,58s pra carregar; 66% dos 360 KB são o pixel da Meta, que não sai).
+
+### O achado que importa: lead e jornada em identidades separadas
+
+Duas identidades convivem no funil e ninguém tinha notado que elas **nunca se
+encontram**:
+
+- `funnelVisitorId` (rastreador antigo, `v_<epoch ms>_`) → é o que grava o lead
+- `zap_visitor_id` (canônico, `v_<base36>_`) → é o que grava `phone_view`,
+  `email_submit`, `cta_view`, `checkout_click`, ou seja, tudo que o painel mede
+
+Em 7 dias: **96% dos leads na identidade antiga, ZERO na nova.** Não havia como
+ligar um e-mail à jornada que o painel mede.
+
+> **Alerta pra tarefa "desligar o rastreador antigo":** ela era mais perigosa do
+> que parecia. Desligá-lo antes desta correção quebraria a ligação
+> lead↔jornada, porque é dele que saía o `visitor_id` do lead.
+
+Corrigido em `f8af87bf`, de forma **aditiva**: coluna `leads.visitor_id_canon`
+e um campo a mais no payload, em 42 arquivos que criam lead. O `visitor_id`
+antigo continua igual, nenhuma etapa do funil muda, e payload de página em
+cache (sem o campo novo) preserva o valor existente via `COALESCE`. INSERT e
+UPDATE conferidos campo a campo contra o banco, em transação revertida.
+
+### Ruído: parou mesmo, mas levou o dia todo pra propagar
+
+O relato das 9h de que o ruído "caiu na hora" foi otimista. Medido por hora, o
+`scroll_*`/`time_on_page_*` ficou em ~53% do volume o dia inteiro e só caiu nas
+últimas horas: 23% → 2% → **0%**. A demora é cache do JS no navegador. Agora
+está zerado de fato.
 
 ---
 
