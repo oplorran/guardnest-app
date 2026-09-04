@@ -27,7 +27,43 @@ const TX_VALUE = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::nu
 
 // cache curto por (funil+dias): as queries varrem funnel_events/transactions.
 const _ovCache = new Map();
-const OV_TTL_MS = 15 * 1000;
+// Eram 15s, o que não servia pra nada: as 7 consultas deste card rodam em fila e
+// levam ~36s no total, então o snapshot vencia antes de alguém reaproveitar. Com
+// 60s + "velho mas serve" abaixo, o card passa a pintar na hora.
+const OV_TTL_MS = 60 * 1000;
+// Depois do TTL o snapshot vira "velho, mas serve": entregamos na hora e
+// recalculamos atrás. Métrica de acompanhamento com alguns minutos de atraso é
+// muito melhor que tela de spinner.
+const OV_STALE_MAX_MS = 30 * 60 * 1000;
+// Single-flight por chave: vários admins (ou o polling da própria tela) não
+// disparam 7 consultas cada um. Quem chega no meio pega a mesma promessa.
+const _ovEmVoo = new Map();
+
+// Dispara as tarefas em ondas de `n`, preservando a ordem do resultado. É o
+// meio-termo entre rodar tudo em fila (lento) e tudo de uma vez (arrisca o pool,
+// que tem max=10 por causa de um incidente de "too many clients" que derrubou
+// postback — ver src/database.js). Recebe funções, não promessas: promessa já
+// começa a rodar no momento em que é criada, então não daria pra limitar nada.
+async function emOndas(tarefas, n) {
+    const out = [];
+    for (let i = 0; i < tarefas.length; i += n) {
+        out.push(...await Promise.all(tarefas.slice(i, i + n).map((t) => t())));
+    }
+    return out;
+}
+
+function revalidarOverview(cacheKey, f, days, meta, key) {
+    const jaVoando = _ovEmVoo.get(cacheKey);
+    if (jaVoando) return jaVoando;
+    const p = overviewWhatsapp(f, days, meta, key)
+        .then((data) => {
+            _ovCache.set(cacheKey, { at: Date.now(), data });
+            return data;
+        })
+        .finally(() => { _ovEmVoo.delete(cacheKey); });
+    _ovEmVoo.set(cacheKey, p);
+    return p;
+}
 
 // In-memory store for real-time users (keyed by visitor_id)
 const activeUsers = new Map();
@@ -608,37 +644,21 @@ async function overviewInstagram(f, days, meta) {
     };
 }
 
-router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
-    try {
-        const key = String(req.query.funnel || 'whatsapp-en');
-        const f = funnelRegistry.get(key);
-        if (!f) return res.status(400).json({ error: 'unknown funnel key' });
-        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
-
-        const cacheKey = key + ':' + days;
-        const now = Date.now();
-        const hit = _ovCache.get(cacheKey);
-        if (req.query.force !== '1' && hit && (now - hit.at) < OV_TTL_MS) {
-            return res.json({ ...hit.data, cached: true, ageMs: now - hit.at });
-        }
-
-        const meta = funnelRegistry.list().find((x) => x.key === key) || {};
-
-        // Instagram vem de outra tabela — ver comentário em overviewInstagram().
-        if (f.channel === 'instagram') {
-            const data = await overviewInstagram(f, days, meta);
-            _ovCache.set(cacheKey, { at: now, data });
-            return res.json({ ...data, cached: false, ageMs: 0 });
-        }
-
+// Extraído de dentro da rota /overview pra poder ser recalculado em segundo
+// plano. Sem isso o cache "velho mas serve" não existe: só dá pra entregar um
+// snapshot vencido na hora se houver como remontá-lo atrás do usuário.
+async function overviewWhatsapp(f, days, meta, key) {
         const trackedSteps = WHATSAPP_FUNNEL_STEPS.filter((s) => s.id !== 'purchase');
         const rankCase = trackedSteps.map((s) => `WHEN '${s.id}' THEN ${s.order}`).join(' ');
 
-        // 1) FUNIL POR COORTE: ancora na spy page (phone_view) e mede ATE ONDE cada
-        // visitante avançou (max step alcançado). Isso torna o funil monotônico e
-        // reflete a jornada linear real — sem inflar conversas/cta com tráfego de
-        // outros caminhos (mtz, links diretos, quiz) que não passaram pelo phone.
-        const stepsQ = await pool.queryRetry(`
+        // As sete consultas abaixo são disparadas de uma vez e esperadas juntas.
+        // São leituras independentes — nenhum SQL usa resultado de outro — e antes
+        // rodavam em fila, com `await` uma atrás da outra, o que somava ~36s. Em
+        // paralelo o custo passa a ser o da mais lenta. Estavam espalhadas pelo
+        // corpo da função, cada uma junto do seu processamento; precisaram vir pra
+        // cá porque o processamento intermediário bloqueava o disparo da próxima.
+        const [stepsQ, directQ, revQ, dailyEvQ, dailyTxQ, spyDailyQ, spyWinQ] = await emOndas([
+            () => pool.queryRetry(`
             WITH ev AS (
                 SELECT visitor_id, ${EVENT_ALIAS_SQL} AS step
                 FROM funnel_events
@@ -655,15 +675,8 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 WHERE e.visitor_id IN (SELECT visitor_id FROM cohort)
                 GROUP BY e.visitor_id
             )
-            SELECT max_rank, COUNT(*)::int AS users FROM ranked GROUP BY max_rank`);
-        const rankCount = new Map(stepsQ.rows.map((r) => [r.max_rank, r.users]));
-        const usersAtOrder = (order) => { let n = 0; for (const [rk, c] of rankCount) if (rk >= order) n += c; return n; };
-        const usersByStep = new Map(trackedSteps.map((s) => [s.id, usersAtOrder(s.order)]));
-
-        // 1b) DIRETO: quantos visitantes da coorte REALMENTE dispararam o evento de
-        // cada etapa (sem inferência monotônica). É a etapa "marcada" de fato pelo
-        // usuário — inclui tanto os eventos novos (beacon) quanto os aliases legados.
-        const directQ = await pool.queryRetry(`
+            SELECT max_rank, COUNT(*)::int AS users FROM ranked GROUP BY max_rank`),
+            () => pool.queryRetry(`
             WITH ev AS (
                 SELECT visitor_id, ${EVENT_ALIAS_SQL} AS step
                 FROM funnel_events
@@ -675,20 +688,13 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
             SELECT step, COUNT(DISTINCT visitor_id)::int AS n
             FROM ev
             WHERE visitor_id IN (SELECT visitor_id FROM cohort)
-            GROUP BY step`);
-        const directByStep = new Map(directQ.rows.map((r) => [r.step, r.n]));
-
-        // 2) receita + compras aprovadas do funil (janela)
-        const revQ = await pool.queryRetry(`
+            GROUP BY step`),
+            () => pool.queryRetry(`
             SELECT count(*)::int AS purchases,
                          round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
             FROM transactions
-            WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'`);
-        const purchases = revQ.rows[0]?.purchases || 0;
-        const revenue = revQ.rows[0]?.revenue || 0;
-
-        // 3) breakdown diário: tráfego (etapas-chave) + compras/receita
-        const dailyEvQ = await pool.queryRetry(`
+            WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'`),
+            () => pool.queryRetry(`
             WITH ev AS (
                 SELECT visitor_id, (created_at AT TIME ZONE '${TZ}')::date::text AS day,
                              ${EVENT_ALIAS_SQL} AS step
@@ -703,27 +709,15 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='conversas_view')::int AS conversas_view,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='cta_view')::int AS cta_view,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='checkout_click')::int AS checkout_click
-            FROM ev GROUP BY day ORDER BY day`);
-        const dailyTxQ = await pool.queryRetry(`
+            FROM ev GROUP BY day ORDER BY day`),
+            () => pool.queryRetry(`
             SELECT (created_at AT TIME ZONE '${TZ}')::date::text AS day,
                          count(*)::int AS purchases,
                          round(coalesce(sum(${TX_VALUE}),0),2)::float AS revenue
             FROM transactions
             WHERE (${f.txWhere}) AND ${APPROVED_TX} AND created_at >= now() - interval '${days} days'
-            GROUP BY 1 ORDER BY 1`);
-        const dailyMap = new Map();
-        for (const r of dailyEvQ.rows) dailyMap.set(r.day, { day: r.day, phone_view: r.phone_view, email_submit: r.email_submit, conversas_view: r.conversas_view, cta_view: r.cta_view, checkout_click: r.checkout_click, purchases: 0, revenue: 0 });
-        for (const r of dailyTxQ.rows) {
-            const d = dailyMap.get(r.day) || { day: r.day, phone_view: 0, email_submit: 0, conversas_view: 0, cta_view: 0, checkout_click: 0 };
-            d.purchases = r.purchases; d.revenue = r.revenue;
-            dailyMap.set(r.day, d);
-        }
-        const daily = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
-
-        // 3b) MICRO-FUNIL DA SPY PAGE (diagnóstico do gargalo nº1: entrada do número)
-        // spy_view → escolheu gênero → focou o campo → submeteu (+ erros de validação).
-        // Mede, dia a dia, ONDE o visitante trava antes de mandar o número.
-        const spyDailyQ = await pool.queryRetry(`
+            GROUP BY 1 ORDER BY 1`),
+            () => pool.queryRetry(`
             WITH ev AS (
                 SELECT visitor_id, (created_at AT TIME ZONE '${TZ}')::date::text AS day,
                              ${EVENT_ALIAS_SQL} AS step
@@ -738,12 +732,8 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_focus')::int AS focus,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit')::int AS submit,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit_error')::int AS errors
-            FROM ev GROUP BY day ORDER BY day`);
-        const spyDaily = spyDailyQ.rows.map((r) => ({
-            day: r.day, spy: r.spy, gender: r.gender, focus: r.focus, submit: r.submit, errors: r.errors,
-        }));
-        // resumo (janela): distinct real por evento
-        const spyWinQ = await pool.queryRetry(`
+            FROM ev GROUP BY day ORDER BY day`),
+            () => pool.queryRetry(`
             WITH ev AS (
                 SELECT visitor_id, ${EVENT_ALIAS_SQL} AS step
                 FROM funnel_events
@@ -757,7 +747,43 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_focus')::int AS focus,
                 COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit')::int AS submit,
                 COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_submit_error')::int AS errors
-            FROM ev`);
+            FROM ev`),
+        ], 3);
+
+        // 1) FUNIL POR COORTE: ancora na spy page (phone_view) e mede ATE ONDE cada
+        // visitante avançou (max step alcançado). Isso torna o funil monotônico e
+        // reflete a jornada linear real — sem inflar conversas/cta com tráfego de
+        // outros caminhos (mtz, links diretos, quiz) que não passaram pelo phone.
+        const rankCount = new Map(stepsQ.rows.map((r) => [r.max_rank, r.users]));
+        const usersAtOrder = (order) => { let n = 0; for (const [rk, c] of rankCount) if (rk >= order) n += c; return n; };
+        const usersByStep = new Map(trackedSteps.map((s) => [s.id, usersAtOrder(s.order)]));
+
+        // 1b) DIRETO: quantos visitantes da coorte REALMENTE dispararam o evento de
+        // cada etapa (sem inferência monotônica). É a etapa "marcada" de fato pelo
+        // usuário — inclui tanto os eventos novos (beacon) quanto os aliases legados.
+        const directByStep = new Map(directQ.rows.map((r) => [r.step, r.n]));
+
+        // 2) receita + compras aprovadas do funil (janela)
+        const purchases = revQ.rows[0]?.purchases || 0;
+        const revenue = revQ.rows[0]?.revenue || 0;
+
+        // 3) breakdown diário: tráfego (etapas-chave) + compras/receita
+        const dailyMap = new Map();
+        for (const r of dailyEvQ.rows) dailyMap.set(r.day, { day: r.day, phone_view: r.phone_view, email_submit: r.email_submit, conversas_view: r.conversas_view, cta_view: r.cta_view, checkout_click: r.checkout_click, purchases: 0, revenue: 0 });
+        for (const r of dailyTxQ.rows) {
+            const d = dailyMap.get(r.day) || { day: r.day, phone_view: 0, email_submit: 0, conversas_view: 0, cta_view: 0, checkout_click: 0 };
+            d.purchases = r.purchases; d.revenue = r.revenue;
+            dailyMap.set(r.day, d);
+        }
+        const daily = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
+
+        // 3b) MICRO-FUNIL DA SPY PAGE (diagnóstico do gargalo nº1: entrada do número)
+        // spy_view → escolheu gênero → focou o campo → submeteu (+ erros de validação).
+        // Mede, dia a dia, ONDE o visitante trava antes de mandar o número.
+        const spyDaily = spyDailyQ.rows.map((r) => ({
+            day: r.day, spy: r.spy, gender: r.gender, focus: r.focus, submit: r.submit, errors: r.errors,
+        }));
+        // resumo (janela): distinct real por evento
         const sw = spyWinQ.rows[0] || { spy: 0, gender: 0, focus: 0, submit: 0, errors: 0 };
         const pctOf = (n, d) => (d > 0 ? +(n / d * 100).toFixed(1) : 0);
         const spyMicro = {
@@ -827,7 +853,52 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
             source: 'funnel_events',
             generatedAt: new Date().toISOString(),
         };
-        _ovCache.set(cacheKey, { at: now, data });
+    return data;
+}
+
+router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const key = String(req.query.funnel || 'whatsapp-en');
+        const f = funnelRegistry.get(key);
+        if (!f) return res.status(400).json({ error: 'unknown funnel key' });
+        const days = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
+
+        const meta = funnelRegistry.list().find((x) => x.key === key) || {};
+        const cacheKey = key + ':' + days;
+        const force = req.query.force === '1';
+
+        // Instagram vem de outra tabela — ver comentário em overviewInstagram().
+        // É consulta barata (0,2s), então não precisa de cache velho.
+        if (f.channel === 'instagram') {
+            const hitI = _ovCache.get(cacheKey);
+            if (!force && hitI && (Date.now() - hitI.at) < OV_TTL_MS) {
+                return res.json({ ...hitI.data, cached: true, ageMs: Date.now() - hitI.at });
+            }
+            const data = await overviewInstagram(f, days, meta);
+            _ovCache.set(cacheKey, { at: Date.now(), data });
+            return res.json({ ...data, cached: false, ageMs: 0 });
+        }
+
+        const hit = _ovCache.get(cacheKey);
+        const idade = hit ? Date.now() - hit.at : Infinity;
+
+        // Dentro do TTL: resposta imediata.
+        if (!force && hit && idade < OV_TTL_MS) {
+            return res.json({ ...hit.data, cached: true, ageMs: idade });
+        }
+
+        // Fora do TTL, mas com snapshot utilizável: entrega agora e recalcula
+        // atrás. É isto que tira o caminho lento da frente do usuário — este
+        // card levava 36s porque as 7 consultas rodam em fila, e o cache de 15s
+        // que existia aqui vencia quase junto com o próprio cálculo.
+        if (!force && hit && idade < OV_STALE_MAX_MS) {
+            revalidarOverview(cacheKey, f, days, meta, key).catch(() => {});
+            return res.json({ ...hit.data, cached: true, stale: true, ageMs: idade });
+        }
+
+        // Sem nada em cache (primeiro acesso ou logo depois de um deploy): não
+        // tem alternativa, espera.
+        const data = await revalidarOverview(cacheKey, f, days, meta, key);
         res.json({ ...data, cached: false, ageMs: 0 });
     } catch (err) {
         console.error('Funnel overview error:', err.message);
