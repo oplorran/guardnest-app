@@ -412,7 +412,8 @@ function buildAudienceSql(language, withLimit) {
         params: es,
         sql: `
             WITH aud AS (
-                SELECT LOWER(t.email) AS email, MAX(t.name) AS name, MAX(t.phone) AS phone
+                SELECT LOWER(t.email) AS email, MAX(t.name) AS name, MAX(t.phone) AS phone,
+                       MAX(t.created_at) AS comprou_em
                 FROM transactions t
                 WHERE t.status='approved' AND t.email IS NOT NULL AND t.email <> ''
                   AND ${langPredicate}
@@ -428,6 +429,14 @@ function buildAudienceSql(language, withLimit) {
                   AND d.status IN ${TERMINAL_STATUSES}
             )
             GROUP BY email
+            -- Quem comprou mais recente primeiro. A fila tem 12.449 compradores
+            -- nunca convidados e vai de ontem até 180+ dias atrás; sem ordem, o
+            -- lote saía misturado. Importa por dois motivos: quem comprou esta
+            -- semana lembra da marca e abre (endereço de 6 meses dá bounce, e
+            -- bounce em domínio em aquecimento derruba a rampa), e o convite
+            -- rende mais perto da compra. Foi a falta exata deste ORDER BY que
+            -- travou o blast do Resend no dia 0 por 8 dias.
+            ORDER BY MAX(comprou_em) DESC
             ${limitClause}
         `,
     };
@@ -608,6 +617,45 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
         return await syncWithRetry(lead);
     }
 
+    /**
+     * Tenta pelo Resend. `false` = o chamador segue pela AC.
+     *
+     * Os placeholders %EMAIL% e %UNSUBSCRIBELINK% no HTML eram trocados pela
+     * AC. Mandando por fora, quem troca é `aplicaPlaceholders` — e o
+     * descadastro em particular não pode sumir, senão o e-mail vai sem opt-out
+     * e a entrega do domínio cai junto.
+     */
+    async function enviaPeloResend(lead) {
+        try {
+            const router = require('../services/email-router');
+            const d = await router.decide(BLAST_CATEGORY, 1);
+            if (d.provedor !== 'resend' && d.provedor !== 'parcial') return false;
+
+            const { aplicaPlaceholders } = require('../services/copy-esteiras');
+            const dados = { email: lead.email, nome: lead.name };
+            const unsub = require('./tinder-spy').unsubUrl(lead.email);
+            const html = aplicaPlaceholders(buildEmailHtml(language), { ...dados, unsubUrl: unsub });
+
+            const r = await require('../services/resend-blast').sendBlast({
+                to: lead.email,
+                subject: aplicaPlaceholders(SUBJECTS[language] || SUBJECTS.en, dados),
+                html,
+                language,
+                emailNum: 1,
+                category: BLAST_CATEGORY,
+                headers: {
+                    'List-Unsubscribe': `<${unsub}>`,
+                    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                },
+            });
+            if (r.sent) return true;
+            console.log(`📧 convite console ${lead.email}: Resend não enviou (${r.reason}) — indo pela AC`);
+        } catch (err) {
+            console.log(`📧 convite console ${lead.email}: roteador falhou (${err.message}) — indo pela AC`);
+        }
+        return false;
+    }
+
     async function worker() {
         while (status.running && i < audience.length) {
             const idx = i++;
@@ -625,6 +673,28 @@ async function runBlast(language, audience, batchId, dryRun, concurrency = 2) {
                             VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'invalid', $3, NOW())
                             ON CONFLICT (email, category, language, email_num) DO UPDATE SET status='invalid', batch_id=$3
                         `, [lead.email, language, batchId]).catch(() => {});
+                        continue;
+                    }
+
+                    // Resend primeiro (ver email-router.js). O convite é alta
+                    // intenção — vai pra quem JÁ comprou — então ele tem
+                    // prioridade na cota do aquecimento, à frente do blast
+                    // frio. Só cai na AC se o Resend não enviar, e aí o
+                    // caminho abaixo segue igual ao que sempre foi.
+                    //
+                    // Vale pelo caminho mais curto também: pela AC cada convite
+                    // custa sincronizar contato, inscrever em lista, disparar
+                    // campanha e desinscrever — quatro chamadas que podem dar
+                    // 5xx e derrubar o envio. Pelo Resend é uma.
+                    if (await enviaPeloResend(lead)) {
+                        await pool.queryRetry(`
+                            INSERT INTO email_dispatch_log (email, category, language, email_num, status, batch_id, dispatched_at, sent_at)
+                            VALUES ($1, '${BLAST_CATEGORY}', $2, 1, 'sent', $3, NOW(), NOW())
+                            ON CONFLICT (email, category, language, email_num) DO UPDATE
+                            SET status='sent', batch_id=$3, sent_at=NOW()
+                        `, [lead.email, language, batchId]).catch(() => {});
+                        status.success++;
+                        status.viaResend = (status.viaResend || 0) + 1;
                         continue;
                     }
 
