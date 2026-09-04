@@ -416,6 +416,23 @@ async function autoDriveResendBlast() {
     if (!(await rb.isConfigured())) return;
     if ((await rb.totalRemainingToday()) <= 0) return;
 
+    // O blast frio só usa o que sobrar depois da reserva de alta intenção (ver
+    // email-router.js). Sem esta trava ele era o motivo de a rampa não subir:
+    // com o teto do dia 0 em 50 e-mails, este cron gastava os 50 com base fria
+    // — abertura medida de 1,6% a 2,5% —, o avaliador via abertura abaixo do
+    // piso e devolvia o domínio pro chão, todo dia. O `myperfil.com` chegou ao
+    // dia 4, mandou ~800/dia de frio a 2% e voltou pro dia 0 assim.
+    //
+    // A mesma cota gasta com abandono de primeira semana abre numa faixa muito
+    // maior, e é isso que faz a escada andar. Então enquanto o orçamento for
+    // pequeno, o frio inteiro fica na AC — que é onde ele já estava e onde dá
+    // conta — e volta pro Resend sozinho quando o teto passar da reserva.
+    const decisao = await require('../services/email-router').decide('blast_resend', 1);
+    if (decisao.provedor !== 'resend') {
+        console.log(`[resend-blast] auto-driver em espera: ${decisao.motivo}`);
+        return;
+    }
+
     for (const language of ['en', 'es']) {
         if (st[language].running) continue;
         if ((await rb.totalRemainingToday()) <= 0) break;
