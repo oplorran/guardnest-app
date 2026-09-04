@@ -226,6 +226,57 @@ mais frequente dos últimos 30 dias é **`validation_error`, com 69.322
 ocorrências** — mais que `page_load` (14.973). É muito atrito de preenchimento
 no checkout.
 
+### O gargalo do Insta: não é bug, e o buraco real é outro (`456b7eac`)
+
+Reconstruí o funil pela ordem verdadeira (`furthest_step_rank`, não a ordem das
+colunas): `analyzing` 8.255 → `feed` 8.101 → `direct` 7.934 → `lead_capture`
+6.372 → `cta` 4.448 → `checkout` 1.246 → `converted` 297.
+
+**Onde as jornadas morrem**, em 30 dias e 8.359 leads:
+
+| onde parou | pessoas | fatia |
+|---|---|---|
+| **cta** | **3.208** | **38,4%** |
+| lead_capture | 1.925 | 23,0% |
+| direct | 1.562 | 18,7% |
+| checkout | 1.246 | 14,9% |
+
+A página de oferta é o maior ponto de parada do funil inteiro.
+
+**E não é defeito de código.** Verifiquei a mecânica ponta a ponta: o endpoint
+`/api/insta/config` responde com URLs válidas, as páginas de CTA sobem em HTTP
+200, os botões são estáticos com `data-checkout` e estão ligados corretamente,
+e todos os 6 idiomas disparam `trackInstaStep('checkout')` no clique. Ou seja,
+`reached_checkout` **é** o clique em comprar — então 3.202 pessoas veem a oferta
+e não clicam. Isso é oferta/preço/página, não engenharia. O bug de verdade ali
+era a config memoizada em caso de falha, que matava o botão pelo resto da visita
+— esse já foi corrigido (`checkout.js` v20).
+
+Duas armadilhas no caminho, que valem registro pra não repetir:
+
+- As 12 variáveis `INSTA_CHECKOUT_URL_*` estão **todas ausentes** no Render, mas
+  isso **não** é problema: o código tem as URLs reais embutidas como reserva.
+- `/report-en/` (o link dos anúncios) é só um apelido de `insta-stalker/en` no
+  `server.js`. Cheguei a suspeitar de estar editando a pasta errada; não estava.
+
+**O buraco que dá dinheiro é a captura, não o botão.** A `cta.html` não checa
+email: qualquer um chega à oferta sem entregar contato — o mesmo buraco de
+portão que fechei no `conversas.html` do WhatsApp. E a diferença é brutal:
+
+| grupo | chegou ao CTA | clicou comprar | comprou |
+|---|---|---|---|
+| com email | 2.822 | 37,8% | **9,28%** |
+| sem email | 1.628 | 10,7% | **1,78%** |
+
+São **1.628 pessoas por mês** que veem o preço sem deixar email — e como o CTA é
+onde 38,4% morrem, elas somem sem chance de recuperação por blast.
+
+Ressalva honesta antes de decidir: boa parte desses 5,2x é seleção, não causa —
+quem entrega email já está mais decidido. Um portão duro **não** faz os 1.628
+converterem a 9,28%, e ainda arrisca os 29 pedidos que esse grupo gera hoje. A
+decisão é de negócio: portão duro, formulário embutido na própria oferta, ou
+deixar como está.
+
 ### Ficou em aberto nesta rodada
 
 - **Conferência visual do painel no navegador.** Não fiz: exige login, e não vou
