@@ -152,6 +152,66 @@ async function dbCacheGet(cacheKey, { allowStale = false } = {}) {
         return { json: row.payload, stale: !fresh };
     } catch (e) { return null; }
 }
+// Corta do payload o que ninguem le, ANTES de gravar.
+//
+// Um payload de `userposts` chega com ~128 KB por post, e 112 KB disso (88%) e o
+// `carousel_media` inteiro: ate 20 imagens, cada uma com metadado completo. Só
+// que todo o codigo le exclusivamente `carousel_media[0]` — conferido nos 6
+// idiomas do frontend e aqui no backend, nao existe um unico acesso a outro
+// indice nem iteracao sobre o array (o `forEach` do normPost roda igual com um
+// item). Guardar os outros 19 e pagar armazenamento por dado que ninguem abre:
+// so esta operacao ocupava 3.254 MB, 44% do banco inteiro.
+//
+// Nao muta o objeto original: ele e a mesma referencia que esta sendo devolvida
+// pro visitante neste instante.
+// A busca e generica de proposito, em vez de enumerar caminhos: a RapidAPI
+// devolve `userposts` em mais de um formato — as vezes o post esta direto em
+// `items[]`/`posts[]`, as vezes embrulhado em `items[].node` (estilo GraphQL).
+// Uma primeira versao que enumerava caminhos deixou 2 MB passarem justamente
+// pelo formato com `node`, entao aqui varremos a arvore e cortamos qualquer
+// `carousel_media` que apareca, onde quer que ele esteja.
+const PROF_MAX_ENXUGA = 8;
+
+function enxugaParaCache(json) {
+    let mexeu = false;
+
+    const anda = (no, prof) => {
+        if (prof > PROF_MAX_ENXUGA || !no || typeof no !== 'object') return no;
+
+        if (Array.isArray(no)) {
+            let copia = null;
+            for (let i = 0; i < no.length; i++) {
+                const novo = anda(no[i], prof + 1);
+                if (novo !== no[i]) {
+                    if (!copia) copia = no.slice();
+                    copia[i] = novo;
+                }
+            }
+            return copia || no;
+        }
+
+        let copia = null;
+        for (const chave of Object.keys(no)) {
+            const valor = no[chave];
+            let novo = valor;
+            if (chave === 'carousel_media' && Array.isArray(valor) && valor.length > 1) {
+                novo = valor.slice(0, 1);
+                mexeu = true;
+            } else {
+                novo = anda(valor, prof + 1);
+            }
+            if (novo !== valor) {
+                if (!copia) copia = { ...no };
+                copia[chave] = novo;
+            }
+        }
+        return copia || no;
+    };
+
+    const saida = anda(json, 0);
+    return mexeu ? saida : json;
+}
+
 // Grava no cache de banco (fire-and-forget: nunca segura a resposta ao usuario).
 function dbCacheSet(cacheKey, operation, json) {
     if (!DB_CACHE_ENABLED) return;
@@ -159,6 +219,7 @@ function dbCacheSet(cacheKey, operation, json) {
         try {
             await ensureApiCacheTable();
             const ttl = dbCacheTtlMs(operation);
+            json = enxugaParaCache(json);
             await pool.queryRetry(`
                 INSERT INTO insta_api_cache (cache_key, operation, payload, created_at, expires_at, hits)
                 VALUES ($1, $2, $3, NOW(), NOW() + ($4 || ' milliseconds')::interval, 0)
