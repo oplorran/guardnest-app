@@ -7,24 +7,20 @@ const router = express.Router();
 const { authenticateToken, requireAdmin } = require('../middleware');
 const pool = require('../database');
 const funnelRegistry = require('../lib/funnel-registry');
+const { eventoCanonicoSQL, excluirDuplicatas } = require('../lib/event-alias');
 
 const TZ = 'America/Sao_Paulo';
 const APPROVED_TX = `lower(status) IN ('approved','paid','completed')`;
 
-// Normaliza nomes de eventos legados (tracker antigo) para os ids canônicos,
-// para o funil funcionar já com histórico + tráfego em cache + eventos novos.
-const EVENT_ALIAS_SQL = `CASE event
-    WHEN 'page_view_phone' THEN 'phone_view'
-    WHEN 'page_view_conversas' THEN 'conversas_view'
-    WHEN 'page_view_cta' THEN 'cta_view'
-    WHEN 'page_view_dashboard' THEN 'dashboard_view'
-    WHEN 'page_view_cadastro' THEN 'landing_view'
-    WHEN 'email_captured' THEN 'email_submit'
-    WHEN 'gender_selected' THEN 'gender_select'
-    WHEN 'phone_submitted' THEN 'phone_submit'
-    WHEN 'checkout_clicked' THEN 'checkout_click'
-    WHEN 'TIER_SELECTED' THEN 'plan_select'
-    ELSE event END`;
+// Esta rota tinha a PRÓPRIA cópia da normalização, e ela fundia os page views
+// legados com os canônicos (`page_view_phone` -> `phone_view` etc). Só que os
+// dois rastreadores da página gravam com chaves de storage diferentes
+// (funnelVisitorId x zap_visitor_id): a MESMA pessoa entra duas vezes, com ids
+// diferentes. Fundir não recuperava ninguém, dobrava. Medido em 30 dias, o
+// passo de entrada mostrava 42.463 pessoas contra 20.999 reais — 102% a mais.
+// Agora usa a lib compartilhada: só os eventos de AÇÃO se fundem (populações
+// disjuntas) e os page views legados são descartados no WHERE.
+const EVENT_ALIAS_SQL = eventoCanonicoSQL();
 
 // Valor monetário das transactions vem como texto — limpa e converte.
 const TX_VALUE = `coalesce(NULLIF(regexp_replace(value,'[^0-9.]','','g'),'')::numeric,0)`;
@@ -50,9 +46,14 @@ const ACTIVE_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes of inactivity = offline
 // animação/biometria que rodam sozinhos, e sem chat.html que ficou fora do
 // fluxo). account_view e conversas_unlock_click passam a ser captados de forma
 // robusta (sendBeacon nas páginas) para medir os drops reais.
+// `landing_view` saiu da lista: a index.html só redireciona pra phone.html, e o
+// evento tem 4 pessoas em 30 dias. Como ele era o passo 1, toda porcentagem de
+// conversão saía dividida por ~zero e o "maior drop" apontava sempre pra ele.
+// `gender_select` entrou: a etapa existe no funil desde sempre, mas só a página
+// inglesa a instrumentava — agora os 6 idiomas disparam (FUNNEL_CANONICAL_V1).
 const WHATSAPP_FUNNEL_STEPS = [
-    { id: 'landing_view', name: '1. Landing (entry)', order: 1, page: 'index.html', block: 'acquisition' },
-    { id: 'phone_view', name: '2. Spy page (view)', order: 2, page: 'phone.html', block: 'engagement', anchor: true },
+    { id: 'phone_view', name: '1. Spy page (view)', order: 1, page: 'phone.html', block: 'engagement', anchor: true },
+    { id: 'gender_select', name: '2. Gender selected', order: 2, page: 'phone.html', block: 'engagement' },
     { id: 'phone_submit', name: '3. Number submitted', order: 3, page: 'phone.html', block: 'engagement' },
     { id: 'account_view', name: '4. Create account page', order: 4, page: 'account.html', block: 'engagement' },
     { id: 'email_submit', name: '5. Account created (email)', order: 5, page: 'account.html', block: 'engagement' },
@@ -518,6 +519,7 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 FROM funnel_events
                 WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
                     AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+                    AND ${excluirDuplicatas()}
             ),
             cohort AS (
                 SELECT DISTINCT visitor_id FROM ev WHERE step = 'phone_view'
@@ -542,6 +544,7 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 FROM funnel_events
                 WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
                     AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+                    AND ${excluirDuplicatas()}
             ),
             cohort AS (SELECT DISTINCT visitor_id FROM ev WHERE step = 'phone_view')
             SELECT step, COUNT(DISTINCT visitor_id)::int AS n
@@ -567,6 +570,7 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 FROM funnel_events
                 WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
                     AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+                    AND ${excluirDuplicatas()}
             )
             SELECT day,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_view')::int AS phone_view,
@@ -601,6 +605,7 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 FROM funnel_events
                 WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
                     AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+                    AND ${excluirDuplicatas()}
             )
             SELECT day,
                          COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_view')::int AS spy,
@@ -619,6 +624,7 @@ router.get('/overview', authenticateToken, requireAdmin, async (req, res) => {
                 FROM funnel_events
                 WHERE (${f.evWhere}) AND created_at >= now() - interval '${days} days'
                     AND visitor_id IS NOT NULL AND visitor_id NOT LIKE 'v_test_%'
+                    AND ${excluirDuplicatas()}
             )
             SELECT
                 COUNT(DISTINCT visitor_id) FILTER (WHERE step='phone_view')::int AS spy,

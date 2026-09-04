@@ -4129,6 +4129,17 @@ body.theme-light .ca-microcopy { color: #b45309; }
         // Proceed to checkout with all tracking
         var checkoutLocked = false;
         window.addEventListener("pageshow", function(e) { if (e.persisted) { checkoutLocked = false; } });
+        /* FUNNEL_CANONICAL_V1 — window.FunnelTracker é o rastreador v2 (nomes
+           canônicos, zap_visitor_id). `FunnelTracker` sem prefixo resolve pro
+           const global do funnel-tracking.js antigo, que emite checkout_clicked
+           com outro visitor id. */
+        function _spyTrack(ev, extra){
+            try {
+                if (window.zapBeacon) { window.zapBeacon(ev, extra || {}); return; }
+                var T = window.FunnelTracker;
+                if (T && T.track) T.track(ev, extra || {});
+            } catch(_){}
+        }
         function proceedToCheckout() {
             if (checkoutLocked) return;
             checkoutLocked = true;
@@ -4154,9 +4165,7 @@ body.theme-light .ca-microcopy { color: #b45309; }
             }
             
             // Track checkout click in funnel
-            if (typeof FunnelTracker !== 'undefined') {
-                FunnelTracker.track(FunnelTracker.events.CHECKOUT_CLICKED);
-            }
+            _spyTrack('checkout_click', { value: currentValue });
             
             // Build checkout URL with user data
             let checkoutUrl = 'https://go.centerpag.com/' + currentCheckoutCode;

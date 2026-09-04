@@ -578,11 +578,16 @@ img,video,iframe{max-width:100%;height:auto;}
                 localStorage.setItem('leadCountryCode', leadCc);
             }
             /* FUNNEL_EMAIL_CAPTURED_V1 */
+        /* FUNNEL_CANONICAL_V1 — ver comentário em phone.html. Usa window.FunnelTracker
+           (v2, canônico) e não o const global do rastreador antigo. */
+        function _spyTrack(ev, extra){
             try {
-                if (typeof FunnelTracker !== 'undefined' && FunnelTracker.events) {
-                    FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
-                }
-            } catch (e) {}
+                if (window.zapBeacon) { window.zapBeacon(ev, extra || {}); return; }
+                var T = window.FunnelTracker;
+                if (T && T.track) T.track(ev, extra || {});
+            } catch(_){}
+        }
+            _spyTrack('email_submit');
 
 
             var visitorId = localStorage.getItem('funnelVisitorId');

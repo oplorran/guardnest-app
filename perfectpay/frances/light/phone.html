@@ -3281,6 +3281,19 @@ body.theme-dark #vslContainer,
 
 
         /* GENDER_FIRST_V1 */
+        /* FUNNEL_CANONICAL_V1 — manda o evento pelo rastreador v2
+           (window.FunnelTracker): nomes canônicos e o MESMO zap_visitor_id do
+           resto do funil. Atenção: `FunnelTracker` sem o `window.` resolve pro
+           const global do funnel-tracking.js antigo, que emite os nomes legados
+           (phone_submitted, email_captured) com outro visitor id — daí o funil do
+           idioma ficava partido em duas identidades e não fechava por pessoa. */
+        function _spyTrack(ev, extra){
+            try {
+                if (window.zapBeacon) { window.zapBeacon(ev, extra || {}); return; }
+                var T = window.FunnelTracker;
+                if (T && T.track) T.track(ev, extra || {});
+            } catch(_){}
+        }
         function selectGender(g, el){
             try { localStorage.setItem('targetGender', g); } catch(_){}
             window._selectedGender = g;
@@ -3288,6 +3301,7 @@ body.theme-dark #vslContainer,
             for (var i=0;i<btns.length;i++) btns[i].classList.remove('selected');
             if (el) el.classList.add('selected');
             var ge = document.getElementById('genderError'); if (ge) ge.style.display='none';
+            _spyTrack('gender_select', { gender: g });
         }
         function requireGender(){
             var g = window._selectedGender || localStorage.getItem('targetGender') || '';
@@ -3590,9 +3604,7 @@ body.theme-dark #vslContainer,
                 localStorage.setItem('targetOsint', JSON.stringify(waData.osint));
             }
             
-            if (typeof FunnelTracker !== 'undefined') {
-                FunnelTracker.track(FunnelTracker.events.PHONE_SUBMITTED);
-            }
+            _spyTrack('phone_submit');
 
             setTimeout(() => {
                 showScreen('screen2');
@@ -3688,9 +3700,7 @@ body.theme-dark #vslContainer,
                 visitorId: visitorId
             });
             
-            if (typeof FunnelTracker !== 'undefined') {
-                FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
-            }
+            _spyTrack('email_submit');
             
             if (typeof WhatSpyTracking !== 'undefined') {
                 WhatSpyTracking.trackEvent('LeadCapture', {

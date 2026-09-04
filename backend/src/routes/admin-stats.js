@@ -4,6 +4,29 @@ const pool = require('../database');
 const { authenticateToken, requireAdmin, getCached, setCache, invalidateCache } = require('../middleware');
 const { buildDateFilter } = require('../helpers');
 const { UPSELL_SQL, FB_PIXELS_BY_LANGUAGE, FB_API_VERSION } = require('../config');
+const { eventoIgual, eventoCanonicoSQL, excluirDuplicatas, nomesDe, NOMES_DUPLICADOS } = require('../lib/event-alias');
+
+// Passos do relatório de funil, na ORDEM REAL, percorrida no navegador em 4/set
+// na página viva (`/ingles/light/phone.html`):
+//   phone.html (entrada) -> gênero -> telefone -> account.html -> e-mail
+//   -> conversas -> CTA -> plano -> checkout
+// O funil NÃO tem mais landing/cadastro, dashboard nem quiz. Medido em 30 dias:
+// `landing_view` 4 pessoas, `dashboard_view` 9, e TODOS os eventos de quiz com
+// ZERO. Antes o relatório começava em `landing_view` (4 pessoas) e no passo 6
+// exibia `phone_view` (20.908) — o funil "crescia" 5000%, e daí saíam as
+// porcentagens de conversão e o cálculo de maior queda.
+// `account_view` é a página de captura e tem 9.538 pessoas; estava faltando.
+const PASSOS_CANONICOS = [
+    'phone_view', 'gender_select', 'phone_submit', 'account_view',
+    'email_submit', 'conversas_view', 'cta_view', 'plan_select', 'checkout_click',
+];
+// Eventos sem par legado que ainda queremos no relatório.
+const SEM_ALIAS = [
+    'thankyou_view',
+];
+const NOMES_DO_RELATORIO = [...new Set([
+    ...PASSOS_CANONICOS.flatMap(nomesDe), ...SEM_ALIAS,
+])].map((n) => `'${n}'`).join(',');
 const { getCircuitBreakerState, getRateLimiterState, enrichWhatsappProfileFromRapid } = require('../services/whatsapp-data-rapid');
 const { getScraperCBState, testScraperEndpoints } = require('../services/whatsapp-data-scraper');
 
@@ -1576,10 +1599,12 @@ router.get('/api/admin/funnel-stats', authenticateToken, async (req, res) => {
             txParams.push(source);
         }
         
-        // Leads that reached checkout
+        // Leads that reached checkout — os dois vocabulários do rastreador, ver
+        // src/lib/event-alias.js. Só o nome legado media 7,9x menos que a
+        // realidade.
         const checkoutRes = await pool.query(`
             SELECT COUNT(DISTINCT visitor_id) as count FROM funnel_events 
-            WHERE event = 'checkout_clicked'${evtDateFilter}${evtLangFilter}${evtSourceFilter}
+            WHERE ${eventoIgual('checkout_click')}${evtDateFilter}${evtLangFilter}${evtSourceFilter}
         `, evtParams);
         const checkouts = parseInt(checkoutRes.rows[0]?.count || 0);
         
@@ -1645,26 +1670,33 @@ router.get('/api/admin/funnel', authenticateToken, async (req, res) => {
         }
         
         // Get funnel stats by step
+        // Duas coisas acontecem aqui, e as duas são necessárias:
+        //  - agrupar pelo nome canônico, senão o mesmo passo vira DUAS linhas
+        //    (`checkout_clicked` e `checkout_click`) com metade da gente cada;
+        //  - `excluirDuplicatas`, senão os page views do rastreador antigo
+        //    entram como passo fantasma ao lado do canônico. Não dá pra somar
+        //    esses dois: é a mesma pessoa com dois visitor_id (medido: das
+        //    22.191 pessoas de `phone_view`, 22.169 também estão em
+        //    `page_view_phone`). Ver src/lib/event-alias.js.
         const funnelStats = await pool.query(`
             SELECT 
-                event,
+                ${eventoCanonicoSQL()} AS event,
                 COUNT(DISTINCT visitor_id) as unique_visitors,
                 COUNT(*) as total_events
             FROM funnel_events
-            WHERE 1=1
+            WHERE ${excluirDuplicatas()}
             ${dateCondition}
             ${langCondition}
             ${sourceCondition}
-            GROUP BY event
+            GROUP BY 1
             ORDER BY 
-                CASE event
-                    WHEN 'page_view_landing' THEN 1
-                    WHEN 'page_view_phone' THEN 2
-                    WHEN 'phone_submitted' THEN 3
-                    WHEN 'page_view_conversas' THEN 4
-                    WHEN 'page_view_cta' THEN 5
-                    WHEN 'email_captured' THEN 6
-                    WHEN 'checkout_clicked' THEN 7
+                CASE ${eventoCanonicoSQL()}
+                    WHEN 'phone_view' THEN 2
+                    WHEN 'phone_submit' THEN 3
+                    WHEN 'conversas_view' THEN 4
+                    WHEN 'cta_view' THEN 5
+                    WHEN 'email_submit' THEN 6
+                    WHEN 'checkout_click' THEN 7
                     WHEN 'upsell_1_view' THEN 8
                     WHEN 'upsell_1_accepted' THEN 9
                     WHEN 'upsell_1_declined' THEN 10
@@ -2321,7 +2353,7 @@ router.get('/api/admin/platform-comparison', authenticateToken, async (req, res)
             `SELECT COUNT(*) as count FROM leads l WHERE 1=1${leadLangCond}${leadDateCond}`
         );
         const totalCheckoutsResult = await pool.query(
-            `SELECT COUNT(DISTINCT fe.visitor_id) as count FROM funnel_events fe WHERE fe.event = 'checkout_clicked'${feLangCond}${feDateCond}`
+            `SELECT COUNT(DISTINCT fe.visitor_id) as count FROM funnel_events fe WHERE ${eventoIgual('checkout_click', 'fe')}${feLangCond}${feDateCond}`
         );
         
         // ===== MONETIZZE: Leads from Monetizze funnel domains (via referrer) =====
@@ -2333,7 +2365,7 @@ router.get('/api/admin/platform-comparison', authenticateToken, async (req, res)
         // MONETIZZE: Checkouts from Monetizze funnel domains (via metadata->url)
         const mCheckoutsResult = await pool.query(
             `SELECT COUNT(DISTINCT fe.visitor_id) as count FROM funnel_events fe
-            WHERE fe.event = 'checkout_clicked'
+            WHERE ${eventoIgual('checkout_click', 'fe')}
             AND split_part(split_part(COALESCE(fe.metadata->>'url', ''), '://', 2), '/', 1) IN ${mDomains}${feDateCond}${feLangCond}`
         );
         
@@ -2358,7 +2390,7 @@ router.get('/api/admin/platform-comparison', authenticateToken, async (req, res)
         // PERFECTPAY: Checkouts from PerfectPay funnel domains (via metadata->url)
         const ppCheckoutsResult = await pool.query(
             `SELECT COUNT(DISTINCT fe.visitor_id) as count FROM funnel_events fe
-            WHERE fe.event = 'checkout_clicked'
+            WHERE ${eventoIgual('checkout_click', 'fe')}
             AND split_part(split_part(COALESCE(fe.metadata->>'url', ''), '://', 2), '/', 1) IN ${ppDomains}${feDateCond}${feLangCond}`
         );
         
@@ -2382,7 +2414,7 @@ router.get('/api/admin/platform-comparison', authenticateToken, async (req, res)
         );
         const affCheckoutsResult = await pool.query(
             `SELECT COUNT(DISTINCT fe.visitor_id) as count FROM funnel_events fe
-            WHERE fe.event = 'checkout_clicked'
+            WHERE ${eventoIgual('checkout_click', 'fe')}
             AND split_part(split_part(COALESCE(fe.metadata->>'url', ''), '://', 2), '/', 1) IN ${affDomains}${feDateCond}${feLangCond}`
         );
         
@@ -3821,20 +3853,12 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
 
         // 1) Visitantes unicos por evento canonico
         const eventsSql = `
-            SELECT event, COUNT(DISTINCT visitor_id)::int AS unique_visitors
+            SELECT ${eventoCanonicoSQL()} AS event, COUNT(DISTINCT visitor_id)::int AS unique_visitors
             FROM funnel_events
-            WHERE event IN (
-                'page_view_cadastro','email_captured',
-                'page_view_dashboard','gender_selected',
-                'page_view_phone','phone_submitted',
-                'page_view_quiz','quiz_started','quiz_completed',
-                'page_view_conversas','page_view_chat',
-                'page_view_cta','checkout_clicked','thankyou_view',
-                'page_view_landing'
-            )
+            WHERE event IN (${NOMES_DO_RELATORIO})
             ${dateCond}
             ${langCond}
-            GROUP BY event
+            GROUP BY 1
         `;
         const evtRes = await pool.query(eventsSql);
         const counts = {};
@@ -3857,24 +3881,28 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
             approvedSales = 0;
         }
 
-        // 3) Sequencia canonica (label, key, count) - ORDEM REAL do funil WhatsApp Spy:
-        //    Landing -> Email -> Dashboard -> Gender -> Phone -> Conversas -> CTA -> Checkout -> Compra
-        const top = Math.max(
-            counts['page_view_cadastro'] || 0,
-            counts['page_view_landing'] || 0
-        );
+        // 3) Sequencia canonica na ordem que o funil realmente segue hoje.
+        // O topo é a `phone.html`: a `index.html` só redireciona pra ela, então
+        // é o primeiro passo mensurável. Não existe mais landing nem dashboard.
+        //
+        // Duas anomalias esperadas, não são bug de contagem (medido em 30 dias):
+        //  - "Viu conversas" (8.160) > "Deu o e-mail" (5.950): 2.210 pessoas
+        //    passam do portão de e-mail sem entregar e-mail.
+        //  - "Compra aprovada" (3.806) > "Clicou checkout" (2.299): as vendas
+        //    vêm de TODOS os funis e dos upsells, mas `checkout_click` só existe
+        //    no funil do WhatsApp. Insta/Tinder/Snap não gravam em funnel_events.
+        const top = counts['phone_view'] || 0;
         const steps = [
-            { key: 'top',                  label: '1. Entrada no funil',              count: top },
-            { key: 'page_view_cadastro',   label: '2. Pagina de cadastro',            count: counts['page_view_cadastro'] || 0 },
-            { key: 'email_captured',       label: '3. Email capturado',               count: counts['email_captured'] || 0 },
-            { key: 'page_view_dashboard',  label: '4. Dashboard',                     count: counts['page_view_dashboard'] || 0 },
-            { key: 'gender_selected',      label: '5. Selecionou genero',             count: counts['gender_selected'] || 0 },
-            { key: 'page_view_phone',      label: '6. Pagina do telefone',            count: counts['page_view_phone'] || 0 },
-            { key: 'phone_submitted',      label: '7. Enviou telefone',               count: counts['phone_submitted'] || 0 },
-            { key: 'page_view_conversas',  label: '8. Viu conversas',                 count: counts['page_view_conversas'] || 0 },
-            { key: 'page_view_cta',        label: '9. Chegou na CTA',                 count: counts['page_view_cta'] || 0 },
-            { key: 'checkout_clicked',     label: '10. Clicou checkout',              count: counts['checkout_clicked'] || 0 },
-            { key: 'sales_approved',       label: '11. Compra aprovada',              count: approvedSales }
+            { key: 'phone_view',           label: '1. Entrou no funil',               count: top },
+            { key: 'gender_select',        label: '2. Selecionou genero',             count: counts['gender_select'] || 0 },
+            { key: 'phone_submit',         label: '3. Enviou telefone',               count: counts['phone_submit'] || 0 },
+            { key: 'account_view',         label: '4. Chegou na captura',             count: counts['account_view'] || 0 },
+            { key: 'email_submit',         label: '5. Deu o e-mail',                  count: counts['email_submit'] || 0 },
+            { key: 'conversas_view',       label: '6. Viu conversas',                 count: counts['conversas_view'] || 0 },
+            { key: 'cta_view',             label: '7. Chegou na CTA',                 count: counts['cta_view'] || 0 },
+            { key: 'plan_select',          label: '8. Escolheu plano',                count: counts['plan_select'] || 0 },
+            { key: 'checkout_click',       label: '9. Clicou checkout',               count: counts['checkout_click'] || 0 },
+            { key: 'sales_approved',       label: '10. Compra aprovada (todos funis)', count: approvedSales }
         ];
 
         // 4) Calcula % do step anterior (conv) e % do topo (retencao acumulada) e drop
@@ -3948,12 +3976,17 @@ router.get('/api/admin/funnel/dropoff', authenticateToken, async (req, res) => {
 // Body opcional: { before: ISO_DATE } - deleta apenas eventos antes da data.
 //                { language: 'en'|'es'|... } - escopo por idioma.
 // Sem body: deleta TODOS os eventos canonicos do drop-off.
-const FUNNEL_DROPOFF_EVENTS = [
-    'page_view_landing','page_view_phone','phone_submitted',
-    'page_view_quiz','quiz_started','quiz_completed',
-    'page_view_conversas','page_view_cta',
-    'email_captured','checkout_clicked','thankyou_view'
-];
+// Derivado dos passos que o card realmente exibe, senão o botão mente: a lista
+// antiga só tinha o vocabulário legado (e eventos de quiz, que têm ZERO linha),
+// então o reset apagava ~63 mil page views duplicados e o card continuava
+// mostrando os mesmos números, porque ele lê os nomes canônicos.
+// Inclui as duplicatas de page view de propósito: elas pertencem a estes passos
+// e ficariam órfãs na tabela.
+const FUNNEL_DROPOFF_EVENTS = [...new Set([
+    ...PASSOS_CANONICOS.flatMap(nomesDe),
+    ...SEM_ALIAS,
+    ...NOMES_DUPLICADOS,
+])];
 
 router.post('/api/admin/funnel/dropoff/reset', authenticateToken, requireAdmin, async (req, res) => {
     try {

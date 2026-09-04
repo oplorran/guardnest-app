@@ -19091,10 +19091,9 @@ s0.parentNode.insertBefore(s1,s0);
             const langLabel = (lang === 'all') ? 'TODOS os idiomas' : ('idioma: ' + lang);
             const ok = confirm(
                 '⚠️ Vai apagar TODOS os eventos do drop-off (' + langLabel + ').\n\n' +
-                'Inclui: page_view_landing, page_view_phone, phone_submitted,\n' +
-                'page_view_quiz, quiz_started, quiz_completed,\n' +
-                'page_view_conversas, page_view_cta, email_captured,\n' +
-                'checkout_clicked, thankyou_view.\n\n' +
+                'Inclui os 9 passos do funil nos DOIS vocabularios (canonico e\n' +
+                'legado) mais thankyou_view: entrou, genero, telefone, captura,\n' +
+                'e-mail, conversas, CTA, plano, checkout.\n\n' +
                 'Isso reseta o card "Drop-off End-to-End" pra zero.\n' +
                 'Nao afeta vendas (transactions) nem outros paineis.\n\nContinuar?'
             );
@@ -19121,157 +19120,6 @@ s0.parentNode.insertBefore(s1,s0);
         }
         window.resetDropoffV1 = resetDropoffV1;
 
-        function calculateFunnelMetrics(stats) {
-            const statsMap = {};
-            (stats || []).forEach(s => statsMap[s.event] = parseInt(s.unique_visitors));
-            
-            const visitors = statsMap['page_view_landing'] || 0;
-            const checkout = statsMap['checkout_clicked'] || 0;
-            const conversionRate = visitors > 0 ? ((checkout / visitors) * 100).toFixed(1) : '0.0';
-            
-            return { visitors, checkout, conversionRate };
-        }
-        
-        function renderFunnelStepsForLanguage(stats, containerId, color, transactionStats = null) {
-            const mainFunnelOrder = [
-                { key: 'page_view_landing', label: 'LANDING' },
-                { key: 'page_view_phone', label: 'PHONE' },
-                { key: 'phone_submitted', label: 'TEL ENVIADO' },
-                { key: 'email_captured', label: 'EMAIL' },
-                { key: 'page_view_conversas', label: 'CONVERSAS' },
-                { key: 'page_view_cta', label: 'CTA' },
-                { key: 'checkout_clicked', label: 'CHECKOUT' }
-            ];
-            
-            const statsMap = {};
-            (stats || []).forEach(s => statsMap[s.event] = parseInt(s.unique_visitors));
-            
-            // NORMALIZE: Each step cannot be greater than the previous step
-            // This prevents illogical data like CONVERSAS > EMAIL
-            let normalizedValues = [];
-            let maxPossible = Infinity;
-            mainFunnelOrder.forEach(step => {
-                let value = statsMap[step.key] || 0;
-                // Cap at previous step's value (can't have more people in later step)
-                value = Math.min(value, maxPossible);
-                normalizedValues.push({ ...step, value });
-                maxPossible = value;
-            });
-            
-            const maxVisitors = normalizedValues.length > 0 ? normalizedValues[0].value : 1;
-            
-            let html = '';
-            let prevValue = null;
-            
-            normalizedValues.forEach(step => {
-                const value = step.value;
-                const width = maxVisitors > 0 ? Math.max((value / maxVisitors) * 100, 15) : 15;
-                const drop = prevValue !== null && prevValue > 0 ? (((prevValue - value) / prevValue) * 100).toFixed(0) : null;
-                
-                html += `
-                    <div class="funnel-step" style="margin-bottom: 6px; position: relative;">
-                        <div class="funnel-bar" style="width: ${width}%; background: linear-gradient(90deg, ${color}, ${color}88); position: relative;">
-                            <span class="funnel-step-name">${step.label}</span>
-                            <span class="funnel-step-value">${value}</span>
-                            ${drop > 0 ? `<span class="funnel-drop" style="position: absolute; right: -45px; top: 50%; transform: translateY(-50%); color: #ef4444; font-size: 12px; font-weight: 600;">-${drop}%</span>` : ''}
-                        </div>
-                    </div>
-                `;
-                prevValue = value;
-            });
-            
-            // Add transaction stats (abandoned, rejected, front, upsells) below checkout
-            if (transactionStats) {
-                // Use frontRejected (only front product rejections) instead of total rejected
-                const rejected = transactionStats.frontRejected || 0;
-                const front = transactionStats.front || 0;
-                const up1 = transactionStats.upsell1 || 0;
-                const up2 = transactionStats.upsell2 || 0;
-                const up3 = transactionStats.upsell3 || 0;
-                
-                // Get checkout value
-                const checkoutValue = normalizedValues.find(s => s.key === 'checkout_clicked')?.value || 0;
-                
-                // Abandoned = people who clicked checkout but no front transaction occurred
-                // (neither approved nor rejected for front product)
-                const abandoned = Math.max(0, checkoutValue - rejected - front);
-                
-                // Calculate widths relative to checkout value for this section (not landing)
-                const checkoutBase = Math.max(checkoutValue, 1);
-                const calcCheckoutWidth = (val) => val > 0 ? Math.max((val / checkoutBase) * 100, 15) : 0;
-                
-                // Abandoned bar (orange/yellow)
-                if (abandoned > 0) {
-                    html += `
-                        <div class="funnel-step" style="margin-bottom: 6px; position: relative;">
-                            <div class="funnel-bar" style="width: ${calcCheckoutWidth(abandoned)}%; min-width: 120px; background: linear-gradient(90deg, #f59e0b, #d97706); position: relative;">
-                                <span class="funnel-step-name">ABANDONADO</span>
-                                <span class="funnel-step-value">${abandoned}</span>
-                            </div>
-                        </div>
-                    `;
-                }
-                
-                // Rejected bar (red)
-                if (rejected > 0) {
-                    html += `
-                        <div class="funnel-step" style="margin-bottom: 6px; position: relative;">
-                            <div class="funnel-bar" style="width: ${calcCheckoutWidth(rejected)}%; min-width: 120px; background: linear-gradient(90deg, #ef4444, #dc2626); position: relative;">
-                                <span class="funnel-step-name">RECUSADAS</span>
-                                <span class="funnel-step-value">${rejected}</span>
-                            </div>
-                        </div>
-                    `;
-                }
-                
-                // Front sales bar (green) - APROVADAS (renamed from FRONT for clarity)
-                if (front > 0) {
-                    html += `
-                        <div class="funnel-step" style="margin-bottom: 6px; position: relative;">
-                            <div class="funnel-bar" style="width: ${calcCheckoutWidth(front)}%; min-width: 120px; background: linear-gradient(90deg, #10b981, #059669); position: relative;">
-                                <span class="funnel-step-name">APROVADAS</span>
-                                <span class="funnel-step-value">${front}</span>
-                            </div>
-                        </div>
-                    `;
-                }
-                
-                // Upsell summary section - compact view
-                if (up1 > 0 || up2 > 0 || up3 > 0) {
-                    const up1Rate = front > 0 ? ((up1 / front) * 100).toFixed(0) : 0;
-                    const up2Rate = front > 0 ? ((up2 / front) * 100).toFixed(0) : 0;
-                    const up3Rate = front > 0 ? ((up3 / front) * 100).toFixed(0) : 0;
-                    
-                    html += `
-                        <div style="margin-top: 16px; padding: 12px; background: rgba(139, 92, 246, 0.1); border-radius: 8px; border: 1px solid rgba(139, 92, 246, 0.2);">
-                            <div style="font-size: 11px; color: #8b5cf6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 600;">📈 Upsells (de ${front} vendas)</div>
-                            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                                <div style="flex: 1; min-width: 80px; text-align: center; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 6px;">
-                                    <div style="font-size: 18px; font-weight: 700; color: ${up1 > 0 ? '#10b981' : '#6b7280'};">${up1}</div>
-                                    <div style="font-size: 10px; color: var(--text-muted);">UP1</div>
-                                    <div style="font-size: 11px; color: #8b5cf6; font-weight: 600;">${up1Rate}%</div>
-                                </div>
-                                <div style="flex: 1; min-width: 80px; text-align: center; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 6px;">
-                                    <div style="font-size: 18px; font-weight: 700; color: ${up2 > 0 ? '#10b981' : '#6b7280'};">${up2}</div>
-                                    <div style="font-size: 10px; color: var(--text-muted);">UP2</div>
-                                    <div style="font-size: 11px; color: #8b5cf6; font-weight: 600;">${up2Rate}%</div>
-                                </div>
-                                <div style="flex: 1; min-width: 80px; text-align: center; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 6px;">
-                                    <div style="font-size: 18px; font-weight: 700; color: ${up3 > 0 ? '#10b981' : '#6b7280'};">${up3}</div>
-                                    <div style="font-size: 10px; color: var(--text-muted);">UP3</div>
-                                    <div style="font-size: 11px; color: #8b5cf6; font-weight: 600;">${up3Rate}%</div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }
-            }
-            
-            const container = document.getElementById(containerId);
-            if (container) {
-                container.innerHTML = html || '<div class="empty-state"><p>Sem dados</p></div>';
-            }
-        }
         
         function updateFunnelHeader(lang) {
             // Legacy function - kept for compatibility
@@ -19292,15 +19140,22 @@ s0.parentNode.insertBefore(s1,s0);
         }
         
         function renderFunnelStats(stats, transactionStats = null) {
-            // Main funnel steps (ordem corrigida: EMAIL capturado mais cedo, depois CONVERSAS e CTA)
+            // Ordem real do funil, percorrida no navegador em 4/set na página viva
+            // (/ingles/light/phone.html). Chaves em nome CANÔNICO: é o que
+            // /api/admin/funnel devolve agora. Antes esta lista usava o
+            // vocabulário antigo e começava em `page_view_landing`, que tem ZERO
+            // evento — e como a normalização abaixo trava cada passo no valor do
+            // anterior, o primeiro zero zerava o card inteiro.
             const mainFunnelOrder = [
-                { key: 'page_view_landing', label: 'LANDING', section: 'main' },
-                { key: 'page_view_phone', label: 'PHONE', section: 'main' },
-                { key: 'phone_submitted', label: 'TEL ENVIADO', section: 'main' },
-                { key: 'email_captured', label: 'EMAIL', section: 'main' },
-                { key: 'page_view_conversas', label: 'CONVERSAS', section: 'main' },
-                { key: 'page_view_cta', label: 'CTA', section: 'main' },
-                { key: 'checkout_clicked', label: 'CHECKOUT', section: 'main' }
+                { key: 'phone_view',      label: 'ENTROU',      section: 'main' },
+                { key: 'gender_select',   label: 'GÊNERO',      section: 'main' },
+                { key: 'phone_submit',    label: 'TEL ENVIADO', section: 'main' },
+                { key: 'account_view',    label: 'CAPTURA',     section: 'main' },
+                { key: 'email_submit',    label: 'EMAIL',       section: 'main' },
+                { key: 'conversas_view',  label: 'CONVERSAS',   section: 'main' },
+                { key: 'cta_view',        label: 'CTA',         section: 'main' },
+                { key: 'plan_select',     label: 'PLANO',       section: 'main' },
+                { key: 'checkout_click',  label: 'CHECKOUT',    section: 'main' }
             ];
             
             // Upsell funnel steps
@@ -19332,27 +19187,30 @@ s0.parentNode.insertBefore(s1,s0);
             const statsMap = {};
             (stats || []).forEach(s => statsMap[s.event] = parseInt(s.unique_visitors));
             
-            // NORMALIZE: Each step cannot be greater than the previous step
-            let normalizedMain = [];
-            let maxPossible = Infinity;
-            mainFunnelOrder.forEach(step => {
-                let value = statsMap[step.key] || 0;
-                value = Math.min(value, maxPossible);
-                normalizedMain.push({ ...step, value });
-                maxPossible = value;
-            });
+            // Valor cru, sem travar passo no anterior. A trava antiga
+            // (`Math.min(value, maxPossible)`) servia pra deixar o desenho
+            // monotônico, mas escondia o que interessa: "CONVERSAS" (8.160) é
+            // MAIOR que "EMAIL" (5.950) porque 2.210 pessoas passam do portão de
+            // e-mail sem entregar e-mail — não existe guard em conversas.html.
+            // Além disso, com um zero no primeiro passo a trava zerava o card todo.
+            const normalizedMain = mainFunnelOrder.map(step => ({
+                ...step,
+                value: statsMap[step.key] || 0
+            }));
             
-            const maxVisitors = normalizedMain.length > 0 ? normalizedMain[0].value : 1;
-            const landingVisitors = normalizedMain.find(s => s.key === 'page_view_landing')?.value || 0;
-            const phoneVisitors = normalizedMain.find(s => s.key === 'page_view_phone')?.value || 0;
-            const ctaVisitors = normalizedMain.find(s => s.key === 'page_view_cta')?.value || 0;
-            const checkoutVisitors = normalizedMain.find(s => s.key === 'checkout_clicked')?.value || 0;
+            const maxVisitors = Math.max(1, ...normalizedMain.map(s => s.value));
+            const entrouVisitors = normalizedMain.find(s => s.key === 'phone_view')?.value || 0;
+            const phoneVisitors = normalizedMain.find(s => s.key === 'phone_submit')?.value || 0;
+            const ctaVisitors = normalizedMain.find(s => s.key === 'cta_view')?.value || 0;
+            const checkoutVisitors = normalizedMain.find(s => s.key === 'checkout_click')?.value || 0;
             const upsell1View = statsMap['upsell_1_view'] || 0;
             const upsell1Accept = statsMap['upsell_1_accepted'] || 0;
             const thankyouView = statsMap['thankyou_view'] || 0;
             
-            document.getElementById('funnelVisitors').textContent = landingVisitors.toLocaleString('pt-BR');
-            document.getElementById('funnelRate1').textContent = landingVisitors > 0 ? ((phoneVisitors / landingVisitors) * 100).toFixed(1) + '%' : '-';
+            // Visitantes = quem entrou na phone.html (topo real do funil hoje).
+            // As três taxas são: entrou->telefone, telefone->CTA, CTA->checkout.
+            document.getElementById('funnelVisitors').textContent = entrouVisitors.toLocaleString('pt-BR');
+            document.getElementById('funnelRate1').textContent = entrouVisitors > 0 ? ((phoneVisitors / entrouVisitors) * 100).toFixed(1) + '%' : '-';
             document.getElementById('funnelRate2').textContent = phoneVisitors > 0 ? ((ctaVisitors / phoneVisitors) * 100).toFixed(1) + '%' : '-';
             document.getElementById('funnelRate3').textContent = ctaVisitors > 0 ? ((checkoutVisitors / ctaVisitors) * 100).toFixed(1) + '%' : '-';
             
@@ -19555,8 +19413,10 @@ s0.parentNode.insertBefore(s1,s0);
             stats.forEach(s => { const date = s.date.split('T')[0]; if (!byDate[date]) byDate[date] = {}; byDate[date][s.event] = parseInt(s.unique_visitors); });
             let html = '<table class="data-table"><thead><tr><th>Data</th><th>Visitas</th><th>Checkout</th></tr></thead><tbody>';
             Object.keys(byDate).sort().reverse().slice(0, 7).forEach(date => {
-                const visits = byDate[date]['page_view_landing'] || 0;
-                const checkout = byDate[date]['checkout_clicked'] || 0;
+                // `page_view_landing` tem ZERO evento e `checkout_clicked` conta
+                // só o vocabulário antigo (291 de 2.008 pessoas). Nomes canônicos.
+                const visits = byDate[date]['phone_view'] || 0;
+                const checkout = byDate[date]['checkout_click'] || 0;
                 html += `<tr><td>${new Date(date + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</td><td>${visits}</td><td style="color:var(--accent-light)">${checkout}</td></tr>`;
             });
             html += '</tbody></table>';
@@ -19564,14 +19424,26 @@ s0.parentNode.insertBefore(s1,s0);
         }
         
         const eventLabelsGlobal = { 
-            'page_view_landing': 'Landing', 
-            'gender_selected': 'Gênero Selecionado', 
-            'page_view_phone': 'Página Phone', 
-            'phone_submitted': 'Telefone Enviado', 
-            'page_view_conversas': 'Página Conversas', 
-            'page_view_cta': 'Página CTA', 
-            'email_captured': 'Email Capturado', 
-            'checkout_clicked': 'Checkout Clicado',
+            // Nomes canônicos: é o que as rotas devolvem depois da normalização.
+            'phone_view': 'Entrou no Funil',
+            'gender_select': 'Gênero Selecionado',
+            'phone_submit': 'Telefone Enviado',
+            'account_view': 'Chegou na Captura',
+            'email_submit': 'Email Capturado',
+            'conversas_view': 'Página Conversas',
+            'cta_view': 'Página CTA',
+            'plan_select': 'Escolheu Plano',
+            'checkout_click': 'Checkout Clicado',
+            // Vocabulário antigo: ainda chega de páginas não migradas (as
+            // variantes que não são /light/ e os outros idiomas).
+            'page_view_landing': 'Landing (legado)',
+            'gender_selected': 'Gênero Selecionado (legado)',
+            'page_view_phone': 'Página Phone (legado)',
+            'phone_submitted': 'Telefone Enviado (legado)',
+            'page_view_conversas': 'Página Conversas (legado)',
+            'page_view_cta': 'Página CTA (legado)',
+            'email_captured': 'Email Capturado (legado)',
+            'checkout_clicked': 'Checkout Clicado (legado)',
             'checkout_50off_clicked': 'Checkout 50% OFF',
             'upsell_1_view': 'Upsell 1 - Visualizou',
             'upsell_1_accepted': 'Upsell 1 - Aceitou ✅',
@@ -28123,66 +27995,6 @@ Posso ajudar em algo mais? 😊`
         }
         
         // ==================== VISUAL FUNNEL ====================
-        function renderVisualFunnel(stats) {
-            const container = document.getElementById('visualFunnelContainer');
-            if (!container) return;
-            
-            const stages = [
-                { key: 'page_view_landing', label: 'Landing', icon: '🏠', color: '#6366f1' },
-                { key: 'page_view_phone', label: 'Telefone', icon: '📱', color: '#8b5cf6' },
-                { key: 'phone_submitted', label: 'Tel. Enviado', icon: '✅', color: '#a855f7' },
-                { key: 'page_view_cta', label: 'CTA', icon: '🎯', color: '#ec4899' },
-                { key: 'email_captured', label: 'Email', icon: '📧', color: '#f43f5e' },
-                { key: 'checkout_clicked', label: 'Checkout', icon: '🛒', color: '#10b981' }
-            ];
-            
-            const statsMap = {};
-            (stats || []).forEach(s => statsMap[s.event] = parseInt(s.unique_visitors));
-            
-            const maxValue = Math.max(...stages.map(s => statsMap[s.key] || 0), 1);
-            let previousValue = null;
-            
-            let html = '<div style="display: flex; flex-direction: column; gap: 8px;">';
-            
-            stages.forEach((stage, index) => {
-                const value = statsMap[stage.key] || 0;
-                const width = (value / maxValue) * 100;
-                const dropRate = previousValue !== null && previousValue > 0 
-                    ? Math.round((1 - value / previousValue) * 100) 
-                    : 0;
-                
-                html += `
-                    <div style="display: flex; align-items: center; gap: 16px;">
-                        <div style="width: 100px; font-size: 12px; color: var(--text-muted); text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
-                            <span>${stage.icon}</span>
-                            <span>${stage.label}</span>
-                        </div>
-                        <div style="flex: 1; position: relative;">
-                            <div style="
-                                height: 36px;
-                                background: linear-gradient(90deg, ${stage.color}, ${stage.color}88);
-                                width: ${Math.max(width, 5)}%;
-                                border-radius: 6px;
-                                display: flex;
-                                align-items: center;
-                                justify-content: flex-end;
-                                padding-right: 12px;
-                                transition: width 0.5s ease;
-                                box-shadow: 0 2px 8px ${stage.color}40;
-                            ">
-                                <span style="font-weight: 700; color: #fff; font-size: 14px;">${value.toLocaleString('pt-BR')}</span>
-                            </div>
-                        </div>
-                        ${dropRate > 0 ? `<div style="width: 60px; font-size: 12px; color: #ef4444; font-weight: 600;">-${dropRate}%</div>` : '<div style="width: 60px;"></div>'}
-                    </div>
-                `;
-                
-                previousValue = value;
-            });
-            
-            html += '</div>';
-            container.innerHTML = html;
-        }
         
         // Focus Mode Toggle
         let focusModeActive = false;

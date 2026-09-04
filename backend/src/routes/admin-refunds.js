@@ -4,6 +4,7 @@ const pool = require('../database');
 const { authenticateToken, requireAdmin } = require('../middleware');
 const { zapiSendText } = require('../services/zapi');
 const { buildDateFilter, parseMonetizzeDate } = require('../helpers');
+const { eventoIgual } = require('../lib/event-alias');
 const { sendToFacebookCAPI, sendMissingCAPIPurchases } = require('../services/facebook-capi');
 
 // In-memory postback storage (shared within this module)
@@ -881,10 +882,16 @@ router.get('/api/admin/sales', authenticateToken, async (req, res) => {
             funnelDateCondition = ` AND (created_at AT TIME ZONE 'America/Sao_Paulo')::date >= '${startDate}'::date AND (created_at AT TIME ZONE 'America/Sao_Paulo')::date <= '${endDate}'::date`;
         }
         
+        // Os dois nomes, não só o legado. O funil roda dois rastreadores em
+        // paralelo e este contador via só `checkout_clicked`: 290 pessoas em 30
+        // dias contra 2.293 reais. Como `checkoutAbandoned` abaixo é
+        // (cliques − tentativas de pagamento), o subcontado fazia o abandono dar
+        // ZERO sempre — o card "Initiate Checkout" e o de abandono do painel
+        // pareciam não carregar, quando na verdade estavam medindo errado.
         const checkoutClickedResult = await pool.query(`
             SELECT COUNT(DISTINCT visitor_id) as count 
             FROM funnel_events 
-            WHERE event = 'checkout_clicked'${funnelLangCondition}${funnelSourceCondition}${funnelDateCondition}
+            WHERE ${eventoIgual('checkout_click')}${funnelLangCondition}${funnelSourceCondition}${funnelDateCondition}
         `);
         
         const paymentAttemptsResult = await pool.query(`

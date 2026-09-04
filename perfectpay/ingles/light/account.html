@@ -604,7 +604,10 @@ img,video,iframe{max-width:100%;height:auto;}
             /* FUNNEL_EMAIL_CAPTURED_V1 — beacon robusto (FUNNEL_BEACON_V1) */
             try {
                 if (window.zapBeacon) window.zapBeacon('email_submit');
-                else if (typeof FunnelTracker !== 'undefined' && FunnelTracker.events) FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
+                // window. obrigatório: `FunnelTracker` puro é o const global do
+                // funnel-tracking.js antigo, que emitiria `email_captured` com
+                // outro visitor id (FUNNEL_CANONICAL_V1).
+                else if (window.FunnelTracker && window.FunnelTracker.track) window.FunnelTracker.track('email_submit');
             } catch (e) {}
 
 

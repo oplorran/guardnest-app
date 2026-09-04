@@ -3767,9 +3767,7 @@ body.theme-dark #vslContainer,
                 visitorId: visitorId
             });
             
-            if (typeof FunnelTracker !== 'undefined') {
-                FunnelTracker.track(FunnelTracker.events.EMAIL_CAPTURED);
-            }
+            _spyTrack('email_submit');
             
             if (typeof WhatSpyTracking !== 'undefined') {
                 WhatSpyTracking.trackEvent('LeadCapture', {
