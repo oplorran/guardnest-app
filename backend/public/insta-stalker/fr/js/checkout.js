@@ -21,7 +21,13 @@
         return fetch(API_BASE + '/config')
             .then(function (r) { return r.json(); })
             .then(function (c) { _cfg = c || {}; return _cfg; })
-            .catch(function (e) { console.warn('Insta config failed:', e); _cfg = {}; return _cfg; });
+            .catch(function (e) {
+                // NAO grava a falha em _cfg: {} e truthy, então o memo no topo
+                // devolveria esse objeto vazio pelo resto da visita — o botao de
+                // comprar quebrava de vez e o aviso "tente novamente" era mentira.
+                console.warn('Insta config failed:', e);
+                return {};
+            });
     }
 
     function urlForPlan(config, plan) {
