@@ -19,7 +19,13 @@ const INSTA_TX = `(product ILIKE '%gram detect%' OR product ILIKE '%gram esp%')`
 // Tinder: produto "Tinder Detect". Casa por nome (o `product` guarda o nome).
 const TINDER_TX = `(product ILIKE '%tinder%')`;
 // Créditos do console: nomes com cr[eé]dit. Nunca contam como venda de funil.
-const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%')`;
+// "console boost" precisa estar aqui: só o CU1 se chama "Extra Credits". Do CU2 ao
+// CU7 o nome é "Full Dossier", "Instant Queue", "Stealth Run"… — nenhum casa com
+// "credit", então 6 dos 7 passos da escada de crédito vazariam para dentro dos
+// cards de funil (e ainda seriam classificados como upsell pelo CAT_SQL, por causa
+// do " — " no nome), inflando compra aprovada e receita de um funil que não os
+// vendeu. Crédito é receita do console, não do funil de aquisição.
+const CREDITS_TX = `(product ILIKE '%credit%' OR product ILIKE '%crédit%' OR product ILIKE '%crédito%' OR product ILIKE '%crediti%' OR product ILIKE '%console boost%')`;
 
 // Classificação front vs upsell (order bump) dentro de um funil. Upsells têm
 // separador " - " ou " — " no nome (ex.: "X Ai - Message Vault",

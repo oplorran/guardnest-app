@@ -1573,6 +1573,58 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                     productCode, productName, planCode, planName,
                 })],
             ).catch(() => {});
+
+            // GRAVA A VENDA. Não disparar Pixel/CAPI para crédito é decisão certa
+            // (crédito não é aquisição e um Purchase aqui quebraria a atribuição do
+            // mentorado), mas "não avisar a Meta" e "não registrar a venda" são
+            // coisas diferentes — e as duas estavam no mesmo return.
+            //
+            // O efeito colateral: de 30/ago a 4/set a PerfectPay aprovou 498 vendas
+            // de crédito (US$ 22.060, ~US$ 110 mil/mês projetado) que nunca entraram
+            // na tabela. O painel ficou cego justamente na receita de margem cheia,
+            // que não divide comissão com mentorado. O dono achou que o upsell de
+            // crédito tinha parado de vender; ele vendia 83 por dia.
+            //
+            // `funnel_source` marcado como credit_* deixa a origem inequívoca, e os
+            // cards de funil já ignoram esta família via CREDITS_TX no funnel-registry.
+            // Nada de kickResolveByEmail aqui: atribuição a lead segue de fora.
+            try {
+                let dataVenda = null;
+                try {
+                    if (dateCreated) {
+                        const d = new Date(String(dateCreated).replace(' ', 'T') + '-03:00');
+                        if (!isNaN(d.getTime())) dataVenda = d;
+                    }
+                } catch (_) { /* cai em NOW() */ }
+
+                await pool.queryRetry(`
+                    INSERT INTO transactions (
+                        transaction_id, email, name, product, value,
+                        monetizze_status, status, raw_data, funnel_language, funnel_source, created_at
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE($11, NOW()))
+                    ON CONFLICT (transaction_id) DO UPDATE SET
+                        monetizze_status = EXCLUDED.monetizze_status,
+                        status = EXCLUDED.status,
+                        raw_data = EXCLUDED.raw_data,
+                        updated_at = NOW()
+                `, [
+                    `PP_${transactionCode}`,
+                    buyerEmail,
+                    buyerName,
+                    productName,
+                    saleAmount,
+                    `pp_${statusEnum}`,
+                    mappedStatus,
+                    JSON.stringify(body),
+                    customer.language || null,
+                    creditUpsell ? 'credit_upsell' : 'credit_recharge',
+                    dataVenda,
+                ]);
+                console.log(`💾 Credit-${creditUpsell ? 'upsell' : 'recharge'} gravado: PP_${transactionCode} (${mappedStatus})`);
+            } catch (errGrava) {
+                console.log(`⚠️ Credit sale: falha ao gravar PP_${transactionCode}: ${errGrava.message}`);
+            }
+
             // Recarga (p1–p5): ponte pro console creditar o saldo.
             // Upsell cu1–cu7: NÃO encaminha — não é pacote de recarga (o console
             // ignoraria, mas não misturamos os dois fluxos).
@@ -1598,6 +1650,7 @@ router.all('/api/postback/perfectpay', async (req, res) => {
                 recharge: !creditUpsell,
                 upsell: !!creditUpsell,
                 tracking: 'skipped',
+                saved: true,
                 reason: creditUpsell ? 'credit_upsell_not_a_funnel_sale' : 'credit_recharge_not_a_funnel_sale',
             });
         }
