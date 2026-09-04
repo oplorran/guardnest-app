@@ -87,6 +87,25 @@ identificar quem engaja. O ciclo se fecha em cima da entregabilidade.
 Reprodução: `backend/_scripts/_ac-abertura.js` (abertura por era/tamanho, na API
 do AC) e `backend/_scripts/_email-rendimento.js` (receita por mil, por família).
 
+### Duas contas antigas desta lista, corrigidas
+
+- **"95% do disparo sai sem medição" era o mesmo campo errado.** Em agosto o
+  nosso log tem 424.645 envios e a AC reporta 834.009: a cobertura é de **51%**,
+  não os ~5% que eu havia dito. O número velho vinha do `_ac-campanhas.js`, que
+  lia `send_amount` — campo que não existe na API v3, onde é `send_amt`, e por
+  isso mostrava `enviados=0` em toda campanha. O que falta medir são as
+  automações que rodam dentro do AC, cerca de 409 mil envios no mês.
+- **Criação de conta no console: 57,4%, não "metade".** Na janela casada
+  (28/ago a 4/set), 555 de 967 compradores têm conta. A janela importa: a
+  `zapspy_users` só existe desde 28/ago, igual ao `postback_logs`, e comparar
+  8 dias de conta contra 60 dias de compra dava **11,6%** — número que eu quase
+  reportei. Contas de crédito não dão para medir aqui: o console é serviço
+  separado (`zapspy-console.onrender.com`, via `CONSOLE_RECHARGE_WEBHOOK_URL`)
+  com banco próprio, e o `pp_sale_code` da `zapspy_users` é o código da compra
+  de origem, não o da recarga — daí "293 compraram crédito e 28 têm conta", que
+  é artefato do instrumento, não fato. As duas variáveis da ponte estão
+  definidas no Render, então o crédito segue sendo entregue.
+
 ### Dois erros meus no caminho, registrados para não voltarem
 
 1. **Quase reportei um pico de envio que não existiu.** Filtrando o
