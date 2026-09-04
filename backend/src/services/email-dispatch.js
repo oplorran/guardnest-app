@@ -20,6 +20,22 @@ const sesMailer = require('./ses-mailer');
 // bug da lista errada queimava o lead pra sempre.
 const BLOCKING_DISPATCH = "('sent','scheduled','invalid','skipped','cancelled')";
 
+// Quem entra na esteira de recusa. Isto era escrito à mão em quatro queries
+// (duas de contagem, uma do painel, uma do disparo), e foi assim que 'rejected'
+// — o cartão negado, o grupo de maior intenção — ficou de fora de todas elas
+// sem ninguém ver. Uma constante só: mudar aqui muda o que o painel conta E o
+// que sai, que antes podiam divergir.
+//
+// Crédito fica fora de propósito: recusa de recarga/upsell tem esteira própria
+// (`credit_refusal`, instantânea, pelo Resend), com a copy certa. Sem este
+// filtro a pessoa recebia a copy do funil por uma compra de crédito.
+const RECUSA_STATUS = "('refunded', 'cancelled', 'chargeback', 'rejected')";
+const RECUSA_NAO_CREDITO = `(t.product IS NULL OR (
+    t.product NOT ILIKE '%credit%'
+    AND t.product NOT ILIKE '%crédit%'
+    AND t.product NOT ILIKE '%console boost%'
+))`;
+
 // Descadastro/bounce não muda com retry: marca como 'invalid' (bloqueante) pra
 // não reentrar a cada tick.
 function isPermanentRefusal(msg) {
@@ -203,6 +219,45 @@ async function sendCampaignEmail(email, category, language, emailNum, opts = {})
     }
   } catch (_e) { /* fail-open */ }
 
+  // ── Resend primeiro, AC como reserva ──────────────────────────────────
+  // A esteira toda vai migrar pro Resend, mas migra pela capacidade, não por
+  // data: os domínios estão em aquecimento e o roteador é quem sabe se cabe
+  // hoje (ver email-router.js). Aqui é o único ponto de envio por
+  // destinatário, então é onde a decisão entra.
+  //
+  // Duas coisas fazem isso ser seguro de ligar: a copy agora está no
+  // repositório (copy-esteiras.js — antes ela só existia dentro da AC, e era
+  // por isso que não dava pra trocar de provedor), e QUALQUER falha no Resend
+  // cai no caminho da AC logo abaixo, sem o lead perder o e-mail. Motivos
+  // comuns de cair: sem cota no aquecimento, endereço não validado enquanto o
+  // domínio é jovem, ou o e-mail está em `resend_suppressions`.
+  try {
+    const router = require('./email-router');
+    const decisao = await router.decide(category, 1);
+    if (decisao.provedor === 'resend' || decisao.provedor === 'parcial') {
+      const pronto = require('./copy-esteiras').renderiza(category, language, emailNum, { email, nome: opts.name });
+      if (pronto) {
+        const resendBlast = require('./resend-blast');
+        const r = await resendBlast.sendBlast({
+          to: email,
+          subject: pronto.subject,
+          html: pronto.html,
+          text: pronto.text,
+          headers: pronto.headers,
+          language,
+          emailNum,
+          category,
+        });
+        if (r.sent) {
+          return { result_code: 1, result_message: 'sent_via_resend', via: 'resend', dominio: r.from || null };
+        }
+        console.log(`📧 ${key} ${email}: Resend não enviou (${r.reason}) — indo pela AC`);
+      }
+    }
+  } catch (err) {
+    console.log(`📧 ${key} ${email}: roteador falhou (${err.message}) — indo pela AC`);
+  }
+
   const result = await acApiV1Get('campaign_send', {
     email: email,
     campaignid: campaign.campaignId,
@@ -343,7 +398,7 @@ async function getLeadCounts() {
     const cancelledEN = await pool.queryRetry(`
       SELECT COUNT(DISTINCT t.email) as count
       FROM transactions t
-      WHERE t.status IN ('refunded', 'cancelled', 'chargeback')
+      WHERE t.status IN ${RECUSA_STATUS} AND ${RECUSA_NAO_CREDITO}
       AND t.created_at > NOW() - INTERVAL '14 days'
       AND t.email IS NOT NULL AND t.email != ''
       AND t.funnel_language = 'en'
@@ -360,7 +415,7 @@ async function getLeadCounts() {
     const cancelledES = await pool.queryRetry(`
       SELECT COUNT(DISTINCT t.email) as count
       FROM transactions t
-      WHERE t.status IN ('refunded', 'cancelled', 'chargeback')
+      WHERE t.status IN ${RECUSA_STATUS} AND ${RECUSA_NAO_CREDITO}
       AND t.created_at > NOW() - INTERVAL '14 days'
       AND t.email IS NOT NULL AND t.email != ''
       AND t.funnel_language = 'es'
@@ -424,7 +479,7 @@ async function getLeadCounts() {
       `, [lang]);
       const cancelledLang = await pool.queryRetry(`
         SELECT COUNT(DISTINCT t.email) as count FROM transactions t
-        WHERE t.status IN ('refunded', 'cancelled', 'chargeback') AND t.email IS NOT NULL AND t.email != ''
+        WHERE t.status IN ${RECUSA_STATUS} AND ${RECUSA_NAO_CREDITO} AND t.email IS NOT NULL AND t.email != ''
         AND t.funnel_language = $1
         AND NOT EXISTS (SELECT 1 FROM transactions t2 WHERE t2.email = t.email AND t2.status = 'approved')
         AND NOT EXISTS (SELECT 1 FROM email_dispatch_log d WHERE d.email = t.email AND d.category = 'sale_cancelled' AND d.language = $1 AND d.email_num = 1 AND d.status IN ${BLOCKING_DISPATCH})
@@ -572,7 +627,7 @@ async function getLeadsForDispatch(category, language, limit = 500) {
     query = `
       SELECT DISTINCT ON (t.email) t.email, t.name, t.phone
       FROM transactions t
-      WHERE t.status IN ('refunded', 'cancelled', 'chargeback')
+      WHERE t.status IN ${RECUSA_STATUS} AND ${RECUSA_NAO_CREDITO}
       AND t.created_at > NOW() - INTERVAL '14 days'
       AND t.email IS NOT NULL AND t.email != ''
       AND t.funnel_language = $1
@@ -1388,6 +1443,8 @@ async function _runFullRedispatch(minDaysAgo) {
 }
 
 module.exports = {
+  CAMPAIGN_MAP,
+  sendCampaignEmail,
   getLeadCounts,
   getLeadsForDispatch,
   startBatchDispatch,

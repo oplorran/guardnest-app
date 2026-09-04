@@ -1,0 +1,171 @@
+'use strict';
+/**
+ * Roteador de e-mail: decide se cada disparo sai pelo Resend ou pela
+ * ActiveCampaign.
+ *
+ * POR QUE ISSO EXISTE
+ * A decisão é "centralizar tudo no Resend", mas ela não pode ser executada de
+ * uma vez. Os domínios do Resend estão em aquecimento (a escada começa em 50
+ * e-mails/dia e sobe um passo por dia até 10 mil), e a AC despacha ~16 mil/dia.
+ * Apontar 16 mil para um domínio de 50 não migra nada: queima o domínio e
+ * derruba junto o e-mail de acesso do comprador, que já sai por lá.
+ *
+ * Então a migração é uma função da capacidade, não uma data. Este módulo é o
+ * lugar onde essa conta é feita uma vez só, em vez de cada esteira decidir por
+ * conta própria (era assim antes: `DELIVERY_VIA` decidia a entrega, o
+ * `credit-refusal` ia direto no Resend, o `email-dispatch` ia direto na AC, e
+ * ninguém sabia o total).
+ *
+ * A REGRA QUE IMPORTA: QUEM COME O ORÇAMENTO PRIMEIRO
+ * O orçamento diário do Resend é escasso, e gastar ele com a base fria é o pior
+ * uso possível de duas formas ao mesmo tempo. A primeira é receita: a base fria
+ * é 51% do volume e 12% da receita, enquanto a primeira semana do lead é 79,6%
+ * da receita. A segunda é o próprio aquecimento — a rampa só sobe se a abertura
+ * se mantiver alta, e lead frio abre 2,6% contra 44% do lead novo. Mandar frio
+ * por domínio em aquecimento não só desperdiça a cota: travava a escada, que foi
+ * exatamente o que manteve os domínios parados no dia 0 por 8 dias.
+ *
+ * Daí as três classes abaixo. Transacional nem entra na disputa (é 1:1,
+ * disparado por ação do cliente, e sai por domínio maduro). Alta intenção tem
+ * primeira mordida no orçamento de aquecimento. Frio só usa o que sobrar acima
+ * da reserva — ou seja, ele é o último a migrar, por desenho, e migra sozinho
+ * conforme a escada sobe.
+ */
+
+const resendBlast = require('./resend-blast');
+
+/** Volume diário guardado para alta intenção antes de liberar frio pro Resend. */
+const RESERVA_ALTA_INTENCAO = parseInt(process.env.EMAIL_ROUTER_RESERVA || '3500', 10);
+
+/** `0` desliga o roteamento e devolve tudo pra AC (interruptor de emergência). */
+const ROTEADOR_ATIVO = process.env.EMAIL_ROUTER_ENABLED !== '0';
+
+// Transacional: um cliente agiu e espera este e-mail agora. Volume baixo
+// (~130/dia somados) e é o tráfego de melhor engajamento que temos, então não
+// faz sentido racionar — vai pelo Resend sempre, por domínio maduro.
+const TRANSACIONAL = new Set([
+    'delivery',            // e-mail de acesso pós-compra (já era Resend via DELIVERY_VIA)
+    'credit_refusal',      // recusa na recarga/upsell de crédito (já era Resend)
+    'support_drip',        // esteira de reembolso do CRM
+    'support_reply',
+]);
+
+// Alta intenção: a primeira semana do lead e quem tentou pagar. É aqui que está
+// a receita, e é o tráfego que sustenta a rampa de aquecimento.
+const ALTA_INTENCAO = new Set([
+    'funnel_abandon',      // deu e-mail e não clicou no checkout
+    'checkout_abandon',    // clicou no checkout e não pagou
+    'sale_cancelled',      // pagamento recusado/cancelado — inclui cartão negado
+    'blast_app_console_v1', // convite pro console (comprador)
+    'blast_app_console_2',
+    'blast_app_console_3',
+    'nudge_credits',       // carrinho de recarga, saldo baixo, créditos parados
+    'tinder_recovery',
+    'blast_insta_recovery_v1',
+]);
+
+/**
+ * Frio é o default: qualquer `blast_*` que não esteja acima cai aqui. Deixar o
+ * desconhecido cair em "frio" é a escolha conservadora — uma categoria nova
+ * entra na fila do fim e não rouba a cota de quem paga a conta.
+ */
+function classe(categoria) {
+    const c = String(categoria || '').toLowerCase();
+    if (TRANSACIONAL.has(c)) return 'transacional';
+    if (ALTA_INTENCAO.has(c)) return 'alta_intencao';
+    return 'frio';
+}
+
+/**
+ * Decide o provedor de um disparo.
+ *
+ * Devolve `{ provedor, classe, motivo, orcamento }`. O `motivo` existe pra
+ * aparecer em log: quando alguém perguntar "por que este e-mail saiu pela AC?",
+ * a resposta tem que estar escrita, não ser deduzida.
+ *
+ * @param {string} categoria  valor de `email_dispatch_log.category`
+ * @param {number} quantidade quantos e-mails este lote quer mandar
+ */
+async function decide(categoria, quantidade = 1) {
+    const cl = classe(categoria);
+
+    if (!ROTEADOR_ATIVO) {
+        return { provedor: 'ac', classe: cl, motivo: 'roteador desligado (EMAIL_ROUTER_ENABLED=0)', orcamento: 0 };
+    }
+    // `isConfigured` é assíncrona (checa a chave E se existe domínio ativo).
+    // Sem o await ela devolve uma Promise, que é sempre truthy — a checagem
+    // passaria batido e o roteador mandaria pro Resend mesmo sem domínio.
+    if (!(await resendBlast.isConfigured())) {
+        return { provedor: 'ac', classe: cl, motivo: 'Resend sem chave ou sem domínio ativo', orcamento: 0 };
+    }
+
+    // Transacional não disputa cota: é 1:1 e sai por domínio maduro.
+    if (cl === 'transacional') {
+        return { provedor: 'resend', classe: cl, motivo: 'transacional sempre no Resend', orcamento: Infinity };
+    }
+
+    let orcamento = 0;
+    try { orcamento = await resendBlast.totalRemainingToday(); } catch (_) { orcamento = 0; }
+
+    if (cl === 'alta_intencao') {
+        if (orcamento >= quantidade) {
+            return { provedor: 'resend', classe: cl, motivo: `aquecimento cobre (${orcamento} livres)`, orcamento };
+        }
+        // Não cabe tudo: o chamador manda o que cabe pelo Resend e o resto pela
+        // AC. Devolver 'parcial' em vez de escolher um dos dois evita o
+        // desperdício de jogar o lote inteiro na AC por causa de 10 e-mails.
+        return {
+            provedor: orcamento > 0 ? 'parcial' : 'ac',
+            classe: cl, orcamento,
+            cabeNoResend: orcamento,
+            motivo: orcamento > 0
+                ? `aquecimento cobre ${orcamento} de ${quantidade}; resto na AC`
+                : 'aquecimento sem cota hoje',
+        };
+    }
+
+    // Frio: só o que passar da reserva. Enquanto a escada não subir, ele fica
+    // inteiro na AC — e isso é o comportamento desejado, não uma falha.
+    const sobra = orcamento - RESERVA_ALTA_INTENCAO;
+    if (sobra >= quantidade) {
+        return { provedor: 'resend', classe: cl, motivo: `sobrou cota acima da reserva (${sobra})`, orcamento };
+    }
+    return {
+        provedor: 'ac', classe: cl, orcamento,
+        motivo: `reserva de ${RESERVA_ALTA_INTENCAO} para alta intenção tem prioridade (livres: ${orcamento})`,
+    };
+}
+
+/**
+ * Retrato do roteamento agora — alimenta o card do painel e o script de
+ * conferência. Sem isso a migração é invisível: dá pra saber o que ESTÁ
+ * configurado, mas não o que o roteador FARIA com o orçamento de hoje.
+ */
+async function situacao() {
+    const configurado = await resendBlast.isConfigured().catch(() => false);
+    let orcamento = 0;
+    let dominios = [];
+    try { orcamento = await resendBlast.totalRemainingToday(); } catch (_) { /* segue com 0 */ }
+    try { dominios = await resendBlast.listDomains(); } catch (_) { /* segue vazio */ }
+    return {
+        ativo: ROTEADOR_ATIVO,
+        configurado,
+        orcamentoResendHoje: orcamento,
+        reservaAltaIntencao: RESERVA_ALTA_INTENCAO,
+        sobraParaFrio: Math.max(0, orcamento - RESERVA_ALTA_INTENCAO),
+        dominios: dominios.map(d => ({
+            from: d.from_email,
+            diaAquecimento: d.warmup_day,
+            tetoHoje: resendBlast.capForDay ? resendBlast.capForDay(d.warmup_day) : null,
+            ativo: d.active,
+            nota: d.last_note || null,
+        })),
+        classes: {
+            transacional: [...TRANSACIONAL],
+            alta_intencao: [...ALTA_INTENCAO],
+            frio: '(todo o resto)',
+        },
+    };
+}
+
+module.exports = { decide, classe, situacao, TRANSACIONAL, ALTA_INTENCAO, RESERVA_ALTA_INTENCAO };
