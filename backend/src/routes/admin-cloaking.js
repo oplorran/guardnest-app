@@ -40,15 +40,25 @@ router.get('/', authenticateToken, requireAdmin, async (req, res) => {
                 COALESCE(bot_count, 0)::int      AS bot_count,
                 COALESCE(desktop_count, 0)::int  AS desktop_count,
                 COALESCE(country_count, 0)::int  AS country_count,
+                COALESCE(by_reason, '{}'::jsonb) AS by_reason,
                 updated_at
             FROM cloaking_daily_stats
             WHERE date = CURRENT_DATE
         `);
-        const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, updated_at: null };
+        const row = r.rows[0] || { allowed: 0, blocked: 0, bot_count: 0, desktop_count: 0, country_count: 0, by_reason: {}, updated_at: null };
+        // by_reason tem o mapa completo desde 4/set. Antes disso só existiam as
+        // três colunas, então dias antigos caem no fallback e ficam incompletos —
+        // é isso que fazia "blocked" não fechar com a soma dos motivos.
+        const mapa = row.by_reason && Object.keys(row.by_reason).length
+            ? row.by_reason
+            : { bot: row.bot_count, desktop: row.desktop_count, country: row.country_count };
+        const somaMotivos = Object.values(mapa).reduce((a, n) => a + Number(n || 0), 0);
         today = {
             allowed: row.allowed,
             blocked: row.blocked,
-            byReason: { bot: row.bot_count, desktop: row.desktop_count, country: row.country_count },
+            byReason: mapa,
+            // Quanto do bloqueio do dia ainda está sem motivo atribuído.
+            semMotivo: Math.max(0, row.blocked - somaMotivos),
             updated_at: row.updated_at,
         };
     } catch (err) {
@@ -162,7 +172,8 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
                 blocked::int AS blocked,
                 bot_count::int AS bot_count,
                 desktop_count::int AS desktop_count,
-                country_count::int AS country_count
+                country_count::int AS country_count,
+                COALESCE(by_reason, '{}'::jsonb) AS by_reason
             FROM cloaking_daily_stats
             WHERE date >= CURRENT_DATE - ($1::int - 1)
             ORDER BY date ASC
@@ -180,6 +191,7 @@ router.get('/history', authenticateToken, requireAdmin, async (req, res) => {
                 date: iso,
                 allowed: 0,
                 blocked: 0,
+                by_reason: {},
                 bot_count: 0,
                 desktop_count: 0,
                 country_count: 0

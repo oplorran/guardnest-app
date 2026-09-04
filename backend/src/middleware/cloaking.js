@@ -90,34 +90,71 @@ const pendingDelta = {
 };
 const FLUSH_INTERVAL_MS = 30 * 1000; // 30s
 
+// Chaves de pendingDelta que têm coluna própria e não são motivo de bloqueio.
+// Todo o resto (bot, desktop, country, adspy, referrer, noclickid, vpn,
+// datacenter, headers, ratelimit, meta_ip, no_meta_signal…) entra em by_reason.
+const DELTA_NAO_MOTIVO = new Set(['allowed', 'blocked']);
+
+// Um bloqueio é contado num ÚNICO lugar, sempre pelo nome real do motivo. Antes
+// cada um dos três pontos de bloqueio contava do seu jeito e só bot/desktop/
+// country chegavam ao banco — o `no_meta_signal` do funil PT, por exemplo, não
+// era contado em lugar nenhum. Com uma chave por bloqueio a soma dos motivos
+// fecha com `blocked`, e é isso que permite ler "quanto ainda está sem motivo".
+function contaBloqueio(reason) {
+    const r = reason || 'desconhecido';
+    stats.blocked++;
+    stats.byReason[r] = (stats.byReason[r] || 0) + 1;
+    pendingDelta.blocked++;
+    pendingDelta[r] = (pendingDelta[r] || 0) + 1;
+}
+
 async function flushPendingToDb() {
     const d = { ...pendingDelta };
     if (d.allowed === 0 && d.blocked === 0) return; // nothing to do
-    // reset the buffer immediately so concurrent requests start a new accumulator
-    pendingDelta.allowed = 0;
-    pendingDelta.blocked = 0;
-    pendingDelta.bot = 0;
-    pendingDelta.desktop = 0;
-    pendingDelta.country = 0;
+    // Reset the buffer immediately so concurrent requests start a new accumulator.
+    // Zera TODAS as chaves, não só as cinco de coluna própria: os motivos extra
+    // eram somados aqui, nunca gravados e nunca resetados — cresciam na memória
+    // pra sempre e o banco só sabia de 3 dos ~11 motivos.
+    for (const k of Object.keys(pendingDelta)) pendingDelta[k] = 0;
+
+    const byReason = {};
+    for (const [k, v] of Object.entries(d)) {
+        if (!DELTA_NAO_MOTIVO.has(k) && v > 0) byReason[k] = v;
+    }
     try {
+        // by_reason soma chave a chave. jsonb_object_agg sobre zero linhas devolve
+        // NULL, daí o COALESCE — a coluna é NOT NULL.
+        // As três colunas legadas alimentam o gráfico histórico do painel e saem
+        // derivadas do mapa, não de contadores paralelos — assim não existe o
+        // risco de contar o mesmo bloqueio duas vezes. `desktop_emulated` soma na
+        // coluna de desktop, mas continua separado em by_reason.
+        const legadoDesktop = (d.desktop || 0) + (d.desktop_emulated || 0);
         await pool.query(`
-            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, updated_at)
-            VALUES (CURRENT_DATE, $1, $2, $3, $4, $5, NOW())
+            INSERT INTO cloaking_daily_stats (date, allowed, blocked, bot_count, desktop_count, country_count, by_reason, updated_at)
+            VALUES (CURRENT_DATE, $1, $2, $3, $4, $5, $6::jsonb, NOW())
             ON CONFLICT (date) DO UPDATE SET
                 allowed = cloaking_daily_stats.allowed + EXCLUDED.allowed,
                 blocked = cloaking_daily_stats.blocked + EXCLUDED.blocked,
                 bot_count = cloaking_daily_stats.bot_count + EXCLUDED.bot_count,
                 desktop_count = cloaking_daily_stats.desktop_count + EXCLUDED.desktop_count,
                 country_count = cloaking_daily_stats.country_count + EXCLUDED.country_count,
+                by_reason = COALESCE((
+                    SELECT jsonb_object_agg(k, soma)
+                      FROM (
+                        SELECT k, SUM(v)::bigint AS soma FROM (
+                            SELECT key AS k, value::bigint AS v
+                              FROM jsonb_each_text(cloaking_daily_stats.by_reason)
+                            UNION ALL
+                            SELECT key AS k, value::bigint AS v
+                              FROM jsonb_each_text(EXCLUDED.by_reason)
+                        ) u GROUP BY k
+                      ) s
+                ), '{}'::jsonb),
                 updated_at = NOW()
-        `, [d.allowed, d.blocked, d.bot, d.desktop, d.country]);
+        `, [d.allowed, d.blocked, d.bot || 0, legadoDesktop, d.country || 0, JSON.stringify(byReason)]);
     } catch (err) {
         // Re-add deltas to buffer so we don't lose them
-        pendingDelta.allowed += d.allowed;
-        pendingDelta.blocked += d.blocked;
-        pendingDelta.bot += d.bot;
-        pendingDelta.desktop += d.desktop;
-        pendingDelta.country += d.country;
+        for (const [k, v] of Object.entries(d)) pendingDelta[k] = (pendingDelta[k] || 0) + v;
         console.error('⚠️ Cloaking flush failed (will retry next interval):', err.message);
     }
 }
@@ -867,10 +904,7 @@ function createCloakingMiddleware() {
         // Roda antes de qualquer outra regra (só o bypass acima tem prioridade,
         // pra não atrapalhar nossos próprios testes).
         if (ip && isMetaIP(ip)) {
-            stats.blocked++;
-            stats.byReason.meta_ip = (stats.byReason.meta_ip || 0) + 1;
-            pendingDelta.blocked++;
-            pendingDelta.meta_ip = (pendingDelta.meta_ip || 0) + 1;
+            contaBloqueio('meta_ip');
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip.replace(/\d+$/, 'xxx'),
@@ -943,10 +977,7 @@ function createCloakingMiddleware() {
             
             // If blocked, serve white page and return early
             if (blockReason) {
-                stats.blocked++;
-                stats.byReason[blockReason] = (stats.byReason[blockReason] || 0) + 1;
-                pendingDelta.blocked++;
-                if (blockReason === 'desktop' || blockReason === 'desktop_emulated') pendingDelta.desktop++;
+                contaBloqueio(blockReason);
                 pushRecent(stats.recentBlocked, {
                     ts: new Date().toISOString(),
                     ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',
@@ -1055,19 +1086,7 @@ function createCloakingMiddleware() {
         }
 
         if (blockReason) {
-            stats.blocked++;
-            stats.byReason[blockReason] = (stats.byReason[blockReason] || 0) + 1;
-            pendingDelta.blocked++;
-            if (blockReason === 'bot') pendingDelta.bot++;
-            else if (blockReason === 'desktop') pendingDelta.desktop++;
-            else if (blockReason === 'country') pendingDelta.country++;
-            else if (blockReason === 'adspy') pendingDelta.adspy = (pendingDelta.adspy || 0) + 1;
-            else if (blockReason === 'referrer') pendingDelta.referrer = (pendingDelta.referrer || 0) + 1;
-            else if (blockReason === 'ratelimit') pendingDelta.ratelimit = (pendingDelta.ratelimit || 0) + 1;
-            else if (blockReason === 'vpn') pendingDelta.vpn = (pendingDelta.vpn || 0) + 1;
-            else if (blockReason === 'datacenter') pendingDelta.datacenter = (pendingDelta.datacenter || 0) + 1;
-            else if (blockReason === 'noclickid') pendingDelta.noclickid = (pendingDelta.noclickid || 0) + 1;
-            else if (blockReason === 'headers') pendingDelta.headers = (pendingDelta.headers || 0) + 1;
+            contaBloqueio(blockReason);
             pushRecent(stats.recentBlocked, {
                 ts: new Date().toISOString(),
                 ip: ip ? ip.replace(/\d+$/, 'xxx') : 'unknown',

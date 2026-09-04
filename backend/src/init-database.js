@@ -283,9 +283,15 @@ async function _initDatabaseCore() {
                 bot_count BIGINT NOT NULL DEFAULT 0,
                 desktop_count BIGINT NOT NULL DEFAULT 0,
                 country_count BIGINT NOT NULL DEFAULT 0,
+                by_reason JSONB NOT NULL DEFAULT '{}'::jsonb,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
         `);
+        // As três colunas de motivo cobriam só bot/desktop/country — em 3/set isso
+        // explicava 1.497 de 20.979 bloqueios do dia, e os outros ~19,5 mil ficavam
+        // sem motivo em lugar nenhum (o byReason do middleware vive em memória e
+        // morre no deploy). by_reason guarda o mapa inteiro.
+        await pool.query(`ALTER TABLE cloaking_daily_stats ADD COLUMN IF NOT EXISTS by_reason JSONB NOT NULL DEFAULT '{}'::jsonb;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_cloaking_daily_date ON cloaking_daily_stats(date DESC);`);
 
         // Generic key-value store for runtime-editable settings (white-page pool,
