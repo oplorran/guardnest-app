@@ -295,15 +295,61 @@ E o `UPDATE` de contato só alcança a linha mais recente (`ORDER BY created_at
 DESC LIMIT 1`). É isso que explica 511 das 1.631: o email existe, só está na
 outra linha. Distorce toda métrica por visitante do funil do Insta.
 
+### Diagnóstico de 4/set 10h — por que dois cards ainda demoram
+
+Varredura dos cards principais com login real, depois de tudo publicado. Sete
+respondem rápido (`métricas diárias` 4,2s, `lucro real` 0,4s, `recuperação`
+1,4s, `PerfectPay` 0,5s, `cobertura de token` 0,3s, `stats` 1,0s). **Dois ainda
+arrastam: `funil` em 24s e `funil detalhado` em 36s** — e não é cache frio, a
+segunda chamada dá o mesmo tempo.
+
+Medi as peças isoladamente no banco (janela de 30 dias):
+
+| consulta | tempo |
+|---|---|
+| contagem por evento | 6,1s |
+| filtrando pela coluna `funnel` (indexada) | 5,6s |
+| filtrando por `metadata->>'url'` com `ILIKE` | **21,1s** |
+| funil do Insta (`insta_stalker_leads`) | 0,2s |
+
+**A causa não é uma consulta lenta, é o enfileiramento.** O `/api/admin/funnel`
+roda **9** consultas e o `/funnel-analytics/overview` roda **17**, todas com
+`await` uma atrás da outra, **zero `Promise.all`**. Como cada uma custa 2 a 6s,
+o total é a soma. São leituras independentes: rodando em paralelo, o tempo cai
+pro da consulta mais lenta — projeção de 36s para ~6s.
+
+Descartei duas suspeitas no caminho: a tabela **não** está inchada (0% de linhas
+mortas, vacuum às 02:03; os 1224 MB são 960 MB de dados mais 264 MB de índices,
+fruto legítimo do preenchimento das colunas novas), e o `admin-funnel-analytics`
+**não** usa mais `metadata->>'url'`. Mas o `admin-stats.js` ainda tem 3 lugares
+extraindo domínio com `split_part(...metadata->>'url'...)`, que é a mesma
+armadilha de descomprimir JSONB linha por linha.
+
+### Resolvido sozinho: o bloqueio da PerfectPay
+
+O `429 Acesso bloqueado por excesso de tentativas` era temporário e expirou. O
+card responde em 0,5s com dado real: 2 assinaturas ativas, R$ 109,80 de receita
+recorrente. Não precisa mais falar com o suporte deles.
+
 ### Ficou em aberto nesta rodada
 
+- **Paralelizar as consultas dos dois cards de funil** (24s e 36s → ~6s). É o
+  maior ganho que sobrou pro uso diário, e é mudança de baixo risco: as leituras
+  são independentes.
+- **Trocar os 3 `split_part(metadata->>'url')` do `admin-stats.js`** pela coluna
+  `funnel`, já indexada e com 84,8% de cobertura.
+- **Duplicação de linhas em `insta_stalker_leads`**: 8.299 linhas para 6.150
+  visitantes, 1.155 visitantes com mais de uma linha. Distorce toda métrica por
+  visitante do funil do Insta — inclusive o `-72%` do CTA→checkout, que pode
+  estar parcialmente inflado por isso.
 - **Conferência visual do painel no navegador.** Não fiz: exige login, e não vou
-  manusear credencial no navegador. A varredura dos 101 endpoints cobre o lado
-  dos dados, não o desenho da tela.
-- **Falar com o suporte da PerfectPay** pra tirar o bloqueio de API (429).
+  manusear credencial no navegador. A varredura dos endpoints cobre o lado dos
+  dados, não o desenho da tela.
 - **105 rotas `/api/admin/*` que o painel não chama.** Não toquei: a maioria é
   acionada por script de disparo, não pela tela. Precisa de conferência caso a
   caso.
+- **Acompanhar amanhã** se a correção do e-mail do Insta pegou: o grupo "chegou
+  à oferta sem e-mail" deve cair bem abaixo das 1.631 pessoas/mês de hoje.
 
 ---
 
