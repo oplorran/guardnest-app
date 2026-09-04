@@ -186,6 +186,46 @@ Preservados: `faq_click` (1.065 eventos) e o listener de `cta_button_hover` —
 que aliás **nunca disparou**, zero eventos no banco, o seletor `.cta-button` não
 casa com nada na página.
 
+**Verificado em produção, minuto a minuto.** O deploy entrou às 09:16 e o ruído
+caiu a zero em quatro minutos — exatamente o tempo das abas já abertas
+terminarem os temporizadores que já estavam agendados:
+
+```
+09:15   57%
+09:16   48%   <- deploy entra
+09:17   29%
+09:18   19%
+09:19    9%
+09:20    0%   <- e fica em zero
+```
+
+E o que importa: **nenhum sinal foi perdido**. Os dez passos do funil
+(`phone_view`, `gender_select`, `phone_submit`, `account_view`, `email_submit`,
+`conversas_view`, `cta_view`, `plan_select`, `checkout_click`, `faq_click`)
+seguem chegando no mesmo ritmo de antes. O `faq_click` até voltou a aparecer,
+confirmando que o `trackMicro` funciona pelo caminho de envio único. A tabela
+agora cresce na **metade** da velocidade.
+
+### Cards mortos no painel: sobraram só três
+
+Cruzei os 30 nomes de evento que o painel exibe com o volume real de 30 dias.
+**27 estão vivos.** Só três nunca acontecem, e confirmei que também não existem
+em `checkout_analytics` (que usa outro vocabulário: `validation_error`,
+`scroll_depth`, `field_change`…):
+
+- `checkout_50off_clicked`
+- `payment_method_select`
+- `rage_click`
+
+A auditoria antiga superestimava o problema. De passagem, o vocabulário legado
+virou minoria depois da padronização do `_spyTrack`: `phone_submitted` são 1.551
+contra 13.578 de `phone_submit`, e `gender_selected` são 10 contra 16.254.
+
+Achado lateral que vale investigação própria: em `checkout_analytics`, o evento
+mais frequente dos últimos 30 dias é **`validation_error`, com 69.322
+ocorrências** — mais que `page_load` (14.973). É muito atrito de preenchimento
+no checkout.
+
 ### Ficou em aberto nesta rodada
 
 - **Conferência visual do painel no navegador.** Não fiz: exige login, e não vou
