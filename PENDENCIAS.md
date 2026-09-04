@@ -324,6 +324,76 @@ contra 46% quando saíam 288/dia. **O que importa é que isso é amostra de 7%**
 melhorou muito depois do conserto de 2/9 18h40: o #2 saiu com 88% de devolvidos em
 2/9 e com 6% hoje; 33.293 desligamentos nossos em 24h geraram 65 bloqueios.
 
+### 🔴 A BASE ACABOU — achado em 4/set 00h30, e reescreve o plano de e-mail
+
+Pergunta do Pablo: "não estamos disparando e-mail? sinto que não estamos vendendo
+quase nada de e-mail." **Estamos disparando no teto. O que acabou foi a
+audiência.**
+
+| medida | número |
+|---|---|
+| base total (`leads`) | 172.879 |
+| endereços que já receberam algum e-mail | 173.698 |
+| **nunca receberam nada, e elegíveis** | **2.993** (1,7% da base) |
+| entrada de leads novos | **875/dia** |
+| envios de blast | **14.180/dia** (média 7d) |
+| razão | **16,2 e-mails por lead novo, por dia** |
+
+O item "108.880 leads nunca receberam um único e-mail", de 2/set, **está
+liquidado**: a fila drenou em 2 dias, exatamente no ritmo previsto ali. Em 3/set
+foram 22.401 envios de blast com **9.995 primeiros contatos (44,6%)** — foi a
+queima do último estoque. Em 4/set, nas primeiras 4h: **5 primeiros contatos de
+4.175 envios (0,1%)**. Não existe mais gente nova pra alcançar.
+
+**Consequência:** o gargalo mudou de lugar. Não é mais cota (o teto de 25k é
+atingido todo dia), não é mais mira (a conversão do v4 subiu 5,2x pra
+US$275/mil), não é mais memória de disparo (reconstruída em 2/set). É
+**aquisição**. A 875 leads novos/dia, o volume de e-mail frio *sustentável* é
+~875/dia — e tudo acima disso é reapresentação pra quem já recebeu, que é o que
+queima domínio, derruba abertura e gera supressão.
+
+**Isso reescreve dois itens:**
+1. A **sequência nova** (`insta_launch_v2`) foi desenhada supondo 27.189 que
+   "nunca viram o e-mail do Insta". O número está certo pro Insta, mas essas
+   pessoas **já receberam outros e-mails nossos** — só 2.993 na base inteira
+   nunca receberam nada. Então a faixa 1 não é estreia, é copy nova pra lista
+   trabalhada. Continua valendo (copy nova em lista cansada é a única alavanca
+   que sobra no canal), mas **não esperar comportamento de lead virgem**.
+2. O **teto de 25.000/dia virou passivo.** Ele obriga os motores a fabricar
+   volume com repetição. Rever pra baixo, concentrando em (a) os ~875 leads
+   novos/dia, (b) os segmentos quentes que pagam 3–10x (insta-recovery
+   US$722/mil, clickers US$332/mil). Decisão do Pablo — é trocar volume por
+   receita por mil e por reputação.
+
+**Onde o e-mail está de fato** (transactions, já com o fix da etiqueta do AC):
+US$1.336 em 3/set (11,2% da receita do dia), contra US$2.098 em 27/ago e
+US$1.970 em 25/ago. Queda de ~36% do pico. A receita TOTAL não caiu junto
+(US$14–18k/dia, firme), então é perda de canal, não do negócio.
+
+### Achado secundário: o disparo é despejado em 6 horas e morre por 18
+
+`sentLast24h()` em `blast-guard.js` conta uma **janela móvel de 24h**, não um dia
+de calendário, e nenhum driver tem ritmo por hora — cada tick pega o lote máximo
+que o orçamento permitir. O efeito é uma trava que se auto-alimenta: os motores
+despejam o teto em ~4h, o orçamento fica em zero por ~20h, e exatamente 24h
+depois aqueles envios saem da janela e o despejo repete **na mesma hora**. Medido
+em 3 dias (média/hora, só `blast_*`): 8.163 às 00h UTC, 2.981 à 01h, 1.997 às
+02h, 863 às 03h, 2.358 às 12h, 5.261 às 22h, 1.375 às 23h — e **zero** em 17 das
+24 horas, incluindo 09h–17h ET, o dia útil inteiro nos EUA.
+
+Ninguém escolheu essa janela: ela congelou no horário do primeiro despejo grande
+e se reproduz sozinha. Dois custos: 8 mil e-mails numa hora só é o padrão de
+pico que faz provedor pedir calma (é coerente com o adiamento de 17,6% da
+Microsoft no `agenciagram`), e o melhor horário de abertura é inalcançável por
+construção.
+
+**Ressalva de medição, importante:** tentei medir abertura por hora do envio e
+**não dá pra concluir nada** com o dado atual. As horas de abertura alta (25–45%)
+são as de volume baixo, que é e-mail transacional; as de volume alto são blast
+frio a 7–8%. É efeito de mix, não de horário. Pra separar de verdade precisa do
+webhook do Resend na chave do blast (item de 4/set) — hoje o `resend_events` vê
+1,5k de 25k envios, e o resto sai pelo AC.
+
 ### Sex 4/set — construir a sequência nova e dois consertos rápidos
 
 - [ ] **🆕 A lista fria do v4 está secando — achado na rodada de 3/set 20h30.**
