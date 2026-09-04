@@ -9708,7 +9708,14 @@ s0.parentNode.insertBefore(s1,s0);
             const badge = document.getElementById('dmFreshBadge');
             if (badge) {
                 const age = Math.round(n(d.ageMs) / 1000);
-                badge.textContent = d.cached ? `cache ${age}s` : 'ao vivo';
+                // `stale` = o servidor entregou o último snapshot na hora e está
+                // recalculando atrás. A página pinta sempre; o polling troca pelo
+                // dado novo quando ele fica pronto.
+                badge.textContent = d.stale ? `recalculando (dado de ${age}s)`
+                    : d.cached ? `cache ${age}s` : 'ao vivo';
+            }
+            if (Array.isArray(d.blocosDoSnapshotAnterior) && d.blocosDoSnapshotAnterior.length) {
+                console.warn('daily-metrics: blocos vindos do snapshot anterior porque a query falhou agora:', d.blocosDoSnapshotAnterior);
             }
 
             // Header KPIs — antes (17–21) x depois (23–24) do go-live

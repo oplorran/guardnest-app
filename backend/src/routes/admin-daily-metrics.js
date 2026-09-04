@@ -62,13 +62,71 @@ const CU_STEP_CASE = _cuStepWhens.length
 // Cache simples em memória: as queries são pesadas (varredura de transactions/funnel_events),
 // então servimos o mesmo snapshot por CACHE_TTL_MS mesmo com vários admins/polling abertos.
 const CACHE_TTL_MS = 60 * 1000;
+// Depois do TTL o snapshot vira "velho, mas serve": entregamos ele na hora e
+// recalculamos atrás. Métrica de acompanhamento com 5 min de atraso é infinitamente
+// melhor que tela de spinner — que era o que o painel mostrava quando o pool
+// estava disputado.
+const STALE_MAX_MS = 30 * 60 * 1000;
 let cache = { at: 0, data: null };
+// Single-flight: vários admins (ou o polling da própria página) não disparam 13
+// queries cada um. Quem chega no meio pega a mesma promessa.
+let emVoo = null;
+
+// Uma revalidação que falhou em parte não deve piorar o que já era bom: onde a
+// query nova deu erro, mantemos o valor do snapshot anterior e dizemos quais
+// blocos vieram de trás.
+function mesclarComAnterior(novo, anterior) {
+    if (!anterior) return novo;
+    const out = { ...novo };
+    const doAnterior = [];
+    for (const [k, v] of Object.entries(novo)) {
+        const falhou = v && !Array.isArray(v) && v.error;
+        const anteriorServe = anterior[k] && !(anterior[k].error);
+        if (falhou && anteriorServe) {
+            out[k] = anterior[k];
+            doAnterior.push(k);
+        }
+    }
+    if (doAnterior.length) out.blocosDoSnapshotAnterior = doAnterior;
+    return out;
+}
+
+function revalidar() {
+    if (emVoo) return emVoo;
+    const anterior = cache.data;
+    emVoo = buildDailyMetrics()
+        .then((novo) => {
+            const data = mesclarComAnterior(novo, anterior);
+            cache = { at: Date.now(), data };
+            return data;
+        })
+        .finally(() => { emVoo = null; });
+    return emVoo;
+}
+
+// Prazo máximo da montagem inteira. O pool tem statement_timeout de 20s por
+// query e são 13 queries em série, então sem um teto global a requisição podia
+// ficar minutos no ar — e o painel não tem nada pra mostrar enquanto isso.
+const ORCAMENTO_MS = 25 * 1000;
 
 async function buildDailyMetrics() {
     const out = {};
+    const prazo = Date.now() + ORCAMENTO_MS;
     const one = async (key, sql, params = []) => {
+        if (Date.now() >= prazo) {
+            out[key] = { error: 'orçamento de tempo esgotado antes desta query' };
+            return;
+        }
         try {
-            const r = await pool.queryRetry(sql, params);
+            // pool.query, NÃO queryRetry. Aqui o retry era veneno: o
+            // isRetryable() do database.js trata "timeout exceeded" e "connection
+            // timeout" como transitórios, então uma query que estourava os 20s
+            // virava 3 tentativas. Com 13 queries em série e o pool de 10 conexões
+            // disputado pelos motores de disparo, o pior caso passava de meia hora
+            // — era isso que deixava a página presa em "Carregando..." pra sempre.
+            // Métrica de painel é read-only e recalculável: falhar rápido e mostrar
+            // o resto vale mais que insistir.
+            const r = await pool.query(sql, params);
             out[key] = r.rows;
         } catch (e) {
             out[key] = { error: e.message };
@@ -263,11 +321,13 @@ async function buildDailyMetrics() {
     // 9) Auto-ramp do teto diário de blast: teto efetivo, última decisão e uso
     //    na janela de 24h (o guard pausa quando sent24h atinge o teto).
     try {
-        const s = await pool.queryRetry(
+        // pool.query pelo mesmo motivo do one(): sem retry, pra não multiplicar
+        // timeout por 3 e estourar o prazo da requisição.
+        const s = await pool.query(
             `SELECT key, value FROM app_settings WHERE key IN ('blast_ramp_last_eval','blast_ramp_last_note')`);
         const kv = {};
         for (const r of s.rows) kv[r.key] = r.value;
-        const u = await pool.queryRetry(`
+        const u = await pool.query(`
             SELECT
                 (SELECT count(*)::int FROM email_dispatch_log
                     WHERE status='sent' AND category LIKE 'blast_%'
@@ -303,14 +363,26 @@ async function buildDailyMetrics() {
 }
 
 router.get('/api/admin/daily-metrics', authenticateToken, async (req, res) => {
+    const force = req.query.force === '1';
+    const idade = Date.now() - cache.at;
+
+    // Dentro do TTL: resposta imediata.
+    if (!force && cache.data && idade < CACHE_TTL_MS) {
+        return res.json({ ...cache.data, cached: true, ageMs: idade });
+    }
+
+    // Fora do TTL, mas com snapshot utilizável: entrega agora e recalcula atrás.
+    // É isto que garante que a página SEMPRE pinta — o caminho lento deixa de
+    // ficar na frente do usuário.
+    if (!force && cache.data && idade < STALE_MAX_MS) {
+        revalidar().catch(() => {});
+        return res.json({ ...cache.data, cached: true, stale: true, ageMs: idade });
+    }
+
+    // Sem nada em cache (primeiro acesso ou depois de um deploy): aí não tem
+    // alternativa, espera — mas agora com prazo de ORCAMENTO_MS e sem retry.
     try {
-        const force = req.query.force === '1';
-        const now = Date.now();
-        if (!force && cache.data && (now - cache.at) < CACHE_TTL_MS) {
-            return res.json({ ...cache.data, cached: true, ageMs: now - cache.at });
-        }
-        const data = await buildDailyMetrics();
-        cache = { at: now, data };
+        const data = await revalidar();
         res.json({ ...data, cached: false, ageMs: 0 });
     } catch (e) {
         res.status(500).json({ success: false, error: e.message });

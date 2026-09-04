@@ -294,6 +294,14 @@ async function _initDatabaseCore() {
         await pool.query(`ALTER TABLE cloaking_daily_stats ADD COLUMN IF NOT EXISTS by_reason JSONB NOT NULL DEFAULT '{}'::jsonb;`);
         await pool.query(`CREATE INDEX IF NOT EXISTS idx_cloaking_daily_date ON cloaking_daily_stats(date DESC);`);
 
+        // Coorte de compradores que passaram pelos upsells cu1–cu7, usada duas vezes
+        // pela página "Métricas Diárias". Sem este índice o Postgres varria os 727 MB
+        // da funnel_events pra achar ~4.900 linhas: 9,2 s por query. Com ele, 0,7 s.
+        // Parcial no mesmo LIKE que a query usa (é o que permite o índice ser
+        // escolhido) e minúsculo — 128 kB.
+        await pool.query(`CREATE INDEX IF NOT EXISTS idx_funnel_events_upsell_cu
+            ON funnel_events (created_at DESC) WHERE page LIKE '%/upsell/cu%';`);
+
         // Generic key-value store for runtime-editable settings (white-page pool,
         // strategy/mode, front domains, etc.) managed from the admin panel.
         await pool.query(`
