@@ -8234,15 +8234,6 @@ Estou aqui para esclarecer tudo! 😊`
         // ── Insights (fricção, parcelas, 3DS, bump/cupom, retry, atribuição, saúde) ──
         let caRecoveryGroups = [];
 
-        function caFieldLabel(type, field) {
-            const map = {
-                card_number: '💳 Número do cartão', card_cvv: '🔒 CVV', card_expiry: '📅 Validade',
-                card_name: '👤 Nome no cartão', email: '📧 E-mail', phone: '📱 Telefone',
-                cpf: '🪪 CPF/Doc', name: '👤 Nome', zipcode: '📮 CEP', address: '🏠 Endereço',
-                coupon: '🎟️ Cupom', installments: '💳 Parcelas'
-            };
-            return map[type] || ('📝 ' + caEsc(field || type || 'campo'));
-        }
 
         function caMiniBar(pct, color) {
             const w = Math.max(0, Math.min(100, Number(pct) || 0));
@@ -8283,7 +8274,7 @@ Estou aqui para esclarecer tudo! 😊`
                         const corr = f.avgCorrections != null ? f.avgCorrections : '—';
                         const invColor = (f.invalidRate || 0) > 20 ? '#f87171' : '#7c8291';
                         return `<div style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid #1a1a24;">
-                            <span style="flex:0 0 130px; color:#cbd0da;">${caFieldLabel(f.type, f.field)}</span>
+                            <span style="flex:0 0 130px; color:#cbd0da;">${caFieldLabel(f.field || f.type)}</span>
                             <span style="flex:0 0 54px; text-align:right; color:#93c5fd;">${ms}</span>
                             <span style="flex:0 0 54px; text-align:right; color:${(corr>1?'#fbbf24':'#7c8291')};" title="Correções médias">${corr}✎</span>
                             <span style="flex:0 0 60px; text-align:right; color:${invColor};" title="% inválido">${f.invalidRate != null ? f.invalidRate + '%' : '—'}</span>
@@ -8742,14 +8733,6 @@ s0.parentNode.insertBefore(s1,s0);
             return map[method] || caEsc(method);
         }
 
-        function caPagesLabel(s) {
-            const parts = [];
-            if (s.has_front || s.page_type === 'checkout') parts.push('front');
-            if (s.has_upsell) parts.push('upsell');
-            if (s.has_downsell) parts.push('downsell');
-            if (!parts.length) return caEsc(s.page_type || 'checkout');
-            return caEsc(parts.join(' + '));
-        }
 
         function caRefuseLabel(code, msg) {
             const t = `${code || ''} ${msg || ''}`.toLowerCase();
@@ -9345,7 +9328,7 @@ s0.parentNode.insertBefore(s1,s0);
                 let title = m.label, sub = '', color = m.color;
 
                 if (e.event_type === 'field_blur') {
-                    title = caFieldLabel(d.type, d.field) + ' preenchido';
+                    title = caFieldLabel(d.field || d.type) + ' preenchido';
                     const bits = [];
                     if (d.durationMs != null) bits.push((d.durationMs >= 1000 ? (d.durationMs / 1000).toFixed(1) + 's' : d.durationMs + 'ms'));
                     if (d.corrections) bits.push(d.corrections + ' correções');
@@ -9378,7 +9361,7 @@ s0.parentNode.insertBefore(s1,s0);
                 } else if (e.event_type === 'order_bump_toggle') {
                     sub = d.checked ? 'adicionado' : 'removido';
                 } else if (e.event_type === 'rage_click') {
-                    sub = (d.field ? caFieldLabel(d.type, d.field) : (d.tag || '')) + (d.count ? ' · ' + d.count + ' cliques' : '');
+                    sub = (d.field ? caFieldLabel(d.field || d.type) : (d.tag || '')) + (d.count ? ' · ' + d.count + ' cliques' : '');
                 } else if (e.event_type === 'exit_intent') {
                     sub = d.trigger || '';
                 }
@@ -9480,7 +9463,6 @@ s0.parentNode.insertBefore(s1,s0);
             addO(agg.rech, M.creditos);
             return net;
         }
-        function lrSum(m) { return Math.round((m.USD || 0) + (m.EUR || 0)) + '|' + Math.round(m.BRL || 0); }
         function lrTotalUsdEq(m) { return (m.USD || 0) + (m.EUR || 0) + (m.BRL || 0) / 5.2; } // só p/ ordenar/comparar
         function renderLucroReal() {
             if (!lrData) return;
@@ -17291,11 +17273,6 @@ s0.parentNode.insertBefore(s1,s0);
             allCheckboxes.forEach(cb => cb.checked = checkbox.checked);
         }
         
-        function selectTemplate(id) {
-            document.querySelectorAll('.template-item').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.template-item')[id - 1].classList.add('active');
-            document.getElementById('whatsappMessage').value = templates[id];
-        }
         
         // Recovery
         async function loadRecoveryData(page = 1) {
@@ -17451,9 +17428,6 @@ s0.parentNode.insertBefore(s1,s0);
             openWhatsAppModal(phone);
         }
         
-        function sendBulkRecovery() {
-            showToast('Função em desenvolvimento', 'Disponível em breve!', 'warning');
-        }
         
         // ==================== RECOVERY FUNNEL CENTER ====================
         let currentRecoverySegment = 'lost_visitors';
@@ -17995,54 +17969,11 @@ s0.parentNode.insertBefore(s1,s0);
         }
         
         // Legacy template modal functions (kept for backward compat)
-        async function openRecoveryTemplateModal(email, name, phone, product) {
-            selectedRecoveryLead = { email, name, phone, product };
-            selectedTemplateId = null;
-            
-            document.getElementById('recoveryTemplateLead').textContent = name || email;
-            document.getElementById('recoveryTemplatePhone').textContent = phone;
-            document.getElementById('recoveryMessagePreview').value = '';
-            
-            try {
-                const response = await fetch(`${API_URL}/api/admin/recovery/templates`, {
-                    headers: { 'Authorization': `Bearer ${authToken}` }
-                });
-                const data = await response.json();
-                recoveryTemplates = data.templates;
-                
-                const templates = recoveryTemplates[currentRecoverySegment] || [];
-                const listEl = document.getElementById('recoveryTemplatesList');
-                listEl.innerHTML = templates.map(t => `
-                    <div class="recovery-template-item" onclick="selectRecoveryTemplate('${t.id}')" data-template-id="${t.id}">
-                        <span class="template-icon">${t.icon}</span>
-                        <span class="template-name">${t.name}</span>
-                    </div>
-                `).join('');
-            } catch (error) {
-                console.error('Error loading templates:', error);
-            }
-            
-            document.getElementById('recoveryTemplateModal').classList.add('active');
-        }
         
         function closeRecoveryTemplateModal() {
             document.getElementById('recoveryTemplateModal').classList.remove('active');
         }
         
-        function selectRecoveryTemplate(templateId) {
-            selectedTemplateId = templateId;
-            document.querySelectorAll('.recovery-template-item').forEach(item => {
-                item.classList.toggle('selected', item.dataset.templateId === templateId);
-            });
-            const templates = recoveryTemplates[currentRecoverySegment] || [];
-            const template = templates.find(t => t.id === templateId);
-            if (template && selectedRecoveryLead) {
-                let message = template.message_en;
-                message = message.replace(/{name}/g, selectedRecoveryLead.name || 'there');
-                message = message.replace(/{product}/g, selectedRecoveryLead.product || 'X AI Monitor');
-                document.getElementById('recoveryMessagePreview').value = message;
-            }
-        }
         
         async function sendRecoveryWhatsApp() {
             if (!selectedRecoveryLead?.phone) { showToast('Erro', 'Telefone não disponível', 'error'); return; }
@@ -19123,9 +19054,6 @@ s0.parentNode.insertBefore(s1,s0);
         window.resetDropoffV1 = resetDropoffV1;
 
         
-        function updateFunnelHeader(lang) {
-            // Legacy function - kept for compatibility
-        }
         
         function updateRecoveryHeader(lang) {
             const indicator = document.getElementById('recoveryLangIndicator');
@@ -20635,11 +20563,6 @@ s0.parentNode.insertBefore(s1,s0);
             renderUnifiedPagination('processed', 'processedPaginationContainer');
         }
         
-        function renderProcessedPage() {
-            const processedStatuses = ['refunded', 'approved', 'rejected', 'convinced'];
-            const processedRefunds = allRefunds.filter(r => (!r.source || r.source === 'form') && processedStatuses.includes(r.status));
-            renderProcessedTable(processedRefunds);
-        }
         
         // ==================== EXPORT FUNCTIONS ====================
         
@@ -20991,24 +20914,7 @@ s0.parentNode.insertBefore(s1,s0);
         }
         
         // Legacy filter function for compatibility
-        function filterRefunds() {
-            filterRecoveryRefunds();
-        }
         
-        function clearRefundFilters() {
-            clearRecoveryFilters();
-            document.getElementById('refundFilterPeriod').value = '';
-            document.getElementById('refundSearchInput').value = '';
-            document.getElementById('refundDateStart').value = '';
-            document.getElementById('refundDateEnd').value = '';
-            const sourceFilter = document.getElementById('refundFilterSource');
-            const typeFilter = document.getElementById('refundFilterType');
-            if (sourceFilter) sourceFilter.value = '';
-            if (typeFilter) typeFilter.value = '';
-            document.getElementById('customDateFilters').style.display = 'none';
-            document.getElementById('customDateFiltersEnd').style.display = 'none';
-            renderRefunds(allRefunds);
-        }
         
         // Theme Toggle
         function toggleTheme() {
@@ -21039,126 +20945,9 @@ s0.parentNode.insertBefore(s1,s0);
         // Initialize theme on load
         initTheme();
         
-        function renderRefunds(refunds) {
-            const table = document.getElementById('refundsTable');
-            
-            if (!refunds || refunds.length === 0) {
-                table.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted);">Nenhuma solicitação de reembolso encontrada</td></tr>';
-                return;
-            }
-            
-            const statusLabels = {
-                'pending': { text: 'Pendente', class: 'status-pending' },
-                'handling': { text: 'Tratando', class: 'status-handling' },
-                'processing': { text: 'Processando', class: 'status-processing' },
-                'approved': { text: 'Aprovado', class: 'status-approved' },
-                'rejected': { text: 'Rejeitado', class: 'status-rejected' }
-            };
-            
-            const reasonLabelsLocal = {
-                'Reembolso via Monetizze': 'Reembolso Monetizze',
-                'Chargeback - Disputa de cartão': 'Chargeback'
-            };
-            function getReasonProcessed(key, lang) {
-                if (reasonLabelsLocal[key]) return reasonLabelsLocal[key];
-                return getReasonLabel(key, lang || 'en');
-            }
-            
-            const sourceLabels = {
-                'form': { text: '📝 Formulário', color: '#3b82f6' },
-                'monetizze': { text: '💸 Monetizze', color: '#f59e0b' }
-            };
-            
-            const typeLabels = {
-                'refund': { text: '💸 Reembolso', color: '#f59e0b' },
-                'chargeback': { text: '⚠️ Chargeback', color: '#ef4444' }
-            };
-            
-            // Language labels
-            const languageLabels = {
-                'en': { text: '🇺🇸 EN', color: '#3b82f6' },
-                'es': { text: '🇪🇸 ES', color: '#f59e0b' }
-            };
-            const defaultLang = { text: '🌍 N/A', color: '#71717a' };
-            
-            let html = '';
-            refunds.forEach(r => {
-                const status = statusLabels[r.status] || { text: r.status, class: 'status-pending' };
-                const reason = getReasonProcessed(r.reason, r.funnel_language);
-                const date = r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '-';
-                const source = sourceLabels[r.source] || sourceLabels['form'];
-                const refundType = r.source === 'monetizze' 
-                    ? (typeLabels[r.refund_type] || typeLabels['refund'])
-                    : null;
-                const lang = languageLabels[r.funnel_language] || defaultLang;
-                
-                // Source/Type badge
-                let sourceBadge = `<span style="display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; background: ${source.color}22; color: ${source.color}; border: 1px solid ${source.color}44;">${source.text}</span>`;
-                if (refundType && r.refund_type === 'chargeback') {
-                    sourceBadge = `<span style="display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; background: ${refundType.color}22; color: ${refundType.color}; border: 1px solid ${refundType.color}44;">${refundType.text}</span>`;
-                }
-                
-                // Language badge
-                const langBadge = `<span style="display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; background: ${lang.color}22; color: ${lang.color}; border: 1px solid ${lang.color}44;">${lang.text}</span>`;
-                
-                // Value display
-                const valueDisplay = r.value ? `R$ ${parseFloat(r.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-';
-                
-                html += `<tr>
-                    <td><code class="protocol-code">${r.protocol || '-'}</code></td>
-                    <td>${sourceBadge}</td>
-                    <td>${langBadge}</td>
-                    <td class="cell-name">${r.full_name || '-'}</td>
-                    <td class="cell-email">${r.email || '-'}</td>
-                    <td class="cell-reason" title="${reason}">${reason}</td>
-                    <td style="font-weight: 600; color: var(--danger);">${valueDisplay}</td>
-                    <td><span class="refund-status ${status.class}">${status.text}</span></td>
-                    <td class="cell-date">${date}</td>
-                    <td>
-                        <div class="action-buttons" style="display: flex; gap: 4px; flex-wrap: wrap;">
-                            <button class="action-btn-view" onclick="openRefundModal(${r.id})" title="Ver detalhes">👁️</button>
-                            ${r.email ? `<button class="action-btn" onclick="quickEmail(${r.id})" title="Enviar Email" style="color: #3b82f6; cursor: pointer; background: none; border: none; font-size: 16px;">📧</button>` : ''}
-                            ${(r.phone || r.whatsapp) ? `<button class="action-btn" onclick="quickWhatsApp(${r.id})" title="Enviar WhatsApp" style="color: #25d366; cursor: pointer; background: none; border: none; font-size: 16px;">💬</button>` : ''}
-                            ${(r.status === 'pending' || r.status === 'handling' || r.status === 'processing') && r.source !== 'monetizze' ? `
-                                <button class="action-btn-approve" onclick="updateRefundStatus(${r.id}, 'approved')" title="Aprovar">✓</button>
-                                <button class="action-btn-reject" onclick="updateRefundStatus(${r.id}, 'rejected')" title="Rejeitar">✕</button>
-                            ` : ''}
-                        </div>
-                    </td>
-                </tr>`;
-            });
-            
-            table.innerHTML = html;
-        }
         
         // Quick communication from refund table
-        function quickEmail(id) {
-            const refund = allRefunds.find(r => r.id === id);
-            if (!refund) return;
-            const data = {
-                name: refund.full_name || refund.name || 'Cliente',
-                protocol: refund.protocol || 'N/A',
-                email: refund.email,
-                phone: refund.phone || refund.whatsapp,
-                product: refund.product || 'Produto',
-                reason: refund.reason || 'Não especificado'
-            };
-            sendEmailTo(data, 'followUp');
-        }
         
-        function quickWhatsApp(id) {
-            const refund = allRefunds.find(r => r.id === id);
-            if (!refund) return;
-            const data = {
-                name: refund.full_name || refund.name || 'Cliente',
-                protocol: refund.protocol || 'N/A',
-                email: refund.email,
-                phone: refund.phone || refund.whatsapp,
-                product: refund.product || 'Produto',
-                reason: refund.reason || 'Não especificado'
-            };
-            sendWhatsAppTo(data, 'followUp');
-        }
         
         async function openRefundModal(id) {
             const refund = allRefunds.find(r => r.id === id);
@@ -21416,9 +21205,6 @@ s0.parentNode.insertBefore(s1,s0);
             document.getElementById('refundModal').style.display = 'flex';
         }
         
-        function closeRefundModal() {
-            document.getElementById('refundModal').style.display = 'none';
-        }
         
         // ==================== TEMPLATE SYSTEM ====================
         let selectedTemplateLang = 'en';
@@ -21704,46 +21490,6 @@ s0.parentNode.insertBefore(s1,s0);
             }
         }
         
-        async function updateRefundStatus(id, status) {
-            // Different prompts based on status
-            let notes = '';
-            if (status === 'rejected') {
-                notes = prompt('Motivo da rejeição (opcional):') || '';
-            } else if (status === 'convinced') {
-                notes = prompt('Como o cliente foi convencido? (opcional):') || '';
-            }
-            
-            try {
-                const response = await fetch(`${API_URL}/api/admin/refunds/${id}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': `Bearer ${authToken}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ status, notes })
-                });
-                
-                if (response.status === 401 || response.status === 403) { logout(); return; }
-                
-                if (response.ok) {
-                    const statusMessages = {
-                        'handling': 'Status alterado para "Em Tratamento"',
-                        'convinced': 'Cliente marcado como convencido! 🎉',
-                        'refunded': 'Reembolso registrado',
-                        'approved': 'Reembolso aprovado',
-                        'rejected': 'Solicitação rejeitada'
-                    };
-                    showToast('Sucesso!', statusMessages[status] || 'Status atualizado', 'success');
-                    loadRefunds();
-                    closeRefundModal();
-                } else {
-                    showToast('Erro', 'Falha ao atualizar status', 'error');
-                }
-            } catch (error) {
-                console.error('Error updating refund:', error);
-                showToast('Erro', 'Falha ao atualizar status', 'error');
-            }
-        }
         
         // ==================== A/B TESTING ====================
         
@@ -25043,21 +24789,6 @@ Posso ajudar em algo mais? 😊`
         loadExchangeRate(); // load on init
         setInterval(loadExchangeRate, 30 * 60 * 1000); // refresh every 30min
         
-        function formatDualCurrency(valueUSD) {
-            const usd = parseFloat(valueUSD) || 0;
-            const brl = usd * exchangeRate;
-            
-            const usdStr = '$' + usd.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const brlStr = 'R$ ' + brl.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            
-            if (clientsPrimaryCurrency === 'USD') {
-                return `<span style="font-size: inherit; font-weight: inherit; display: block;">${usdStr}</span>
-                        <span style="font-size: 0.55em; color: var(--text-muted); font-weight: 500; display: block; margin-top: 2px;">≈ ${brlStr}</span>`;
-            } else {
-                return `<span style="font-size: inherit; font-weight: inherit; display: block;">${brlStr}</span>
-                        <span style="font-size: 0.55em; color: var(--text-muted); font-weight: 500; display: block; margin-top: 2px;">≈ ${usdStr}</span>`;
-            }
-        }
         
         async function loadClients(page = 1) {
             clientsCurrentPage = page;
@@ -27926,75 +27657,9 @@ Posso ajudar em algo mais? 😊`
         // Additional charts are now loaded via loadAllData() - no separate DOMContentLoaded needed
         
         // ==================== SPARKLINES ====================
-        function createSparkline(data, containerId) {
-            const container = document.getElementById(containerId);
-            if (!container || !data || data.length === 0) return;
-            
-            const maxValue = Math.max(...data, 1);
-            const bars = data.map(value => {
-                const height = Math.max((value / maxValue) * 30, 2);
-                return `<div class="sparkline-bar" style="height: ${height}px;" title="${value}"></div>`;
-            }).join('');
-            
-            container.innerHTML = `<div class="sparkline">${bars}</div>`;
-        }
         
         // ==================== SKELETON LOADERS ====================
-        function showSkeletonLoading(elementId, type = 'text') {
-            const el = document.getElementById(elementId);
-            if (!el) return;
-            
-            if (type === 'card') {
-                el.innerHTML = '<div class="skeleton-loader skeleton-card"></div>';
-            } else if (type === 'chart') {
-                el.innerHTML = '<div class="skeleton-loader skeleton-chart"></div>';
-            } else if (type === 'table') {
-                el.innerHTML = `
-                    <tr><td colspan="10" style="padding: 16px;">
-                        <div class="skeleton-loader skeleton-text full"></div>
-                        <div class="skeleton-loader skeleton-text" style="margin-top: 12px;"></div>
-                        <div class="skeleton-loader skeleton-text short" style="margin-top: 12px;"></div>
-                    </td></tr>
-                `;
-            } else {
-                el.innerHTML = '<div class="skeleton-loader skeleton-text"></div>';
-            }
-        }
         
-        function animateValue(elementId, newValue, isCurrency = false, duration = 500) {
-            const el = document.getElementById(elementId);
-            if (!el) return;
-            
-            const startValue = parseFloat(el.textContent.replace(/[^\d.-]/g, '')) || 0;
-            const endValue = parseFloat(newValue) || 0;
-            const startTime = performance.now();
-            
-            function update(currentTime) {
-                const elapsed = currentTime - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                
-                // Easing function (ease-out)
-                const easeOut = 1 - Math.pow(1 - progress, 3);
-                const currentValue = startValue + (endValue - startValue) * easeOut;
-                
-                if (isCurrency) {
-                    el.textContent = 'R$ ' + currentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                } else if (Number.isInteger(endValue)) {
-                    el.textContent = Math.round(currentValue).toLocaleString('pt-BR');
-                } else {
-                    el.textContent = currentValue.toFixed(1) + '%';
-                }
-                
-                if (progress < 1) {
-                    requestAnimationFrame(update);
-                }
-            }
-            
-            el.classList.add('updating');
-            requestAnimationFrame(update);
-            
-            setTimeout(() => el.classList.remove('updating'), duration);
-        }
         
         // ==================== VISUAL FUNNEL ====================
         
